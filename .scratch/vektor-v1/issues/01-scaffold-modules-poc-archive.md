@@ -1,6 +1,6 @@
 # 01 — Scaffold modules + POC archive
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
