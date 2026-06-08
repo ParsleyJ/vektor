@@ -20,7 +20,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.vektorCore)
+            implementation(projects.vektorSamples)
 
             implementation(libs.compose.ui)
         }

@@ -7,7 +7,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.vektorCore)
+    implementation(projects.vektorSamples)
 
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutinesSwing)

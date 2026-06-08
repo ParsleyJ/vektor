@@ -12,7 +12,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation(projects.vektorCore)
+    implementation(projects.vektorSamples)
 
     implementation(libs.androidx.activity.compose)
 

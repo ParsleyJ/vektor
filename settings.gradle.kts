@@ -35,4 +35,8 @@ plugins {
 include(":androidApp")
 include(":desktopApp")
 include(":vektor-core")
+include(":vektor-parser")
+include(":vektor-render")
+include(":vektor-compose")
+include(":vektor-samples")
 include(":webApp")

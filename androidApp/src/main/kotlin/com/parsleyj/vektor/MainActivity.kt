@@ -1,7 +1,7 @@
 package com.parsleyj.vektor
 
 
-import com.parsleyj.vektor.poc.App
+import com.parsleyj.vektor.samples.App
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
