@@ -2,7 +2,22 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.internal.CssNamedColors
 
+/**
+ * A paint color, either an explicit RGBA quadruple or a deferred
+ * reference to the surrounding element's `color` property.
+ *
+ * The deferred form ([CurrentColor]) is preserved through the model
+ * so it can be resolved at the point where the inherited `color` is
+ * actually known, rather than being baked to a wrong value at parse
+ * time.
+ */
 sealed interface Color {
+    /**
+     * A fully resolved color with components normalized to `[0, 1]`.
+     *
+     * Channels are stored as floats so colors can pass through
+     * compositing math without quantising to 8-bit.
+     */
     data class Resolved(
         val r: Float,
         val g: Float,
@@ -10,9 +25,27 @@ sealed interface Color {
         val a: Float,
     ) : Color
 
+    /**
+     * Sentinel for CSS `currentColor` — resolution is deferred to the
+     * caller who knows the surrounding element's inherited `color`.
+     */
     data object CurrentColor : Color
 
     companion object {
+        /**
+         * Parse a CSS Level 3 color string.
+         *
+         * Accepts: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`; `rgb(...)`
+         * and `rgba(...)` with either integer (`0..255`) or percent
+         * (`0%..100%`) channels; `hsl(...)` and `hsla(...)` in both
+         * comma and space-separated forms; CSS named colors (including
+         * `rebeccapurple` and `transparent`); and the `currentColor`
+         * keyword (returns [CurrentColor]). Surrounding whitespace is
+         * tolerated; keyword matching is case-insensitive.
+         *
+         * Returns `null` for any input that does not parse cleanly,
+         * rather than throwing.
+         */
         fun parse(input: String): Color? {
             val trimmed = input.trim()
             if (trimmed.isEmpty()) return null

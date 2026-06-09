@@ -6,6 +6,20 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
+/**
+ * A 2D affine transform, stored as the six free components of the
+ * SVG `matrix(a, b, c, d, e, f)` form:
+ *
+ * ```
+ * | a c e |
+ * | b d f |
+ * | 0 0 1 |
+ * ```
+ *
+ * Field ordering matches SVG 1:1 so the parser can construct an
+ * `Affine` directly from positional arguments. All operations are
+ * pure — instances are immutable; composition returns a new value.
+ */
 data class Affine(
     val a: Float,
     val b: Float,
@@ -14,6 +28,10 @@ data class Affine(
     val e: Float,
     val f: Float,
 ) {
+    /**
+     * Compose two affine transforms: applying `(this * other)` to a
+     * point is equivalent to first applying [other], then `this`.
+     */
     operator fun times(other: Affine): Affine = Affine(
         a = a * other.a + c * other.b,
         b = b * other.a + d * other.b,
@@ -23,6 +41,13 @@ data class Affine(
         f = b * other.e + d * other.f + f,
     )
 
+    /**
+     * The inverse transform — `m * m.inverse() == identity`
+     * (within floating-point tolerance).
+     *
+     * @throws ArithmeticException when the determinant is too close
+     *   to zero to invert reliably (`|det| < 1e-7`).
+     */
     fun inverse(): Affine {
         val det = a * d - b * c
         if (kotlin.math.abs(det) < 1e-7f) {
@@ -39,6 +64,14 @@ data class Affine(
         )
     }
 
+    /**
+     * Extract translation, rotation, scale and X-skew under the
+     * `T × R × S × SkewX` ordering — the canonical SVG decomposition.
+     *
+     * Round-trips cleanly for well-conditioned matrices. Pathological
+     * inputs (zero-scale on the Y axis, near-singular matrices) produce
+     * a [Decomposition] whose `skewX` falls back to 0 rather than `NaN`.
+     */
     fun decompose(): Decomposition {
         val tx = e
         val ty = f
@@ -46,7 +79,6 @@ data class Affine(
         val rotation = atan2(b, a)
         val cosR = cos(rotation)
         val sinR = sin(rotation)
-        // Rotate (c, d) back by -rotation to expose sy and skewX in the y axis.
         val rotC = c * cosR + d * sinR
         val rotD = -c * sinR + d * cosR
         val sy = rotD
@@ -54,12 +86,22 @@ data class Affine(
         return Decomposition(Point(tx, ty), rotation, sx, sy, skewX)
     }
 
+    /** Apply this transform to a [Point], returning the transformed point. */
     fun apply(p: Point): Point {
         val nx = a * p.x + c * p.y + e
         val ny = b * p.x + d * p.y + f
         return Point(nx, ny)
     }
 
+    /**
+     * Apply this transform to a [Rect], returning the axis-aligned
+     * bounding box of the four transformed corners.
+     *
+     * The returned rectangle is generally *larger* than the geometric
+     * image of `r` when the transform includes rotation or skew — a
+     * rotated square's AABB is a larger square, not the original tilted
+     * one.
+     */
     fun apply(r: Rect): Rect {
         val p0 = apply(Point(r.x, r.y))
         val p1 = apply(Point(r.right, r.y))
@@ -73,12 +115,22 @@ data class Affine(
     }
 
     companion object {
+        /** The identity transform: leaves every point unchanged. */
         fun identity(): Affine = Affine(1f, 0f, 0f, 1f, 0f, 0f)
 
+        /** A pure translation by ([tx], [ty]). */
         fun translate(tx: Float, ty: Float): Affine = Affine(1f, 0f, 0f, 1f, tx, ty)
 
+        /** A pure axis-aligned scale by ([sx], [sy]) about the origin. */
         fun scale(sx: Float, sy: Float): Affine = Affine(sx, 0f, 0f, sy, 0f, 0f)
 
+        /**
+         * A rotation by [radians] about the pivot ([cx], [cy]).
+         *
+         * Defaults to rotation about the origin. Otherwise expands to
+         * `translate(cx, cy) * rotate(θ) * translate(-cx, -cy)` so the
+         * pivot point itself maps to itself.
+         */
         fun rotate(radians: Float, cx: Float = 0f, cy: Float = 0f): Affine {
             val co = cos(radians)
             val si = sin(radians)
@@ -87,15 +139,32 @@ data class Affine(
             return translate(cx, cy) * rotateOrigin * translate(-cx, -cy)
         }
 
+        /** A horizontal skew (shear along the X axis) by [radians]. */
         fun skewX(radians: Float): Affine = Affine(1f, 0f, tan(radians), 1f, 0f, 0f)
 
+        /** A vertical skew (shear along the Y axis) by [radians]. */
         fun skewY(radians: Float): Affine = Affine(1f, tan(radians), 0f, 1f, 0f, 0f)
 
+        /**
+         * Construct directly from the six SVG `matrix(...)` components.
+         * Equivalent to invoking the primary constructor — kept for
+         * symmetry with the other factories so call-sites are uniform.
+         */
         fun matrix(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float): Affine =
             Affine(a, b, c, d, e, f)
     }
 }
 
+/**
+ * The output of [Affine.decompose], expressing a transform as
+ * translate × rotate × scale × X-skew.
+ *
+ * `skewY` is not represented — in 2D it is redundant with rotation
+ * and `skewX`. Re-composing
+ * `translate(translate) * rotate(rotation) * scale(scaleX, scaleY) * skewX(skewX)`
+ * reconstructs the original [Affine] within floating-point tolerance
+ * for well-conditioned inputs.
+ */
 data class Decomposition(
     val translate: Point,
     val rotation: Float,
