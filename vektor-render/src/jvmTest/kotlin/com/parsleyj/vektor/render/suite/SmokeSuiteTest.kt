@@ -11,14 +11,14 @@ import kotlin.test.assertTrue
  * pairs under `test-resources/smoke/`) with an inline manifest.
  *
  * The stub `Vektor.rasterize` returns a transparent bitmap regardless of
- * input. So at issue 03 time:
+ * input, so:
  * * `solid-transparent-32x32` matches → asserted Pass at SSIM ≥ 90.
  * * `solid-red-32x32` does not match → asserted Fail (regression sentinel).
  * * `gradient-16x16` does not match → asserted Fail (regression sentinel).
  *
- * When issue 05 lands real rendering, the Fail entries must be graduated
- * to Pass with the new threshold — this test will fail until they are,
- * acting as a forcing function.
+ * Once real rendering replaces the stub, the Fail entries must be
+ * graduated to Pass with their new SSIM threshold — this test will fail
+ * until they are, acting as a forcing function.
  */
 class SmokeSuiteTest {
 

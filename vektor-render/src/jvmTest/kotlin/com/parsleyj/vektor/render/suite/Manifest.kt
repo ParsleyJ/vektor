@@ -21,7 +21,7 @@ import java.nio.file.Path
  * Three states model the lifecycle of a fixture:
  *
  * * [Skip] — the rasterizer has nothing to assert against this fixture yet
- *   (phase out-of-scope, or fixture deliberately ignored).
+ *   (out-of-scope, or fixture deliberately ignored).
  * * [Fail] — the fixture is asserted to score *below* its threshold today.
  *   A regression sentinel: when the rasterizer improves enough that the
  *   entry starts passing, the suite test fails and the entry must be

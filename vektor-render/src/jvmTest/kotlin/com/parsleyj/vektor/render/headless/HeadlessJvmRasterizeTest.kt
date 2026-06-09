@@ -10,16 +10,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
 /**
- * Enforces the PRD's "headless JVM is tier-1" guarantee:
- * `Vektor.rasterize` must be callable from a plain `main()`-style entry
- * without spinning up the Compose runtime.
+ * Enforces the "headless JVM" guarantee: `Vektor.rasterize` must be
+ * callable from a plain `main()`-style entry without spinning up the
+ * Compose runtime.
  *
  * The check is dual: the call must (a) return a correctly-sized
  * [androidx.compose.ui.graphics.ImageBitmap] non-null and (b) leave the
- * `androidx.compose.runtime.*` sentinel classes unloaded throughout.
- *
- * Issue 05 swaps the stub for real rendering. When it does, the sentinel
- * set should be re-audited.
+ * `androidx.compose.runtime.*` sentinel classes unloaded throughout. When
+ * the real renderer lands, the sentinel set should be re-audited against
+ * whatever classes the new implementation touches.
  */
 class HeadlessJvmRasterizeTest {
 
@@ -38,7 +37,7 @@ class HeadlessJvmRasterizeTest {
         for (sentinel in RUNTIME_SENTINELS) {
             assertFalse(
                 isClassLoaded(sentinel),
-                "$sentinel was already loaded before rasterize ran — test order issue?",
+                "$sentinel was already loaded before rasterize ran — test ordering problem?",
             )
         }
 

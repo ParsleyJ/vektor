@@ -12,13 +12,13 @@ import com.parsleyj.vektor.core.SvgDocument
 /**
  * The public entry point for off-screen SVG rendering.
  *
- * Two surfaces live here today (more arrive in later phases). [rasterize] is
- * the headless off-screen path: it produces an [ImageBitmap] of a given size,
- * usable from a plain `main()` without spinning up the Compose runtime.
+ * [rasterize] is the headless off-screen path: it produces an [ImageBitmap]
+ * of a given size, usable from a plain `main()` without spinning up the
+ * Compose runtime.
  *
- * This issue (#3) ships a stub body that returns a [background]-filled
- * bitmap of the requested size. The PRD-pinned signature is locked in here so
- * downstream issues hold the API steady while real rendering arrives in #5.
+ * Currently a stub body that returns a [background]-filled bitmap of the
+ * requested size. The signature is the long-term contract; only the body
+ * is provisional.
  */
 object Vektor {
     /**

@@ -10,11 +10,11 @@ import kotlin.test.assertTrue
  * Drives [runSuite] against the vendored resvg-test-suite + the project's
  * `expected.toml`.
  *
- * Issue 03 ships an empty `[entries]` table, so every fixture is implicitly
- * skipped — the test is the smoke check that proves the harness walks the
- * submodule, loads the manifest, and the build wiring is sound. As later
- * phase issues graduate entries to numeric floors / `"fail"` sentinels,
- * this test starts exercising real comparisons.
+ * When the manifest's `[entries]` table is empty, every fixture is
+ * implicitly skipped — the test is the smoke check that proves the harness
+ * walks the submodule, loads the manifest, and the build wiring is sound.
+ * As entries graduate to numeric floors / `"fail"` sentinels, this test
+ * starts exercising real comparisons.
  */
 class ResvgSuiteTest {
 
