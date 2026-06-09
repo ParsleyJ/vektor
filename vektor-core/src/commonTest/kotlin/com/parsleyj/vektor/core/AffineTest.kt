@@ -17,19 +17,19 @@ class AffineTest {
     }
 
     @Test
-    fun identity_is_identity_matrix() {
+    fun `identity is the identity matrix`() {
         assertEquals(Affine(1f, 0f, 0f, 1f, 0f, 0f), Affine.identity())
     }
 
     @Test
-    fun identity_times_m_equals_m() {
+    fun `identity times m equals m`() {
         val m = Affine.matrix(2f, 1f, 0.5f, 3f, 5f, 7f)
         assertAffineClose(m, Affine.identity() * m)
         assertAffineClose(m, m * Affine.identity())
     }
 
     @Test
-    fun multiplication_is_associative() {
+    fun `multiplication is associative`() {
         val a = Affine.matrix(2f, 0f, 0f, 3f, 1f, 2f)
         val b = Affine.matrix(1f, 0.5f, 0.2f, 1f, 3f, 4f)
         val c = Affine.matrix(0f, 1f, -1f, 0f, 0f, 0f)
@@ -37,20 +37,20 @@ class AffineTest {
     }
 
     @Test
-    fun inverse_times_self_is_identity() {
+    fun `inverse times self is identity`() {
         val m = Affine.matrix(2f, 0f, 0f, 3f, 5f, 7f)
         assertAffineClose(Affine.identity(), m * m.inverse())
         assertAffineClose(Affine.identity(), m.inverse() * m)
     }
 
     @Test
-    fun singular_inverse_throws() {
+    fun `singular inverse throws`() {
         val singular = Affine.matrix(1f, 1f, 1f, 1f, 0f, 0f) // det = 0
         assertFails { singular.inverse() }
     }
 
     @Test
-    fun decompose_pure_translate_roundtrip() {
+    fun `decompose - pure translate roundtrip`() {
         val d = Affine.translate(10f, 20f).decompose()
         assertCloseTo(10f, d.translate.x)
         assertCloseTo(20f, d.translate.y)
@@ -61,7 +61,7 @@ class AffineTest {
     }
 
     @Test
-    fun decompose_pure_scale_roundtrip() {
+    fun `decompose - pure scale roundtrip`() {
         val d = Affine.scale(2f, 3f).decompose()
         assertCloseTo(0f, d.translate.x)
         assertCloseTo(0f, d.translate.y)
@@ -71,7 +71,7 @@ class AffineTest {
     }
 
     @Test
-    fun decompose_pure_rotation_roundtrip() {
+    fun `decompose - pure rotation roundtrip`() {
         val r = (PI / 4).toFloat()
         val d = Affine.rotate(r).decompose()
         assertCloseTo(0f, d.translate.x)
@@ -82,7 +82,7 @@ class AffineTest {
     }
 
     @Test
-    fun decompose_TRS_composition_roundtrip() {
+    fun `decompose - TRS composition roundtrip`() {
         val tx = 5f
         val ty = 7f
         val r = (PI / 6).toFloat()
@@ -98,21 +98,21 @@ class AffineTest {
     }
 
     @Test
-    fun apply_translate_to_point() {
+    fun `apply - translate to point`() {
         val p = Affine.translate(10f, 20f).apply(Point(1f, 2f))
         assertCloseTo(11f, p.x)
         assertCloseTo(22f, p.y)
     }
 
     @Test
-    fun apply_scale_to_point() {
+    fun `apply - scale to point`() {
         val p = Affine.scale(2f, 3f).apply(Point(4f, 5f))
         assertCloseTo(8f, p.x)
         assertCloseTo(15f, p.y)
     }
 
     @Test
-    fun apply_rotate_90deg_to_unit_x() {
+    fun `apply - rotate 90deg to unit-x`() {
         val r = (PI / 2).toFloat()
         val p = Affine.rotate(r).apply(Point(1f, 0f))
         assertCloseTo(0f, p.x)
@@ -120,7 +120,7 @@ class AffineTest {
     }
 
     @Test
-    fun apply_translate_to_rect() {
+    fun `apply - translate to rect`() {
         val r = Affine.translate(10f, 20f).apply(Rect(0f, 0f, 5f, 5f))
         assertCloseTo(10f, r.x)
         assertCloseTo(20f, r.y)
@@ -129,7 +129,7 @@ class AffineTest {
     }
 
     @Test
-    fun apply_rotate_90deg_to_rect_returns_aabb() {
+    fun `apply - rotate 90deg to rect returns AABB`() {
         // Rect (0,0,4,2), corners (0,0)(4,0)(4,2)(0,2).
         // After 90° rotation: (0,0)(0,4)(-2,4)(-2,0). AABB: x=-2, y=0, w=2, h=4.
         val r = Affine.rotate((PI / 2).toFloat()).apply(Rect(0f, 0f, 4f, 2f))
@@ -140,12 +140,12 @@ class AffineTest {
     }
 
     @Test
-    fun matrix_factory_constructs_directly() {
+    fun `matrix factory constructs directly`() {
         assertEquals(Affine(1f, 2f, 3f, 4f, 5f, 6f), Affine.matrix(1f, 2f, 3f, 4f, 5f, 6f))
     }
 
     @Test
-    fun skewX_factory_produces_correct_matrix() {
+    fun `skewX factory produces correct matrix`() {
         // skewX(r) = [[1, tan(r), 0], [0, 1, 0]] → Affine(a=1, b=0, c=tan(r), d=1, e=0, f=0)
         val r = (PI / 4).toFloat()
         val s = Affine.skewX(r)
@@ -158,7 +158,7 @@ class AffineTest {
     }
 
     @Test
-    fun rotate_around_center_is_T_R_T_inverse() {
+    fun `rotate around center equals T - R - T-inverse`() {
         val r = (PI / 2).toFloat()
         val composed = Affine.translate(10f, 20f) * Affine.rotate(r) * Affine.translate(-10f, -20f)
         assertAffineClose(composed, Affine.rotate(r, 10f, 20f))

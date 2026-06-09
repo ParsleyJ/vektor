@@ -18,7 +18,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_short_hex_expands_each_nibble() {
+    fun `parse - short hex expands each nibble`() {
         assertResolvedClose(
             Color.Resolved(0xAA / 255f, 0xBB / 255f, 0xCC / 255f, 1f),
             Color.parse("#abc"),
@@ -26,7 +26,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_short_hex_with_alpha() {
+    fun `parse - short hex with alpha`() {
         assertResolvedClose(
             Color.Resolved(0xAA / 255f, 0xBB / 255f, 0xCC / 255f, 0xDD / 255f),
             Color.parse("#abcd"),
@@ -34,7 +34,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_long_hex() {
+    fun `parse - long hex`() {
         assertResolvedClose(
             Color.Resolved(0x11 / 255f, 0x22 / 255f, 0x33 / 255f, 1f),
             Color.parse("#112233"),
@@ -42,7 +42,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_long_hex_with_alpha() {
+    fun `parse - long hex with alpha`() {
         assertResolvedClose(
             Color.Resolved(0x11 / 255f, 0x22 / 255f, 0x33 / 255f, 0x44 / 255f),
             Color.parse("#11223344"),
@@ -50,7 +50,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_hex_is_case_insensitive() {
+    fun `parse - hex is case-insensitive`() {
         assertResolvedClose(
             Color.Resolved(0xAB / 255f, 0xCD / 255f, 0xEF / 255f, 1f),
             Color.parse("#ABCDEF"),
@@ -62,7 +62,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_rgb_int_channels() {
+    fun `parse - rgb with int channels`() {
         assertResolvedClose(
             Color.Resolved(255f / 255f, 0f, 128f / 255f, 1f),
             Color.parse("rgb(255, 0, 128)"),
@@ -70,7 +70,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_rgb_percent_channels() {
+    fun `parse - rgb with percent channels`() {
         assertResolvedClose(
             Color.Resolved(0.5f, 0f, 0.5f, 1f),
             Color.parse("rgb(50%, 0%, 50%)"),
@@ -78,7 +78,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_rgba_with_float_alpha() {
+    fun `parse - rgba with float alpha`() {
         assertResolvedClose(
             Color.Resolved(0f, 0f, 0f, 0.5f),
             Color.parse("rgba(0, 0, 0, 0.5)"),
@@ -86,7 +86,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_hsl_comma_syntax_pure_red() {
+    fun `parse - hsl comma syntax - pure red`() {
         assertResolvedClose(
             Color.Resolved(1f, 0f, 0f, 1f),
             Color.parse("hsl(0, 100%, 50%)"),
@@ -94,7 +94,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_hsl_space_syntax_pure_red() {
+    fun `parse - hsl space syntax - pure red`() {
         assertResolvedClose(
             Color.Resolved(1f, 0f, 0f, 1f),
             Color.parse("hsl(0 100% 50%)"),
@@ -102,7 +102,7 @@ class ColorTest {
     }
 
     @Test
-    fun parse_hsl_pure_green() {
+    fun `parse - hsl pure green`() {
         assertResolvedClose(
             Color.Resolved(0f, 1f, 0f, 1f),
             Color.parse("hsl(120, 100%, 50%)"),
@@ -110,12 +110,12 @@ class ColorTest {
     }
 
     @Test
-    fun parse_named_red() {
+    fun `parse - named red`() {
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("red"))
     }
 
     @Test
-    fun parse_named_tomato() {
+    fun `parse - named tomato`() {
         // tomato = #FF6347
         assertResolvedClose(
             Color.Resolved(0xFF / 255f, 0x63 / 255f, 0x47 / 255f, 1f),
@@ -124,18 +124,18 @@ class ColorTest {
     }
 
     @Test
-    fun parse_named_transparent() {
+    fun `parse - named transparent`() {
         assertResolvedClose(Color.Resolved(0f, 0f, 0f, 0f), Color.parse("transparent"))
     }
 
     @Test
-    fun parse_named_is_case_insensitive() {
+    fun `parse - named is case-insensitive`() {
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("Red"))
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("RED"))
     }
 
     @Test
-    fun every_named_color_parses() {
+    fun `every named color parses`() {
         for ((name, _) in CssNamedColors.all) {
             val parsed = Color.parse(name)
             assertTrue(parsed is Color.Resolved, "named color $name failed to parse: $parsed")
@@ -143,23 +143,23 @@ class ColorTest {
     }
 
     @Test
-    fun parse_currentColor_returns_sentinel() {
+    fun `parse - currentColor returns sentinel`() {
         assertEquals(Color.CurrentColor, Color.parse("currentColor"))
     }
 
     @Test
-    fun parse_currentColor_is_case_insensitive() {
+    fun `parse - currentColor is case-insensitive`() {
         assertEquals(Color.CurrentColor, Color.parse("CurrentColor"))
         assertEquals(Color.CurrentColor, Color.parse("CURRENTCOLOR"))
     }
 
     @Test
-    fun parse_tolerates_surrounding_whitespace() {
+    fun `parse - tolerates surrounding whitespace`() {
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("   red   "))
     }
 
     @Test
-    fun parse_malformed_returns_null() {
+    fun `parse - malformed returns null`() {
         assertNull(Color.parse("gibberish"))
         assertNull(Color.parse(""))
         assertNull(Color.parse("#xyz"))
