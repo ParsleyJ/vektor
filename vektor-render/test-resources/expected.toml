@@ -1,0 +1,26 @@
+# Per-fixture expectations for the resvg-test-suite oracle.
+#
+# Each `[entries]` key is a path relative to the resvg-suite submodule root
+# (i.e. relative to `vektor-render/test-resources/resvg-suite/`). The value
+# follows one of these forms:
+#
+#   "path/to/fixture.svg" = 90             # SSIM floor in [0, 100]
+#   "path/to/skipped.svg" = "skip"         # not asserted
+#   "path/to/fails.svg"   = "fail"         # asserted to currently fail (regression sentinel)
+#   "path/to/rich.svg"    = {              # rich form with per-target overrides
+#     score = 90,
+#     text_heavy = true,
+#     per_target = { android = 88, desktop = 90, ios = 85, web = 80, jvm = 90 }
+#   }
+#
+# Fixtures not listed here default to implicit "skip" — the harness walks
+# every `.svg` file under the suite and silently skips ones with no entry.
+#
+# Per-target overrides are required when `text_heavy = true` (per PRD: text
+# rendering varies enough across surfaces that uniform thresholds are
+# unrealistic). For other entries, per-target overrides are optional.
+#
+# When a phase issue graduates fixtures from implicit-skip to numeric floors,
+# add the entries here in the same commit as the implementation.
+
+[entries]
