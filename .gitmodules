@@ -1,0 +1,3 @@
+[submodule "vektor-render/test-resources/resvg-suite"]
+	path = vektor-render/test-resources/resvg-suite
+	url = https://github.com/RazrFalcon/resvg-test-suite.git
