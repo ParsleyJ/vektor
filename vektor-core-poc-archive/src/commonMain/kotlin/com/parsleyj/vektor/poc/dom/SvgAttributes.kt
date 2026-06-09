@@ -17,6 +17,6 @@ class SvgAttributes internal constructor(initial: Map<String, String> = emptyMap
         val old = map[name]
         if (old == value) return
         if (value == null) map.remove(name) else map[name] = value
-        owner?.emitChange(DomChange.AttrSet(owner!!, name, old, value))
+        owner?.let { it.emitChange(DomChange.AttrSet(it, name, old, value)) }
     }
 }

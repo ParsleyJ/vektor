@@ -1,3 +1,9 @@
+## Kotlin style
+
+### Never use `!!`
+
+Never use Kotlin's `!!` (unsafe nullable dereference) operator. In production code, prefer `?:` with a fallback, `?.let { ... }` blocks, or `requireNotNull(x) { "..." }` / `checkNotNull(x) { "..." }` with an explanatory message. In tests, use `.let(::assertNotNull)` from `kotlin.test` to assert non-null and unwrap in one step.
+
 ## Agent skills
 
 ### Issue tracker

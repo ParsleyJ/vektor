@@ -4,6 +4,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -34,9 +35,10 @@ class ResvgSuiteTest {
         val ex = assertFailsWith<IllegalArgumentException> {
             runSuite(Path.of("test-resources/resvg-suite-does-not-exist"), Manifest.EMPTY)
         }
+        val message = ex.message.let(::assertNotNull)
         assertTrue(
-            ex.message!!.contains("git submodule update --init"),
-            "expected submodule-init hint, got: ${ex.message}",
+            message.contains("git submodule update --init"),
+            "expected submodule-init hint, got: $message",
         )
     }
 
