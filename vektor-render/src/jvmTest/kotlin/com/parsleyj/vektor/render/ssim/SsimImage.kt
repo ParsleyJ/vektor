@@ -24,7 +24,7 @@ fun ssim(a: ImageBitmap, b: ImageBitmap): Float {
     return ssim(a.toLumaArray(), b.toLumaArray(), a.width, a.height)
 }
 
-internal fun ImageBitmap.toLumaArray(): FloatArray {
+private fun ImageBitmap.toLumaArray(): FloatArray {
     val pixels = toPixelMap()
     val luma = FloatArray(width * height)
     var idx = 0

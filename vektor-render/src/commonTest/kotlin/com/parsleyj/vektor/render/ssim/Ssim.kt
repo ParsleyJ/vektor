@@ -44,34 +44,20 @@ internal fun ssim(lumaA: FloatArray, lumaB: FloatArray, width: Int, height: Int)
         for (cx in WINDOW_RADIUS until width - WINDOW_RADIUS) {
             var muX = 0f
             var muY = 0f
-            for (wy in 0 until WINDOW_SIZE) {
-                val py = cy + wy - WINDOW_RADIUS
-                val rowOffset = py * width
-                val winRowOffset = wy * WINDOW_SIZE
-                for (wx in 0 until WINDOW_SIZE) {
-                    val px = cx + wx - WINDOW_RADIUS
-                    val w = window[winRowOffset + wx]
-                    muX += w * lumaA[rowOffset + px]
-                    muY += w * lumaB[rowOffset + px]
-                }
+            forEachWindowPixel(cy, cx, width, window, lumaA, lumaB) { w, a, b ->
+                muX += w * a
+                muY += w * b
             }
 
             var sigmaX2 = 0f
             var sigmaY2 = 0f
             var sigmaXY = 0f
-            for (wy in 0 until WINDOW_SIZE) {
-                val py = cy + wy - WINDOW_RADIUS
-                val rowOffset = py * width
-                val winRowOffset = wy * WINDOW_SIZE
-                for (wx in 0 until WINDOW_SIZE) {
-                    val px = cx + wx - WINDOW_RADIUS
-                    val w = window[winRowOffset + wx]
-                    val dx = lumaA[rowOffset + px] - muX
-                    val dy = lumaB[rowOffset + px] - muY
-                    sigmaX2 += w * dx * dx
-                    sigmaY2 += w * dy * dy
-                    sigmaXY += w * dx * dy
-                }
+            forEachWindowPixel(cy, cx, width, window, lumaA, lumaB) { w, a, b ->
+                val dx = a - muX
+                val dy = b - muY
+                sigmaX2 += w * dx * dx
+                sigmaY2 += w * dy * dy
+                sigmaXY += w * dx * dy
             }
 
             val numerator = (2f * muX * muY + C1) * (2f * sigmaXY + C2)
@@ -83,6 +69,34 @@ internal fun ssim(lumaA: FloatArray, lumaB: FloatArray, width: Int, height: Int)
 
     val mean = (sumSsim / count).toFloat()
     return (mean * 100f).coerceIn(0f, 100f)
+}
+
+/**
+ * Visit every pixel of the 11×11 window centered at ([cy], [cx]),
+ * invoking [body] with the Gaussian weight at that window position and
+ * the corresponding luma samples from [lumaA] and [lumaB]. Both passes
+ * over the window (μ accumulation and σ accumulation) share this walk.
+ *
+ * `inline` so the lambda call is a direct substitution at the use site —
+ * no boxing of captured `Float` accumulators in the hot inner loop.
+ */
+private inline fun forEachWindowPixel(
+    cy: Int,
+    cx: Int,
+    width: Int,
+    window: FloatArray,
+    lumaA: FloatArray,
+    lumaB: FloatArray,
+    body: (weight: Float, a: Float, b: Float) -> Unit,
+) {
+    for (wy in 0 until WINDOW_SIZE) {
+        val rowOffset = (cy + wy - WINDOW_RADIUS) * width
+        val winRowOffset = wy * WINDOW_SIZE
+        for (wx in 0 until WINDOW_SIZE) {
+            val pIdx = rowOffset + (cx + wx - WINDOW_RADIUS)
+            body(window[winRowOffset + wx], lumaA[pIdx], lumaB[pIdx])
+        }
+    }
 }
 
 internal const val WINDOW_SIZE = 11

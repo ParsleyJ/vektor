@@ -116,13 +116,14 @@ class ManifestTest {
             """.trimIndent(),
         )
         val policy = manifest.policyFor("x.svg")
-        assertEquals(85f, manifest.thresholdFor(policy, target = "ios"))
-        assertEquals(90f, manifest.thresholdFor(policy, target = "jvm"))
+        assertIs<EntryPolicy.WithThreshold>(policy)
+        assertEquals(85f, policy.thresholdFor(target = "ios"))
+        assertEquals(90f, policy.thresholdFor(target = "jvm"))
     }
 
     @Test
     fun `text_heavy without per_target overrides is rejected`() {
-        assertFailsWith<IllegalStateException> {
+        assertFailsWith<IllegalArgumentException> {
             parseManifest(
                 """
                 [entries]
@@ -134,7 +135,7 @@ class ManifestTest {
 
     @Test
     fun `unknown string tag is rejected`() {
-        assertFailsWith<IllegalStateException> {
+        assertFailsWith<IllegalArgumentException> {
             parseManifest(
                 """
                 [entries]
@@ -146,7 +147,7 @@ class ManifestTest {
 
     @Test
     fun `rich entry missing score is rejected`() {
-        assertFailsWith<IllegalStateException> {
+        assertFailsWith<IllegalArgumentException> {
             parseManifest(
                 """
                 [entries]

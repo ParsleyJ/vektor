@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.render.Vektor
+import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -71,49 +72,73 @@ fun runSuite(suiteRoot: Path, manifest: Manifest, target: String = "jvm"): Suite
     var asserted = 0
 
     for (svgPath in svgFiles) {
-        val relPath = svgPath.relativeTo(suiteRoot).toString()
-        val pngPath = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
-        if (!pngPath.exists()) continue
-
-        val policy = manifest.policyFor(relPath)
-        if (policy is EntryPolicy.Skip) continue
-
-        val expected = loadPng(pngPath)
-        val actual = runBlocking {
-            Vektor.rasterize(SvgDocument.placeholder(), IntSize(expected.width, expected.height))
-        }
-        if (actual.width != expected.width || actual.height != expected.height) {
-            failures.add("$relPath: rendered ${actual.width}x${actual.height} vs expected ${expected.width}x${expected.height}")
-            continue
-        }
-        if (expected.width < SSIM_MIN_DIMENSION || expected.height < SSIM_MIN_DIMENSION) {
-            failures.add("$relPath: ${expected.width}x${expected.height} is below the SSIM window ($SSIM_MIN_DIMENSION)")
-            continue
-        }
-
-        val score = ssim(actual, expected)
-        asserted++
-        when (policy) {
-            is EntryPolicy.Pass -> {
-                val threshold = manifest.thresholdFor(policy, target)
-                if (score < threshold) {
-                    failures.add("$relPath: SSIM $score < required $threshold (target=$target)")
-                }
+        when (val outcome = evaluateFixture(svgPath, suiteRoot, manifest)) {
+            FixtureOutcome.Skipped -> {}
+            is FixtureOutcome.DimensionMismatch -> failures += outcome.message
+            is FixtureOutcome.TooSmall -> failures += outcome.message
+            is FixtureOutcome.Asserted -> {
+                asserted++
+                outcome.checkPolicy(target)?.let { failures += it }
             }
-            is EntryPolicy.Fail -> {
-                val threshold = manifest.thresholdFor(policy, target)
-                if (score >= threshold) {
-                    failures.add(
-                        "$relPath: SSIM $score >= $threshold but entry is tagged 'fail'; " +
-                            "graduate to a numeric floor",
-                    )
-                }
-            }
-            EntryPolicy.Skip -> {} // already filtered above
         }
     }
 
     return SuiteResult(walked = svgFiles.size, asserted = asserted, failures = failures)
+}
+
+private sealed interface FixtureOutcome {
+    data object Skipped : FixtureOutcome
+    data class DimensionMismatch(val message: String) : FixtureOutcome
+    data class TooSmall(val message: String) : FixtureOutcome
+    data class Asserted(
+        val relPath: String,
+        val score: Float,
+        val policy: EntryPolicy.WithThreshold,
+    ) : FixtureOutcome
+}
+
+private fun evaluateFixture(
+    svgPath: Path,
+    suiteRoot: Path,
+    manifest: Manifest,
+): FixtureOutcome {
+    val relPath = svgPath.relativeTo(suiteRoot).toString()
+    val pngPath = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
+    if (!pngPath.exists()) return FixtureOutcome.Skipped
+
+    val policy = manifest.policyFor(relPath)
+    if (policy !is EntryPolicy.WithThreshold) return FixtureOutcome.Skipped
+
+    val expected = loadPng(pngPath)
+    val actual = runBlocking {
+        Vektor.rasterize(SvgDocument.placeholder(), IntSize(expected.width, expected.height))
+    }
+    if (actual.width != expected.width || actual.height != expected.height) {
+        return FixtureOutcome.DimensionMismatch(
+            "$relPath: rendered ${actual.width}x${actual.height} vs expected ${expected.width}x${expected.height}",
+        )
+    }
+    if (expected.width < WINDOW_SIZE || expected.height < WINDOW_SIZE) {
+        return FixtureOutcome.TooSmall(
+            "$relPath: ${expected.width}x${expected.height} is below the SSIM window ($WINDOW_SIZE)",
+        )
+    }
+
+    val score = ssim(actual, expected)
+    return FixtureOutcome.Asserted(relPath, score, policy)
+}
+
+private fun FixtureOutcome.Asserted.checkPolicy(target: String): String? {
+    val threshold = policy.thresholdFor(target)
+    return when (policy) {
+        is EntryPolicy.Pass -> if (score < threshold) {
+            "$relPath: SSIM $score < required $threshold (target=$target)"
+        } else null
+        is EntryPolicy.Fail -> if (score >= threshold) {
+            "$relPath: SSIM $score >= $threshold but entry is tagged 'fail'; " +
+                "graduate to a numeric floor"
+        } else null
+    }
 }
 
 private fun loadPng(path: Path): ImageBitmap {
@@ -121,5 +146,3 @@ private fun loadPng(path: Path): ImageBitmap {
         ?: error("ImageIO could not decode $path")
     return image.toComposeImageBitmap()
 }
-
-private const val SSIM_MIN_DIMENSION = 11
