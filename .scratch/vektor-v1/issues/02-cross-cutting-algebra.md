@@ -1,6 +1,6 @@
 # 02 — Cross-cutting algebra
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
