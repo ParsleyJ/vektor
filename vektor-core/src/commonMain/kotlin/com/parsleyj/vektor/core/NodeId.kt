@@ -1,0 +1,33 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
+package com.parsleyj.vektor.core
+
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.jvm.JvmInline
+
+/**
+ * Opaque internal identity for a node in the VeKTor SVG model.
+ *
+ * Distinct from SVG's `id=` attribute (which is a string and may be
+ * absent or duplicated across documents). A `NodeId` is minted by
+ * the model itself and is guaranteed unique within a single process
+ * run. Stored as an inline `Long` so identity comparisons and lookups
+ * stay allocation-free in hot paths.
+ */
+@JvmInline
+value class NodeId(val raw: Long) {
+    companion object {
+        private val counter = AtomicLong(0L)
+
+        /**
+         * Allocate a fresh [NodeId] that has never been minted before.
+         *
+         * Backed by an atomic counter, so concurrent callers on
+         * multi-threaded targets get distinct IDs without coordination.
+         * IDs are strictly increasing within a single process run, but
+         * the numeric ordering carries no semantic meaning beyond that.
+         */
+        fun mint(): NodeId = NodeId(counter.addAndFetch(1L))
+    }
+}
