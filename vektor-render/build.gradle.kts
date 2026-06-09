@@ -5,6 +5,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
 }
 
 kotlin {
@@ -51,8 +53,20 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.ktoml.core)
+            // Skiko native binaries for the current host. Required so JVM
+            // tests can actually instantiate ImageBitmap (Skia-backed on
+            // JVM). The compose-multiplatform plugin exposes the helper.
+            implementation(compose.desktop.currentOs)
         }
     }
+}
+
+// HeadlessJvmRasterizeTest uses ClassLoader.findLoadedClass (a protected
+// JDK method) via reflection to prove that compose-runtime classes never
+// load. Java 9+ requires --add-opens to make the method accessible to
+// unnamed modules.
+tasks.named<Test>("jvmTest") {
+    jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
 }
 
 // Compose-ui-graphics' wasm bundle pulls in skiko via webpack, which the
