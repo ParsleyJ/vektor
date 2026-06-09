@@ -15,7 +15,7 @@ kotlin = "2.4.0"
 kotlin-wrappers = "2026.6.1"
 kotlinx-collections-immutable = "0.4.0"
 kotlinx-coroutines = "1.11.0"
-ktoml = "0.5.2"
+ktoml = "0.7.1"
 material3 = "1.11.0-alpha07"
 
 [libraries]
