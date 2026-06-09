@@ -1,6 +1,6 @@
 # 03 — Test infrastructure: resvg suite + SSIM + headless JVM CI gate
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
