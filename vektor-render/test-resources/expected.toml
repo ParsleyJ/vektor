@@ -24,3 +24,10 @@
 # add the entries here in the same commit as the implementation.
 
 [entries]
+
+# Tracked-fail: simple-case.svg uses <path> (red disc), <rect> (frame),
+# alongside the green <circle>. The current parser/renderer slice
+# handles only <svg> + <circle>, so the bitmap diverges from resvg's
+# expected far below any usable SSIM floor. Graduate to a numeric floor
+# when <rect> (issue 06), <path> (issue 07), and <text> (issue 13) land.
+"tests/shapes/circle/simple-case.svg" = "fail"

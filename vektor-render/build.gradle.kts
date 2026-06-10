@@ -75,6 +75,12 @@ kotlin {
             // tests can actually instantiate ImageBitmap (Skia-backed on
             // JVM). The compose-multiplatform plugin exposes the helper.
             implementation(compose.desktop.currentOs)
+            // SuiteHarness parses each fixture's SVG into an
+            // SvgDocument before rasterizing. Issue 03 used a placeholder
+            // because the stub `rasterize` ignored the document; with
+            // the real renderer landing in issue 05, real parsing is
+            // required for the SSIM oracle to be meaningful.
+            implementation(projects.vektorParser)
         }
     }
 }
