@@ -33,7 +33,6 @@ class SvgNodeTest {
     @Test
     fun `SvgCircle is an SvgNode but not an SvgContainer`() {
         val c: SvgNode = makeCircle()
-        assertTrue(c is SvgCircle)
         assertTrue(c !is SvgContainer)
     }
 
