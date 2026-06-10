@@ -1,6 +1,6 @@
 # 04 — Tracer bullet: SvgCircle end-to-end on-screen
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 

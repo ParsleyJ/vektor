@@ -1,0 +1,18 @@
+package com.parsleyj.vektor.core
+
+/**
+ * Pipeline stage 4: fit the projected tree into the on-screen
+ * canvas — viewBox math and `preserveAspectRatio` resolution.
+ *
+ * There is no viewBox-fit yet (the parser stores the viewBox but the
+ * renderer assumes a 1:1 mapping). The default binding is the
+ * identity until the real fit-and-aspect logic arrives.
+ */
+internal fun interface ToCanvas {
+    operator fun invoke(tree: List<Renderable>): List<Renderable>
+}
+
+/** Pass-through stub used until real viewBox-fit arrives. */
+internal class IdentityToCanvas : ToCanvas {
+    override fun invoke(tree: List<Renderable>): List<Renderable> = tree
+}

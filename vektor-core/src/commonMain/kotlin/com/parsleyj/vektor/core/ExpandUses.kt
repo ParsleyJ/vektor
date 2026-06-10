@@ -1,0 +1,17 @@
+package com.parsleyj.vektor.core
+
+/**
+ * Pipeline stage 1: rewrite the document so every `<use>` reference
+ * is replaced by an inlined copy of its referent. After this stage,
+ * the projection logic never has to follow a reference.
+ *
+ * The default binding is the identity until `<use>` enters the model.
+ */
+internal fun interface ExpandUses {
+    operator fun invoke(doc: SvgDocument): SvgDocument
+}
+
+/** Pass-through stub used until real `<use>` expansion arrives. */
+internal class IdentityExpandUses : ExpandUses {
+    override fun invoke(doc: SvgDocument): SvgDocument = doc
+}

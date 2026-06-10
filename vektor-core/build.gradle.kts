@@ -41,7 +41,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutinesCore)
-            implementation(libs.kotlinx.collectionsImmutable)
+            api(libs.kotlinx.collectionsImmutable)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

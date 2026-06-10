@@ -42,8 +42,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.vektorCore)
-            implementation(libs.compose.uiGraphics)
+            api(projects.vektorCore)
+            api(libs.compose.uiGraphics)
             implementation(libs.compose.uiText)
             implementation(libs.compose.foundation)
         }

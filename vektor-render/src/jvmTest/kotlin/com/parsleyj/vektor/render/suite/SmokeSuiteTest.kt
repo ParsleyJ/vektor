@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * Drives [runSuite] against the hand-authored smoke fixtures (3 SVG+PNG
  * pairs under `test-resources/smoke/`) with an inline manifest.
  *
- * The stub `Vektor.rasterize` returns a transparent bitmap regardless of
+ * The stub `rasterize` returns a transparent bitmap regardless of
  * input, so:
  * * `solid-transparent-32x32` matches → asserted Pass at SSIM ≥ 90.
  * * `solid-red-32x32` does not match → asserted Fail (regression sentinel).
