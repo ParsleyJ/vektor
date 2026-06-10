@@ -1,10 +1,13 @@
 package com.parsleyj.vektor.samples
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -15,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
@@ -51,17 +55,26 @@ fun App() {
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Vektor(
-                    document = doc,
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f),
-                )
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Vektor(
+                        document = doc,
+                        modifier = Modifier
+                            .size(VIEWBOX_SIZE.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.outline),
+                    )
+                }
                 Slider(
+                    modifier = Modifier.fillMaxWidth(),
                     value = doc.get(circleId, SvgCircle.R),
                     onValueChange = { newR ->
                         doc = doc.set(circleId, SvgCircle.R, newR)
@@ -87,10 +100,10 @@ private data class InitialDocument(val doc: SvgDocument, val circleId: NodeId)
 private fun buildInitialDocument(): InitialDocument {
     var circleNodeId: NodeId? = null
     val doc = Build.document {
-        svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+        svg(viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE)) {
             circleNodeId = circle(
-                cx = 100f,
-                cy = 100f,
+                cx = VIEWBOX_SIZE / 2f,
+                cy = VIEWBOX_SIZE / 2f,
                 r = INITIAL_R,
                 fill = Paint.Solid(Color.Resolved(0.2f, 0.7f, 0.3f, 1f)),
             ).nodeId
@@ -102,6 +115,7 @@ private fun buildInitialDocument(): InitialDocument {
     )
 }
 
+private const val VIEWBOX_SIZE: Float = 200f
 private const val MIN_R: Float = 5f
 private const val MAX_R: Float = 95f
 private const val INITIAL_R: Float = 40f
