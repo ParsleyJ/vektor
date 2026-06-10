@@ -1,6 +1,6 @@
 # 05 — Tracer bullet: SvgCircle off-screen rasterize + public API
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
