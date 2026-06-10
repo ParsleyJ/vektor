@@ -50,6 +50,18 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        // Intermediate source set shared by every Skiko-backed target
+        // (JVM, iOS, JS, WASM). Houses the Skiko PNG encoder `actual`
+        // so it is not duplicated four times. Android is the only
+        // target outside this group — it has its own native-Bitmap
+        // actual under androidMain.
+        val skikoMain by creating {
+            dependsOn(commonMain.get())
+        }
+        jvmMain.get().dependsOn(skikoMain)
+        iosMain.get().dependsOn(skikoMain)
+        jsMain.get().dependsOn(skikoMain)
+        wasmJsMain.get().dependsOn(skikoMain)
         jvmTest.dependencies {
             implementation(libs.ktoml.core)
             // Skiko native binaries for the current host. Required so JVM
