@@ -42,12 +42,21 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.vektorRender)
+            api(projects.vektorRender)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
+            implementation(libs.compose.foundation)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutinesTest)
+            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+            implementation(compose.uiTest)
+        }
+        jvmTest.dependencies {
+            // Skia binaries for the Desktop test runtime (createComposeRule
+            // and runComposeUiTest both need Skiko on JVM).
+            implementation(compose.desktop.currentOs)
         }
     }
 }

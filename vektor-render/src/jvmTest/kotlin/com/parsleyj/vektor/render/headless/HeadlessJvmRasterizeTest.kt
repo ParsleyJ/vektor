@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.render.Vektor
+import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,9 +10,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
 /**
- * Enforces the "headless JVM" guarantee: `Vektor.rasterize` must be
- * callable from a plain `main()`-style entry without spinning up the
- * Compose runtime.
+ * Enforces the "headless JVM" guarantee: the top-level `rasterize`
+ * must be callable from a plain `main()`-style entry without spinning
+ * up the Compose runtime.
  *
  * The check is dual: the call must (a) return a correctly-sized
  * [androidx.compose.ui.graphics.ImageBitmap] non-null and (b) leave the
@@ -25,7 +25,7 @@ class HeadlessJvmRasterizeTest {
     @Test
     fun `rasterize returns a bitmap of the requested size`() {
         val bitmap = runBlocking {
-            Vektor.rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+            rasterize(SvgDocument.placeholder(), IntSize(64, 64))
         }
         assertNotNull(bitmap, "rasterize returned null")
         assertEquals(64, bitmap.width, "bitmap width mismatch")
@@ -42,7 +42,7 @@ class HeadlessJvmRasterizeTest {
         }
 
         runBlocking {
-            Vektor.rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+            rasterize(SvgDocument.placeholder(), IntSize(64, 64))
         }
 
         for (sentinel in RUNTIME_SENTINELS) {
