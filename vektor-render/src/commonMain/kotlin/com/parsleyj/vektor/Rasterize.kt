@@ -1,15 +1,20 @@
 package com.parsleyj.vektor
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.renderTree
+import com.parsleyj.vektor.render.SvgRenderer
 
 /**
  * Off-screen rasterization entry point.
@@ -24,20 +29,25 @@ import com.parsleyj.vektor.core.SvgDocument
  * `parse(...)` so the discovery surface for the two public entries
  * is one import path apart.
  *
- * Currently a stub body — fills the bitmap with [background]. The
- * real off-screen pipeline lands in a follow-up slice.
+ * Runs the full projection pipeline (`document.renderTree()`) into a
+ * [CanvasDrawScope] backed by an offscreen [ImageBitmap], then hands
+ * the projected tree to [SvgRenderer.draw].
  *
  * @param document the parsed SVG model produced by [parse].
  * @param size the output bitmap dimensions in physical pixels.
  * @param density density used when resolving length units that
- *   depend on dp (defaults to 1.0).
+ *   depend on dp (defaults to 1.0). Forwarded into [CanvasDrawScope]
+ *   but currently unobservable — viewBox-fit (where density would
+ *   matter) is the identity stub.
  * @param background the color the output is filled with before
  *   drawing (defaults to fully transparent).
  * @param padding inset applied around the rendered content,
- *   expressed in dp (defaults to no padding).
+ *   expressed in dp (defaults to no padding). Signature-locked but
+ *   currently a no-op — padding semantics are defined in concert
+ *   with viewBox-fit and land in that slice.
  * @return an [ImageBitmap] of `size.width × size.height` pixels.
  */
-@Suppress("UNUSED_PARAMETER", "RedundantSuspendModifier")
+@Suppress("UNUSED_PARAMETER")
 suspend fun rasterize(
     document: SvgDocument,
     size: IntSize,
@@ -50,12 +60,23 @@ suspend fun rasterize(
         height = size.height,
         config = ImageBitmapConfig.Argb8888,
     )
-    Canvas(bitmap).drawRect(
+    val canvas = Canvas(bitmap)
+    canvas.drawRect(
         left = 0f,
         top = 0f,
         right = size.width.toFloat(),
         bottom = size.height.toFloat(),
         paint = Paint().apply { color = background },
     )
+    val tree = document.renderTree()
+    val drawSize = Size(size.width.toFloat(), size.height.toFloat())
+    CanvasDrawScope().draw(
+        density = density,
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = canvas,
+        size = drawSize,
+    ) {
+        SvgRenderer.draw(this, tree)
+    }
     return bitmap
 }
