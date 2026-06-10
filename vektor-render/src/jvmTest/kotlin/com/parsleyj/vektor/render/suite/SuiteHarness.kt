@@ -3,7 +3,7 @@ package com.parsleyj.vektor.render.suite
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
@@ -16,6 +16,7 @@ import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 import kotlin.streams.asSequence
 
@@ -111,7 +112,8 @@ private fun evaluateFixture(
 
     val expected = loadPng(pngPath)
     val actual = runBlocking {
-        rasterize(SvgDocument.placeholder(), IntSize(expected.width, expected.height))
+        val parsed = parse(svgPath.readText())
+        rasterize(parsed.doc, IntSize(expected.width, expected.height))
     }
     if (actual.width != expected.width || actual.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(

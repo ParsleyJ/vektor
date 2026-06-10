@@ -50,12 +50,37 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        // Intermediate source set shared by every Skiko-backed target
+        // (JVM, iOS, JS, WASM). Houses the Skiko PNG encoder `actual`
+        // so it is not duplicated four times. Android is the only
+        // target outside this group — it has its own native-Bitmap
+        // actual under androidMain.
+        val skikoMain by creating {
+            dependsOn(commonMain.get())
+        }
+        val iosMainSet = iosMain.get()
+        iosMainSet.dependsOn(skikoMain)
+        // Wire the per-arch iOS source sets into iosMain so the
+        // skikoMain `actual` reaches them. The default KMP hierarchy
+        // template stops at appleMain in this Compose-MP setup,
+        // leaving iosMain orphaned without these explicit edges.
+        iosArm64Main.get().dependsOn(iosMainSet)
+        iosSimulatorArm64Main.get().dependsOn(iosMainSet)
+        jvmMain.get().dependsOn(skikoMain)
+        jsMain.get().dependsOn(skikoMain)
+        wasmJsMain.get().dependsOn(skikoMain)
         jvmTest.dependencies {
             implementation(libs.ktoml.core)
             // Skiko native binaries for the current host. Required so JVM
             // tests can actually instantiate ImageBitmap (Skia-backed on
             // JVM). The compose-multiplatform plugin exposes the helper.
             implementation(compose.desktop.currentOs)
+            // SuiteHarness parses each fixture's SVG into an
+            // SvgDocument before rasterizing. Issue 03 used a placeholder
+            // because the stub `rasterize` ignored the document; with
+            // the real renderer landing in issue 05, real parsing is
+            // required for the SSIM oracle to be meaningful.
+            implementation(projects.vektorParser)
         }
     }
 }

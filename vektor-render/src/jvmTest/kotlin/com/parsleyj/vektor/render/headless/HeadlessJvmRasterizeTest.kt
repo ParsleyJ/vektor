@@ -1,6 +1,13 @@
 package com.parsleyj.vektor.render.headless
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.Color as VektorColor
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
@@ -8,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Enforces the "headless JVM" guarantee: the top-level `rasterize`
@@ -33,6 +41,30 @@ class HeadlessJvmRasterizeTest {
     }
 
     @Test
+    fun `rasterize draws circle at the requested viewBox coordinates`() {
+        val doc = greenCircleDoc()
+        val bitmap = runBlocking {
+            rasterize(doc, IntSize(100, 100), background = Color.White)
+        }
+        val pixels = bitmap.toPixelMap()
+
+        // Inside the circle (centre): should be solidly green (channel-wise,
+        // anti-aliasing irrelevant this far from the edge).
+        val centre = pixels[50, 50]
+        assertTrue(
+            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            "expected green at circle centre, got $centre",
+        )
+
+        // Far corner: background White.
+        val corner = pixels[5, 5]
+        assertTrue(
+            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            "expected white background at corner, got $corner",
+        )
+    }
+
+    @Test
     fun `rasterize does not load compose-runtime classes`() {
         for (sentinel in RUNTIME_SENTINELS) {
             assertFalse(
@@ -51,6 +83,17 @@ class HeadlessJvmRasterizeTest {
                 "$sentinel was loaded during rasterize — compose-runtime leak",
             )
         }
+    }
+}
+
+private fun greenCircleDoc(): SvgDocument = Build.document {
+    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+        circle(
+            cx = 50f,
+            cy = 50f,
+            r = 30f,
+            fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f)),
+        )
     }
 }
 
