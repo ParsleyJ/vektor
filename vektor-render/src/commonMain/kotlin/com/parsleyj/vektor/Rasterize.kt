@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.renderTree
+import com.parsleyj.vektor.internal.encodePng
 import com.parsleyj.vektor.render.SvgRenderer
 
 /**
@@ -80,3 +81,23 @@ suspend fun rasterize(
     }
     return bitmap
 }
+
+/**
+ * Rasterize [document] (see [rasterize] for parameter semantics) and
+ * encode the resulting bitmap as a PNG byte stream.
+ *
+ * The encoder is platform-specific: Skiko (`Image.encodeToData`) on
+ * every Skiko-backed target, `Bitmap.compress(PNG)` on Android.
+ *
+ * Convenience for callers (CI, snapshot tests, file-emitting tools)
+ * that want bytes instead of an `ImageBitmap`. Equivalent to
+ * `encodePng(rasterize(...))` and pays one render-pipeline pass plus
+ * one PNG encode per call.
+ */
+suspend fun rasterizeToPng(
+    document: SvgDocument,
+    size: IntSize,
+    density: Density = Density(1f),
+    background: Color = Color.Transparent,
+    padding: PaddingValues = PaddingValues(0.dp),
+): ByteArray = encodePng(rasterize(document, size, density, background, padding))

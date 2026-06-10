@@ -58,8 +58,15 @@ kotlin {
         val skikoMain by creating {
             dependsOn(commonMain.get())
         }
+        val iosMainSet = iosMain.get()
+        iosMainSet.dependsOn(skikoMain)
+        // Wire the per-arch iOS source sets into iosMain so the
+        // skikoMain `actual` reaches them. The default KMP hierarchy
+        // template stops at appleMain in this Compose-MP setup,
+        // leaving iosMain orphaned without these explicit edges.
+        iosArm64Main.get().dependsOn(iosMainSet)
+        iosSimulatorArm64Main.get().dependsOn(iosMainSet)
         jvmMain.get().dependsOn(skikoMain)
-        iosMain.get().dependsOn(skikoMain)
         jsMain.get().dependsOn(skikoMain)
         wasmJsMain.get().dependsOn(skikoMain)
         jvmTest.dependencies {
