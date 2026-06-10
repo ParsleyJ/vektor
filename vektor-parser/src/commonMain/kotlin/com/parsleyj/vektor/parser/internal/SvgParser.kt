@@ -30,8 +30,8 @@ import kotlinx.collections.immutable.toPersistentList
  *   children — typically one node, empty for `Drop`-policy unknown,
  *   and possibly many for `RecurseChildren`-policy unknown.
  *
- * Issue 04 supports only `<svg>` and `<circle>`. Other elements
- * route through [handleUnknownStart] under the configured
+ * The current surface supports only `<svg>` and `<circle>`. Other
+ * elements route through [handleUnknownStart] under the configured
  * [UnknownPolicy].
  */
 internal class SvgParser(
@@ -111,7 +111,7 @@ internal class SvgParser(
         "svg" -> {
             recordIssue(
                 Severity.Warning,
-                "nested <svg> not yet supported in issue 04; treating as unknown",
+                "nested <svg> not yet supported; treating as unknown",
                 source = currentLoc(),
             )
             handleUnknownStart()

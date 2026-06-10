@@ -11,9 +11,8 @@ package com.parsleyj.vektor.core
  * dispatch can rely on this shape.
  *
  * [isSlot] decides which source nodes graduate into the future
- * `SlotMarker` variant of [Renderable]. Issue 04 does not ship a
- * slot variant — the parameter is forwarded into [ProjectGeometry]
- * but ignored.
+ * `SlotMarker` variant of [Renderable]. No slot variant ships today;
+ * the parameter is forwarded into [ProjectGeometry] but ignored.
  */
 fun SvgDocument.renderTree(
     isSlot: (SvgNode) -> Boolean = { false },

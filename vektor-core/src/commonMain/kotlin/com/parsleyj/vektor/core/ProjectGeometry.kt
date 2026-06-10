@@ -8,9 +8,9 @@ import kotlinx.collections.immutable.toPersistentList
  * or the off-screen rasterize path.
  *
  * The [isSlot] predicate routes a node into a future `SlotMarker`
- * variant instead of a `PathLike`/`Container` — issue 04 ignores it
- * (no slot variant ships yet) but the parameter is part of the v1
- * `renderTree` signature.
+ * variant instead of a `PathLike`/`Container`. The current binding
+ * ignores it (no slot variant ships yet), but the parameter is part
+ * of the v1 `renderTree` signature.
  */
 internal fun interface ProjectGeometry {
     operator fun invoke(
@@ -20,7 +20,7 @@ internal fun interface ProjectGeometry {
 }
 
 /**
- * The issue-04 projection: SvgSvg → [Container]; SvgCircle → one
+ * The current projection: SvgSvg → [Container]; SvgCircle → one
  * [PathLike] holding the standard 4-cubic-Bézier approximation of
  * the circle. Future shape variants land here as `is …` arms; the
  * exhaustive `when` over [SvgNode] flags any missing case at compile

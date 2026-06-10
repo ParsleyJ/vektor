@@ -5,9 +5,10 @@ package com.parsleyj.vektor.core
  * top-down so every node carries a fully-inherited paint and style
  * by the time it reaches [ProjectGeometry].
  *
- * Issue 04 has no inheritable paint (each `<circle>` declares its
- * own `fill`), so the default binding is the identity. The real
- * implementation lands with issue 09.
+ * The default binding is the identity — the current shape coverage
+ * has no inheritable paint (each `<circle>` declares its own `fill`).
+ * The real cascade arrives once inheritable presentation attributes
+ * enter the model.
  */
 internal fun interface CascadeStyle {
     operator fun invoke(doc: SvgDocument): SvgDocument

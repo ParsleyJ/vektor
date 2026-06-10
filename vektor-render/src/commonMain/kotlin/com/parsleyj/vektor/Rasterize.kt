@@ -24,9 +24,8 @@ import com.parsleyj.vektor.core.SvgDocument
  * `parse(...)` so the discovery surface for the two public entries
  * is one import path apart.
  *
- * Currently a stub body inherited from issue 03 — fills the bitmap
- * with [background]. Real rendering lands with issue 05 (off-screen
- * tracer-bullet circle).
+ * Currently a stub body — fills the bitmap with [background]. The
+ * real off-screen pipeline lands in a follow-up slice.
  *
  * @param document the parsed SVG model produced by [parse].
  * @param size the output bitmap dimensions in physical pixels.

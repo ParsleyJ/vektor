@@ -9,8 +9,8 @@ package com.parsleyj.vektor.core
  * via [RenderPipeline.with], which returns a `Bindings` value that
  * `renderTree(bindings = ...)` can consume.
  *
- * A follow-up (issue 04b) replaces this object with a real DI
- * library so consumers and tests can rebind stages declaratively.
+ * A follow-up replaces this object with a real DI library so
+ * consumers and tests can rebind stages declaratively.
  */
 internal object RenderPipeline {
 

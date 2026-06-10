@@ -66,8 +66,8 @@ class SvgDocumentTest {
 
     @Test
     fun `getElementById is a deferred stub returning null`() {
-        // Issue 04's shapes don't carry an SVG id= attribute yet —
-        // the method's body lights up in a later phase.
+        // Shapes don't carry an SVG id= attribute yet — the method's
+        // body lights up in a later phase.
         val doc = SvgDocument.wrap(svgRoot(circle()))
         assertNull(doc.getElementById("anything"))
     }

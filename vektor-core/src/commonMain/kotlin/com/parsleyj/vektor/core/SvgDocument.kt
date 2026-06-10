@@ -53,10 +53,10 @@ class SvgDocument internal constructor(
     /**
      * Find a node by its SVG `id="..."` string attribute.
      *
-     * Issue 04's shapes do not yet carry the SVG `id=` string, so this
-     * method always returns `null`. The signature is locked here so
-     * consumers can adopt the contract early; the body fills in when
-     * the `id=` attribute lands on the shape data classes (issue 06).
+     * Shapes do not yet carry the SVG `id=` string, so this method
+     * always returns `null`. The signature is locked here so consumers
+     * can adopt the contract early; the body fills in when the `id=`
+     * attribute lands on the shape data classes.
      */
     @Suppress("UNUSED_PARAMETER")
     fun getElementById(svgId: String): SvgNode? = null

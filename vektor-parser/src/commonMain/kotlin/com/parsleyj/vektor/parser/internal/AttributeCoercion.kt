@@ -6,9 +6,9 @@ import com.parsleyj.vektor.core.Rect
 /**
  * Parse a single floating-point SVG attribute value.
  *
- * Issue 04 only handles the bare-number form (used by `cx`, `cy`,
- * `r` on `<circle>`). Unit suffixes (`px`, `em`, `%`, …) land with
- * the `Length` parser in a later phase.
+ * Only handles the bare-number form today (used by `cx`, `cy`, `r`
+ * on `<circle>`). Unit suffixes (`px`, `em`, `%`, …) land with the
+ * `Length` parser in a later phase.
  */
 internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
 

@@ -5,9 +5,7 @@ package com.parsleyj.vektor.core
  * is replaced by an inlined copy of its referent. After this stage,
  * the projection logic never has to follow a reference.
  *
- * Issue 04's tracer-bullet slice has no `<use>` elements, so the
- * default binding is the identity. The real implementation lands
- * with issue 12.
+ * The default binding is the identity until `<use>` enters the model.
  */
 internal fun interface ExpandUses {
     operator fun invoke(doc: SvgDocument): SvgDocument

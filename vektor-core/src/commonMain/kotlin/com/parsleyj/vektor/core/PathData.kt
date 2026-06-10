@@ -17,10 +17,11 @@ data class PathData(val commands: ImmutableList<PathCommand>)
  * A single step in a [PathData].
  *
  * The full v1 surface lives here so the renderer's translator can
- * dispatch via an exhaustive `when` from day one. Issue 04 only emits
- * [MoveTo], [CubicTo], and [Close] (for the cubic-Bézier circle
- * approximation); the other variants land in later phases but the
- * sealed shape is locked.
+ * dispatch via an exhaustive `when` from day one. Today's projection
+ * only emits [MoveTo], [CubicTo], and [Close] (for the cubic-Bézier
+ * circle approximation); the other variants are placeholders for
+ * later shape and path-command slices, but the sealed shape is
+ * locked.
  *
  * All coordinates are absolute and in the path's local space.
  */
@@ -55,8 +56,8 @@ sealed interface PathCommand {
      * ([rx], [ry]), the ellipse's X-axis rotation [xAxisRotation] in
      * radians, the [largeArc] sweep choice, and the [sweep] direction.
      *
-     * Survives as a first-class primitive (per `D20`) so the cubic
-     * approximation is a render-time concern, not a model-time one.
+     * Survives as a first-class primitive so the cubic approximation
+     * is a render-time concern, not a model-time one.
      */
     data class ArcTo(
         val rx: Float, val ry: Float,

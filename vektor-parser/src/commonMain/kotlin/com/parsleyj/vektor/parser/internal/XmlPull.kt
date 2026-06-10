@@ -16,7 +16,7 @@ internal class XmlAttr(val name: String, val value: String)
 
 /**
  * A tiny pull-style XML tokenizer, ported from the POC with two
- * fixes from issue 03's D13:
+ * fixes:
  *
  * 1. **Self-close pop bug fixed at the source.** The POC's pop-on-END
  *    invariant was easy to break (and did break) because XmlPull

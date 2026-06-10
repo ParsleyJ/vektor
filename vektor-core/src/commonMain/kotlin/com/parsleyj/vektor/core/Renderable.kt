@@ -11,8 +11,9 @@ import kotlinx.collections.immutable.ImmutableList
  * coordinates). Bounds live per-subtype because shape-less variants
  * (text, future slot markers) compute them differently.
  *
- * Issue 04 ships [PathLike] and [Container]; the remaining R5 variants
- * (`TextLike`, `ImageLike`, `SlotMarker`) land in their own slices.
+ * Today's surface ships [PathLike] and [Container]; the remaining
+ * variants (`TextLike`, `ImageLike`, `SlotMarker`) land in their own
+ * slices.
  */
 sealed interface Renderable {
     /** Source-node identity, preserved from the document model. */

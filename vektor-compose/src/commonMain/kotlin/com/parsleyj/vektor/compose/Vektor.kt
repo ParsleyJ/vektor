@@ -18,9 +18,9 @@ import com.parsleyj.vektor.render.SvgRenderer
  * the root is rebuilt; every other sub-tree is reference-equal and
  * (in future phases) re-uses its previously-projected `Renderable`.
  *
- * Slot dispatch, `ContentScale`, and other parameters from PRD R8
- * land in their own slices; the issue-04 surface is intentionally
- * minimal: document + modifier.
+ * Slot dispatch, `ContentScale`, and other adapter parameters land
+ * in their own slices; the current surface is intentionally minimal:
+ * document + modifier.
  */
 @Composable
 fun Vektor(

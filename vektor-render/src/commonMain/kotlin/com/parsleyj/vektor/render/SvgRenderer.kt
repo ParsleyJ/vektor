@@ -90,8 +90,8 @@ object SvgRenderer {
     private fun Color.toComposeColor(): ComposeColor = when (this) {
         is Color.Resolved -> ComposeColor(r, g, b, a)
         // CurrentColor cannot be drawn directly — fall back to opaque
-        // black. The cascade stage (issue 09) resolves CurrentColor
-        // before projection.
+        // black. The cascade stage will resolve CurrentColor before
+        // projection once it lands.
         Color.CurrentColor -> ComposeColor(0f, 0f, 0f, 1f)
     }
 }
