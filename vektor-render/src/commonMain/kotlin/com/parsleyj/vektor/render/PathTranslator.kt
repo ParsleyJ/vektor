@@ -9,6 +9,10 @@ import com.parsleyj.vektor.core.PathData
  * result so identical (structurally equal) [PathData] values share a
  * single decoded [Path] instance.
  *
+ * The cache lives for the lifetime of the instance; the render
+ * container binds one process-wide single, and tests construct fresh
+ * instances for isolation.
+ *
  * The cache is unbounded today — the current shape coverage has at
  * most a handful of distinct paths. Eviction (LRU or weak-keyed) is
  * a follow-up once shape variety grows.
@@ -17,17 +21,12 @@ import com.parsleyj.vektor.core.PathData
  * emits (MoveTo, CubicTo, Close) are implemented; the rest throw
  * [NotImplementedError] until their owning slices land.
  */
-internal object PathTranslator {
+internal class PathTranslator {
 
     private val cache = mutableMapOf<PathData, Path>()
 
     /** Returns the Compose [Path] for [data], translating on cache miss. */
     fun translate(data: PathData): Path = cache.getOrPut(data) { build(data) }
-
-    /** Visible for tests — drops every cached translation. */
-    internal fun clearCache() {
-        cache.clear()
-    }
 
     private fun build(data: PathData): Path {
         val path = Path()

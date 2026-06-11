@@ -1,6 +1,6 @@
 # 04b — Replace hand-rolled RenderPipeline bindings with a DI library
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 

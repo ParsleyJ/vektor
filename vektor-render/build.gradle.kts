@@ -46,6 +46,9 @@ kotlin {
             api(libs.compose.uiGraphics)
             implementation(libs.compose.uiText)
             implementation(libs.compose.foundation)
+            // Internal DI only — Koin types must never leak into the
+            // public API surface, hence implementation not api.
+            implementation(libs.koin.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -81,6 +84,10 @@ kotlin {
             // the real renderer landing in issue 05, real parsing is
             // required for the SSIM oracle to be meaningful.
             implementation(projects.vektorParser)
+            // module.verify() — reflection-based graph check, JVM-only.
+            // Stopgap until the Koin Compiler Plugin supports Kotlin
+            // 2.4 (issue 04c).
+            implementation(libs.koin.test)
         }
     }
 }
