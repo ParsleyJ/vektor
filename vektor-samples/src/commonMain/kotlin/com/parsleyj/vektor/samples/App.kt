@@ -27,6 +27,7 @@ import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.get
@@ -105,7 +106,7 @@ private fun buildInitialDocument(): InitialDocument {
                 cx = VIEWBOX_SIZE / 2f,
                 cy = VIEWBOX_SIZE / 2f,
                 r = INITIAL_R,
-                fill = Paint.Solid(Color.Resolved(0.2f, 0.7f, 0.3f, 1f)),
+                style = Style(fill = Paint.Solid(Color.Resolved(0.2f, 0.7f, 0.3f, 1f))),
             ).nodeId
         }
     }

@@ -46,16 +46,19 @@ class ParseTest {
         assertEquals(100f, circle.cx)
         assertEquals(100f, circle.cy)
         assertEquals(80f, circle.r)
-        assertEquals(Paint.Solid(Color.Resolved(0f, 1f, 0f, 1f)), circle.fill)
+        assertEquals<Paint?>(Paint.Solid(Color.Resolved(0f, 1f, 0f, 1f)), circle.style.fill)
     }
 
     @Test
-    fun `default fill is black when fill attribute is missing`() = runTest {
+    fun `missing fill attribute parses as unset`() = runTest {
+        // Unset (null) — not defaulted to black at parse time — so the
+        // cascade (or, today, projection's initial-value fallback) owns
+        // the effective value.
         val result = parse(
             """<svg><circle cx="0" cy="0" r="1"/></svg>"""
         )
         val circle = result.doc.root.children[0] as SvgCircle
-        assertEquals(Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)), circle.fill)
+        assertNull(circle.style.fill)
     }
 
     @Test
@@ -121,7 +124,7 @@ class ParseTest {
             """<svg><circle cx="0" cy="0" r="1" fill="#ff0000"/></svg>"""
         )
         val circle = result.doc.root.children[0] as SvgCircle
-        assertEquals(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), circle.fill)
+        assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), circle.style.fill)
     }
 
     @Test

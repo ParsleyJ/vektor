@@ -14,7 +14,7 @@ import org.koin.dsl.module
 internal val corePipelineModule: Module = module {
     single<ExpandUses> { IdentityExpandUses() }
     single<CascadeStyle> { IdentityCascadeStyle() }
-    single<ProjectGeometry> { CircleAndSvgProjectGeometry() }
+    single<ProjectGeometry> { BasicShapesProjectGeometry() }
     single<ToCanvas> { IdentityToCanvas() }
 }
 

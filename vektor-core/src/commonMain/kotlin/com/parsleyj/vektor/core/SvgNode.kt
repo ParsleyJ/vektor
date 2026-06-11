@@ -21,6 +21,17 @@ sealed interface SvgNode {
 }
 
 /**
+ * A node that carries presentation attributes ([Style]) and so
+ * participates in the inheritance cascade — every shape plus the
+ * containers (`<svg>`, later `<g>`). The a11y nodes (`<title>`,
+ * `<desc>`, `<metadata>`) are *not* stylable: they never render.
+ */
+sealed interface SvgStylable : SvgNode {
+    /** Presentation attributes as written on this element; unset fields inherit. */
+    val style: Style
+}
+
+/**
  * A node that holds zero or more child nodes — `<svg>` today, `<g>`
  * and other grouping shapes in later phases.
  *
@@ -52,13 +63,20 @@ data class SvgSvg internal constructor(
     override val nodeId: NodeId,
     val viewBox: Rect?,
     override val children: ImmutableList<SvgNode>,
+    override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
-) : SvgContainer {
+) : SvgContainer, SvgStylable {
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
         val ViewBox: Attribute<SvgSvg, Rect?> = attribute(
             get = { it.viewBox },
             set = { node, value -> node.copy(viewBox = value) },
+        )
+
+        /** The presentation-attribute bundle (`style` + presentation attributes). */
+        val Style: Attribute<SvgSvg, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
         )
 
         /** The node-local `transform` attribute. */
@@ -70,8 +88,8 @@ data class SvgSvg internal constructor(
 }
 
 /**
- * A `<circle>` shape with center ([cx], [cy]), radius [r], a solid
- * [fill], and a node-local [transform].
+ * A `<circle>` shape with center ([cx], [cy]), radius [r], its
+ * presentation attributes ([style]), and a node-local [transform].
  *
  * The primary constructor is `internal`; consumers mint instances via
  * `Build.circle(...)` (which mints a fresh [nodeId]) or via
@@ -84,9 +102,9 @@ data class SvgCircle internal constructor(
     val cx: Float,
     val cy: Float,
     val r: Float,
-    val fill: Paint.Solid,
+    override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
-) : SvgNode {
+) : SvgStylable {
     companion object {
         /** Center X (`cx`). */
         val Cx: Attribute<SvgCircle, Float> = attribute(
@@ -106,10 +124,16 @@ data class SvgCircle internal constructor(
             set = { node, value -> node.copy(r = value) },
         )
 
-        /** Solid fill paint (`fill`). */
-        val Fill: Attribute<SvgCircle, Paint.Solid> = attribute(
-            get = { it.fill },
-            set = { node, value -> node.copy(fill = value) },
+        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
+        val Fill: Attribute<SvgCircle, Paint?> = attribute(
+            get = { it.style.fill },
+            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+        )
+
+        /** The presentation-attribute bundle. */
+        val Style: Attribute<SvgCircle, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
         )
 
         /** Node-local affine (`transform`). */

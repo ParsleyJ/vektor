@@ -20,27 +20,38 @@ internal fun interface ProjectGeometry {
 }
 
 /**
- * The current projection: SvgSvg → [Container]; SvgCircle → one
- * [PathLike] holding the standard 4-cubic-Bézier approximation of
- * the circle. Future shape variants land here as `is …` arms; the
+ * The current projection: containers → [Container]; the basic shapes
+ * (`circle`, `rect`, `ellipse`, `line`, `polygon`, `polyline`) → one
+ * [PathLike] each; the a11y nodes (`title`, `desc`, `metadata`) →
+ * nothing. Future shape variants land here as `is …` arms; the
  * exhaustive `when` over [SvgNode] flags any missing case at compile
  * time.
+ *
+ * Geometry guards live here, not in the parser: the spec treats
+ * negative/zero dimensions as "error, element not rendered", and the
+ * mutation API can introduce such values after parsing — so the
+ * projection is the only safe gate. Degenerate shapes project to
+ * `null` (no [Renderable] emitted).
+ *
+ * Fill resolution: a leaf's effective fill is `style.fill` or, when
+ * unset, the SVG initial value (solid black). The real inheritance
+ * cascade replaces this fallback in issue 09.
  *
  * Each [Renderable]'s `ctm` carries the *node-local* transform; the
  * renderer composes them onto its own draw-scope stack during draw.
  * Each [Renderable]'s `bounds` is in *node-local* space; container
  * bounds union the mapped child bounds (`child.ctm * child.bounds`).
  */
-internal class CircleAndSvgProjectGeometry : ProjectGeometry {
+internal class BasicShapesProjectGeometry : ProjectGeometry {
 
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
-    ): List<Renderable> = listOf(project(doc.root, isSlot))
+    ): List<Renderable> = listOfNotNull(project(doc.root, isSlot))
 
-    private fun project(node: SvgNode, isSlot: (SvgNode) -> Boolean): Renderable = when (node) {
+    private fun project(node: SvgNode, isSlot: (SvgNode) -> Boolean): Renderable? = when (node) {
         is SvgContainer -> {
-            val projectedChildren = node.children.map { project(it, isSlot) }
+            val projectedChildren = node.children.mapNotNull { project(it, isSlot) }
             Container(
                 nodeId = node.nodeId,
                 ctm = node.transform,
@@ -48,11 +59,25 @@ internal class CircleAndSvgProjectGeometry : ProjectGeometry {
                 bounds = unionMappedBounds(projectedChildren),
             )
         }
-        is SvgCircle -> PathLike(
+        is SvgCircle -> projectCircle(node)
+        is SvgRect -> null // TODO(issue 06): rect projection
+        is SvgEllipse -> null // TODO(issue 06): ellipse projection
+        is SvgLine -> null // TODO(issue 06): line projection
+        is SvgPolygon -> null // TODO(issue 06): polygon projection
+        is SvgPolyline -> null // TODO(issue 06): polyline projection
+        // A11y nodes never render — parse-only, reachable via walk().
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata -> null
+    }
+
+    private fun projectCircle(node: SvgCircle): PathLike? {
+        if (node.r <= 0f) return null
+        return PathLike(
             nodeId = node.nodeId,
             ctm = node.transform,
             path = circlePath(node.cx, node.cy, node.r),
-            paint = node.fill,
+            paint = node.style.fill ?: INITIAL_FILL,
             bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
         )
     }
@@ -91,5 +116,8 @@ internal class CircleAndSvgProjectGeometry : ProjectGeometry {
          * of about `0.00027 · r`.
          */
         const val KAPPA: Float = 0.5522847498f
+
+        /** SVG initial value of `fill`: solid black. */
+        val INITIAL_FILL: Paint = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
     }
 }

@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgNode
@@ -41,7 +42,6 @@ internal class SvgParser(
 ) {
     private val pull = XmlPull(xml)
     private val issues = mutableListOf<SvgIssue>()
-    private val defaultBlackFill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
     fun parse(): ParseResult {
         advanceToFirstStart()
@@ -123,20 +123,42 @@ internal class SvgParser(
         val cx = readFloatAttr("cx") ?: 0f
         val cy = readFloatAttr("cy") ?: 0f
         val r = readFloatAttr("r") ?: 0f
-        val fillColor = pull.attribute("fill")?.let { raw ->
-            parseSvgColor(raw) ?: run {
+        val style = readStyleAttrs()
+        val isSelfClose = pull.selfClose
+        if (!isSelfClose) skipToMatchingEnd("circle")
+        return Build.circle(cx = cx, cy = cy, r = r, style = style)
+    }
+
+    /**
+     * Read the presentation attributes the current slice supports
+     * (only `fill` until issue 09's cascade work). Unspecified or
+     * unparseable values stay unset (`null`) so the cascade — or,
+     * today, the projection's initial-value fallback — decides the
+     * effective value; per spec, an invalid presentation attribute is
+     * ignored rather than substituted.
+     */
+    private fun readStyleAttrs(): Style = Style(fill = readPaintAttr("fill"))
+
+    /**
+     * Parse a paint-valued attribute: `none`, `currentColor`, or any
+     * CSS3 color form. `url(#id)` paint-server references land with
+     * gradients (issue 11). Unparseable → warning + `null` (unset).
+     */
+    private fun readPaintAttr(name: String): Paint? {
+        val raw = pull.attribute(name) ?: return null
+        if (raw.trim().equals("none", ignoreCase = true)) return Paint.None
+        return when (val color = parseSvgColor(raw)) {
+            null -> {
                 recordIssue(
                     Severity.Warning,
-                    "could not parse fill=\"$raw\"; using black",
+                    "could not parse $name=\"$raw\"; treating as unset",
                     source = currentLoc(),
                 )
                 null
             }
+            Color.CurrentColor -> Paint.CurrentColor
+            is Color.Resolved -> Paint.Solid(color)
         }
-        val fill = fillColor?.let { Paint.Solid(it) } ?: defaultBlackFill
-        val isSelfClose = pull.selfClose
-        if (!isSelfClose) skipToMatchingEnd("circle")
-        return Build.circle(cx = cx, cy = cy, r = r, fill = fill)
     }
 
     private fun readFloatAttr(name: String): Float? {

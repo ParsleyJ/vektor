@@ -19,14 +19,14 @@ class BuildTest {
     }
 
     @Test
-    fun `Build circle stores its cx cy r fill and transform`() {
-        val fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
+    fun `Build circle stores its cx cy r style and transform`() {
+        val style = Style(fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)))
         val xform = Affine.translate(5f, 5f)
-        val c = Build.circle(cx = 10f, cy = 20f, r = 3f, fill = fill, transform = xform)
+        val c = Build.circle(cx = 10f, cy = 20f, r = 3f, style = style, transform = xform)
         assertEquals(10f, c.cx)
         assertEquals(20f, c.cy)
         assertEquals(3f, c.r)
-        assertEquals(fill, c.fill)
+        assertEquals(style, c.style)
         assertEquals(xform, c.transform)
     }
 

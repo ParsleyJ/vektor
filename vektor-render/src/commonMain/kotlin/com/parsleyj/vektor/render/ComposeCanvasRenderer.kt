@@ -46,11 +46,12 @@ internal class ComposeCanvasRenderer(
     }
 
     private fun drawPath(scope: DrawScope, node: PathLike) {
+        val fillColor = node.paint.toComposeColorOrNull() ?: return
         val composePath = paths.translate(node.path)
         scope.applyCtm(node.ctm) {
             drawPath(
                 path = composePath,
-                color = node.paint.toComposeColor(),
+                color = fillColor,
                 style = Fill,
             )
         }
@@ -84,8 +85,20 @@ internal class ComposeCanvasRenderer(
         }
     }
 
-    private fun Paint.toComposeColor(): ComposeColor = when (this) {
+    /**
+     * The drawable color of this paint, or `null` when the primitive
+     * is not painted at all.
+     */
+    private fun Paint.toComposeColorOrNull(): ComposeColor? = when (this) {
         is Paint.Solid -> color.toComposeColor()
+        // "none": the primitive is simply not painted.
+        Paint.None -> null
+        // Unresolved currentColor means the cascade (issue 09) hasn't
+        // landed; the spec initial value of `color` is opaque black.
+        Paint.CurrentColor -> ComposeColor(0f, 0f, 0f, 1f)
+        // A paint-server reference that nothing resolved (gradients
+        // land in issue 11) paints nothing, per spec.
+        is Paint.Ref -> null
     }
 
     private fun Color.toComposeColor(): ComposeColor = when (this) {
