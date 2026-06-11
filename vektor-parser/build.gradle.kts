@@ -41,10 +41,19 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.vektorCore)
+            // Internal DI only — Koin types must never leak into the
+            // public API surface, hence implementation not api.
+            implementation(libs.koin.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutinesTest)
+        }
+        jvmTest.dependencies {
+            // module.verify() — reflection-based graph check, JVM-only.
+            // Stopgap until the Koin Compiler Plugin supports Kotlin
+            // 2.4 (issue 04c).
+            implementation(libs.koin.test)
         }
     }
 }
