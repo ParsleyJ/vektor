@@ -23,8 +23,7 @@ class ParserBindingTest {
         var seenStrict: Boolean? = null
         var seenUnknown: UnknownPolicy? = null
         val recording = module {
-            factory {
-                    params ->
+            factory { params ->
                 val xml = params.get<String>()
                 val strict = params.get<Boolean>()
                 val unknown = params.get<UnknownPolicy>()

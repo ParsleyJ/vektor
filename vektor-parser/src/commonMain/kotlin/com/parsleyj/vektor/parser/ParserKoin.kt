@@ -14,8 +14,7 @@ import org.koin.dsl.module
  * [ParserKoin.koin] and restoring this module afterwards (ADR 0001).
  */
 internal val parserModule: Module = module {
-    factory {
-            params ->
+    factory { params ->
         SvgParser(
             xml = params.get(),
             strict = params.get(),
