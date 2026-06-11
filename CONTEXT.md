@@ -17,6 +17,10 @@ WasmJs browser. The v1 PRD and issue tracker live under
   identity stubs until their owning issue lands.
 - **`Renderable`** — output of projection: `Container` / `PathLike` tree
   with node-local CTMs.
+- **`Style`** — the per-element presentation-attribute holder on every
+  `SvgStylable` node (all fields nullable; `null` = unset → inherits via
+  the cascade, issue 09; until then projection falls back to SVG initial
+  values).
 - **`TreeRenderer`** — the render-backend seam (`:vektor-render`):
   walks a `Renderable` tree onto a Compose `DrawScope`. Default
   implementation: `ComposeCanvasRenderer`. Public façade: `SvgRenderer`.
@@ -27,7 +31,9 @@ WasmJs browser. The v1 PRD and issue tracker live under
   context. See [ADR 0001](docs/adr/0001-koin-di.md).
 - **Smoke / resvg suite** — SSIM-scored fixture oracles in
   `:vektor-render` jvmTest; entries graduate from `"fail"` to numeric
-  floors as shape support lands.
+  floors as shape support lands. Note: resvg expected PNGs are 2.5× the
+  viewBox, so the resvg side stays ungraduated until `toCanvas` scaling
+  (issue 17); 1:1 smoke fixtures carry pixel proof until then.
 
 ## Decisions
 

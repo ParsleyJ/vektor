@@ -57,3 +57,31 @@ Each shape:
 ## Blocked by
 
 - `05-tracer-bullet-circle-rasterize.md`
+
+## Comments
+
+**2026-06-11 (grill-me session, implementation):** Landed with deliberate
+deviations from the spec above, all user-confirmed:
+
+- **Style holder pre-adopted from issue 09.** Shapes do NOT carry
+  `fill: Paint.Solid`; every stylable node carries a single
+  `style: Style` property (`Style.kt`: full 13-field surface, all
+  nullable — `null` = unset → inherit). Only `fill` is parsed/rendered
+  here; the cascade that consumes the rest is issue 09. Builders take
+  an explicit `style: Style = Style()` parameter (no fill sugar).
+- **Full `Paint` surface declared**: `None` (needed here for the resvg
+  frame rects), `CurrentColor` and `Ref(id)` (dead until issues 09/11;
+  renderer falls back per spec: currentColor → initial black, ref →
+  not painted).
+- **Geometry guards live in projection**, not the parser (the mutation
+  API can set negatives post-parse); the parser additionally records
+  warnings.
+- **Resvg graduation: none.** Empirical finding: every resvg expected
+  PNG is rendered at 2.5× the viewBox and `toCanvas` is identity, so
+  no fixture can pass meaningfully until issue 17 — the AC item
+  "in-scope basic-shape fixtures pass at SSIM ≥ 90" is carried by the
+  new 1:1 smoke fixtures (rect via solid-red + rounded-rect, ellipse,
+  polygon) instead; the resvg tranche moves to issue 17's AC.
+- `PathTranslator` gained its `LineTo` arm (the TODO it carried for
+  this slice); `<line>` renders spec-correctly invisible until stroke
+  (issue 09).
