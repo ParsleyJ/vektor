@@ -12,6 +12,9 @@ harness independent of the real resvg-test-suite submodule. Used by
 | `solid-transparent-32x32.svg` | `solid-transparent-32x32.png` (32×32 transparent) | **pass at SSIM ≥ 90** — matches a transparent rasterize |
 | `gradient-16x16.svg` | `gradient-16x16.png` (16×16 red→blue horizontal gradient) | **fail** — needs `<linearGradient>` (issue 11) |
 | `circle-green-64x64.svg` | `circle-green-64x64.png` (64×64 AA green circle, r=20 at centre) | **pass at SSIM ≥ 85** — first fixture to exercise the real renderer |
+| `ellipse-blue-64x64.svg` | `ellipse-blue-64x64.png` (64×64 AA blue ellipse, 24×12 at centre) | **pass at SSIM ≥ 85** — `<ellipse>` pixel proof (issue 06) |
+| `polygon-orange-64x64.svg` | `polygon-orange-64x64.png` (64×64 AA orange triangle) | **pass at SSIM ≥ 85** — `<polygon>` pixel proof (issue 06) |
+| `rounded-rect-purple-64x64.svg` | `rounded-rect-purple-64x64.png` (64×64 AA purple rect, r=8 corners) | **pass at SSIM ≥ 85** — rounded `<rect>` pixel proof (issue 06) |
 
 The mix is deliberate: passing and failing entries together exercise every
 branch of the harness's per-entry policy (skip / fail-asserted / numeric floor).
@@ -37,14 +40,25 @@ for x in range(16):
         img.putpixel((x, y), (r, 0, b, 255))
 img.save('gradient-16x16.png')
 
-# 8x supersample then LANCZOS-downsample for AA on the circle reference.
+# 8x supersample then LANCZOS-downsample for AA on the shape references.
 scale = 8
 size = 64 * scale
-img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-draw = ImageDraw.Draw(img)
-cx = 32 * scale; cy = 32 * scale; r = 20 * scale
-draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0, 255, 0, 255))
-img.resize((64, 64), Image.LANCZOS).save('circle-green-64x64.png')
+
+def shape(name, paint):
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    paint(ImageDraw.Draw(img))
+    img.resize((64, 64), Image.LANCZOS).save(name)
+
+shape('circle-green-64x64.png', lambda d: d.ellipse(
+    (12 * scale, 12 * scale, 52 * scale, 52 * scale), fill=(0, 255, 0, 255)))
+shape('ellipse-blue-64x64.png', lambda d: d.ellipse(
+    (8 * scale, 20 * scale, 56 * scale, 44 * scale), fill=(0, 0, 255, 255)))
+shape('polygon-orange-64x64.png', lambda d: d.polygon(
+    [(8 * scale, 56 * scale), (32 * scale, 8 * scale), (56 * scale, 56 * scale)],
+    fill=(255, 128, 0, 255)))
+shape('rounded-rect-purple-64x64.png', lambda d: d.rounded_rectangle(
+    (8 * scale, 12 * scale, 56 * scale, 52 * scale), radius=8 * scale,
+    fill=(128, 0, 128, 255)))
 PY
 ```
 
