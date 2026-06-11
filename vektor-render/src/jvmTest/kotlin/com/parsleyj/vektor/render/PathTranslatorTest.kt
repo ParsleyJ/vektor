@@ -3,17 +3,11 @@ package com.parsleyj.vektor.render
 import com.parsleyj.vektor.core.PathCommand
 import com.parsleyj.vektor.core.PathData
 import kotlinx.collections.immutable.persistentListOf
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
 class PathTranslatorTest {
-
-    @BeforeTest
-    fun clearCache() {
-        PathTranslator.clearCache()
-    }
 
     @Test
     fun `translate produces a non-null Compose Path for a circle approximation`() {
@@ -27,7 +21,7 @@ class PathTranslatorTest {
                 PathCommand.Close,
             )
         )
-        val path = PathTranslator.translate(pd)
+        val path = PathTranslator().translate(pd)
         assertNotNull(path)
     }
 
@@ -40,8 +34,9 @@ class PathTranslatorTest {
                 PathCommand.Close,
             )
         )
-        val first = PathTranslator.translate(pd)
-        val second = PathTranslator.translate(pd)
+        val translator = PathTranslator()
+        val first = translator.translate(pd)
+        val second = translator.translate(pd)
         // Same PathData → same cached Compose Path instance.
         assertSame(first, second)
     }
@@ -64,8 +59,9 @@ class PathTranslatorTest {
         )
         // Different instances, but data-class equality means the
         // structurally-keyed cache returns the same compiled Path.
-        val pa = PathTranslator.translate(a)
-        val pb = PathTranslator.translate(b)
+        val translator = PathTranslator()
+        val pa = translator.translate(a)
+        val pb = translator.translate(b)
         assertSame(pa, pb)
     }
 }
