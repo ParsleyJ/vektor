@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.Rect
 
 /**
@@ -38,3 +39,33 @@ internal fun parseSvgViewBox(raw: String): Rect? {
 }
 
 private val VIEWBOX_SEPARATORS = Regex("[\\s,]+")
+
+/**
+ * Result of parsing a `points` attribute: the [points] recovered and
+ * whether the source list was [complete] — `false` when a non-numeric
+ * token cut the scan short or a trailing odd coordinate was dropped,
+ * so the caller can record a warning while still rendering the valid
+ * prefix (matching resvg's error recovery).
+ */
+internal data class PointsParse(val points: List<Point>, val complete: Boolean)
+
+/**
+ * Parse the `points` attribute of `<polygon>`/`<polyline>`:
+ * coordinates separated by whitespace and/or commas, paired in order.
+ */
+internal fun parseSvgPoints(raw: String): PointsParse {
+    val tokens = raw.trim().split(VIEWBOX_SEPARATORS).filter { it.isNotEmpty() }
+    val coords = mutableListOf<Float>()
+    var complete = true
+    for (token in tokens) {
+        val value = token.toFloatOrNull()
+        if (value == null) {
+            complete = false
+            break
+        }
+        coords.add(value)
+    }
+    if (complete && coords.size % 2 != 0) complete = false
+    val points = List(coords.size / 2) { i -> Point(coords[2 * i], coords[2 * i + 1]) }
+    return PointsParse(points, complete)
+}

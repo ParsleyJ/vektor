@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -31,7 +32,8 @@ internal fun interface ProjectGeometry {
  * negative/zero dimensions as "error, element not rendered", and the
  * mutation API can introduce such values after parsing — so the
  * projection is the only safe gate. Degenerate shapes project to
- * `null` (no [Renderable] emitted).
+ * `null` (no [Renderable] emitted). Lines are *not* degenerate: they
+ * have zero fillable area but carry geometry for stroking (issue 09).
  *
  * Fill resolution: a leaf's effective fill is `style.fill` or, when
  * unset, the SVG initial value (solid black). The real inheritance
@@ -60,11 +62,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             )
         }
         is SvgCircle -> projectCircle(node)
-        is SvgRect -> null // TODO(issue 06): rect projection
-        is SvgEllipse -> null // TODO(issue 06): ellipse projection
-        is SvgLine -> null // TODO(issue 06): line projection
-        is SvgPolygon -> null // TODO(issue 06): polygon projection
-        is SvgPolyline -> null // TODO(issue 06): polyline projection
+        is SvgRect -> projectRect(node)
+        is SvgEllipse -> projectEllipse(node)
+        is SvgLine -> projectLine(node)
+        is SvgPolygon -> projectPointChain(node, node.points, node.style, closed = true)
+        is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false)
         // A11y nodes never render — parse-only, reachable via walk().
         is SvgTitle,
         is SvgDesc,
@@ -76,11 +78,96 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         return PathLike(
             nodeId = node.nodeId,
             ctm = node.transform,
-            path = circlePath(node.cx, node.cy, node.r),
-            paint = node.style.fill ?: INITIAL_FILL,
+            path = ellipsePath(node.cx, node.cy, node.r, node.r),
+            paint = resolveFill(node.style),
             bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
         )
     }
+
+    private fun projectRect(node: SvgRect): PathLike? {
+        if (node.width <= 0f || node.height <= 0f) return null
+        // Corner radii: negative values are invalid → treated as auto;
+        // auto mirrors the other radius; both auto → sharp. Effective
+        // radii clamp to half the rect's extent (SVG2 geometry rules).
+        val rxIn = node.rx?.takeIf { it >= 0f }
+        val ryIn = node.ry?.takeIf { it >= 0f }
+        val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
+        val ry = minOf(ryIn ?: rxIn ?: 0f, node.height / 2f)
+        val path = if (rx <= 0f || ry <= 0f) {
+            sharpRectPath(node.x, node.y, node.width, node.height)
+        } else {
+            roundedRectPath(node.x, node.y, node.width, node.height, rx, ry)
+        }
+        return PathLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            path = path,
+            paint = resolveFill(node.style),
+            bounds = Rect(node.x, node.y, node.width, node.height),
+        )
+    }
+
+    private fun projectEllipse(node: SvgEllipse): PathLike? {
+        if (node.rx <= 0f || node.ry <= 0f) return null
+        return PathLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            path = ellipsePath(node.cx, node.cy, node.rx, node.ry),
+            paint = resolveFill(node.style),
+            bounds = Rect(node.cx - node.rx, node.cy - node.ry, 2f * node.rx, 2f * node.ry),
+        )
+    }
+
+    private fun projectLine(node: SvgLine): PathLike {
+        return PathLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            path = PathData(
+                persistentListOf(
+                    PathCommand.MoveTo(node.x1, node.y1),
+                    PathCommand.LineTo(node.x2, node.y2),
+                )
+            ),
+            paint = resolveFill(node.style),
+            bounds = Rect(
+                minOf(node.x1, node.x2),
+                minOf(node.y1, node.y2),
+                kotlin.math.abs(node.x2 - node.x1),
+                kotlin.math.abs(node.y2 - node.y1),
+            ),
+        )
+    }
+
+    private fun projectPointChain(
+        node: SvgNode,
+        points: List<Point>,
+        style: Style,
+        closed: Boolean,
+    ): PathLike? {
+        if (points.size < 2) return null
+        val commands = buildList {
+            add(PathCommand.MoveTo(points[0].x, points[0].y))
+            for (i in 1 until points.size) add(PathCommand.LineTo(points[i].x, points[i].y))
+            if (closed) add(PathCommand.Close)
+        }
+        var minX = points[0].x
+        var minY = points[0].y
+        var maxX = minX
+        var maxY = minY
+        for (p in points) {
+            minX = minOf(minX, p.x); maxX = maxOf(maxX, p.x)
+            minY = minOf(minY, p.y); maxY = maxOf(maxY, p.y)
+        }
+        return PathLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            path = PathData(commands.toPersistentList()),
+            paint = resolveFill(style),
+            bounds = Rect(minX, minY, maxX - minX, maxY - minY),
+        )
+    }
+
+    private fun resolveFill(style: Style): Paint = style.fill ?: INITIAL_FILL
 
     private fun unionMappedBounds(children: List<Renderable>): Rect =
         children
@@ -94,15 +181,59 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is Container -> bounds
     }
 
-    private fun circlePath(cx: Float, cy: Float, r: Float): PathData {
-        val k = r * KAPPA
+    /**
+     * The standard 4-cubic-Bézier ellipse approximation, with the
+     * control distance scaled per-axis by [KAPPA]. Starts at the
+     * rightmost point and winds clockwise (+y down).
+     */
+    private fun ellipsePath(cx: Float, cy: Float, rx: Float, ry: Float): PathData {
+        val kx = rx * KAPPA
+        val ky = ry * KAPPA
         return PathData(
-            kotlinx.collections.immutable.persistentListOf(
-                PathCommand.MoveTo(cx + r, cy),
-                PathCommand.CubicTo(cx + r, cy + k, cx + k, cy + r, cx, cy + r),
-                PathCommand.CubicTo(cx - k, cy + r, cx - r, cy + k, cx - r, cy),
-                PathCommand.CubicTo(cx - r, cy - k, cx - k, cy - r, cx, cy - r),
-                PathCommand.CubicTo(cx + k, cy - r, cx + r, cy - k, cx + r, cy),
+            persistentListOf(
+                PathCommand.MoveTo(cx + rx, cy),
+                PathCommand.CubicTo(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry),
+                PathCommand.CubicTo(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy),
+                PathCommand.CubicTo(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry),
+                PathCommand.CubicTo(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy),
+                PathCommand.Close,
+            )
+        )
+    }
+
+    private fun sharpRectPath(x: Float, y: Float, w: Float, h: Float): PathData = PathData(
+        persistentListOf(
+            PathCommand.MoveTo(x, y),
+            PathCommand.LineTo(x + w, y),
+            PathCommand.LineTo(x + w, y + h),
+            PathCommand.LineTo(x, y + h),
+            PathCommand.Close,
+        )
+    )
+
+    /**
+     * Rounded rect outline: clockwise from the end of the top-left
+     * corner arc, alternating edge [PathCommand.LineTo]s with
+     * quarter-ellipse corner cubics ([KAPPA]-scaled controls).
+     */
+    private fun roundedRectPath(
+        x: Float, y: Float, w: Float, h: Float, rx: Float, ry: Float,
+    ): PathData {
+        val kx = rx * KAPPA
+        val ky = ry * KAPPA
+        val right = x + w
+        val bottom = y + h
+        return PathData(
+            persistentListOf(
+                PathCommand.MoveTo(x + rx, y),
+                PathCommand.LineTo(right - rx, y),
+                PathCommand.CubicTo(right - rx + kx, y, right, y + ry - ky, right, y + ry),
+                PathCommand.LineTo(right, bottom - ry),
+                PathCommand.CubicTo(right, bottom - ry + ky, right - rx + kx, bottom, right - rx, bottom),
+                PathCommand.LineTo(x + rx, bottom),
+                PathCommand.CubicTo(x + rx - kx, bottom, x, bottom - ry + ky, x, bottom - ry),
+                PathCommand.LineTo(x, y + ry),
+                PathCommand.CubicTo(x, y + ry - ky, x + rx - kx, y, x + rx, y),
                 PathCommand.Close,
             )
         )

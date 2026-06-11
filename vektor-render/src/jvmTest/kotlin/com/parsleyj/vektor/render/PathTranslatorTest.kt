@@ -26,6 +26,21 @@ class PathTranslatorTest {
     }
 
     @Test
+    fun `translate handles straight-edge paths (rect, polygon)`() {
+        val pd = PathData(
+            persistentListOf(
+                PathCommand.MoveTo(0f, 0f),
+                PathCommand.LineTo(10f, 0f),
+                PathCommand.LineTo(10f, 10f),
+                PathCommand.LineTo(0f, 10f),
+                PathCommand.Close,
+            )
+        )
+        val path = PathTranslator().translate(pd)
+        assertNotNull(path)
+    }
+
+    @Test
     fun `cache hits when called twice with the same PathData`() {
         val pd = PathData(
             persistentListOf(

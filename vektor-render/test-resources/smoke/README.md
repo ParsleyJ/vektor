@@ -6,14 +6,14 @@ harness independent of the real resvg-test-suite submodule. Used by
 
 ## What's here
 
-| SVG | PNG | Expected behavior at issue 03 |
+| SVG | PNG | Expected behavior |
 |---|---|---|
-| `solid-red-32x32.svg` | `solid-red-32x32.png` (32×32 opaque red) | **fail** — parser still drops `<rect>` (lands in issue 06) |
+| `solid-red-32x32.svg` | `solid-red-32x32.png` (32×32 opaque red) | **pass at SSIM ≥ 90** — graduated when `<rect>` landed (issue 06); exact flat-color match |
 | `solid-transparent-32x32.svg` | `solid-transparent-32x32.png` (32×32 transparent) | **pass at SSIM ≥ 90** — matches a transparent rasterize |
 | `gradient-16x16.svg` | `gradient-16x16.png` (16×16 red→blue horizontal gradient) | **fail** — needs `<linearGradient>` (issue 11) |
 | `circle-green-64x64.svg` | `circle-green-64x64.png` (64×64 AA green circle, r=20 at centre) | **pass at SSIM ≥ 85** — first fixture to exercise the real renderer |
 
-The mix is deliberate: one passing and two failing entries exercise every
+The mix is deliberate: passing and failing entries together exercise every
 branch of the harness's per-entry policy (skip / fail-asserted / numeric floor).
 
 ## How to regenerate the PNGs
@@ -48,5 +48,5 @@ img.resize((64, 64), Image.LANCZOS).save('circle-green-64x64.png')
 PY
 ```
 
-The red and gradient entries remain `"fail"` until `<rect>` (issue 06) and
-`<linearGradient>` (issue 11) land in the parser/renderer.
+The gradient entry remains `"fail"` until `<linearGradient>` (issue 11)
+lands in the parser/renderer.

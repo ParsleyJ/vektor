@@ -55,6 +55,14 @@ internal class XmlPull(private val src: String) {
     var eventOffset: Int = 0
         private set
 
+    /**
+     * Byte offset just past the most recent event — i.e. where the
+     * next [next] call starts scanning. Paired with [eventOffset],
+     * lets the driver slice the raw source of a span of events (used
+     * for verbatim `<metadata>` capture).
+     */
+    val scanOffset: Int get() = pos
+
     private val attrList = ArrayList<XmlAttr>(8)
     val attributeCount: Int get() = attrList.size
     fun attributeName(i: Int): String = attrList[i].name

@@ -84,13 +84,14 @@ class ParseTest {
 
     @Test
     fun `unknown elements are dropped with an Info issue by default`() = runTest {
+        // <path> is the canonical not-yet-supported element (issue 07).
         val result = parse(
-            """<svg><rect x="0" y="0" width="10" height="10"/><circle cx="0" cy="0" r="1"/></svg>"""
+            """<svg><path d="M 0 0 L 10 10"/><circle cx="0" cy="0" r="1"/></svg>"""
         )
         assertEquals(1, result.doc.root.children.size)
         assertTrue(result.doc.root.children[0] is SvgCircle)
-        val info = result.issues.firstOrNull { it.severity == Severity.Info && "rect" in it.message }
-        assertTrue(info != null, "expected an Info issue mentioning <rect>; got ${result.issues}")
+        val info = result.issues.firstOrNull { it.severity == Severity.Info && "path" in it.message }
+        assertTrue(info != null, "expected an Info issue mentioning <path>; got ${result.issues}")
     }
 
     @Test

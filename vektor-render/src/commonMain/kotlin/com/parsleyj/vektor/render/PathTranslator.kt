@@ -18,8 +18,9 @@ import com.parsleyj.vektor.core.PathData
  * a follow-up once shape variety grows.
  *
  * Only the [PathCommand] subtypes the current projection actually
- * emits (MoveTo, CubicTo, Close) are implemented; the rest throw
- * [NotImplementedError] until their owning slices land.
+ * emits (MoveTo, LineTo, CubicTo, Close) are implemented; QuadTo and
+ * ArcTo throw [NotImplementedError] until the `<path>` slice
+ * (issue 07) lands.
  */
 internal class PathTranslator {
 
@@ -33,9 +34,9 @@ internal class PathTranslator {
         for (cmd in data.commands) {
             when (cmd) {
                 is PathCommand.MoveTo -> path.moveTo(cmd.x, cmd.y)
+                is PathCommand.LineTo -> path.lineTo(cmd.x, cmd.y)
                 is PathCommand.CubicTo -> path.cubicTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
                 PathCommand.Close -> path.close()
-                is PathCommand.LineTo -> TODO("LineTo translation lands with the rect/polygon slice")
                 is PathCommand.QuadTo -> TODO("QuadTo translation lands with the path-command slice")
                 is PathCommand.ArcTo -> TODO("ArcTo translation lands with the arc-to-cubic slice")
             }
