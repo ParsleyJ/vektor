@@ -1,6 +1,6 @@
 # 06 — Basic shapes + a11y nodes
 
-Status: in-progress
+Status: completed
 
 ## Parent
 
