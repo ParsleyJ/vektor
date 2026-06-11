@@ -85,3 +85,28 @@ data class ResolvedStroke(
 ## Blocked by
 
 - `05-tracer-bullet-circle-rasterize.md`
+
+## Comments
+
+**2026-06-11 (decisions pre-made during issue 06):** A grill-me session
+on this issue pivoted into implementing 06 first; the following design
+points are already settled and partially landed:
+
+- The model side described under "Domain" above already exists:
+  `Style` (13 nullable fields, `null` = unset → inherit),
+  `StrokeLineCap`/`StrokeLineJoin`/`FillRule` enums, the full `Paint`
+  sealed surface (`Solid`/`None`/`CurrentColor`/`Ref`), and
+  `SvgStylable` (`SvgSvg` + all seven shapes). This issue's remaining
+  scope: the real `cascadeStyle` walk, `ResolvedPaint`/`ResolvedStroke`
+  on `PathLike`, stroke rendering, `StyleParser` (`style=""` attr) +
+  parsing of the remaining 12 presentation attributes, and resolving
+  `currentColor`.
+- "Every shape's `fill: Paint` typing changes" is done; the per-shape
+  attribute spec above maps onto `Style` fields rather than individual
+  data-class properties.
+- The demo sketch above uses `<g>`, which lands in issue 08 — if 08
+  hasn't landed first, use `<svg>` (it is `SvgStylable`) as the
+  inheritance/currentColor parent.
+- Resvg note: the painting fixtures additionally need issue 17's
+  viewBox scaling (every suite PNG is 2.5× the viewBox); do not expect
+  a tranche to graduate here unless 17 is done.

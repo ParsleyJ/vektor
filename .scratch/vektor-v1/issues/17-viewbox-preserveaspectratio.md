@@ -101,3 +101,14 @@ val canvasTree  by remember(viewBoxTree, canvasSize, contentScale) {
 ## Blocked by
 
 - `05-tracer-bullet-circle-rasterize.md`
+
+## Comments
+
+**2026-06-11 (finding from issue 06):** Every expected PNG in the resvg
+test suite is rendered at 2.5× the fixture's viewBox (500×500 for a
+200×200 viewBox). With `toCanvas` as identity, nothing in the suite can
+score meaningfully — which makes this issue the gate for the entire
+resvg graduation backlog. When implementing, re-run
+`ShapeFixtureScoreProbe` (vektor-render jvmTest, env-gated with
+RUN_SCORE_PROBE=1) and graduate the basic-shapes tranche from issue 06
+plus anything else that clears its floor.

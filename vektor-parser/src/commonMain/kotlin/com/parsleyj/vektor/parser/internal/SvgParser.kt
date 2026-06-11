@@ -3,9 +3,17 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Point
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.SvgEllipse
+import com.parsleyj.vektor.core.SvgLine
+import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
+import com.parsleyj.vektor.core.SvgPolygon
+import com.parsleyj.vektor.core.SvgPolyline
+import com.parsleyj.vektor.core.SvgRect
 import com.parsleyj.vektor.core.SvgSvg
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.Severity
@@ -41,7 +49,6 @@ internal class SvgParser(
 ) {
     private val pull = XmlPull(xml)
     private val issues = mutableListOf<SvgIssue>()
-    private val defaultBlackFill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
     fun parse(): ParseResult {
         advanceToFirstStart()
@@ -108,6 +115,14 @@ internal class SvgParser(
 
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
         "circle" -> listOf(parseCircle())
+        "rect" -> listOf(parseRect())
+        "ellipse" -> listOf(parseEllipse())
+        "line" -> listOf(parseLine())
+        "polygon" -> listOf(parsePolygon())
+        "polyline" -> listOf(parsePolyline())
+        "title" -> listOf(Build.title(parseTextContent("title")))
+        "desc" -> listOf(Build.desc(parseTextContent("desc")))
+        "metadata" -> listOf(parseMetadata())
         "svg" -> {
             recordIssue(
                 Severity.Warning,
@@ -123,20 +138,157 @@ internal class SvgParser(
         val cx = readFloatAttr("cx") ?: 0f
         val cy = readFloatAttr("cy") ?: 0f
         val r = readFloatAttr("r") ?: 0f
-        val fillColor = pull.attribute("fill")?.let { raw ->
-            parseSvgColor(raw) ?: run {
+        val style = readStyleAttrs()
+        val isSelfClose = pull.selfClose
+        if (!isSelfClose) skipToMatchingEnd("circle")
+        return Build.circle(cx = cx, cy = cy, r = r, style = style)
+    }
+
+    private fun parseRect(): SvgRect {
+        val x = readFloatAttr("x") ?: 0f
+        val y = readFloatAttr("y") ?: 0f
+        val width = readFloatAttr("width") ?: 0f
+        val height = readFloatAttr("height") ?: 0f
+        warnIfNegative("width", width)
+        warnIfNegative("height", height)
+        val rx = readFloatAttr("rx")
+        val ry = readFloatAttr("ry")
+        val style = readStyleAttrs()
+        if (!pull.selfClose) skipToMatchingEnd("rect")
+        return Build.rect(x = x, y = y, width = width, height = height, rx = rx, ry = ry, style = style)
+    }
+
+    private fun parseEllipse(): SvgEllipse {
+        val cx = readFloatAttr("cx") ?: 0f
+        val cy = readFloatAttr("cy") ?: 0f
+        val rx = readFloatAttr("rx") ?: 0f
+        val ry = readFloatAttr("ry") ?: 0f
+        warnIfNegative("rx", rx)
+        warnIfNegative("ry", ry)
+        val style = readStyleAttrs()
+        if (!pull.selfClose) skipToMatchingEnd("ellipse")
+        return Build.ellipse(cx = cx, cy = cy, rx = rx, ry = ry, style = style)
+    }
+
+    private fun parseLine(): SvgLine {
+        val x1 = readFloatAttr("x1") ?: 0f
+        val y1 = readFloatAttr("y1") ?: 0f
+        val x2 = readFloatAttr("x2") ?: 0f
+        val y2 = readFloatAttr("y2") ?: 0f
+        val style = readStyleAttrs()
+        if (!pull.selfClose) skipToMatchingEnd("line")
+        return Build.line(x1 = x1, y1 = y1, x2 = x2, y2 = y2, style = style)
+    }
+
+    private fun parsePolygon(): SvgPolygon {
+        val points = readPointsAttr()
+        val style = readStyleAttrs()
+        if (!pull.selfClose) skipToMatchingEnd("polygon")
+        return Build.polygon(points = points.toPersistentList(), style = style)
+    }
+
+    private fun parsePolyline(): SvgPolyline {
+        val points = readPointsAttr()
+        val style = readStyleAttrs()
+        if (!pull.selfClose) skipToMatchingEnd("polyline")
+        return Build.polyline(points = points.toPersistentList(), style = style)
+    }
+
+    private fun readPointsAttr(): List<Point> {
+        val raw = pull.attribute("points") ?: return emptyList()
+        val parsed = parseSvgPoints(raw)
+        if (!parsed.complete) {
+            recordIssue(
+                Severity.Warning,
+                "malformed points list; rendering the first ${parsed.points.size} point(s)",
+                source = currentLoc(),
+            )
+        }
+        return parsed.points
+    }
+
+    /**
+     * Collect the text content of the current (non-self-closing)
+     * element until its matching end tag, skipping any nested markup,
+     * and trim surrounding whitespace. Used for `<title>`/`<desc>`.
+     */
+    private fun parseTextContent(startName: String): String {
+        if (pull.selfClose) return ""
+        val sb = StringBuilder()
+        var depth = 1
+        while (pull.next() != XmlEvent.EOF) {
+            when (pull.event) {
+                XmlEvent.TEXT -> sb.append(pull.text)
+                XmlEvent.START -> if (!pull.selfClose) depth++
+                XmlEvent.END -> {
+                    depth--
+                    if (depth == 0) return sb.toString().trim()
+                }
+                XmlEvent.EOF -> break
+            }
+        }
+        recordIssue(
+            Severity.Warning,
+            "reached end of input without closing <$startName>",
+            source = currentLoc(),
+        )
+        return sb.toString().trim()
+    }
+
+    /**
+     * Capture the inner XML of `<metadata>` verbatim: slice the raw
+     * source between the end of the start tag and the start of the
+     * matching end tag (no re-serialization, no entity decoding).
+     */
+    private fun parseMetadata(): SvgMetadata {
+        if (pull.selfClose) return Build.metadata("")
+        val contentStart = pull.scanOffset
+        skipToMatchingEnd("metadata")
+        // On EOF, eventOffset sits at end-of-input — the capture
+        // degrades to "everything that was there".
+        return Build.metadata(xml.substring(contentStart, pull.eventOffset))
+    }
+
+    private fun warnIfNegative(name: String, value: Float) {
+        if (value < 0f) {
+            recordIssue(
+                Severity.Warning,
+                "negative $name=\"$value\"; element will not render",
+                source = currentLoc(),
+            )
+        }
+    }
+
+    /**
+     * Read the presentation attributes the current slice supports
+     * (only `fill` until issue 09's cascade work). Unspecified or
+     * unparseable values stay unset (`null`) so the cascade — or,
+     * today, the projection's initial-value fallback — decides the
+     * effective value; per spec, an invalid presentation attribute is
+     * ignored rather than substituted.
+     */
+    private fun readStyleAttrs(): Style = Style(fill = readPaintAttr("fill"))
+
+    /**
+     * Parse a paint-valued attribute: `none`, `currentColor`, or any
+     * CSS3 color form. `url(#id)` paint-server references land with
+     * gradients (issue 11). Unparseable → warning + `null` (unset).
+     */
+    private fun readPaintAttr(name: String): Paint? {
+        val raw = pull.attribute(name) ?: return null
+        if (raw.trim().equals("none", ignoreCase = true)) return Paint.None
+        return when (val color = parseSvgColor(raw)) {
+            null -> {
                 recordIssue(
                     Severity.Warning,
-                    "could not parse fill=\"$raw\"; using black",
+                    "could not parse $name=\"$raw\"; treating as unset",
                     source = currentLoc(),
                 )
                 null
             }
+            Color.CurrentColor -> Paint.CurrentColor
+            is Color.Resolved -> Paint.Solid(color)
         }
-        val fill = fillColor?.let { Paint.Solid(it) } ?: defaultBlackFill
-        val isSelfClose = pull.selfClose
-        if (!isSelfClose) skipToMatchingEnd("circle")
-        return Build.circle(cx = cx, cy = cy, r = r, fill = fill)
     }
 
     private fun readFloatAttr(name: String): Float? {

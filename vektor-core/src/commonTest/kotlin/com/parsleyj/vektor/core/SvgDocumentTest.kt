@@ -14,7 +14,7 @@ class SvgDocumentTest {
     private val blackFill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
     private fun circle(cx: Float = 0f, cy: Float = 0f, r: Float = 1f): SvgCircle =
-        SvgCircle(NodeId.mint(), cx, cy, r, blackFill)
+        SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = blackFill))
 
     private fun svgRoot(vararg children: SvgNode, viewBox: Rect? = null): SvgSvg =
         SvgSvg(

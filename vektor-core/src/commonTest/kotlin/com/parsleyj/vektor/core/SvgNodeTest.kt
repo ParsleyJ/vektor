@@ -10,9 +10,9 @@ class SvgNodeTest {
 
     private fun makeCircle(
         cx: Float = 0f, cy: Float = 0f, r: Float = 1f,
-        fill: Paint.Solid = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+        fill: Paint? = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
         transform: Affine = Affine.identity(),
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, fill, transform)
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = fill), transform)
 
     @Test
     fun `SvgCircle stores its fields`() {
@@ -21,7 +21,7 @@ class SvgNodeTest {
         assertEquals(10f, c.cx)
         assertEquals(20f, c.cy)
         assertEquals(5f, c.r)
-        assertEquals(fill, c.fill)
+        assertEquals<Paint?>(fill, c.style.fill)
     }
 
     @Test
@@ -74,7 +74,7 @@ class SvgNodeTest {
         // ...with every other field preserved...
         assertEquals(c.cy, updated.cy)
         assertEquals(c.r, updated.r)
-        assertEquals(c.fill, updated.fill)
+        assertEquals(c.style, updated.style)
         assertEquals(c.transform, updated.transform)
 
         // ...and the same NodeId.
@@ -90,7 +90,7 @@ class SvgNodeTest {
         assertEquals(99f, SvgCircle.Cx.set(c, 99f).cx)
         assertEquals(99f, SvgCircle.Cy.set(c, 99f).cy)
         assertEquals(99f, SvgCircle.R.set(c, 99f).r)
-        assertEquals(fill2, SvgCircle.Fill.set(c, fill2).fill)
+        assertEquals<Paint?>(fill2, SvgCircle.Fill.set(c, fill2).style.fill)
         assertEquals(xform2, SvgCircle.Transform.set(c, xform2).transform)
     }
 

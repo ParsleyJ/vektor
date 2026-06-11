@@ -23,11 +23,21 @@
 # When a phase issue graduates fixtures from implicit-skip to numeric floors,
 # add the entries here in the same commit as the implementation.
 
+# Issue-06 finding: NO resvg fixture can graduate to a meaningful floor
+# yet, because every expected PNG in the suite is rendered at 2.5x the
+# fixture's viewBox (e.g. 500x500 for a 200x200 viewBox) and `toCanvas`
+# is still the identity — VeKTor draws in viewBox units, so everything
+# lands mis-scaled in the top-left quadrant regardless of shape support.
+# The handful of fixtures that *score* >= 90 today (sparse line/polyline
+# images, "renders nothing" processing fixtures) match vacuously and are
+# deliberately not graduated. The whole basic-shapes tranche graduates
+# with the viewBox/toCanvas work in issue 17; per-shape pixel proof for
+# issue 06 lives in the hand-authored 1:1 smoke fixtures instead
+# (test-resources/smoke/).
+
 [entries]
 
-# Tracked-fail: simple-case.svg uses <path> (red disc), <rect> (frame),
-# alongside the green <circle>. The current parser/renderer slice
-# handles only <svg> + <circle>, so the bitmap diverges from resvg's
-# expected far below any usable SSIM floor. Graduate to a numeric floor
-# when <rect> (issue 06), <path> (issue 07), and <text> (issue 13) land.
+# Tracked-fail: simple-case.svg uses <path> (red disc, issue 07) under
+# a green <circle>+<rect>, and its expected PNG is 2.5x-scaled (issue
+# 17). Graduate to a numeric floor when both land.
 "tests/shapes/circle/simple-case.svg" = "fail"

@@ -11,13 +11,13 @@ import kotlin.test.fail
 class ProjectGeometryTest {
 
     private val redFill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
-    private val pg = CircleAndSvgProjectGeometry()
+    private val pg = BasicShapesProjectGeometry()
 
     @Test
     fun `projects a one-circle SvgSvg into one Container holding one PathLike`() {
         val doc = Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(cx = 50f, cy = 50f, r = 10f, fill = redFill)
+                circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill))
             }
         }
         val tree = pg(doc) { false }

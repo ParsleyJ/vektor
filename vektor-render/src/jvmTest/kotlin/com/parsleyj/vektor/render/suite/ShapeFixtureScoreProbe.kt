@@ -1,0 +1,85 @@
+package com.parsleyj.vektor.render.suite
+
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.render.ssim.ssim
+import kotlinx.coroutines.runBlocking
+import java.nio.file.Files
+import java.nio.file.Path
+import javax.imageio.ImageIO
+import kotlin.io.path.extension
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
+import kotlin.io.path.relativeTo
+import kotlin.streams.asSequence
+import kotlin.test.Test
+
+/**
+ * Manual graduation tool, not a CI assertion: rasterizes every
+ * fixture under the probed resvg-suite directories and writes the
+ * SSIM scores (sorted, worst first) to
+ * `build/shape-fixture-scores.txt`, so an implementer can decide
+ * which fixtures graduate to numeric floors in `expected.toml`.
+ *
+ * Run explicitly with:
+ * `RUN_SCORE_PROBE=1 ./gradlew :vektor-render:jvmTest --tests "*ShapeFixtureScoreProbe*"`
+ * (the forked test JVM inherits the environment; without the variable
+ * the probe exits immediately so normal suite runs don't pay the cost).
+ */
+class ShapeFixtureScoreProbe {
+
+    @Test
+    fun `write SSIM scores for the probed fixture directories`() {
+        if (System.getProperty("runScoreProbe") == null && System.getenv("RUN_SCORE_PROBE") == null) {
+            return
+        }
+        val suiteRoot = Path.of("test-resources/resvg-suite/tests")
+        val out = StringBuilder()
+        for (dir in PROBED_DIRS) {
+            val root = suiteRoot.resolve(dir)
+            if (!Files.isDirectory(root)) {
+                out.appendLine("$dir: MISSING")
+                continue
+            }
+            val rows = Files.walk(root).use { stream ->
+                stream.asSequence()
+                    .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
+                    .sortedBy { it.toString() }
+                    .map { svg -> scoreRow(svg, suiteRoot) }
+                    .toList()
+            }
+            rows.sortedBy { it.second ?: -1f }.forEach { (rel, score, note) ->
+                out.appendLine("${score?.let { "%6.2f".format(it) } ?: "  ----"}  $rel${note?.let { "  ($it)" } ?: ""}")
+            }
+        }
+        val target = Path.of("build/shape-fixture-scores.txt")
+        Files.createDirectories(target.parent)
+        Files.writeString(target, out.toString())
+        println(out.toString())
+    }
+
+    private fun scoreRow(svg: Path, suiteRoot: Path): Triple<String, Float?, String?> {
+        val rel = svg.relativeTo(suiteRoot).toString()
+        val png = svg.resolveSibling("${svg.nameWithoutExtension}.png")
+        if (!Files.exists(png)) return Triple(rel, null, "no expected png")
+        return try {
+            val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
+            val actual = runBlocking {
+                rasterize(parse(svg.readText()).doc, IntSize(expected.width, expected.height))
+            }
+            Triple(rel, ssim(actual, expected), null)
+        } catch (e: Exception) {
+            Triple(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
+        }
+    }
+
+    companion object {
+        private val PROBED_DIRS = listOf(
+            "shapes/circle", "shapes/ellipse", "shapes/line",
+            "shapes/polygon", "shapes/polyline", "shapes/rect",
+        )
+    }
+}

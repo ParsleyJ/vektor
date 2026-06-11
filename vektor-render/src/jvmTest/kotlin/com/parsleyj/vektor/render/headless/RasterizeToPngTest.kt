@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.rasterizeToPng
@@ -64,7 +65,7 @@ private fun greenCircleDocForPng(): SvgDocument = Build.document {
             cx = 50f,
             cy = 50f,
             r = 30f,
-            fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f)),
+            style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
         )
     }
 }

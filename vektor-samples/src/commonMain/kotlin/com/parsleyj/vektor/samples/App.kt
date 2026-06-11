@@ -26,24 +26,27 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.get
 import com.parsleyj.vektor.core.set
+import kotlinx.collections.immutable.persistentListOf
 
 /**
- * The tracer-bullet sample composable consumed by every demo app.
+ * The sample composable consumed by every demo app.
  *
- * Holds a [SvgDocument] in `mutableStateOf` and drives a single
- * `<circle>`'s radius from a Material slider. The constant sibling
- * `Text` element below the slider does *not* recompose during slider
- * drags — proof that the structural-sharing invariant from
- * `SvgDocument.set` is preserved end-to-end through the Compose
- * adapter.
+ * Holds a multi-shape [SvgDocument] (every issue-06 basic shape) in
+ * `mutableStateOf` and drives the centre `<circle>`'s radius from a
+ * Material slider. The constant sibling `Text` element below the
+ * slider does *not* recompose during slider drags — proof that the
+ * structural-sharing invariant from `SvgDocument.set` is preserved
+ * end-to-end through the Compose adapter.
  *
- * Future slices add slot dispatch, off-screen rasterize, and the
- * remaining SVG shapes; the App body grows accordingly.
+ * Future slices add stroke/cascade styling (issue 09), slot dispatch,
+ * and the remaining SVG features; the App body grows accordingly.
  */
 @Composable
 fun App() {
@@ -92,20 +95,47 @@ fun App() {
 }
 
 /**
- * Initial-document fixture: a single green `<circle>` at the center
- * of a 200x200 viewBox.
+ * Initial-document fixture: every issue-06 shape arranged in a
+ * 200x200 viewBox around the issue-04 slider-driven green circle —
+ * sharp and rounded rects up top, an ellipse and a triangle mid-way,
+ * a filled polyline zig-zag at the bottom, and a `<line>` that stays
+ * spec-correctly invisible until stroke support lands (issue 09).
  */
 private data class InitialDocument(val doc: SvgDocument, val circleId: NodeId)
+
+private fun solid(r: Float, g: Float, b: Float): Style =
+    Style(fill = Paint.Solid(Color.Resolved(r, g, b, 1f)))
 
 private fun buildInitialDocument(): InitialDocument {
     var circleNodeId: NodeId? = null
     val doc = Build.document {
         svg(viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE)) {
+            title("VeKTor basic-shapes sample")
+            rect(x = 10f, y = 10f, width = 50f, height = 35f, style = solid(0.85f, 0.3f, 0.2f))
+            rect(
+                x = 140f, y = 10f, width = 50f, height = 35f, rx = 10f,
+                style = solid(0.2f, 0.45f, 0.85f),
+            )
+            ellipse(cx = 35f, cy = 100f, rx = 25f, ry = 14f, style = solid(0.95f, 0.7f, 0.1f))
+            polygon(
+                points = persistentListOf(Point(140f, 115f), Point(165f, 75f), Point(190f, 115f)),
+                style = solid(0.55f, 0.25f, 0.7f),
+            )
+            polyline(
+                points = persistentListOf(
+                    Point(10f, 185f), Point(35f, 160f), Point(60f, 185f),
+                    Point(85f, 160f), Point(110f, 185f),
+                ),
+                style = solid(0.2f, 0.6f, 0.5f),
+            )
+            // Invisible until stroke lands (issue 09): lines have no
+            // fillable area.
+            line(x1 = 120f, y1 = 160f, x2 = 190f, y2 = 185f)
             circleNodeId = circle(
                 cx = VIEWBOX_SIZE / 2f,
                 cy = VIEWBOX_SIZE / 2f,
                 r = INITIAL_R,
-                fill = Paint.Solid(Color.Resolved(0.2f, 0.7f, 0.3f, 1f)),
+                style = solid(0.2f, 0.7f, 0.3f),
             ).nodeId
         }
     }
