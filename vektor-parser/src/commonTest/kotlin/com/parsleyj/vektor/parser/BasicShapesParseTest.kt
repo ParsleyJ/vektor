@@ -1,0 +1,241 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Point
+import com.parsleyj.vektor.core.SvgCircle
+import com.parsleyj.vektor.core.SvgDesc
+import com.parsleyj.vektor.core.SvgEllipse
+import com.parsleyj.vektor.core.SvgLine
+import com.parsleyj.vektor.core.SvgMetadata
+import com.parsleyj.vektor.core.SvgNode
+import com.parsleyj.vektor.core.SvgPolygon
+import com.parsleyj.vektor.core.SvgPolyline
+import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.core.SvgTitle
+import com.parsleyj.vektor.parse
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Parser coverage for the issue-06 elements: the five basic shapes
+ * (`rect`, `ellipse`, `line`, `polygon`, `polyline`), the paint forms
+ * (`none` / `currentColor` / colors), the `points` list grammar, and
+ * the parse-only a11y elements (`title`, `desc`, `metadata`).
+ */
+class BasicShapesParseTest {
+
+    private suspend fun parseSingleChild(svgBody: String): SvgNode {
+        val result = parse("<svg>$svgBody</svg>")
+        assertEquals(
+            1, result.doc.root.children.size,
+            "expected one parsed child; issues: ${result.issues}",
+        )
+        return result.doc.root.children[0]
+    }
+
+    // ---- rect -----------------------------------------------------------
+
+    @Test
+    fun `parses rect geometry and fill`() = runTest {
+        val rect = assertIs<SvgRect>(
+            parseSingleChild("""<rect x="20" y="30" width="160" height="100" fill="#080"/>"""),
+        )
+        assertEquals(20f, rect.x)
+        assertEquals(30f, rect.y)
+        assertEquals(160f, rect.width)
+        assertEquals(100f, rect.height)
+        assertNull(rect.rx)
+        assertNull(rect.ry)
+        assertEquals<Paint?>(
+            Paint.Solid(Color.Resolved(0f, 136f / 255f, 0f, 1f)),
+            rect.style.fill,
+        )
+    }
+
+    @Test
+    fun `rect x y default to zero and missing radii stay unset`() = runTest {
+        val rect = assertIs<SvgRect>(
+            parseSingleChild("""<rect width="10" height="10" rx="3"/>"""),
+        )
+        assertEquals(0f, rect.x)
+        assertEquals(0f, rect.y)
+        assertEquals(3f, rect.rx)
+        assertNull(rect.ry)
+    }
+
+    @Test
+    fun `rect with negative width parses as-is and records a warning`() = runTest {
+        val result = parse("""<svg><rect width="-5" height="10"/></svg>""")
+        val rect = assertIs<SvgRect>(result.doc.root.children[0])
+        assertEquals(-5f, rect.width)
+        assertTrue(
+            result.issues.any { it.severity == Severity.Warning },
+            "expected a warning for negative width; issues: ${result.issues}",
+        )
+    }
+
+    // ---- ellipse / line ---------------------------------------------------
+
+    @Test
+    fun `parses ellipse geometry`() = runTest {
+        val ellipse = assertIs<SvgEllipse>(
+            parseSingleChild("""<ellipse cx="50" cy="40" rx="20" ry="10"/>"""),
+        )
+        assertEquals(50f, ellipse.cx)
+        assertEquals(40f, ellipse.cy)
+        assertEquals(20f, ellipse.rx)
+        assertEquals(10f, ellipse.ry)
+    }
+
+    @Test
+    fun `parses line endpoints`() = runTest {
+        val line = assertIs<SvgLine>(
+            parseSingleChild("""<line x1="1" y1="2" x2="3" y2="4"/>"""),
+        )
+        assertEquals(1f, line.x1)
+        assertEquals(2f, line.y1)
+        assertEquals(3f, line.x2)
+        assertEquals(4f, line.y2)
+    }
+
+    // ---- polygon / polyline ------------------------------------------------
+
+    @Test
+    fun `parses polygon points with mixed comma and whitespace separators`() = runTest {
+        val polygon = assertIs<SvgPolygon>(
+            parseSingleChild("""<polygon points="0,0 10 0, 5,8"/>"""),
+        )
+        assertEquals(
+            persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)),
+            polygon.points,
+        )
+    }
+
+    @Test
+    fun `parses polyline points`() = runTest {
+        val polyline = assertIs<SvgPolyline>(
+            parseSingleChild("""<polyline points="1,1 2,2"/>"""),
+        )
+        assertEquals(persistentListOf(Point(1f, 1f), Point(2f, 2f)), polyline.points)
+    }
+
+    @Test
+    fun `odd trailing coordinate is dropped with a warning`() = runTest {
+        val result = parse("""<svg><polygon points="0,0 10,0 5"/></svg>""")
+        val polygon = assertIs<SvgPolygon>(result.doc.root.children[0])
+        assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polygon.points)
+        assertTrue(result.issues.any { it.severity == Severity.Warning })
+    }
+
+    @Test
+    fun `non-numeric token stops the points list at the last valid pair`() = runTest {
+        val result = parse("""<svg><polyline points="0,0 10,0 oops,3 7,7"/></svg>""")
+        val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
+        assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polyline.points)
+        assertTrue(result.issues.any { it.severity == Severity.Warning })
+    }
+
+    @Test
+    fun `missing points attribute parses as an empty list`() = runTest {
+        val polygon = assertIs<SvgPolygon>(parseSingleChild("""<polygon/>"""))
+        assertEquals(0, polygon.points.size)
+    }
+
+    // ---- paint forms ---------------------------------------------------------
+
+    @Test
+    fun `fill none parses to Paint None`() = runTest {
+        val rect = assertIs<SvgRect>(
+            parseSingleChild("""<rect width="1" height="1" fill="none"/>"""),
+        )
+        assertEquals<Paint?>(Paint.None, rect.style.fill)
+    }
+
+    @Test
+    fun `fill currentColor parses to Paint CurrentColor`() = runTest {
+        val circle = assertIs<SvgCircle>(
+            parseSingleChild("""<circle r="1" fill="currentColor"/>"""),
+        )
+        assertEquals<Paint?>(Paint.CurrentColor, circle.style.fill)
+    }
+
+    @Test
+    fun `unsupported url paint reference warns and stays unset`() = runTest {
+        // Paint-server references resolve with gradients (issue 11);
+        // until then the value is unparseable → warning + unset.
+        val result = parse("""<svg><rect width="1" height="1" fill="url(#g)"/></svg>""")
+        val rect = assertIs<SvgRect>(result.doc.root.children[0])
+        assertNull(rect.style.fill)
+        assertTrue(result.issues.any { it.severity == Severity.Warning })
+    }
+
+    // ---- a11y elements ----------------------------------------------------------
+
+    @Test
+    fun `parses title text content`() = runTest {
+        val title = assertIs<SvgTitle>(parseSingleChild("""<title>Simple case</title>"""))
+        assertEquals("Simple case", title.text)
+    }
+
+    @Test
+    fun `parses desc text content trimmed`() = runTest {
+        val desc = assertIs<SvgDesc>(
+            parseSingleChild(
+                """<desc>
+                    multi-line description
+                </desc>""",
+            ),
+        )
+        assertEquals("multi-line description", desc.text)
+    }
+
+    @Test
+    fun `parses metadata inner XML verbatim`() = runTest {
+        val metadata = assertIs<SvgMetadata>(
+            parseSingleChild("""<metadata><rdf:RDF about="x"><y/></rdf:RDF></metadata>"""),
+        )
+        assertEquals("""<rdf:RDF about="x"><y/></rdf:RDF>""", metadata.rawXml)
+    }
+
+    @Test
+    fun `empty a11y elements parse with empty content`() = runTest {
+        val title = assertIs<SvgTitle>(parseSingleChild("""<title/>"""))
+        assertEquals("", title.text)
+        val metadata = assertIs<SvgMetadata>(parseSingleChild("""<metadata></metadata>"""))
+        assertEquals("", metadata.rawXml)
+    }
+
+    @Test
+    fun `title inside a shape is skipped, not attached`() = runTest {
+        // Shapes are not containers in the model; their <title> children
+        // stay out of the tree until/unless that changes.
+        val result = parse("""<svg><circle r="5"><title>inner</title></circle></svg>""")
+        assertEquals(1, result.doc.root.children.size)
+        assertIs<SvgCircle>(result.doc.root.children[0])
+    }
+
+    @Test
+    fun `multiple shapes parse in document order`() = runTest {
+        val result = parse(
+            """<svg>
+                <rect width="1" height="1"/>
+                <ellipse cx="0" cy="0" rx="1" ry="1"/>
+                <line x1="0" y1="0" x2="1" y2="1"/>
+                <polygon points="0,0 1,0 1,1"/>
+                <polyline points="0,0 1,1"/>
+                <circle r="1"/>
+            </svg>""",
+        )
+        val kinds = result.doc.root.children.map { it::class.simpleName }
+        assertEquals(
+            listOf("SvgRect", "SvgEllipse", "SvgLine", "SvgPolygon", "SvgPolyline", "SvgCircle"),
+            kinds,
+        )
+    }
+}
