@@ -10,25 +10,19 @@ package com.parsleyj.vektor.core
  * projected children. Future container types (e.g., `<g>`) and slot
  * dispatch can rely on this shape.
  *
+ * Stages resolve from the isolated [CoreKoin] container; tests swap
+ * a stage by loading an override module (see [corePipelineModule]).
+ *
  * [isSlot] decides which source nodes graduate into the future
  * `SlotMarker` variant of [Renderable]. No slot variant ships today;
  * the parameter is forwarded into [ProjectGeometry] but ignored.
  */
 fun SvgDocument.renderTree(
     isSlot: (SvgNode) -> Boolean = { false },
-): List<Renderable> = renderTree(RenderPipeline.Default, isSlot)
-
-/**
- * Same as [renderTree] but with explicit [bindings]. Internal so
- * per-stage tests can swap stages in isolation while keeping the
- * default-binding public path for production callers.
- */
-internal fun SvgDocument.renderTree(
-    bindings: RenderPipeline.Bindings,
-    isSlot: (SvgNode) -> Boolean,
 ): List<Renderable> {
-    val expanded = bindings.expandUses(this)
-    val cascaded = bindings.cascadeStyle(expanded)
-    val projected = bindings.projectGeometry(cascaded, isSlot)
-    return bindings.toCanvas(projected)
+    val koin = CoreKoin.koin
+    val expanded = koin.get<ExpandUses>()(this)
+    val cascaded = koin.get<CascadeStyle>()(expanded)
+    val projected = koin.get<ProjectGeometry>()(cascaded, isSlot)
+    return koin.get<ToCanvas>()(projected)
 }
