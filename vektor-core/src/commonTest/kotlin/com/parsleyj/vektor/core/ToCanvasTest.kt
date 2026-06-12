@@ -33,11 +33,13 @@ class ToCanvasTest {
     // ---- helpers ---------------------------------------------------------------
 
     private fun makePathLike(ctm: Affine): PathLike = PathLike(
-        nodeId = NodeId.mint(),
-        ctm    = ctm,
-        path   = PathData(persistentListOf()),
-        paint  = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-        bounds = Rect(0f, 0f, 1f, 1f),
+        nodeId   = NodeId.mint(),
+        ctm      = ctm,
+        path     = PathData(persistentListOf()),
+        fill     = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+        fillRule = FillRule.NonZero,
+        stroke   = null,
+        bounds   = Rect(0f, 0f, 1f, 1f),
     )
 
     private fun makeContainer(ctm: Affine, vararg children: Renderable): Container = Container(
@@ -115,11 +117,13 @@ class ToCanvasTest {
         val ids = (0..2).map { NodeId.mint() }
         val roots = ids.map { id ->
             PathLike(
-                nodeId = id,
-                ctm    = Affine.identity(),
-                path   = PathData(persistentListOf()),
-                paint  = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-                bounds = Rect(0f, 0f, 1f, 1f),
+                nodeId   = id,
+                ctm      = Affine.identity(),
+                path     = PathData(persistentListOf()),
+                fill     = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+                fillRule = FillRule.NonZero,
+                stroke   = null,
+                bounds   = Rect(0f, 0f, 1f, 1f),
             )
         }
         val toCanvas = RootFitToCanvas()

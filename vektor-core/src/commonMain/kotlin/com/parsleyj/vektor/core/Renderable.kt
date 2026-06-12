@@ -26,17 +26,27 @@ sealed interface Renderable {
 /**
  * A drawable shape projected from a single source node.
  *
- * [path] holds the geometry in node-local coordinates; [bounds] is the
- * AABB of that geometry, also in node-local coordinates. The parent
- * [Container] composes child bounds by applying each child's [ctm]
- * before unioning — local-space bounds compose cleanly through nested
- * transforms.
+ * [path] holds the geometry in node-local coordinates. [bounds] is the
+ * AABB in node-local coordinates: when [stroke] is non-null, [bounds]
+ * is already outset by `stroke.width / 2` on every side. Miter joints
+ * can spike beyond that outset when the miter ratio exceeds
+ * `strokeMiterLimit`; callers that need a tight clip rect must account
+ * for this separately.
+ *
+ * [fill] and [stroke] are post-cascade values — [ResolvedPaint] alpha
+ * is already composed and `currentColor` is already resolved. Renderers
+ * must not apply any additional opacity. [stroke] is `null` when the
+ * element is not stroked (paint is [ResolvedPaint.None] or width ≤ 0).
+ * [fillRule] is the winding rule the renderer must apply before drawing
+ * the fill.
  */
 data class PathLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
     val path: PathData,
-    val paint: Paint,
+    val fill: ResolvedPaint,
+    val fillRule: FillRule,
+    val stroke: ResolvedStroke?,
     val bounds: Rect,
 ) : Renderable
 

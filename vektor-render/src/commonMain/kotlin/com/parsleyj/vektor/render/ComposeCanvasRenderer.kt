@@ -1,15 +1,16 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.ResolvedPaint
 
 /**
  * The default [TreeRenderer]: walk a projected [Renderable] tree and
@@ -45,15 +46,31 @@ internal class ComposeCanvasRenderer(
         }
     }
 
+    /**
+     * Draws [node]'s fill onto [scope], then skips the stroke.
+     *
+     * The [PathLike.fillRule] is applied to the compiled Compose path
+     * via [PathFillType] before drawing — Compose evaluates the winding
+     * rule at draw time against the [PathFillType] set on the path
+     * object, not as a per-draw-call parameter, so the assignment is
+     * required here rather than at path-compilation time.
+     *
+     * Stroke rendering is deferred to issue 09 phase 6; no stroke call
+     * is emitted regardless of [PathLike.stroke].
+     */
     private fun drawPath(scope: DrawScope, node: PathLike) {
-        val fillColor = node.paint.toComposeColorOrNull() ?: return
-        val composePath = paths.translate(node.path)
-        scope.applyCtm(node.ctm) {
-            drawPath(
-                path = composePath,
-                color = fillColor,
-                style = Fill,
-            )
+        val fillColor = node.fill.toComposeColorOrNull()
+        if (fillColor != null) {
+            val composePath = paths.translate(node.path).apply {
+                fillType = node.fillRule.toPathFillType()
+            }
+            scope.applyCtm(node.ctm) {
+                drawPath(
+                    path = composePath,
+                    color = fillColor,
+                    style = Fill,
+                )
+            }
         }
     }
 
@@ -86,26 +103,25 @@ internal class ComposeCanvasRenderer(
     }
 
     /**
-     * The drawable color of this paint, or `null` when the primitive
-     * is not painted at all.
+     * Returns the Compose [ComposeColor] for this paint, or `null` when
+     * the primitive must not be painted.
+     *
+     * - [ResolvedPaint.Solid]: alpha is already composed into
+     *   [com.parsleyj.vektor.core.Color.Resolved.a]; forwarded directly.
+     * - [ResolvedPaint.None]: paint is explicitly `none` — not painted.
+     * - [ResolvedPaint.Ref]: the paint server is unresolved (gradient/
+     *   pattern support lands in issue 11). Per the SVG spec an
+     *   unresolved paint-server reference paints nothing — returns `null`.
      */
-    private fun Paint.toComposeColorOrNull(): ComposeColor? = when (this) {
-        is Paint.Solid -> color.toComposeColor()
-        // "none": the primitive is simply not painted.
-        Paint.None -> null
-        // Unresolved currentColor means the cascade (issue 09) hasn't
-        // landed; the spec initial value of `color` is opaque black.
-        Paint.CurrentColor -> ComposeColor(0f, 0f, 0f, 1f)
-        // A paint-server reference that nothing resolved (gradients
-        // land in issue 11) paints nothing, per spec.
-        is Paint.Ref -> null
+    private fun ResolvedPaint.toComposeColorOrNull(): ComposeColor? = when (this) {
+        is ResolvedPaint.Solid -> ComposeColor(color.r, color.g, color.b, color.a)
+        ResolvedPaint.None -> null
+        is ResolvedPaint.Ref -> null
     }
 
-    private fun Color.toComposeColor(): ComposeColor = when (this) {
-        is Color.Resolved -> ComposeColor(r, g, b, a)
-        // CurrentColor cannot be drawn directly — fall back to opaque
-        // black. The cascade stage will resolve CurrentColor before
-        // projection once it lands.
-        Color.CurrentColor -> ComposeColor(0f, 0f, 0f, 1f)
+    /** Map the winding rule onto Compose's [PathFillType]. */
+    private fun FillRule.toPathFillType(): PathFillType = when (this) {
+        FillRule.NonZero -> PathFillType.NonZero
+        FillRule.EvenOdd -> PathFillType.EvenOdd
     }
 }

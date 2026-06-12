@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Shape of a stroke's endpoints (`stroke-linecap`).
@@ -61,4 +62,72 @@ data class Style(
     val fillRule: FillRule? = null,
     /** The color `currentColor` resolves to (`color`). Initial: black. */
     val color: Color? = null,
-)
+) {
+    companion object {
+        /**
+         * The SVG initial values for every presentation attribute, with
+         * every field non-null. Built from [SvgInitialValues] — fall back
+         * to those non-null constants directly when the type system needs
+         * a guaranteed value (this `Style`'s fields are typed nullable).
+         *
+         * Serves two roles: (1) it seeds the cascade root — the top-down
+         * walk starts here so every field has a defined value before
+         * descending into the document tree; (2) it supplies the fallback
+         * for fields that are still `null` on a node after the cascade
+         * (e.g. in stage-isolation tests that skip [CascadeStyle]).
+         */
+        val INITIAL: Style = Style(
+            fill = SvgInitialValues.FILL,
+            stroke = SvgInitialValues.STROKE,
+            strokeWidth = SvgInitialValues.STROKE_WIDTH,
+            strokeLineCap = SvgInitialValues.STROKE_LINE_CAP,
+            strokeLineJoin = SvgInitialValues.STROKE_LINE_JOIN,
+            strokeMiterLimit = SvgInitialValues.STROKE_MITER_LIMIT,
+            strokeDashArray = SvgInitialValues.STROKE_DASH_ARRAY,
+            strokeDashOffset = SvgInitialValues.STROKE_DASH_OFFSET,
+            fillOpacity = SvgInitialValues.FILL_OPACITY,
+            strokeOpacity = SvgInitialValues.STROKE_OPACITY,
+            opacity = SvgInitialValues.OPACITY,
+            fillRule = SvgInitialValues.FILL_RULE,
+            color = SvgInitialValues.COLOR,
+        )
+    }
+}
+
+/**
+ * The SVG initial value of each presentation attribute as a non-null
+ * constant — the single source of truth behind [Style.INITIAL].
+ *
+ * Use these (not literals) wherever a nullable [Style] field needs a
+ * guaranteed fallback: `style.fill ?: SvgInitialValues.FILL`. Keeping
+ * one definition prevents fallback literals from silently diverging
+ * from the seeded cascade values.
+ */
+internal object SvgInitialValues {
+    /** Initial `color`: opaque black — also what `currentColor` resolves to at the root. */
+    val COLOR: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+    /** Initial `fill`: solid black. */
+    val FILL: Paint = Paint.Solid(COLOR)
+    /** Initial `stroke`: not stroked. */
+    val STROKE: Paint = Paint.None
+    /** Initial `stroke-width`: 1 user unit. */
+    const val STROKE_WIDTH: Float = 1f
+    /** Initial `stroke-linecap`. */
+    val STROKE_LINE_CAP: StrokeLineCap = StrokeLineCap.Butt
+    /** Initial `stroke-linejoin`. */
+    val STROKE_LINE_JOIN: StrokeLineJoin = StrokeLineJoin.Miter
+    /** Initial `stroke-miterlimit`. */
+    const val STROKE_MITER_LIMIT: Float = 4f
+    /** Initial `stroke-dasharray`: empty (solid stroke). */
+    val STROKE_DASH_ARRAY: ImmutableList<Float> = persistentListOf()
+    /** Initial `stroke-dashoffset`. */
+    const val STROKE_DASH_OFFSET: Float = 0f
+    /** Initial `fill-opacity`. */
+    const val FILL_OPACITY: Float = 1f
+    /** Initial `stroke-opacity`. */
+    const val STROKE_OPACITY: Float = 1f
+    /** Initial `opacity`. */
+    const val OPACITY: Float = 1f
+    /** Initial `fill-rule`. */
+    val FILL_RULE: FillRule = FillRule.NonZero
+}

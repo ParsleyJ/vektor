@@ -36,8 +36,10 @@ internal fun interface ProjectGeometry {
  * have zero fillable area but carry geometry for stroking (issue 09).
  *
  * Fill resolution: a leaf's effective fill is `style.fill` or, when
- * unset, the SVG initial value (solid black). The real inheritance
- * cascade replaces this fallback in issue 09.
+ * unset, the corresponding field on [Style.INITIAL] (solid black per
+ * the SVG spec). Once [InheritingCascadeStyle] runs upstream, every
+ * leaf's `style.fill` will already be set and the fallback is a
+ * safety net only.
  *
  * Each [Renderable]'s `ctm` carries the *node-local* transform; the
  * renderer composes them onto its own draw-scope stack during draw.
@@ -75,11 +77,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
 
     private fun projectCircle(node: SvgCircle): PathLike? {
         if (node.r <= 0f) return null
-        return PathLike(
-            nodeId = node.nodeId,
-            ctm = node.transform,
+        return pathLike(
+            node = node,
+            style = node.style,
             path = ellipsePath(node.cx, node.cy, node.r, node.r),
-            paint = resolveFill(node.style),
             bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
         )
     }
@@ -98,11 +99,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         } else {
             roundedRectPath(node.x, node.y, node.width, node.height, rx, ry)
         }
-        return PathLike(
-            nodeId = node.nodeId,
-            ctm = node.transform,
+        return pathLike(
+            node = node,
+            style = node.style,
             path = path,
-            paint = resolveFill(node.style),
             bounds = Rect(node.x, node.y, node.width, node.height),
         )
     }
@@ -118,11 +118,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         val rx = mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
         val ry = mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
         if (rx <= 0f || ry <= 0f) return null
-        return PathLike(
-            nodeId = node.nodeId,
-            ctm = node.transform,
+        return pathLike(
+            node = node,
+            style = node.style,
             path = ellipsePath(node.cx, node.cy, rx, ry),
-            paint = resolveFill(node.style),
             bounds = Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
         )
     }
@@ -137,16 +136,15 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         if (value < 0f) fallback.takeIf { it > 0f } else value
 
     private fun projectLine(node: SvgLine): PathLike {
-        return PathLike(
-            nodeId = node.nodeId,
-            ctm = node.transform,
+        return pathLike(
+            node = node,
+            style = node.style,
             path = PathData(
                 persistentListOf(
                     PathCommand.MoveTo(node.x1, node.y1),
                     PathCommand.LineTo(node.x2, node.y2),
                 )
             ),
-            paint = resolveFill(node.style),
             bounds = Rect(
                 minOf(node.x1, node.x2),
                 minOf(node.y1, node.y2),
@@ -176,16 +174,147 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             minX = minOf(minX, p.x); maxX = maxOf(maxX, p.x)
             minY = minOf(minY, p.y); maxY = maxOf(maxY, p.y)
         }
-        return PathLike(
-            nodeId = node.nodeId,
-            ctm = node.transform,
+        return pathLike(
+            node = node,
+            style = style,
             path = PathData(commands.toPersistentList()),
-            paint = resolveFill(style),
             bounds = Rect(minX, minY, maxX - minX, maxY - minY),
         )
     }
 
-    private fun resolveFill(style: Style): Paint = style.fill ?: INITIAL_FILL
+    /**
+     * Assembles a [PathLike] for [node] from the pre-computed [path] and
+     * geometry-only [bounds] (no stroke outset yet).
+     *
+     * Delegates fill/stroke resolution to [resolveFill] and [resolveStroke];
+     * when a stroke is present, [bounds] is outset by `stroke.width / 2`
+     * so the returned [PathLike.bounds] already accounts for stroke width.
+     */
+    private fun pathLike(node: SvgNode, style: Style, path: PathData, bounds: Rect): PathLike {
+        val stroke = resolveStroke(style)
+        return PathLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            path = path,
+            fill = resolveFill(style),
+            fillRule = style.fillRule ?: SvgInitialValues.FILL_RULE,
+            stroke = stroke,
+            bounds = if (stroke != null) bounds.outset(stroke.width / 2f) else bounds,
+        )
+    }
+
+    /**
+     * Returns the [ResolvedPaint] for this element's fill.
+     *
+     * Falls back to [Style.INITIAL] when `style.fill` is null (cascade
+     * not yet applied). [Paint.None] maps to [ResolvedPaint.None].
+     * [Paint.Solid] and [Paint.Ref] carry the composed fill alpha
+     * ([resolvedFillAlpha]) premultiplied into [Color.Resolved.a] or
+     * [ResolvedPaint.Ref.alpha] respectively. [Paint.CurrentColor] should
+     * have been rewritten by [InheritingCascadeStyle] before projection;
+     * if encountered here it is resolved defensively via [style.color]
+     * (or INITIAL black) — not surfaced as an error.
+     */
+    private fun resolveFill(style: Style): ResolvedPaint =
+        resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style))
+
+    /**
+     * Returns the [ResolvedStroke] for this element, or `null` when the
+     * element is not stroked.
+     *
+     * Returns `null` when stroke width is `<= 0` or the stroke paint
+     * resolves to [Paint.None]. Otherwise returns a [ResolvedStroke]
+     * whose paint carries the composed stroke alpha ([resolvedStrokeAlpha])
+     * premultiplied in, and whose [ResolvedStroke.dashArray] is normalized
+     * per the [ResolvedStroke] contract (odd list doubled; any negative
+     * element or all-zero list → empty, meaning solid stroke).
+     */
+    private fun resolveStroke(style: Style): ResolvedStroke? {
+        val strokePaint = style.stroke ?: SvgInitialValues.STROKE
+        when (strokePaint) {
+            Paint.None -> return null
+            is Paint.Solid,
+            is Paint.Ref,
+            Paint.CurrentColor -> Unit
+        }
+        val width = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
+        if (width <= 0f) return null
+        val alpha = resolvedStrokeAlpha(style)
+        val resolvedPaint = resolvePaint(strokePaint, style, alpha)
+        val rawDash = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
+        // Odd-length → doubled (SVG spec); then any negative → empty; all-zero → empty.
+        val evenDash = if (rawDash.size % 2 == 1) (rawDash + rawDash).toPersistentList() else rawDash
+        val normalizedDash = when {
+            evenDash.any { it < 0f } -> persistentListOf()
+            evenDash.isNotEmpty() && evenDash.all { it == 0f } -> persistentListOf()
+            else -> evenDash
+        }
+        return ResolvedStroke(
+            paint = resolvedPaint,
+            width = width,
+            lineCap = style.strokeLineCap ?: SvgInitialValues.STROKE_LINE_CAP,
+            lineJoin = style.strokeLineJoin ?: SvgInitialValues.STROKE_LINE_JOIN,
+            miterLimit = style.strokeMiterLimit ?: SvgInitialValues.STROKE_MITER_LIMIT,
+            dashArray = normalizedDash,
+            dashOffset = style.strokeDashOffset ?: SvgInitialValues.STROKE_DASH_OFFSET,
+        )
+    }
+
+    /**
+     * Resolves a [Paint] to a [ResolvedPaint], folding [alpha] into the color
+     * channel or ref. [Paint.CurrentColor] is treated as a defensive fallback:
+     * it should have been rewritten by the cascade, but if encountered here it
+     * resolves using [style.color] (or INITIAL black).
+     */
+    private fun resolvePaint(paint: Paint, style: Style, alpha: Float): ResolvedPaint = when (paint) {
+        Paint.None -> ResolvedPaint.None
+        is Paint.Solid -> {
+            val base: Color.Resolved = when (val c = paint.color) {
+                is Color.Resolved -> c
+                Color.CurrentColor -> resolveColorForCurrentColor(style)
+            }
+            ResolvedPaint.Solid(base.copy(a = base.a * alpha))
+        }
+        is Paint.Ref -> ResolvedPaint.Ref(paint.id, alpha)
+        Paint.CurrentColor -> {
+            val base = resolveColorForCurrentColor(style)
+            ResolvedPaint.Solid(base.copy(a = base.a * alpha))
+        }
+    }
+
+    /**
+     * Resolve [Paint.CurrentColor] / [Color.CurrentColor] sentinels encountered
+     * during projection (defensive path — the cascade should have resolved these).
+     * Falls back to INITIAL black when [style.color] is null or still a sentinel.
+     */
+    private fun resolveColorForCurrentColor(style: Style): Color.Resolved =
+        when (val c = style.color ?: SvgInitialValues.COLOR) {
+            is Color.Resolved -> c
+            Color.CurrentColor -> SvgInitialValues.COLOR
+        }
+
+    /**
+     * Composed fill alpha: `fill-opacity × opacity` (each defaults to 1
+     * when unset). Premultiplied into [ResolvedPaint.Solid.color] or
+     * [ResolvedPaint.Ref.alpha] by [resolveFill].
+     */
+    private fun resolvedFillAlpha(style: Style): Float =
+        (style.fillOpacity ?: 1f) * (style.opacity ?: 1f)
+
+    /**
+     * Composed stroke alpha: `stroke-opacity × opacity` (each defaults
+     * to 1 when unset). Premultiplied into the stroke paint by
+     * [resolveStroke].
+     */
+    private fun resolvedStrokeAlpha(style: Style): Float =
+        (style.strokeOpacity ?: 1f) * (style.opacity ?: 1f)
+
+    /**
+     * Returns a new [Rect] expanded by [d] on all four sides (x − d,
+     * y − d, width + 2d, height + 2d). Used to outset geometry bounds
+     * by half the stroke width.
+     */
+    private fun Rect.outset(d: Float): Rect = Rect(x - d, y - d, width + 2f * d, height + 2f * d)
 
     private fun unionMappedBounds(children: List<Renderable>): Rect =
         children
@@ -265,8 +394,5 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
          * of about `0.00027 · r`.
          */
         const val KAPPA: Float = 0.5522847498f
-
-        /** SVG initial value of `fill`: solid black. */
-        val INITIAL_FILL: Paint = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
     }
 }

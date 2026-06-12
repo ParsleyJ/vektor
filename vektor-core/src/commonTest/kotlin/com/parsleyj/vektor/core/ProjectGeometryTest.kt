@@ -11,6 +11,7 @@ import kotlin.test.fail
 class ProjectGeometryTest {
 
     private val redFill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
+    private val redResolved = ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
     private val pg = BasicShapesProjectGeometry()
 
     @Test
@@ -26,7 +27,7 @@ class ProjectGeometryTest {
         assertEquals(1, root.children.size)
         val leaf = root.children[0] as? PathLike ?: fail("child should be a PathLike")
         assertEquals(doc.root.children[0].nodeId, leaf.nodeId)
-        assertEquals(redFill, leaf.paint)
+        assertEquals(redResolved, leaf.fill)
     }
 
     @Test
