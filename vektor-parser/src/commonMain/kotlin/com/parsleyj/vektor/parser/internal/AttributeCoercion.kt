@@ -1,11 +1,18 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.MeetOrSlice
+import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.ParAlignment
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.StrokeLineCap
+import com.parsleyj.vektor.core.StrokeLineJoin
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Parse a single floating-point SVG attribute value.
@@ -17,9 +24,9 @@ import com.parsleyj.vektor.core.Rect
 internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
 
 /**
- * Parse an SVG color attribute via [Color.parse], delegating to
- * `:vektor-core`'s CSS3 color parser. Surrounding whitespace is
- * tolerated.
+ * Parse an SVG color attribute value. Accepts any CSS3 color form
+ * recognised by [Color.parse]. Surrounding whitespace is tolerated.
+ * Returns `null` on unrecognised input.
  */
 internal fun parseSvgColor(raw: String): Color? = Color.parse(raw)
 
@@ -32,7 +39,7 @@ internal fun parseSvgColor(raw: String): Color? = Color.parse(raw)
  * back to a `null` viewBox.
  */
 internal fun parseSvgViewBox(raw: String): Rect? {
-    val parts = raw.trim().split(VIEWBOX_SEPARATORS).filter { it.isNotEmpty() }
+    val parts = raw.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     if (parts.size != 4) return null
     val x = parts[0].toFloatOrNull() ?: return null
     val y = parts[1].toFloatOrNull() ?: return null
@@ -41,7 +48,8 @@ internal fun parseSvgViewBox(raw: String): Rect? {
     return Rect(x, y, w, h)
 }
 
-private val VIEWBOX_SEPARATORS = Regex("[\\s,]+")
+/** Separator for whitespace-and/or-comma value lists (viewBox, points, dash-array). */
+private val LIST_SEPARATORS = Regex("[\\s,]+")
 
 /**
  * Parses the SVG `preserveAspectRatio` attribute value.
@@ -126,7 +134,7 @@ internal data class PointsParse(val points: List<Point>, val complete: Boolean)
  * coordinates separated by whitespace and/or commas, paired in order.
  */
 internal fun parseSvgPoints(raw: String): PointsParse {
-    val tokens = raw.trim().split(VIEWBOX_SEPARATORS).filter { it.isNotEmpty() }
+    val tokens = raw.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     val coords = mutableListOf<Float>()
     var complete = true
     for (token in tokens) {
@@ -140,4 +148,180 @@ internal fun parseSvgPoints(raw: String): PointsParse {
     if (complete && coords.size % 2 != 0) complete = false
     val points = List(coords.size / 2) { i -> Point(coords[2 * i], coords[2 * i + 1]) }
     return PointsParse(points, complete)
+}
+
+/**
+ * Parse a presentation-attribute number that may carry a `px` suffix.
+ *
+ * Accepts a plain float (`"3"`, `"-1.5"`, `"0.25"`) or the same with a
+ * trailing `px` (`"3px"`) — `px` is treated as a 1:1 user-unit alias.
+ * Any other unit (`em`, `%`, `pt`, …) → `null`; the caller warns and
+ * leaves the attribute unset.
+ *
+ * Distinct from [parseSvgFloat], which accepts bare numbers only and is
+ * used for geometric coordinates (`cx`, `width`, …).
+ *
+ * @return the value in user units, or `null` if unparseable or an
+ *   unsupported unit suffix is present.
+ */
+internal fun parseSvgNumber(raw: String): Float? {
+    val trimmed = raw.trim()
+    val s = if (trimmed.endsWith("px")) trimmed.dropLast(2) else trimmed
+    // Strict: no whitespace between the number and a stripped suffix
+    // (keeps behavior deterministic across JVM/JS float parsing).
+    if (s != s.trim()) return null
+    return s.toFloatOrNull()
+}
+
+/**
+ * Parse an opacity-valued attribute (`fill-opacity`, `stroke-opacity`,
+ * `opacity`) to a number clamped into `[0, 1]`.
+ *
+ * Accepts a plain number (`"0.5"`, `"1"`, `"2"`→clamped to `1`) **and** a
+ * percentage (`"50%"`→`0.5`), per the CSS opacity grammar. `px` is **not**
+ * accepted (opacity is unitless). Unparseable input (other units,
+ * non-numeric) returns `null`; the caller warns and leaves the attribute
+ * unset.
+ *
+ * @return the clamped opacity in `[0, 1]`, or `null` if unparseable.
+ */
+internal fun parseSvgOpacity(raw: String): Float? {
+    val trimmed = raw.trim()
+    val value: Float = if (trimmed.endsWith("%")) {
+        val num = trimmed.dropLast(1).toFloatOrNull() ?: return null
+        num / 100f
+    } else {
+        trimmed.toFloatOrNull() ?: return null
+    }
+    return value.coerceIn(0f, 1f)
+}
+
+/**
+ * Parse a `stroke-dasharray` value into its dash lengths.
+ *
+ * Grammar: floats separated by commas and/or whitespace, each permitted a
+ * `px` suffix (delegated to [parseSvgNumber]). Semantics, per the
+ * minimal-bundle decision:
+ * - `"none"` (and the empty/blank string) → an **empty list**, meaning the
+ *   stroke is explicitly solid. This is a *valid* result, distinct from the
+ *   `null` failure case.
+ * - Any **negative** value, or any token that does not parse as a number,
+ *   invalidates the **whole** list → `null` (caller warns; attribute stays
+ *   unset, so the cascade/initial value applies).
+ * - **Odd** counts are KEPT as authored; the list is doubled when the
+ *   `ResolvedStroke` is built at resolve time, not here.
+ * - An all-zero list is valid output; it is kept as authored.
+ *
+ * @return the parsed dash lengths (possibly empty for solid), or `null`
+ *   when any element is negative or unparseable.
+ */
+internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || trimmed.equals("none", ignoreCase = true)) {
+        return persistentListOf()
+    }
+    val tokens = trimmed.split(LIST_SEPARATORS).filter { it.isNotEmpty() }
+    val result = mutableListOf<Float>()
+    for (token in tokens) {
+        val v = parseSvgNumber(token) ?: return null
+        if (v < 0f) return null
+        result.add(v)
+    }
+    return result.toPersistentList()
+}
+
+/**
+ * Parse a `stroke-linecap` keyword to [StrokeLineCap].
+ *
+ * Recognises `butt`, `round`, `square`, **case-sensitively** (SVG
+ * presentation keywords are lowercase). Anything else → `null`; the caller
+ * warns and leaves the attribute unset.
+ */
+internal fun parseSvgLineCap(raw: String): StrokeLineCap? = when (raw.trim()) {
+    "butt"   -> StrokeLineCap.Butt
+    "round"  -> StrokeLineCap.Round
+    "square" -> StrokeLineCap.Square
+    else     -> null
+}
+
+/**
+ * Parse a `stroke-linejoin` keyword to [StrokeLineJoin].
+ *
+ * Recognises `miter`, `round`, `bevel`, **case-sensitively**. Anything
+ * else → `null`; the caller warns and leaves the attribute unset.
+ */
+internal fun parseSvgLineJoin(raw: String): StrokeLineJoin? = when (raw.trim()) {
+    "miter" -> StrokeLineJoin.Miter
+    "round" -> StrokeLineJoin.Round
+    "bevel" -> StrokeLineJoin.Bevel
+    else    -> null
+}
+
+/**
+ * Parse a `fill-rule` keyword to [FillRule].
+ *
+ * Recognises `nonzero`, `evenodd`, **case-sensitively**. Anything else →
+ * `null`; the caller warns and leaves the attribute unset.
+ */
+internal fun parseSvgFillRule(raw: String): FillRule? = when (raw.trim()) {
+    "nonzero" -> FillRule.NonZero
+    "evenodd" -> FillRule.EvenOdd
+    else      -> null
+}
+
+/**
+ * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).
+ *
+ * [paint] is `null` when the value did not parse at all (the caller warns
+ * and leaves the attribute unset). [ignoredFallback] is `true` only on the
+ * `url(#id) <fallback>` form: the [Paint.Ref] is produced from the `url()`
+ * and the trailing fallback paint is parsed-and-discarded, so the caller
+ * can emit a distinct "fallback ignored" warning while still keeping the
+ * reference paint.
+ */
+internal data class PaintParse(val paint: Paint?, val ignoredFallback: Boolean = false)
+
+// Matches `url(<ref>)<trailing>` where <ref> is the content inside the parentheses
+// (anything except `)`) and <trailing> is everything after the closing `)`.
+// No whitespace is tolerated inside `url(…)`: `url( #id )` will not match `#id`
+// with `startsWith("#")` and will correctly return null for the unsupported form.
+private val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
+
+/**
+ * Parse a paint-valued attribute (`fill` / `stroke`) into a [PaintParse].
+ *
+ * Grammar (minimal bundle):
+ * - `none` (case-insensitive) → [Paint.None].
+ * - `currentColor` → [Paint.CurrentColor].
+ * - `url(#id)` → [Paint.Ref] with the bare `id` (no `#`); a trailing
+ *   fallback paint after the `url(...)` is parsed-and-ignored and signalled
+ *   via [PaintParse.ignoredFallback] = `true`.
+ * - otherwise any [Color.parse] form → [Paint.Solid] (or
+ *   [Paint.CurrentColor] if [Color.parse] yields [Color.CurrentColor]).
+ * - unparseable → [PaintParse] with `paint = null`.
+ *
+ * Whitespace inside `url(…)` is not tolerated: `url( #id )` does not match
+ * and returns `paint = null`. Only `url(#id)` with a `#`-prefixed fragment
+ * is accepted; bare ids (`url(id)`) also return `paint = null`.
+ *
+ * @return a [PaintParse]; never throws on bad input — failures surface as
+ *   `paint = null`.
+ */
+internal fun parseSvgPaint(raw: String): PaintParse {
+    val trimmed = raw.trim()
+    if (trimmed.equals("none", ignoreCase = true)) return PaintParse(Paint.None)
+    if (trimmed.startsWith("url(")) {
+        val match = URL_PATTERN.matchEntire(trimmed) ?: return PaintParse(null)
+        val ref = match.groups["ref"]?.value ?: return PaintParse(null)
+        val trailing = match.groups["trailing"]?.value ?: ""
+        if (!ref.startsWith("#")) return PaintParse(null)
+        val id = ref.substring(1)
+        val ignoredFallback = trailing.trim().isNotEmpty()
+        return PaintParse(Paint.Ref(id), ignoredFallback)
+    }
+    return when (val color = parseSvgColor(trimmed)) {
+        null               -> PaintParse(null)
+        Color.CurrentColor -> PaintParse(Paint.CurrentColor)
+        is Color.Resolved  -> PaintParse(Paint.Solid(color))
+    }
 }

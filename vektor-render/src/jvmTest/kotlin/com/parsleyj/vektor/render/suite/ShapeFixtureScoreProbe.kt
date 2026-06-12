@@ -80,6 +80,23 @@ class ShapeFixtureScoreProbe {
         private val PROBED_DIRS = listOf(
             "shapes/circle", "shapes/ellipse", "shapes/line",
             "shapes/polygon", "shapes/polyline", "shapes/rect",
+            // resvg painting tranche (issue 09): directories that exist under
+            // test-resources/resvg-suite/tests/painting/ as of 2026-06-12.
+            // `style` was requested but is absent from the submodule — omitted.
+            "painting/fill",
+            "painting/stroke",
+            "painting/stroke-width",
+            "painting/stroke-linecap",
+            "painting/stroke-linejoin",
+            "painting/stroke-dasharray",
+            "painting/stroke-dashoffset",
+            "painting/stroke-opacity",
+            "painting/fill-opacity",
+            "painting/opacity",
+            "painting/stroke-miterlimit",
+            "painting/fill-rule",
+            "painting/paint-order",
+            "painting/color",
         )
     }
 }

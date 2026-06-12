@@ -25,6 +25,11 @@ import kotlin.test.assertTrue
  *   expected PNG is 128×128. The viewBox fit from issue 17 must scale
  *   the circle up to fill the 2× canvas, proving local-fit works for
  *   non-identity canvases.
+ * * `dashed-line-64x64` (added in issue 09) → Pass at SSIM ≥ 90.
+ *   Exercises `stroke-dasharray` rendering (graduated with issue 09).
+ * * `currentcolor-inherit-64x64` (added in issue 09) → Pass at SSIM ≥ 90.
+ *   Exercises `currentColor` inheritance through the style cascade into
+ *   the stroke paint (graduated with issue 09).
  * * `gradient-16x16` still needs `<linearGradient>` → asserted Fail
  *   (regression sentinel until issue 11 graduates it).
  */
@@ -34,8 +39,8 @@ class SmokeSuiteTest {
     fun `harness exercises smoke fixtures end-to-end`() {
         val result = runSuite(SMOKE_ROOT, SMOKE_MANIFEST)
 
-        assertEquals(8, result.walked, "expected 8 smoke fixtures, found ${result.walked}")
-        assertEquals(8, result.asserted, "expected 8 assertions, ran ${result.asserted}")
+        assertEquals(10, result.walked, "expected 10 smoke fixtures, found ${result.walked}")
+        assertEquals(10, result.asserted, "expected 10 assertions, ran ${result.asserted}")
         assertTrue(result.passed, "smoke suite failed: ${result.failures}")
     }
 
@@ -51,6 +56,8 @@ class SmokeSuiteTest {
                 "polygon-orange-64x64.svg" to EntryPolicy.Pass(score = 85f),
                 "rounded-rect-purple-64x64.svg" to EntryPolicy.Pass(score = 85f),
                 "circle-green-2x-scale.svg" to EntryPolicy.Pass(score = 85f),
+                "dashed-line-64x64.svg" to EntryPolicy.Pass(score = 90f),
+                "currentcolor-inherit-64x64.svg" to EntryPolicy.Pass(score = 90f),
                 "gradient-16x16.svg" to EntryPolicy.Fail(),
             ),
         )

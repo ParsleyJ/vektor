@@ -9,7 +9,7 @@ class RenderableTest {
 
     private val unitBox = Rect(0f, 0f, 1f, 1f)
     private val emptyPath = PathData(persistentListOf())
-    private val blackFill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
+    private val blackFill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
     @Test
     fun `PathLike is a Renderable carrying nodeId and ctm at the interface level`() {
@@ -18,7 +18,9 @@ class RenderableTest {
             nodeId = id,
             ctm = Affine.identity(),
             path = emptyPath,
-            paint = blackFill,
+            fill = blackFill,
+            fillRule = FillRule.NonZero,
+            stroke = null,
             bounds = unitBox,
         )
         assertEquals(id, r.nodeId)
@@ -31,7 +33,9 @@ class RenderableTest {
             nodeId = NodeId.mint(),
             ctm = Affine.identity(),
             path = emptyPath,
-            paint = blackFill,
+            fill = blackFill,
+            fillRule = FillRule.NonZero,
+            stroke = null,
             bounds = unitBox,
         )
         val c = Container(
@@ -50,7 +54,9 @@ class RenderableTest {
             nodeId = NodeId.mint(),
             ctm = Affine.identity(),
             path = emptyPath,
-            paint = blackFill,
+            fill = blackFill,
+            fillRule = FillRule.NonZero,
+            stroke = null,
             bounds = unitBox,
         )
         val label = when (sample) {

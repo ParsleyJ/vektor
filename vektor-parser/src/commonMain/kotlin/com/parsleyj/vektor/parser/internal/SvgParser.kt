@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.PreserveAspectRatio
@@ -24,25 +23,17 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * Drives [XmlPull] over the SVG source, accumulating issues and
- * building a [SvgDocument] via the public [Build] factories.
+ * Parses an SVG source string into a [SvgDocument], accumulating
+ * parse issues rather than throwing on non-fatal errors.
  *
- * The recursive-parse shape:
+ * Supported elements: `<svg>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
+ * `<metadata>`. All other elements are handled under the configured
+ * [UnknownPolicy] (drop or recurse into children).
  *
- * * `parse()` advances to the first `<svg>` then dispatches to
- *   [parseSvg].
- * * [parseSvg] reads its attributes, then (unless self-closing) lets
- *   [parseContainerChildren] consume children until the matching
- *   `</svg>`.
- * * [parseContainerChildren] runs a per-event loop. Each START is
- *   dispatched via [parseStartTag], which returns a *list* of
- *   children — typically one node, empty for `Drop`-policy unknown,
- *   and possibly many for `RecurseChildren`-policy unknown.
- *
- * The current surface supports `<svg>`, `<circle>`, `<rect>`, `<ellipse>`,
- * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and `<metadata>`.
- * All other elements route through [handleUnknownStart] under the configured
- * [UnknownPolicy].
+ * In strict mode any [Severity.Error]-level issue is rethrown as
+ * [IllegalArgumentException]; otherwise all issues are collected in
+ * the returned [ParseResult].
  */
 internal class SvgParser(
     private val xml: String,
@@ -94,9 +85,12 @@ internal class SvgParser(
                 null
             }
         } ?: PreserveAspectRatio.DEFAULT
+        // Read presentation attributes while the START event is still current;
+        // parseContainerChildren advances the cursor past this element.
+        val style = readStyleAttrs()
         val isSelfClose = pull.selfClose
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("svg")
-        return Build.svg(viewBox, children.toPersistentList(), preserveAspectRatio)
+        return Build.svg(viewBox, children.toPersistentList(), preserveAspectRatio, style = style)
     }
 
     private fun parseContainerChildren(parentName: String): List<SvgNode> {
@@ -272,36 +266,176 @@ internal class SvgParser(
     }
 
     /**
-     * Read the presentation attributes the current slice supports
-     * (only `fill` until issue 09's cascade work). Unspecified or
-     * unparseable values stay unset (`null`) so the cascade — or,
-     * today, the projection's initial-value fallback — decides the
-     * effective value; per spec, an invalid presentation attribute is
-     * ignored rather than substituted.
+     * Read the full presentation-attribute surface of the current
+     * element (all 13 stylable properties) into a [Style], then fold in
+     * the `style=""` attribute's declarations, which **override** the
+     * matching presentation attributes (CSS cascade: a `style` attribute
+     * outranks a presentation attribute).
+     *
+     * Two cross-cutting rules apply uniformly to every property, in both
+     * the presentation-attribute and the `style`-declaration forms:
+     *
+     * * `inherit` (the lowercase keyword, case-sensitive) maps the
+     *   property to `null`/unset, so the cascade resolves it to the
+     *   parent's value rather than a literal.
+     * * An otherwise-unparseable value stays unset (`null`) with a
+     *   warning — per spec an invalid presentation attribute is ignored,
+     *   not substituted.
+     *
+     * Unknown `style` declaration property names are warned-and-ignored
+     * (the longhand-only minimal bundle: shorthands arrive here as
+     * unknowns).
      */
-    private fun readStyleAttrs(): Style = Style(fill = readPaintAttr("fill"))
+    private fun readStyleAttrs(): Style {
+        val fromAttrs = Style(
+            fill = readPaintProperty("fill"),
+            stroke = readPaintProperty("stroke"),
+            strokeWidth = readAttr("stroke-width", ::parseSvgNumber),
+            strokeLineCap = readAttr("stroke-linecap", ::parseSvgLineCap),
+            strokeLineJoin = readAttr("stroke-linejoin", ::parseSvgLineJoin),
+            strokeMiterLimit = readAttr("stroke-miterlimit", ::parseSvgNumber),
+            strokeDashArray = readAttr("stroke-dasharray", ::parseSvgDashArray),
+            strokeDashOffset = readAttr("stroke-dashoffset", ::parseSvgNumber),
+            fillOpacity = readAttr("fill-opacity", ::parseSvgOpacity),
+            strokeOpacity = readAttr("stroke-opacity", ::parseSvgOpacity),
+            opacity = readAttr("opacity", ::parseSvgOpacity),
+            fillRule = readAttr("fill-rule", ::parseSvgFillRule),
+            // `none`/`url(...)` are not valid <color> values: they fail
+            // Color.parse and warn-unset; `currentColor` is valid.
+            color = readAttr("color", ::parseSvgColor),
+        )
+        val styleRaw = pull.attribute("style") ?: return fromAttrs
+        return applyStyleDeclarations(fromAttrs, styleRaw)
+    }
 
     /**
-     * Parse a paint-valued attribute: `none`, `currentColor`, or any
-     * CSS3 color form. `url(#id)` paint-server references land with
-     * gradients (issue 11). Unparseable → warning + `null` (unset).
+     * Fold [styleRaw] declarations onto [base], overriding each
+     * matching presentation-attribute property. The `style` attribute
+     * wins over presentation attributes on every property it names; last
+     * duplicate declaration wins; unknown property names warn and are
+     * skipped; `inherit` unsets the property.
+     *
+     * @param base the [Style] built from presentation attributes.
+     * @param styleRaw the raw `style=""` attribute value.
+     * @return a new [Style] with [styleRaw] declarations overlaid.
      */
-    private fun readPaintAttr(name: String): Paint? {
-        val raw = pull.attribute(name) ?: return null
-        if (raw.trim().equals("none", ignoreCase = true)) return Paint.None
-        return when (val color = parseSvgColor(raw)) {
-            null -> {
-                recordIssue(
-                    Severity.Warning,
-                    "could not parse $name=\"$raw\"; treating as unset",
-                    source = currentLoc(),
-                )
-                null
+    private fun applyStyleDeclarations(base: Style, styleRaw: String): Style {
+        var acc = base
+        for (decl in parseStyleDeclarations(styleRaw)) {
+            val v = decl.value
+            acc = when (decl.property) {
+                "fill" -> acc.copy(fill = coerceStylePaint("fill", v))
+                "stroke" -> acc.copy(stroke = coerceStylePaint("stroke", v))
+                "stroke-width" -> acc.copy(strokeWidth = coerceDecl("stroke-width", v, ::parseSvgNumber))
+                "stroke-linecap" -> acc.copy(strokeLineCap = coerceDecl("stroke-linecap", v, ::parseSvgLineCap))
+                "stroke-linejoin" -> acc.copy(strokeLineJoin = coerceDecl("stroke-linejoin", v, ::parseSvgLineJoin))
+                "stroke-miterlimit" -> acc.copy(strokeMiterLimit = coerceDecl("stroke-miterlimit", v, ::parseSvgNumber))
+                "stroke-dasharray" -> acc.copy(strokeDashArray = coerceDecl("stroke-dasharray", v, ::parseSvgDashArray))
+                "stroke-dashoffset" -> acc.copy(strokeDashOffset = coerceDecl("stroke-dashoffset", v, ::parseSvgNumber))
+                "fill-opacity" -> acc.copy(fillOpacity = coerceDecl("fill-opacity", v, ::parseSvgOpacity))
+                "stroke-opacity" -> acc.copy(strokeOpacity = coerceDecl("stroke-opacity", v, ::parseSvgOpacity))
+                "opacity" -> acc.copy(opacity = coerceDecl("opacity", v, ::parseSvgOpacity))
+                "fill-rule" -> acc.copy(fillRule = coerceDecl("fill-rule", v, ::parseSvgFillRule))
+                "color" -> acc.copy(color = coerceDecl("color", v, ::parseSvgColor))
+                else -> {
+                    recordIssue(
+                        Severity.Warning,
+                        "unknown style property '${decl.property}'; skipped",
+                        source = currentLoc(),
+                    )
+                    acc
+                }
             }
-            Color.CurrentColor -> Paint.CurrentColor
-            is Color.Resolved -> Paint.Solid(color)
+        }
+        return acc
+    }
+
+    // ---------------------------------------------------------------------------
+    // Shared warn-and-parse helpers
+    //
+    // Both paths (presentation attribute and style declaration) share the same
+    // pattern: honour `inherit`, delegate to a parse function, record a warning
+    // on failure. The two helpers below capture that pattern; the only difference
+    // is the warning message format (`name="raw"` for attributes, `name: value`
+    // for style declarations).
+    //
+    // Paint properties stay as named methods because they carry an extra
+    // `ignoredFallback` warning that doesn't fit the generic shape.
+    // ---------------------------------------------------------------------------
+
+    /**
+     * Read a presentation attribute by [name], apply [parse], and warn on failure.
+     * Returns `null` when the attribute is absent, when the value is `inherit`, or
+     * when [parse] returns `null` (warning recorded in the last case).
+     */
+    private fun <T> readAttr(name: String, parse: (String) -> T?): T? {
+        val raw = pull.attribute(name) ?: return null
+        if (isInherit(raw)) return null
+        return parse(raw) ?: run {
+            recordIssue(
+                Severity.Warning,
+                "could not parse $name=\"$raw\"; treating as unset",
+                source = currentLoc(),
+            )
+            null
         }
     }
+
+    /**
+     * Coerce a CSS style-declaration [value] for [name], apply [parse], and warn
+     * on failure. Returns `null` on `inherit` or when [parse] returns `null`
+     * (warning recorded in the last case).
+     */
+    private fun <T> coerceDecl(name: String, value: String, parse: (String) -> T?): T? {
+        if (isInherit(value)) return null
+        return parse(value) ?: run {
+            recordIssue(
+                Severity.Warning,
+                "could not parse $name: $value; treating as unset",
+                source = currentLoc(),
+            )
+            null
+        }
+    }
+
+    // --- Paint properties (both surfaces) -----------------------------------
+
+    /**
+     * Shared paint coercion for `fill`/`stroke` from either surface:
+     * honours `inherit`, parses via [parseSvgPaint], and emits the
+     * fallback-ignored / unparseable warnings. [described] is the
+     * human-readable form for messages (`fill="red"` or `fill: red`).
+     */
+    private fun paintProperty(raw: String, described: String): Paint? {
+        if (isInherit(raw)) return null
+        val result = parseSvgPaint(raw)
+        if (result.ignoredFallback) {
+            recordIssue(
+                Severity.Warning,
+                "ignoring url() fallback in $described; unsupported until paint servers land",
+                source = currentLoc(),
+            )
+        }
+        if (result.paint == null) {
+            recordIssue(
+                Severity.Warning,
+                "could not parse $described; treating as unset",
+                source = currentLoc(),
+            )
+        }
+        return result.paint
+    }
+
+    private fun readPaintProperty(name: String): Paint? {
+        val raw = pull.attribute(name) ?: return null
+        return paintProperty(raw, "$name=\"$raw\"")
+    }
+
+    private fun coerceStylePaint(name: String, value: String): Paint? =
+        paintProperty(value, "$name: $value")
+
+    /** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
+    private fun isInherit(raw: String): Boolean = raw.trim() == "inherit"
 
     private fun readFloatAttr(name: String): Float? {
         val raw = pull.attribute(name) ?: return null

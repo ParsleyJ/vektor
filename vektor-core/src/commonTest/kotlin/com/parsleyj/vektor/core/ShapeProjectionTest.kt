@@ -271,29 +271,35 @@ class ShapeProjectionTest {
     @Test
     fun `unset fill resolves to the initial solid black`() {
         val leaf = projectSingle { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
-        assertEquals(BasicShapesProjectGeometry.INITIAL_FILL, leaf.paint)
+        val initialBlack = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
+        assertEquals(initialBlack, leaf.fill)
     }
 
     @Test
     fun `explicit fill values pass through unchanged`() {
         val red = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
         assertEquals(
-            red,
+            ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
             projectSingle {
                 rect(x = 0f, y = 0f, width = 1f, height = 1f, style = Style(fill = red))
-            }.paint,
+            }.fill,
         )
         assertEquals(
-            Paint.None,
+            ResolvedPaint.None,
             projectSingle {
                 ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None))
-            }.paint,
+            }.fill,
         )
+        // SEMANTIC MIGRATION (issue 09): currentColor is resolved by the
+        // cascade — a projected leaf can no longer carry Paint.CurrentColor.
+        // With Style.INITIAL.color == black, fill=currentColor resolves to
+        // solid black. (The pre-09 model asserted the leaf still held the
+        // unresolved Paint.CurrentColor sentinel.)
         assertEquals(
-            Paint.CurrentColor,
+            ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
             projectSingle {
                 circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
-            }.paint,
+            }.fill,
         )
     }
 

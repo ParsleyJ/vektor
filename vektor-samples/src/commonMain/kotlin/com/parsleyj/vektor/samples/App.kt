@@ -38,6 +38,7 @@ import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.get
 import com.parsleyj.vektor.core.set
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -55,8 +56,10 @@ import kotlinx.collections.immutable.persistentListOf
  * whose aspect ratio differs from the square 200x200 viewBox, so the
  * Fit / Crop / FillBounds / None fits are visibly distinct (issue 17).
  *
- * Future slices add stroke/cascade styling (issue 09), slot dispatch,
- * and the remaining SVG features; the App body grows accordingly.
+ * The document also exercises issue-09 styling: a dashed stroked
+ * `<line>` and a `currentColor` fill inherited from the root `<svg>`.
+ * Future slices add slot dispatch and the remaining SVG features; the
+ * App body grows accordingly.
  */
 @Composable
 fun App() {
@@ -177,20 +180,50 @@ private val CONTENT_SCALE_OPTIONS: List<Pair<String, ContentScale>> = listOf(
  * Initial-document fixture: every issue-06 shape arranged in a
  * 200x200 viewBox around the issue-04 slider-driven green circle —
  * sharp and rounded rects up top, an ellipse and a triangle mid-way,
- * a filled polyline zig-zag at the bottom, and a `<line>` that stays
- * spec-correctly invisible until stroke support lands (issue 09).
+ * a filled polyline zig-zag at the bottom, and a dashed stroked
+ * `<line>` (its stroke landed with issue 09). The top-left rect
+ * inherits its fill from the root `<svg>` `color` via `currentColor`,
+ * exercising the issue-09 paint-inheritance cascade.
  */
 private data class InitialDocument(val doc: SvgDocument, val circleId: NodeId)
 
 private fun solid(r: Float, g: Float, b: Float): Style =
     Style(fill = Paint.Solid(Color.Resolved(r, g, b, 1f)))
 
+/**
+ * A stroke-only style: no fill, a solid stroke of [r],[g],[b] at
+ * [width] user units, optionally dashed by [dash] (interval lengths).
+ * Used for the `<line>`, which has no fillable area.
+ */
+private fun stroked(
+    r: Float,
+    g: Float,
+    b: Float,
+    width: Float,
+    dash: ImmutableList<Float> = persistentListOf(),
+): Style = Style(
+    fill = Paint.None,
+    stroke = Paint.Solid(Color.Resolved(r, g, b, 1f)),
+    strokeWidth = width,
+    strokeDashArray = dash,
+)
+
 private fun buildInitialDocument(): InitialDocument {
     var circleNodeId: NodeId? = null
     val doc = Build.document {
-        svg(viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE)) {
+        // The root <svg> sets `color` to a deep crimson; the top-left
+        // rect below inherits it via `fill=currentColor`, showcasing the
+        // issue-09 paint-inheritance cascade.
+        svg(
+            viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE),
+            style = Style(color = Color.Resolved(0.8f, 0.1f, 0.25f, 1f)),
+        ) {
             title("VeKTor basic-shapes sample")
-            rect(x = 10f, y = 10f, width = 50f, height = 35f, style = solid(0.85f, 0.3f, 0.2f))
+            // Inherits its fill from the <svg> `color` via currentColor.
+            rect(
+                x = 10f, y = 10f, width = 50f, height = 35f,
+                style = Style(fill = Paint.CurrentColor),
+            )
             rect(
                 x = 140f, y = 10f, width = 50f, height = 35f, rx = 10f,
                 style = solid(0.2f, 0.45f, 0.85f),
@@ -207,9 +240,11 @@ private fun buildInitialDocument(): InitialDocument {
                 ),
                 style = solid(0.2f, 0.6f, 0.5f),
             )
-            // Invisible until stroke lands (issue 09): lines have no
-            // fillable area.
-            line(x1 = 120f, y1 = 160f, x2 = 190f, y2 = 185f)
+            // A dashed stroked line; exercises the issue-09 stroke path.
+            line(
+                x1 = 120f, y1 = 160f, x2 = 190f, y2 = 185f,
+                style = stroked(0.1f, 0.1f, 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
+            )
             circleNodeId = circle(
                 cx = VIEWBOX_SIZE / 2f,
                 cy = VIEWBOX_SIZE / 2f,

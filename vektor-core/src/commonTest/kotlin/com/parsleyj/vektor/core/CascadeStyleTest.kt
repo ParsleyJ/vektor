@@ -1,0 +1,417 @@
+package com.parsleyj.vektor.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.fail
+import kotlin.test.assertSame
+
+/**
+ * Tests for [InheritingCascadeStyle] (issue 09, phase 4).
+ *
+ * All tests drive [InheritingCascadeStyle] directly — no Koin needed.
+ * Tests are organised into:
+ * - Replacement inheritance (fill, fillOpacity)
+ * - Opacity baking (non-inheriting group opacity)
+ * - currentColor resolution
+ * - Root seeding from [Style.INITIAL]
+ * - Copy-on-write / structural sharing
+ * - Document validity post-cascade
+ */
+class CascadeStyleTest {
+
+    private val cascade = InheritingCascadeStyle()
+
+    // Convenience colours
+    private val red = Color.Resolved(1f, 0f, 0f, 1f)
+    private val blue = Color.Resolved(0f, 0f, 1f, 1f)
+    private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
+    private val black = Color.Resolved(0f, 0f, 0f, 1f)
+
+    /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
+    private fun stylable(node: SvgNode): SvgStylable = when (node) {
+        is SvgStylable -> node
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata -> fail("expected a stylable node, got ${node::class.simpleName}")
+    }
+
+    // ---- Replacement inheritance: fill ----------------------------------------
+
+    @Test
+    fun `child with unset fill inherits parent fill`() {
+        // svg(fill=red) { circle(unset fill) } → circle gets red
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(fill = Paint.Solid(red)),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            Paint.Solid(red),
+            child.style.fill,
+            "child should inherit parent's red fill",
+        )
+    }
+
+    @Test
+    fun `child explicit fill wins over parent fill`() {
+        // svg(fill=red) { circle(fill=blue) } → circle stays blue
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(fill = Paint.Solid(red)),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(blue)))
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            Paint.Solid(blue),
+            child.style.fill,
+            "child explicit blue fill must win over parent red",
+        )
+    }
+
+    @Test
+    fun `fillOpacity inherits by replacement not multiplication - unset child gets parent value`() {
+        // svg(fillOpacity=0.5) { circle(unset) } → circle.fillOpacity == 0.5
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(fillOpacity = 0.5f),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            0.5f,
+            child.style.fillOpacity,
+            "child should inherit fillOpacity=0.5 from parent (replacement, not product)",
+        )
+    }
+
+    @Test
+    fun `fillOpacity is replacement not multiplication - child value wins exactly`() {
+        // svg(fillOpacity=0.5) { circle(fillOpacity=0.8) } → circle.fillOpacity == 0.8 (not 0.4)
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(fillOpacity = 0.5f),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f))
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            0.8f,
+            child.style.fillOpacity,
+            "fillOpacity must use replacement (0.8), not multiplication (0.4)",
+        )
+    }
+
+    // ---- Opacity baking: non-inheriting group opacity --------------------------
+
+    @Test
+    fun `child with unset opacity gets parent opacity baked in`() {
+        // svg(opacity=0.5) { circle(unset opacity) } → circle.opacity == 0.5
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(opacity = 0.5f),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            0.5f,
+            child.style.opacity,
+            "child with unset opacity should have parent's opacity product baked in",
+        )
+    }
+
+    @Test
+    fun `opacity is baked multiplicatively not inherited by replacement`() {
+        // svg(opacity=0.5) { circle(opacity=0.5) } → circle.opacity == 0.25
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(opacity = 0.5f),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f))
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            0.25f,
+            child.style.opacity,
+            "opacity must be baked as product: 0.5 × 0.5 = 0.25",
+        )
+    }
+
+    @Test
+    fun `sibling with explicit opacity=1 gets parent opacity × 1`() {
+        // svg(opacity=0.5) { circle(opacity=1) } → circle.opacity == 0.5 (0.5 × 1)
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(opacity = 0.5f),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f))
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            0.5f,
+            child.style.opacity,
+            "opacity with child=1 should bake to parent×1 = 0.5",
+        )
+    }
+
+    // ---- currentColor resolution -----------------------------------------------
+
+    @Test
+    fun `fill=CurrentColor resolves to the element's own cascaded color`() {
+        // svg(color=red) { circle(fill=CurrentColor) } → circle fill == Paint.Solid(red)
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(color = red),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            Paint.Solid(red),
+            child.style.fill,
+            "fill=currentColor must resolve to the element's own cascaded color",
+        )
+    }
+
+    @Test
+    fun `fill=CurrentColor resolves against element's OWN color when overriding parent color`() {
+        // svg(color=red) { circle(color=blue, fill=CurrentColor) } → circle fill == Paint.Solid(blue)
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(color = red),
+            ) {
+                circle(
+                    cx = 0f, cy = 0f, r = 1f,
+                    style = Style(color = blue, fill = Paint.CurrentColor),
+                )
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            Paint.Solid(blue),
+            child.style.fill,
+            "fill=currentColor must use the element's OWN cascaded color (blue), not the parent's (red)",
+        )
+    }
+
+    @Test
+    fun `fill=CurrentColor with no color set resolves to INITIAL black`() {
+        // svg { circle(fill=CurrentColor) } — no color anywhere → INITIAL black
+        val doc = Build.document {
+            svg(viewBox = null) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+            }
+        }
+        val out = cascade(doc)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            Paint.Solid(black),
+            child.style.fill,
+            "fill=currentColor with no color declared must resolve to INITIAL black",
+        )
+    }
+
+    // ---- Root seeding from Style.INITIAL -----------------------------------------
+
+    @Test
+    fun `root with no style set has all fields populated from Style INITIAL after cascade`() {
+        val doc = Build.document {
+            svg(viewBox = null)
+        }
+        val out = cascade(doc)
+        val rootStyle = out.root.style
+        // Every field must be non-null after cascade (seeded from Style.INITIAL)
+        assertEquals(Style.INITIAL.fill, rootStyle.fill, "fill must be populated")
+        assertEquals(Style.INITIAL.stroke, rootStyle.stroke, "stroke must be populated")
+        assertEquals(Style.INITIAL.strokeWidth, rootStyle.strokeWidth, "strokeWidth must be populated")
+        assertEquals(Style.INITIAL.strokeLineCap, rootStyle.strokeLineCap, "strokeLineCap must be populated")
+        assertEquals(Style.INITIAL.strokeLineJoin, rootStyle.strokeLineJoin, "strokeLineJoin must be populated")
+        assertEquals(Style.INITIAL.strokeMiterLimit, rootStyle.strokeMiterLimit, "strokeMiterLimit must be populated")
+        assertEquals(Style.INITIAL.strokeDashArray, rootStyle.strokeDashArray, "strokeDashArray must be populated")
+        assertEquals(Style.INITIAL.strokeDashOffset, rootStyle.strokeDashOffset, "strokeDashOffset must be populated")
+        assertEquals(Style.INITIAL.fillOpacity, rootStyle.fillOpacity, "fillOpacity must be populated")
+        assertEquals(Style.INITIAL.strokeOpacity, rootStyle.strokeOpacity, "strokeOpacity must be populated")
+        assertEquals(Style.INITIAL.opacity, rootStyle.opacity, "opacity must be populated")
+        assertEquals(Style.INITIAL.fillRule, rootStyle.fillRule, "fillRule must be populated")
+        assertEquals(Style.INITIAL.color, rootStyle.color, "color must be populated")
+    }
+
+    // ---- Copy-on-write: structural sharing ------------------------------------
+
+    @Test
+    fun `fully-populated child node with no CurrentColor is preserved as same instance`() {
+        // A document where every stylable node already has a fully-populated Style
+        // (all 13 fields set, no CurrentColor) — cascade must return the SAME
+        // document/root instances (assertSame on root and child).
+        val fullStyle = Style(
+            fill = Paint.Solid(red),
+            stroke = Paint.None,
+            strokeWidth = 1f,
+            strokeLineCap = StrokeLineCap.Butt,
+            strokeLineJoin = StrokeLineJoin.Miter,
+            strokeMiterLimit = 4f,
+            strokeDashArray = kotlinx.collections.immutable.persistentListOf(),
+            strokeDashOffset = 0f,
+            fillOpacity = 1f,
+            strokeOpacity = 1f,
+            opacity = 1f,
+            fillRule = FillRule.NonZero,
+            color = black,
+        )
+        val doc = Build.document {
+            svg(viewBox = null, style = fullStyle) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle)
+            }
+        }
+        val out = cascade(doc)
+        // Both root and child should be reference-equal (no rebuild needed).
+        assertSame(
+            doc.root,
+            out.root,
+            "root must be the same instance when all styles are already fully populated",
+        )
+        assertSame(
+            doc.root.children.single(),
+            out.root.children.single(),
+            "child must be the same instance when style is already fully populated",
+        )
+    }
+
+    @Test
+    fun `sibling that needs no cascade is preserved while needing sibling is rebuilt`() {
+        // One sibling has a fully-populated style (preserved); the other has an
+        // unset fill (needs inheritance from parent). Only the needy child is rebuilt.
+        val fullStyle = Style(
+            fill = Paint.Solid(blue),
+            stroke = Paint.None,
+            strokeWidth = 1f,
+            strokeLineCap = StrokeLineCap.Butt,
+            strokeLineJoin = StrokeLineJoin.Miter,
+            strokeMiterLimit = 4f,
+            strokeDashArray = kotlinx.collections.immutable.persistentListOf(),
+            strokeDashOffset = 0f,
+            fillOpacity = 1f,
+            strokeOpacity = 1f,
+            opacity = 1f,
+            fillRule = FillRule.NonZero,
+            color = black,
+        )
+        val doc = Build.document {
+            svg(
+                viewBox = null,
+                style = Style(fill = Paint.Solid(red)),
+            ) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())       // needs inheritance
+                circle(cx = 1f, cy = 0f, r = 1f, style = fullStyle)     // already fully set
+            }
+        }
+        val needyId = doc.root.children[0].nodeId
+        val fullId = doc.root.children[1].nodeId
+        val originalFull = doc.root.children[1]
+
+        val out = cascade(doc)
+
+        // The needy child should have inherited fill=red
+        val needyOut = out.findById(needyId)
+            .let(::assertNotNull)
+            .let(::stylable)
+        assertEquals(
+            Paint.Solid(red),
+            needyOut.style.fill,
+            "needy child must inherit parent's red fill",
+        )
+        // The fully-set sibling must be the same instance
+        assertSame(
+            originalFull,
+            out.findById(fullId),
+            "fully-populated sibling must be preserved as same instance",
+        )
+    }
+
+    @Test
+    fun `a11y nodes are never replaced - always same instance after cascade`() {
+        // SvgTitle is an a11y node: not stylable, must pass through untouched.
+        val doc = Build.document {
+            svg(viewBox = null, style = Style(fill = Paint.Solid(red))) {
+                title("Accessibility title")
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        }
+        val originalTitle = doc.root.children[0]
+        val out = cascade(doc)
+        assertSame(
+            originalTitle,
+            out.root.children[0],
+            "a11y title node must always be the same instance after cascade",
+        )
+    }
+
+    // ---- Document validity post-cascade ----------------------------------------
+
+    @Test
+    fun `post-cascade document is still walkable and index is intact`() {
+        // After cascade, walk order must be root → child, and findById must work.
+        lateinit var circleNode: SvgCircle
+        val doc = Build.document {
+            svg(viewBox = null, style = Style(fill = Paint.Solid(red))) {
+                circleNode = circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        }
+        val circleId = circleNode.nodeId
+        val out = cascade(doc)
+
+        // Walk order: root first, then children
+        val walked = mutableListOf<NodeId>()
+        out.walk { walked.add(it.nodeId) }
+        assertEquals(
+            listOf(out.root.nodeId, circleId),
+            walked,
+            "walk order after cascade must be root then child",
+        )
+
+        // findById must work on the cascaded child
+        val found = out.findById(circleId)
+        assertEquals(circleId, found?.nodeId, "findById must find the cascaded child by NodeId")
+    }
+}
+
+// ---- Test-local helpers ---
+
+/**
+ * Assert [value] is not null and return the non-null value.
+ * Uses kotlin.test.assertNotNull to avoid `!!`.
+ */
+private fun <T : Any> assertNotNull(value: T?): T {
+    kotlin.test.assertNotNull(value)
+    return value
+}

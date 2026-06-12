@@ -13,7 +13,7 @@ import org.koin.dsl.module
  */
 internal val corePipelineModule: Module = module {
     single<ExpandUses> { IdentityExpandUses() }
-    single<CascadeStyle> { IdentityCascadeStyle() }
+    single<CascadeStyle> { InheritingCascadeStyle() }
     single<ProjectGeometry> { BasicShapesProjectGeometry() }
     single<ToCanvas> { RootFitToCanvas() }
 }
