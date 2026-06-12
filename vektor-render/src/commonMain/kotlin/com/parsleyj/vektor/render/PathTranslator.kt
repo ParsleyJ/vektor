@@ -13,34 +13,80 @@ import com.parsleyj.vektor.core.PathData
  * container binds one process-wide single, and tests construct fresh
  * instances for isolation.
  *
- * The cache is unbounded today — the current shape coverage has at
- * most a handful of distinct paths. Eviction (LRU or weak-keyed) is
- * a follow-up once shape variety grows.
+ * The cache is bounded to [MAX_ENTRIES] with least-recently-used
+ * eviction (issue 07: every path-heavy document mints distinct
+ * [PathData] values, so unbounded growth is real). Keys are
+ * structural — common Kotlin has no identity hash — and structural
+ * sharing through the mutation API keeps hit rates high.
  *
- * Only the [PathCommand] subtypes the current projection actually
- * emits (MoveTo, LineTo, CubicTo, Close) are implemented; QuadTo and
- * ArcTo throw [NotImplementedError] until the `<path>` slice
- * (issue 07) lands.
+ * [PathCommand.ArcTo] lowers to cubic segments here ([emitArcAsCubics])
+ * — arcs are first-class in the domain; their approximation is a
+ * render-time concern. The translator tracks the current point and
+ * subpath start while walking, because arc lowering depends on where
+ * the arc starts from.
  */
 internal class PathTranslator {
 
-    private val cache = mutableMapOf<PathData, Path>()
+    private val cache = LinkedHashMap<PathData, Path>()
 
     /** Returns the Compose [Path] for [data], translating on cache miss. */
-    fun translate(data: PathData): Path = cache.getOrPut(data) { build(data) }
+    fun translate(data: PathData): Path {
+        val hit = cache.remove(data)
+        if (hit != null) {
+            // Re-insert to refresh recency (LinkedHashMap keeps
+            // insertion order; oldest-first iteration = LRU eviction).
+            cache[data] = hit
+            return hit
+        }
+        val built = build(data)
+        cache[data] = built
+        if (cache.size > MAX_ENTRIES) {
+            val eldest = cache.keys.first()
+            cache.remove(eldest)
+        }
+        return built
+    }
 
     private fun build(data: PathData): Path {
         val path = Path()
+        var cx = 0f
+        var cy = 0f
+        var sx = 0f
+        var sy = 0f
         for (cmd in data.commands) {
             when (cmd) {
-                is PathCommand.MoveTo -> path.moveTo(cmd.x, cmd.y)
-                is PathCommand.LineTo -> path.lineTo(cmd.x, cmd.y)
-                is PathCommand.CubicTo -> path.cubicTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
-                PathCommand.Close -> path.close()
-                is PathCommand.QuadTo -> TODO("QuadTo translation lands with the path-command slice")
-                is PathCommand.ArcTo -> TODO("ArcTo translation lands with the arc-to-cubic slice")
+                is PathCommand.MoveTo -> {
+                    path.moveTo(cmd.x, cmd.y)
+                    cx = cmd.x; cy = cmd.y
+                    sx = cmd.x; sy = cmd.y
+                }
+                is PathCommand.LineTo -> {
+                    path.lineTo(cmd.x, cmd.y)
+                    cx = cmd.x; cy = cmd.y
+                }
+                is PathCommand.CubicTo -> {
+                    path.cubicTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
+                    cx = cmd.x; cy = cmd.y
+                }
+                is PathCommand.QuadTo -> {
+                    path.quadraticBezierTo(cmd.x1, cmd.y1, cmd.x, cmd.y)
+                    cx = cmd.x; cy = cmd.y
+                }
+                is PathCommand.ArcTo -> {
+                    emitArcAsCubics(path, cx, cy, cmd)
+                    cx = cmd.x; cy = cmd.y
+                }
+                PathCommand.Close -> {
+                    path.close()
+                    cx = sx; cy = sy
+                }
             }
         }
         return path
+    }
+
+    companion object {
+        /** LRU capacity — comfortably above any one document's distinct paths. */
+        const val MAX_ENTRIES: Int = 1024
     }
 }

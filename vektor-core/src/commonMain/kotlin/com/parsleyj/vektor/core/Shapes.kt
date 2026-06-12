@@ -285,3 +285,51 @@ data class SvgPolyline internal constructor(
         )
     }
 }
+
+/**
+ * A `<path>` shape: arbitrary geometry expressed as the absolute
+ * [PathCommand] list in [d].
+ *
+ * [d] is already normalized by the parser or the `path { ... }` DSL —
+ * every command is absolute, `H`/`V`/`S`/`T` are lowered, and
+ * [PathCommand.ArcTo] carries radians. Projection passes [d] through
+ * to the renderable by REFERENCE (the renderer's translation cache
+ * keys on it), so mutation should swap whole [PathData] values via
+ * [D] rather than rebuild equal copies.
+ *
+ * The primary constructor is `internal`; mint via `Build.path(...)`
+ * or the `path { moveTo(...) }` DSL block.
+ */
+@ConsistentCopyVisibility
+data class SvgPath internal constructor(
+    override val nodeId: NodeId,
+    val d: PathData,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+) : SvgStylable {
+    companion object {
+        /** The path geometry (`d`). */
+        val D: Attribute<SvgPath, PathData> = attribute(
+            get = { it.d },
+            set = { node, value -> node.copy(d = value) },
+        )
+
+        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
+        val Fill: Attribute<SvgPath, Paint?> = attribute(
+            get = { it.style.fill },
+            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+        )
+
+        /** The presentation-attribute bundle. */
+        val Style: Attribute<SvgPath, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** Node-local affine (`transform`). */
+        val Transform: Attribute<SvgPath, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}

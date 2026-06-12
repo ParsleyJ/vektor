@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Style
@@ -13,6 +14,7 @@ import com.parsleyj.vektor.core.SvgG
 import com.parsleyj.vektor.core.SvgLine
 import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
+import com.parsleyj.vektor.core.SvgPath
 import com.parsleyj.vektor.core.SvgPolygon
 import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRect
@@ -22,13 +24,14 @@ import com.parsleyj.vektor.parser.Severity
 import com.parsleyj.vektor.parser.SourceLoc
 import com.parsleyj.vektor.parser.SvgIssue
 import com.parsleyj.vektor.parser.UnknownPolicy
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Parses an SVG source string into a [SvgDocument], accumulating
  * parse issues rather than throwing on non-fatal errors.
  *
- * Supported elements: `<svg>`, `<g>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * Supported elements: `<svg>`, `<g>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
  * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
  * `<metadata>`. All other elements are handled under the configured
  * [UnknownPolicy] (drop or recurse into children).
@@ -130,6 +133,7 @@ internal class SvgParser(
 
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
         "g" -> listOf(parseG())
+        "path" -> listOf(parsePath())
         "circle" -> listOf(parseCircle())
         "rect" -> listOf(parseRect())
         "ellipse" -> listOf(parseEllipse())
@@ -148,6 +152,34 @@ internal class SvgParser(
             handleUnknownStart()
         }
         else -> handleUnknownStart()
+    }
+
+    private fun parsePath(): SvgPath {
+        val d = readPathDataAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        if (!pull.selfClose) skipToMatchingEnd("path")
+        return Build.path(d = d, style = style, transform = transform)
+    }
+
+    /**
+     * Read the `d` attribute of the current `<path>`. A missing
+     * attribute is valid (empty path, renders nothing). A malformed
+     * value keeps the VALID PREFIX with a warning, per SVG §9.5.4 —
+     * render up to but not including the first errored command.
+     */
+    private fun readPathDataAttr(): PathData {
+        val raw = pull.attribute("d") ?: return PathData(persistentListOf())
+        val parsed = parseSvgPathData(raw)
+        if (!parsed.complete) {
+            recordIssue(
+                Severity.Warning,
+                "malformed path data; rendering the first " +
+                    "${parsed.data.commands.size} command(s)",
+                source = currentLoc(),
+            )
+        }
+        return parsed.data
     }
 
     private fun parseG(): SvgG {

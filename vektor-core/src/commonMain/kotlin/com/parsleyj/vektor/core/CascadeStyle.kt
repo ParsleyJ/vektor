@@ -91,6 +91,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgPolyline -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
+        is SvgPath -> cascadeLeaf(node, inherited) { style ->
+            node.copy(style = style)
+        }
         // A11y nodes are not stylable — pass through untouched.
         is SvgTitle -> node
         is SvgDesc -> node

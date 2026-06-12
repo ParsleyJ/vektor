@@ -99,6 +99,31 @@ object Build {
     ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform)
 
     /**
+     * Mint a fresh [SvgPath] with a new [NodeId] from already-built
+     * [PathData] — the imperative form used by the parser. DSL
+     * consumers use the `path { moveTo(...) }` block instead.
+     */
+    fun path(
+        d: PathData,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform)
+
+    /**
+     * Mint a fresh [SvgPath] via the [PathScope] command DSL:
+     * `Build.path { moveTo(0f, 0f); lineTo(10f, 0f); close() }`.
+     */
+    fun path(
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        block: PathScope.() -> Unit,
+    ): SvgPath = path(
+        d = PathData(PathScope().apply(block).commands.toPersistentList()),
+        style = style,
+        transform = transform,
+    )
+
+    /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
      * [children].
      *
@@ -284,6 +309,18 @@ class ContainerScope internal constructor() {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
     ): SvgPolyline = Build.polyline(points, style, transform).also(children::add)
+
+    /**
+     * Append a freshly minted [SvgPath] built via the [PathScope]
+     * command DSL. Top-level context-parameter helpers (and any
+     * user-defined `context(_: PathScope)` functions) resolve against
+     * the block's receiver.
+     */
+    fun path(
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        block: PathScope.() -> Unit = {},
+    ): SvgPath = Build.path(style, transform, block).also(children::add)
 
     /**
      * Append a freshly minted [SvgG] to this container. The [block]
