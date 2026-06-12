@@ -590,3 +590,68 @@
 
 "structure/g/deeply-nested-groups.svg" = 95
 "structure/g/recursive-inheritance.svg" = 95
+
+# ---------------------------------------------------------------------------
+# shapes/path — issue 07 graduation tranche: the full directory.
+# Every command letter, the arc-flag comma-wsp edge cases, and the
+# error-recovery fixtures (invalid-data-in-L, missing-coordinate-in-L —
+# valid-prefix per SVG 9.5.4) score 99.64–100. Floor 95.
+# ---------------------------------------------------------------------------
+
+"shapes/path/A.svg" = 95
+"shapes/path/M-A-s.svg" = 95
+"shapes/path/M-A-t.svg" = 95
+"shapes/path/M-A-trimmed.svg" = 95
+"shapes/path/M-A.svg" = 95
+"shapes/path/M-C-S.svg" = 95
+"shapes/path/M-C.svg" = 95
+"shapes/path/M-H-H-implicit.svg" = 95
+"shapes/path/M-H-H.svg" = 95
+"shapes/path/M-H.svg" = 95
+"shapes/path/M-L-L-Z-rel.svg" = 95
+"shapes/path/M-L-L-Z.svg" = 95
+"shapes/path/M-L-L-implicit.svg" = 95
+"shapes/path/M-L-M-L.svg" = 95
+"shapes/path/M-L-M-Z.svg" = 95
+"shapes/path/M-L-M.svg" = 95
+"shapes/path/M-L-Z-A.svg" = 95
+"shapes/path/M-L-Z-L-L.svg" = 95
+"shapes/path/M-L.svg" = 95
+"shapes/path/M-M-implicit-M-implicit.svg" = 95
+"shapes/path/M-M-rel.svg" = 95
+"shapes/path/M-M.svg" = 95
+"shapes/path/M-Q-T-rel.svg" = 95
+"shapes/path/M-Q-T.svg" = 95
+"shapes/path/M-Q-rel-T-rel.svg" = 95
+"shapes/path/M-Q.svg" = 95
+"shapes/path/M-S-S.svg" = 95
+"shapes/path/M-S.svg" = 95
+"shapes/path/M-T-Q-rel.svg" = 95
+"shapes/path/M-T-Q.svg" = 95
+"shapes/path/M-T-S-rel.svg" = 95
+"shapes/path/M-T-S.svg" = 95
+"shapes/path/M-T-T-rel.svg" = 95
+"shapes/path/M-T-T.svg" = 95
+"shapes/path/M-T.svg" = 95
+"shapes/path/M-V-V-implicit.svg" = 95
+"shapes/path/M-V-V.svg" = 95
+"shapes/path/M-V.svg" = 95
+"shapes/path/M-Z.svg" = 95
+"shapes/path/M-rel-M-rel-implicit-M-rel-implicit.svg" = 95
+"shapes/path/M-rel-M.svg" = 95
+"shapes/path/M.svg" = 95
+"shapes/path/empty.svg" = 95
+"shapes/path/extra-spaces.svg" = 95
+"shapes/path/invalid-data-in-L.svg" = 95
+"shapes/path/invalid-transform.svg" = 95
+"shapes/path/missing-coordinate-in-L.svg" = 95
+"shapes/path/multi-line-data.svg" = 95
+"shapes/path/negative-large-arc-flag-value.svg" = 95
+"shapes/path/negative-sweep-flag-value.svg" = 95
+"shapes/path/no-commawsp-after-sweep-flag.svg" = 95
+"shapes/path/no-commawsp-before-arc-flags.svg" = 95
+"shapes/path/no-commawsp-between-and-after-arc-flags.svg" = 95
+"shapes/path/no-commawsp-between-arc-flags.svg" = 95
+"shapes/path/numeric-character-references.svg" = 95
+"shapes/path/out-of-range-large-arc-flag-value.svg" = 95
+"shapes/path/out-of-range-sweep-flag-value.svg" = 95
