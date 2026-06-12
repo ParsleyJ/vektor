@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -65,7 +66,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
         inherited: Style,
         parentOpacityProduct: Float,
     ): SvgNode = when (node) {
-        is SvgSvg -> cascadeContainer(node, inherited, parentOpacityProduct)
+        is SvgSvg -> cascadeContainer(node, inherited, parentOpacityProduct) { style, children ->
+            node.copy(style = style, children = children)
+        }
+        is SvgG -> cascadeContainer(node, inherited, parentOpacityProduct) { style, children ->
+            node.copy(style = style, children = children)
+        }
         is SvgCircle -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
             node.copy(style = style)
         }
@@ -90,10 +96,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgMetadata -> node
     }
 
-    private fun cascadeContainer(
-        node: SvgSvg,
+    private inline fun cascadeContainer(
+        node: SvgContainer,
         inherited: Style,
         parentOpacityProduct: Float,
+        rebuild: (Style, PersistentList<SvgNode>) -> SvgNode,
     ): SvgNode {
         val resolved = resolveStyle(node.style, inherited, parentOpacityProduct)
         // Children inherit from the container's resolved style; opacity product
@@ -108,10 +115,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
         }
         return when {
             resolved == node.style && !anyChildChanged -> node
-            else -> node.copy(
-                style = resolved,
-                children = newChildren.toPersistentList(),
-            )
+            else -> rebuild(resolved, newChildren.toPersistentList())
         }
     }
 

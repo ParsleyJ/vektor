@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgEllipse
+import com.parsleyj.vektor.core.SvgG
 import com.parsleyj.vektor.core.SvgLine
 import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
@@ -27,7 +28,7 @@ import kotlinx.collections.immutable.toPersistentList
  * Parses an SVG source string into a [SvgDocument], accumulating
  * parse issues rather than throwing on non-fatal errors.
  *
- * Supported elements: `<svg>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * Supported elements: `<svg>`, `<g>`, `<circle>`, `<rect>`, `<ellipse>`,
  * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
  * `<metadata>`. All other elements are handled under the configured
  * [UnknownPolicy] (drop or recurse into children).
@@ -128,6 +129,7 @@ internal class SvgParser(
     }
 
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
+        "g" -> listOf(parseG())
         "circle" -> listOf(parseCircle())
         "rect" -> listOf(parseRect())
         "ellipse" -> listOf(parseEllipse())
@@ -146,6 +148,16 @@ internal class SvgParser(
             handleUnknownStart()
         }
         else -> handleUnknownStart()
+    }
+
+    private fun parseG(): SvgG {
+        // Read attributes while the START event is current; recursing
+        // into children advances the cursor past this element.
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val isSelfClose = pull.selfClose
+        val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("g")
+        return Build.g(children.toPersistentList(), style, transform)
     }
 
     private fun parseCircle(): SvgCircle {

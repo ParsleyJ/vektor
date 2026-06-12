@@ -249,6 +249,7 @@ private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode
  */
 private fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer = when (this) {
     is SvgSvg -> this.copy(children = newChildren)
+    is SvgG -> this.copy(children = newChildren)
 }
 
 private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> =
