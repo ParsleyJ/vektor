@@ -1,0 +1,78 @@
+package com.parsleyj.vektor.core
+
+/**
+ * Mutable accumulator behind the `path { ... }` DSL block.
+ *
+ * The command vocabulary ([moveTo], [lineTo], [cubicTo], [quadTo],
+ * [arcTo], [close]) is exposed as top-level *context-parameter*
+ * functions rather than members: user code can define its own
+ * composable helpers —
+ *
+ * ```kotlin
+ * context(_: PathScope)
+ * fun star(cx: Float, cy: Float, r: Float) { moveTo(...); lineTo(...) }
+ * ```
+ *
+ * — and call them inside any `path { ... }` block; the enclosing
+ * scope satisfies the context parameter without extension-function
+ * syntax. The block itself is a plain receiver lambda
+ * (`PathScope.() -> Unit`): an implicit receiver is a valid context
+ * argument, and receiver lambdas keep the call-site syntax identical
+ * to the rest of the Build DSL.
+ *
+ * All coordinates are absolute and in the path's local space —
+ * matching the [PathCommand] contract. There are no relative
+ * variants; Kotlin call sites compute coordinates directly.
+ */
+@VektorDsl
+class PathScope internal constructor() {
+    internal val commands = mutableListOf<PathCommand>()
+}
+
+/** Append a [PathCommand.MoveTo] — start a new subpath at ([x], [y]). */
+context(scope: PathScope)
+fun moveTo(x: Float, y: Float) {
+    scope.commands += PathCommand.MoveTo(x, y)
+}
+
+/** Append a [PathCommand.LineTo] to ([x], [y]). */
+context(scope: PathScope)
+fun lineTo(x: Float, y: Float) {
+    scope.commands += PathCommand.LineTo(x, y)
+}
+
+/** Append a [PathCommand.CubicTo] with controls ([x1],[y1]), ([x2],[y2]). */
+context(scope: PathScope)
+fun cubicTo(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) {
+    scope.commands += PathCommand.CubicTo(x1, y1, x2, y2, x, y)
+}
+
+/** Append a [PathCommand.QuadTo] with control ([x1], [y1]). */
+context(scope: PathScope)
+fun quadTo(x1: Float, y1: Float, x: Float, y: Float) {
+    scope.commands += PathCommand.QuadTo(x1, y1, x, y)
+}
+
+/**
+ * Append a [PathCommand.ArcTo]. [xAxisRotation] is in RADIANS per the
+ * [PathCommand.ArcTo] contract (the SVG attribute's degrees are
+ * converted at parse time; DSL callers pass radians directly).
+ */
+context(scope: PathScope)
+fun arcTo(
+    rx: Float,
+    ry: Float,
+    xAxisRotation: Float,
+    largeArc: Boolean,
+    sweep: Boolean,
+    x: Float,
+    y: Float,
+) {
+    scope.commands += PathCommand.ArcTo(rx, ry, xAxisRotation, largeArc, sweep, x, y)
+}
+
+/** Append a [PathCommand.Close], closing the current subpath. */
+context(scope: PathScope)
+fun close() {
+    scope.commands += PathCommand.Close
+}

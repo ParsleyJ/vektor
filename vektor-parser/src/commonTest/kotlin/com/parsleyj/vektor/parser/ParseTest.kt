@@ -84,14 +84,15 @@ class ParseTest {
 
     @Test
     fun `unknown elements are dropped with an Info issue by default`() = runTest {
-        // <path> is the canonical not-yet-supported element (issue 07).
+        // SEMANTIC MIGRATION (issue 07): <path> graduated to a supported
+        // element; <text> (issue 13) is the canonical unknown now.
         val result = parse(
-            """<svg><path d="M 0 0 L 10 10"/><circle cx="0" cy="0" r="1"/></svg>"""
+            """<svg><text x="0" y="0">hi</text><circle cx="0" cy="0" r="1"/></svg>"""
         )
         assertEquals(1, result.doc.root.children.size)
         assertTrue(result.doc.root.children[0] is SvgCircle)
-        val info = result.issues.firstOrNull { it.severity == Severity.Info && "path" in it.message }
-        assertTrue(info != null, "expected an Info issue mentioning <path>; got ${result.issues}")
+        val info = result.issues.firstOrNull { it.severity == Severity.Info && "text" in it.message }
+        assertTrue(info != null, "expected an Info issue mentioning <text>; got ${result.issues}")
     }
 
     // SEMANTIC MIGRATION (issue 08): these two tests originally wrapped the

@@ -72,6 +72,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is SvgLine -> projectLine(node)
         is SvgPolygon -> projectPointChain(node, node.points, node.style, closed = true)
         is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false)
+        is SvgPath -> projectPath(node)
         // A11y nodes never render — parse-only, reachable via walk().
         is SvgTitle,
         is SvgDesc,
@@ -137,6 +138,22 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      */
     private fun mirroredEllipseRadius(value: Float, fallback: Float): Float? =
         if (value < 0f) fallback.takeIf { it > 0f } else value
+
+    /**
+     * Project a `<path>`: [SvgPath.d] passes through by REFERENCE (the
+     * renderer's translation cache keys on it); bounds come from
+     * [pathBounds] (covering hull — see its contract). A path with no
+     * geometry projects to nothing.
+     */
+    private fun projectPath(node: SvgPath): PathLike? {
+        val bounds = pathBounds(node.d) ?: return null
+        return pathLike(
+            node = node,
+            style = node.style,
+            path = node.d,
+            bounds = bounds,
+        )
+    }
 
     private fun projectLine(node: SvgLine): PathLike {
         return pathLike(

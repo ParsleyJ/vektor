@@ -37,7 +37,11 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.arcTo
+import com.parsleyj.vektor.core.close
 import com.parsleyj.vektor.core.get
+import com.parsleyj.vektor.core.lineTo
+import com.parsleyj.vektor.core.moveTo
 import com.parsleyj.vektor.core.set
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -64,6 +68,9 @@ import kotlin.math.PI
  * group's fill through the cascade, an inner group's translate
  * composes onto the outer CTM, and the half-opacity GROUP composites
  * its overlapping children as one layer (no double-darkening).
+ * Issue 07 adds a `<path>` heart built with the context-parameter
+ * command DSL, its lobes drawn as elliptical arcs (arc-to-cubic at
+ * render time).
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -278,6 +285,16 @@ private fun buildInitialDocument(): InitialDocument {
                 r = INITIAL_R,
                 style = solid(0.2f, 0.7f, 0.3f),
             ).nodeId
+            // A <path> heart via the context-parameter command DSL
+            // (issue 07): two semicircular arc lobes, straight edges to
+            // the tip. Drawn last so it rides above the slider circle.
+            path(style = solid(0.9f, 0.2f, 0.4f)) {
+                moveTo(120f, 134f)
+                arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 134f, y = 134f)
+                arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 148f, y = 134f)
+                lineTo(134f, 152f)
+                close()
+            }
         }
     }
     return InitialDocument(

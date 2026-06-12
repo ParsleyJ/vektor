@@ -100,6 +100,8 @@ class ShapeFixtureScoreProbe {
             // issue 08: transform mini-language + <g> CTM nesting.
             "structure/transform",
             "structure/g",
+            // issue 07: <path> with all commands + arc-to-cubic.
+            "shapes/path",
         )
     }
 }

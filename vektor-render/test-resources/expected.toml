@@ -306,11 +306,11 @@
 # painting/stroke — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 64-88: needs <path> element (issue 07).
-"painting/stroke/control-points-clamping-1.svg" = "fail"
-"painting/stroke/control-points-clamping-2.svg" = "fail"
-"painting/stroke/line-as-curve-1.svg" = "fail"
-"painting/stroke/line-as-curve-2.svg" = "fail"
+# Scores 99.68-99.99 with <path> (issue 07); floor 95.
+"painting/stroke/control-points-clamping-1.svg" = 95
+"painting/stroke/control-points-clamping-2.svg" = 95
+"painting/stroke/line-as-curve-1.svg" = 95
+"painting/stroke/line-as-curve-2.svg" = 95
 
 # Score ≈ 66: needs gradient paint servers (issue 11); renders nothing, low score.
 "painting/stroke/radial-gradient.svg" = "fail"
@@ -354,10 +354,10 @@
 # painting/stroke-linecap — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 79: needs <path> element (issue 07).
-"painting/stroke-linecap/open-path-with-butt.svg" = "fail"
-"painting/stroke-linecap/open-path-with-round.svg" = "fail"
-"painting/stroke-linecap/open-path-with-square.svg" = "fail"
+# Scores 99.98-99.99 with <path> (issue 07); floor 95.
+"painting/stroke-linecap/open-path-with-butt.svg" = 95
+"painting/stroke-linecap/open-path-with-round.svg" = 95
+"painting/stroke-linecap/open-path-with-square.svg" = 95
 
 # Score 94.63: needs <path> (issue 07); coincidental near-match via frame rect.
 "painting/stroke-linecap/zero-length-path-with-square.svg" = "skip"
@@ -366,8 +366,12 @@
 # painting/stroke-linejoin — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95.
-"painting/stroke-linejoin/arcs.svg" = 95
+# UB by its own <desc> ("no one supports this"): the SVG2
+# `stroke-linejoin: arcs` fixture only scored 100 while its <path> was
+# dropped as an unknown element. With <path> rendering (issue 07) we
+# draw it with the miter fallback and diverge from resvg's equally
+# arbitrary output (93.45). Not a behavior worth pinning.
+"painting/stroke-linejoin/arcs.svg" = "skip"
 
 # Score 98.34; floor 90 ([95, 99) bucket).
 "painting/stroke-linejoin/miter-clip.svg" = 90
@@ -514,30 +518,31 @@
 # painting/stroke-miterlimit — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 85-88: needs <path> element (issue 07); all below 90 threshold.
-"painting/stroke-miterlimit/valid-value.svg" = "fail"
-"painting/stroke-miterlimit/default.svg" = "fail"
-"painting/stroke-miterlimit/invalid-value.svg" = "fail"
-"painting/stroke-miterlimit/value-with-mm.svg" = "fail"
-"painting/stroke-miterlimit/value-with-percent.svg" = "fail"
+# Scores 99.98-99.99 with <path> (issue 07); floor 95.
+"painting/stroke-miterlimit/valid-value.svg" = 95
+"painting/stroke-miterlimit/default.svg" = 95
+"painting/stroke-miterlimit/invalid-value.svg" = 95
+"painting/stroke-miterlimit/value-with-mm.svg" = 95
+"painting/stroke-miterlimit/value-with-percent.svg" = 95
 
 # ---------------------------------------------------------------------------
 # painting/fill-rule — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 76-82: needs <path> element (issue 07).
-"painting/fill-rule/nonzero.svg" = "fail"
-"painting/fill-rule/evenodd.svg" = "fail"
+# Scores 99.99 with <path> (issue 07); floor 95.
+"painting/fill-rule/nonzero.svg" = 95
+"painting/fill-rule/evenodd.svg" = 95
 
 # ---------------------------------------------------------------------------
 # painting/paint-order — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 24: needs paint-order property + <marker> + <path> (issues 07, 08).
-# A few representative sentinels; the full directory is implicitly skipped.
+# normal + fill score 94.86 with <path> (issue 07) because they match
+# the default fill-then-stroke order; floor 90 ([90, 95) bucket).
+# stroke.svg needs the actual paint-order property -> still a sentinel.
 "painting/paint-order/stroke.svg" = "fail"
-"painting/paint-order/fill.svg" = "fail"
-"painting/paint-order/normal.svg" = "fail"
+"painting/paint-order/fill.svg" = 90
+"painting/paint-order/normal.svg" = 90
 
 # ---------------------------------------------------------------------------
 # painting/color — graduated
@@ -585,3 +590,68 @@
 
 "structure/g/deeply-nested-groups.svg" = 95
 "structure/g/recursive-inheritance.svg" = 95
+
+# ---------------------------------------------------------------------------
+# shapes/path — issue 07 graduation tranche: the full directory.
+# Every command letter, the arc-flag comma-wsp edge cases, and the
+# error-recovery fixtures (invalid-data-in-L, missing-coordinate-in-L —
+# valid-prefix per SVG 9.5.4) score 99.64–100. Floor 95.
+# ---------------------------------------------------------------------------
+
+"shapes/path/A.svg" = 95
+"shapes/path/M-A-s.svg" = 95
+"shapes/path/M-A-t.svg" = 95
+"shapes/path/M-A-trimmed.svg" = 95
+"shapes/path/M-A.svg" = 95
+"shapes/path/M-C-S.svg" = 95
+"shapes/path/M-C.svg" = 95
+"shapes/path/M-H-H-implicit.svg" = 95
+"shapes/path/M-H-H.svg" = 95
+"shapes/path/M-H.svg" = 95
+"shapes/path/M-L-L-Z-rel.svg" = 95
+"shapes/path/M-L-L-Z.svg" = 95
+"shapes/path/M-L-L-implicit.svg" = 95
+"shapes/path/M-L-M-L.svg" = 95
+"shapes/path/M-L-M-Z.svg" = 95
+"shapes/path/M-L-M.svg" = 95
+"shapes/path/M-L-Z-A.svg" = 95
+"shapes/path/M-L-Z-L-L.svg" = 95
+"shapes/path/M-L.svg" = 95
+"shapes/path/M-M-implicit-M-implicit.svg" = 95
+"shapes/path/M-M-rel.svg" = 95
+"shapes/path/M-M.svg" = 95
+"shapes/path/M-Q-T-rel.svg" = 95
+"shapes/path/M-Q-T.svg" = 95
+"shapes/path/M-Q-rel-T-rel.svg" = 95
+"shapes/path/M-Q.svg" = 95
+"shapes/path/M-S-S.svg" = 95
+"shapes/path/M-S.svg" = 95
+"shapes/path/M-T-Q-rel.svg" = 95
+"shapes/path/M-T-Q.svg" = 95
+"shapes/path/M-T-S-rel.svg" = 95
+"shapes/path/M-T-S.svg" = 95
+"shapes/path/M-T-T-rel.svg" = 95
+"shapes/path/M-T-T.svg" = 95
+"shapes/path/M-T.svg" = 95
+"shapes/path/M-V-V-implicit.svg" = 95
+"shapes/path/M-V-V.svg" = 95
+"shapes/path/M-V.svg" = 95
+"shapes/path/M-Z.svg" = 95
+"shapes/path/M-rel-M-rel-implicit-M-rel-implicit.svg" = 95
+"shapes/path/M-rel-M.svg" = 95
+"shapes/path/M.svg" = 95
+"shapes/path/empty.svg" = 95
+"shapes/path/extra-spaces.svg" = 95
+"shapes/path/invalid-data-in-L.svg" = 95
+"shapes/path/invalid-transform.svg" = 95
+"shapes/path/missing-coordinate-in-L.svg" = 95
+"shapes/path/multi-line-data.svg" = 95
+"shapes/path/negative-large-arc-flag-value.svg" = 95
+"shapes/path/negative-sweep-flag-value.svg" = 95
+"shapes/path/no-commawsp-after-sweep-flag.svg" = 95
+"shapes/path/no-commawsp-before-arc-flags.svg" = 95
+"shapes/path/no-commawsp-between-and-after-arc-flags.svg" = 95
+"shapes/path/no-commawsp-between-arc-flags.svg" = 95
+"shapes/path/numeric-character-references.svg" = 95
+"shapes/path/out-of-range-large-arc-flag-value.svg" = 95
+"shapes/path/out-of-range-sweep-flag-value.svg" = 95

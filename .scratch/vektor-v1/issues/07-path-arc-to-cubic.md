@@ -1,6 +1,6 @@
 # 07 — `<path>` with all commands + arc-to-cubic
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -64,3 +64,53 @@ sealed interface PathCommand {
 ## Blocked by
 
 - `06-basic-shapes-a11y-nodes.md`
+
+## Comments
+
+**2026-06-12 (implemented):** Grilled deviations and decisions:
+
+- **`SvgPath` takes `style: Style`**, not the issue's pre-09
+  `fill: Paint.Solid` — the post-09 shape convention.
+- **The DSL uses Kotlin context parameters** (stable-on in language
+  version 2.4 — the planned `-Xcontext-parameters` root flag turned
+  out redundant and was dropped): commands are top-level
+  `context(scope: PathScope)` functions, so user helpers compose via
+  `context(_: PathScope) fun star(...)` without extension syntax. The
+  `path { ... }` block itself is a receiver lambda, which satisfies
+  context parameters as an implicit receiver. No fluent chaining.
+- **Arc center parameterization (F.6.5/F.6.6) is PUBLIC core geometry
+  API** (`arcCenterParameterization`), not internal as planned —
+  `internal` is module-scoped and the renderer lives in
+  `:vektor-render`. Projection uses it for covering arc bounds (full
+  rotated-ellipse box; Béziers use control-point hulls — covering,
+  not tight, documented on `pathBounds`); the renderer's
+  `arcToCubics` lowers ArcTo to 1–4 quarter-turn cubics landing
+  exactly on the authored endpoint. D20 holds: ArcTo stays a domain
+  primitive; only the parameterization is shared.
+- **`d=` errors keep the VALID PREFIX with a warning** (SVG §9.5.4),
+  matching `points` and deliberately unlike `transform`'s
+  whole-attribute policy. Pinned by `invalid-data-in-L` /
+  `missing-coordinate-in-L` (both score 100).
+- **Translator cache keys are STRUCTURAL with a 1024-entry LRU**, not
+  the issue's identity/WeakHashMap sketch — common Kotlin has neither
+  identity hashing nor weak references. Reference-equality of cached
+  values is pinned by test; hits refresh recency.
+- **Arc flags scan as single positional digits** (`A 5 5 0 1140 20` =
+  flags 1,1 then x=40) — the POC tokenizer was position-blind and
+  could not parse the resvg `no-commawsp-*` fixtures.
+- `PathCommand` needed NO changes — the sealed surface (QuadTo, ArcTo
+  with radians) was locked in issue 06-era scaffolding.
+
+Graduations: the FULL `shapes/path` directory (57 fixtures,
+99.64–100, floor 95) plus 16 path-gated painting sentinels
+(stroke clamping/curves, linecap open-path trio, miterlimit family,
+fill-rule pair, paint-order normal+fill at floor 90).
+`stroke-linejoin/arcs` re-pinned `"skip"`: the fixture is UB by its
+own `<desc>` and only scored 100 while its `<path>` was dropped as
+unknown. `paint-order/stroke` stays a `"fail"` sentinel (needs the
+real paint-order property). ParseTest's canonical unknown element
+migrated `<path>` → `<text>`. Demos: desktop jar, web wasm
+distribution, android debug built; iosApp not built in this pass
+(unchanged practice). "Full circle" fidelity is asserted as two half
+arcs — a single arc command with coincident endpoints draws nothing
+per spec.
