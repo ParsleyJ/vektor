@@ -1,13 +1,16 @@
 package com.parsleyj.vektor.samples
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -20,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Build
@@ -45,6 +50,11 @@ import kotlinx.collections.immutable.persistentListOf
  * structural-sharing invariant from `SvgDocument.set` is preserved
  * end-to-end through the Compose adapter.
  *
+ * A [ContentScaleSwitcher] above the canvas selects the [ContentScale]
+ * passed to [Vektor]; the canvas itself is a wide, fixed-height frame
+ * whose aspect ratio differs from the square 200x200 viewBox, so the
+ * Fit / Crop / FillBounds / None fits are visibly distinct (issue 17).
+ *
  * Future slices add stroke/cascade styling (issue 09), slot dispatch,
  * and the remaining SVG features; the App body grows accordingly.
  */
@@ -55,6 +65,7 @@ fun App() {
             val initial = remember { buildInitialDocument() }
             var doc by remember { mutableStateOf(initial.doc) }
             val circleId = initial.circleId
+            var contentScale by remember { mutableStateOf<ContentScale>(ContentScale.Fit) }
 
             Column(
                 modifier = Modifier
@@ -63,17 +74,25 @@ fun App() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                ContentScaleSwitcher(
+                    selected = contentScale,
+                    onSelect = { contentScale = it },
+                )
+                // A wide, fixed-height frame whose aspect ratio differs
+                // from the square 200x200 viewBox, so Fit / Crop /
+                // FillBounds / None visibly diverge as the switcher
+                // changes.
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .border(1.dp, MaterialTheme.colorScheme.outline),
                     contentAlignment = Alignment.Center,
                 ) {
                     Vektor(
                         document = doc,
-                        modifier = Modifier
-                            .size(VIEWBOX_SIZE.dp)
-                            .border(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = contentScale,
                     )
                 }
                 Slider(
@@ -93,6 +112,66 @@ fun App() {
         }
     }
 }
+
+/**
+ * A compact row of selectable labels that picks the [ContentScale]
+ * applied to the demo canvas, so a viewer can watch the same document
+ * fit a non-square frame four different ways.
+ *
+ * The options are reference-identity singletons on [ContentScale]
+ * (`Fit`, `Crop`, `FillBounds`, `None`); the [selected] one is rendered
+ * filled, the rest tonal.
+ */
+@Composable
+private fun ContentScaleSwitcher(
+    selected: ContentScale,
+    onSelect: (ContentScale) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for ((label, scale) in CONTENT_SCALE_OPTIONS) {
+            val isSelected = scale === selected
+            val background =
+                if (isSelected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant
+            val foreground =
+                if (isSelected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            Surface(
+                color = background,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onSelect(scale) },
+            ) {
+                Text(
+                    text = label,
+                    color = foreground,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The ContentScale options offered by [ContentScaleSwitcher], in display
+ * order. Held as an ordered `(label, scale)` list rather than switched
+ * over, because [ContentScale] is an open Compose interface (its members
+ * are reference-identity singletons), not a Kotlin sealed type.
+ */
+private val CONTENT_SCALE_OPTIONS: List<Pair<String, ContentScale>> = listOf(
+    "Fit" to ContentScale.Fit,
+    "Crop" to ContentScale.Crop,
+    "FillBounds" to ContentScale.FillBounds,
+    "None" to ContentScale.None,
+)
 
 /**
  * Initial-document fixture: every issue-06 shape arranged in a

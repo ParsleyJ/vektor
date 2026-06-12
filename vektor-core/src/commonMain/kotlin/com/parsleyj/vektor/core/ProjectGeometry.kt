@@ -107,16 +107,34 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         )
     }
 
+    /**
+     * SVG2 §10.4 negative-radius auto-mirroring: a negative radius is
+     * invalid; when one is negative and the other is positive, the
+     * negative takes the other's value (producing a circle). When both
+     * are negative, or when either effective radius is zero, nothing
+     * is rendered.
+     */
     private fun projectEllipse(node: SvgEllipse): PathLike? {
-        if (node.rx <= 0f || node.ry <= 0f) return null
+        val rx = mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
+        val ry = mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
+        if (rx <= 0f || ry <= 0f) return null
         return PathLike(
             nodeId = node.nodeId,
             ctm = node.transform,
-            path = ellipsePath(node.cx, node.cy, node.rx, node.ry),
+            path = ellipsePath(node.cx, node.cy, rx, ry),
             paint = resolveFill(node.style),
-            bounds = Rect(node.cx - node.rx, node.cy - node.ry, 2f * node.rx, 2f * node.ry),
+            bounds = Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
         )
     }
+
+    /**
+     * Returns the effective radius for one ellipse axis per SVG2 §10.4:
+     * a negative [value] is invalid and auto-mirrors to [fallback] if
+     * [fallback] is positive; if [fallback] is also non-positive, the
+     * element must not render — returns `null`.
+     */
+    private fun mirroredEllipseRadius(value: Float, fallback: Float): Float? =
+        if (value < 0f) fallback.takeIf { it > 0f } else value
 
     private fun projectLine(node: SvgLine): PathLike {
         return PathLike(

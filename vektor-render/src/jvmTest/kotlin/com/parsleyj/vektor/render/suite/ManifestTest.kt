@@ -1,9 +1,12 @@
 package com.parsleyj.vektor.render.suite
 
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ManifestTest {
 
@@ -155,6 +158,40 @@ class ManifestTest {
                 """.trimIndent(),
             )
         }
+    }
+
+    // ---- sentinel behavior: Fail entries must fire when score exceeds floor ---
+
+    /**
+     * A [EntryPolicy.Fail] entry whose live SSIM score equals or exceeds the
+     * threshold must appear as a failure in [SuiteResult.failures] — the
+     * sentinel exists precisely to force graduation when the implementation
+     * catches up.
+     *
+     * This test uses the smoke root with `solid-transparent-32x32.svg` (a
+     * blank canvas that scores 100 against its expected PNG) tagged as
+     * [EntryPolicy.Fail]. The suite must report `passed = false` and name
+     * the fixture in its failure list.
+     */
+    @Test
+    fun `Fail sentinel fires when fixture score exceeds the floor`() {
+        val smokeRoot = Path.of("test-resources/smoke")
+        val manifest = Manifest(
+            mapOf(
+                // solid-transparent-32x32.svg is a blank SVG; its expected PNG
+                // is also blank, so the SSIM is 100 — well above the default
+                // Fail threshold of 90. The sentinel must trip.
+                "solid-transparent-32x32.svg" to EntryPolicy.Fail(),
+            ),
+        )
+
+        val result = runSuite(smokeRoot, manifest)
+
+        assertFalse(result.passed, "expected sentinel to fire for solid-transparent-32x32.svg but result.passed was true")
+        assertTrue(
+            result.failures.any { "solid-transparent-32x32.svg" in it },
+            "expected solid-transparent-32x32.svg to appear in failures, got: ${result.failures}",
+        )
     }
 
     @Test
