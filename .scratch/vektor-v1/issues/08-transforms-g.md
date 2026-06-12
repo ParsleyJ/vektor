@@ -80,3 +80,47 @@ saveLayer when it is < 1; the cascade then stops baking the product
 through `<g>` boundaries (it keeps baking through `<svg>`, which has
 no overlap semantics today). The resvg `painting/opacity` fixtures
 with overlapping shapes are the acceptance oracle.
+
+**2026-06-12 (implemented):** Much of the issue text was already built
+by the time this issue started: `SvgNode.transform` exists on every
+node since issue 06-era scaffolding, projection already threads
+node-local transforms into `Renderable.ctm`, and the renderer already
+nests CTMs via `Renderable.Container` + `withTransform`. The real
+scope was the `transform=` mini-language, `<g>` itself, and the
+opacity-compositing note above. Grilled deviations and decisions:
+
+- **Node-local CTMs, not accumulated** (mirrors the issue-17 deviation
+  comment): the acceptance test "a `PathLike` whose ctm represents
+  `translate(30, 0)`" assumed accumulated CTMs. Nested `<g>`s project
+  to nested `Container`s each carrying only its own transform;
+  `GContainerTest` pins the nested structure and `structure/transform`
+  + `structure/g` resvg fixtures pin the rendering (99.87–100 SSIM).
+- **Group opacity went UNIFORM, beyond the issue-09 note's plan**: the
+  cascade stops baking opacity through ALL containers (`<svg>`
+  included — `parentOpacityProduct` deleted), every
+  `Renderable.Container` carries its node's own opacity, and the
+  renderer saveLayers any container with opacity < 1. No svg-vs-g
+  special case.
+- **Leaf opacity uses a hybrid rule**: a leaf painting BOTH fill and
+  stroke at opacity < 1 carries `PathLike.opacity` (renderer
+  saveLayers so the stroke covers its own fill edge instead of
+  blending against it); a leaf painting at most one keeps the exact
+  alpha fold with zero layer cost. Semantic migrations recorded in
+  `CascadeStyleTest` and `ResolvePaintTest`.
+- **Transform parse errors invalidate the WHOLE attribute** (warn +
+  identity), per CSS/SVG2 — deliberately unlike the `points`
+  valid-prefix recovery. CSS `transform` inside `style=""` stays an
+  unknown-property warn+ignore (different grammar; out of scope).
+- **`SvgContainer` now extends `SvgStylable`** — every container
+  carries presentation attributes, so projection reads `style` off the
+  generic container arm without narrowing.
+
+Oracle confirmed: `painting/opacity/group-opacity` 97.71 → 99.95 and
+`mixed-group-opacity` 98.59 → 100 after saveLayer landed. Graduations:
+12 phase-B `"fail"` sentinels (the `<g>`-wrapped inheritance fixtures,
+`line/with-transform`, `rect/invalid-coordinates`, `em-units`), the 21
+`structure/transform` + `structure/g` fixtures (floor 95), the two
+group-opacity oracles lifted 90 → 95, and `opacity/bBox-impact`
+(97.93, floor 90). Demos: desktop jar, web wasm distribution, and
+android debug built; iosApp not built in this pass (no change from
+prior issues' practice).

@@ -500,11 +500,15 @@
 # Score ≈ 31: needs <linearGradient> + <stop> (issue 11).
 "painting/opacity/on-an-invalid-element.svg" = "fail"
 
-# Scores 97.71 / 98.59 with <g> (issue 08 phase B, opacity still baked
-# into leaf alpha — overlapping siblings double-darken). Floor 90
-# ([95, 99) bucket); saveLayer compositing (phase C) should lift these.
-"painting/opacity/group-opacity.svg" = 90
-"painting/opacity/mixed-group-opacity.svg" = 90
+# Scores 99.95 / 100 once saveLayer group compositing landed (issue 08
+# phase C — these two are the oracle for overlap double-darkening).
+# Floor 95.
+"painting/opacity/group-opacity.svg" = 95
+"painting/opacity/mixed-group-opacity.svg" = 95
+
+# Score 97.93 → floor 90 ([95, 99) bucket). The group's opacity layer
+# is clipped to the projected bounds; resvg uses the tighter bBox.
+"painting/opacity/bBox-impact.svg" = 90
 
 # ---------------------------------------------------------------------------
 # painting/stroke-miterlimit — "fail" sentinels
@@ -552,3 +556,32 @@
 
 # Score 100 with <g> inheritance (issue 08); floor 95.
 "painting/color/inherit.svg" = 95
+
+# ---------------------------------------------------------------------------
+# structure/transform + structure/g — issue 08 graduation tranche.
+# transform mini-language fixtures score 99.87–100; the two <g> fixtures
+# (deep CTM nesting, recursive style inheritance) score 100. Floor 95.
+# ---------------------------------------------------------------------------
+
+"structure/transform/default.svg" = 95
+"structure/transform/direct-transform.svg" = 95
+"structure/transform/empty.svg" = 95
+"structure/transform/extra-spaces.svg" = 95
+"structure/transform/matrix-no-commas.svg" = 95
+"structure/transform/matrix.svg" = 95
+"structure/transform/nested-transforms-1.svg" = 95
+"structure/transform/nested-transforms-2.svg" = 95
+"structure/transform/numeric-character-references.svg" = 95
+"structure/transform/rotate-at-position.svg" = 95
+"structure/transform/rotate.svg" = 95
+"structure/transform/scale-without-Y.svg" = 95
+"structure/transform/scale.svg" = 95
+"structure/transform/skewX.svg" = 95
+"structure/transform/skewY.svg" = 95
+"structure/transform/transform-list.svg" = 95
+"structure/transform/translate-without-Y.svg" = 95
+"structure/transform/translate.svg" = 95
+"structure/transform/zeroed-matrix.svg" = 95
+
+"structure/g/deeply-nested-groups.svg" = 95
+"structure/g/recursive-inheritance.svg" = 95

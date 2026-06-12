@@ -97,6 +97,9 @@ class ShapeFixtureScoreProbe {
             "painting/fill-rule",
             "painting/paint-order",
             "painting/color",
+            // issue 08: transform mini-language + <g> CTM nesting.
+            "structure/transform",
+            "structure/g",
         )
     }
 }
