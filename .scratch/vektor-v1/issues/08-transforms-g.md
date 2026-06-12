@@ -1,6 +1,6 @@
 # 08 — Transforms + `<g>` + CTM accumulation
 
-Status: in-progress
+Status: completed
 
 ## Parent
 
