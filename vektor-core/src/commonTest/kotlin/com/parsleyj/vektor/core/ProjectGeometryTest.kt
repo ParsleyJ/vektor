@@ -120,7 +120,7 @@ class ProjectGeometryTest {
         assertSame(doc, IdentityExpandUses().invoke(doc))
         assertSame(doc, IdentityCascadeStyle().invoke(doc))
         val tree = listOf<Renderable>()
-        assertSame(tree, IdentityToCanvas().invoke(tree))
+        assertSame(tree, IdentityToCanvas().invoke(tree, Affine.identity()))
     }
 
     @Test

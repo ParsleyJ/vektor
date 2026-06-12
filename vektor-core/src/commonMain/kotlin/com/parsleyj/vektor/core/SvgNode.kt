@@ -50,19 +50,25 @@ sealed interface SvgContainer : SvgNode {
 }
 
 /**
- * The root `<svg>` element. Holds an optional [viewBox] (resolved by
- * `toCanvas` in a later phase), an immutable [children] list, and a
+ * The root `<svg>` element. Carries an optional [viewBox], a
+ * [preserveAspectRatio] fit policy, an immutable [children] list, and a
  * node-local [transform].
  *
+ * When [viewBox] is non-null, callers pass it together with
+ * [preserveAspectRatio] to [viewBoxFit] to obtain the canvas-mapping affine
+ * for [List.toCanvas]. When [viewBox] is null, [List.toCanvas] should receive
+ * [Affine.identity].
+ *
  * The primary constructor is `internal`; consumers mint instances via
- * `Build.svg(...)` or the `Build.document { svg { ... } }` DSL so
- * [nodeId] is always freshly allocated.
+ * [Build.svg] or the `Build.document { svg { ... } }` DSL so [nodeId] is
+ * always freshly allocated.
  */
 @ConsistentCopyVisibility
 data class SvgSvg internal constructor(
     override val nodeId: NodeId,
     val viewBox: Rect?,
     override val children: ImmutableList<SvgNode>,
+    val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio(),
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
 ) : SvgContainer, SvgStylable {
@@ -71,6 +77,19 @@ data class SvgSvg internal constructor(
         val ViewBox: Attribute<SvgSvg, Rect?> = attribute(
             get = { it.viewBox },
             set = { node, value -> node.copy(viewBox = value) },
+        )
+
+        /**
+         * The `preserveAspectRatio` attribute lens — defaults to
+         * [com.parsleyj.vektor.core.PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
+         *
+         * The lens name shadows the [com.parsleyj.vektor.core.PreserveAspectRatio]
+         * type name within this companion; reference the type by its full qualifier
+         * when both are needed in the same scope.
+         */
+        val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.PreserveAspectRatio> = attribute(
+            get = { it.preserveAspectRatio },
+            set = { node, value -> node.copy(preserveAspectRatio = value) },
         )
 
         /** The presentation-attribute bundle (`style` + presentation attributes). */

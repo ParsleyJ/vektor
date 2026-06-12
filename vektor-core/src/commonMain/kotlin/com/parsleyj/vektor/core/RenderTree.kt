@@ -1,21 +1,25 @@
 package com.parsleyj.vektor.core
 
 /**
- * Lower [this] document into a tree of [Renderable]s by running the
- * four projection-pipeline stages in order:
- * `expandUses → cascadeStyle → projectGeometry → toCanvas`.
+ * Projects [this] document into a tree of [Renderable]s in **viewBox space**.
  *
- * The return shape is tree-preserving: for a single-root SVG document
- * the list contains exactly one [Container] wrapping the recursively
- * projected children. Future container types (e.g., `<g>`) and slot
- * dispatch can rely on this shape.
+ * The output is canvas-agnostic: no fit transform is applied. Callers pass the
+ * result to [List.toCanvas] with a [viewBoxFit]-derived affine to obtain
+ * canvas-space renderables. Splitting the two steps enables a two-level memo:
+ * the viewBox tree is stable for the lifetime of the document; the canvas tree
+ * must be recomputed only when canvas size or content-scale changes.
  *
- * Stages resolve from the isolated [CoreKoin] container; tests swap
- * a stage by loading an override module (see [corePipelineModule]).
+ * The return shape is tree-preserving: for a single-root SVG document the list
+ * contains exactly one [Renderable.Container] wrapping the recursively projected
+ * children. Future grouping containers (e.g. `<g>`) preserve this structure.
  *
- * [isSlot] decides which source nodes graduate into the future
- * `SlotMarker` variant of [Renderable]. No slot variant ships today;
- * the parameter is forwarded into [ProjectGeometry] but ignored.
+ * @param isSlot Predicate that marks source nodes for future slot dispatch.
+ *   No slot variant of [Renderable] ships today; the parameter is accepted for
+ *   API stability and forwarded but has no observable effect.
+ * @return A list of [Renderable]s in viewBox user-space coordinates.
+ *
+ * @see List.toCanvas
+ * @see viewBoxFit
  */
 fun SvgDocument.renderTree(
     isSlot: (SvgNode) -> Boolean = { false },
@@ -23,6 +27,5 @@ fun SvgDocument.renderTree(
     val koin = CoreKoin.koin
     val expanded = koin.get<ExpandUses>()(this)
     val cascaded = koin.get<CascadeStyle>()(expanded)
-    val projected = koin.get<ProjectGeometry>()(cascaded, isSlot)
-    return koin.get<ToCanvas>()(projected)
+    return koin.get<ProjectGeometry>()(cascaded, isSlot)
 }

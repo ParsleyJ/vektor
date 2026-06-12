@@ -15,7 +15,7 @@ internal val corePipelineModule: Module = module {
     single<ExpandUses> { IdentityExpandUses() }
     single<CascadeStyle> { IdentityCascadeStyle() }
     single<ProjectGeometry> { BasicShapesProjectGeometry() }
-    single<ToCanvas> { IdentityToCanvas() }
+    single<ToCanvas> { RootFitToCanvas() }
 }
 
 /**
