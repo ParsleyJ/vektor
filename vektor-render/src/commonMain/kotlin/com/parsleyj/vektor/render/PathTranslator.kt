@@ -19,7 +19,7 @@ import com.parsleyj.vektor.core.PathData
  * structural — common Kotlin has no identity hash — and structural
  * sharing through the mutation API keeps hit rates high.
  *
- * [PathCommand.ArcTo] lowers to cubic segments here ([emitArcAsCubics])
+ * [PathCommand.ArcTo] lowers to cubic segments here ([arcToCubics])
  * — arcs are first-class in the domain; their approximation is a
  * render-time concern. The translator tracks the current point and
  * subpath start while walking, because arc lowering depends on where
@@ -73,7 +73,14 @@ internal class PathTranslator {
                     cx = cmd.x; cy = cmd.y
                 }
                 is PathCommand.ArcTo -> {
-                    emitArcAsCubics(path, cx, cy, cmd)
+                    val cubics = arcToCubics(cx, cy, cmd)
+                    if (cubics.isEmpty()) {
+                        // Degenerate arc: zero radius is a straight line
+                        // per spec; coincident endpoints make this a no-op.
+                        path.lineTo(cmd.x, cmd.y)
+                    } else {
+                        for (c in cubics) path.cubicTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y)
+                    }
                     cx = cmd.x; cy = cmd.y
                 }
                 PathCommand.Close -> {
