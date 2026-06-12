@@ -51,49 +51,149 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
-    ): List<Renderable> = listOfNotNull(project(doc.root, isSlot))
+    ): List<Renderable> = listOfNotNull(project(doc.root, Ctx(doc, isSlot), emptySet()))
 
-    private fun project(node: SvgNode, isSlot: (SvgNode) -> Boolean): Renderable? = when (node) {
+    /**
+     * Per-invocation context threaded down the walk: the document (for
+     * clip-path id lookups) and the slot predicate.
+     */
+    private class Ctx(val doc: SvgDocument, val isSlot: (SvgNode) -> Boolean)
+
+    /**
+     * [visited] is the set of clipPath ids on the CURRENT clip-reference
+     * resolution chain — empty everywhere except inside [resolveClip]'s
+     * child lowering, where it guards against reference cycles.
+     */
+    private fun project(node: SvgNode, ctx: Ctx, visited: Set<String>): Renderable? = when (node) {
         // Definitional: clip children are never rendered directly; they
         // are reached only through clip-path reference resolution. Must
         // precede the generic SvgContainer arm.
         is SvgClipPath -> null
         is SvgContainer -> {
-            val projectedChildren = node.children.mapNotNull { project(it, isSlot) }
-            Container(
+            val projectedChildren = node.children.mapNotNull { project(it, ctx, visited) }
+            val bounds = unionMappedBounds(projectedChildren)
+            fun container(clipDefinition: ClipDefinition?) = Container(
                 nodeId = node.nodeId,
                 ctm = node.transform,
                 children = projectedChildren.toPersistentList(),
-                bounds = unionMappedBounds(projectedChildren),
+                bounds = bounds,
                 // Group-compositing alpha: the node's OWN opacity (the
                 // cascade no longer bakes products); renderer saveLayers.
                 opacity = node.style.opacity ?: 1f,
+                clip = clipDefinition,
             )
+            when (val clip = resolveClip(ctx, node.style.clipPath, bounds, visited)) {
+                ClipResolution.Hidden -> null
+                ClipResolution.None -> container(null)
+                is ClipResolution.Clipped -> container(clip.definition)
+            }
         }
-        is SvgCircle -> projectCircle(node)
-        is SvgRect -> projectRect(node)
-        is SvgEllipse -> projectEllipse(node)
-        is SvgLine -> projectLine(node)
-        is SvgPolygon -> projectPointChain(node, node.points, node.style, closed = true)
-        is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false)
-        is SvgPath -> projectPath(node)
+        is SvgCircle -> projectCircle(node, ctx, visited)
+        is SvgRect -> projectRect(node, ctx, visited)
+        is SvgEllipse -> projectEllipse(node, ctx, visited)
+        is SvgLine -> projectLine(node, ctx, visited)
+        is SvgPolygon -> projectPointChain(node, node.points, node.style, closed = true, ctx, visited)
+        is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false, ctx, visited)
+        is SvgPath -> projectPath(node, ctx, visited)
         // A11y nodes never render — parse-only, reachable via walk().
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata -> null
     }
 
-    private fun projectCircle(node: SvgCircle): PathLike? {
+    /** Outcome of resolving an element's `clip-path` reference. */
+    private sealed interface ClipResolution {
+        /** No clip applies (unset, `none`, or a lenient missing id). */
+        data object None : ClipResolution
+
+        /** Clip to [definition]. */
+        data class Clipped(val definition: ClipDefinition) : ClipResolution
+
+        /**
+         * The clip region is empty (empty `<clipPath>`) or erroneous
+         * (reference cycle): the element renders NOTHING per spec.
+         */
+        data object Hidden : ClipResolution
+    }
+
+    /**
+     * Resolve [refId] against the document's clipPath index into a
+     * [ClipDefinition] relative to the clipped element's geometry-only
+     * [targetBounds] (used by OBJECT_BOUNDING_BOX units).
+     *
+     * Clip children are lowered through the normal [project] walk with
+     * [visited] extended by [refId]: a child's own `clip-path` lands on
+     * its PathLike.clip and becomes [ClipChild.intersect] (its
+     * OBJECT_BOUNDING_BOX, if any, resolves against the CHILD's bounds —
+     * the child is the referencing element). The `<clipPath>` element's
+     * own `clip-path` chains as [ClipDefinition.intersect] against
+     * [targetBounds]; a cycle anywhere on the chain yields [ClipResolution.Hidden].
+     *
+     * Lenient corner: a missing id resolves to [ClipResolution.None]
+     * (no clip) rather than hiding — resvg's masking fixtures agree.
+     */
+    private fun resolveClip(
+        ctx: Ctx,
+        refId: String?,
+        targetBounds: Rect,
+        visited: Set<String>,
+    ): ClipResolution {
+        if (refId == null) return ClipResolution.None
+        if (refId in visited) return ClipResolution.Hidden
+        val clipNode = ctx.doc.clipPathsById[refId] ?: return ClipResolution.None
+        val nextVisited = visited + refId
+        val unitsCtm = when (clipNode.clipPathUnits) {
+            ClipPathUnits.USER_SPACE_ON_USE -> Affine.identity()
+            ClipPathUnits.OBJECT_BOUNDING_BOX ->
+                Affine.translate(targetBounds.x, targetBounds.y) *
+                    Affine.scale(targetBounds.width, targetBounds.height)
+        }
+        val baseCtm = unitsCtm * clipNode.transform
+        val children = mutableListOf<ClipChild>()
+        for (child in clipNode.children) {
+            when (val lowered = project(child, ctx, nextVisited)) {
+                is PathLike -> children += ClipChild(
+                    path = lowered.path,
+                    ctm = baseCtm * lowered.ctm,
+                    fillRule = clipRuleOf(child),
+                    intersect = lowered.clip,
+                )
+                // Containers are invalid inside <clipPath> per spec
+                // (children are restricted to shapes) — skipped.
+                is Container -> Unit
+                null -> Unit
+            }
+        }
+        if (children.isEmpty()) return ClipResolution.Hidden
+        val ownIntersect = when (val r = resolveClip(ctx, clipNode.style.clipPath, targetBounds, nextVisited)) {
+            ClipResolution.None -> null
+            is ClipResolution.Clipped -> r.definition
+            ClipResolution.Hidden -> return ClipResolution.Hidden
+        }
+        return ClipResolution.Clipped(ClipDefinition(children.toPersistentList(), ownIntersect))
+    }
+
+    /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
+    private fun clipRuleOf(node: SvgNode): FillRule = when (node) {
+        is SvgStylable -> node.style.clipRule ?: SvgInitialValues.CLIP_RULE
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata -> SvgInitialValues.CLIP_RULE
+    }
+
+    private fun projectCircle(node: SvgCircle, ctx: Ctx, visited: Set<String>): PathLike? {
         if (node.r <= 0f) return null
         return pathLike(
             node = node,
             style = node.style,
             path = ellipsePath(node.cx, node.cy, node.r, node.r),
             bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
+            ctx = ctx,
+            visited = visited,
         )
     }
 
-    private fun projectRect(node: SvgRect): PathLike? {
+    private fun projectRect(node: SvgRect, ctx: Ctx, visited: Set<String>): PathLike? {
         if (node.width <= 0f || node.height <= 0f) return null
         // Corner radii: negative values are invalid → treated as auto;
         // auto mirrors the other radius; both auto → sharp. Effective
@@ -112,6 +212,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             style = node.style,
             path = path,
             bounds = Rect(node.x, node.y, node.width, node.height),
+            ctx = ctx,
+            visited = visited,
         )
     }
 
@@ -122,7 +224,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * are negative, or when either effective radius is zero, nothing
      * is rendered.
      */
-    private fun projectEllipse(node: SvgEllipse): PathLike? {
+    private fun projectEllipse(node: SvgEllipse, ctx: Ctx, visited: Set<String>): PathLike? {
         val rx = mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
         val ry = mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
         if (rx <= 0f || ry <= 0f) return null
@@ -131,6 +233,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             style = node.style,
             path = ellipsePath(node.cx, node.cy, rx, ry),
             bounds = Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
+            ctx = ctx,
+            visited = visited,
         )
     }
 
@@ -149,17 +253,19 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * [pathBounds] (covering hull — see its contract). A path with no
      * geometry projects to nothing.
      */
-    private fun projectPath(node: SvgPath): PathLike? {
+    private fun projectPath(node: SvgPath, ctx: Ctx, visited: Set<String>): PathLike? {
         val bounds = pathBounds(node.d) ?: return null
         return pathLike(
             node = node,
             style = node.style,
             path = node.d,
             bounds = bounds,
+            ctx = ctx,
+            visited = visited,
         )
     }
 
-    private fun projectLine(node: SvgLine): PathLike {
+    private fun projectLine(node: SvgLine, ctx: Ctx, visited: Set<String>): PathLike? {
         return pathLike(
             node = node,
             style = node.style,
@@ -175,6 +281,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 kotlin.math.abs(node.x2 - node.x1),
                 kotlin.math.abs(node.y2 - node.y1),
             ),
+            ctx = ctx,
+            visited = visited,
         )
     }
 
@@ -183,6 +291,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         points: List<Point>,
         style: Style,
         closed: Boolean,
+        ctx: Ctx,
+        visited: Set<String>,
     ): PathLike? {
         if (points.size < 2) return null
         val commands = buildList {
@@ -203,6 +313,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             style = style,
             path = PathData(commands.toPersistentList()),
             bounds = Rect(minX, minY, maxX - minX, maxY - minY),
+            ctx = ctx,
+            visited = visited,
         )
     }
 
@@ -224,7 +336,21 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * When a stroke is present, [bounds] is outset by `stroke.width / 2`
      * so the returned [PathLike.bounds] already accounts for stroke width.
      */
-    private fun pathLike(node: SvgNode, style: Style, path: PathData, bounds: Rect): PathLike {
+    private fun pathLike(
+        node: SvgNode,
+        style: Style,
+        path: PathData,
+        bounds: Rect,
+        ctx: Ctx,
+        visited: Set<String>,
+    ): PathLike? {
+        // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
+        // the object bounding box per spec excludes stroke width.
+        val clipDefinition = when (val clip = resolveClip(ctx, style.clipPath, bounds, visited)) {
+            ClipResolution.Hidden -> return null
+            ClipResolution.None -> null
+            is ClipResolution.Clipped -> clip.definition
+        }
         val elementOpacity = style.opacity ?: 1f
         val fill = resolveFill(style)
         val stroke = resolveStroke(style)
@@ -243,6 +369,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             stroke = if (composite) stroke else stroke?.scaleAlpha(elementOpacity),
             bounds = if (stroke != null) bounds.outset(stroke.width / 2f) else bounds,
             opacity = if (composite) elementOpacity else 1f,
+            clip = clipDefinition,
         )
     }
 
