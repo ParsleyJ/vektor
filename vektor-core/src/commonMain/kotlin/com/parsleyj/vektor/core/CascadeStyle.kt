@@ -79,6 +79,14 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgDefs -> cascadeContainer(node, inherited) { style, children ->
             node.copy(style = style, children = children)
         }
+        is SvgSymbol -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
+        // Unexpanded <use> (the cascade normally runs after expansion;
+        // totality for direct stage calls): resolve like a leaf.
+        is SvgUse -> cascadeLeaf(node, inherited) { style ->
+            node.copy(style = style)
+        }
         is SvgCircle -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }

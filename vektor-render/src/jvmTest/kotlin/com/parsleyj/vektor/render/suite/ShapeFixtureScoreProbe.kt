@@ -105,6 +105,10 @@ class ShapeFixtureScoreProbe {
             // issue 10: clipPath rendering + clip-rule.
             "masking/clipPath",
             "masking/clip-rule",
+            // issue 12: <use> expansion + <symbol> + <defs>.
+            "structure/use",
+            "structure/symbol",
+            "structure/defs",
         )
     }
 }

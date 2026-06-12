@@ -70,6 +70,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         // (clip-path, href). Must precede the generic SvgContainer arm.
         is SvgClipPath -> null
         is SvgDefs -> null
+        is SvgSymbol -> null
+        // An unexpanded <use> renders nothing (expansion precedes
+        // projection in the pipeline; direct stage calls skip it).
+        is SvgUse -> null
         is SvgContainer -> {
             val projectedChildren = node.children.mapNotNull { project(it, ctx, visited) }
             val bounds = unionMappedBounds(projectedChildren)
@@ -156,6 +160,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             is SvgSvg,
             is SvgG,
             is SvgDefs,
+            is SvgSymbol,
+            is SvgUse,
             is SvgCircle,
             is SvgRect,
             is SvgEllipse,

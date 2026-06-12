@@ -116,9 +116,11 @@ class ProjectGeometryTest {
     }
 
     @Test
-    fun `identity stages return reference-equal inputs`() {
+    fun `no-op stages return reference-equal inputs`() {
         val doc = Build.document { svg(viewBox = null) {} }
-        assertSame(doc, IdentityExpandUses().invoke(doc))
+        // The real expansion is a no-op on use-free documents and must
+        // preserve reference identity (structural-sharing contract).
+        assertSame(doc, InliningExpandUses().invoke(doc, NoopIssueSink))
         assertSame(doc, IdentityCascadeStyle().invoke(doc))
         val tree = listOf<Renderable>()
         assertSame(tree, IdentityToCanvas().invoke(tree, Affine.identity()))

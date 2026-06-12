@@ -16,6 +16,9 @@ package com.parsleyj.vektor.core
  * @param isSlot Predicate that marks source nodes for future slot dispatch.
  *   No slot variant of [Renderable] ships today; the parameter is accepted for
  *   API stability and forwarded but has no observable effect.
+ * @param onIssue Receiver for runtime [SvgIssue]s raised under the
+ *   lenient-runtime contract (use cycles, unresolved references); the
+ *   default discards them.
  * @return A list of [Renderable]s in viewBox user-space coordinates.
  *
  * @see List.toCanvas
@@ -23,9 +26,10 @@ package com.parsleyj.vektor.core
  */
 fun SvgDocument.renderTree(
     isSlot: (SvgNode) -> Boolean = { false },
+    onIssue: (SvgIssue) -> Unit = {},
 ): List<Renderable> {
     val koin = CoreKoin.koin
-    val expanded = koin.get<ExpandUses>()(this)
+    val expanded = koin.get<ExpandUses>()(this, IssueSink(onIssue))
     val cascaded = koin.get<CascadeStyle>()(expanded)
     return koin.get<ProjectGeometry>()(cascaded, isSlot)
 }

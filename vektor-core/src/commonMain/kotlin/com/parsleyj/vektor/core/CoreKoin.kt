@@ -12,7 +12,7 @@ import org.koin.dsl.module
  * restoring this module afterwards (see ADR 0001).
  */
 internal val corePipelineModule: Module = module {
-    single<ExpandUses> { IdentityExpandUses() }
+    single<ExpandUses> { InliningExpandUses() }
     single<CascadeStyle> { InheritingCascadeStyle() }
     single<ProjectGeometry> { BasicShapesProjectGeometry() }
     single<ToCanvas> { RootFitToCanvas() }

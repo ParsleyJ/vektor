@@ -22,6 +22,8 @@ import com.parsleyj.vektor.core.SvgPolygon
 import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRect
 import com.parsleyj.vektor.core.SvgSvg
+import com.parsleyj.vektor.core.SvgSymbol
+import com.parsleyj.vektor.core.SvgUse
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SourceLoc
@@ -34,7 +36,7 @@ import kotlinx.collections.immutable.toPersistentList
  * Parses an SVG source string into a [SvgDocument], accumulating
  * parse issues rather than throwing on non-fatal errors.
  *
- * Supported elements: `<svg>`, `<g>`, `<defs>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * Supported elements: `<svg>`, `<g>`, `<defs>`, `<use>`, `<symbol>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
  * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
  * `<metadata>`. All other elements are handled under the configured
  * [UnknownPolicy] (drop or recurse into children).
@@ -139,6 +141,8 @@ internal class SvgParser(
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
         "g" -> listOf(parseG())
         "defs" -> listOf(parseDefs())
+        "use" -> parseUse()?.let(::listOf) ?: emptyList()
+        "symbol" -> listOf(parseSymbol())
         "clipPath" -> listOf(parseClipPath())
         "path" -> listOf(parsePath())
         "circle" -> listOf(parseCircle())
@@ -241,6 +245,84 @@ internal class SvgParser(
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("defs")
         return Build.defs(children.toPersistentList(), style, transform, id)
     }
+
+    /**
+     * Parse `<use>`. A use without any `href`/`xlink:href` cannot
+     * reference anything — it is dropped with a warning. The leading
+     * `#` of a local reference is stripped; a non-local href is kept
+     * verbatim and will warn as unresolved at expansion time.
+     */
+    private fun parseUse(): SvgUse? {
+        val rawHref = readHrefAttr()
+        val x = readFloatAttr("x") ?: 0f
+        val y = readFloatAttr("y") ?: 0f
+        val width = readFloatAttr("width")
+        val height = readFloatAttr("height")
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        if (!pull.selfClose) skipToMatchingEnd("use")
+        if (rawHref == null) {
+            recordIssue(
+                Severity.Warning,
+                "<use> without href; element dropped",
+                source = currentLoc(),
+            )
+            return null
+        }
+        return Build.use(
+            href = rawHref.removePrefix("#"),
+            x = x, y = y, width = width, height = height,
+            style = style, transform = transform, id = id,
+        )
+    }
+
+    private fun parseSymbol(): SvgSymbol {
+        val viewBox = pull.attribute("viewBox")?.let { raw ->
+            parseSvgViewBox(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse viewBox=\"$raw\"; dropped",
+                    source = currentLoc(),
+                )
+                null
+            }
+        }
+        val preserveAspectRatio = pull.attribute("preserveAspectRatio")?.let { raw ->
+            parseSvgPreserveAspectRatio(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse preserveAspectRatio=\"$raw\"; using default",
+                    source = currentLoc(),
+                )
+                null
+            }
+        } ?: PreserveAspectRatio.DEFAULT
+        // The symbol viewport clips by default; `visible`/`auto` disable.
+        val overflowVisible = when (pull.attribute("overflow")?.trim()) {
+            "visible", "auto" -> true
+            else -> false
+        }
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val isSelfClose = pull.selfClose
+        val children: List<SvgNode> =
+            if (isSelfClose) emptyList() else parseContainerChildren("symbol")
+        return Build.symbol(
+            children = children.toPersistentList(),
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            overflowVisible = overflowVisible,
+            style = style,
+            transform = transform,
+            id = id,
+        )
+    }
+
+    /** Read `href` with the legacy `xlink:href` spelling as fallback. */
+    private fun readHrefAttr(): String? =
+        pull.attribute("href") ?: pull.attribute("xlink:href")
 
     private fun parseCircle(): SvgCircle {
         val cx = readFloatAttr("cx") ?: 0f

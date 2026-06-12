@@ -159,6 +159,37 @@ object Build {
     ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
 
     /**
+     * Mint a fresh [SvgUse] with a new [NodeId]. [href] accepts both
+     * the authored `"#star"` form and the bare id; the model stores
+     * the bare id.
+     */
+    fun use(
+        href: String,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix("#"), x, y, width, height, style, transform, id)
+
+    /**
+     * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
+     * [children]. The imperative form — used by the parser.
+     */
+    fun symbol(
+        children: ImmutableList<SvgNode>,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        overflowVisible: Boolean = false,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgSymbol =
+        SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, overflowVisible, style, transform, id)
+
+    /**
      * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
@@ -399,6 +430,41 @@ class ContainerScope internal constructor() {
         val inner = ContainerScope().apply(block)
         return Build.clipPath(inner.children.toPersistentList(), id, units, style, transform)
             .also(children::add)
+    }
+
+    /**
+     * Append a freshly minted [SvgUse] referencing the node whose SVG
+     * id is [href] (no leading `#`).
+     */
+    fun use(
+        href: String,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgUse = Build.use(href, x, y, width, height, style, transform, id).also(children::add)
+
+    /**
+     * Append a freshly minted [SvgSymbol] — a definitional container
+     * rendered only when referenced via `use(href = ...)`.
+     */
+    fun symbol(
+        id: String? = null,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        overflowVisible: Boolean = false,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: ContainerScope.() -> Unit = {},
+    ): SvgSymbol {
+        val inner = ContainerScope().apply(block)
+        return Build.symbol(
+            inner.children.toPersistentList(),
+            viewBox, preserveAspectRatio, overflowVisible, style, transform, id,
+        ).also(children::add)
     }
 
     /**

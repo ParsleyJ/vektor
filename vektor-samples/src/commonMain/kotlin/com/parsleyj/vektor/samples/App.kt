@@ -71,7 +71,9 @@ import kotlin.math.PI
  * Issue 07 adds a `<path>` heart built with the context-parameter
  * command DSL, its lobes drawn as elliptical arcs (arc-to-cubic at
  * render time). Issue 10 adds a `<clipPath>`-masked rect: an amber
- * square visible only through a circular window.
+ * square visible only through a circular window. Issue 12 adds one
+ * `<symbol>` star placed three times via `<use>` at different
+ * positions, sizes, and tilts — one definition, three renders.
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -306,6 +308,26 @@ private fun buildInitialDocument(): InitialDocument {
                 lineTo(134f, 152f)
                 close()
             }
+            // One star definition, three placements (issue 12): the
+            // <symbol> renders nothing by itself; each <use> inlines a
+            // fitted, restyled clone at its own position/transform.
+            defs {
+                symbol(id = "star", viewBox = Rect(0f, 0f, 10f, 10f)) {
+                    path {
+                        moveTo(5f, 0.5f); lineTo(6.2f, 3.6f); lineTo(9.5f, 3.8f)
+                        lineTo(6.9f, 5.9f); lineTo(7.8f, 9.1f); lineTo(5f, 7.3f)
+                        lineTo(2.2f, 9.1f); lineTo(3.1f, 5.9f); lineTo(0.5f, 3.8f)
+                        lineTo(3.8f, 3.6f); close()
+                    }
+                }
+            }
+            use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
+            use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
+            use(
+                href = "#star", x = 44f, y = 130f, width = 16f, height = 16f,
+                style = solid(0.6f, 0.2f, 0.7f),
+                transform = Affine.rotate(DEMO_STAR_ANGLE, cx = 52f, cy = 138f),
+            )
         }
     }
     return InitialDocument(
@@ -318,6 +340,9 @@ private const val VIEWBOX_SIZE: Float = 200f
 
 /** 45° in radians — the demo group's rotation (`rotate(45) translate(20, 0)`). */
 private val DEMO_GROUP_ANGLE: Float = (PI / 4).toFloat()
+
+/** ~20° in radians — the third demo star's tilt around its own center. */
+private val DEMO_STAR_ANGLE: Float = (PI / 9).toFloat()
 private const val MIN_R: Float = 5f
 private const val MAX_R: Float = 95f
 private const val INITIAL_R: Float = 40f

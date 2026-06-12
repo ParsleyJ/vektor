@@ -721,14 +721,102 @@
 # remaining clip geometry matches the reference exactly (SSIM 100).
 "masking/clipPath/with-invalid-child-via-use.svg" = 95
 
-# "fail" sentinels: <use> children need issue 12; CSS basic-shape
-# clip-path values (circle(...)) and display/visibility on clip
-# children are unsupported; root-svg-without-size needs intrinsic
-# sizing semantics.
+# Graduated by issue 12: <use> children inside <clipPath> expand to
+# bare shape clones, which are valid clip children (SSIM 100).
+"masking/clipPath/with-use-child.svg" = 95
+
+# "fail" sentinels: CSS basic-shape clip-path values (circle(...)) and
+# display/visibility on clip children are unsupported;
+# root-svg-without-size needs intrinsic sizing semantics.
 "masking/clipPath/circle-shorthand-with-stroke-box.svg" = "fail"
 "masking/clipPath/circle-shorthand-with-view-box.svg" = "fail"
 "masking/clipPath/circle-shorthand.svg" = "fail"
 "masking/clipPath/invisible-child-1.svg" = "fail"
 "masking/clipPath/invisible-child-2.svg" = "fail"
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
-"masking/clipPath/with-use-child.svg" = "fail"
+
+# --- issue 12: <use> + <symbol> + <defs> -----------------------------------
+# Probe sweep 2026-06-12: 30/41 use and 16/16 symbol fixtures at SSIM
+# ~100 on the first pass (expansion with use-site style folding,
+# ancestor-aware cycle detection, symbol viewport clip incl.
+# overflow="visible", SVG 1.1 transform-on-symbol ignored).
+
+"structure/use/cSS-rules.svg" = 95
+"structure/use/duplicated-IDs.svg" = 95
+"structure/use/fill-opacity-inheritance.svg" = 95
+"structure/use/from-defs.svg" = 95
+"structure/use/href-without-the-xlink-namespace.svg" = 95
+"structure/use/indirect-recursive-1.svg" = 95
+"structure/use/indirect-recursive-2.svg" = 95
+"structure/use/indirect-recursive-3.svg" = 95
+"structure/use/indirect.svg" = 95
+"structure/use/nested-recursive-1.svg" = 95
+"structure/use/nested-recursive-2.svg" = 95
+"structure/use/non-linear-order.svg" = 95
+"structure/use/opacity-inheritance.svg" = 95
+"structure/use/position-inheritance.svg" = 95
+"structure/use/recursive.svg" = 95
+"structure/use/self-recursive.svg" = 95
+"structure/use/simple-case.svg" = 95
+"structure/use/stroke-opacity-inheritance.svg" = 95
+"structure/use/style-inheritance-1.svg" = 95
+"structure/use/style-inheritance-2.svg" = 95
+"structure/use/style-inheritance-3.svg" = 95
+"structure/use/transform-attribute-1.svg" = 95
+"structure/use/transform-attribute-2.svg" = 95
+"structure/use/transform-inheritance.svg" = 95
+"structure/use/with-currentColor.svg" = 95
+"structure/use/with-size.svg" = 95
+"structure/use/xlink-to-a-child-of-an-invalid-element.svg" = 95
+"structure/use/xlink-to-an-invalid-element-1.svg" = 95
+"structure/use/xlink-to-an-invalid-element-2.svg" = 95
+"structure/use/xlink-to-an-invalid-element-3.svg" = 95
+
+"structure/symbol/content-outside-the-viewbox.svg" = 95
+"structure/symbol/indirect-symbol-reference.svg" = 95
+"structure/symbol/opacity-on-symbol-with-viewBox.svg" = 95
+"structure/symbol/opacity-on-symbol.svg" = 95
+"structure/symbol/opacity-on-use-and-symbol.svg" = 95
+"structure/symbol/opacity-on-use.svg" = 95
+"structure/symbol/simple-case.svg" = 95
+"structure/symbol/unused-symbol.svg" = 95
+"structure/symbol/with-custom-use-size.svg" = 95
+"structure/symbol/with-overflow-visible.svg" = 95
+"structure/symbol/with-transform-on-use-no-size.svg" = 95
+"structure/symbol/with-transform-on-use.svg" = 95
+"structure/symbol/with-transform.svg" = 95
+"structure/symbol/with-viewBox-and-custom-use-rect.svg" = 95
+"structure/symbol/with-viewBox-and-custom-use-size.svg" = 95
+"structure/symbol/with-viewBox.svg" = 95
+
+"structure/defs/ignore-shapes-inside-defs.svg" = 95
+"structure/defs/style-inheritance-on-text.svg" = 95
+"structure/defs/style-inheritance.svg" = 95
+
+# Gradient-gated defs fixtures (31-38 today): the defs parse fine but
+# the referenced linearGradient paints nothing until the gradients
+# phase of this batch. Expect these to flip to floors there.
+"structure/defs/multiple-defs.svg" = "fail"
+"structure/defs/nested-defs.svg" = "fail"
+"structure/defs/out-of-order.svg" = "fail"
+"structure/defs/simple-case.svg" = "fail"
+
+# Out-of-v1-scope "fail" sentinels:
+# - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
+#   svg viewports are not in the v1 model; parser warns + drops).
+# - display-inheritance: the `display` property is unsupported.
+# - complex-style-resolving-order: CSS specificity corner.
+# - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
+#   an unknown element whose subtree the parser drops.
+# - xlink-to-an-external-file: external document references.
+"structure/use/complex-style-resolving-order.svg" = "fail"
+"structure/use/display-inheritance.svg" = "fail"
+"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = "fail"
+"structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
+"structure/use/xlink-to-an-external-file.svg" = "fail"
+"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = "fail"
+"structure/use/xlink-to-svg-element-with-rect.svg" = "fail"
+"structure/use/xlink-to-svg-element-with-viewBox.svg" = "fail"
+"structure/use/xlink-to-svg-element-with-width-height-on-use.svg" = "fail"
+"structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = "fail"
+"structure/use/xlink-to-svg-element.svg" = "fail"

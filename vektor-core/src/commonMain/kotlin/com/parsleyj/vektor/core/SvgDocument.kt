@@ -266,6 +266,7 @@ private fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgC
     is SvgG -> this.copy(children = newChildren)
     is SvgClipPath -> this.copy(children = newChildren)
     is SvgDefs -> this.copy(children = newChildren)
+    is SvgSymbol -> this.copy(children = newChildren)
 }
 
 private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> =
