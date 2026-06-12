@@ -21,7 +21,7 @@ class ClipResolutionTest {
     private val pg = BasicShapesProjectGeometry()
 
     private fun roots(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         return root.children
     }
 

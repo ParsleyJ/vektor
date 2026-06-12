@@ -32,7 +32,9 @@ class OpacityCompositingTest {
         is SvgStylable -> node
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> fail("expected a stylable node, got ${node::class.simpleName}")
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> fail("expected a stylable node, got ${node::class.simpleName}")
     }
 
     // ---- cascade: opacity is not inherited, not baked -----------------------
@@ -79,7 +81,7 @@ class OpacityCompositingTest {
                 }
             }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertCloseTo(0.8f, root.opacity, message = "root svg opacity rides the root Container")
         val g = assertIs<Container>(root.children.single())
         assertCloseTo(0.5f, g.opacity, message = "g opacity rides its Container")
@@ -90,7 +92,7 @@ class OpacityCompositingTest {
         val doc = Build.document {
             svg(viewBox = null) { g { circle(cx = 0f, cy = 0f, r = 1f) } }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(1f, root.opacity)
         assertEquals(1f, assertIs<Container>(root.children.single()).opacity)
     }
@@ -101,7 +103,7 @@ class OpacityCompositingTest {
         val doc = Build.document {
             svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         return assertIs<PathLike>(root.children.single())
     }
 
@@ -177,20 +179,34 @@ class OpacityCompositingTest {
     }
 
     @Test
-    fun `ref paints participate in the hybrid rule`() {
-        // Both paints, one a Ref: opacity must NOT fold into the Ref alpha.
-        val leaf = projectLeaf(
-            Style(
-                fill = Paint.Ref("grad"),
-                stroke = Paint.Solid(red),
-                strokeWidth = 1f,
-                fillOpacity = 0.5f,
-                opacity = 0.5f,
-            ),
-        )
+    fun `gradient paints participate in the hybrid rule`() {
+        // Both paints, one a gradient: opacity must NOT fold into the
+        // gradient's alpha (the leaf composites as one layer instead).
+        val doc = Build.document {
+            svg(viewBox = null) {
+                defs {
+                    linearGradient(id = "grad") {
+                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
+                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                    }
+                }
+                circle(
+                    cx = 0f, cy = 0f, r = 1f,
+                    style = Style(
+                        fill = Paint.Ref("grad"),
+                        stroke = Paint.Solid(red),
+                        strokeWidth = 1f,
+                        fillOpacity = 0.5f,
+                        opacity = 0.5f,
+                    ),
+                )
+            }
+        }
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
         assertCloseTo(0.5f, leaf.opacity)
-        val fill = assertIs<ResolvedPaint.Ref>(leaf.fill)
-        assertCloseTo(0.5f, fill.alpha, message = "Ref alpha = fillOpacity only")
+        val fill = assertIs<ResolvedPaint.Linear>(leaf.fill)
+        assertCloseTo(0.5f, fill.alpha, message = "gradient alpha = fillOpacity only")
     }
 
     // ---- toCanvas preserves compositing alpha --------------------------------
@@ -202,7 +218,7 @@ class OpacityCompositingTest {
                 circle(cx = 0f, cy = 0f, r = 1f)
             }
         }
-        val tree = pg(doc) { false }
+        val tree = pg(doc, { false }, NoopIssueSink)
         val fitted = RootFitToCanvas()(tree, Affine.scale(2f, 2f))
         val root = assertIs<Container>(fitted.single())
         assertCloseTo(0.5f, root.opacity, message = "fit must not disturb compositing alpha")

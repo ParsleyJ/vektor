@@ -31,14 +31,58 @@ sealed interface ResolvedPaint {
     data class Solid(val color: Color.Resolved) : ResolvedPaint
 
     /**
-     * A paint-server reference by SVG [id], carrying the composed [alpha]
-     * until paint-server resolution lands in issue 11.
+     * A fully-resolved gradient paint: everything the renderer needs,
+     * with no further document lookups. Geometry ([Linear.from],
+     * [Radial.center], ...) is in the units chosen at resolution —
+     * bounding-box FRACTIONS for objectBoundingBox gradients (the
+     * bbox mapping is folded into [transform]) or user-space values
+     * for userSpaceOnUse — and [transform] is the shader's local
+     * matrix (units mapping ∘ gradientTransform).
      *
-     * An unresolved reference paints nothing, per the SVG spec: renderers
-     * must treat [Ref] as transparent until issue 11 supplies the server.
+     * [alpha] is the composed paint opacity (fill-opacity /
+     * stroke-opacity × any folded element opacity); renderers apply
+     * it as a uniform layer alpha over the gradient. Per-stop
+     * `stop-opacity` is already folded into each [ResolvedStop.color].
      */
-    data class Ref(val id: String, val alpha: Float) : ResolvedPaint
+    sealed interface Gradient : ResolvedPaint {
+        val stops: ImmutableList<ResolvedStop>
+        val transform: Affine
+        val spread: SpreadMethod
+        val alpha: Float
+    }
+
+    /** A linear gradient along [from] → [to]. */
+    data class Linear(
+        val from: Point,
+        val to: Point,
+        override val stops: ImmutableList<ResolvedStop>,
+        override val transform: Affine,
+        override val spread: SpreadMethod,
+        override val alpha: Float,
+    ) : Gradient
+
+    /**
+     * A radial gradient on the circle at [center] with [radius].
+     * [focal] is non-null only when it differs from [center];
+     * [focalRadius] (SVG2 `fr`) is the radius of the focal circle.
+     * Exact focal rendering is a two-point conical shader (Skiko
+     * targets) — the Android backend approximates with the plain
+     * center radial.
+     */
+    data class Radial(
+        val center: Point,
+        val radius: Float,
+        val focal: Point?,
+        val focalRadius: Float = 0f,
+        override val stops: ImmutableList<ResolvedStop>,
+        override val transform: Affine,
+        override val spread: SpreadMethod,
+        override val alpha: Float,
+    ) : Gradient
 }
+
+/** One resolved gradient stop: `stop-opacity` is folded into [color]. */
+data class ResolvedStop(val offset: Float, val color: Color.Resolved)
 
 /**
  * A fully-resolved stroke: paint plus the geometric stroke parameters,

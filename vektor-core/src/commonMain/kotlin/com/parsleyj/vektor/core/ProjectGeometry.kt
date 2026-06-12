@@ -17,6 +17,7 @@ internal fun interface ProjectGeometry {
     operator fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
+        onIssue: IssueSink,
     ): List<Renderable>
 }
 
@@ -51,13 +52,19 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
-    ): List<Renderable> = listOfNotNull(project(doc.root, Ctx(doc, isSlot), emptySet()))
+        onIssue: IssueSink,
+    ): List<Renderable> = listOfNotNull(project(doc.root, Ctx(doc, isSlot, onIssue), emptySet()))
 
     /**
      * Per-invocation context threaded down the walk: the document (for
-     * clip-path id lookups) and the slot predicate.
+     * clip-path and paint-server id lookups), the slot predicate, and
+     * the runtime-issue sink.
      */
-    private class Ctx(val doc: SvgDocument, val isSlot: (SvgNode) -> Boolean)
+    private class Ctx(
+        val doc: SvgDocument,
+        val isSlot: (SvgNode) -> Boolean,
+        val onIssue: IssueSink,
+    )
 
     /**
      * [visited] is the set of clipPath ids on the CURRENT clip-reference
@@ -101,9 +108,13 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false, ctx, visited)
         is SvgPath -> projectPath(node, ctx, visited)
         // A11y nodes never render — parse-only, reachable via walk().
+        // Paint servers are definitional: reached only through
+        // url(#id) resolution in resolvePaintServer.
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> null
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> null
     }
 
     /** Outcome of resolving an element's `clip-path` reference. */
@@ -171,7 +182,9 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             is SvgPath,
             is SvgTitle,
             is SvgDesc,
-            is SvgMetadata -> return ClipResolution.None
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient -> return ClipResolution.None
         }
         val nextVisited = visited + refId
         val unitsCtm = when (clipNode.clipPathUnits) {
@@ -212,6 +225,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
     private fun clipRuleOf(node: SvgNode): FillRule = when (node) {
         is SvgStylable -> node.style.clipRule ?: SvgInitialValues.CLIP_RULE
+        is SvgLinearGradient,
+        is SvgRadialGradient,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata -> SvgInitialValues.CLIP_RULE
@@ -388,12 +403,13 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             is ClipResolution.Clipped -> clip.definition
         }
         val elementOpacity = style.opacity ?: 1f
-        val fill = resolveFill(style)
-        val stroke = resolveStroke(style)
+        val fill = resolveFill(style, ctx, bounds)
+        val stroke = resolveStroke(style, ctx, bounds)
         val fillPaints = when (fill) {
             ResolvedPaint.None -> false
             is ResolvedPaint.Solid,
-            is ResolvedPaint.Ref -> true
+            is ResolvedPaint.Linear,
+            is ResolvedPaint.Radial -> true
         }
         val composite = elementOpacity < 1f && fillPaints && stroke != null
         return PathLike(
@@ -415,7 +431,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         else -> when (this) {
             ResolvedPaint.None -> this
             is ResolvedPaint.Solid -> ResolvedPaint.Solid(color.copy(a = color.a * factor))
-            is ResolvedPaint.Ref -> copy(alpha = alpha * factor)
+            is ResolvedPaint.Linear -> copy(alpha = alpha * factor)
+            is ResolvedPaint.Radial -> copy(alpha = alpha * factor)
         }
     }
 
@@ -435,8 +452,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * if encountered here it is resolved defensively via [style.color]
      * (or INITIAL black) — not surfaced as an error.
      */
-    private fun resolveFill(style: Style): ResolvedPaint =
-        resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style))
+    private fun resolveFill(style: Style, ctx: Ctx, bounds: Rect): ResolvedPaint =
+        resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style), ctx, bounds)
 
     /**
      * Returns the [ResolvedStroke] for this element, or `null` when the
@@ -449,7 +466,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * per the [ResolvedStroke] contract (odd list doubled; any negative
      * element or all-zero list → empty, meaning solid stroke).
      */
-    private fun resolveStroke(style: Style): ResolvedStroke? {
+    private fun resolveStroke(style: Style, ctx: Ctx, bounds: Rect): ResolvedStroke? {
         val strokePaint = style.stroke ?: SvgInitialValues.STROKE
         when (strokePaint) {
             Paint.None -> return null
@@ -460,7 +477,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         val width = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
         if (width <= 0f) return null
         val alpha = resolvedStrokeAlpha(style)
-        val resolvedPaint = resolvePaint(strokePaint, style, alpha)
+        val resolvedPaint = resolvePaint(strokePaint, style, alpha, ctx, bounds)
+        // A stroke whose paint reference resolves to nothing paints
+        // nothing — same as Paint.None.
+        if (resolvedPaint == ResolvedPaint.None) return null
         val rawDash = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
         // Odd-length → doubled (SVG spec); then any negative → empty; all-zero → empty.
         val evenDash = if (rawDash.size % 2 == 1) (rawDash + rawDash).toPersistentList() else rawDash
@@ -486,7 +506,13 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * it should have been rewritten by the cascade, but if encountered here it
      * resolves using [style.color] (or INITIAL black).
      */
-    private fun resolvePaint(paint: Paint, style: Style, alpha: Float): ResolvedPaint = when (paint) {
+    private fun resolvePaint(
+        paint: Paint,
+        style: Style,
+        alpha: Float,
+        ctx: Ctx,
+        bounds: Rect,
+    ): ResolvedPaint = when (paint) {
         Paint.None -> ResolvedPaint.None
         is Paint.Solid -> {
             val base: Color.Resolved = when (val c = paint.color) {
@@ -495,7 +521,14 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             }
             ResolvedPaint.Solid(base.copy(a = base.a * alpha))
         }
-        is Paint.Ref -> ResolvedPaint.Ref(paint.id, alpha)
+        is Paint.Ref -> resolvePaintServer(
+            doc = ctx.doc,
+            refId = paint.id,
+            bounds = bounds,
+            alpha = alpha,
+            currentColor = resolveColorForCurrentColor(style),
+            onIssue = ctx.onIssue,
+        )
         Paint.CurrentColor -> {
             val base = resolveColorForCurrentColor(style)
             ResolvedPaint.Solid(base.copy(a = base.a * alpha))

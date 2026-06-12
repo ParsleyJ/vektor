@@ -199,7 +199,7 @@ class ExpandUsesTest {
             }
         }
         val pg = BasicShapesProjectGeometry()
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(1, root.children.size, "only the rect renders; the symbol is definitional")
     }
 

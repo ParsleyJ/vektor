@@ -367,3 +367,50 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
     if (!ref.startsWith("#") || trailing.isNotBlank()) return ClipRefParse.Invalid
     return ClipRefParse.Ref(ref.substring(1))
 }
+
+
+/**
+ * Parse an SVG `<length>` value: a number with an optional unit
+ * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
+ * number is a user-space coordinate. Returns `null` on anything else.
+ */
+internal fun parseSvgLength(raw: String): com.parsleyj.vektor.core.Length? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val units = listOf(
+        "%" to com.parsleyj.vektor.core.LengthUnit.PERCENT,
+        "px" to com.parsleyj.vektor.core.LengthUnit.PX,
+        "pt" to com.parsleyj.vektor.core.LengthUnit.PT,
+        "pc" to com.parsleyj.vektor.core.LengthUnit.PC,
+        "mm" to com.parsleyj.vektor.core.LengthUnit.MM,
+        "cm" to com.parsleyj.vektor.core.LengthUnit.CM,
+        "in" to com.parsleyj.vektor.core.LengthUnit.IN,
+        "em" to com.parsleyj.vektor.core.LengthUnit.EM,
+        "ex" to com.parsleyj.vektor.core.LengthUnit.EX,
+    )
+    for ((suffix, unit) in units) {
+        if (trimmed.endsWith(suffix)) {
+            val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
+            return com.parsleyj.vektor.core.Length(num, unit)
+        }
+    }
+    val num = trimmed.toFloatOrNull() ?: return null
+    return com.parsleyj.vektor.core.Length(num, com.parsleyj.vektor.core.LengthUnit.USER)
+}
+
+/** Parse `gradientUnits`: the two spec keywords, else `null`. */
+internal fun parseSvgGradientUnits(raw: String): com.parsleyj.vektor.core.GradientUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> com.parsleyj.vektor.core.GradientUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> com.parsleyj.vektor.core.GradientUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/** Parse `spreadMethod`: the three spec keywords, else `null`. */
+internal fun parseSvgSpreadMethod(raw: String): com.parsleyj.vektor.core.SpreadMethod? =
+    when (raw.trim()) {
+        "pad" -> com.parsleyj.vektor.core.SpreadMethod.PAD
+        "reflect" -> com.parsleyj.vektor.core.SpreadMethod.REFLECT
+        "repeat" -> com.parsleyj.vektor.core.SpreadMethod.REPEAT
+        else -> null
+    }

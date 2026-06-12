@@ -262,17 +262,22 @@
 "painting/fill/inherit.svg" = 95
 "painting/fill/double-inherit.svg" = 95
 
-# Score ≈ 31: needs url() fallback resolution (issue 11) or funcIRI parsing.
+# Score ≈ 31: needs url() fallback resolution or funcIRI parsing —
+# the VALID-target ones graduated with issue 11 (see below); these
+# still need the fallback-paint form `url(#x) green`.
 "painting/fill/funcIRI-to-a-missing-element-with-a-fallback-color.svg" = "fail"
-"painting/fill/funcIRI-with-a-fallback-color.svg" = "fail"
 "painting/fill/invalid-FuncIRI-with-a-fallback-color.svg" = "fail"
 "painting/fill/invalid-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
 "painting/fill/missing-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
-"painting/fill/valid-FuncIRI-with-a-fallback-ICC-color.svg" = "fail"
 
-# Score ≈ 31-49: needs gradient/pattern paint servers (issue 11).
-"painting/fill/linear-gradient-on-shape.svg" = "fail"
-"painting/fill/radial-gradient-on-shape.svg" = "fail"
+# Graduated by issue 11 (gradients): ≥ 99.68 — the url(#gradient)
+# resolves, so the fallback color never engages.
+"painting/fill/funcIRI-with-a-fallback-color.svg" = 95
+"painting/fill/valid-FuncIRI-with-a-fallback-ICC-color.svg" = 95
+"painting/fill/linear-gradient-on-shape.svg" = 95
+"painting/fill/radial-gradient-on-shape.svg" = 95
+
+# Pattern paint servers stay out of v1.
 "painting/fill/pattern-on-shape.svg" = "fail"
 
 # Score ≈ 31: SVG2 4-arg rgb()/hsl() forms not implemented in color parser.
@@ -312,13 +317,12 @@
 "painting/stroke/line-as-curve-1.svg" = 95
 "painting/stroke/line-as-curve-2.svg" = 95
 
-# Score ≈ 66: needs gradient paint servers (issue 11); renders nothing, low score.
-"painting/stroke/radial-gradient.svg" = "fail"
+# Graduated by issue 11 (gradient strokes): 99.90 / 99.91; floor 95.
+"painting/stroke/radial-gradient.svg" = 95
+"painting/stroke/linear-gradient.svg" = 95
 
-# Score ≈ 88-93: near-match because the image frame still renders; the stroke
-# gradient/pattern is simply ignored (unresolved Ref). Skip rather than "fail"
-# so the 90-threshold sentinel does not fire spuriously.
-"painting/stroke/linear-gradient.svg" = "skip"
+# Pattern strokes stay out of v1; the *-on-text ones (90.2 / 92.7) are
+# text-gated — re-check when issue 13 lands.
 "painting/stroke/pattern.svg" = "skip"
 "painting/stroke/linear-gradient-on-text.svg" = "skip"
 "painting/stroke/radial-gradient-on-text.svg" = "skip"
@@ -462,8 +466,9 @@
 "painting/stroke-opacity/on-parent.svg" = 95
 "painting/stroke-opacity/nested.svg" = 95
 
-# Score ≈ 74-77: needs gradient/pattern paint servers (issue 11).
-"painting/stroke-opacity/with-linearGradient.svg" = "fail"
+# Graduated by issue 11: 96.67 → floor 90 ([95, 99) bucket).
+"painting/stroke-opacity/with-linearGradient.svg" = 90
+# Pattern paint servers stay out of v1.
 "painting/stroke-opacity/with-pattern.svg" = "fail"
 
 # ---------------------------------------------------------------------------
@@ -482,8 +487,9 @@
 "painting/fill-opacity/on-parent.svg" = 95
 "painting/fill-opacity/nested.svg" = 95
 
-# Score ≈ 34-54: needs gradient/pattern paint servers (issue 11).
-"painting/fill-opacity/with-linearGradient.svg" = "fail"
+# Graduated by issue 11: 99.82; floor 95.
+"painting/fill-opacity/with-linearGradient.svg" = 95
+# Pattern paint servers stay out of v1.
 "painting/fill-opacity/with-pattern.svg" = "fail"
 
 # ---------------------------------------------------------------------------
@@ -501,8 +507,9 @@
 # painting/opacity — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 31: needs <linearGradient> + <stop> (issue 11).
-"painting/opacity/on-an-invalid-element.svg" = "fail"
+# Graduated by issue 11 (the "invalid element" is a linearGradient,
+# which now parses and paints): 99.58; floor 95.
+"painting/opacity/on-an-invalid-element.svg" = 95
 
 # Scores 99.95 / 100 once saveLayer group compositing landed (issue 08
 # phase C — these two are the oracle for overlap double-darkening).
@@ -793,23 +800,24 @@
 "structure/defs/style-inheritance-on-text.svg" = 95
 "structure/defs/style-inheritance.svg" = 95
 
-# Gradient-gated defs fixtures (31-38 today): the defs parse fine but
-# the referenced linearGradient paints nothing until the gradients
-# phase of this batch. Expect these to flip to floors there.
-"structure/defs/multiple-defs.svg" = "fail"
-"structure/defs/nested-defs.svg" = "fail"
-"structure/defs/out-of-order.svg" = "fail"
-"structure/defs/simple-case.svg" = "fail"
+# Flipped by the gradients phase (issue 11), as predicted when phase 0
+# pinned these as gradient-gated "fail" sentinels: all ≥ 99.6 now.
+"structure/defs/multiple-defs.svg" = 95
+"structure/defs/nested-defs.svg" = 95
+"structure/defs/out-of-order.svg" = 95
+"structure/defs/simple-case.svg" = 95
+
+# Graduated by issue 11: the styles in play resolve through a
+# gradient paint, exact once gradients landed (SSIM 100).
+"structure/use/complex-style-resolving-order.svg" = 95
 
 # Out-of-v1-scope "fail" sentinels:
 # - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
 #   svg viewports are not in the v1 model; parser warns + drops).
 # - display-inheritance: the `display` property is unsupported.
-# - complex-style-resolving-order: CSS specificity corner.
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
-"structure/use/complex-style-resolving-order.svg" = "fail"
 "structure/use/display-inheritance.svg" = "fail"
 "structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = "fail"
 "structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
@@ -820,3 +828,163 @@
 "structure/use/xlink-to-svg-element-with-width-height-on-use.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = "fail"
 "structure/use/xlink-to-svg-element.svg" = "fail"
+
+# --- issue 11: <linearGradient> + <radialGradient> + <stop> -----------------
+# Probe sweep 2026-06-13. Two suite-wide findings shape these pins:
+#
+# 1. INTERPOLATION SPACE: most reference PNGs interpolate gradient ramps
+#    in LINEAR LIGHT (pixel-exact match once VeKTor oversamples stops
+#    through the linear-light curve — see linearLightStops()), but a
+#    minority (many-stops, the stop-color keyword fixtures, parts of the
+#    stop dir) were rendered with an encoded-sRGB byte lerp. The two are
+#    irreconcilable; VeKTor follows the linear-light majority, and the
+#    byte-lerp-referenced fixtures cap at ~88-98 SSIM through no defect
+#    of ours ("skip" below 90-assertable, floor 90 when above).
+#
+# 2. UB PLACEHOLDERS: fixtures whose <title> ends in "(UB)" ship a
+#    black-on-TRANSPARENT "UB" placeholder PNG instead of a render.
+#    Scores against them are meaningless — note that a fully-unpainted
+#    VeKTor output scores a deceptive 100 because Rec601-luma×alpha
+#    collapses both images to all-zero luma. All "skip".
+
+# linearGradient — 35/38 at ≥ 99.5; floor 95.
+"paint-servers/linearGradient/attributes-via-xlink-href-complex-order.svg" = 95
+"paint-servers/linearGradient/attributes-via-xlink-href-from-radialGradient.svg" = 95
+"paint-servers/linearGradient/attributes-via-xlink-href-from-rect.svg" = 95
+"paint-servers/linearGradient/attributes-via-xlink-href-only-required.svg" = 95
+"paint-servers/linearGradient/attributes-via-xlink-href.svg" = 95
+"paint-servers/linearGradient/default-attributes.svg" = 95
+"paint-servers/linearGradient/gradientTransform-and-transform.svg" = 95
+"paint-servers/linearGradient/gradientTransform.svg" = 95
+"paint-servers/linearGradient/gradientUnits=objectBoundingBox-with-percent.svg" = 95
+"paint-servers/linearGradient/gradientUnits=userSpaceOnUse-with-percent.svg" = 95
+"paint-servers/linearGradient/gradientUnits=userSpaceOnUse.svg" = 95
+"paint-servers/linearGradient/hsla-color.svg" = 95
+"paint-servers/linearGradient/invalid-child-1.svg" = 95
+"paint-servers/linearGradient/invalid-child-2.svg" = 95
+"paint-servers/linearGradient/invalid-child-3.svg" = 95
+"paint-servers/linearGradient/invalid-gradientUnits.svg" = 95
+"paint-servers/linearGradient/invalid-spreadMethod.svg" = 95
+"paint-servers/linearGradient/invalid-xlink-href.svg" = 95
+"paint-servers/linearGradient/no-stops.svg" = 95
+"paint-servers/linearGradient/recursive-xlink-href-1.svg" = 95
+"paint-servers/linearGradient/recursive-xlink-href-2.svg" = 95
+"paint-servers/linearGradient/recursive-xlink-href-3.svg" = 95
+"paint-servers/linearGradient/self-recursive-xlink-href.svg" = 95
+"paint-servers/linearGradient/single-stop-with-opacity-used-by-fill-and-stroke.svg" = 95
+"paint-servers/linearGradient/single-stop-with-opacity-used-by-fill.svg" = 95
+"paint-servers/linearGradient/single-stop-with-opacity-used-by-stroke.svg" = 95
+"paint-servers/linearGradient/single-stop.svg" = 95
+"paint-servers/linearGradient/spreadMethod=pad.svg" = 95
+"paint-servers/linearGradient/spreadMethod=reflect.svg" = 95
+"paint-servers/linearGradient/spreadMethod=repeat.svg" = 95
+"paint-servers/linearGradient/stops-via-xlink-href-complex-order-1.svg" = 95
+"paint-servers/linearGradient/stops-via-xlink-href-complex-order-2.svg" = 95
+"paint-servers/linearGradient/stops-via-xlink-href-from-radialGradient.svg" = 95
+"paint-servers/linearGradient/stops-via-xlink-href-from-rect.svg" = 95
+"paint-servers/linearGradient/stops-via-xlink-href.svg" = 95
+
+# Byte-lerp reference (finding 1): 92.18, passes 90 too thinly to pin.
+"paint-servers/linearGradient/many-stops.svg" = "skip"
+# UB placeholder reference (finding 2).
+"paint-servers/linearGradient/invalid-gradientTransform.svg" = "skip"
+
+# radialGradient — 40/46 at ≥ 99.4 (incl. exact focal two-point
+# conicals and the SVG2 fr= focal radius); floor 95.
+"paint-servers/radialGradient/attributes-via-xlink-href-complex-order.svg" = 95
+"paint-servers/radialGradient/attributes-via-xlink-href-from-linearGradient.svg" = 95
+"paint-servers/radialGradient/attributes-via-xlink-href-from-rect.svg" = 95
+"paint-servers/radialGradient/attributes-via-xlink-href-only-required.svg" = 95
+"paint-servers/radialGradient/attributes-via-xlink-href.svg" = 95
+"paint-servers/radialGradient/default-attributes.svg" = 95
+"paint-servers/radialGradient/focal-point-correction.svg" = 95
+"paint-servers/radialGradient/fr=0.2.svg" = 95
+"paint-servers/radialGradient/fr=0.7.svg" = 95
+"paint-servers/radialGradient/fx-resolving-1.svg" = 95
+"paint-servers/radialGradient/fx-resolving-2.svg" = 95
+"paint-servers/radialGradient/fx-resolving-3.svg" = 95
+"paint-servers/radialGradient/fy-resolving-1.svg" = 95
+"paint-servers/radialGradient/fy-resolving-2.svg" = 95
+"paint-servers/radialGradient/fy-resolving-3.svg" = 95
+"paint-servers/radialGradient/gradientTransform-and-transform.svg" = 95
+"paint-servers/radialGradient/gradientTransform.svg" = 95
+"paint-servers/radialGradient/gradientUnits=objectBoundingBox-with-percent.svg" = 95
+"paint-servers/radialGradient/gradientUnits=userSpaceOnUse-with-percent.svg" = 95
+"paint-servers/radialGradient/gradientUnits=userSpaceOnUse.svg" = 95
+"paint-servers/radialGradient/hsla-color.svg" = 95
+"paint-servers/radialGradient/invalid-spreadMethod.svg" = 95
+"paint-servers/radialGradient/invalid-xlink-href.svg" = 95
+"paint-servers/radialGradient/no-stops.svg" = 95
+"paint-servers/radialGradient/recursive-xlink-href.svg" = 95
+"paint-servers/radialGradient/self-recursive-xlink-href.svg" = 95
+"paint-servers/radialGradient/single-stop.svg" = 95
+"paint-servers/radialGradient/spreadMethod=pad.svg" = 95
+"paint-servers/radialGradient/spreadMethod=reflect.svg" = 95
+"paint-servers/radialGradient/spreadMethod=repeat.svg" = 95
+"paint-servers/radialGradient/stops-via-xlink-href-complex-order.svg" = 95
+"paint-servers/radialGradient/stops-via-xlink-href-from-linearGradient.svg" = 95
+"paint-servers/radialGradient/stops-via-xlink-href-from-rect.svg" = 95
+"paint-servers/radialGradient/stops-via-xlink-href.svg" = 95
+"paint-servers/radialGradient/unresolved-xlink-href.svg" = 95
+"paint-servers/radialGradient/xlink-href-not-to-gradient.svg" = 95
+"paint-servers/radialGradient/zero-r-with-stop-opacity-1.svg" = 95
+"paint-servers/radialGradient/zero-r-with-stop-opacity-2.svg" = 95
+"paint-servers/radialGradient/zero-r.svg" = 95
+
+# Byte-lerp reference (finding 1): 94.69.
+"paint-servers/radialGradient/many-stops.svg" = "skip"
+# UB placeholder references (finding 2).
+"paint-servers/radialGradient/fr=-1.svg" = "skip"
+"paint-servers/radialGradient/fr=0.5.svg" = "skip"
+"paint-servers/radialGradient/invalid-gradientTransform.svg" = "skip"
+"paint-servers/radialGradient/invalid-gradientUnits.svg" = "skip"
+"paint-servers/radialGradient/negative-r.svg" = "skip"
+
+# stop / stop-color / stop-opacity. The ramp-heavy fixtures sit at
+# 97.5-99 against byte-lerp references (finding 1); floor 90.
+"paint-servers/stop/equal-stop-color.svg" = 95
+"paint-servers/stop/missing-offset-6.svg" = 95
+"paint-servers/stop/missing-offset-7.svg" = 95
+"paint-servers/stop/no-stop-color.svg" = 95
+"paint-servers/stop/offset-with-percent.svg" = 95
+"paint-servers/stop/stops-with-equal-offset-3.svg" = 95
+"paint-servers/stop/stops-with-equal-offset-4.svg" = 95
+"paint-servers/stop/zero-offset-in-the-middle.svg" = 95
+
+"paint-servers/stop/hsla-color.svg" = 90
+"paint-servers/stop/invalid-offset-1.svg" = 90
+"paint-servers/stop/invalid-offset-2.svg" = 90
+"paint-servers/stop/missing-offset-1.svg" = 90
+"paint-servers/stop/missing-offset-2.svg" = 90
+"paint-servers/stop/missing-offset-3.svg" = 90
+"paint-servers/stop/missing-offset-4.svg" = 90
+"paint-servers/stop/missing-offset-5.svg" = 90
+"paint-servers/stop/offset-clamping-with-percent.svg" = 90
+"paint-servers/stop/offset-clamping.svg" = 90
+"paint-servers/stop/stop-with-smaller-offset.svg" = 90
+"paint-servers/stop/stops-with-equal-offset-1.svg" = 90
+"paint-servers/stop/stops-with-equal-offset-2.svg" = 90
+"paint-servers/stop/stops-with-equal-offset-5.svg" = 90
+"paint-servers/stop/stops-with-equal-offset-6.svg" = 90
+
+# stop-color="currentColor" resolves at the gradient's DEFINITION site
+# (cascade rewrite); 98.88 against byte-lerp references.
+"paint-servers/stop/stop-color-with-currentColor-1.svg" = 90
+"paint-servers/stop/stop-color-with-currentColor-2.svg" = 90
+"paint-servers/stop/stop-color-with-currentColor-3.svg" = 90
+# inherit-1 wants stop-color="inherit" to read the PARENT ELEMENT's
+# stop-color attribute — unmodelled (and ref-capped anyway); 97.46.
+"paint-servers/stop/stop-color-with-inherit-1.svg" = 90
+
+# 88.68 group: our colors match resvg's (verified pixel-wise — the
+# keyword resolves to initial black, same as our parse-fallback); the
+# score is purely the byte-lerp ramp (finding 1). Below 90 → skip.
+"paint-servers/stop/stop-color-with-currentColor-4.svg" = "skip"
+"paint-servers/stop/stop-color-with-inherit-2.svg" = "skip"
+"paint-servers/stop/stop-color-with-inherit-3.svg" = "skip"
+"paint-servers/stop/stop-color-with-inherit-4.svg" = "skip"
+"paint-servers/stop/stop-color-with-inherit-5.svg" = "skip"
+
+"paint-servers/stop-color/simple-case.svg" = 95
+"paint-servers/stop-opacity/50percent.svg" = 95
+"paint-servers/stop-opacity/simple-case.svg" = 95

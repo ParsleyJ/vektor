@@ -1,6 +1,8 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.Paint
@@ -21,6 +23,9 @@ import com.parsleyj.vektor.core.SvgPath
 import com.parsleyj.vektor.core.SvgPolygon
 import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.core.SvgLinearGradient
+import com.parsleyj.vektor.core.SvgRadialGradient
+import com.parsleyj.vektor.core.SvgStop
 import com.parsleyj.vektor.core.SvgSvg
 import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.core.SvgUse
@@ -143,6 +148,8 @@ internal class SvgParser(
         "defs" -> listOf(parseDefs())
         "use" -> parseUse()?.let(::listOf) ?: emptyList()
         "symbol" -> listOf(parseSymbol())
+        "linearGradient" -> listOf(parseLinearGradient())
+        "radialGradient" -> listOf(parseRadialGradient())
         "clipPath" -> listOf(parseClipPath())
         "path" -> listOf(parsePath())
         "circle" -> listOf(parseCircle())
@@ -323,6 +330,135 @@ internal class SvgParser(
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */
     private fun readHrefAttr(): String? =
         pull.attribute("href") ?: pull.attribute("xlink:href")
+
+    private fun parseLinearGradient(): SvgLinearGradient {
+        val x1 = readLengthAttr("x1")
+        val y1 = readLengthAttr("y1")
+        val x2 = readLengthAttr("x2")
+        val y2 = readLengthAttr("y2")
+        val common = readGradientCommonAttrs()
+        val stops = if (pull.selfClose) emptyList() else parseGradientStops("linearGradient")
+        return Build.linearGradient(
+            id = common.id,
+            x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+            gradientUnits = common.units,
+            gradientTransform = common.transform,
+            spreadMethod = common.spread,
+            href = common.href,
+            stops = stops.toPersistentList(),
+            color = common.color,
+        )
+    }
+
+    private fun parseRadialGradient(): SvgRadialGradient {
+        val cx = readLengthAttr("cx")
+        val cy = readLengthAttr("cy")
+        val r = readLengthAttr("r")
+        val fx = readLengthAttr("fx")
+        val fy = readLengthAttr("fy")
+        val fr = readLengthAttr("fr")
+        val common = readGradientCommonAttrs()
+        val stops = if (pull.selfClose) emptyList() else parseGradientStops("radialGradient")
+        return Build.radialGradient(
+            id = common.id,
+            cx = cx, cy = cy, r = r, fx = fx, fy = fy, fr = fr,
+            gradientUnits = common.units,
+            gradientTransform = common.transform,
+            spreadMethod = common.spread,
+            href = common.href,
+            stops = stops.toPersistentList(),
+            color = common.color,
+        )
+    }
+
+    private class GradientCommonAttrs(
+        val id: String?,
+        val units: com.parsleyj.vektor.core.GradientUnits?,
+        val transform: Affine?,
+        val spread: com.parsleyj.vektor.core.SpreadMethod?,
+        val href: String?,
+        val color: com.parsleyj.vektor.core.Color?,
+    )
+
+    /** The attributes shared by both gradient elements. Unset stays null. */
+    private fun readGradientCommonAttrs(): GradientCommonAttrs = GradientCommonAttrs(
+        id = readIdAttr(),
+        units = readAttr("gradientUnits", ::parseSvgGradientUnits),
+        transform = pull.attribute("gradientTransform")?.let { raw ->
+            parseSvgTransform(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse gradientTransform=\"$raw\"; ignoring the attribute",
+                    source = currentLoc(),
+                )
+                null
+            }
+        },
+        spread = readAttr("spreadMethod", ::parseSvgSpreadMethod),
+        href = readHrefAttr()?.removePrefix("#"),
+        // Feeds stop-color="currentColor" resolution at the
+        // definition site (the cascade rewrites the sentinel).
+        color = readAttr("color", ::parseSvgColor),
+    )
+
+    /**
+     * Read `<stop>` children until the gradient's end tag. Offsets are
+     * clamped to `0..1` and made non-decreasing per the SVG stop-list
+     * normalization. Non-stop children are skipped with an Info issue.
+     */
+    private fun parseGradientStops(parentName: String): List<SvgStop> {
+        val stops = mutableListOf<SvgStop>()
+        while (pull.next() != XmlEvent.EOF) {
+            when (pull.event) {
+                XmlEvent.START -> when (pull.name) {
+                    "stop" -> {
+                        stops += parseStop(floor = stops.lastOrNull()?.offset ?: 0f)
+                        if (!pull.selfClose) skipToMatchingEnd("stop")
+                    }
+                    else -> {
+                        recordIssue(
+                            Severity.Info,
+                            "skipping unsupported element <${pull.name}> inside <$parentName>",
+                            source = currentLoc(),
+                        )
+                        if (!pull.selfClose) skipToMatchingEnd(pull.name)
+                    }
+                }
+                XmlEvent.END -> return stops
+                XmlEvent.TEXT -> Unit
+                XmlEvent.EOF -> break
+            }
+        }
+        recordIssue(
+            Severity.Warning,
+            "reached end of input without closing <$parentName>",
+            source = currentLoc(),
+        )
+        return stops
+    }
+
+    /** One `<stop>`: offset (number or %), stop-color, stop-opacity, on both surfaces. */
+    private fun parseStop(floor: Float): SvgStop {
+        val offset = readAttr("offset", ::parseSvgOpacity) ?: 0f
+        var color: Color? = readAttr("stop-color", ::parseSvgColor)
+        var opacity: Float? = readAttr("stop-opacity", ::parseSvgOpacity)
+        pull.attribute("style")?.let { styleRaw ->
+            for (decl in parseStyleDeclarations(styleRaw)) {
+                when (decl.property) {
+                    "stop-color" -> color = coerceDecl("stop-color", decl.value, ::parseSvgColor) ?: color
+                    "stop-opacity" -> opacity = coerceDecl("stop-opacity", decl.value, ::parseSvgOpacity) ?: opacity
+                    else -> Unit
+                }
+            }
+        }
+        return SvgStop(
+            offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+            stopColor = color ?: Color.Resolved(0f, 0f, 0f, 1f),
+            stopOpacity = opacity ?: 1f,
+        )
+    }
+
+    private fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
 
     private fun parseCircle(): SvgCircle {
         val cx = readFloatAttr("cx") ?: 0f

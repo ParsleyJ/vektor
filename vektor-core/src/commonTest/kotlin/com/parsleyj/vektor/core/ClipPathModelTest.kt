@@ -21,7 +21,9 @@ class ClipPathModelTest {
         is SvgStylable -> node
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> fail("expected a stylable node, got ${node::class.simpleName}")
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> fail("expected a stylable node, got ${node::class.simpleName}")
     }
 
     // ---- DSL + index --------------------------------------------------------

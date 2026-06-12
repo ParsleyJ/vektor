@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.fail
 import kotlin.test.assertSame
 
@@ -32,7 +33,9 @@ class CascadeStyleTest {
         is SvgStylable -> node
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> fail("expected a stylable node, got ${node::class.simpleName}")
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> fail("expected a stylable node, got ${node::class.simpleName}")
     }
 
     // ---- Replacement inheritance: fill ----------------------------------------
@@ -383,6 +386,72 @@ class CascadeStyleTest {
             out.root.children[0],
             "a11y title node must always be the same instance after cascade",
         )
+    }
+
+    // ---- Gradient stop currentColor ---------------------------------------------
+
+    @Test
+    fun `gradient stop currentColor resolves at the definition site`() {
+        // resvg pins the DEFINITION-site color (the gradient's ancestor
+        // chain), not the color of the element referencing the gradient.
+        val doc = Build.document {
+            svg(viewBox = null) {
+                g(style = Style(color = green)) {
+                    linearGradient(id = "g") {
+                        stop(0f, Color.CurrentColor)
+                        stop(1f, blue)
+                    }
+                }
+            }
+        }
+        val out = cascade(doc)
+        val g = assertIs<SvgG>(out.root.children.single())
+        val grad = assertIs<SvgLinearGradient>(g.children.single())
+        assertEquals(green, grad.stops[0].stopColor, "currentColor rewritten to the cascaded color")
+        assertEquals(blue, grad.stops[1].stopColor, "concrete stop colors untouched")
+    }
+
+    @Test
+    fun `gradient element's own color attribute wins for its stops`() {
+        val doc = Build.document {
+            svg(viewBox = null, style = Style(color = red)) {
+                linearGradient(id = "g", color = green) {
+                    stop(1f, Color.CurrentColor)
+                }
+            }
+        }
+        val out = cascade(doc)
+        val grad = assertIs<SvgLinearGradient>(out.root.children.single())
+        assertEquals(green, grad.stops.single().stopColor)
+    }
+
+    @Test
+    fun `gradient stop currentColor with no color in scope resolves to INITIAL black`() {
+        val doc = Build.document {
+            svg(viewBox = null) {
+                radialGradient(id = "g") {
+                    stop(1f, Color.CurrentColor)
+                }
+            }
+        }
+        val out = cascade(doc)
+        val grad = assertIs<SvgRadialGradient>(out.root.children.single())
+        assertEquals(black, grad.stops.single().stopColor)
+    }
+
+    @Test
+    fun `gradient without currentColor stops is preserved as the same instance`() {
+        val doc = Build.document {
+            svg(viewBox = null, style = Style(color = green)) {
+                linearGradient(id = "g") {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        }
+        val original = doc.root.children.single()
+        val out = cascade(doc)
+        assertSame(original, out.root.children.single(), "no rewrite, no rebuild")
     }
 
     // ---- Document validity post-cascade ----------------------------------------

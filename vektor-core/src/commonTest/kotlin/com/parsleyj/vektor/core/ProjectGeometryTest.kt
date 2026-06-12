@@ -21,7 +21,7 @@ class ProjectGeometryTest {
                 circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill))
             }
         }
-        val tree = pg(doc) { false }
+        val tree = pg(doc, { false }, NoopIssueSink)
         assertEquals(1, tree.size)
         val root = tree[0] as? Container ?: fail("root should be a Container")
         assertEquals(1, root.children.size)
@@ -37,7 +37,7 @@ class ProjectGeometryTest {
                 circle(cx = 50f, cy = 60f, r = 10f)
             }
         }
-        val root = pg(doc) { false }.single() as Container
+        val root = pg(doc, { false }, NoopIssueSink).single() as Container
         val leaf = root.children[0] as PathLike
         assertEquals(Rect(40f, 50f, 20f, 20f), leaf.bounds)
     }
@@ -51,7 +51,7 @@ class ProjectGeometryTest {
                 c = circle(cx = 0f, cy = 0f, r = 1f, transform = xform)
             }
         }
-        val root = pg(doc) { false }.single() as Container
+        val root = pg(doc, { false }, NoopIssueSink).single() as Container
         val leaf = root.children[0] as PathLike
         assertEquals(xform, leaf.ctm)
         // PathLike.nodeId comes from the source SvgCircle.
@@ -65,7 +65,7 @@ class ProjectGeometryTest {
                 circle(cx = 10f, cy = 20f, r = 4f)
             }
         }
-        val leaf = (pg(doc) { false }.single() as Container).children[0] as PathLike
+        val leaf = (pg(doc, { false }, NoopIssueSink).single() as Container).children[0] as PathLike
         val commands = leaf.path.commands
         // MoveTo + 4 CubicTo + Close = 6 commands.
         assertEquals(6, commands.size)
@@ -88,7 +88,7 @@ class ProjectGeometryTest {
                 circle(cx = 50f, cy = 50f, r = 5f)
             }
         }
-        val root = pg(doc) { false }.single() as Container
+        val root = pg(doc, { false }, NoopIssueSink).single() as Container
         // Both children have identity ctm and local AABBs:
         //   (5,5)-(15,15) and (45,45)-(55,55)
         // Union: (5,5)-(55,55) → Rect(5, 5, 50, 50).
@@ -98,7 +98,7 @@ class ProjectGeometryTest {
     @Test
     fun `empty SvgSvg projects to an empty Container with zero bounds`() {
         val doc = Build.document { svg(viewBox = null) {} }
-        val root = pg(doc) { false }.single() as Container
+        val root = pg(doc, { false }, NoopIssueSink).single() as Container
         assertEquals(0, root.children.size)
         assertEquals(Rect(0f, 0f, 0f, 0f), root.bounds)
     }
@@ -131,7 +131,7 @@ class ProjectGeometryTest {
         // Recording stub for ProjectGeometry: capture how many times
         // it gets called with what.
         var calls = 0
-        val recording = ProjectGeometry { _, _ ->
+        val recording = ProjectGeometry { _, _, _ ->
             calls++
             emptyList()
         }
@@ -146,7 +146,7 @@ class ProjectGeometryTest {
     @Test
     fun `renderTree forwards isSlot to projectGeometry`() {
         var seenIsSlot: ((SvgNode) -> Boolean)? = null
-        val recording = ProjectGeometry { _, isSlot ->
+        val recording = ProjectGeometry { _, isSlot, _ ->
             seenIsSlot = isSlot
             emptyList()
         }

@@ -60,9 +60,8 @@ internal class ComposeCanvasRenderer(
      * Draws [node]'s fill, then its stroke, onto [scope].
      *
      * Paint order follows the SVG default: fill first, stroke on top,
-     * so a stroke wider than zero overlays the fill edge.
-     * Nodes whose fill and stroke both resolve to `null` (i.e. both are
-     * [ResolvedPaint.None] or [ResolvedPaint.Ref]) are skipped entirely.
+     * so a stroke wider than zero overlays the fill edge. Nodes whose
+     * fill is [ResolvedPaint.None] with no stroke are skipped entirely.
      *
      * When [PathLike.opacity] is `< 1` (a filled+stroked element with
      * partial element opacity), fill and stroke are drawn into one
@@ -70,10 +69,8 @@ internal class ComposeCanvasRenderer(
      * the fill edge instead of blending against it.
      */
     private fun drawPath(scope: DrawScope, node: PathLike) {
-        val fillColor = node.fill.toComposeColorOrNull()
         val stroke = node.stroke
-        val strokeColor = stroke?.paint?.toComposeColorOrNull()
-        if (fillColor == null && strokeColor == null) return
+        if (node.fill == ResolvedPaint.None && stroke == null) return
 
         val composePath = paths.translate(node.path).apply {
             fillType = node.fillRule.toPathFillType()
@@ -81,7 +78,7 @@ internal class ComposeCanvasRenderer(
         scope.applyCtm(node.ctm) {
             withClip(node.clip) {
                 withGroupAlpha(node.opacity, node.bounds) {
-                    drawShape(composePath, fillColor, stroke, strokeColor)
+                    drawShape(composePath, node.fill, stroke)
                 }
             }
         }
@@ -90,22 +87,37 @@ internal class ComposeCanvasRenderer(
     /** Fill-then-stroke draw of one translated path (SVG paint order). */
     private fun DrawScope.drawShape(
         composePath: androidx.compose.ui.graphics.Path,
-        fillColor: ComposeColor?,
+        fill: ResolvedPaint,
         stroke: ResolvedStroke?,
-        strokeColor: ComposeColor?,
     ) {
-        if (fillColor != null) {
-            drawPath(
-                path = composePath,
-                color = fillColor,
-                style = Fill,
-            )
+        paintPath(composePath, fill, Fill)
+        if (stroke != null) {
+            paintPath(composePath, stroke.paint, stroke.toComposeStroke())
         }
-        if (stroke != null && strokeColor != null) {
-            drawPath(
+    }
+
+    /**
+     * One paint application: solids by color (their composed alpha is
+     * premultiplied into the color), gradients by platform brush with
+     * the paint-level alpha applied as the draw's layer alpha.
+     */
+    private fun DrawScope.paintPath(
+        composePath: androidx.compose.ui.graphics.Path,
+        paint: ResolvedPaint,
+        style: androidx.compose.ui.graphics.drawscope.DrawStyle,
+    ) {
+        when (paint) {
+            ResolvedPaint.None -> Unit
+            is ResolvedPaint.Solid -> drawPath(
                 path = composePath,
-                color = strokeColor,
-                style = stroke.toComposeStroke(),
+                color = ComposeColor(paint.color.r, paint.color.g, paint.color.b, paint.color.a),
+                style = style,
+            )
+            is ResolvedPaint.Gradient -> drawPath(
+                path = composePath,
+                brush = gradientBrush(paint),
+                alpha = paint.alpha,
+                style = style,
             )
         }
     }
@@ -196,23 +208,6 @@ internal class ComposeCanvasRenderer(
                 transform(transform.toComposeMatrix())
             }) { block() }
         }
-    }
-
-    /**
-     * Returns the Compose [ComposeColor] for this paint, or `null` when
-     * the element must not be painted.
-     *
-     * - [ResolvedPaint.Solid]: returns the RGBA color with alpha already
-     *   folded in; callers use it directly.
-     * - [ResolvedPaint.None]: paint is explicitly `none` — returns `null`.
-     * - [ResolvedPaint.Ref]: paint-server resolution is deferred to
-     *   issue 11; per the SVG spec an unresolved reference paints
-     *   nothing — returns `null`.
-     */
-    private fun ResolvedPaint.toComposeColorOrNull(): ComposeColor? = when (this) {
-        is ResolvedPaint.Solid -> ComposeColor(color.r, color.g, color.b, color.a)
-        ResolvedPaint.None -> null
-        is ResolvedPaint.Ref -> null
     }
 
     /** Map the winding rule onto Compose's [PathFillType]. */

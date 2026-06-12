@@ -109,6 +109,12 @@ class ShapeFixtureScoreProbe {
             "structure/use",
             "structure/symbol",
             "structure/defs",
+            // issue 11: linear + radial gradients (pattern stays out of v1).
+            "paint-servers/linearGradient",
+            "paint-servers/radialGradient",
+            "paint-servers/stop",
+            "paint-servers/stop-color",
+            "paint-servers/stop-opacity",
         )
     }
 }

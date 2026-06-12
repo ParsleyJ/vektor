@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -188,6 +189,63 @@ object Build {
         id: String? = null,
     ): SvgSymbol =
         SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, overflowVisible, style, transform, id)
+
+    /**
+     * Mint a fresh [SvgLinearGradient] with a new [NodeId]. Unset
+     * attributes stay `null` (the `href` template chain and the spec
+     * defaults resolve them at projection). [href] accepts both
+     * `"#base"` and the bare id.
+     */
+    fun linearGradient(
+        id: String? = null,
+        x1: Length? = null,
+        y1: Length? = null,
+        x2: Length? = null,
+        y2: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        stops: ImmutableList<SvgStop> = persistentListOf(),
+        color: Color? = null,
+    ): SvgLinearGradient = SvgLinearGradient(
+        nodeId = NodeId.mint(),
+        id = id,
+        x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href?.removePrefix("#"),
+        stops = stops,
+        color = color,
+    )
+
+    /** Mint a fresh [SvgRadialGradient] — see [linearGradient] for the contract. */
+    fun radialGradient(
+        id: String? = null,
+        cx: Length? = null,
+        cy: Length? = null,
+        r: Length? = null,
+        fx: Length? = null,
+        fy: Length? = null,
+        fr: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        stops: ImmutableList<SvgStop> = persistentListOf(),
+        color: Color? = null,
+    ): SvgRadialGradient = SvgRadialGradient(
+        nodeId = NodeId.mint(),
+        id = id,
+        cx = cx, cy = cy, r = r, fx = fx, fy = fy, fr = fr,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href?.removePrefix("#"),
+        stops = stops,
+        color = color,
+    )
 
     /**
      * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
@@ -433,6 +491,59 @@ class ContainerScope internal constructor() {
     }
 
     /**
+     * Append a freshly minted [SvgLinearGradient] whose stops come from
+     * the [block]: `linearGradient(id = "g") { stop(0f, red); stop(1f, blue) }`.
+     */
+    fun linearGradient(
+        id: String? = null,
+        x1: Length? = null,
+        y1: Length? = null,
+        x2: Length? = null,
+        y2: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: GradientScope.() -> Unit = {},
+    ): SvgLinearGradient = Build.linearGradient(
+        id = id,
+        x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href,
+        stops = GradientScope().apply(block).stops.toPersistentList(),
+        color = color,
+    ).also(children::add)
+
+    /** Append a freshly minted [SvgRadialGradient] — see [linearGradient]. */
+    fun radialGradient(
+        id: String? = null,
+        cx: Length? = null,
+        cy: Length? = null,
+        r: Length? = null,
+        fx: Length? = null,
+        fy: Length? = null,
+        fr: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: GradientScope.() -> Unit = {},
+    ): SvgRadialGradient = Build.radialGradient(
+        id = id,
+        cx = cx, cy = cy, r = r, fx = fx, fy = fy, fr = fr,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href,
+        stops = GradientScope().apply(block).stops.toPersistentList(),
+        color = color,
+    ).also(children::add)
+
+    /**
      * Append a freshly minted [SvgUse] referencing the node whose SVG
      * id is [href] (no leading `#`).
      */
@@ -494,4 +605,25 @@ class ContainerScope internal constructor() {
     /** Append a freshly minted [SvgMetadata] to this container. */
     fun metadata(rawXml: String, id: String? = null): SvgMetadata =
         Build.metadata(rawXml, id).also(children::add)
+}
+
+/**
+ * Receiver scope of the `linearGradient { ... }` / `radialGradient
+ * { ... }` DSL blocks: collects `<stop>`s in declaration order.
+ * Offsets are clamped to `0..1` and made non-decreasing (the SVG
+ * stop-list normalization the parser applies too).
+ */
+@VektorDsl
+class GradientScope internal constructor() {
+    internal val stops: MutableList<SvgStop> = mutableListOf()
+
+    /** Append one gradient stop. */
+    fun stop(offset: Float, color: Color, opacity: Float = 1f) {
+        val floor = stops.lastOrNull()?.offset ?: 0f
+        stops += SvgStop(
+            offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+            stopColor = color,
+            stopOpacity = opacity,
+        )
+    }
 }

@@ -24,7 +24,9 @@ class GContainerTest {
         is SvgStylable -> node
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> fail("expected a stylable node, got ${node::class.simpleName}")
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> fail("expected a stylable node, got ${node::class.simpleName}")
     }
 
     // ---- Build DSL --------------------------------------------------------
@@ -75,7 +77,7 @@ class GContainerTest {
                 }
             }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val outer = assertIs<Container>(root.children.single())
         assertEquals(t10, outer.ctm, "outer g carries its own transform only")
         val inner = assertIs<Container>(outer.children.single())
@@ -97,7 +99,7 @@ class GContainerTest {
                 }
             }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val g = assertIs<Container>(root.children.single())
         assertEquals(Rect(-1f, -1f, 2f, 2f), g.bounds, "g bounds = child AABB in g-local frame")
         assertEquals(Rect(9f, -1f, 2f, 2f), root.bounds, "root bounds = g bounds mapped by g ctm")
@@ -108,7 +110,7 @@ class GContainerTest {
         val doc = Build.document {
             svg(viewBox = null) { g { } }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val g = assertIs<Container>(root.children.single())
         assertEquals(0, g.children.size)
     }

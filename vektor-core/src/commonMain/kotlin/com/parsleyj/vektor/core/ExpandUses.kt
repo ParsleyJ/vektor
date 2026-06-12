@@ -104,7 +104,9 @@ internal class InliningExpandUses : ExpandUses {
         is SvgPath,
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> node
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> node
     }
 
     /** Recurse into a container, adding its id to the ancestor set. */
@@ -229,14 +231,18 @@ internal class InliningExpandUses : ExpandUses {
                 is SvgUse,
                 is SvgTitle,
                 is SvgDesc,
-                is SvgMetadata -> wrapper(listOf(reident(expanded)))
+                is SvgMetadata,
+                is SvgLinearGradient,
+                is SvgRadialGradient -> wrapper(listOf(reident(expanded)))
             }
             is SvgSvg,
             is SvgDefs,
             is SvgClipPath,
             is SvgTitle,
             is SvgDesc,
-            is SvgMetadata -> {
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient -> {
                 onIssue.report(
                     SvgIssue(
                         Severity.Warning,
@@ -293,7 +299,9 @@ internal class InliningExpandUses : ExpandUses {
             is SvgUse,
             is SvgTitle,
             is SvgDesc,
-            is SvgMetadata -> error("inlineShape called with non-shape ${target::class.simpleName}")
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient -> error("inlineShape called with non-shape ${target::class.simpleName}")
         }
     }
 
@@ -336,6 +344,8 @@ internal class InliningExpandUses : ExpandUses {
         is SvgTitle -> node.copy(nodeId = NodeId.mint())
         is SvgDesc -> node.copy(nodeId = NodeId.mint())
         is SvgMetadata -> node.copy(nodeId = NodeId.mint())
+        is SvgLinearGradient -> node.copy(nodeId = NodeId.mint())
+        is SvgRadialGradient -> node.copy(nodeId = NodeId.mint())
     }
 }
 

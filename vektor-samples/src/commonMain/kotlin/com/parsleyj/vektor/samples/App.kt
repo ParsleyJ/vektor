@@ -30,6 +30,8 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.Length
+import com.parsleyj.vektor.core.LengthUnit
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
@@ -74,6 +76,9 @@ import kotlin.math.PI
  * square visible only through a circular window. Issue 12 adds one
  * `<symbol>` star placed three times via `<use>` at different
  * positions, sizes, and tilts — one definition, three renders.
+ * Issue 11 adds gradient paints referenced from `<defs>` by id: a
+ * `<linearGradient>`-filled circle and a rect under a focal
+ * `<radialGradient>` (exact two-point conical on Skiko targets).
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -320,7 +325,34 @@ private fun buildInitialDocument(): InitialDocument {
                         lineTo(3.8f, 3.6f); close()
                     }
                 }
+                // Gradient paint servers (issue 11): referenced from
+                // the shapes below via fill = Paint.Ref(id). Both use
+                // the default objectBoundingBox units, so the geometry
+                // adapts to whatever shape references them.
+                linearGradient(id = "demoLinear") {
+                    stop(0f, Color.Resolved(0.1f, 0.7f, 0.7f, 1f))
+                    stop(1f, Color.Resolved(0.25f, 0.2f, 0.75f, 1f))
+                }
+                radialGradient(
+                    id = "demoRadial",
+                    fx = Length(0.35f, LengthUnit.USER),
+                    fy = Length(0.35f, LengthUnit.USER),
+                ) {
+                    stop(0f, Color.Resolved(1f, 0.95f, 0.75f, 1f))
+                    stop(1f, Color.Resolved(0.85f, 0.35f, 0.05f, 1f))
+                }
             }
+            // A linear-gradient circle and a focal-radial rect (the
+            // off-center hotspot is the fx/fy focal point — rendered
+            // as an exact two-point conical on Skiko targets).
+            circle(
+                cx = 81f, cy = 27f, r = 16f,
+                style = Style(fill = Paint.Ref("demoLinear")),
+            )
+            rect(
+                x = 102f, y = 11f, width = 32f, height = 32f, rx = 5f,
+                style = Style(fill = Paint.Ref("demoRadial")),
+            )
             use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
             use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
             use(
