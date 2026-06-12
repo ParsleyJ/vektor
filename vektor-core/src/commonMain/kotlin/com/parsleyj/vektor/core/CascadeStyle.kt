@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -28,11 +29,13 @@ internal class IdentityCascadeStyle : CascadeStyle {
  * - All inheritable [Style] fields use *replacement* inheritance: a
  *   node's own non-null value wins; otherwise the parent's resolved
  *   value propagates unchanged (no multiplication or merging).
- * - `opacity` does **not** inherit. Instead, the parent's accumulated
- *   opacity product multiplies the node's own `opacity` (`?: 1`), and
- *   the product is stored back into the node's `opacity` field. Every
- *   leaf therefore carries the full group-opacity product baked in,
- *   ready for [ProjectGeometry] to fold into alpha.
+ * - `opacity` does **not** inherit and is NOT accumulated here: each
+ *   node's resolved `opacity` is its own value (`?: 1`). It is
+ *   group-compositing alpha — [ProjectGeometry] routes it onto the
+ *   node's [Renderable] (containers always; leaves only when both fill
+ *   and stroke paint) and the renderer composites via `saveLayer`.
+ *   (The issue-09 product baking double-darkened overlapping siblings
+ *   once `<g>` existed; issue 08 removed it.)
  * - `color` is resolved before fill/stroke paints, because
  *   [Paint.CurrentColor] references it.
  * - [Paint.CurrentColor] on `fill` or `stroke` is rewritten to
@@ -51,37 +54,41 @@ internal class IdentityCascadeStyle : CascadeStyle {
 internal class InheritingCascadeStyle : CascadeStyle {
 
     override fun invoke(doc: SvgDocument): SvgDocument {
-        val newRoot = cascadeNode(doc.root, Style.INITIAL, parentOpacityProduct = 1f) as SvgSvg
+        val newRoot = cascadeNode(doc.root, Style.INITIAL) as SvgSvg
         return if (newRoot === doc.root) doc else SvgDocument.wrap(newRoot)
     }
 
     /**
-     * Walk [node] top-down, resolving its style against [inherited] context
-     * and the [parentOpacityProduct]. Returns the same instance when nothing
-     * changed; returns a new instance otherwise.
+     * Walk [node] top-down, resolving its style against [inherited]
+     * context. Returns the same instance when nothing changed; returns
+     * a new instance otherwise.
      */
     private fun cascadeNode(
         node: SvgNode,
         inherited: Style,
-        parentOpacityProduct: Float,
     ): SvgNode = when (node) {
-        is SvgSvg -> cascadeContainer(node, inherited, parentOpacityProduct)
-        is SvgCircle -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
+        is SvgSvg -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
+        is SvgG -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
+        is SvgCircle -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
-        is SvgRect -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
+        is SvgRect -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
-        is SvgEllipse -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
+        is SvgEllipse -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
-        is SvgLine -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
+        is SvgLine -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
-        is SvgPolygon -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
+        is SvgPolygon -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
-        is SvgPolyline -> cascadeLeaf(node, inherited, parentOpacityProduct) { style ->
+        is SvgPolyline -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
         // A11y nodes are not stylable — pass through untouched.
@@ -90,60 +97,54 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgMetadata -> node
     }
 
-    private fun cascadeContainer(
-        node: SvgSvg,
+    private inline fun cascadeContainer(
+        node: SvgContainer,
         inherited: Style,
-        parentOpacityProduct: Float,
+        rebuild: (Style, PersistentList<SvgNode>) -> SvgNode,
     ): SvgNode {
-        val resolved = resolveStyle(node.style, inherited, parentOpacityProduct)
-        // Children inherit from the container's resolved style; opacity product
-        // passed down is the container's baked opacity (always non-null:
-        // resolveStyle always stores a concrete Float into opacity).
-        val bakedOpacity = resolved.opacity ?: error("opacity must not be null after resolveStyle")
+        // Children inherit from the container's resolved style. Opacity is
+        // NOT part of that inheritance context (resolveStyle keeps each
+        // node's own value); it surfaces on the Renderable.Container.
+        val resolved = resolveStyle(node.style, inherited)
         var anyChildChanged = false
         val newChildren = node.children.map { child ->
-            val newChild = cascadeNode(child, resolved, bakedOpacity)
+            val newChild = cascadeNode(child, resolved)
             if (newChild !== child) anyChildChanged = true
             newChild
         }
         return when {
             resolved == node.style && !anyChildChanged -> node
-            else -> node.copy(
-                style = resolved,
-                children = newChildren.toPersistentList(),
-            )
+            else -> rebuild(resolved, newChildren.toPersistentList())
         }
     }
 
     private inline fun cascadeLeaf(
         node: SvgStylable,
         inherited: Style,
-        parentOpacityProduct: Float,
         rebuild: (Style) -> SvgNode,
     ): SvgNode {
-        val resolved = resolveStyle(node.style, inherited, parentOpacityProduct)
+        val resolved = resolveStyle(node.style, inherited)
         return if (resolved == node.style) node else rebuild(resolved)
     }
 
     /**
-     * Compute the fully-resolved [Style] for a node given its own [own] style,
-     * the parent's [inherited] style (already fully resolved), and the
-     * [parentOpacityProduct] (the baked opacity carried by the parent).
+     * Compute the fully-resolved [Style] for a node given its own [own] style
+     * and the parent's [inherited] style (already fully resolved).
      *
      * Fields use replacement inheritance: own non-null wins; otherwise the
-     * parent's value. Opacity is baked multiplicatively. Color is resolved
-     * first; then fill/stroke CurrentColor sentinels are rewritten.
+     * parent's value. Opacity neither inherits nor accumulates — the node's
+     * own value (`?: 1`) is concretized in place. Color is resolved first;
+     * then fill/stroke CurrentColor sentinels are rewritten.
      */
     private fun resolveStyle(
         own: Style,
         inherited: Style,
-        parentOpacityProduct: Float,
     ): Style {
         // Resolve color first (needed to rewrite CurrentColor in fill/stroke).
         val resolvedColor: Color? = own.color ?: inherited.color
 
-        // Bake opacity multiplicatively: own opacity (default 1) × parent product.
-        val bakedOpacity = (own.opacity ?: 1f) * parentOpacityProduct
+        // Opacity is group-compositing alpha: own value only, concretized.
+        val concreteOpacity = own.opacity ?: 1f
 
         // Resolve fill: replacement inherit, then rewrite CurrentColor sentinels.
         val rawFill = own.fill ?: inherited.fill
@@ -164,7 +165,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
             strokeDashOffset = own.strokeDashOffset ?: inherited.strokeDashOffset,
             fillOpacity = own.fillOpacity ?: inherited.fillOpacity,
             strokeOpacity = own.strokeOpacity ?: inherited.strokeOpacity,
-            opacity = bakedOpacity,
+            opacity = concreteOpacity,
             fillRule = own.fillRule ?: inherited.fillRule,
             color = resolvedColor,
         )

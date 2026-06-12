@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.NodeId
@@ -40,6 +41,7 @@ import com.parsleyj.vektor.core.get
 import com.parsleyj.vektor.core.set
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlin.math.PI
 
 /**
  * The sample composable consumed by every demo app.
@@ -58,6 +60,10 @@ import kotlinx.collections.immutable.persistentListOf
  *
  * The document also exercises issue-09 styling: a dashed stroked
  * `<line>` and a `currentColor` fill inherited from the root `<svg>`.
+ * Issue 08 adds a rotated nested `<g>` cluster: children inherit the
+ * group's fill through the cascade, an inner group's translate
+ * composes onto the outer CTM, and the half-opacity GROUP composites
+ * its overlapping children as one layer (no double-darkening).
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -245,6 +251,27 @@ private fun buildInitialDocument(): InitialDocument {
                 x1 = 120f, y1 = 160f, x2 = 190f, y2 = 185f,
                 style = stroked(0.1f, 0.1f, 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
             )
+            // Nested groups (issue 08): the outer <g> rotates its subtree
+            // 45° and pushes it 20 units along the rotated X axis — the
+            // issue's canonical `rotate(45) translate(20, 0)`. The unset
+            // child fills inherit the group's indigo through the cascade,
+            // and the half-opacity GROUP composites its overlapping
+            // children as one layer: the circle/circle/rect overlaps do
+            // not double-darken.
+            g(
+                transform = Affine.rotate(DEMO_GROUP_ANGLE) * Affine.translate(20f, 0f),
+                style = Style(
+                    fill = Paint.Solid(Color.Resolved(0.25f, 0.3f, 0.8f, 1f)),
+                    opacity = 0.5f,
+                ),
+            ) {
+                circle(cx = 60f, cy = 0f, r = 14f)
+                circle(cx = 78f, cy = 0f, r = 14f)
+                // Inner group: its translate composes onto the outer CTM.
+                g(transform = Affine.translate(0f, 22f)) {
+                    rect(x = 50f, y = -8f, width = 40f, height = 16f)
+                }
+            }
             circleNodeId = circle(
                 cx = VIEWBOX_SIZE / 2f,
                 cy = VIEWBOX_SIZE / 2f,
@@ -260,6 +287,9 @@ private fun buildInitialDocument(): InitialDocument {
 }
 
 private const val VIEWBOX_SIZE: Float = 200f
+
+/** 45° in radians — the demo group's rotation (`rotate(45) translate(20, 0)`). */
+private val DEMO_GROUP_ANGLE: Float = (PI / 4).toFloat()
 private const val MIN_R: Float = 5f
 private const val MAX_R: Float = 95f
 private const val INITIAL_R: Float = 40f

@@ -107,8 +107,8 @@
 # unimplemented; do not graduate a lucky score — skip until % lands.
 "shapes/line/percent-units.svg" = "skip"
 
-# Score 74.74: transform attribute not implemented (issue 08).
-"shapes/line/with-transform.svg" = "fail"
+# Score 99.99 once transform= landed (issue 08); floor 95.
+"shapes/line/with-transform.svg" = 95
 
 # ---------------------------------------------------------------------------
 # polygon — graduated fixtures
@@ -197,9 +197,10 @@
 "shapes/rect/percentage-values-1.svg" = "fail"
 "shapes/rect/percentage-values-2.svg" = "fail"
 
-# Score ≈ 34: parser coercion strictness mismatch (resvg rejects
-# invalid coordinate strings differently than VeKTor's current parser).
-"shapes/rect/invalid-coordinates.svg" = "fail"
+# Score 100 (issue 08): the old ≈34 was the green rect's <g> wrapper
+# being dropped as unknown, not coercion strictness — x="inherit"
+# warn-unsets to 0 exactly like resvg. Floor 95.
+"shapes/rect/invalid-coordinates.svg" = 95
 
 # ===========================================================================
 # painting — graduated with issue 09 (stroke rendering + style cascade)
@@ -257,9 +258,9 @@
 # painting/fill — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 31: needs <g> element (issue 08) for fill/inherit to propagate.
-"painting/fill/inherit.svg" = "fail"
-"painting/fill/double-inherit.svg" = "fail"
+# Scores 100 with <g> inheritance (issue 08); floor 95.
+"painting/fill/inherit.svg" = 95
+"painting/fill/double-inherit.svg" = 95
 
 # Score ≈ 31: needs url() fallback resolution (issue 11) or funcIRI parsing.
 "painting/fill/funcIRI-to-a-missing-element-with-a-fallback-color.svg" = "fail"
@@ -406,8 +407,11 @@
 # painting/stroke-dasharray — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 89: em units not implemented; low enough for "fail" sentinel.
-"painting/stroke-dasharray/em-units.svg" = "fail"
+# Score 94.91 (issue 08): the circle's <g> wrapper now parses; the em
+# dasharray itself still warn-unsets, so the ring renders solid instead
+# of dashed — close enough for SSIM. Score should only rise when Length
+# units land (13/16-era). Floor 90.
+"painting/stroke-dasharray/em-units.svg" = 90
 
 # Score ≈ 90-94: physical/percent units treated as 0 → solid stroke, near-match.
 # Skip rather than "fail" so the 90-threshold sentinel does not fire.
@@ -450,9 +454,9 @@
 # painting/stroke-opacity — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 31: needs <g> element for inherited stroke-opacity (issue 08).
-"painting/stroke-opacity/on-parent.svg" = "fail"
-"painting/stroke-opacity/nested.svg" = "fail"
+# Scores 100 with <g> inheritance (issue 08); floor 95.
+"painting/stroke-opacity/on-parent.svg" = 95
+"painting/stroke-opacity/nested.svg" = 95
 
 # Score ≈ 74-77: needs gradient/pattern paint servers (issue 11).
 "painting/stroke-opacity/with-linearGradient.svg" = "fail"
@@ -470,9 +474,9 @@
 # painting/fill-opacity — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 35: needs <g> element for inherited fill-opacity (issue 08).
-"painting/fill-opacity/on-parent.svg" = "fail"
-"painting/fill-opacity/nested.svg" = "fail"
+# Scores 100 with <g> inheritance (issue 08); floor 95.
+"painting/fill-opacity/on-parent.svg" = 95
+"painting/fill-opacity/nested.svg" = 95
 
 # Score ≈ 34-54: needs gradient/pattern paint servers (issue 11).
 "painting/fill-opacity/with-linearGradient.svg" = "fail"
@@ -496,9 +500,15 @@
 # Score ≈ 31: needs <linearGradient> + <stop> (issue 11).
 "painting/opacity/on-an-invalid-element.svg" = "fail"
 
-# Score ≈ 54-70: needs <g> group opacity (issue 08).
-"painting/opacity/group-opacity.svg" = "fail"
-"painting/opacity/mixed-group-opacity.svg" = "fail"
+# Scores 99.95 / 100 once saveLayer group compositing landed (issue 08
+# phase C — these two are the oracle for overlap double-darkening).
+# Floor 95.
+"painting/opacity/group-opacity.svg" = 95
+"painting/opacity/mixed-group-opacity.svg" = 95
+
+# Score 97.93 → floor 90 ([95, 99) bucket). The group's opacity layer
+# is clipped to the projected bounds; resvg uses the tighter bBox.
+"painting/opacity/bBox-impact.svg" = 90
 
 # ---------------------------------------------------------------------------
 # painting/stroke-miterlimit — "fail" sentinels
@@ -544,5 +554,34 @@
 # Score ≈ 27: needs <use> + context-stroke/context-fill SVG2 keywords.
 "painting/color/recursive-nested-context.svg" = "fail"
 
-# Score ≈ 31: needs <g> for color inheritance (issue 08).
-"painting/color/inherit.svg" = "fail"
+# Score 100 with <g> inheritance (issue 08); floor 95.
+"painting/color/inherit.svg" = 95
+
+# ---------------------------------------------------------------------------
+# structure/transform + structure/g — issue 08 graduation tranche.
+# transform mini-language fixtures score 99.87–100; the two <g> fixtures
+# (deep CTM nesting, recursive style inheritance) score 100. Floor 95.
+# ---------------------------------------------------------------------------
+
+"structure/transform/default.svg" = 95
+"structure/transform/direct-transform.svg" = 95
+"structure/transform/empty.svg" = 95
+"structure/transform/extra-spaces.svg" = 95
+"structure/transform/matrix-no-commas.svg" = 95
+"structure/transform/matrix.svg" = 95
+"structure/transform/nested-transforms-1.svg" = 95
+"structure/transform/nested-transforms-2.svg" = 95
+"structure/transform/numeric-character-references.svg" = 95
+"structure/transform/rotate-at-position.svg" = 95
+"structure/transform/rotate.svg" = 95
+"structure/transform/scale-without-Y.svg" = 95
+"structure/transform/scale.svg" = 95
+"structure/transform/skewX.svg" = 95
+"structure/transform/skewY.svg" = 95
+"structure/transform/transform-list.svg" = 95
+"structure/transform/translate-without-Y.svg" = 95
+"structure/transform/translate.svg" = 95
+"structure/transform/zeroed-matrix.svg" = 95
+
+"structure/g/deeply-nested-groups.svg" = 95
+"structure/g/recursive-inheritance.svg" = 95

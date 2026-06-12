@@ -32,8 +32,11 @@ sealed interface SvgStylable : SvgNode {
 }
 
 /**
- * A node that holds zero or more child nodes — `<svg>` today, `<g>`
- * and other grouping shapes in later phases.
+ * A node that holds zero or more child nodes — `<svg>` and `<g>`.
+ *
+ * Every container is also [SvgStylable]: SVG's grouping elements all
+ * carry presentation attributes and participate in the cascade, so the
+ * projection can read `style` off any container without narrowing.
  *
  * The [children] type is the read-only [ImmutableList] interface;
  * the runtime instance is always a `PersistentList` so the mutation
@@ -44,7 +47,7 @@ sealed interface SvgStylable : SvgNode {
  * spec) so it does not collide with [Renderable.Container] in the
  * projection hierarchy.
  */
-sealed interface SvgContainer : SvgNode {
+sealed interface SvgContainer : SvgStylable {
     /** Direct children, in document order. */
     val children: ImmutableList<SvgNode>
 }
@@ -71,7 +74,7 @@ data class SvgSvg internal constructor(
     val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio(),
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
-) : SvgContainer, SvgStylable {
+) : SvgContainer {
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
         val ViewBox: Attribute<SvgSvg, Rect?> = attribute(
@@ -100,6 +103,39 @@ data class SvgSvg internal constructor(
 
         /** The node-local `transform` attribute. */
         val Transform: Attribute<SvgSvg, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
+ * The `<g>` grouping element: a [transform]ed, [style]-carrying
+ * container with no geometry of its own. Children inherit unset style
+ * fields from it through the cascade; its node-local [transform]
+ * composes onto every descendant during rendering (the projection
+ * keeps CTMs node-local — the renderer nests them).
+ *
+ * The primary constructor is `internal`; consumers mint instances via
+ * [Build.g] or the `g { ... }` DSL block so [nodeId] is always freshly
+ * allocated.
+ */
+@ConsistentCopyVisibility
+data class SvgG internal constructor(
+    override val nodeId: NodeId,
+    override val children: ImmutableList<SvgNode>,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+) : SvgContainer {
+    companion object {
+        /** The presentation-attribute bundle (`style` + presentation attributes). */
+        val Style: Attribute<SvgG, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** The node-local `transform` attribute. */
+        val Transform: Attribute<SvgG, Affine> = attribute(
             get = { it.transform },
             set = { node, value -> node.copy(transform = value) },
         )

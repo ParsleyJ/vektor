@@ -117,11 +117,18 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Opacity baking: non-inheriting group opacity --------------------------
+    // ---- Opacity: non-inheriting compositing alpha ------------------------------
+    //
+    // SEMANTIC MIGRATION (issue 08): the issue-09 cascade baked the ancestor
+    // opacity product into each descendant's opacity — exact only while no
+    // container could hold overlapping siblings. With <g>, group opacity is
+    // true compositing alpha: the cascade keeps each node's OWN value, the
+    // projection routes it onto the Renderable, and the renderer saveLayers.
+    // (OpacityCompositingTest covers the projection/renderer half.)
 
     @Test
-    fun `child with unset opacity gets parent opacity baked in`() {
-        // svg(opacity=0.5) { circle(unset opacity) } → circle.opacity == 0.5
+    fun `child with unset opacity resolves to 1 regardless of parent`() {
+        // svg(opacity=0.5) { circle(unset opacity) } → circle.opacity == 1
         val doc = Build.document {
             svg(
                 viewBox = null,
@@ -133,15 +140,15 @@ class CascadeStyleTest {
         val out = cascade(doc)
         val child = stylable(out.root.children.single())
         assertEquals(
-            0.5f,
+            1f,
             child.style.opacity,
-            "child with unset opacity should have parent's opacity product baked in",
+            "opacity does not inherit; the parent's stays on the parent for compositing",
         )
     }
 
     @Test
-    fun `opacity is baked multiplicatively not inherited by replacement`() {
-        // svg(opacity=0.5) { circle(opacity=0.5) } → circle.opacity == 0.25
+    fun `parent and child each keep their own opacity`() {
+        // svg(opacity=0.5) { circle(opacity=0.5) } → both stay 0.5; no product.
         val doc = Build.document {
             svg(
                 viewBox = null,
@@ -151,17 +158,17 @@ class CascadeStyleTest {
             }
         }
         val out = cascade(doc)
+        assertEquals(0.5f, out.root.style.opacity, "container keeps its own opacity")
         val child = stylable(out.root.children.single())
         assertEquals(
-            0.25f,
+            0.5f,
             child.style.opacity,
-            "opacity must be baked as product: 0.5 × 0.5 = 0.25",
+            "no multiplicative baking: the renderer's nested layers compose the product",
         )
     }
 
     @Test
-    fun `sibling with explicit opacity=1 gets parent opacity × 1`() {
-        // svg(opacity=0.5) { circle(opacity=1) } → circle.opacity == 0.5 (0.5 × 1)
+    fun `explicit opacity=1 stays 1 under a translucent parent`() {
         val doc = Build.document {
             svg(
                 viewBox = null,
@@ -172,11 +179,7 @@ class CascadeStyleTest {
         }
         val out = cascade(doc)
         val child = stylable(out.root.children.single())
-        assertEquals(
-            0.5f,
-            child.style.opacity,
-            "opacity with child=1 should bake to parent×1 = 0.5",
-        )
+        assertEquals(1f, child.style.opacity)
     }
 
     // ---- currentColor resolution -----------------------------------------------

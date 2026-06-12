@@ -98,6 +98,19 @@ object Build {
         transform: Affine = Affine.identity(),
     ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform)
 
+    /**
+     * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
+     * [children].
+     *
+     * The imperative form — used by the parser. DSL consumers use
+     * `ContainerScope.g { ... }` instead.
+     */
+    fun g(
+        children: ImmutableList<SvgNode>,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+    ): SvgG = SvgG(NodeId.mint(), children, style, transform)
+
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
     fun title(text: String): SvgTitle = SvgTitle(NodeId.mint(), text)
 
@@ -271,6 +284,20 @@ class ContainerScope internal constructor() {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
     ): SvgPolyline = Build.polyline(points, style, transform).also(children::add)
+
+    /**
+     * Append a freshly minted [SvgG] to this container. The [block]
+     * populates the group's children via a nested [ContainerScope] —
+     * groups nest arbitrarily.
+     */
+    fun g(
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: ContainerScope.() -> Unit = {},
+    ): SvgG {
+        val inner = ContainerScope().apply(block)
+        return Build.g(inner.children.toPersistentList(), style, transform).also(children::add)
+    }
 
     /** Append a freshly minted [SvgTitle] to this container. */
     fun title(text: String): SvgTitle = Build.title(text).also(children::add)

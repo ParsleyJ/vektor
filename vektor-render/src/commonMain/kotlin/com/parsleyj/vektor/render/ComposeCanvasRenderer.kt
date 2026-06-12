@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.Paint as ComposePaint
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
@@ -13,6 +14,7 @@ import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
+import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.ResolvedStroke
@@ -43,7 +45,9 @@ internal class ComposeCanvasRenderer(
 
     private fun drawContainer(scope: DrawScope, container: Container) {
         scope.applyCtm(container.ctm) {
-            for (child in container.children) drawNode(this, child)
+            withGroupAlpha(container.opacity, container.bounds) {
+                for (child in container.children) drawNode(this, child)
+            }
         }
     }
 
@@ -54,6 +58,11 @@ internal class ComposeCanvasRenderer(
      * so a stroke wider than zero overlays the fill edge.
      * Nodes whose fill and stroke both resolve to `null` (i.e. both are
      * [ResolvedPaint.None] or [ResolvedPaint.Ref]) are skipped entirely.
+     *
+     * When [PathLike.opacity] is `< 1` (a filled+stroked element with
+     * partial element opacity), fill and stroke are drawn into one
+     * offscreen layer composited at that alpha, so the stroke covers
+     * the fill edge instead of blending against it.
      */
     private fun drawPath(scope: DrawScope, node: PathLike) {
         val fillColor = node.fill.toComposeColorOrNull()
@@ -65,19 +74,54 @@ internal class ComposeCanvasRenderer(
             fillType = node.fillRule.toPathFillType()
         }
         scope.applyCtm(node.ctm) {
-            if (fillColor != null) {
-                drawPath(
-                    path = composePath,
-                    color = fillColor,
-                    style = Fill,
-                )
+            withGroupAlpha(node.opacity, node.bounds) {
+                if (fillColor != null) {
+                    drawPath(
+                        path = composePath,
+                        color = fillColor,
+                        style = Fill,
+                    )
+                }
+                if (stroke != null && strokeColor != null) {
+                    drawPath(
+                        path = composePath,
+                        color = strokeColor,
+                        style = stroke.toComposeStroke(),
+                    )
+                }
             }
-            if (stroke != null && strokeColor != null) {
-                drawPath(
-                    path = composePath,
-                    color = strokeColor,
-                    style = stroke.toComposeStroke(),
+        }
+    }
+
+    /**
+     * Composite everything [block] draws as ONE group at [opacity].
+     *
+     * `opacity >= 1` short-circuits to a plain [block] call; `<= 0`
+     * draws nothing (the subtree is invisible). Otherwise the draws go
+     * into an offscreen layer bounded by [bounds] (node-local space —
+     * callers invoke this inside their [applyCtm] scope) and the layer
+     * is composited back at [opacity].
+     *
+     * **Gotcha:** the layer rect also clips: [bounds] must already
+     * cover everything the block draws. [PathLike.bounds] is outset by
+     * half the stroke width, but miter spikes beyond the miter-limit
+     * ratio can still exceed it (documented on [PathLike.bounds]).
+     */
+    private inline fun DrawScope.withGroupAlpha(opacity: Float, bounds: Rect, block: DrawScope.() -> Unit) {
+        when {
+            opacity >= 1f -> block()
+            opacity <= 0f -> Unit
+            else -> {
+                val canvas = drawContext.canvas
+                canvas.saveLayer(
+                    bounds.toComposeRect(),
+                    ComposePaint().apply { alpha = opacity },
                 )
+                try {
+                    block()
+                } finally {
+                    canvas.restore()
+                }
             }
         }
     }
@@ -118,20 +162,8 @@ internal class ComposeCanvasRenderer(
         if (transform == Affine.identity()) {
             block()
         } else {
-            // The Compose draw scope expects a 4x4 column-major matrix.
-            // We populate the upper-left 2x2, the X/Y translation, and
-            // leave the Z and W rows as identity.
             withTransform(transformBlock = {
-                transform(
-                    androidx.compose.ui.graphics.Matrix().apply {
-                        // Matrix.values is row-major in Compose; set the
-                        // affine components directly.
-                        val v = values
-                        v[0] = transform.a; v[1] = transform.b
-                        v[4] = transform.c; v[5] = transform.d
-                        v[12] = transform.e; v[13] = transform.f
-                    },
-                )
+                transform(transform.toComposeMatrix())
             }) { block() }
         }
     }

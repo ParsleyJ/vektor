@@ -94,14 +94,18 @@ class ParseTest {
         assertTrue(info != null, "expected an Info issue mentioning <path>; got ${result.issues}")
     }
 
+    // SEMANTIC MIGRATION (issue 08): these two tests originally wrapped the
+    // circle in <g>, the then-canonical unknown element. <g> is supported
+    // now, so <switch> (a real SVG element, unsupported here) plays the
+    // unknown wrapper; the policy semantics under test are unchanged.
     @Test
     fun `unknown wrapper with recurse policy emits the inner children as siblings`() = runTest {
         val result = parse(
-            """<svg><g><circle cx="1" cy="2" r="3"/></g></svg>""",
+            """<svg><switch><circle cx="1" cy="2" r="3"/></switch></svg>""",
             unknown = UnknownPolicy.RecurseChildren,
         )
-        // <g> is unknown but its child <circle> rises up to become a
-        // direct child of <svg>.
+        // <switch> is unknown but its child <circle> rises up to become
+        // a direct child of <svg>.
         assertEquals(1, result.doc.root.children.size)
         assertTrue(result.doc.root.children[0] is SvgCircle)
     }
@@ -109,10 +113,10 @@ class ParseTest {
     @Test
     fun `unknown wrapper with drop policy drops the whole subtree`() = runTest {
         val result = parse(
-            """<svg><g><circle cx="1" cy="2" r="3"/></g></svg>""",
+            """<svg><switch><circle cx="1" cy="2" r="3"/></switch></svg>""",
             unknown = UnknownPolicy.Drop,
         )
-        // <g> is unknown — Drop removes <g> AND its <circle> descendant.
+        // <switch> is unknown — Drop removes it AND its <circle> descendant.
         assertEquals(0, result.doc.root.children.size)
     }
 
