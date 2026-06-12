@@ -1,6 +1,6 @@
 # 16 — `<image>` + `data:` URI + AssetResolver
 
-Status: in-progress
+Status: completed
 
 ## Parent
 
@@ -90,3 +90,41 @@ data class ImageLike(
 ## Blocked by
 
 - `05-tracer-bullet-circle-rasterize.md`
+
+## Comments
+
+**2026-06-13 (implemented):** Shipped in the issue-11/12/16/13 batch
+(phase 3). Decisions and deviations:
+
+- **Deviation from the issue text**: `SvgImage` geometry is plain
+  Floats (consistent with the whole shape surface), with
+  `width`/`height` NULLABLE for SVG2 `auto` — not `Length`. Percent
+  image dims stay unmodeled (as for every shape).
+- **SVG2 auto sizing implemented fully**: both-auto → intrinsic size;
+  a SINGLE auto dimension derives from the declared one through the
+  intrinsic ASPECT RATIO (pinned by
+  `structure/image/no-height-non-square`, 73 → 99.6).
+- `ImageRef.Unresolved/Resolved` + opaque `Key` (D18): the decoded
+  `ImageBitmap` rides inside `vektor-render`'s internal `BitmapKey`;
+  core never sees a bitmap type. `DefaultImageDecoder` is
+  expect/actual: Skia `Image.makeFromEncoded` on Skiko targets,
+  `BitmapFactory` on Android.
+- `loadAssets` is the only resolution pass (projection never
+  resolves): failures stay `Unresolved` with a Warning; the renderer
+  draws nothing for them (bounds reserved). `rasterize`/`Vektor`
+  gained `assetResolver` (+ the batch-wide `onIssue`); the composable
+  loads asynchronously via `produceState` and renders immediately.
+- The renderer fits the bitmap per `preserveAspectRatio` through the
+  issue-17 `viewBoxFit` math and ALWAYS clips to the dst rect (slice
+  overflow).
+- **Latent mutation-API bug found and fixed**: `SvgDocument.set` on a
+  node nested two+ levels deep used the ancestor's child index at
+  every rebuild depth — every earlier setter targeted root children,
+  so it never fired until `loadAssets` resolved an image inside
+  `<clipPath>`.
+
+Graduations: 32 raster `structure/image` fixtures (floors 90/95;
+PNG/JPEG/GIF, embedded + file hrefs through a suite-dir
+AssetResolver in the harness). SVG-as-image stays out of v1 (raster
+decoder only) — "fail" sentinels; the network-URL fixture is "fail"
+by design (the harness never fetches).
