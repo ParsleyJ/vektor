@@ -166,13 +166,17 @@ class BasicShapesParseTest {
     }
 
     @Test
-    fun `unsupported url paint reference warns and stays unset`() = runTest {
-        // Paint-server references resolve with gradients (issue 11);
-        // until then the value is unparseable → warning + unset.
+    fun `url paint reference parses to Paint Ref`() = runTest {
+        // SEMANTIC MIGRATION (issue 09): url(#id) now parses to Paint.Ref
+        // (the 06-era behavior was warn + unset). The ref stays unresolved
+        // until gradients land (issue 11); rendering skips it per spec.
         val result = parse("""<svg><rect width="1" height="1" fill="url(#g)"/></svg>""")
         val rect = assertIs<SvgRect>(result.doc.root.children[0])
-        assertNull(rect.style.fill)
-        assertTrue(result.issues.any { it.severity == Severity.Warning })
+        assertEquals(Paint.Ref("g"), rect.style.fill)
+        assertTrue(
+            result.issues.none { it.severity == Severity.Warning },
+            "a plain url(#id) paint must not warn; got ${result.issues}",
+        )
     }
 
     // ---- a11y elements ----------------------------------------------------------
