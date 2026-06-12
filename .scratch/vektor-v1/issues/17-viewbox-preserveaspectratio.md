@@ -1,6 +1,6 @@
 # 17 — viewBox + preserveAspectRatio + toCanvas
 
-Status: in-progress
+Status: completed
 
 ## Parent
 
@@ -112,3 +112,28 @@ resvg graduation backlog. When implementing, re-run
 `ShapeFixtureScoreProbe` (vektor-render jvmTest, env-gated with
 RUN_SCORE_PROBE=1) and graduate the basic-shapes tranche from issue 06
 plus anything else that clears its floor.
+
+**2026-06-12 (implemented, PR #7):** Landed with two deliberate
+deviations from the spec text above, both grilled:
+
+- **No ContentScale→PreserveAspectRatio mapping table.** The Compose
+  adapter computes the fit exactly from
+  `ContentScale.computeScaleFactor` plus a new
+  `alignment: Alignment = Center` parameter (API parity with `Image`);
+  PAR math is used only for the document's own `preserveAspectRatio`
+  (the `rasterize` path, hence the resvg suite). This makes
+  FillWidth/FillHeight/Inside exact instead of "composed
+  approximations".
+- **The fit applies to root-level CTMs only**, not "onto every
+  Renderable.ctm" as written above — CTMs are node-local and the
+  renderer nests them via `withTransform`, so a per-node application
+  would compound the fit once per depth.
+
+Also landed here: SVG2 ellipse negative-radius auto-mirroring
+(surfaced by the graduation pass), a `ManifestTest` pin on the
+`"fail"`-sentinel mechanism (the original circle/simple-case sentinel
+key carried a `tests/` prefix the harness never matched, so it was
+inert), and a non-1:1 smoke fixture (`circle-green-2x-scale`).
+49 shapes/* fixtures graduated; the remaining sentinels need Length
+units (13/16-era), transforms (08), or ellipse missing-radius `auto`
+modeling. The painting tranche graduates with issue 09.
