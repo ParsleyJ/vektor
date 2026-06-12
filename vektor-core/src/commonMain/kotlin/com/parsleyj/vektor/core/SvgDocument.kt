@@ -28,6 +28,36 @@ class SvgDocument internal constructor(
     internal val childIndexOf: PersistentMap<NodeId, Int>,
 ) {
     /**
+     * Every `<clipPath>` with a non-null string `id`, in document
+     * order; the FIRST occurrence of a duplicated id wins (SVG ids are
+     * unique by contract — duplicates are author error). Built lazily
+     * on first reference resolution and cached for the document's
+     * lifetime (documents are immutable; mutations mint new documents,
+     * each with its own index).
+     */
+    internal val clipPathsById: Map<String, SvgClipPath> by lazy {
+        buildMap {
+            walk { node ->
+                when (node) {
+                    is SvgClipPath -> node.id?.let { id -> if (id !in this) put(id, node) }
+                    is SvgSvg,
+                    is SvgG,
+                    is SvgCircle,
+                    is SvgRect,
+                    is SvgEllipse,
+                    is SvgLine,
+                    is SvgPolygon,
+                    is SvgPolyline,
+                    is SvgPath,
+                    is SvgTitle,
+                    is SvgDesc,
+                    is SvgMetadata -> Unit
+                }
+            }
+        }
+    }
+
+    /**
      * Look up a node by its [NodeId]. O(depth-of-node) when present.
      * Returns `null` when [id] is not in this document.
      */
@@ -250,6 +280,7 @@ private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode
 private fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer = when (this) {
     is SvgSvg -> this.copy(children = newChildren)
     is SvgG -> this.copy(children = newChildren)
+    is SvgClipPath -> this.copy(children = newChildren)
 }
 
 private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> =

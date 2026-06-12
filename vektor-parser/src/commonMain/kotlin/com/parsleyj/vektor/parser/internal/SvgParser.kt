@@ -2,12 +2,14 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
+import com.parsleyj.vektor.core.SvgClipPath
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgEllipse
 import com.parsleyj.vektor.core.SvgG
@@ -31,7 +33,7 @@ import kotlinx.collections.immutable.toPersistentList
  * Parses an SVG source string into a [SvgDocument], accumulating
  * parse issues rather than throwing on non-fatal errors.
  *
- * Supported elements: `<svg>`, `<g>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * Supported elements: `<svg>`, `<g>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
  * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
  * `<metadata>`. All other elements are handled under the configured
  * [UnknownPolicy] (drop or recurse into children).
@@ -133,6 +135,7 @@ internal class SvgParser(
 
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
         "g" -> listOf(parseG())
+        "clipPath" -> listOf(parseClipPath())
         "path" -> listOf(parsePath())
         "circle" -> listOf(parseCircle())
         "rect" -> listOf(parseRect())
@@ -180,6 +183,32 @@ internal class SvgParser(
             )
         }
         return parsed.data
+    }
+
+    private fun parseClipPath(): SvgClipPath {
+        val id = pull.attribute("id")
+        val units = pull.attribute("clipPathUnits")?.let { raw ->
+            parseSvgClipPathUnits(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse clipPathUnits=\"$raw\"; using userSpaceOnUse",
+                    source = currentLoc(),
+                )
+                null
+            }
+        } ?: ClipPathUnits.USER_SPACE_ON_USE
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val isSelfClose = pull.selfClose
+        val children: List<SvgNode> =
+            if (isSelfClose) emptyList() else parseContainerChildren("clipPath")
+        return Build.clipPath(
+            children = children.toPersistentList(),
+            id = id,
+            units = units,
+            style = style,
+            transform = transform,
+        )
     }
 
     private fun parseG(): SvgG {
@@ -364,6 +393,8 @@ internal class SvgParser(
             // `none`/`url(...)` are not valid <color> values: they fail
             // Color.parse and warn-unset; `currentColor` is valid.
             color = readAttr("color", ::parseSvgColor),
+            clipPath = readClipRefAttr(),
+            clipRule = readAttr("clip-rule", ::parseSvgFillRule),
         )
         val styleRaw = pull.attribute("style") ?: return fromAttrs
         return applyStyleDeclarations(fromAttrs, styleRaw)
@@ -398,6 +429,8 @@ internal class SvgParser(
                 "opacity" -> acc.copy(opacity = coerceDecl("opacity", v, ::parseSvgOpacity))
                 "fill-rule" -> acc.copy(fillRule = coerceDecl("fill-rule", v, ::parseSvgFillRule))
                 "color" -> acc.copy(color = coerceDecl("color", v, ::parseSvgColor))
+                "clip-path" -> acc.copy(clipPath = clipRefProperty(v, "clip-path: $v"))
+                "clip-rule" -> acc.copy(clipRule = coerceDecl("clip-rule", v, ::parseSvgFillRule))
                 else -> {
                     recordIssue(
                         Severity.Warning,
@@ -494,6 +527,32 @@ internal class SvgParser(
 
     private fun coerceStylePaint(name: String, value: String): Paint? =
         paintProperty(value, "$name: $value")
+
+    /**
+     * Coerce a `clip-path` value from either surface: `url(#id)` keeps
+     * the bare id, `none` (and `inherit`) unsets without warning, and
+     * anything else (CSS basic shapes are unsupported) warns and unsets.
+     */
+    private fun clipRefProperty(raw: String, described: String): String? {
+        if (isInherit(raw)) return null
+        return when (val parsed = parseSvgClipRef(raw)) {
+            is ClipRefParse.Ref -> parsed.id
+            ClipRefParse.None -> null
+            ClipRefParse.Invalid -> {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse $described; treating as unset",
+                    source = currentLoc(),
+                )
+                null
+            }
+        }
+    }
+
+    private fun readClipRefAttr(): String? {
+        val raw = pull.attribute("clip-path") ?: return null
+        return clipRefProperty(raw, "clip-path=\"$raw\"")
+    }
 
     /** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
     private fun isInherit(raw: String): Boolean = raw.trim() == "inherit"

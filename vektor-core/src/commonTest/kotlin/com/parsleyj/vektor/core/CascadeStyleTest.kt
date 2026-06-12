@@ -274,7 +274,7 @@ class CascadeStyleTest {
     @Test
     fun `fully-populated child node with no CurrentColor is preserved as same instance`() {
         // A document where every stylable node already has a fully-populated Style
-        // (all 13 fields set, no CurrentColor) — cascade must return the SAME
+        // (every inheritable field set, no CurrentColor) — cascade must return the SAME
         // document/root instances (assertSame on root and child).
         val fullStyle = Style(
             fill = Paint.Solid(red),
@@ -290,6 +290,9 @@ class CascadeStyleTest {
             opacity = 1f,
             fillRule = FillRule.NonZero,
             color = black,
+            // clipPath stays null (null IS its initial); clipRule must be
+            // concrete for the no-rebuild invariant (issue 10).
+            clipRule = FillRule.NonZero,
         )
         val doc = Build.document {
             svg(viewBox = null, style = fullStyle) {
@@ -328,6 +331,9 @@ class CascadeStyleTest {
             opacity = 1f,
             fillRule = FillRule.NonZero,
             color = black,
+            // clipPath stays null (null IS its initial); clipRule must be
+            // concrete for the no-rebuild invariant (issue 10).
+            clipRule = FillRule.NonZero,
         )
         val doc = Build.document {
             svg(

@@ -1,6 +1,6 @@
 # 10 — Real `<clipPath>` rendering
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -79,3 +79,51 @@ data class ClipDefinition(
 ## Blocked by
 
 - `09-paint-inheritance-style-cascade.md`
+
+## Comments
+
+**2026-06-12 (implemented):** Grilled decisions and deviations:
+
+- **`clip-path` does NOT inherit** — the issue's "inherited per SVG
+  spec" test was wrong (it is a non-inherited property). The cascade
+  resolves it own-only; `<g clip-path=...>` works by clipping the
+  GROUP's rendered output: `Renderable.Container` carries a clip field
+  alongside `PathLike`'s.
+- **True geometric set operations**, not the issue's single-merged-
+  PathData sketch: `ClipDefinition` holds per-child
+  `(path, ctm, fillRule, intersect)` entries and the renderer merges
+  with Compose `Path.combine` (Union across children, Intersect for
+  chains) — overlapping children and even-odd rules compose exactly.
+- **Intersection chaining shipped** (grilled scope expansion):
+  `clip-path` on the `<clipPath>` element and on clip children both
+  intersect. **Cycles are IGNORED at the repeating edge, not hidden**
+  — the spec says render-nothing, but the resvg `recursive*` oracle
+  (75–86 SSIM under hide → ~100 under ignore) pins lenient-ignore; a
+  visited-id set still guarantees termination. Missing ids are also
+  lenient (no clip).
+- **`transform` on `<clipPath>` applies in USER space, outside the
+  units mapping** (`transform ∘ obb ∘ childCtm`). First implemented
+  the other way; the `transform-on-clipPath` fixture (61.81 → 99.99)
+  is the only oracle distinguishing the orders — its `translate(100)`
+  must be user units, not bounding-box widths.
+- **`clip-rule` shipped fully** as an inherited `Style` field riding
+  the existing cascade; `Style.INITIAL` gains its one documented
+  exception (`clipPath = null` IS the concrete "none" initial).
+- **First string-id surface**: `SvgClipPath.id` + a lazy
+  `clipPathsById` index on `SvgDocument` (first occurrence wins).
+  Issue 11 (gradients) generalizes.
+- OBJECT_BOUNDING_BOX maps against geometry-only (pre-stroke-outset)
+  bounds; a chained clip on a clip CHILD resolves its own OBB against
+  that child's bounds (the child is the referencing element).
+- Empty `<clipPath>` hides the element (resvg's `no-children` fixture
+  agrees, 100).
+
+Graduations: 40 fixtures at floor 95 (the whole core semantics
+surface: units, chaining, recursion, transforms, clip-rule,
+invalid-child skipping, fill/stroke/opacity-have-no-effect) + 3
+text-bearing fixtures at floor 90 (text lands in issue 13; scores
+should rise) + 2 thin-margin text fixtures pinned "skip" (re-floor at
+13). Sentinels: `<use>` children (issue 12), CSS basic-shape clip-path
+values, display/visibility on clip children, root-svg-without-size.
+Demos: desktop jar, web wasm distribution, android debug built; iosApp
+not built in this pass (unchanged practice).

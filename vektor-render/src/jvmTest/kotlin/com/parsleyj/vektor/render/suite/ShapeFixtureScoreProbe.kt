@@ -102,6 +102,9 @@ class ShapeFixtureScoreProbe {
             "structure/g",
             // issue 07: <path> with all commands + arc-to-cubic.
             "shapes/path",
+            // issue 10: clipPath rendering + clip-rule.
+            "masking/clipPath",
+            "masking/clip-rule",
         )
     }
 }

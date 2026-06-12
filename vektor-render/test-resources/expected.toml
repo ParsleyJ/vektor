@@ -655,3 +655,75 @@
 "shapes/path/numeric-character-references.svg" = 95
 "shapes/path/out-of-range-large-arc-flag-value.svg" = 95
 "shapes/path/out-of-range-sweep-flag-value.svg" = 95
+
+# ---------------------------------------------------------------------------
+# masking/clipPath + masking/clip-rule — issue 10 graduation tranche.
+# Core semantics (units, chaining, cycles-ignored, transforms, clip-rule,
+# invalid-child skipping, no-effect properties) score 99.69–100; floor 95.
+# ---------------------------------------------------------------------------
+
+"masking/clip-rule/clip-rule=evenodd.svg" = 95
+"masking/clipPath/clip-path-on-child-with-transform.svg" = 95
+"masking/clipPath/clip-path-on-child.svg" = 95
+"masking/clipPath/clip-path-on-children.svg" = 95
+"masking/clipPath/clip-path-on-self-2.svg" = 95
+"masking/clipPath/clip-path-on-self.svg" = 95
+"masking/clipPath/clip-path-with-transform.svg" = 95
+"masking/clipPath/clip-rule-from-parent-node.svg" = 95
+"masking/clipPath/clip-rule=evenodd.svg" = 95
+"masking/clipPath/clipPathUnits=objectBoundingBox.svg" = 95
+"masking/clipPath/fill-has-no-effect.svg" = 95
+"masking/clipPath/filter-has-no-effect.svg" = 95
+"masking/clipPath/g-is-not-a-valid-child.svg" = 95
+"masking/clipPath/image-is-not-a-valid-child.svg" = 95
+"masking/clipPath/invalid-FuncIRI.svg" = 95
+"masking/clipPath/invalid-clip-path-on-child.svg" = 95
+"masking/clipPath/invalid-clip-path-on-self.svg" = 95
+"masking/clipPath/invalid-transform-on-clipPath.svg" = 95
+"masking/clipPath/line-is-not-a-valid-child.svg" = 95
+"masking/clipPath/malformed-path-child.svg" = 95
+"masking/clipPath/mask-has-no-effect.svg" = 95
+"masking/clipPath/mixed-clip-rule.svg" = 95
+"masking/clipPath/multiple-children.svg" = 95
+"masking/clipPath/nested-clip-path.svg" = 95
+"masking/clipPath/no-children.svg" = 95
+"masking/clipPath/none.svg" = 95
+"masking/clipPath/on-a-horizontal-line.svg" = 95
+"masking/clipPath/on-the-root-svg-with-size.svg" = 95
+"masking/clipPath/opacity-has-no-effect.svg" = 95
+"masking/clipPath/overlapped-shapes-with-evenodd.svg" = 95
+"masking/clipPath/recursive-on-child.svg" = 95
+"masking/clipPath/recursive-on-self.svg" = 95
+"masking/clipPath/recursive.svg" = 95
+"masking/clipPath/self-recursive.svg" = 95
+"masking/clipPath/simple-case.svg" = 95
+"masking/clipPath/stroke-has-no-effect.svg" = 95
+"masking/clipPath/switch-is-not-a-valid-child.svg" = 95
+"masking/clipPath/symbol-via-use-is-not-a-valid-child.svg" = 95
+"masking/clipPath/transform-on-clipPath.svg" = 95
+"masking/clipPath/with-marker-on-clip.svg" = 95
+
+# Text-bearing clip fixtures: text does not render yet (issue 13), but
+# the clip geometry dominates the SSIM. Floor 90; expect these to RISE
+# when text lands.
+"masking/clipPath/clip-path-with-transform-on-text.svg" = 90
+"masking/clipPath/clipping-with-complex-text-2.svg" = 90
+"masking/clipPath/clipping-with-complex-text-and-clip-rule.svg" = 90
+
+# Also text-gated but passing the 90 default too thinly (92.65 / 93.32)
+# to pin — re-floor when issue 13 lands.
+"masking/clipPath/clipping-with-complex-text-1.svg" = "skip"
+"masking/clipPath/clipping-with-text.svg" = "skip"
+
+# "fail" sentinels: <use> children need issue 12; CSS basic-shape
+# clip-path values (circle(...)) and display/visibility on clip
+# children are unsupported; root-svg-without-size needs intrinsic
+# sizing semantics.
+"masking/clipPath/circle-shorthand-with-stroke-box.svg" = "fail"
+"masking/clipPath/circle-shorthand-with-view-box.svg" = "fail"
+"masking/clipPath/circle-shorthand.svg" = "fail"
+"masking/clipPath/invisible-child-1.svg" = "fail"
+"masking/clipPath/invisible-child-2.svg" = "fail"
+"masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
+"masking/clipPath/with-invalid-child-via-use.svg" = "fail"
+"masking/clipPath/with-use-child.svg" = "fail"

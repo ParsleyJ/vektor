@@ -24,6 +24,32 @@ sealed interface Renderable {
 }
 
 /**
+ * A resolved clip region attached to a [PathLike] or [Container]:
+ * the UNION of [children]'s fill regions, optionally INTERSECTED with
+ * [intersect] (a `clip-path` on the `<clipPath>` element itself —
+ * chaining). The renderer materializes it with path booleans and
+ * clips the node's drawing to it.
+ */
+data class ClipDefinition(
+    val children: ImmutableList<ClipChild>,
+    val intersect: ClipDefinition? = null,
+)
+
+/**
+ * One `<clipPath>` child's contribution to a [ClipDefinition]:
+ * [path] in the child's local space, [ctm] mapping it into the
+ * CLIPPED element's local space (clipPathUnits and the clipPath's own
+ * transform are already composed in), the cascaded `clip-rule` as
+ * [fillRule], and the child's own chained clip as [intersect].
+ */
+data class ClipChild(
+    val path: PathData,
+    val ctm: Affine,
+    val fillRule: FillRule,
+    val intersect: ClipDefinition? = null,
+)
+
+/**
  * A drawable shape projected from a single source node.
  *
  * [path] holds the geometry in node-local coordinates. [bounds] is the
@@ -57,6 +83,8 @@ data class PathLike(
     val stroke: ResolvedStroke?,
     val bounds: Rect,
     val opacity: Float = 1f,
+    /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
+    val clip: ClipDefinition? = null,
 ) : Renderable
 
 /**
@@ -83,4 +111,11 @@ data class Container(
     val children: ImmutableList<Renderable>,
     val bounds: Rect,
     val opacity: Float = 1f,
+    /**
+     * Resolved `clip-path` region in container-local space; `null` =
+     * unclipped. Clipping the GROUP's rendered output is how
+     * `clip-path` on `<g>`/`<svg>` works — the property does not
+     * inherit into children.
+     */
+    val clip: ClipDefinition? = null,
 ) : Renderable

@@ -73,6 +73,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgG -> cascadeContainer(node, inherited) { style, children ->
             node.copy(style = style, children = children)
         }
+        is SvgClipPath -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
         is SvgCircle -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
@@ -171,6 +174,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
             opacity = concreteOpacity,
             fillRule = own.fillRule ?: inherited.fillRule,
             color = resolvedColor,
+            // clip-path is NOT inherited: own value only (null = none).
+            clipPath = own.clipPath,
+            clipRule = own.clipRule ?: inherited.clipRule,
         )
     }
 

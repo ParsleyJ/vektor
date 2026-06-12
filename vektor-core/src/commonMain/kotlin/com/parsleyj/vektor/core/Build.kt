@@ -136,6 +136,18 @@ object Build {
         transform: Affine = Affine.identity(),
     ): SvgG = SvgG(NodeId.mint(), children, style, transform)
 
+    /**
+     * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
+     * [children]. The imperative form — used by the parser.
+     */
+    fun clipPath(
+        children: ImmutableList<SvgNode>,
+        id: String? = null,
+        units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+    ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
+
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
     fun title(text: String): SvgTitle = SvgTitle(NodeId.mint(), text)
 
@@ -334,6 +346,23 @@ class ContainerScope internal constructor() {
     ): SvgG {
         val inner = ContainerScope().apply(block)
         return Build.g(inner.children.toPersistentList(), style, transform).also(children::add)
+    }
+
+    /**
+     * Append a freshly minted [SvgClipPath] — a definitional clip
+     * container whose children are never rendered directly. Reference
+     * it from any element via `Style(clipPath = id)`.
+     */
+    fun clipPath(
+        id: String? = null,
+        units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: ContainerScope.() -> Unit = {},
+    ): SvgClipPath {
+        val inner = ContainerScope().apply(block)
+        return Build.clipPath(inner.children.toPersistentList(), id, units, style, transform)
+            .also(children::add)
     }
 
     /** Append a freshly minted [SvgTitle] to this container. */

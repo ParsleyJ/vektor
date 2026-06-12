@@ -143,6 +143,65 @@ data class SvgG internal constructor(
 }
 
 /**
+ * Coordinate-system choice for `<clipPath>` child geometry
+ * (`clipPathUnits`).
+ */
+enum class ClipPathUnits {
+    /** Children are in the user coordinate system in place when the clip is referenced. Default. */
+    USER_SPACE_ON_USE,
+
+    /** Children are in fractions of the CLIPPED element's geometry bounding box. */
+    OBJECT_BOUNDING_BOX,
+}
+
+/**
+ * The `<clipPath>` element: a DEFINITIONAL container — its children
+ * describe a clip region and are never rendered directly. Elements
+ * reference it via `clip-path="url(#id)"` ([Style.clipPath]); the
+ * projection resolves the reference through
+ * [SvgDocument.clipPathsById] and attaches a `ClipDefinition` to the
+ * clipped renderable.
+ *
+ * [id] is the SVG `id=` string attribute — the first string-id surface
+ * in the model (distinct from [nodeId], the process identity).
+ * Children still participate in the cascade (their `clip-rule` and
+ * transforms matter); [clipPathUnits] selects user space (default) or
+ * the clipped element's bounding-box fractions.
+ *
+ * The primary constructor is `internal`; mint via [Build.clipPath] or
+ * the `clipPath(id) { ... }` DSL block.
+ */
+@ConsistentCopyVisibility
+data class SvgClipPath internal constructor(
+    override val nodeId: NodeId,
+    val id: String?,
+    override val children: ImmutableList<SvgNode>,
+    val clipPathUnits: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+) : SvgContainer {
+    companion object {
+        /** The presentation-attribute bundle (`style` + presentation attributes). */
+        val Style: Attribute<SvgClipPath, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** The node-local `transform` attribute. */
+        val Transform: Attribute<SvgClipPath, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+
+        /** The `clipPathUnits` attribute. */
+        val Units: Attribute<SvgClipPath, ClipPathUnits> = attribute(
+            get = { it.clipPathUnits },
+            set = { node, value -> node.copy(clipPathUnits = value) },
+        )
+    }
+}
+
+/**
  * A `<circle>` shape with center ([cx], [cy]), radius [r], its
  * presentation attributes ([style]), and a node-local [transform].
  *

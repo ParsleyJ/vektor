@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
+import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.MeetOrSlice
@@ -324,4 +325,45 @@ internal fun parseSvgPaint(raw: String): PaintParse {
         Color.CurrentColor -> PaintParse(Paint.CurrentColor)
         is Color.Resolved  -> PaintParse(Paint.Solid(color))
     }
+}
+
+/**
+ * Parse the `clipPathUnits` attribute keyword. Case-sensitive per the
+ * SVG enumeration. Returns `null` on anything else; the caller warns
+ * and keeps the default ([ClipPathUnits.USER_SPACE_ON_USE]).
+ */
+internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? = when (raw.trim()) {
+    "userSpaceOnUse" -> ClipPathUnits.USER_SPACE_ON_USE
+    "objectBoundingBox" -> ClipPathUnits.OBJECT_BOUNDING_BOX
+    else -> null
+}
+
+/**
+ * Outcome of parsing a `clip-path` property value.
+ *
+ * [Ref] carries the bare id from `url(#id)`; [None] is the explicit
+ * `none` keyword (valid, no warning — same stored value as unset);
+ * [Invalid] is anything else (CSS basic shapes like `circle(40%)` are
+ * unsupported) — the caller warns and leaves the property unset.
+ */
+internal sealed interface ClipRefParse {
+    data class Ref(val id: String) : ClipRefParse
+    data object None : ClipRefParse
+    data object Invalid : ClipRefParse
+}
+
+/**
+ * Parse a `clip-path` property value: `url(#id)` or `none`. Reuses the
+ * paint URL grammar's strictness: no whitespace inside `url(…)`, only
+ * `#`-prefixed fragments. Trailing content after `url(...)` is
+ * invalid (clip-path has no fallback form).
+ */
+internal fun parseSvgClipRef(raw: String): ClipRefParse {
+    val trimmed = raw.trim()
+    if (trimmed.equals("none", ignoreCase = true)) return ClipRefParse.None
+    val match = URL_PATTERN.matchEntire(trimmed) ?: return ClipRefParse.Invalid
+    val ref = match.groups["ref"]?.value ?: return ClipRefParse.Invalid
+    val trailing = match.groups["trailing"]?.value ?: ""
+    if (!ref.startsWith("#") || trailing.isNotBlank()) return ClipRefParse.Invalid
+    return ClipRefParse.Ref(ref.substring(1))
 }
