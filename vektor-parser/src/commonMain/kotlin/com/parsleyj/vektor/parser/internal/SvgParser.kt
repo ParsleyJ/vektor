@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
+import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
@@ -88,9 +89,16 @@ internal class SvgParser(
         // Read presentation attributes while the START event is still current;
         // parseContainerChildren advances the cursor past this element.
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("svg")
-        return Build.svg(viewBox, children.toPersistentList(), preserveAspectRatio, style = style)
+        return Build.svg(
+            viewBox,
+            children.toPersistentList(),
+            preserveAspectRatio,
+            style = style,
+            transform = transform,
+        )
     }
 
     private fun parseContainerChildren(parentName: String): List<SvgNode> {
@@ -145,9 +153,10 @@ internal class SvgParser(
         val cy = readFloatAttr("cy") ?: 0f
         val r = readFloatAttr("r") ?: 0f
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
         if (!isSelfClose) skipToMatchingEnd("circle")
-        return Build.circle(cx = cx, cy = cy, r = r, style = style)
+        return Build.circle(cx = cx, cy = cy, r = r, style = style, transform = transform)
     }
 
     private fun parseRect(): SvgRect {
@@ -160,8 +169,12 @@ internal class SvgParser(
         val rx = readFloatAttr("rx")
         val ry = readFloatAttr("ry")
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("rect")
-        return Build.rect(x = x, y = y, width = width, height = height, rx = rx, ry = ry, style = style)
+        return Build.rect(
+            x = x, y = y, width = width, height = height,
+            rx = rx, ry = ry, style = style, transform = transform,
+        )
     }
 
     private fun parseEllipse(): SvgEllipse {
@@ -172,8 +185,9 @@ internal class SvgParser(
         warnIfNegative("rx", rx)
         warnIfNegative("ry", ry)
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("ellipse")
-        return Build.ellipse(cx = cx, cy = cy, rx = rx, ry = ry, style = style)
+        return Build.ellipse(cx = cx, cy = cy, rx = rx, ry = ry, style = style, transform = transform)
     }
 
     private fun parseLine(): SvgLine {
@@ -182,22 +196,25 @@ internal class SvgParser(
         val x2 = readFloatAttr("x2") ?: 0f
         val y2 = readFloatAttr("y2") ?: 0f
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("line")
-        return Build.line(x1 = x1, y1 = y1, x2 = x2, y2 = y2, style = style)
+        return Build.line(x1 = x1, y1 = y1, x2 = x2, y2 = y2, style = style, transform = transform)
     }
 
     private fun parsePolygon(): SvgPolygon {
         val points = readPointsAttr()
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("polygon")
-        return Build.polygon(points = points.toPersistentList(), style = style)
+        return Build.polygon(points = points.toPersistentList(), style = style, transform = transform)
     }
 
     private fun parsePolyline(): SvgPolyline {
         val points = readPointsAttr()
         val style = readStyleAttrs()
+        val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("polyline")
-        return Build.polyline(points = points.toPersistentList(), style = style)
+        return Build.polyline(points = points.toPersistentList(), style = style, transform = transform)
     }
 
     private fun readPointsAttr(): List<Point> {
@@ -436,6 +453,24 @@ internal class SvgParser(
 
     /** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
     private fun isInherit(raw: String): Boolean = raw.trim() == "inherit"
+
+    /**
+     * Read the `transform` attribute of the current element. Returns
+     * [Affine.identity] when absent. On a parse error the WHOLE
+     * attribute is ignored with a warning (no valid-prefix recovery —
+     * see `parseSvgTransform`), so the element renders untransformed.
+     */
+    private fun readTransformAttr(): Affine {
+        val raw = pull.attribute("transform") ?: return Affine.identity()
+        return parseSvgTransform(raw) ?: run {
+            recordIssue(
+                Severity.Warning,
+                "could not parse transform=\"$raw\"; ignoring the attribute",
+                source = currentLoc(),
+            )
+            Affine.identity()
+        }
+    }
 
     private fun readFloatAttr(name: String): Float? {
         val raw = pull.attribute(name) ?: return null

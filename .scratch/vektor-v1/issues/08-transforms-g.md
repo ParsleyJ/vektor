@@ -1,6 +1,6 @@
 # 08 — Transforms + `<g>` + CTM accumulation
 
-Status: ready-for-human
+Status: in-progress
 
 ## Parent
 
