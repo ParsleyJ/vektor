@@ -1,6 +1,6 @@
 # 09 — Paint inheritance + style cascade + stroke
 
-Status: ready-for-human
+Status: in-progress
 
 ## Parent
 
