@@ -54,6 +54,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     ): List<Renderable> = listOfNotNull(project(doc.root, isSlot))
 
     private fun project(node: SvgNode, isSlot: (SvgNode) -> Boolean): Renderable? = when (node) {
+        // Definitional: clip children are never rendered directly; they
+        // are reached only through clip-path reference resolution. Must
+        // precede the generic SvgContainer arm.
+        is SvgClipPath -> null
         is SvgContainer -> {
             val projectedChildren = node.children.mapNotNull { project(it, isSlot) }
             Container(

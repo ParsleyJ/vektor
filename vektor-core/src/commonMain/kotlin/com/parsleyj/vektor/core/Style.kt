@@ -62,6 +62,15 @@ data class Style(
     val fillRule: FillRule? = null,
     /** The color `currentColor` resolves to (`color`). Initial: black. */
     val color: Color? = null,
+    /**
+     * Clip reference (`clip-path`): the bare id from `url(#id)`, or
+     * `null` for none/unset. NOT inherited — the cascade resolves it
+     * own-only; clipping a group clips its rendered output via
+     * `Renderable.Container`, not via style inheritance.
+     */
+    val clipPath: String? = null,
+    /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
+    val clipRule: FillRule? = null,
 ) {
     companion object {
         /**
@@ -90,6 +99,10 @@ data class Style(
             opacity = SvgInitialValues.OPACITY,
             fillRule = SvgInitialValues.FILL_RULE,
             color = SvgInitialValues.COLOR,
+            // clipPath stays null BY DESIGN: null IS the concrete initial
+            // value ("none") — the one exception to the all-non-null
+            // convention, because "no clip" has no non-null encoding.
+            clipRule = SvgInitialValues.CLIP_RULE,
         )
     }
 }
@@ -130,4 +143,6 @@ internal object SvgInitialValues {
     const val OPACITY: Float = 1f
     /** Initial `fill-rule`. */
     val FILL_RULE: FillRule = FillRule.NonZero
+    /** Initial `clip-rule`. */
+    val CLIP_RULE: FillRule = FillRule.NonZero
 }

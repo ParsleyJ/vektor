@@ -1,6 +1,6 @@
 # 10 — Real `<clipPath>` rendering
 
-Status: ready-for-human
+Status: in-progress
 
 ## Parent
 
