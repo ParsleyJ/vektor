@@ -19,7 +19,7 @@ sealed interface Renderable {
     /** Source-node identity, preserved from the document model. */
     val nodeId: NodeId
 
-    /** Accumulated parent-to-node affine transform. */
+    /** Node-local affine transform; the renderer applies parent CTMs separately via nested transforms. */
     val ctm: Affine
 }
 

@@ -160,9 +160,55 @@ class ShapeProjectionTest {
     }
 
     @Test
-    fun `ellipse with non-positive radius projects to nothing`() {
+    fun `ellipse with zero radius projects to nothing`() {
+        // rx = 0 → no ellipse, per SVG2 (zero is invalid, not auto-mirrored).
         projectNothing { ellipse(cx = 0f, cy = 0f, rx = 0f, ry = 10f) }
-        projectNothing { ellipse(cx = 0f, cy = 0f, rx = 10f, ry = -2f) }
+        projectNothing { ellipse(cx = 0f, cy = 0f, rx = 10f, ry = 0f) }
+    }
+
+    // ---- ellipse SVG2 negative-radius auto-mirroring ----------------------
+
+    /**
+     * SVG2 §10.4: a negative radius value is invalid. When one radius is
+     * negative and the other is positive, the negative one is replaced by
+     * the absolute value of the other (auto-mirroring). The resulting
+     * ellipse is a circle whose radius equals the valid axis.
+     *
+     * resvg fixture negative-rx-attribute.svg: `rx="-80" ry="80"` →
+     * mirrored effective radii rx=80, ry=80.
+     * resvg fixture negative-ry-attribute.svg: `rx="80" ry="-80"` →
+     * mirrored effective radii rx=80, ry=80.
+     */
+    @Test
+    fun `ellipse with negative rx mirrors ry to produce a circle`() {
+        // negative-rx-attribute.svg: cx=100 cy=100 rx=-80 ry=80
+        // Expected: renders as circle with both radii = 80.
+        val leaf = projectSingle { ellipse(cx = 100f, cy = 100f, rx = -80f, ry = 80f) }
+        val c = leaf.path.commands
+        // A circle-equivalent ellipse: MoveTo at (cx+r, cy) = (180, 100).
+        assertEquals(PathCommand.MoveTo(180f, 100f), c[0])
+        // Bounds should reflect the mirrored circle: centered at (100,100), r=80.
+        assertEquals(Rect(20f, 20f, 160f, 160f), leaf.bounds)
+    }
+
+    @Test
+    fun `ellipse with negative ry mirrors rx to produce a circle`() {
+        // negative-ry-attribute.svg: cx=100 cy=100 rx=80 ry=-80
+        // Expected: renders as circle with both radii = 80.
+        val leaf = projectSingle { ellipse(cx = 100f, cy = 100f, rx = 80f, ry = -80f) }
+        val c = leaf.path.commands
+        // A circle-equivalent ellipse: MoveTo at (cx+r, cy) = (180, 100).
+        assertEquals(PathCommand.MoveTo(180f, 100f), c[0])
+        // Bounds should reflect the mirrored circle: centered at (100,100), r=80.
+        assertEquals(Rect(20f, 20f, 160f, 160f), leaf.bounds)
+    }
+
+    @Test
+    fun `ellipse with both radii negative projects to nothing`() {
+        // negative-rx-and-ry-attributes.svg: rx=-80 ry=-60
+        // Both invalid with no valid counterpart to mirror → no ellipse.
+        // resvg score 100 (blank-vs-blank) confirms this.
+        projectNothing { ellipse(cx = 90f, cy = 100f, rx = -80f, ry = -60f) }
     }
 
     // ---- line -----------------------------------------------------------

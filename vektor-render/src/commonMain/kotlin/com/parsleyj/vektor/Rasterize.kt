@@ -12,27 +12,22 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.Size as CoreSize
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.renderTree
+import com.parsleyj.vektor.core.toCanvas
+import com.parsleyj.vektor.core.viewBoxFit
 import com.parsleyj.vektor.internal.encodePng
 import com.parsleyj.vektor.render.SvgRenderer
 
 /**
  * Off-screen rasterization entry point.
  *
- * Designed to be callable from a plain `main()` without spinning up
- * the Compose runtime — `:vektor-render` is the headless-JVM tier
- * boundary. Pure `suspend` so future implementations can offload
- * pipeline stages to background dispatchers without changing the
- * signature.
- *
- * Lives at the top of the `com.parsleyj.vektor` package alongside
- * `parse(...)` so the discovery surface for the two public entries
- * is one import path apart.
- *
- * Runs the full projection pipeline (`document.renderTree()`) into a
- * [CanvasDrawScope] backed by an offscreen [ImageBitmap], then hands
- * the projected tree to [SvgRenderer.draw].
+ * Callable from a plain `main()` without spinning up the Compose runtime —
+ * `:vektor-render` is the headless-JVM tier boundary. The `suspend` signature
+ * allows future pipeline stages to be offloaded to background dispatchers
+ * without breaking callers.
  *
  * @param document the parsed SVG model produced by [parse].
  * @param size the output bitmap dimensions in physical pixels.
@@ -70,6 +65,7 @@ suspend fun rasterize(
         paint = Paint().apply { color = background },
     )
     val tree = document.renderTree()
+    val fit = documentFit(document, size.width, size.height)
     val drawSize = Size(size.width.toFloat(), size.height.toFloat())
     CanvasDrawScope().draw(
         density = density,
@@ -77,17 +73,48 @@ suspend fun rasterize(
         canvas = canvas,
         size = drawSize,
     ) {
-        SvgRenderer.draw(this, tree)
+        SvgRenderer.draw(this, tree.toCanvas(fit))
     }
     return bitmap
+}
+
+/**
+ * Computes the viewBox-to-canvas fit affine for the headless rasterize path,
+ * mapping the document's viewBox user-space into a [width] × [height] pixel
+ * canvas.
+ *
+ * Unlike the Compose adapter (which derives fit from a caller-supplied
+ * `ContentScale` + `Alignment`), `rasterize` honours the document's **own**
+ * `preserveAspectRatio`: the caller controls geometry purely through [width] /
+ * [height], and the SVG decides how its viewBox fits that box. This is the
+ * behaviour the resvg acceptance suite exercises.
+ *
+ * - `document.root.viewBox == null` → returns [Affine.identity] (the tree is
+ *   already in the only meaningful coordinate space).
+ * - otherwise → returns `viewBoxFit(viewBox, Size(width, height),
+ *   document.root.preserveAspectRatio)`.
+ *
+ * @param document the document whose root carries the `viewBox` and
+ *   `preserveAspectRatio`.
+ * @param width target canvas width in pixels.
+ * @param height target canvas height in pixels.
+ * @return an [Affine] mapping viewBox user-space points to canvas pixels.
+ */
+internal fun documentFit(document: SvgDocument, width: Int, height: Int): Affine {
+    val viewBox = document.root.viewBox ?: return Affine.identity()
+    return viewBoxFit(
+        viewBox,
+        CoreSize(width.toFloat(), height.toFloat()),
+        document.root.preserveAspectRatio,
+    )
 }
 
 /**
  * Rasterize [document] (see [rasterize] for parameter semantics) and
  * encode the resulting bitmap as a PNG byte stream.
  *
- * The encoder is platform-specific: Skiko (`Image.encodeToData`) on
- * every Skiko-backed target, `Bitmap.compress(PNG)` on Android.
+ * Uses a platform-specific PNG encoder (Skiko targets and Android each
+ * have their own implementation).
  *
  * Convenience for callers (CI, snapshot tests, file-emitting tools)
  * that want bytes instead of an `ImageBitmap`. Equivalent to

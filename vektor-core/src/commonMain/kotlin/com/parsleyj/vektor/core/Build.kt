@@ -108,16 +108,30 @@ object Build {
     fun metadata(rawXml: String): SvgMetadata = SvgMetadata(NodeId.mint(), rawXml)
 
     /**
-     * Mint a fresh [SvgSvg] with a new [NodeId] wrapping the given
-     * [children]. The [transform] applies before the document is
-     * fitted into the canvas in `toCanvas`.
+     * Mint a fresh [SvgSvg] with a new [NodeId] wrapping the given [children].
+     *
+     * @param viewBox The `viewBox` attribute value; `null` means no viewBox is
+     *   declared and [List.toCanvas] should receive [Affine.identity].
+     * @param children The direct child nodes, in document order.
+     * @param preserveAspectRatio Fit policy applied by [viewBoxFit] when [viewBox]
+     *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
+     * @param style Presentation attributes for the `<svg>` element.
+     * @param transform Node-local affine applied before the canvas-fit transform.
      */
     fun svg(
         viewBox: Rect?,
         children: ImmutableList<SvgNode>,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgSvg = SvgSvg(NodeId.mint(), viewBox, children, style, transform)
+    ): SvgSvg = SvgSvg(
+        nodeId = NodeId.mint(),
+        viewBox = viewBox,
+        children = children,
+        preserveAspectRatio = preserveAspectRatio,
+        style = style,
+        transform = transform,
+    )
 
     /**
      * Wrap [root] in a fully-indexed [SvgDocument]. Equivalent to
@@ -156,23 +170,37 @@ class DocumentScope internal constructor() {
     internal var root: SvgSvg? = null
 
     /**
-     * Declare the document's root `<svg>` with the given [viewBox],
-     * [style], and node-local [transform]. The [block] populates the
-     * root's children via a [ContainerScope].
+     * Declare the document's root `<svg>` with the given [viewBox], [style],
+     * and node-local [transform]. The [block] populates the root's children
+     * via a [ContainerScope].
      *
-     * Calling [svg] more than once in the same [DocumentScope]
-     * throws [IllegalStateException] — SVG documents have a single
-     * root element.
+     * @param viewBox The `viewBox` attribute; `null` means no viewBox is declared.
+     * @param style Presentation attributes for the `<svg>` element.
+     * @param transform Node-local affine applied before the canvas-fit transform.
+     * @param preserveAspectRatio Fit policy applied by [viewBoxFit] when [viewBox]
+     *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
+     * @param block DSL block that appends child nodes to this `<svg>`.
+     *
+     * @throws IllegalStateException if called more than once within the same
+     *   [DocumentScope] — SVG documents have a single root element.
      */
     fun svg(
         viewBox: Rect?,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         block: ContainerScope.() -> Unit = {},
     ) {
         check(root == null) { "document supports a single root <svg>" }
         val inner = ContainerScope().apply(block)
-        root = SvgSvg(NodeId.mint(), viewBox, inner.children.toPersistentList(), style, transform)
+        root = SvgSvg(
+            nodeId = NodeId.mint(),
+            viewBox = viewBox,
+            children = inner.children.toPersistentList(),
+            preserveAspectRatio = preserveAspectRatio,
+            style = style,
+            transform = transform,
+        )
     }
 }
 

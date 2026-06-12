@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
+import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
@@ -38,8 +39,9 @@ import kotlinx.collections.immutable.toPersistentList
  *   children — typically one node, empty for `Drop`-policy unknown,
  *   and possibly many for `RecurseChildren`-policy unknown.
  *
- * The current surface supports only `<svg>` and `<circle>`. Other
- * elements route through [handleUnknownStart] under the configured
+ * The current surface supports `<svg>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and `<metadata>`.
+ * All other elements route through [handleUnknownStart] under the configured
  * [UnknownPolicy].
  */
 internal class SvgParser(
@@ -82,9 +84,19 @@ internal class SvgParser(
                 null
             }
         }
+        val preserveAspectRatio = pull.attribute("preserveAspectRatio")?.let { raw ->
+            parseSvgPreserveAspectRatio(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse preserveAspectRatio=\"$raw\"; using default",
+                    source = currentLoc(),
+                )
+                null
+            }
+        } ?: PreserveAspectRatio.DEFAULT
         val isSelfClose = pull.selfClose
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("svg")
-        return Build.svg(viewBox, children.toPersistentList())
+        return Build.svg(viewBox, children.toPersistentList(), preserveAspectRatio)
     }
 
     private fun parseContainerChildren(parentName: String): List<SvgNode> {

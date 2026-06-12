@@ -1,8 +1,9 @@
 # Per-fixture expectations for the resvg-test-suite oracle.
 #
-# Each `[entries]` key is a path relative to the resvg-suite submodule root
-# (i.e. relative to `vektor-render/test-resources/resvg-suite/`). The value
-# follows one of these forms:
+# Each `[entries]` key is a path relative to the suite root used by
+# ResvgSuiteTest (i.e. relative to
+# `vektor-render/test-resources/resvg-suite/tests/`). The value follows
+# one of these forms:
 #
 #   "path/to/fixture.svg" = 90             # SSIM floor in [0, 100]
 #   "path/to/skipped.svg" = "skip"         # not asserted
@@ -23,21 +24,179 @@
 # When a phase issue graduates fixtures from implicit-skip to numeric floors,
 # add the entries here in the same commit as the implementation.
 
-# Issue-06 finding: NO resvg fixture can graduate to a meaningful floor
-# yet, because every expected PNG in the suite is rendered at 2.5x the
-# fixture's viewBox (e.g. 500x500 for a 200x200 viewBox) and `toCanvas`
-# is still the identity — VeKTor draws in viewBox units, so everything
-# lands mis-scaled in the top-left quadrant regardless of shape support.
-# The handful of fixtures that *score* >= 90 today (sparse line/polyline
-# images, "renders nothing" processing fixtures) match vacuously and are
-# deliberately not graduated. The whole basic-shapes tranche graduates
-# with the viewBox/toCanvas work in issue 17; per-shape pixel proof for
-# issue 06 lives in the hand-authored 1:1 smoke fixtures instead
-# (test-resources/smoke/).
+# Issue-06 established per-shape pixel proof via hand-authored smoke fixtures
+# rather than resvg suite entries, because the resvg suite renders its
+# expected PNGs at 2.5× the fixture viewBox and VeKTor was drawing in raw
+# viewBox units. Issue 17 applied the viewBox fit (PAR/toCanvas); this file
+# now graduates the basic-shapes tranche. The painting tranche (gradients,
+# stroke, filters) waits on issue 09 and later.
 
 [entries]
 
-# Tracked-fail: simple-case.svg uses <path> (red disc, issue 07) under
-# a green <circle>+<rect>, and its expected PNG is 2.5x-scaled (issue
-# 17). Graduate to a numeric floor when both land.
-"tests/shapes/circle/simple-case.svg" = "fail"
+# ---------------------------------------------------------------------------
+# circle — all 6 fixtures score ≥ 99.4; floor 95 (≥ 99 → floor 95 policy)
+# ---------------------------------------------------------------------------
+
+# green circle + rect render; the small red <path> disc is missing until
+# issue 07 — SSIM stays ≥ 99 regardless; revisit to 99 when 07 lands.
+"shapes/circle/simple-case.svg" = 95
+
+"shapes/circle/missing-cx-attribute.svg" = 95
+"shapes/circle/missing-cy-attribute.svg" = 95
+"shapes/circle/missing-cx-and-cy-attributes.svg" = 95
+"shapes/circle/missing-r-attribute.svg" = 95
+"shapes/circle/negative-r-attribute.svg" = 95
+
+# ---------------------------------------------------------------------------
+# ellipse — graduated fixtures (score ≥ 95)
+# ---------------------------------------------------------------------------
+
+# Scores ≥ 99.5; floor 95.
+"shapes/ellipse/simple-case.svg" = 95
+"shapes/ellipse/missing-cx-attribute.svg" = 95
+"shapes/ellipse/missing-cy-attribute.svg" = 95
+"shapes/ellipse/missing-cx-and-cy-attributes.svg" = 95
+
+# Scores 100; floor 95. Both resvg and VeKTor render nothing for these:
+# missing-rx-and-ry → both radii absent → no ellipse;
+# negative-rx-and-ry → both invalid → no ellipse per SVG2.
+"shapes/ellipse/missing-rx-and-ry-attributes.svg" = 95
+"shapes/ellipse/negative-rx-and-ry-attributes.svg" = 95
+
+# Score 99.99; floor 95. SVG2 negative-radius auto-mirroring (issue 17 phase 3):
+# a negative rx/ry is replaced by the other radius, producing a circle.
+"shapes/ellipse/negative-rx-attribute.svg" = 95
+"shapes/ellipse/negative-ry-attribute.svg" = 95
+
+# ---------------------------------------------------------------------------
+# ellipse — "fail" sentinels (not yet implemented)
+# ---------------------------------------------------------------------------
+
+# Score ≈ 69: a *missing* rx/ry attribute (absent entirely) defaults to
+# the other axis per SVG2 — distinct from a *negative* value (which was
+# implemented in issue 17 phase 3). Absent-attribute mirroring is not
+# yet modeled.
+"shapes/ellipse/missing-rx-attribute.svg" = "fail"
+"shapes/ellipse/missing-ry-attribute.svg" = "fail"
+
+# Score ≈ 70–71: percentage Length units not implemented.
+"shapes/ellipse/percent-values.svg" = "fail"
+"shapes/ellipse/percent-values-missing-ry.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# line — graduated fixtures
+# ---------------------------------------------------------------------------
+
+# Scores 97.56–98.69 → floor 90 ([95, 99) bucket).
+"shapes/line/no-x1-coordinate.svg" = 90
+"shapes/line/no-y1-coordinate.svg" = 90
+"shapes/line/no-x2-coordinate.svg" = 90
+"shapes/line/no-y2-coordinate.svg" = 90
+"shapes/line/no-x1-and-y1-coordinates.svg" = 90
+"shapes/line/no-x2-and-y2-coordinates.svg" = 90
+"shapes/line/simple-case.svg" = 90
+
+# Score 100 (renders nothing, matching resvg) → floor 95.
+"shapes/line/no-coordinates.svg" = 95
+
+# ---------------------------------------------------------------------------
+# line — skip / "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score 90.68: coincidental near-match due to percent units being
+# unimplemented; do not graduate a lucky score — skip until % lands.
+"shapes/line/percent-units.svg" = "skip"
+
+# Score 74.74: transform attribute not implemented (issue 08).
+"shapes/line/with-transform.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# polygon — graduated fixtures
+# ---------------------------------------------------------------------------
+
+# Scores 95.59–97.33 → floor 90 ([95, 99) bucket; simple-case at 95.59
+# would leave a 0.59 margin on a floor of 95 — too brittle across JVMs).
+"shapes/polygon/simple-case.svg" = 90
+"shapes/polygon/ignore-odd-points.svg" = 90
+"shapes/polygon/stop-processing-on-invalid-data.svg" = 90
+
+# Scores 100 (render nothing, matching resvg) → floor 95.
+"shapes/polygon/missing-points-attribute.svg" = 95
+"shapes/polygon/not-enough-points.svg" = 95
+
+# ---------------------------------------------------------------------------
+# polyline — graduated fixtures
+# ---------------------------------------------------------------------------
+
+# Scores 96.59 → floor 90 ([95, 99) bucket).
+"shapes/polyline/simple-case.svg" = 90
+"shapes/polyline/ignore-odd-points.svg" = 90
+"shapes/polyline/stop-processing-on-invalid-data.svg" = 90
+
+# Scores 100 (render nothing, matching resvg) → floor 95.
+"shapes/polyline/missing-points-attribute.svg" = 95
+"shapes/polyline/not-enough-points.svg" = 95
+
+# ---------------------------------------------------------------------------
+# rect — graduated fixtures (score ≥ 99)
+# ---------------------------------------------------------------------------
+
+# Scores 99.62–99.87; floor 95.
+"shapes/rect/rx-attribute-clamping.svg" = 95
+"shapes/rect/ry-attribute-clamping.svg" = 95
+"shapes/rect/rx-and-ry-attributes-clamping-order.svg" = 95
+"shapes/rect/rounded-rect.svg" = 95
+
+# Scores 99.99; floor 95.
+"shapes/rect/negative-rx-attribute-resolving.svg" = 95
+"shapes/rect/negative-ry-attribute-resolving.svg" = 95
+"shapes/rect/rx-attribute-resolving.svg" = 95
+"shapes/rect/ry-attribute-resolving.svg" = 95
+"shapes/rect/x-attribute-resolving.svg" = 95
+"shapes/rect/y-attribute-resolving.svg" = 95
+
+# Scores 100; floor 95. Both resvg and VeKTor render nothing for
+# unresolvable lengths (cap/ic/lh/rlh/vi/vb units and invalid-length);
+# the 100 SSIM is a blank-vs-blank match, not a shape render.
+"shapes/rect/cap-values.svg" = 95
+"shapes/rect/ic-values.svg" = 95
+"shapes/rect/lh-values.svg" = 95
+"shapes/rect/rlh-values.svg" = 95
+"shapes/rect/vi-and-vb-values.svg" = 95
+"shapes/rect/invalid-length.svg" = 95
+
+# Scores 100; floor 95.
+"shapes/rect/simple-case.svg" = 95
+"shapes/rect/with-child.svg" = 95
+"shapes/rect/missing-width-attribute-processing.svg" = 95
+"shapes/rect/missing-height-attribute-processing.svg" = 95
+"shapes/rect/negative-width-attribute-processing.svg" = 95
+"shapes/rect/negative-height-attribute-processing.svg" = 95
+"shapes/rect/zero-width-attribute-processing.svg" = 95
+"shapes/rect/zero-height-attribute-processing.svg" = 95
+"shapes/rect/zero-rx-attribute-resolving.svg" = 95
+"shapes/rect/zero-ry-attribute-resolving.svg" = 95
+"shapes/rect/negative-rx-and-ry-attributes-resolving.svg" = 95
+
+# ---------------------------------------------------------------------------
+# rect — "fail" sentinels (unresolvable length units)
+# ---------------------------------------------------------------------------
+
+# Scores 26–49: physical / font-relative / viewport-relative units not
+# implemented (mm, ch, em, ex, q, rem, vw, vh, vmin, vmax).
+"shapes/rect/mm-values.svg" = "fail"
+"shapes/rect/ch-values.svg" = "fail"
+"shapes/rect/em-values.svg" = "fail"
+"shapes/rect/ex-values.svg" = "fail"
+"shapes/rect/q-values.svg" = "fail"
+"shapes/rect/rem-values.svg" = "fail"
+"shapes/rect/vw-and-vh-values.svg" = "fail"
+"shapes/rect/vmin-and-vmax-values.svg" = "fail"
+
+# Scores ≈ 36–42: percentage Length units not implemented.
+"shapes/rect/percentage-values-1.svg" = "fail"
+"shapes/rect/percentage-values-2.svg" = "fail"
+
+# Score ≈ 34: parser coercion strictness mismatch (resvg rejects
+# invalid coordinate strings differently than VeKTor's current parser).
+"shapes/rect/invalid-coordinates.svg" = "fail"
