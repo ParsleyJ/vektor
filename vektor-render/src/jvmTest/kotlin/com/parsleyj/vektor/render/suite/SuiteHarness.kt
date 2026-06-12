@@ -3,6 +3,9 @@ package com.parsleyj.vektor.render.suite
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
@@ -113,7 +116,17 @@ private fun evaluateFixture(
     val expected = loadPng(pngPath)
     val actual = runBlocking {
         val parsed = parse(svgPath.readText())
-        rasterize(parsed.doc, IntSize(expected.width, expected.height))
+        rasterize(
+            parsed.doc,
+            IntSize(expected.width, expected.height),
+            // File hrefs in structure/image resolve against the
+            // fixture's own directory, like resvg's harness.
+            assetResolver = DataUriAssetResolver().chain(
+                AssetResolver { href ->
+                    runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
+                },
+            ),
+        )
     }
     if (actual.width != expected.width || actual.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(

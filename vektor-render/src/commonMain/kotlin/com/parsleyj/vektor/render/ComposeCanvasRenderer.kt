@@ -11,18 +11,23 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
+import com.parsleyj.vektor.core.ImageLike
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.ResolvedStroke
+import com.parsleyj.vektor.core.Size as CoreSize
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.StrokeLineJoin
+import com.parsleyj.vektor.core.viewBoxFit
 
 /**
  * The default [TreeRenderer]: walks a projected [Renderable] tree and
@@ -43,6 +48,41 @@ internal class ComposeCanvasRenderer(
         when (node) {
             is PathLike -> drawPath(scope, node)
             is Container -> drawContainer(scope, node)
+            is ImageLike -> drawImage(scope, node)
+        }
+    }
+
+    /**
+     * Draws a resolved raster image fitted into [ImageLike.dst] per
+     * its preserveAspectRatio, clipped to the dst rect (the image
+     * viewport hides `slice` overflow). [ImageRef.Unresolved] sources
+     * draw NOTHING — the projection already reported the issue and
+     * the reserved bounds are all the lenient contract asks for. A
+     * key minted by a foreign decoder (not [BitmapKey]) is treated
+     * the same way.
+     */
+    private fun drawImage(scope: DrawScope, node: ImageLike) {
+        val bitmap = when (val source = node.source) {
+            is ImageRef.Unresolved -> return
+            is ImageRef.Resolved -> when (val key = source.key) {
+                is BitmapKey -> key.bitmap
+                else -> return
+            }
+        }
+        val dst = node.dst
+        val fit = Affine.translate(dst.x, dst.y) * viewBoxFit(
+            Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
+            CoreSize(dst.width, dst.height),
+            node.fit,
+        )
+        scope.applyCtm(node.ctm) {
+            withClip(node.clip) {
+                clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
+                    applyCtm(fit) {
+                        drawImage(bitmap, alpha = node.opacity)
+                    }
+                }
+            }
         }
     }
 

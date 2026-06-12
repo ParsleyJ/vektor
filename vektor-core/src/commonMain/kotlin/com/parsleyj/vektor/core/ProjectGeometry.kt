@@ -107,6 +107,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is SvgPolygon -> projectPointChain(node, node.points, node.style, closed = true, ctx, visited)
         is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false, ctx, visited)
         is SvgPath -> projectPath(node, ctx, visited)
+        is SvgImage -> projectImage(node, ctx, visited)
         // A11y nodes never render — parse-only, reachable via walk().
         // Paint servers are definitional: reached only through
         // url(#id) resolution in resolvePaintServer.
@@ -180,6 +181,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             is SvgPolygon,
             is SvgPolyline,
             is SvgPath,
+            is SvgImage,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -207,9 +209,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                     fillRule = clipRuleOf(child),
                     intersect = lowered.clip,
                 )
-                // Containers are invalid inside <clipPath> per spec
-                // (children are restricted to shapes) — skipped.
+                // Containers and images are invalid inside <clipPath>
+                // per spec (children are restricted to shapes) — skipped.
                 is Container -> Unit
+                is ImageLike -> Unit
                 null -> Unit
             }
         }
@@ -313,6 +316,67 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             bounds = bounds,
             ctx = ctx,
             visited = visited,
+        )
+    }
+
+    /**
+     * Project an `<image>` to an [ImageLike]. The destination rect
+     * comes from the declared x/y/width/height; `auto` (null)
+     * dimensions fall back to the resolved image's intrinsic size.
+     * Lenient corners, all reported through the sink:
+     * - unresolved source with usable dims → [ImageLike] emitted with
+     *   the [ImageRef.Unresolved] source (bounds reserved, renderer
+     *   paints nothing);
+     * - unresolved source with `auto` dims → nothing (no size to
+     *   reserve);
+     * - non-positive dims → nothing (spec error semantics, silent
+     *   like the shape guards).
+     */
+    private fun projectImage(node: SvgImage, ctx: Ctx, visited: Set<String>): ImageLike? {
+        val intrinsic: Pair<Float, Float>? = when (val ref = node.href) {
+            is ImageRef.Resolved -> ref.width.toFloat() to ref.height.toFloat()
+            is ImageRef.Unresolved -> null
+        }
+        // SVG2 default sizing: a single auto dimension derives from the
+        // declared one through the intrinsic ASPECT RATIO; both auto →
+        // the intrinsic size itself.
+        val width = node.width ?: intrinsic?.let { (iw, ih) ->
+            node.height?.let { h -> if (ih > 0f) h * iw / ih else iw } ?: iw
+        }
+        val height = node.height ?: intrinsic?.let { (iw, ih) ->
+            node.width?.let { w -> if (iw > 0f) w * ih / iw else ih } ?: ih
+        }
+        if (width == null || height == null) {
+            ctx.onIssue.report(
+                SvgIssue(
+                    Severity.Warning,
+                    "image is not loaded and has auto dimensions; nothing to render",
+                    null,
+                ),
+            )
+            return null
+        }
+        if (width <= 0f || height <= 0f) return null
+        val dst = Rect(node.x, node.y, width, height)
+        val clipDefinition = when (val clip = resolveClip(ctx, node.style.clipPath, dst, visited)) {
+            ClipResolution.Hidden -> return null
+            ClipResolution.None -> null
+            is ClipResolution.Clipped -> clip.definition
+        }
+        when (node.href) {
+            is ImageRef.Unresolved -> ctx.onIssue.report(
+                SvgIssue(Severity.Warning, "image not loaded; reserving bounds and painting nothing", null),
+            )
+            is ImageRef.Resolved -> Unit
+        }
+        return ImageLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            source = node.href,
+            dst = dst,
+            fit = node.preserveAspectRatio,
+            opacity = node.style.opacity ?: 1f,
+            clip = clipDefinition,
         )
     }
 
@@ -578,6 +642,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     private fun Renderable.boundsLocal(): Rect = when (this) {
         is PathLike -> bounds
         is Container -> bounds
+        is ImageLike -> dst
     }
 
     /**

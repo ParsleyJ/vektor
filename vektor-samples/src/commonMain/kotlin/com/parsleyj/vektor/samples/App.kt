@@ -79,6 +79,9 @@ import kotlin.math.PI
  * Issue 11 adds gradient paints referenced from `<defs>` by id: a
  * `<linearGradient>`-filled circle and a rect under a focal
  * `<radialGradient>` (exact two-point conical on Skiko targets).
+ * Issue 16 adds an `<image>` with an embedded base64 `data:` URI —
+ * the default [com.parsleyj.vektor.core.DataUriAssetResolver] decodes
+ * it asynchronously inside [Vektor].
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -353,6 +356,13 @@ private fun buildInitialDocument(): InitialDocument {
                 x = 102f, y = 11f, width = 32f, height = 32f, rx = 5f,
                 style = Style(fill = Paint.Ref("demoRadial")),
             )
+            // An embedded raster (issue 16): an 8x8 PNG data: URI
+            // scaled up — visibly pixelated, proving raster content
+            // rides inside the vector scene.
+            image(
+                href = DEMO_IMAGE_DATA_URI,
+                x = 8f, y = 50f, width = 16f, height = 16f,
+            )
             use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
             use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
             use(
@@ -375,6 +385,10 @@ private val DEMO_GROUP_ANGLE: Float = (PI / 4).toFloat()
 
 /** ~20° in radians — the third demo star's tilt around its own center. */
 private val DEMO_STAR_ANGLE: Float = (PI / 9).toFloat()
+
+/** An 8×8 PNG (top half red, bottom half blue) as a `data:` URI. */
+private const val DEMO_IMAGE_DATA_URI: String = "data:image/png;base64," +
+    "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
 private const val MIN_R: Float = 5f
 private const val MAX_R: Float = 95f
 private const val INITIAL_R: Float = 40f

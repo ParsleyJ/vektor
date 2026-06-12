@@ -68,6 +68,7 @@ internal fun resolvePaintServer(
         is SvgPolygon,
         is SvgPolyline,
         is SvgPath,
+        is SvgImage,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata -> {
@@ -290,6 +291,7 @@ private fun mergeChain(doc: SvgDocument, start: SvgNode): GradientTemplate {
             is SvgPolygon,
             is SvgPolyline,
             is SvgPath,
+            is SvgImage,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata -> nextHref = null

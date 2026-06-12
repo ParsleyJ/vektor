@@ -11,8 +11,8 @@ import kotlinx.collections.immutable.ImmutableList
  * coordinates). Bounds live per-subtype because shape-less variants
  * (text, future slot markers) compute them differently.
  *
- * Today's surface ships [PathLike] and [Container]; the remaining
- * variants (`TextLike`, `ImageLike`, `SlotMarker`) land in their own
+ * Today's surface ships [PathLike], [Container], and [ImageLike]; the
+ * remaining variants (`TextLike`, `SlotMarker`) land in their own
  * slices.
  */
 sealed interface Renderable {
@@ -117,5 +117,26 @@ data class Container(
      * `clip-path` on `<g>`/`<svg>` works — the property does not
      * inherit into children.
      */
+    val clip: ClipDefinition? = null,
+) : Renderable
+
+/**
+ * Raster content projected from an `<image>` source node.
+ *
+ * [source] is either [ImageRef.Resolved] (draw the bitmap behind the
+ * key, fitted into [dst] per [fit], clipped to [dst]) or
+ * [ImageRef.Unresolved] (draw NOTHING; the projection already
+ * reported the issue — bounds stay reserved per the PRD's lenient
+ * runtime). [opacity] is the element's composed alpha; the renderer
+ * applies it as the image draw's layer alpha.
+ */
+data class ImageLike(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val source: ImageRef,
+    val dst: Rect,
+    val fit: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    val opacity: Float = 1f,
+    /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
 ) : Renderable

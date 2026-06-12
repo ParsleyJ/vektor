@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ClipPathUnits
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.Point
@@ -16,6 +17,7 @@ import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgEllipse
 import com.parsleyj.vektor.core.SvgG
+import com.parsleyj.vektor.core.SvgImage
 import com.parsleyj.vektor.core.SvgLine
 import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
@@ -147,6 +149,7 @@ internal class SvgParser(
         "g" -> listOf(parseG())
         "defs" -> listOf(parseDefs())
         "use" -> parseUse()?.let(::listOf) ?: emptyList()
+        "image" -> parseImage()?.let(::listOf) ?: emptyList()
         "symbol" -> listOf(parseSymbol())
         "linearGradient" -> listOf(parseLinearGradient())
         "radialGradient" -> listOf(parseRadialGradient())
@@ -280,6 +283,49 @@ internal class SvgParser(
         return Build.use(
             href = rawHref.removePrefix("#"),
             x = x, y = y, width = width, height = height,
+            style = style, transform = transform, id = id,
+        )
+    }
+
+    /**
+     * Parse `<image>`. The href stays an [ImageRef.Unresolved] —
+     * resolution is the separate [loadAssets] pass. An image without
+     * any `href`/`xlink:href` references nothing and is dropped with a
+     * warning. Missing `width`/`height` stay null (SVG2 `auto`: the
+     * intrinsic size of the resolved image).
+     */
+    private fun parseImage(): SvgImage? {
+        val rawHref = readHrefAttr()
+        val x = readFloatAttr("x") ?: 0f
+        val y = readFloatAttr("y") ?: 0f
+        val width = readFloatAttr("width")
+        val height = readFloatAttr("height")
+        val preserveAspectRatio = pull.attribute("preserveAspectRatio")?.let { raw ->
+            parseSvgPreserveAspectRatio(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse preserveAspectRatio=\"$raw\"; using default",
+                    source = currentLoc(),
+                )
+                null
+            }
+        } ?: PreserveAspectRatio.DEFAULT
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        if (!pull.selfClose) skipToMatchingEnd("image")
+        if (rawHref == null) {
+            recordIssue(
+                Severity.Warning,
+                "<image> without href; element dropped",
+                source = currentLoc(),
+            )
+            return null
+        }
+        return Build.image(
+            href = ImageRef.Unresolved(rawHref),
+            x = x, y = y, width = width, height = height,
+            preserveAspectRatio = preserveAspectRatio,
             style = style, transform = transform, id = id,
         )
     }

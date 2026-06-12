@@ -134,6 +134,25 @@ object Build {
     )
 
     /**
+     * Mint a fresh [SvgImage] with a new [NodeId]. [href] is the
+     * as-authored reference; `null` [width]/[height] mean `auto`
+     * (the resolved image's intrinsic size).
+     */
+    fun image(
+        href: ImageRef,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgImage = SvgImage(
+        NodeId.mint(), href, x, y, width, height, preserveAspectRatio, style, transform, id,
+    )
+
+    /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
      * [children].
      *
@@ -542,6 +561,35 @@ class ContainerScope internal constructor() {
         stops = GradientScope().apply(block).stops.toPersistentList(),
         color = color,
     ).also(children::add)
+
+    /** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
+    fun image(
+        href: ImageRef,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgImage = Build.image(href, x, y, width, height, preserveAspectRatio, style, transform, id)
+        .also(children::add)
+
+    /** Append a freshly minted [SvgImage] with an [ImageRef.Unresolved] href. */
+    fun image(
+        href: String,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgImage = image(
+        ImageRef.Unresolved(href), x, y, width, height, preserveAspectRatio, style, transform, id,
+    )
 
     /**
      * Append a freshly minted [SvgUse] referencing the node whose SVG

@@ -988,3 +988,73 @@
 "paint-servers/stop-color/simple-case.svg" = 95
 "paint-servers/stop-opacity/50percent.svg" = 95
 "paint-servers/stop-opacity/simple-case.svg" = 95
+
+# --- issue 16: <image> + data: URIs + AssetResolver -------------------------
+# Probe sweep 2026-06-13. Raster content (PNG / JPEG / GIF, embedded
+# data: URIs and file hrefs through the suite-dir AssetResolver) lands
+# ≥ 99.5 including all preserveAspectRatio meet/slice variants and the
+# SVG2 auto-dimension sizing rules. SVG-as-image is OUT of v1 scope
+# (the decoder is raster-only): those fixtures pin as "fail".
+
+"structure/image/embedded-16bit-png.svg" = 95
+"structure/image/embedded-gif.svg" = 95
+"structure/image/embedded-jpeg-as-image-jpeg.svg" = 95
+"structure/image/embedded-jpeg-as-image-jpg.svg" = 95
+"structure/image/embedded-jpeg-without-mime.svg" = 95
+"structure/image/embedded-png.svg" = 95
+"structure/image/external-gif.svg" = 95
+"structure/image/external-jpeg.svg" = 95
+"structure/image/external-png.svg" = 95
+"structure/image/image-with-float-size-scaling.svg" = 95
+"structure/image/no-height-non-square.svg" = 95
+"structure/image/no-height.svg" = 95
+"structure/image/no-width-and-height.svg" = 95
+"structure/image/no-width.svg" = 95
+"structure/image/preserveAspectRatio=none.svg" = 95
+"structure/image/preserveAspectRatio=xMaxYMax-meet.svg" = 95
+"structure/image/preserveAspectRatio=xMaxYMax-slice.svg" = 95
+"structure/image/preserveAspectRatio=xMidYMid-meet.svg" = 95
+"structure/image/preserveAspectRatio=xMidYMid-slice.svg" = 95
+"structure/image/preserveAspectRatio=xMinYMin-meet.svg" = 95
+"structure/image/preserveAspectRatio=xMinYMin-slice.svg" = 95
+"structure/image/raster-image-and-size-with-odd-numbers.svg" = 95
+"structure/image/with-transform.svg" = 95
+
+# Both resvg and VeKTor render nothing: auto-sized / recursive /
+# zero-sized images (score 100 as blank-vs-blank).
+"structure/image/no-height-on-svg.svg" = 95
+"structure/image/no-width-and-height-on-svg.svg" = 95
+"structure/image/no-width-on-svg.svg" = 95
+"structure/image/recursive-1.svg" = 95
+"structure/image/recursive-2.svg" = 95
+"structure/image/with-zero-width-and-height.svg" = 95
+"structure/image/zero-height.svg" = 95
+"structure/image/zero-width.svg" = 95
+
+# SVG2 width/height="auto" keyword: 98.70 → floor 90.
+"structure/image/width-and-height-set-to-auto.svg" = 90
+
+# SVG-as-image: out of v1 scope (raster decoder only) — the image
+# area stays blank while the references render the embedded SVG.
+"structure/image/embedded-svg-without-mime.svg" = "fail"
+"structure/image/embedded-svg.svg" = "fail"
+"structure/image/embedded-svgz.svg" = "fail"
+"structure/image/external-svg-with-transform.svg" = "fail"
+"structure/image/external-svg.svg" = "fail"
+"structure/image/external-svgz.svg" = "fail"
+"structure/image/preserveAspectRatio=none-on-svg.svg" = "fail"
+"structure/image/preserveAspectRatio=xMaxYMax-meet-on-svg.svg" = "fail"
+"structure/image/preserveAspectRatio=xMaxYMax-slice-on-svg.svg" = "fail"
+"structure/image/preserveAspectRatio=xMidYMid-meet-on-svg.svg" = "fail"
+"structure/image/preserveAspectRatio=xMidYMid-slice-on-svg.svg" = "fail"
+"structure/image/preserveAspectRatio=xMinYMin-meet-on-svg.svg" = "fail"
+"structure/image/preserveAspectRatio=xMinYMin-slice-on-svg.svg" = "fail"
+"structure/image/url-to-svg.svg" = "fail"
+# SVG-as-image scoring 97.68 only because the fixture is mostly
+# background — a lucky near-miss, not a render; do not pin.
+"structure/image/embedded-svg-with-text.svg" = "skip"
+
+# External network URL: the harness never fetches (by design).
+"structure/image/url-to-png.svg" = "fail"
+# UB placeholder reference (see the paint-servers notes).
+"structure/image/float-size.svg" = "skip"

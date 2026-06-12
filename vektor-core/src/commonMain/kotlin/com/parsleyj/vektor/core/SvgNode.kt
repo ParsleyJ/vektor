@@ -410,6 +410,63 @@ data class SvgCircle internal constructor(
 }
 
 /**
+ * An `<image>` element placing raster content into the [x], [y],
+ * [width] × [height] viewport rect, fitted per [preserveAspectRatio].
+ *
+ * [href] starts [ImageRef.Unresolved] out of the parser; the
+ * [loadAssets] pass swaps in [ImageRef.Resolved]. A `null` [width] /
+ * [height] is the SVG2 `auto` value — the intrinsic size of the
+ * resolved image (an unresolved auto-sized image cannot render).
+ *
+ * The primary constructor is `internal`; mint via `Build.image(...)`.
+ */
+@ConsistentCopyVisibility
+data class SvgImage internal constructor(
+    override val nodeId: NodeId,
+    val href: ImageRef,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val width: Float? = null,
+    val height: Float? = null,
+    val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
+) : SvgStylable {
+    companion object {
+        /** The image reference — [loadAssets] writes [ImageRef.Resolved] through this. */
+        val Href: Attribute<SvgImage, ImageRef> = attribute(
+            get = { it.href },
+            set = { node, value -> node.copy(href = value) },
+        )
+
+        /** Viewport rect X (`x`). */
+        val X: Attribute<SvgImage, Float> = attribute(
+            get = { it.x },
+            set = { node, value -> node.copy(x = value) },
+        )
+
+        /** Viewport rect Y (`y`). */
+        val Y: Attribute<SvgImage, Float> = attribute(
+            get = { it.y },
+            set = { node, value -> node.copy(y = value) },
+        )
+
+        /** The presentation-attribute bundle. */
+        val Style: Attribute<SvgImage, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** Node-local affine (`transform`). */
+        val Transform: Attribute<SvgImage, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
  * Convenience: an empty children list as an [ImmutableList] of
  * [SvgNode]. Useful for `SvgSvg(viewBox = ..., children = emptyChildren())`
  * test fixtures.

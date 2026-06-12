@@ -62,6 +62,7 @@ class RenderableTest {
         val label = when (sample) {
             is PathLike -> "P"
             is Container -> "C"
+            is ImageLike -> "I"
         }
         assertTrue(label == "P")
     }

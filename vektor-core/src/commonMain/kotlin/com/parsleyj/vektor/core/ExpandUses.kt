@@ -102,6 +102,7 @@ internal class InliningExpandUses : ExpandUses {
         is SvgPolygon,
         is SvgPolyline,
         is SvgPath,
+        is SvgImage,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,
@@ -164,7 +165,8 @@ internal class InliningExpandUses : ExpandUses {
             is SvgLine,
             is SvgPolygon,
             is SvgPolyline,
-            is SvgPath -> inlineShape(use, target, outerTransform)
+            is SvgPath,
+            is SvgImage -> inlineShape(use, target, outerTransform)
             is SvgG -> {
                 val expanded = expandChildren(target.children, doc, onIssue, nextStack)
                     ?.let { target.copy(children = it) } ?: target
@@ -222,7 +224,8 @@ internal class InliningExpandUses : ExpandUses {
                 is SvgLine,
                 is SvgPolygon,
                 is SvgPolyline,
-                is SvgPath -> inlineShape(use, expanded, outerTransform)
+                is SvgPath,
+                is SvgImage -> inlineShape(use, expanded, outerTransform)
                 is SvgG,
                 is SvgSvg,
                 is SvgDefs,
@@ -291,6 +294,10 @@ internal class InliningExpandUses : ExpandUses {
                 nodeId = use.nodeId, id = use.id,
                 transform = t(target.transform), style = target.style.foldUseLayer(use.style),
             )
+            is SvgImage -> target.copy(
+                nodeId = use.nodeId, id = use.id,
+                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+            )
             is SvgSvg,
             is SvgG,
             is SvgDefs,
@@ -341,6 +348,7 @@ internal class InliningExpandUses : ExpandUses {
         is SvgPolygon -> node.copy(nodeId = NodeId.mint())
         is SvgPolyline -> node.copy(nodeId = NodeId.mint())
         is SvgPath -> node.copy(nodeId = NodeId.mint())
+        is SvgImage -> node.copy(nodeId = NodeId.mint())
         is SvgTitle -> node.copy(nodeId = NodeId.mint())
         is SvgDesc -> node.copy(nodeId = NodeId.mint())
         is SvgMetadata -> node.copy(nodeId = NodeId.mint())
