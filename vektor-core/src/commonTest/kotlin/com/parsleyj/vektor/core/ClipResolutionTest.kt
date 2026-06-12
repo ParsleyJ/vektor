@@ -206,8 +206,13 @@ class ClipResolutionTest {
         assertNotNull(child.intersect, "the child's own clip-path intersects its contribution")
     }
 
+    // SEMANTIC MIGRATION (issue 10 phase D): originally pinned the spec's
+    // render-nothing error semantics for cycles. The resvg oracle
+    // (masking/clipPath/recursive*, scores 75–86 under hide vs ~100 under
+    // ignore) leniently IGNORES the repeating reference edge instead; the
+    // visited set still guarantees termination.
     @Test
-    fun `reference cycle hides the element`() {
+    fun `reference cycle is ignored at the repeating edge`() {
         val doc = Build.document {
             svg(viewBox = null) {
                 clipPath(id = "a", style = Style(clipPath = "b")) {
@@ -219,11 +224,14 @@ class ClipResolutionTest {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
             }
         }
-        assertEquals(0, roots(doc).size, "circular clip references render nothing (spec error)")
+        val leaf = assertIs<PathLike>(roots(doc).single())
+        val clip = assertNotNull(leaf.clip, "the element still clips")
+        val viaB = assertNotNull(clip.intersect, "a chains into b")
+        assertNull(viaB.intersect, "b's reference back to a is the ignored cycle edge")
     }
 
     @Test
-    fun `self-referencing clipPath hides the element`() {
+    fun `self-referencing clipPath ignores its own chain`() {
         val doc = Build.document {
             svg(viewBox = null) {
                 clipPath(id = "a", style = Style(clipPath = "a")) {
@@ -232,7 +240,29 @@ class ClipResolutionTest {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
             }
         }
-        assertEquals(0, roots(doc).size)
+        val leaf = assertIs<PathLike>(roots(doc).single())
+        val clip = assertNotNull(leaf.clip)
+        assertNull(clip.intersect, "the self-reference is ignored; children still clip")
+    }
+
+    @Test
+    fun `clipPath transform applies in user space outside the obb mapping`() {
+        val t = Affine.translate(100f, -40f)
+        val doc = Build.document {
+            svg(viewBox = null) {
+                clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX, transform = t) {
+                    rect(x = 0.2f, y = 0.2f, width = 0.6f, height = 0.6f)
+                }
+                rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = "c"))
+            }
+        }
+        val leaf = assertIs<PathLike>(roots(doc).single())
+        val child = assertNotNull(leaf.clip).children.single()
+        assertEquals(
+            t * (Affine.translate(0f, 0f) * Affine.scale(200f, 200f)),
+            child.ctm,
+            "transform ∘ units, NOT units ∘ transform — translate(100) is user units, not bbox widths",
+        )
     }
 
     // ---- degenerate references -----------------------------------------------------------

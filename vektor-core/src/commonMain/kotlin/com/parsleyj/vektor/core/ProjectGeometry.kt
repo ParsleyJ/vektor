@@ -110,8 +110,9 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         data class Clipped(val definition: ClipDefinition) : ClipResolution
 
         /**
-         * The clip region is empty (empty `<clipPath>`) or erroneous
-         * (reference cycle): the element renders NOTHING per spec.
+         * The clip region is empty (an empty `<clipPath>`): the element
+         * renders NOTHING. (Reference cycles do NOT land here — they are
+         * leniently ignored, per the resvg oracle.)
          */
         data object Hidden : ClipResolution
     }
@@ -127,10 +128,12 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * OBJECT_BOUNDING_BOX, if any, resolves against the CHILD's bounds —
      * the child is the referencing element). The `<clipPath>` element's
      * own `clip-path` chains as [ClipDefinition.intersect] against
-     * [targetBounds]; a cycle anywhere on the chain yields [ClipResolution.Hidden].
+     * [targetBounds].
      *
-     * Lenient corner: a missing id resolves to [ClipResolution.None]
-     * (no clip) rather than hiding — resvg's masking fixtures agree.
+     * Lenient corners (both pinned by resvg's masking fixtures): a
+     * missing id resolves to [ClipResolution.None], and a reference
+     * CYCLE is ignored at the repeating edge (the [visited] set still
+     * guarantees termination).
      */
     private fun resolveClip(
         ctx: Ctx,
@@ -139,7 +142,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         visited: Set<String>,
     ): ClipResolution {
         if (refId == null) return ClipResolution.None
-        if (refId in visited) return ClipResolution.Hidden
+        // A cyclic reference is IGNORED (as if this clip-path were
+        // absent), matching resvg's masking/clipPath/recursive* oracle —
+        // NOT the spec's render-nothing error semantics.
+        if (refId in visited) return ClipResolution.None
         val clipNode = ctx.doc.clipPathsById[refId] ?: return ClipResolution.None
         val nextVisited = visited + refId
         val unitsCtm = when (clipNode.clipPathUnits) {
@@ -148,7 +154,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 Affine.translate(targetBounds.x, targetBounds.y) *
                     Affine.scale(targetBounds.width, targetBounds.height)
         }
-        val baseCtm = unitsCtm * clipNode.transform
+        // The clipPath's transform applies in USER space, OUTSIDE the
+        // units mapping (transform ∘ units ∘ childCtm) — pinned by the
+        // transform-on-clipPath fixture, whose translate would otherwise
+        // be read in bounding-box fractions.
+        val baseCtm = clipNode.transform * unitsCtm
         val children = mutableListOf<ClipChild>()
         for (child in clipNode.children) {
             when (val lowered = project(child, ctx, nextVisited)) {

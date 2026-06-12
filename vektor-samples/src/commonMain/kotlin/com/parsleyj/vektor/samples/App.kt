@@ -70,7 +70,8 @@ import kotlin.math.PI
  * its overlapping children as one layer (no double-darkening).
  * Issue 07 adds a `<path>` heart built with the context-parameter
  * command DSL, its lobes drawn as elliptical arcs (arc-to-cubic at
- * render time).
+ * render time). Issue 10 adds a `<clipPath>`-masked rect: an amber
+ * square visible only through a circular window.
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -285,6 +286,16 @@ private fun buildInitialDocument(): InitialDocument {
                 r = INITIAL_R,
                 style = solid(0.2f, 0.7f, 0.3f),
             ).nodeId
+            // A rect masked to a circular window (issue 10): the
+            // clipPath is definitional (renders nothing itself); the
+            // amber rect under clip-path renders only inside the disc.
+            clipPath(id = "portholeClip") {
+                circle(cx = 168f, cy = 168f, r = 22f)
+            }
+            rect(
+                x = 140f, y = 140f, width = 56f, height = 56f,
+                style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = "portholeClip"),
+            )
             // A <path> heart via the context-parameter command DSL
             // (issue 07): two semicircular arc lobes, straight edges to
             // the tip. Drawn last so it rides above the slider circle.
