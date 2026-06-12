@@ -7,13 +7,30 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.FontStyle
+import com.parsleyj.vektor.core.ResolvedTextRun
+import com.parsleyj.vektor.core.ResolvedTextStyle
+import com.parsleyj.vektor.core.TextAnchor
+import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
@@ -40,15 +57,16 @@ internal class ComposeCanvasRenderer(
     private val paths: PathTranslator,
 ) : TreeRenderer {
 
-    override fun draw(scope: DrawScope, tree: List<Renderable>) {
-        for (node in tree) drawNode(scope, node)
+    override fun draw(scope: DrawScope, tree: List<Renderable>, textMeasurer: TextMeasurer?) {
+        for (node in tree) drawNode(scope, node, textMeasurer)
     }
 
-    private fun drawNode(scope: DrawScope, node: Renderable) {
+    private fun drawNode(scope: DrawScope, node: Renderable, textMeasurer: TextMeasurer?) {
         when (node) {
             is PathLike -> drawPath(scope, node)
-            is Container -> drawContainer(scope, node)
+            is Container -> drawContainer(scope, node, textMeasurer)
             is ImageLike -> drawImage(scope, node)
+            is TextLike -> drawTextNode(scope, node, textMeasurer)
         }
     }
 
@@ -86,11 +104,80 @@ internal class ComposeCanvasRenderer(
         }
     }
 
-    private fun drawContainer(scope: DrawScope, container: Container) {
+    private fun drawContainer(scope: DrawScope, container: Container, textMeasurer: TextMeasurer?) {
         scope.applyCtm(container.ctm) {
             withClip(container.clip) {
                 withGroupAlpha(container.opacity, container.bounds) {
-                    for (child in container.children) drawNode(this, child)
+                    for (child in container.children) drawNode(this, child, textMeasurer)
+                }
+            }
+        }
+    }
+
+    /**
+     * Lay out and draw a [TextLike] through [textMeasurer] (no
+     * measurer → nothing drawn; the caller surfaced the issue).
+     *
+     * Layout model: a PEN starts at the element anchor; each run may
+     * reset it absolutely (`x`/`y`, starting a new anchor CHUNK) and
+     * shift it relatively (`dx`/`dy`), then advances by its measured
+     * width. Each chunk is shifted as a whole per its first run's
+     * `text-anchor` (START 0, MIDDLE −w/2, END −w). SVG's `y` is the
+     * BASELINE, so each run draws at `pen.y − firstBaseline`.
+     *
+     * Measurement passes an explicit `Density(1f)` — SVG user units
+     * are the drawing units; any device scale arrives through the
+     * canvas transform, never through font scaling.
+     *
+     * Element opacity multiplies into each run's fill alpha rather
+     * than paying an offscreen layer (runs of one text element do not
+     * meaningfully overlap).
+     */
+    private fun drawTextNode(scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?) {
+        if (textMeasurer == null) return
+        class Placed(val run: ResolvedTextRun, val layout: TextLayoutResult, val x: Float, val y: Float)
+
+        var penX = node.anchor.x
+        var penY = node.anchor.y
+        val chunks = mutableListOf<MutableList<Placed>>()
+        for (run in node.runs) {
+            val layout = textMeasurer.measure(
+                text = AnnotatedString(run.content),
+                style = run.style.toComposeTextStyle(),
+                softWrap = false,
+                density = MEASURE_DENSITY,
+                layoutDirection = LayoutDirection.Ltr,
+            )
+            val startsChunk = chunks.isEmpty() || run.x != null
+            if (run.x != null) penX = run.x.let { checkNotNull(it) }
+            if (run.y != null) penY = run.y.let { checkNotNull(it) }
+            penX += run.dx
+            penY += run.dy
+            if (startsChunk) chunks += mutableListOf<Placed>()
+            chunks.last() += Placed(run, layout, penX, penY)
+            penX += layout.size.width.toFloat()
+        }
+        scope.applyCtm(node.ctm) {
+            withClip(node.clip) {
+                for (chunk in chunks) {
+                    val first = chunk.first()
+                    val width = (chunk.last().x + chunk.last().layout.size.width) - first.x
+                    val shift = when (first.run.style.textAnchor) {
+                        TextAnchor.START -> 0f
+                        TextAnchor.MIDDLE -> -width / 2f
+                        TextAnchor.END -> -width
+                    }
+                    for (placed in chunk) {
+                        val fill = placed.run.style.fill ?: continue
+                        drawText(
+                            textLayoutResult = placed.layout,
+                            color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity),
+                            topLeft = Offset(
+                                placed.x + shift,
+                                placed.y - placed.layout.firstBaseline,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -250,6 +337,30 @@ internal class ComposeCanvasRenderer(
         }
     }
 
+    /**
+     * Lower a run style to a Compose [TextStyle]. Font sizes are in
+     * SP only nominally — measurement always passes `Density(1f)`, so
+     * one sp IS one user unit. Family names map onto the CSS generic
+     * families; any other name falls back to the platform default
+     * (by-name lookup needs platform font APIs — out of v1 scope).
+     */
+    private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle = TextStyle(
+        fontSize = fontSize.sp,
+        fontWeight = FontWeight(fontWeight),
+        fontStyle = when (fontStyle) {
+            FontStyle.NORMAL -> ComposeFontStyle.Normal
+            FontStyle.ITALIC -> ComposeFontStyle.Italic
+        },
+        fontFamily = when (fontFamily?.lowercase()) {
+            null -> FontFamily.Default
+            "serif" -> FontFamily.Serif
+            "sans-serif" -> FontFamily.SansSerif
+            "monospace" -> FontFamily.Monospace
+            "cursive" -> FontFamily.Cursive
+            else -> FontFamily.Default
+        },
+    )
+
     /** Map the winding rule onto Compose's [PathFillType]. */
     private fun FillRule.toPathFillType(): PathFillType = when (this) {
         FillRule.NonZero -> PathFillType.NonZero
@@ -268,5 +379,10 @@ internal class ComposeCanvasRenderer(
         StrokeLineJoin.Miter -> StrokeJoin.Miter
         StrokeLineJoin.Round -> StrokeJoin.Round
         StrokeLineJoin.Bevel -> StrokeJoin.Bevel
+    }
+
+    private companion object {
+        /** SVG user units ARE the layout units — see [drawTextNode]. */
+        val MEASURE_DENSITY: Density = Density(1f)
     }
 }

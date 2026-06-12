@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.ClipPathUnits
+import com.parsleyj.vektor.core.resolve
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.MeetOrSlice
@@ -414,3 +415,78 @@ internal fun parseSvgSpreadMethod(raw: String): com.parsleyj.vektor.core.SpreadM
         "repeat" -> com.parsleyj.vektor.core.SpreadMethod.REPEAT
         else -> null
     }
+
+/**
+ * Parse `font-family`: the FIRST family of the comma-separated list,
+ * quotes stripped. Falls back to `null` (the UA default face) when
+ * the list is empty.
+ */
+internal fun parseSvgFontFamily(raw: String): String? =
+    raw.split(',').firstOrNull()
+        ?.trim()
+        ?.removeSurrounding("\"")
+        ?.removeSurrounding("'")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+/**
+ * Parse `font-size` to USER UNITS. Absolute units convert exactly;
+ * relative units (em/ex/%) resolve against the INITIAL 16 — a
+ * documented best-effort (true relative sizing needs the parent's
+ * resolved size, which the parser does not track).
+ */
+internal fun parseSvgFontSize(raw: String): Float? {
+    val keyword = when (raw.trim()) {
+        // CSS absolute-size keywords, scaled from medium = 16.
+        "xx-small" -> 16f * 3f / 5f
+        "x-small" -> 16f * 3f / 4f
+        "small" -> 16f * 8f / 9f
+        "medium" -> 16f
+        "large" -> 16f * 6f / 5f
+        "x-large" -> 16f * 3f / 2f
+        "xx-large" -> 16f * 2f
+        else -> null
+    }
+    if (keyword != null) return keyword
+    val length = parseSvgLength(raw) ?: return null
+    return length
+        .resolve(
+            com.parsleyj.vektor.core.LengthContext(viewportRefLength = 16f, fontSize = 16f),
+        )
+        .takeIf { it > 0f }
+}
+
+/** Parse `font-weight`: 1-1000 numeric, `normal`, or `bold`; else null. */
+internal fun parseSvgFontWeight(raw: String): Int? = when (val t = raw.trim()) {
+    "normal" -> 400
+    "bold" -> 700
+    // bolder/lighter need the parent weight; approximate from normal.
+    "bolder" -> 700
+    "lighter" -> 300
+    else -> t.toFloatOrNull()?.toInt()?.takeIf { it in 1..1000 }
+}
+
+/** Parse `font-style`: `oblique` lowers to italic; else null. */
+internal fun parseSvgFontStyle(raw: String): com.parsleyj.vektor.core.FontStyle? =
+    when (raw.trim().substringBefore(' ')) {
+        "normal" -> com.parsleyj.vektor.core.FontStyle.NORMAL
+        "italic", "oblique" -> com.parsleyj.vektor.core.FontStyle.ITALIC
+        else -> null
+    }
+
+/** Parse `text-anchor`: the three spec keywords, else null. */
+internal fun parseSvgTextAnchor(raw: String): com.parsleyj.vektor.core.TextAnchor? =
+    when (raw.trim()) {
+        "start" -> com.parsleyj.vektor.core.TextAnchor.START
+        "middle" -> com.parsleyj.vektor.core.TextAnchor.MIDDLE
+        "end" -> com.parsleyj.vektor.core.TextAnchor.END
+        else -> null
+    }
+
+/**
+ * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`
+ * x/y/dx/dy accept LISTS (per-glyph positioning); v1 honours the first
+ * value only.
+ */
+internal fun parseSvgFirstNumber(raw: String): Float? =
+    raw.trim().split(' ', ',', '\t', '\n').firstOrNull { it.isNotEmpty() }?.toFloatOrNull()

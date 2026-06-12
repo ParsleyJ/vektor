@@ -139,8 +139,8 @@ suspend fun loadAssets(
             }
             is SvgSvg, is SvgG, is SvgDefs, is SvgSymbol, is SvgClipPath, is SvgUse,
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
-            is SvgPolyline, is SvgPath, is SvgTitle, is SvgDesc, is SvgMetadata,
-            is SvgLinearGradient, is SvgRadialGradient -> Unit
+            is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
+            is SvgMetadata, is SvgLinearGradient, is SvgRadialGradient -> Unit
         }
     }
     var out = doc

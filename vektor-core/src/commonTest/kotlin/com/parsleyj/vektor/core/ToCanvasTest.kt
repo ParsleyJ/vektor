@@ -87,7 +87,8 @@ class ToCanvasTest {
                 )
             }
             is PathLike,
-            is ImageLike -> fail("root must remain a Container, got ${newRoot::class.simpleName}")
+            is ImageLike,
+            is TextLike -> fail("root must remain a Container, got ${newRoot::class.simpleName}")
         }
     }
 

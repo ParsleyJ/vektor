@@ -14,10 +14,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.ImageLike
+import com.parsleyj.vektor.core.PathLike
+import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Size as CoreSize
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
@@ -26,6 +32,7 @@ import com.parsleyj.vektor.core.viewBoxFit
 import com.parsleyj.vektor.internal.encodePng
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
+import com.parsleyj.vektor.render.platformTextMeasurer
 
 /**
  * Off-screen rasterization entry point.
@@ -80,6 +87,17 @@ suspend fun rasterize(
     )
     val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
     val tree = loaded.renderTree(onIssue = onIssue)
+    val measurer = platformTextMeasurer()
+    if (measurer == null && tree.containsText()) {
+        onIssue(
+            SvgIssue(
+                Severity.Warning,
+                "no headless TextMeasurer on this platform; text elements are skipped " +
+                    "(the Vektor composable renders them via rememberTextMeasurer)",
+                null,
+            ),
+        )
+    }
     val fit = documentFit(loaded, size.width, size.height)
     val drawSize = Size(size.width.toFloat(), size.height.toFloat())
     CanvasDrawScope().draw(
@@ -88,9 +106,18 @@ suspend fun rasterize(
         canvas = canvas,
         size = drawSize,
     ) {
-        SvgRenderer.draw(this, tree.toCanvas(fit))
+        SvgRenderer.draw(this, tree.toCanvas(fit), measurer)
     }
     return bitmap
+}
+
+private fun List<Renderable>.containsText(): Boolean = any { node ->
+    when (node) {
+        is TextLike -> true
+        is Container -> node.children.containsText()
+        is PathLike,
+        is ImageLike -> false
+    }
 }
 
 /**

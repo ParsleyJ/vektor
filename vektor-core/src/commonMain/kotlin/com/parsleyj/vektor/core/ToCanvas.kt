@@ -32,6 +32,7 @@ internal class RootFitToCanvas : ToCanvas {
                 is PathLike  -> root.copy(ctm = fit * root.ctm)
                 is Container -> root.copy(ctm = fit * root.ctm)
                 is ImageLike -> root.copy(ctm = fit * root.ctm)
+                is TextLike -> root.copy(ctm = fit * root.ctm)
             }
         }
 }

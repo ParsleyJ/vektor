@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgDocument
@@ -76,6 +77,9 @@ fun Vektor(
     }
     val tree = remember(resolved) { resolved.renderTree(onIssue = onIssue) }
     val viewBox = resolved.root.viewBox
+    // The ambient-resolver measurer renders text on EVERY target —
+    // including Android, where the headless path has no Context.
+    val textMeasurer = rememberTextMeasurer()
     Canvas(modifier = modifier) {
         val fit = computeContentFit(
             viewBox = viewBox,
@@ -84,6 +88,6 @@ fun Vektor(
             alignment = alignment,
             layoutDirection = layoutDirection,
         )
-        SvgRenderer.draw(this, tree.toCanvas(fit))
+        SvgRenderer.draw(this, tree.toCanvas(fit), textMeasurer)
     }
 }

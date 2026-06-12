@@ -30,8 +30,10 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.FontStyle
 import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.LengthUnit
+import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
@@ -82,6 +84,9 @@ import kotlin.math.PI
  * Issue 16 adds an `<image>` with an embedded base64 `data:` URI —
  * the default [com.parsleyj.vektor.core.DataUriAssetResolver] decodes
  * it asynchronously inside [Vektor].
+ * Issue 13 adds `<text>`: a middle-anchored caption, a label whose
+ * `<tspan>` switches to italic crimson mid-text, and a tilted label
+ * inside a rotated `<g>` (text CTM composition).
  * Future slices add slot dispatch and the remaining SVG features; the
  * App body grows accordingly.
  */
@@ -363,6 +368,21 @@ private fun buildInitialDocument(): InitialDocument {
                 href = DEMO_IMAGE_DATA_URI,
                 x = 8f, y = 50f, width = 16f, height = 16f,
             )
+            // Text (issue 13): a middle-anchored caption at the bottom,
+            // a mid-text tspan style change, and a tilted label whose
+            // <g> transform composes onto the glyph CTM.
+            text(
+                x = 100f, y = 198f,
+                style = Style(fontSize = 11f, textAnchor = TextAnchor.MIDDLE),
+            ) {
+                +"Hello "
+                tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.CurrentColor)) {
+                    +"VeKTor"
+                }
+            }
+            g(transform = Affine.rotate(-DEMO_STAR_ANGLE, cx = 12f, cy = 122f)) {
+                text(x = 10f, y = 124f, style = Style(fontSize = 8f)) { +"tilted" }
+            }
             use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
             use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
             use(

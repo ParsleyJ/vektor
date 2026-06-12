@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.core.Renderable
 
 /**
@@ -14,8 +15,19 @@ import com.parsleyj.vektor.core.Renderable
  */
 object SvgRenderer {
 
-    /** Draw every element of [tree] into [scope]. */
-    fun draw(scope: DrawScope, tree: List<Renderable>) {
-        RenderKoin.koin.get<TreeRenderer>().draw(scope, tree)
+    /**
+     * Draw every element of [tree] into [scope].
+     *
+     * [textMeasurer] lays out `TextLike` nodes; the default is the
+     * platform's headless measurer (`null` on Android, where the
+     * composable path supplies `rememberTextMeasurer()` instead).
+     * With a `null` measurer text nodes draw nothing.
+     */
+    fun draw(
+        scope: DrawScope,
+        tree: List<Renderable>,
+        textMeasurer: TextMeasurer? = platformTextMeasurer(),
+    ) {
+        RenderKoin.koin.get<TreeRenderer>().draw(scope, tree, textMeasurer)
     }
 }

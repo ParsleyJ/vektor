@@ -53,14 +53,16 @@ class ResolvePaintTest {
     private fun containerOf(node: Renderable): Container = when (node) {
         is Container -> node
         is PathLike,
-        is ImageLike -> fail("expected a Container, got ${node::class.simpleName}")
+        is ImageLike,
+        is TextLike -> fail("expected a Container, got ${node::class.simpleName}")
     }
 
     /** Narrow to [PathLike] without a cast, per the sealed-hierarchy house rule. */
     private fun pathLikeOf(node: Renderable): PathLike = when (node) {
         is PathLike -> node
         is Container,
-        is ImageLike -> fail("expected a PathLike, got ${node::class.simpleName}")
+        is ImageLike,
+        is TextLike -> fail("expected a PathLike, got ${node::class.simpleName}")
     }
 
     /** Narrow to [ResolvedPaint.Solid] without a cast. */

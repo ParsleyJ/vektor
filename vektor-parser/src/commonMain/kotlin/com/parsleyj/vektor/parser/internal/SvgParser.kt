@@ -30,6 +30,8 @@ import com.parsleyj.vektor.core.SvgRadialGradient
 import com.parsleyj.vektor.core.SvgStop
 import com.parsleyj.vektor.core.SvgSvg
 import com.parsleyj.vektor.core.SvgSymbol
+import com.parsleyj.vektor.core.SvgText
+import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.SvgUse
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.core.Severity
@@ -150,6 +152,7 @@ internal class SvgParser(
         "defs" -> listOf(parseDefs())
         "use" -> parseUse()?.let(::listOf) ?: emptyList()
         "image" -> parseImage()?.let(::listOf) ?: emptyList()
+        "text" -> listOf(parseText())
         "symbol" -> listOf(parseSymbol())
         "linearGradient" -> listOf(parseLinearGradient())
         "radialGradient" -> listOf(parseRadialGradient())
@@ -328,6 +331,110 @@ internal class SvgParser(
             preserveAspectRatio = preserveAspectRatio,
             style = style, transform = transform, id = id,
         )
+    }
+
+    /**
+     * Parse `<text>`: character data and `<tspan>` children collect
+     * into [SvgTextRun]s. `x`/`y` accept coordinate LISTS per spec;
+     * v1 honours the first value. Leading/trailing whitespace of the
+     * whole element is trimmed after the default XML collapse.
+     */
+    private fun parseText(): SvgText {
+        val x = readAttr("x", ::parseSvgFirstNumber) ?: 0f
+        val y = readAttr("y", ::parseSvgFirstNumber) ?: 0f
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val runs = if (pull.selfClose) emptyList() else parseTextRuns("text")
+        return Build.text(
+            x = x, y = y,
+            runs = trimRunEdges(runs).toPersistentList(),
+            style = style, transform = transform, id = id,
+        )
+    }
+
+    /**
+     * Collect [SvgTextRun]s until the matching end tag. Character
+     * data goes through the SVG DEFAULT whitespace collapse
+     * (newlines dropped, tabs to spaces, runs of spaces folded);
+     * `xml:space="preserve"` is not modeled (documented best-effort).
+     * Non-tspan child elements are skipped with an Info issue.
+     */
+    private fun parseTextRuns(parentName: String): List<SvgTextRun> {
+        val runs = mutableListOf<SvgTextRun>()
+        while (pull.next() != XmlEvent.EOF) {
+            when (pull.event) {
+                XmlEvent.TEXT -> {
+                    val collapsed = collapseTextWhitespace(pull.text)
+                    if (collapsed.isNotBlank()) runs += SvgTextRun.Text(collapsed)
+                }
+                XmlEvent.START -> when (pull.name) {
+                    "tspan" -> runs += parseTspan()
+                    else -> {
+                        recordIssue(
+                            Severity.Info,
+                            "skipping <${pull.name}> inside <$parentName>",
+                            source = currentLoc(),
+                        )
+                        if (!pull.selfClose) skipToMatchingEnd(pull.name)
+                    }
+                }
+                XmlEvent.END -> return runs
+                XmlEvent.EOF -> break
+            }
+        }
+        recordIssue(
+            Severity.Warning,
+            "reached end of input without closing <$parentName>",
+            source = currentLoc(),
+        )
+        return runs
+    }
+
+    private fun parseTspan(): SvgTextRun.Tspan {
+        val x = readAttr("x", ::parseSvgFirstNumber)
+        val y = readAttr("y", ::parseSvgFirstNumber)
+        val dx = readAttr("dx", ::parseSvgFirstNumber) ?: 0f
+        val dy = readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+        val style = readStyleAttrs()
+        val runs = if (pull.selfClose) emptyList() else parseTextRuns("tspan")
+        return SvgTextRun.Tspan(
+            x = x, y = y, dx = dx, dy = dy,
+            runs = runs.toPersistentList(),
+            style = style,
+        )
+    }
+
+    /** SVG default whitespace handling: drop newlines, tab→space, fold space runs. */
+    private fun collapseTextWhitespace(raw: String): String =
+        raw.replace("\n", "").replace("\r", "")
+            .replace('\t', ' ')
+            .replace(Regex(" {2,}"), " ")
+
+    /** Trim the WHOLE element's leading/trailing space (first/last literal run). */
+    private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
+        if (runs.isEmpty()) return runs
+        val out = runs.toMutableList()
+        when (val first = out.first()) {
+            is SvgTextRun.Text -> {
+                val trimmed = first.content.trimStart()
+                if (trimmed.isEmpty()) out.removeAt(0) else out[0] = SvgTextRun.Text(trimmed)
+            }
+            is SvgTextRun.Tspan -> Unit
+        }
+        if (out.isEmpty()) return out
+        when (val last = out.last()) {
+            is SvgTextRun.Text -> {
+                val trimmed = last.content.trimEnd()
+                if (trimmed.isEmpty()) {
+                    out.removeAt(out.lastIndex)
+                } else {
+                    out[out.lastIndex] = SvgTextRun.Text(trimmed)
+                }
+            }
+            is SvgTextRun.Tspan -> Unit
+        }
+        return out
     }
 
     private fun parseSymbol(): SvgSymbol {
@@ -699,6 +806,11 @@ internal class SvgParser(
             color = readAttr("color", ::parseSvgColor),
             clipPath = readClipRefAttr(),
             clipRule = readAttr("clip-rule", ::parseSvgFillRule),
+            fontFamily = readAttr("font-family", ::parseSvgFontFamily),
+            fontSize = readAttr("font-size", ::parseSvgFontSize),
+            fontWeight = readAttr("font-weight", ::parseSvgFontWeight),
+            fontStyle = readAttr("font-style", ::parseSvgFontStyle),
+            textAnchor = readAttr("text-anchor", ::parseSvgTextAnchor),
         )
         val styleRaw = pull.attribute("style") ?: return fromAttrs
         return applyStyleDeclarations(fromAttrs, styleRaw)
@@ -735,6 +847,11 @@ internal class SvgParser(
                 "color" -> acc.copy(color = coerceDecl("color", v, ::parseSvgColor))
                 "clip-path" -> acc.copy(clipPath = clipRefProperty(v, "clip-path: $v"))
                 "clip-rule" -> acc.copy(clipRule = coerceDecl("clip-rule", v, ::parseSvgFillRule))
+                "font-family" -> acc.copy(fontFamily = coerceDecl("font-family", v, ::parseSvgFontFamily))
+                "font-size" -> acc.copy(fontSize = coerceDecl("font-size", v, ::parseSvgFontSize))
+                "font-weight" -> acc.copy(fontWeight = coerceDecl("font-weight", v, ::parseSvgFontWeight))
+                "font-style" -> acc.copy(fontStyle = coerceDecl("font-style", v, ::parseSvgFontStyle))
+                "text-anchor" -> acc.copy(textAnchor = coerceDecl("text-anchor", v, ::parseSvgTextAnchor))
                 else -> {
                     recordIssue(
                         Severity.Warning,

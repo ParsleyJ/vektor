@@ -296,6 +296,11 @@ class CascadeStyleTest {
             // clipPath stays null (null IS its initial); clipRule must be
             // concrete for the no-rebuild invariant (issue 10).
             clipRule = FillRule.NonZero,
+            // fontFamily stays null (null IS its initial, the UA face).
+            fontSize = 16f,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
         )
         val doc = Build.document {
             svg(viewBox = null, style = fullStyle) {
@@ -337,6 +342,11 @@ class CascadeStyleTest {
             // clipPath stays null (null IS its initial); clipRule must be
             // concrete for the no-rebuild invariant (issue 10).
             clipRule = FillRule.NonZero,
+            // fontFamily stays null (null IS its initial, the UA face).
+            fontSize = 16f,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
         )
         val doc = Build.document {
             svg(

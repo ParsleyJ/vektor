@@ -111,6 +111,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgImage -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
+        // The text ELEMENT cascades like a leaf; tspan style layers
+        // inside the runs fold at projection time instead.
+        is SvgText -> cascadeLeaf(node, inherited) { style ->
+            node.copy(style = style)
+        }
         // A11y nodes are not stylable — pass through.
         is SvgTitle -> node
         is SvgDesc -> node
@@ -230,6 +235,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // clip-path is NOT inherited: own value only (null = none).
             clipPath = own.clipPath,
             clipRule = own.clipRule ?: inherited.clipRule,
+            fontFamily = own.fontFamily ?: inherited.fontFamily,
+            fontSize = own.fontSize ?: inherited.fontSize,
+            fontWeight = own.fontWeight ?: inherited.fontWeight,
+            fontStyle = own.fontStyle ?: inherited.fontStyle,
+            textAnchor = own.textAnchor ?: inherited.textAnchor,
         )
     }
 

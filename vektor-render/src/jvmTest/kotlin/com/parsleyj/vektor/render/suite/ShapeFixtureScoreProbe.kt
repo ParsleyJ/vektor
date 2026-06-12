@@ -133,6 +133,16 @@ class ShapeFixtureScoreProbe {
             "paint-servers/stop-opacity",
             // issue 16: <image> + data URIs + file hrefs.
             "structure/image",
+            // issue 13: <text> + <tspan> + text-anchor + font props.
+            // Expect heavy variance: the suite renders with its own
+            // bundled fonts; we measure with system fonts.
+            "text/text",
+            "text/tspan",
+            "text/text-anchor",
+            "text/font-family",
+            "text/font-size",
+            "text/font-weight",
+            "text/font-style",
         )
     }
 }

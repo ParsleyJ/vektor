@@ -153,6 +153,20 @@ object Build {
     )
 
     /**
+     * Mint a fresh [SvgText] with a new [NodeId] from already-built
+     * [runs] — the imperative form used by the parser. DSL consumers
+     * use the `text(x, y) { +"content" }` block instead.
+     */
+    fun text(
+        x: Float = 0f,
+        y: Float = 0f,
+        runs: ImmutableList<SvgTextRun> = persistentListOf(),
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id)
+
+    /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
      * [children].
      *
@@ -562,6 +576,24 @@ class ContainerScope internal constructor() {
         color = color,
     ).also(children::add)
 
+    /**
+     * Append a freshly minted [SvgText]: literal content via unary
+     * plus, nested tspans via [TextScope.tspan] —
+     * `text(x = 10f, y = 20f) { +"Hello "; tspan(style = italic) { +"world" } }`.
+     */
+    fun text(
+        x: Float = 0f,
+        y: Float = 0f,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+        block: TextScope.() -> Unit = {},
+    ): SvgText = Build.text(
+        x = x, y = y,
+        runs = TextScope().apply(block).runs.toPersistentList(),
+        style = style, transform = transform, id = id,
+    ).also(children::add)
+
     /** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
     fun image(
         href: ImageRef,
@@ -662,6 +694,35 @@ class ContainerScope internal constructor() {
  * stop-list normalization the parser applies too).
  */
 @VektorDsl
+/**
+ * Builder scope for [SvgText] runs: literal strings append via unary
+ * plus; [tspan] nests a styled/positioned sub-scope.
+ */
+class TextScope internal constructor() {
+    internal val runs: MutableList<SvgTextRun> = mutableListOf()
+
+    /** Append literal character data. */
+    operator fun String.unaryPlus() {
+        runs += SvgTextRun.Text(this)
+    }
+
+    /** Append a `<tspan>` run with its own pen controls and style layer. */
+    fun tspan(
+        x: Float? = null,
+        y: Float? = null,
+        dx: Float = 0f,
+        dy: Float = 0f,
+        style: Style = Style(),
+        block: TextScope.() -> Unit = {},
+    ) {
+        runs += SvgTextRun.Tspan(
+            x = x, y = y, dx = dx, dy = dy,
+            runs = TextScope().apply(block).runs.toPersistentList(),
+            style = style,
+        )
+    }
+}
+
 class GradientScope internal constructor() {
     internal val stops: MutableList<SvgStop> = mutableListOf()
 
