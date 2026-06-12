@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.core.testutil.assertAffine
 import kotlin.test.Test
 
 /**
@@ -38,21 +38,6 @@ class ViewBoxFitTest {
 
     private val viewBox = Rect(0f, 0f, 100f, 50f)
     private val canvas  = Size(200f, 200f)
-
-    /** Assert all six Affine components with float tolerance. */
-    private fun assertAffine(
-        a: Float, b: Float, c: Float, d: Float, e: Float, f: Float,
-        actual: Affine,
-        label: String = "",
-    ) {
-        val pfx = if (label.isEmpty()) "" else "[$label] "
-        assertCloseTo(a, actual.a, message = "${pfx}a")
-        assertCloseTo(b, actual.b, message = "${pfx}b")
-        assertCloseTo(c, actual.c, message = "${pfx}c")
-        assertCloseTo(d, actual.d, message = "${pfx}d")
-        assertCloseTo(e, actual.e, message = "${pfx}e")
-        assertCloseTo(f, actual.f, message = "${pfx}f")
-    }
 
     // ---- NONE ------------------------------------------------------------------
 

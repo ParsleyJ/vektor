@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.core.testutil.assertAffine
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -46,20 +46,6 @@ class ToCanvasTest {
         children = persistentListOf(*children),
         bounds   = Rect(0f, 0f, 1f, 1f),
     )
-
-    private fun assertAffine(
-        a: Float, b: Float, c: Float, d: Float, e: Float, f: Float,
-        actual: Affine,
-        label: String = "",
-    ) {
-        val pfx = if (label.isEmpty()) "" else "[$label] "
-        assertCloseTo(a, actual.a, message = "${pfx}a")
-        assertCloseTo(b, actual.b, message = "${pfx}b")
-        assertCloseTo(c, actual.c, message = "${pfx}c")
-        assertCloseTo(d, actual.d, message = "${pfx}d")
-        assertCloseTo(e, actual.e, message = "${pfx}e")
-        assertCloseTo(f, actual.f, message = "${pfx}f")
-    }
 
     // ---- RootFitToCanvas unit tests --------------------------------------------
 
