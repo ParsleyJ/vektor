@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 /**
  * Projection contracts for clip-path resolution (issue 10): reference
- * lookup through [SvgDocument.clipPathsById], per-child
+ * lookup through [SvgDocument.getElementById], per-child
  * (path, ctm, fillRule, intersect) harvesting, clipPathUnits math,
  * intersection chaining with the cycle guard, and the hidden/lenient
  * outcomes for degenerate references.

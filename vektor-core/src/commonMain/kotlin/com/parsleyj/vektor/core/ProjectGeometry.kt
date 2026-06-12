@@ -65,10 +65,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * child lowering, where it guards against reference cycles.
      */
     private fun project(node: SvgNode, ctx: Ctx, visited: Set<String>): Renderable? = when (node) {
-        // Definitional: clip children are never rendered directly; they
-        // are reached only through clip-path reference resolution. Must
-        // precede the generic SvgContainer arm.
+        // Definitional containers: their children are never rendered
+        // directly; they are reached only through reference resolution
+        // (clip-path, href). Must precede the generic SvgContainer arm.
         is SvgClipPath -> null
+        is SvgDefs -> null
         is SvgContainer -> {
             val projectedChildren = node.children.mapNotNull { project(it, ctx, visited) }
             val bounds = unionMappedBounds(projectedChildren)
@@ -146,7 +147,26 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         // absent), matching resvg's masking/clipPath/recursive* oracle —
         // NOT the spec's render-nothing error semantics.
         if (refId in visited) return ClipResolution.None
-        val clipNode = ctx.doc.clipPathsById[refId] ?: return ClipResolution.None
+        // Resolve through the document-wide id index; a reference to a
+        // node that is not a <clipPath> is lenient-ignored like a
+        // missing id.
+        val clipNode = when (val target = ctx.doc.elementsById[refId]) {
+            is SvgClipPath -> target
+            null,
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata -> return ClipResolution.None
+        }
         val nextVisited = visited + refId
         val unitsCtm = when (clipNode.clipPathUnits) {
             ClipPathUnits.USER_SPACE_ON_USE -> Affine.identity()

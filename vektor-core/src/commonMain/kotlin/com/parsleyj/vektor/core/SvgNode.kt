@@ -16,6 +16,15 @@ sealed interface SvgNode {
     /** Stable, process-unique identity used by the mutation API. */
     val nodeId: NodeId
 
+    /**
+     * The SVG `id=` string attribute, or `null` when the element has
+     * none. Distinct from [nodeId]: this is the author-visible
+     * reference surface (`url(#id)`, `href="#id"`), resolved through
+     * [SvgDocument.getElementById] with first-occurrence-wins
+     * semantics for duplicate ids.
+     */
+    val id: String?
+
     /** The node-local affine transform applied before the parent's CTM. */
     val transform: Affine
 }
@@ -74,6 +83,7 @@ data class SvgSvg internal constructor(
     val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio(),
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgContainer {
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
@@ -126,6 +136,7 @@ data class SvgG internal constructor(
     override val children: ImmutableList<SvgNode>,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgContainer {
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
@@ -159,7 +170,7 @@ enum class ClipPathUnits {
  * describe a clip region and are never rendered directly. Elements
  * reference it via `clip-path="url(#id)"` ([Style.clipPath]); the
  * projection resolves the reference through
- * [SvgDocument.clipPathsById] and attaches a `ClipDefinition` to the
+ * [SvgDocument.getElementById] and attaches a `ClipDefinition` to the
  * clipped renderable.
  *
  * [id] is the SVG `id=` string attribute — the first string-id surface
@@ -174,7 +185,7 @@ enum class ClipPathUnits {
 @ConsistentCopyVisibility
 data class SvgClipPath internal constructor(
     override val nodeId: NodeId,
-    val id: String?,
+    override val id: String?,
     override val children: ImmutableList<SvgNode>,
     val clipPathUnits: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
     override val style: Style = Style(),
@@ -202,6 +213,39 @@ data class SvgClipPath internal constructor(
 }
 
 /**
+ * The `<defs>` element: a DEFINITIONAL container. Its children live
+ * in the document tree — walkable, id-indexable, and style-cascaded —
+ * but are never rendered directly; the projection emits nothing for
+ * the whole subtree. Referenced content (use targets, gradients,
+ * clip paths) resolves out of it via [SvgDocument.getElementById].
+ *
+ * The primary constructor is `internal`; mint via [Build.defs] or the
+ * `defs { ... }` DSL block.
+ */
+@ConsistentCopyVisibility
+data class SvgDefs internal constructor(
+    override val nodeId: NodeId,
+    override val children: ImmutableList<SvgNode>,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
+) : SvgContainer {
+    companion object {
+        /** The presentation-attribute bundle (`style` + presentation attributes). */
+        val Style: Attribute<SvgDefs, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** The node-local `transform` attribute. */
+        val Transform: Attribute<SvgDefs, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
  * A `<circle>` shape with center ([cx], [cy]), radius [r], its
  * presentation attributes ([style]), and a node-local [transform].
  *
@@ -218,6 +262,7 @@ data class SvgCircle internal constructor(
     val r: Float,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Center X (`cx`). */

@@ -15,6 +15,7 @@ data class SvgTitle internal constructor(
     override val nodeId: NodeId,
     val text: String,
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgNode {
     companion object {
         /** The element's text content. */
@@ -35,6 +36,7 @@ data class SvgDesc internal constructor(
     override val nodeId: NodeId,
     val text: String,
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgNode {
     companion object {
         /** The element's text content. */
@@ -56,6 +58,7 @@ data class SvgMetadata internal constructor(
     override val nodeId: NodeId,
     val rawXml: String,
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgNode {
     companion object {
         /** The verbatim inner XML of the `<metadata>` element. */

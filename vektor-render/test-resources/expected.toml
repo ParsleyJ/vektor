@@ -715,6 +715,12 @@
 "masking/clipPath/clipping-with-complex-text-1.svg" = "skip"
 "masking/clipPath/clipping-with-text.svg" = "skip"
 
+# Graduated by the batch foundation phase: the fixture's clipPath
+# lives inside <defs>, which used to be dropped as an unknown element;
+# with <defs> parsing the (invalid) use child is still dropped and the
+# remaining clip geometry matches the reference exactly (SSIM 100).
+"masking/clipPath/with-invalid-child-via-use.svg" = 95
+
 # "fail" sentinels: <use> children need issue 12; CSS basic-shape
 # clip-path values (circle(...)) and display/visibility on clip
 # children are unsupported; root-svg-without-size needs intrinsic
@@ -725,5 +731,4 @@
 "masking/clipPath/invisible-child-1.svg" = "fail"
 "masking/clipPath/invisible-child-2.svg" = "fail"
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
-"masking/clipPath/with-invalid-child-via-use.svg" = "fail"
 "masking/clipPath/with-use-child.svg" = "fail"

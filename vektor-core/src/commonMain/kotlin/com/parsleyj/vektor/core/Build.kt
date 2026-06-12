@@ -46,7 +46,8 @@ object Build {
         r: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform)
+        id: String? = null,
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform, id)
 
     /**
      * Mint a fresh [SvgRect] with a new [NodeId]. `null` corner radii
@@ -62,7 +63,8 @@ object Build {
         ry: Float? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform)
+        id: String? = null,
+    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id)
 
     /** Mint a fresh [SvgEllipse] with a new [NodeId]. */
     fun ellipse(
@@ -72,7 +74,8 @@ object Build {
         ry: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform)
+        id: String? = null,
+    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id)
 
     /** Mint a fresh [SvgLine] with a new [NodeId]. */
     fun line(
@@ -82,21 +85,24 @@ object Build {
         y2: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform)
+        id: String? = null,
+    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id)
 
     /** Mint a fresh [SvgPolygon] with a new [NodeId]. */
     fun polygon(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform)
+        id: String? = null,
+    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id)
 
     /** Mint a fresh [SvgPolyline] with a new [NodeId]. */
     fun polyline(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform)
+        id: String? = null,
+    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform, id)
 
     /**
      * Mint a fresh [SvgPath] with a new [NodeId] from already-built
@@ -107,7 +113,8 @@ object Build {
         d: PathData,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform)
+        id: String? = null,
+    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform, id)
 
     /**
      * Mint a fresh [SvgPath] via the [PathScope] command DSL:
@@ -116,11 +123,13 @@ object Build {
     fun path(
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        id: String? = null,
         block: PathScope.() -> Unit,
     ): SvgPath = path(
         d = PathData(PathScope().apply(block).commands.toPersistentList()),
         style = style,
         transform = transform,
+        id = id,
     )
 
     /**
@@ -134,7 +143,8 @@ object Build {
         children: ImmutableList<SvgNode>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgG = SvgG(NodeId.mint(), children, style, transform)
+        id: String? = null,
+    ): SvgG = SvgG(NodeId.mint(), children, style, transform, id)
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
@@ -148,14 +158,28 @@ object Build {
         transform: Affine = Affine.identity(),
     ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
 
+    /**
+     * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
+     * [children]. The imperative form — used by the parser.
+     */
+    fun defs(
+        children: ImmutableList<SvgNode>,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id)
+
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
-    fun title(text: String): SvgTitle = SvgTitle(NodeId.mint(), text)
+    fun title(text: String, id: String? = null): SvgTitle =
+        SvgTitle(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgDesc] with a new [NodeId]. */
-    fun desc(text: String): SvgDesc = SvgDesc(NodeId.mint(), text)
+    fun desc(text: String, id: String? = null): SvgDesc =
+        SvgDesc(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgMetadata] with a new [NodeId]. */
-    fun metadata(rawXml: String): SvgMetadata = SvgMetadata(NodeId.mint(), rawXml)
+    fun metadata(rawXml: String, id: String? = null): SvgMetadata =
+        SvgMetadata(NodeId.mint(), rawXml, id = id)
 
     /**
      * Mint a fresh [SvgSvg] with a new [NodeId] wrapping the given [children].
@@ -174,6 +198,7 @@ object Build {
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        id: String? = null,
     ): SvgSvg = SvgSvg(
         nodeId = NodeId.mint(),
         viewBox = viewBox,
@@ -181,6 +206,7 @@ object Build {
         preserveAspectRatio = preserveAspectRatio,
         style = style,
         transform = transform,
+        id = id,
     )
 
     /**
@@ -239,6 +265,7 @@ class DocumentScope internal constructor() {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        id: String? = null,
         block: ContainerScope.() -> Unit = {},
     ) {
         check(root == null) { "document supports a single root <svg>" }
@@ -250,6 +277,7 @@ class DocumentScope internal constructor() {
             preserveAspectRatio = preserveAspectRatio,
             style = style,
             transform = transform,
+            id = id,
         )
     }
 }
@@ -274,7 +302,8 @@ class ContainerScope internal constructor() {
         r: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgCircle = Build.circle(cx, cy, r, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgCircle = Build.circle(cx, cy, r, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgRect] to this container. */
     fun rect(
@@ -286,7 +315,8 @@ class ContainerScope internal constructor() {
         ry: Float? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgRect = Build.rect(x, y, width, height, rx, ry, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgRect = Build.rect(x, y, width, height, rx, ry, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgEllipse] to this container. */
     fun ellipse(
@@ -296,7 +326,8 @@ class ContainerScope internal constructor() {
         ry: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgEllipse = Build.ellipse(cx, cy, rx, ry, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgEllipse = Build.ellipse(cx, cy, rx, ry, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgLine] to this container. */
     fun line(
@@ -306,21 +337,24 @@ class ContainerScope internal constructor() {
         y2: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgLine = Build.line(x1, y1, x2, y2, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgLine = Build.line(x1, y1, x2, y2, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgPolygon] to this container. */
     fun polygon(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolygon = Build.polygon(points, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgPolygon = Build.polygon(points, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgPolyline] to this container. */
     fun polyline(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolyline = Build.polyline(points, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgPolyline = Build.polyline(points, style, transform, id).also(children::add)
 
     /**
      * Append a freshly minted [SvgPath] built via the [PathScope]
@@ -331,8 +365,9 @@ class ContainerScope internal constructor() {
     fun path(
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        id: String? = null,
         block: PathScope.() -> Unit = {},
-    ): SvgPath = Build.path(style, transform, block).also(children::add)
+    ): SvgPath = Build.path(style, transform, id, block).also(children::add)
 
     /**
      * Append a freshly minted [SvgG] to this container. The [block]
@@ -342,10 +377,11 @@ class ContainerScope internal constructor() {
     fun g(
         transform: Affine = Affine.identity(),
         style: Style = Style(),
+        id: String? = null,
         block: ContainerScope.() -> Unit = {},
     ): SvgG {
         val inner = ContainerScope().apply(block)
-        return Build.g(inner.children.toPersistentList(), style, transform).also(children::add)
+        return Build.g(inner.children.toPersistentList(), style, transform, id).also(children::add)
     }
 
     /**
@@ -365,12 +401,31 @@ class ContainerScope internal constructor() {
             .also(children::add)
     }
 
+    /**
+     * Append a freshly minted [SvgDefs] — a definitional container
+     * whose children are never rendered directly; referenced content
+     * resolves out of it by SVG `id`.
+     */
+    fun defs(
+        id: String? = null,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: ContainerScope.() -> Unit = {},
+    ): SvgDefs {
+        val inner = ContainerScope().apply(block)
+        return Build.defs(inner.children.toPersistentList(), style, transform, id)
+            .also(children::add)
+    }
+
     /** Append a freshly minted [SvgTitle] to this container. */
-    fun title(text: String): SvgTitle = Build.title(text).also(children::add)
+    fun title(text: String, id: String? = null): SvgTitle =
+        Build.title(text, id).also(children::add)
 
     /** Append a freshly minted [SvgDesc] to this container. */
-    fun desc(text: String): SvgDesc = Build.desc(text).also(children::add)
+    fun desc(text: String, id: String? = null): SvgDesc =
+        Build.desc(text, id).also(children::add)
 
     /** Append a freshly minted [SvgMetadata] to this container. */
-    fun metadata(rawXml: String): SvgMetadata = Build.metadata(rawXml).also(children::add)
+    fun metadata(rawXml: String, id: String? = null): SvgMetadata =
+        Build.metadata(rawXml, id).also(children::add)
 }

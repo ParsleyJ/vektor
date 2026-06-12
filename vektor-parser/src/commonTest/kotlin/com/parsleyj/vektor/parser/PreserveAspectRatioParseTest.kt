@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.MeetOrSlice
 import com.parsleyj.vektor.core.ParAlignment
 import com.parsleyj.vektor.core.PreserveAspectRatio

@@ -59,9 +59,9 @@ class ClipPathModelTest {
                 minted = clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
             }
         }
-        val found = doc.clipPathsById["c"] ?: fail("index must contain 'c'")
+        val found = assertIs<SvgClipPath>(doc.getElementById("c"))
         assertSame(minted, found)
-        assertNull(doc.clipPathsById["missing"])
+        assertNull(doc.getElementById("missing"))
     }
 
     @Test
@@ -76,7 +76,7 @@ class ClipPathModelTest {
         }
         val id = circleId ?: fail("circle id not captured")
         val updated = doc.set(id, SvgCircle.R, 9f)
-        val clip = updated.clipPathsById["c"] ?: fail("index must survive the rebuild")
+        val clip = assertIs<SvgClipPath>(updated.getElementById("c"))
         assertEquals(9f, assertIs<SvgCircle>(clip.children.single()).r)
     }
 

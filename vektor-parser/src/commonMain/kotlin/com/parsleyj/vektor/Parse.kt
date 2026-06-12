@@ -17,7 +17,7 @@ import org.koin.core.parameter.parametersOf
  * factory, with the arguments forwarded as Koin parameters.
  *
  * @param xml the SVG source to parse.
- * @param strict when `true`, any [com.parsleyj.vektor.parser.Severity.Error]
+ * @param strict when `true`, any [com.parsleyj.vektor.core.Severity.Error]
  *   raised during parsing throws [IllegalArgumentException] instead
  *   of being collected in [ParseResult.issues]. Default is `false`.
  * @param unknown the policy for elements outside the supported SVG

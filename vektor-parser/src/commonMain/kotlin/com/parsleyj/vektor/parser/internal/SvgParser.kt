@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgClipPath
+import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgEllipse
 import com.parsleyj.vektor.core.SvgG
@@ -22,9 +23,9 @@ import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRect
 import com.parsleyj.vektor.core.SvgSvg
 import com.parsleyj.vektor.parser.ParseResult
-import com.parsleyj.vektor.parser.Severity
-import com.parsleyj.vektor.parser.SourceLoc
-import com.parsleyj.vektor.parser.SvgIssue
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SourceLoc
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -33,7 +34,7 @@ import kotlinx.collections.immutable.toPersistentList
  * Parses an SVG source string into a [SvgDocument], accumulating
  * parse issues rather than throwing on non-fatal errors.
  *
- * Supported elements: `<svg>`, `<g>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * Supported elements: `<svg>`, `<g>`, `<defs>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
  * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
  * `<metadata>`. All other elements are handled under the configured
  * [UnknownPolicy] (drop or recurse into children).
@@ -94,6 +95,7 @@ internal class SvgParser(
         } ?: PreserveAspectRatio.DEFAULT
         // Read presentation attributes while the START event is still current;
         // parseContainerChildren advances the cursor past this element.
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
@@ -104,6 +106,7 @@ internal class SvgParser(
             preserveAspectRatio,
             style = style,
             transform = transform,
+            id = id,
         )
     }
 
@@ -135,6 +138,7 @@ internal class SvgParser(
 
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
         "g" -> listOf(parseG())
+        "defs" -> listOf(parseDefs())
         "clipPath" -> listOf(parseClipPath())
         "path" -> listOf(parsePath())
         "circle" -> listOf(parseCircle())
@@ -143,8 +147,14 @@ internal class SvgParser(
         "line" -> listOf(parseLine())
         "polygon" -> listOf(parsePolygon())
         "polyline" -> listOf(parsePolyline())
-        "title" -> listOf(Build.title(parseTextContent("title")))
-        "desc" -> listOf(Build.desc(parseTextContent("desc")))
+        "title" -> {
+            val id = readIdAttr()
+            listOf(Build.title(parseTextContent("title"), id = id))
+        }
+        "desc" -> {
+            val id = readIdAttr()
+            listOf(Build.desc(parseTextContent("desc"), id = id))
+        }
         "metadata" -> listOf(parseMetadata())
         "svg" -> {
             recordIssue(
@@ -159,10 +169,11 @@ internal class SvgParser(
 
     private fun parsePath(): SvgPath {
         val d = readPathDataAttr()
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("path")
-        return Build.path(d = d, style = style, transform = transform)
+        return Build.path(d = d, style = style, transform = transform, id = id)
     }
 
     /**
@@ -186,7 +197,7 @@ internal class SvgParser(
     }
 
     private fun parseClipPath(): SvgClipPath {
-        val id = pull.attribute("id")
+        val id = readIdAttr()
         val units = pull.attribute("clipPathUnits")?.let { raw ->
             parseSvgClipPathUnits(raw) ?: run {
                 recordIssue(
@@ -214,22 +225,33 @@ internal class SvgParser(
     private fun parseG(): SvgG {
         // Read attributes while the START event is current; recursing
         // into children advances the cursor past this element.
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("g")
-        return Build.g(children.toPersistentList(), style, transform)
+        return Build.g(children.toPersistentList(), style, transform, id)
+    }
+
+    private fun parseDefs(): SvgDefs {
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val isSelfClose = pull.selfClose
+        val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("defs")
+        return Build.defs(children.toPersistentList(), style, transform, id)
     }
 
     private fun parseCircle(): SvgCircle {
         val cx = readFloatAttr("cx") ?: 0f
         val cy = readFloatAttr("cy") ?: 0f
         val r = readFloatAttr("r") ?: 0f
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
         if (!isSelfClose) skipToMatchingEnd("circle")
-        return Build.circle(cx = cx, cy = cy, r = r, style = style, transform = transform)
+        return Build.circle(cx = cx, cy = cy, r = r, style = style, transform = transform, id = id)
     }
 
     private fun parseRect(): SvgRect {
@@ -241,12 +263,13 @@ internal class SvgParser(
         warnIfNegative("height", height)
         val rx = readFloatAttr("rx")
         val ry = readFloatAttr("ry")
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("rect")
         return Build.rect(
             x = x, y = y, width = width, height = height,
-            rx = rx, ry = ry, style = style, transform = transform,
+            rx = rx, ry = ry, style = style, transform = transform, id = id,
         )
     }
 
@@ -257,10 +280,14 @@ internal class SvgParser(
         val ry = readFloatAttr("ry") ?: 0f
         warnIfNegative("rx", rx)
         warnIfNegative("ry", ry)
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("ellipse")
-        return Build.ellipse(cx = cx, cy = cy, rx = rx, ry = ry, style = style, transform = transform)
+        return Build.ellipse(
+            cx = cx, cy = cy, rx = rx, ry = ry,
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun parseLine(): SvgLine {
@@ -268,26 +295,38 @@ internal class SvgParser(
         val y1 = readFloatAttr("y1") ?: 0f
         val x2 = readFloatAttr("x2") ?: 0f
         val y2 = readFloatAttr("y2") ?: 0f
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("line")
-        return Build.line(x1 = x1, y1 = y1, x2 = x2, y2 = y2, style = style, transform = transform)
+        return Build.line(
+            x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun parsePolygon(): SvgPolygon {
         val points = readPointsAttr()
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("polygon")
-        return Build.polygon(points = points.toPersistentList(), style = style, transform = transform)
+        return Build.polygon(
+            points = points.toPersistentList(),
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun parsePolyline(): SvgPolyline {
         val points = readPointsAttr()
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("polyline")
-        return Build.polyline(points = points.toPersistentList(), style = style, transform = transform)
+        return Build.polyline(
+            points = points.toPersistentList(),
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun readPointsAttr(): List<Point> {
@@ -337,12 +376,13 @@ internal class SvgParser(
      * matching end tag (no re-serialization, no entity decoding).
      */
     private fun parseMetadata(): SvgMetadata {
-        if (pull.selfClose) return Build.metadata("")
+        val id = readIdAttr()
+        if (pull.selfClose) return Build.metadata("", id = id)
         val contentStart = pull.scanOffset
         skipToMatchingEnd("metadata")
         // On EOF, eventOffset sits at end-of-input — the capture
         // degrades to "everything that was there".
-        return Build.metadata(xml.substring(contentStart, pull.eventOffset))
+        return Build.metadata(xml.substring(contentStart, pull.eventOffset), id = id)
     }
 
     private fun warnIfNegative(name: String, value: Float) {
@@ -574,6 +614,13 @@ internal class SvgParser(
             Affine.identity()
         }
     }
+
+    /**
+     * Read the SVG `id=` attribute of the current element verbatim.
+     * Any non-empty string is a legal id at this layer; uniqueness is
+     * resolved at lookup (first occurrence wins).
+     */
+    private fun readIdAttr(): String? = pull.attribute("id")
 
     private fun readFloatAttr(name: String): Float? {
         val raw = pull.attribute(name) ?: return null

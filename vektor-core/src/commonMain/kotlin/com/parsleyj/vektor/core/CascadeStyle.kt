@@ -76,6 +76,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgClipPath -> cascadeContainer(node, inherited) { style, children ->
             node.copy(style = style, children = children)
         }
+        is SvgDefs -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
         is SvgCircle -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
