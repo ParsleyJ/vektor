@@ -6,11 +6,14 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
@@ -45,8 +48,10 @@ internal class ComposeCanvasRenderer(
 
     private fun drawContainer(scope: DrawScope, container: Container) {
         scope.applyCtm(container.ctm) {
-            withGroupAlpha(container.opacity, container.bounds) {
-                for (child in container.children) drawNode(this, child)
+            withClip(container.clip) {
+                withGroupAlpha(container.opacity, container.bounds) {
+                    for (child in container.children) drawNode(this, child)
+                }
             }
         }
     }
@@ -74,22 +79,47 @@ internal class ComposeCanvasRenderer(
             fillType = node.fillRule.toPathFillType()
         }
         scope.applyCtm(node.ctm) {
-            withGroupAlpha(node.opacity, node.bounds) {
-                if (fillColor != null) {
-                    drawPath(
-                        path = composePath,
-                        color = fillColor,
-                        style = Fill,
-                    )
-                }
-                if (stroke != null && strokeColor != null) {
-                    drawPath(
-                        path = composePath,
-                        color = strokeColor,
-                        style = stroke.toComposeStroke(),
-                    )
+            withClip(node.clip) {
+                withGroupAlpha(node.opacity, node.bounds) {
+                    drawShape(composePath, fillColor, stroke, strokeColor)
                 }
             }
+        }
+    }
+
+    /** Fill-then-stroke draw of one translated path (SVG paint order). */
+    private fun DrawScope.drawShape(
+        composePath: androidx.compose.ui.graphics.Path,
+        fillColor: ComposeColor?,
+        stroke: ResolvedStroke?,
+        strokeColor: ComposeColor?,
+    ) {
+        if (fillColor != null) {
+            drawPath(
+                path = composePath,
+                color = fillColor,
+                style = Fill,
+            )
+        }
+        if (stroke != null && strokeColor != null) {
+            drawPath(
+                path = composePath,
+                color = strokeColor,
+                style = stroke.toComposeStroke(),
+            )
+        }
+    }
+
+    /**
+     * Clip everything [block] draws to the materialized [clip] region
+     * (node-local space — callers invoke this inside [applyCtm]).
+     * `null` short-circuits to a plain [block] call.
+     */
+    private inline fun DrawScope.withClip(clip: ClipDefinition?, block: DrawScope.() -> Unit) {
+        if (clip == null) {
+            block()
+        } else {
+            clipPath(buildClipRegion(paths::translate, clip), ClipOp.Intersect) { block() }
         }
     }
 

@@ -1,0 +1,154 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.ClipPathUnits
+import com.parsleyj.vektor.core.Color as VektorColor
+import com.parsleyj.vektor.core.FillRule
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.close
+import com.parsleyj.vektor.core.lineTo
+import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.rasterize
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Pixel evidence for `<clipPath>` rendering (issue 10). Every doc is a
+ * 64×64 viewBox rasterized at 64×64 over white; assertions sample
+ * pixels well inside / outside the expected clip region (≥3px from
+ * any edge, away from antialiasing).
+ */
+class ClipRenderTest {
+
+    private val blue = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f)))
+
+    private fun pixels(doc: SvgDocument) = runBlocking {
+        rasterize(doc, IntSize(64, 64), background = Color.White)
+    }.toPixelMap()
+
+    private fun assertBlue(px: androidx.compose.ui.graphics.Color, where: String) {
+        assertTrue(px.blue > 0.8f && px.red < 0.2f, "$where: expected blue, got $px")
+    }
+
+    private fun assertWhite(px: androidx.compose.ui.graphics.Color, where: String) {
+        assertTrue(
+            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
+            "$where: expected untouched white, got $px",
+        )
+    }
+
+    @Test
+    fun `rect clipped by a circle keeps only the disc`() {
+        val doc = Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                clipPath(id = "c") { circle(cx = 32f, cy = 32f, r = 16f) }
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
+            }
+        }
+        val px = pixels(doc)
+        assertBlue(px[32, 32], "disc center")
+        assertWhite(px[8, 32], "left of the disc, inside the rect")
+        assertWhite(px[32, 8], "above the disc, inside the rect")
+    }
+
+    @Test
+    fun `objectBoundingBox clip maps fractions onto the target box`() {
+        // Unit-box circle at (.5,.5) r=.5 over a 32×32 rect at (16,16):
+        // the clip disc is centered (32,32) with r=16.
+        val doc = Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
+                    circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
+                }
+                rect(x = 16f, y = 16f, width = 32f, height = 32f, style = blue.copy(clipPath = "c"))
+            }
+        }
+        val px = pixels(doc)
+        assertBlue(px[32, 32], "disc center")
+        assertWhite(px[19, 19], "rect corner outside the inscribed disc")
+        assertWhite(px[8, 32], "outside the rect entirely")
+    }
+
+    @Test
+    fun `two clip children union`() {
+        val doc = Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                clipPath(id = "c") {
+                    rect(x = 0f, y = 0f, width = 16f, height = 64f)
+                    rect(x = 48f, y = 0f, width = 16f, height = 64f)
+                }
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
+            }
+        }
+        val px = pixels(doc)
+        assertBlue(px[8, 32], "left band")
+        assertBlue(px[56, 32], "right band")
+        assertWhite(px[32, 32], "gap between the bands")
+    }
+
+    @Test
+    fun `chained clipPath intersects`() {
+        // c's children = full disc; c itself is clipped to a horizontal
+        // band → visible = disc ∩ band.
+        val doc = Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                clipPath(id = "band") { rect(x = 0f, y = 24f, width = 64f, height = 16f) }
+                clipPath(id = "c", style = Style(clipPath = "band")) {
+                    circle(cx = 32f, cy = 32f, r = 16f)
+                }
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
+            }
+        }
+        val px = pixels(doc)
+        assertBlue(px[32, 32], "disc ∩ band center")
+        assertWhite(px[32, 20], "inside the disc, above the band")
+        assertWhite(px[8, 32], "inside the band, outside the disc")
+    }
+
+    @Test
+    fun `clipped group clips all children`() {
+        val red = Style(fill = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)))
+        val doc = Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                clipPath(id = "c") { circle(cx = 32f, cy = 32f, r = 16f) }
+                g(style = Style(clipPath = "c")) {
+                    rect(x = 0f, y = 0f, width = 32f, height = 64f, style = blue)
+                    rect(x = 32f, y = 0f, width = 32f, height = 64f, style = red)
+                }
+            }
+        }
+        val px = pixels(doc)
+        assertBlue(px[26, 32], "left half of the disc (blue child)")
+        assertTrue(px[38, 32].red > 0.8f, "right half of the disc must be the red child; got ${px[38, 32]}")
+        assertWhite(px[8, 32], "left rect outside the disc")
+        assertWhite(px[56, 32], "right rect outside the disc")
+    }
+
+    @Test
+    fun `evenodd clip-rule cuts a hole`() {
+        // One path, two nested rect rings (8..56 and 24..40): even-odd
+        // keeps the ring, drops the hole.
+        val doc = Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                clipPath(id = "ring") {
+                    path(style = Style(clipRule = FillRule.EvenOdd)) {
+                        moveTo(8f, 8f); lineTo(56f, 8f); lineTo(56f, 56f); lineTo(8f, 56f); close()
+                        moveTo(24f, 24f); lineTo(40f, 24f); lineTo(40f, 40f); lineTo(24f, 40f); close()
+                    }
+                }
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "ring"))
+            }
+        }
+        val px = pixels(doc)
+        assertBlue(px[16, 32], "ring band")
+        assertWhite(px[32, 32], "even-odd hole")
+        assertWhite(px[4, 32], "outside the outer ring")
+    }
+}
