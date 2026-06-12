@@ -230,9 +230,14 @@ class ResolvePaintTest {
         assertCloseTo(0f, stroke.dashOffset, message = "unset dashOffset must default to 0")
     }
 
+    // SEMANTIC MIGRATION (issue 08): this test originally pinned
+    // strokeOpacity × opacity = 0.25 baked into the stroke alpha. With fill
+    // unset the leaf falls back to INITIAL black fill, so BOTH paints are
+    // active — the hybrid rule now keeps paint alphas free of element
+    // opacity and routes it to PathLike.opacity for the renderer's
+    // saveLayer (otherwise the stroke would blend against its own fill).
     @Test
-    fun `Solid stroke paint alpha is strokeOpacity × opacity`() {
-        // stroke=Solid(red), strokeOpacity=0.5, opacity=0.5 → paint alpha = 0.25
+    fun `Solid stroke alpha excludes element opacity when fill also paints`() {
         val style = Style(
             stroke = Paint.Solid(red),
             strokeOpacity = 0.5f,
@@ -242,9 +247,31 @@ class ResolvePaintTest {
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke but got null")
         val paint = solidOf(stroke.paint)
         assertCloseTo(
-            0.25f, paint.color.a,
-            message = "stroke paint alpha must be strokeOpacity × opacity = 0.5 × 0.5 = 0.25",
+            0.5f, paint.color.a,
+            message = "stroke paint alpha must be strokeOpacity only = 0.5",
         )
+        assertCloseTo(
+            0.5f, leaf.opacity,
+            message = "element opacity must ride PathLike.opacity (both paints active)",
+        )
+    }
+
+    @Test
+    fun `Solid stroke folds element opacity when fill is none`() {
+        val style = Style(
+            fill = Paint.None,
+            stroke = Paint.Solid(red),
+            strokeOpacity = 0.5f,
+            opacity = 0.5f,
+        )
+        val leaf = projectCircle(style)
+        val stroke = leaf.stroke ?: fail("expected a ResolvedStroke but got null")
+        val paint = solidOf(stroke.paint)
+        assertCloseTo(
+            0.25f, paint.color.a,
+            message = "single-paint leaf folds strokeOpacity × opacity = 0.25 exactly",
+        )
+        assertCloseTo(1f, leaf.opacity, message = "no layer needed for a single paint")
     }
 
     @Test

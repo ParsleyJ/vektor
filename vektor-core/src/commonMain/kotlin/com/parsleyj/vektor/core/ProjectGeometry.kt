@@ -61,6 +61,9 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 ctm = node.transform,
                 children = projectedChildren.toPersistentList(),
                 bounds = unionMappedBounds(projectedChildren),
+                // Group-compositing alpha: the node's OWN opacity (the
+                // cascade no longer bakes products); renderer saveLayers.
+                opacity = node.style.opacity ?: 1f,
             )
         }
         is SvgCircle -> projectCircle(node)
@@ -186,22 +189,55 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * Assembles a [PathLike] for [node] from the pre-computed [path] and
      * geometry-only [bounds] (no stroke outset yet).
      *
-     * Delegates fill/stroke resolution to [resolveFill] and [resolveStroke];
-     * when a stroke is present, [bounds] is outset by `stroke.width / 2`
+     * Delegates fill/stroke resolution to [resolveFill] and [resolveStroke]
+     * (whose alphas exclude element `opacity`), then applies the hybrid
+     * element-opacity rule:
+     * - at most one of fill/stroke paints → element opacity folds into
+     *   that paint's alpha exactly; [PathLike.opacity] stays `1` (no
+     *   layer cost for the common case);
+     * - both paint and `opacity < 1` → paint alphas stay unmultiplied
+     *   and [PathLike.opacity] carries the compositing alpha for the
+     *   renderer's `saveLayer` (the stroke must cover the fill edge,
+     *   not blend against it).
+     *
+     * When a stroke is present, [bounds] is outset by `stroke.width / 2`
      * so the returned [PathLike.bounds] already accounts for stroke width.
      */
     private fun pathLike(node: SvgNode, style: Style, path: PathData, bounds: Rect): PathLike {
+        val elementOpacity = style.opacity ?: 1f
+        val fill = resolveFill(style)
         val stroke = resolveStroke(style)
+        val fillPaints = when (fill) {
+            ResolvedPaint.None -> false
+            is ResolvedPaint.Solid,
+            is ResolvedPaint.Ref -> true
+        }
+        val composite = elementOpacity < 1f && fillPaints && stroke != null
         return PathLike(
             nodeId = node.nodeId,
             ctm = node.transform,
             path = path,
-            fill = resolveFill(style),
+            fill = if (composite) fill else fill.scaleAlpha(elementOpacity),
             fillRule = style.fillRule ?: SvgInitialValues.FILL_RULE,
-            stroke = stroke,
+            stroke = if (composite) stroke else stroke?.scaleAlpha(elementOpacity),
             bounds = if (stroke != null) bounds.outset(stroke.width / 2f) else bounds,
+            opacity = if (composite) elementOpacity else 1f,
         )
     }
+
+    /** Multiply [factor] into this paint's alpha channel; no-op for `>= 1`. */
+    private fun ResolvedPaint.scaleAlpha(factor: Float): ResolvedPaint = when {
+        factor >= 1f -> this
+        else -> when (this) {
+            ResolvedPaint.None -> this
+            is ResolvedPaint.Solid -> ResolvedPaint.Solid(color.copy(a = color.a * factor))
+            is ResolvedPaint.Ref -> copy(alpha = alpha * factor)
+        }
+    }
+
+    /** Multiply [factor] into the stroke paint's alpha; no-op for `>= 1`. */
+    private fun ResolvedStroke.scaleAlpha(factor: Float): ResolvedStroke =
+        if (factor >= 1f) this else copy(paint = paint.scaleAlpha(factor))
 
     /**
      * Returns the [ResolvedPaint] for this element's fill.
@@ -294,20 +330,19 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         }
 
     /**
-     * Composed fill alpha: `fill-opacity × opacity` (each defaults to 1
-     * when unset). Premultiplied into [ResolvedPaint.Solid.color] or
-     * [ResolvedPaint.Ref.alpha] by [resolveFill].
+     * Fill paint alpha: `fill-opacity` only (defaults to 1 when unset).
+     * Element `opacity` is deliberately excluded — [pathLike] folds it
+     * in afterwards, or routes it to [PathLike.opacity] per the hybrid
+     * rule.
      */
-    private fun resolvedFillAlpha(style: Style): Float =
-        (style.fillOpacity ?: 1f) * (style.opacity ?: 1f)
+    private fun resolvedFillAlpha(style: Style): Float = style.fillOpacity ?: 1f
 
     /**
-     * Composed stroke alpha: `stroke-opacity × opacity` (each defaults
-     * to 1 when unset). Premultiplied into the stroke paint by
-     * [resolveStroke].
+     * Stroke paint alpha: `stroke-opacity` only (defaults to 1 when
+     * unset). Element `opacity` is handled by [pathLike], same as for
+     * fill.
      */
-    private fun resolvedStrokeAlpha(style: Style): Float =
-        (style.strokeOpacity ?: 1f) * (style.opacity ?: 1f)
+    private fun resolvedStrokeAlpha(style: Style): Float = style.strokeOpacity ?: 1f
 
     /**
      * Returns a new [Rect] expanded by [d] on all four sides (x − d,
