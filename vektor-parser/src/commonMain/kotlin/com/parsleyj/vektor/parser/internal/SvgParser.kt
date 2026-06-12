@@ -23,25 +23,17 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * Drives [XmlPull] over the SVG source, accumulating issues and
- * building a [SvgDocument] via the public [Build] factories.
+ * Parses an SVG source string into a [SvgDocument], accumulating
+ * parse issues rather than throwing on non-fatal errors.
  *
- * The recursive-parse shape:
+ * Supported elements: `<svg>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
+ * `<metadata>`. All other elements are handled under the configured
+ * [UnknownPolicy] (drop or recurse into children).
  *
- * * `parse()` advances to the first `<svg>` then dispatches to
- *   [parseSvg].
- * * [parseSvg] reads its attributes, then (unless self-closing) lets
- *   [parseContainerChildren] consume children until the matching
- *   `</svg>`.
- * * [parseContainerChildren] runs a per-event loop. Each START is
- *   dispatched via [parseStartTag], which returns a *list* of
- *   children — typically one node, empty for `Drop`-policy unknown,
- *   and possibly many for `RecurseChildren`-policy unknown.
- *
- * The current surface supports `<svg>`, `<circle>`, `<rect>`, `<ellipse>`,
- * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and `<metadata>`.
- * All other elements route through [handleUnknownStart] under the configured
- * [UnknownPolicy].
+ * In strict mode any [Severity.Error]-level issue is rethrown as
+ * [IllegalArgumentException]; otherwise all issues are collected in
+ * the returned [ParseResult].
  */
 internal class SvgParser(
     private val xml: String,
@@ -93,9 +85,12 @@ internal class SvgParser(
                 null
             }
         } ?: PreserveAspectRatio.DEFAULT
+        // Read presentation attributes while the START event is still current;
+        // parseContainerChildren advances the cursor past this element.
+        val style = readStyleAttrs()
         val isSelfClose = pull.selfClose
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("svg")
-        return Build.svg(viewBox, children.toPersistentList(), preserveAspectRatio)
+        return Build.svg(viewBox, children.toPersistentList(), preserveAspectRatio, style = style)
     }
 
     private fun parseContainerChildren(parentName: String): List<SvgNode> {

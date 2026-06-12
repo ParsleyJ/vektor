@@ -277,4 +277,19 @@ class PresentationAttributesParseTest {
         val style = parseCircleStyle("""<circle r="1"/>""")
         assertNull(style.fill)
     }
+
+    @Test
+    fun `root svg presentation attributes are parsed onto the root style`() = runTest {
+        // Pins the parseSvg ordering fix: root attributes must be read
+        // while the START event is still current (before children advance
+        // the pull cursor) or they are silently dropped — the cascade's
+        // inheritance source would vanish.
+        val result = parse(
+            """<svg fill="red" color="#0000ff" stroke-width="2"><circle r="1"/></svg>""",
+        )
+        val rootStyle = result.doc.root.style
+        assertEquals(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), rootStyle.fill)
+        assertEquals(Color.Resolved(0f, 0f, 1f, 1f), rootStyle.color)
+        assertEquals(2f, rootStyle.strokeWidth)
+    }
 }

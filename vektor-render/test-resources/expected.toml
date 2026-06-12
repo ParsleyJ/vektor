@@ -200,3 +200,349 @@
 # Score ≈ 34: parser coercion strictness mismatch (resvg rejects
 # invalid coordinate strings differently than VeKTor's current parser).
 "shapes/rect/invalid-coordinates.svg" = "fail"
+
+# ===========================================================================
+# painting — graduated with issue 09 (stroke rendering + style cascade)
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# painting/fill — color parsing and basic fill behaviour
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95. Color keyword, hex, rgb(), rgba(), hsl() variants
+# and special keywords that VeKTor parses correctly.
+"painting/fill/#RGB-color.svg" = 95
+"painting/fill/#RGBA.svg" = 95
+"painting/fill/#RRGGBB-color.svg" = 95
+"painting/fill/#RRGGBB-uppercase-color.svg" = 95
+"painting/fill/#RRGGBBAA.svg" = 95
+"painting/fill/currentColor-without-parent.svg" = 95
+"painting/fill/currentColor.svg" = 95
+"painting/fill/icc-color.svg" = 95
+"painting/fill/inherit-without-parent.svg" = 95
+"painting/fill/invalid-#RRGGBB-1.svg" = 95
+"painting/fill/invalid-#RRGGBB-2.svg" = 95
+"painting/fill/invalid-#RRGGBB-3.svg" = 95
+"painting/fill/named-color.svg" = 95
+"painting/fill/named-color-in-mixedcase.svg" = 95
+"painting/fill/named-color-in-uppercase.svg" = 95
+"painting/fill/none.svg" = 95
+"painting/fill/not-trimmed-attribute-value.svg" = 95
+"painting/fill/random-value.svg" = 95
+"painting/fill/transparent.svg" = 95
+"painting/fill/uppercase-rgb-color.svg" = 95
+
+# rgb() / rgba() / hsl() / hsla() variants — all score ≥ 99.
+"painting/fill/hsl-120-100percent-25percent.svg" = 95
+"painting/fill/hsl-360-100percent-25percent.svg" = 95
+"painting/fill/hsl-999-100percent-25percent.svg" = 95
+"painting/fill/hsla-with-percentage-s-and-l-values.svg" = 95
+"painting/fill/rgb-color.svg" = 95
+"painting/fill/rgb-color-with-a-big-fraction-part.svg" = 95
+"painting/fill/rgb-color-with-extra-spaces.svg" = 95
+"painting/fill/rgb-color-with-float-percentage-values.svg" = 95
+"painting/fill/rgb-color-with-floats.svg" = 95
+"painting/fill/rgb-color-with-percentage-values.svg" = 95
+"painting/fill/rgb-color-with-percentage-overflow.svg" = 95
+"painting/fill/rgb-int-int-int.svg" = 95
+"painting/fill/rgba-0-127-0--1.svg" = 95
+"painting/fill/rgba-0-127-0-0.svg" = 95
+"painting/fill/rgba-0-127-0-0.5.svg" = 95
+"painting/fill/rgba-0-127-0-1.svg" = 95
+"painting/fill/rgba-0-127-0-2.svg" = 95
+"painting/fill/rgba-0-127-0-50percent.svg" = 95
+"painting/fill/rgba-0percent-50percent-0percent-0.5.svg" = 95
+
+# ---------------------------------------------------------------------------
+# painting/fill — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 31: needs <g> element (issue 08) for fill/inherit to propagate.
+"painting/fill/inherit.svg" = "fail"
+"painting/fill/double-inherit.svg" = "fail"
+
+# Score ≈ 31: needs url() fallback resolution (issue 11) or funcIRI parsing.
+"painting/fill/funcIRI-to-a-missing-element-with-a-fallback-color.svg" = "fail"
+"painting/fill/funcIRI-with-a-fallback-color.svg" = "fail"
+"painting/fill/invalid-FuncIRI-with-a-fallback-color.svg" = "fail"
+"painting/fill/invalid-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
+"painting/fill/missing-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
+"painting/fill/valid-FuncIRI-with-a-fallback-ICC-color.svg" = "fail"
+
+# Score ≈ 31-49: needs gradient/pattern paint servers (issue 11).
+"painting/fill/linear-gradient-on-shape.svg" = "fail"
+"painting/fill/radial-gradient-on-shape.svg" = "fail"
+"painting/fill/pattern-on-shape.svg" = "fail"
+
+# Score ≈ 31: SVG2 4-arg rgb()/hsl() forms not implemented in color parser.
+"painting/fill/rgb-0-127-0-0.5.svg" = "fail"
+"painting/fill/rgba-0-50percent-0-0.5.svg" = "fail"
+"painting/fill/hsl-with-alpha.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/stroke — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95. Stroke none, named color, currentColor edge cases,
+# and gradient/pattern on zero-bbox paths (both resvg and VeKTor render the
+# green reference lines and skip the unresolvable-ref lines).
+"painting/stroke/none.svg" = 95
+"painting/stroke/named-color.svg" = 95
+"painting/stroke/currentColor-without-a-parent.svg" = 95
+"painting/stroke/funcIRI-to-unsupported-element.svg" = 95
+"painting/stroke/gradient-with-objectBoundingBox-on-path-without-a-bbox-1.svg" = 95
+"painting/stroke/gradient-with-objectBoundingBox-on-path-without-a-bbox-2.svg" = 95
+"painting/stroke/gradient-with-objectBoundingBox-on-shape-without-a-bbox.svg" = 95
+"painting/stroke/pattern-with-objectBoundingBox-on-zero-bbox-shape.svg" = 95
+
+# Score 95.18; floor 90. url()-with-fallback strokes: VeKTor renders nothing
+# for the unresolved-ref lines (no fallback yet); resvg falls back to green.
+# The image frame keeps SSIM near 95.
+"painting/stroke/gradient-with-objectBoundingBox-and-fallback-on-lines.svg" = 90
+"painting/stroke/pattern-with-objectBoundingBox-fallback-on-zero-bbox-shape.svg" = 90
+
+# ---------------------------------------------------------------------------
+# painting/stroke — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 64-88: needs <path> element (issue 07).
+"painting/stroke/control-points-clamping-1.svg" = "fail"
+"painting/stroke/control-points-clamping-2.svg" = "fail"
+"painting/stroke/line-as-curve-1.svg" = "fail"
+"painting/stroke/line-as-curve-2.svg" = "fail"
+
+# Score ≈ 66: needs gradient paint servers (issue 11); renders nothing, low score.
+"painting/stroke/radial-gradient.svg" = "fail"
+
+# Score ≈ 88-93: near-match because the image frame still renders; the stroke
+# gradient/pattern is simply ignored (unresolved Ref). Skip rather than "fail"
+# so the 90-threshold sentinel does not fire spuriously.
+"painting/stroke/linear-gradient.svg" = "skip"
+"painting/stroke/pattern.svg" = "skip"
+"painting/stroke/linear-gradient-on-text.svg" = "skip"
+"painting/stroke/radial-gradient-on-text.svg" = "skip"
+"painting/stroke/pattern-on-text.svg" = "skip"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-width — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95.
+"painting/stroke-width/default.svg" = 95
+"painting/stroke-width/bold.svg" = 95
+"painting/stroke-width/negative.svg" = 95
+"painting/stroke-width/zero.svg" = 95
+
+# Score ≈ 71: percentage Length units not implemented.
+"painting/stroke-width/percentage.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-linecap — graduated
+# ---------------------------------------------------------------------------
+
+# Score ≥ 99; floor 95.
+"painting/stroke-linecap/butt.svg" = 95
+"painting/stroke-linecap/round.svg" = 95
+"painting/stroke-linecap/square.svg" = 95
+"painting/stroke-linecap/zero-length-path-with-butt.svg" = 95
+
+# Score 95.77; floor 90.
+"painting/stroke-linecap/zero-length-path-with-round.svg" = 90
+
+# ---------------------------------------------------------------------------
+# painting/stroke-linecap — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 79: needs <path> element (issue 07).
+"painting/stroke-linecap/open-path-with-butt.svg" = "fail"
+"painting/stroke-linecap/open-path-with-round.svg" = "fail"
+"painting/stroke-linecap/open-path-with-square.svg" = "fail"
+
+# Score 94.63: needs <path> (issue 07); coincidental near-match via frame rect.
+"painting/stroke-linecap/zero-length-path-with-square.svg" = "skip"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-linejoin — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95.
+"painting/stroke-linejoin/arcs.svg" = 95
+
+# Score 98.34; floor 90 ([95, 99) bucket).
+"painting/stroke-linejoin/miter-clip.svg" = 90
+
+# ---------------------------------------------------------------------------
+# painting/stroke-linejoin — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 93: needs <path> element (issue 07); near-match via frame rect — skip.
+"painting/stroke-linejoin/miter.svg" = "skip"
+"painting/stroke-linejoin/round.svg" = "skip"
+"painting/stroke-linejoin/bevel.svg" = "skip"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-dasharray — graduated
+# ---------------------------------------------------------------------------
+
+# Score ≥ 99; floor 95.
+"painting/stroke-dasharray/0-n-with-butt-caps.svg" = 95
+"painting/stroke-dasharray/0-n-with-round-caps.svg" = 95
+"painting/stroke-dasharray/0-n-with-square-caps.svg" = 95
+"painting/stroke-dasharray/comma-ws-separator.svg" = 95
+"painting/stroke-dasharray/even-count.svg" = 95
+"painting/stroke-dasharray/n-0.svg" = 95
+"painting/stroke-dasharray/negative-sum.svg" = 95
+"painting/stroke-dasharray/negative-values.svg" = 95
+"painting/stroke-dasharray/none.svg" = 95
+"painting/stroke-dasharray/odd-count.svg" = 95
+"painting/stroke-dasharray/on-a-circle.svg" = 95
+"painting/stroke-dasharray/ws-separator.svg" = 95
+"painting/stroke-dasharray/zero-sum.svg" = 95
+
+# Score 95.51; floor 90 ([95, 99) bucket).
+"painting/stroke-dasharray/multiple-subpaths.svg" = 90
+
+# ---------------------------------------------------------------------------
+# painting/stroke-dasharray — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 89: em units not implemented; low enough for "fail" sentinel.
+"painting/stroke-dasharray/em-units.svg" = "fail"
+
+# Score ≈ 90-94: physical/percent units treated as 0 → solid stroke, near-match.
+# Skip rather than "fail" so the 90-threshold sentinel does not fire.
+"painting/stroke-dasharray/mm-units.svg" = "skip"
+"painting/stroke-dasharray/percent-units.svg" = "skip"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-dashoffset — graduated
+# ---------------------------------------------------------------------------
+
+# Score 99.96; floor 95.
+"painting/stroke-dashoffset/default.svg" = 95
+"painting/stroke-dashoffset/em-units.svg" = 95
+"painting/stroke-dashoffset/negative-value.svg" = 95
+"painting/stroke-dashoffset/px-units.svg" = 95
+
+# ---------------------------------------------------------------------------
+# painting/stroke-dashoffset — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 88: percent units not implemented; low enough for "fail" sentinel.
+"painting/stroke-dashoffset/percent-units.svg" = "fail"
+
+# Score 92.61: mm unit parsed as 0, giving wrong dashoffset → near-match.
+# Skip rather than "fail" so the 90-threshold sentinel does not fire.
+"painting/stroke-dashoffset/mm-units.svg" = "skip"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-opacity — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95.
+"painting/stroke-opacity/50percent.svg" = 95
+"painting/stroke-opacity/half-opacity.svg" = 95
+
+# Score 98.21; floor 90 ([95, 99) bucket).
+"painting/stroke-opacity/with-opacity.svg" = 90
+
+# ---------------------------------------------------------------------------
+# painting/stroke-opacity — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 31: needs <g> element for inherited stroke-opacity (issue 08).
+"painting/stroke-opacity/on-parent.svg" = "fail"
+"painting/stroke-opacity/nested.svg" = "fail"
+
+# Score ≈ 74-77: needs gradient/pattern paint servers (issue 11).
+"painting/stroke-opacity/with-linearGradient.svg" = "fail"
+"painting/stroke-opacity/with-pattern.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/fill-opacity — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95.
+"painting/fill-opacity/50percent.svg" = 95
+"painting/fill-opacity/half-opacity.svg" = 95
+
+# ---------------------------------------------------------------------------
+# painting/fill-opacity — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 35: needs <g> element for inherited fill-opacity (issue 08).
+"painting/fill-opacity/on-parent.svg" = "fail"
+"painting/fill-opacity/nested.svg" = "fail"
+
+# Score ≈ 34-54: needs gradient/pattern paint servers (issue 11).
+"painting/fill-opacity/with-linearGradient.svg" = "fail"
+"painting/fill-opacity/with-pattern.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/opacity — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95.
+"painting/opacity/50percent.svg" = 95
+"painting/opacity/clamp-value-1.svg" = 95
+"painting/opacity/clamp-value-2.svg" = 95
+"painting/opacity/invalid-value-2.svg" = 95
+"painting/opacity/on-the-root-svg.svg" = 95
+
+# ---------------------------------------------------------------------------
+# painting/opacity — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 31: needs <linearGradient> + <stop> (issue 11).
+"painting/opacity/on-an-invalid-element.svg" = "fail"
+
+# Score ≈ 54-70: needs <g> group opacity (issue 08).
+"painting/opacity/group-opacity.svg" = "fail"
+"painting/opacity/mixed-group-opacity.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/stroke-miterlimit — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 85-88: needs <path> element (issue 07); all below 90 threshold.
+"painting/stroke-miterlimit/valid-value.svg" = "fail"
+"painting/stroke-miterlimit/default.svg" = "fail"
+"painting/stroke-miterlimit/invalid-value.svg" = "fail"
+"painting/stroke-miterlimit/value-with-mm.svg" = "fail"
+"painting/stroke-miterlimit/value-with-percent.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/fill-rule — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 76-82: needs <path> element (issue 07).
+"painting/fill-rule/nonzero.svg" = "fail"
+"painting/fill-rule/evenodd.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/paint-order — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 24: needs paint-order property + <marker> + <path> (issues 07, 08).
+# A few representative sentinels; the full directory is implicitly skipped.
+"painting/paint-order/stroke.svg" = "fail"
+"painting/paint-order/fill.svg" = "fail"
+"painting/paint-order/normal.svg" = "fail"
+
+# ---------------------------------------------------------------------------
+# painting/color — graduated
+# ---------------------------------------------------------------------------
+
+# Score 100; floor 95.
+"painting/color/simple-case.svg" = 95
+"painting/color/recursive-nested-context-without-color.svg" = 95
+
+# ---------------------------------------------------------------------------
+# painting/color — "fail" sentinels
+# ---------------------------------------------------------------------------
+
+# Score ≈ 27: needs <use> + context-stroke/context-fill SVG2 keywords.
+"painting/color/recursive-nested-context.svg" = "fail"
+
+# Score ≈ 31: needs <g> for color inheritance (issue 08).
+"painting/color/inherit.svg" = "fail"

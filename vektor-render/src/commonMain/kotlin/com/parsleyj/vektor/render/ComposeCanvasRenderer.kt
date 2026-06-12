@@ -1,9 +1,13 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Container
@@ -11,19 +15,16 @@ import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
+import com.parsleyj.vektor.core.ResolvedStroke
+import com.parsleyj.vektor.core.StrokeLineCap
+import com.parsleyj.vektor.core.StrokeLineJoin
 
 /**
- * The default [TreeRenderer]: walk a projected [Renderable] tree and
- * emit the corresponding Compose draw calls on a [DrawScope].
+ * The default [TreeRenderer]: walks a projected [Renderable] tree and
+ * emits fill-then-stroke Compose draw calls on a [DrawScope].
  *
- * Each [Renderable.ctm] is the *node-local* transform (per the
- * issue-04 Q7-A choice); the renderer composes it onto the existing
- * draw-scope transform via [withTransform], so nested groups
- * accumulate naturally without an explicit CTM stack.
- *
- * No per-canvas state lives here; the structural-equality
- * [PathTranslator] cache (injected, container-owned single) holds
- * shared compiled paths.
+ * Each [Renderable.ctm] is the node-local transform; nested groups
+ * accumulate transforms naturally without an explicit CTM stack.
  */
 internal class ComposeCanvasRenderer(
     private val paths: PathTranslator,
@@ -47,32 +48,65 @@ internal class ComposeCanvasRenderer(
     }
 
     /**
-     * Draws [node]'s fill onto [scope], then skips the stroke.
+     * Draws [node]'s fill, then its stroke, onto [scope].
      *
-     * The [PathLike.fillRule] is applied to the compiled Compose path
-     * via [PathFillType] before drawing — Compose evaluates the winding
-     * rule at draw time against the [PathFillType] set on the path
-     * object, not as a per-draw-call parameter, so the assignment is
-     * required here rather than at path-compilation time.
-     *
-     * Stroke rendering is deferred to issue 09 phase 6; no stroke call
-     * is emitted regardless of [PathLike.stroke].
+     * Paint order follows the SVG default: fill first, stroke on top,
+     * so a stroke wider than zero overlays the fill edge.
+     * Nodes whose fill and stroke both resolve to `null` (i.e. both are
+     * [ResolvedPaint.None] or [ResolvedPaint.Ref]) are skipped entirely.
      */
     private fun drawPath(scope: DrawScope, node: PathLike) {
         val fillColor = node.fill.toComposeColorOrNull()
-        if (fillColor != null) {
-            val composePath = paths.translate(node.path).apply {
-                fillType = node.fillRule.toPathFillType()
-            }
-            scope.applyCtm(node.ctm) {
+        val stroke = node.stroke
+        val strokeColor = stroke?.paint?.toComposeColorOrNull()
+        if (fillColor == null && strokeColor == null) return
+
+        val composePath = paths.translate(node.path).apply {
+            fillType = node.fillRule.toPathFillType()
+        }
+        scope.applyCtm(node.ctm) {
+            if (fillColor != null) {
                 drawPath(
                     path = composePath,
                     color = fillColor,
                     style = Fill,
                 )
             }
+            if (stroke != null && strokeColor != null) {
+                drawPath(
+                    path = composePath,
+                    color = strokeColor,
+                    style = stroke.toComposeStroke(),
+                )
+            }
         }
     }
+
+    /**
+     * Converts this [ResolvedStroke] to the Compose [Stroke] draw style.
+     *
+     * Maps [ResolvedStroke.width], [ResolvedStroke.miterLimit], and the
+     * cap/join enums onto their Compose counterparts. When
+     * [ResolvedStroke.dashArray] is non-empty, installs a dash
+     * [PathEffect] using [ResolvedStroke.dashOffset] as the phase;
+     * an empty dash array yields a solid stroke with no path effect.
+     *
+     * **Gotcha:** [ResolvedStroke.dashArray] is already normalized to
+     * even-length non-negative floats (odd-length source lists are
+     * doubled at construction), so it is used as-is with no further
+     * transformation.
+     */
+    private fun ResolvedStroke.toComposeStroke(): Stroke = Stroke(
+        width = width,
+        miter = miterLimit,
+        cap = lineCap.toStrokeCap(),
+        join = lineJoin.toStrokeJoin(),
+        pathEffect = if (dashArray.isEmpty()) {
+            null
+        } else {
+            PathEffect.dashPathEffect(dashArray.toFloatArray(), dashOffset)
+        },
+    )
 
     /**
      * Apply [transform] to [this] draw scope for the duration of
@@ -104,14 +138,14 @@ internal class ComposeCanvasRenderer(
 
     /**
      * Returns the Compose [ComposeColor] for this paint, or `null` when
-     * the primitive must not be painted.
+     * the element must not be painted.
      *
-     * - [ResolvedPaint.Solid]: alpha is already composed into
-     *   [com.parsleyj.vektor.core.Color.Resolved.a]; forwarded directly.
-     * - [ResolvedPaint.None]: paint is explicitly `none` — not painted.
-     * - [ResolvedPaint.Ref]: the paint server is unresolved (gradient/
-     *   pattern support lands in issue 11). Per the SVG spec an
-     *   unresolved paint-server reference paints nothing — returns `null`.
+     * - [ResolvedPaint.Solid]: returns the RGBA color with alpha already
+     *   folded in; callers use it directly.
+     * - [ResolvedPaint.None]: paint is explicitly `none` — returns `null`.
+     * - [ResolvedPaint.Ref]: paint-server resolution is deferred to
+     *   issue 11; per the SVG spec an unresolved reference paints
+     *   nothing — returns `null`.
      */
     private fun ResolvedPaint.toComposeColorOrNull(): ComposeColor? = when (this) {
         is ResolvedPaint.Solid -> ComposeColor(color.r, color.g, color.b, color.a)
@@ -123,5 +157,19 @@ internal class ComposeCanvasRenderer(
     private fun FillRule.toPathFillType(): PathFillType = when (this) {
         FillRule.NonZero -> PathFillType.NonZero
         FillRule.EvenOdd -> PathFillType.EvenOdd
+    }
+
+    /** Map the stroke endpoint shape onto Compose's [StrokeCap]. */
+    private fun StrokeLineCap.toStrokeCap(): StrokeCap = when (this) {
+        StrokeLineCap.Butt -> StrokeCap.Butt
+        StrokeLineCap.Round -> StrokeCap.Round
+        StrokeLineCap.Square -> StrokeCap.Square
+    }
+
+    /** Map the stroke corner shape onto Compose's [StrokeJoin]. */
+    private fun StrokeLineJoin.toStrokeJoin(): StrokeJoin = when (this) {
+        StrokeLineJoin.Miter -> StrokeJoin.Miter
+        StrokeLineJoin.Round -> StrokeJoin.Round
+        StrokeLineJoin.Bevel -> StrokeJoin.Bevel
     }
 }

@@ -16,6 +16,8 @@ harness independent of the real resvg-test-suite submodule. Used by
 | `ellipse-blue-64x64.svg` | `ellipse-blue-64x64.png` (64×64 AA blue ellipse, 24×12 at centre) | **pass at SSIM ≥ 85** — `<ellipse>` pixel proof (issue 06) |
 | `polygon-orange-64x64.svg` | `polygon-orange-64x64.png` (64×64 AA orange triangle) | **pass at SSIM ≥ 85** — `<polygon>` pixel proof (issue 06) |
 | `rounded-rect-purple-64x64.svg` | `rounded-rect-purple-64x64.png` (64×64 AA purple rect, r=8 corners) | **pass at SSIM ≥ 85** — rounded `<rect>` pixel proof (issue 06) |
+| `dashed-line-64x64.svg` | `dashed-line-64x64.png` (64×64, three 8×8 black dash rects) | **pass at SSIM ≥ 90** — dashed stroked `<line>` pixel proof (issue 09); butt caps, axis-aligned flat rects, exact 1:1 match |
+| `currentcolor-inherit-64x64.svg` | `currentcolor-inherit-64x64.png` (64×64, blue + red flat rects) | **pass at SSIM ≥ 90** — `currentColor` inheritance pixel proof (issue 09); top rect inherits `fill=currentColor`→blue from the `<svg>` `color`, bottom is explicit red; exact 1:1 match |
 
 The mix is deliberate: passing and failing entries together exercise every
 branch of the harness's per-entry policy (skip / fail-asserted / numeric floor).
@@ -70,6 +72,32 @@ img2x = Image.new('RGBA', (size2x, size2x), (0, 0, 0, 0))
 ImageDraw.Draw(img2x).ellipse(
     (24 * scale, 24 * scale, 104 * scale, 104 * scale), fill=(0, 255, 0, 255))
 img2x.resize((128, 128), Image.LANCZOS).save('circle-green-2x-scale.png')
+
+# --- issue 09 fixtures: flat axis-aligned, exact 1:1 (NO supersampling) ---
+
+# dashed-line-64x64: <line x1=8 y1=32 x2=56 y2=32 stroke-width=8
+# stroke-dasharray="8 8"> with butt caps. Dash pattern 8-on/8-off from x1=8
+# yields on-spans [8,16),[24,32),[40,48); width 8 centred on y=32 -> y [28,36).
+# Three opaque-black 8x8 rects, every other pixel transparent.
+dash = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+dpx = dash.load()
+for x0 in (8, 24, 40):
+    for x in range(x0, x0 + 8):
+        for y in range(28, 36):
+            dpx[x, y] = (0, 0, 0, 255)
+dash.save('dashed-line-64x64.png')
+
+# currentcolor-inherit-64x64: <svg color="#0000ff" fill="currentColor"> with
+# a top rect (8,8,48x20) that inherits fill=currentColor->blue and a bottom
+# rect (8,36,48x20) with explicit fill="#ff0000". Two flat rects, exact.
+cc = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+cpx = cc.load()
+for x in range(8, 56):
+    for y in range(8, 28):
+        cpx[x, y] = (0, 0, 255, 255)   # top: currentColor blue
+    for y in range(36, 56):
+        cpx[x, y] = (255, 0, 0, 255)   # bottom: explicit red
+cc.save('currentcolor-inherit-64x64.png')
 PY
 ```
 

@@ -110,3 +110,37 @@ points are already settled and partially landed:
 - Resvg note: the painting fixtures additionally need issue 17's
   viewBox scaling (every suite PNG is 2.5× the viewBox); do not expect
   a tranche to graduate here unless 17 is done.
+
+**2026-06-12 (implemented, follows PR #7/issue 17):** Landed with these
+deliberate deviations from the spec text above, all grilled:
+
+- **Opacity semantics corrected to spec.** The issue's formula
+  (`parent.opacity × parent.fillOpacity × child.opacity ×
+  child.fillOpacity`) was wrong: `fill-opacity`/`stroke-opacity`
+  inherit by REPLACEMENT (no multiplication); `opacity` does not
+  inherit at all — it is group compositing alpha, baked
+  multiplicatively into descendants as an approximation that is exact
+  until `<g>` exists (saveLayer note recorded on issue 08).
+- **`ResolvedPaint` is a sealed interface** (`None` /
+  `Solid(Color.Resolved)` with composed alpha premultiplied into
+  `color.a` / `Ref(id, alpha)`) — CurrentColor statically
+  unrepresentable post-cascade. `PathLike` = fill + fillRule +
+  stroke: `ResolvedStroke?`; bounds outset by `width/2` when stroked.
+- **Cascade is doc→doc copy-on-write** (`InheritingCascadeStyle`):
+  unchanged nodes keep their instances (preserves structural sharing
+  for the future per-subtree render memo); a11y nodes pass through.
+- **Parser semantic migration:** `url(#id)` now parses to `Paint.Ref`
+  (06 behavior was warn+unset); a fallback after `url()` is
+  parsed-and-ignored with a warning (issue 11 revisits). `inherit` →
+  unset. Numbers plain-or-px only (Length wiring deferred to 13/16).
+- **Bug found by the new currentColor smoke fixture:** the root
+  `<svg>`'s presentation attributes were silently discarded by
+  `parseSvg` (attrs must be read before the pull cursor advances into
+  children). Fixed + pinned by a parser unit test.
+- Resvg painting tranche graduated empirically post-17 (~75 fixtures
+  at floors; sentinels for `<g>`/`<path>`/gradients/Length-unit
+  misses). Pixel proof also via two new 1:1 smoke fixtures
+  (dashed-line, currentcolor-inherit).
+- Remaining 09-adjacent gaps for later issues: true group opacity via
+  saveLayer (08), paint-server resolution (11), Length units (13/16),
+  `paint-order` (unscheduled).

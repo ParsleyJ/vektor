@@ -65,3 +65,18 @@ Status: ready-for-human
 ## Blocked by
 
 - `05-tracer-bullet-circle-rasterize.md`
+
+## Comments
+
+**2026-06-12 (note from issue 09):** When `<g>` lands, group `opacity`
+needs TRUE compositing: the issue-09 cascade bakes the opacity product
+into descendant alpha, which is exact only while a group's children
+cannot overlap each other. With `<g>`, overlapping siblings under a
+translucent group will double-darken at the overlap unless the
+renderer composites the group into an offscreen layer
+(`canvas.saveLayer(alpha)`) instead. Plan: `Renderable.Container`
+gains an `opacity` field; the renderer wraps children in
+saveLayer when it is < 1; the cascade then stops baking the product
+through `<g>` boundaries (it keeps baking through `<svg>`, which has
+no overlap semantics today). The resvg `painting/opacity` fixtures
+with overlapping shapes are the acceptance oracle.
