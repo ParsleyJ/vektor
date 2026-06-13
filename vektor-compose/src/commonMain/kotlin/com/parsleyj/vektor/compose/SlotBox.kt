@@ -1,12 +1,16 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpSize
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.ImageLike
@@ -32,6 +36,14 @@ import kotlin.math.roundToInt
  * origin, so scale and rotation pivot where the node sits rather than
  * about the box centre.
  *
+ * Hit bounds track the visible box: the slot [content] runs under a
+ * [SlotViewConfiguration] that reports a zero `minimumTouchTargetSize`,
+ * so a small slot does not pick up the framework's 48dp accessibility
+ * hit-slop. That slop expands the hit region at hit-test time and is
+ * NOT bounded by the `clip` above, so without this a tiny slot would
+ * present a touch area larger than its visible bounds; the slot author
+ * owns the interactive size via the source node's geometry instead.
+ *
  * Skip-eligibility (the recomposition gate): both parameters are stable
  * — [info] is `@Immutable` and [content] is resolved once via
  * `remember` in [Vektor] — so an unrelated mutation that re-projects to
@@ -44,7 +56,18 @@ internal fun SlotBox(
 ) {
     val placement = remember(info.bounds, info.ctm) { slotPlacement(info.bounds, info.ctm) }
     Layout(
-        content = { content(info) },
+        content = {
+            // Run the slot content with the slot's zeroed minimum touch target
+            // (see the KDoc): its hit region then matches the visible box
+            // rather than the framework's 48dp accessibility minimum, which the
+            // `clip` below does not bound.
+            val viewConfiguration = LocalViewConfiguration.current
+            val slotViewConfiguration =
+                remember(viewConfiguration) { SlotViewConfiguration(viewConfiguration) }
+            CompositionLocalProvider(LocalViewConfiguration provides slotViewConfiguration) {
+                content(info)
+            }
+        },
         modifier =
             Modifier.graphicsLayer {
                 transformOrigin = TransformOrigin(0f, 0f)
@@ -62,6 +85,18 @@ internal fun SlotBox(
             for (placeable in placeables) placeable.place(0, 0)
         }
     }
+}
+
+/**
+ * A [ViewConfiguration] that delegates everything to [delegate] except
+ * [minimumTouchTargetSize], which it reports as [DpSize.Zero] so slot
+ * content's hit region matches its visible bounds instead of the
+ * framework's 48dp accessibility minimum. See [SlotBox].
+ */
+private class SlotViewConfiguration(
+    delegate: ViewConfiguration,
+) : ViewConfiguration by delegate {
+    override val minimumTouchTargetSize: DpSize get() = DpSize.Zero
 }
 
 /**
