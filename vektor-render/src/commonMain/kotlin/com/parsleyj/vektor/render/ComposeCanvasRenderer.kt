@@ -149,8 +149,8 @@ internal class ComposeCanvasRenderer(
                 layoutDirection = LayoutDirection.Ltr,
             )
             val startsChunk = chunks.isEmpty() || run.x != null
-            if (run.x != null) penX = run.x.let { checkNotNull(it) }
-            if (run.y != null) penY = run.y.let { checkNotNull(it) }
+            run.x?.let { penX = it }
+            run.y?.let { penY = it }
             penX += run.dx
             penY += run.dy
             if (startsChunk) chunks += mutableListOf<Placed>()
