@@ -1,13 +1,11 @@
 package com.parsleyj.vektor.render
 
-import androidx.compose.ui.graphics.Color as ComposeColor
-import androidx.compose.ui.graphics.Paint as ComposePaint
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -20,32 +18,34 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.ResolvedTextRun
-import com.parsleyj.vektor.core.ResolvedTextStyle
-import com.parsleyj.vektor.core.TextAnchor
-import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
+import com.parsleyj.vektor.core.FontStyle
 import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
-import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.ResolvedStroke
-import com.parsleyj.vektor.core.Size as CoreSize
+import com.parsleyj.vektor.core.ResolvedTextRun
+import com.parsleyj.vektor.core.ResolvedTextStyle
+import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.StrokeLineJoin
+import com.parsleyj.vektor.core.TextAnchor
+import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.viewBoxFit
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.Paint as ComposePaint
+import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
+import com.parsleyj.vektor.core.Size as CoreSize
 
 /**
  * The default [TreeRenderer]: walks a projected [Renderable] tree and
@@ -57,17 +57,28 @@ import com.parsleyj.vektor.core.viewBoxFit
 internal class ComposeCanvasRenderer(
     private val paths: PathTranslator,
 ) : TreeRenderer {
-
-    override fun draw(scope: DrawScope, tree: List<Renderable>, textMeasurer: TextMeasurer?) {
+    override fun draw(
+        scope: DrawScope,
+        tree: List<Renderable>,
+        textMeasurer: TextMeasurer?,
+    ) {
         for (node in tree) drawNode(scope, node, textMeasurer)
     }
 
-    private fun drawNode(scope: DrawScope, node: Renderable, textMeasurer: TextMeasurer?) {
+    private fun drawNode(
+        scope: DrawScope,
+        node: Renderable,
+        textMeasurer: TextMeasurer?,
+    ) {
         when (node) {
             is PathLike -> drawPath(scope, node)
+
             is Container -> drawContainer(scope, node, textMeasurer)
+
             is ImageLike -> drawImage(scope, node)
+
             is TextLike -> drawTextNode(scope, node, textMeasurer)
+
             // A slot is drawn by the Compose adapter's overlay, not the
             // canvas walk; the headless path draws nothing for it.
             is SlotMarker -> Unit
@@ -83,20 +94,31 @@ internal class ComposeCanvasRenderer(
      * key minted by a foreign decoder (not [BitmapKey]) is treated
      * the same way.
      */
-    private fun drawImage(scope: DrawScope, node: ImageLike) {
-        val bitmap = when (val source = node.source) {
-            is ImageRef.Unresolved -> return
-            is ImageRef.Resolved -> when (val key = source.key) {
-                is BitmapKey -> key.bitmap
-                else -> return
+    private fun drawImage(
+        scope: DrawScope,
+        node: ImageLike,
+    ) {
+        val bitmap =
+            when (val source = node.source) {
+                is ImageRef.Unresolved -> {
+                    return
+                }
+
+                is ImageRef.Resolved -> {
+                    when (val key = source.key) {
+                        is BitmapKey -> key.bitmap
+                        else -> return
+                    }
+                }
             }
-        }
         val dst = node.dst
-        val fit = Affine.translate(dst.x, dst.y) * viewBoxFit(
-            Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
-            CoreSize(dst.width, dst.height),
-            node.fit,
-        )
+        val fit =
+            Affine.translate(dst.x, dst.y) *
+                viewBoxFit(
+                    Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
+                    CoreSize(dst.width, dst.height),
+                    node.fit,
+                )
         scope.applyCtm(node.ctm) {
             withClip(node.clip) {
                 clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
@@ -108,7 +130,11 @@ internal class ComposeCanvasRenderer(
         }
     }
 
-    private fun drawContainer(scope: DrawScope, container: Container, textMeasurer: TextMeasurer?) {
+    private fun drawContainer(
+        scope: DrawScope,
+        container: Container,
+        textMeasurer: TextMeasurer?,
+    ) {
         scope.applyCtm(container.ctm) {
             withClip(container.clip) {
                 withGroupAlpha(container.opacity, container.bounds) {
@@ -137,21 +163,32 @@ internal class ComposeCanvasRenderer(
      * than paying an offscreen layer (runs of one text element do not
      * meaningfully overlap).
      */
-    private fun drawTextNode(scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?) {
+    private fun drawTextNode(
+        scope: DrawScope,
+        node: TextLike,
+        textMeasurer: TextMeasurer?,
+    ) {
         if (textMeasurer == null) return
-        class Placed(val run: ResolvedTextRun, val layout: TextLayoutResult, val x: Float, val y: Float)
+
+        class Placed(
+            val run: ResolvedTextRun,
+            val layout: TextLayoutResult,
+            val x: Float,
+            val y: Float,
+        )
 
         var penX = node.anchor.x
         var penY = node.anchor.y
         val chunks = mutableListOf<MutableList<Placed>>()
         for (run in node.runs) {
-            val layout = textMeasurer.measure(
-                text = AnnotatedString(run.content),
-                style = run.style.toComposeTextStyle(),
-                softWrap = false,
-                density = MEASURE_DENSITY,
-                layoutDirection = LayoutDirection.Ltr,
-            )
+            val layout =
+                textMeasurer.measure(
+                    text = AnnotatedString(run.content),
+                    style = run.style.toComposeTextStyle(),
+                    softWrap = false,
+                    density = MEASURE_DENSITY,
+                    layoutDirection = LayoutDirection.Ltr,
+                )
             val startsChunk = chunks.isEmpty() || run.x != null
             run.x?.let { penX = it }
             run.y?.let { penY = it }
@@ -165,21 +202,29 @@ internal class ComposeCanvasRenderer(
             withClip(node.clip) {
                 for (chunk in chunks) {
                     val first = chunk.first()
-                    val width = (chunk.last().x + chunk.last().layout.size.width) - first.x
-                    val shift = when (first.run.style.textAnchor) {
-                        TextAnchor.START -> 0f
-                        TextAnchor.MIDDLE -> -width / 2f
-                        TextAnchor.END -> -width
-                    }
+                    val width =
+                        (
+                            chunk.last().x +
+                                chunk
+                                    .last()
+                                    .layout.size.width
+                        ) - first.x
+                    val shift =
+                        when (first.run.style.textAnchor) {
+                            TextAnchor.START -> 0f
+                            TextAnchor.MIDDLE -> -width / 2f
+                            TextAnchor.END -> -width
+                        }
                     for (placed in chunk) {
                         val fill = placed.run.style.fill ?: continue
                         drawText(
                             textLayoutResult = placed.layout,
                             color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity),
-                            topLeft = Offset(
-                                placed.x + shift,
-                                placed.y - placed.layout.firstBaseline,
-                            ),
+                            topLeft =
+                                Offset(
+                                    placed.x + shift,
+                                    placed.y - placed.layout.firstBaseline,
+                                ),
                         )
                     }
                 }
@@ -199,13 +244,17 @@ internal class ComposeCanvasRenderer(
      * offscreen layer composited at that alpha, so the stroke covers
      * the fill edge instead of blending against it.
      */
-    private fun drawPath(scope: DrawScope, node: PathLike) {
+    private fun drawPath(
+        scope: DrawScope,
+        node: PathLike,
+    ) {
         val stroke = node.stroke
         if (node.fill == ResolvedPaint.None && stroke == null) return
 
-        val composePath = paths.translate(node.path).apply {
-            fillType = node.fillRule.toPathFillType()
-        }
+        val composePath =
+            paths.translate(node.path).apply {
+                fillType = node.fillRule.toPathFillType()
+            }
         scope.applyCtm(node.ctm) {
             withClip(node.clip) {
                 withGroupAlpha(node.opacity, node.bounds) {
@@ -238,18 +287,26 @@ internal class ComposeCanvasRenderer(
         style: androidx.compose.ui.graphics.drawscope.DrawStyle,
     ) {
         when (paint) {
-            ResolvedPaint.None -> Unit
-            is ResolvedPaint.Solid -> drawPath(
-                path = composePath,
-                color = ComposeColor(paint.color.r, paint.color.g, paint.color.b, paint.color.a),
-                style = style,
-            )
-            is ResolvedPaint.Gradient -> drawPath(
-                path = composePath,
-                brush = gradientBrush(paint),
-                alpha = paint.alpha,
-                style = style,
-            )
+            ResolvedPaint.None -> {
+                Unit
+            }
+
+            is ResolvedPaint.Solid -> {
+                drawPath(
+                    path = composePath,
+                    color = ComposeColor(paint.color.r, paint.color.g, paint.color.b, paint.color.a),
+                    style = style,
+                )
+            }
+
+            is ResolvedPaint.Gradient -> {
+                drawPath(
+                    path = composePath,
+                    brush = gradientBrush(paint),
+                    alpha = paint.alpha,
+                    style = style,
+                )
+            }
         }
     }
 
@@ -258,7 +315,10 @@ internal class ComposeCanvasRenderer(
      * (node-local space — callers invoke this inside [applyCtm]).
      * `null` short-circuits to a plain [block] call.
      */
-    private inline fun DrawScope.withClip(clip: ClipDefinition?, block: DrawScope.() -> Unit) {
+    private inline fun DrawScope.withClip(
+        clip: ClipDefinition?,
+        block: DrawScope.() -> Unit,
+    ) {
         if (clip == null) {
             block()
         } else {
@@ -280,10 +340,20 @@ internal class ComposeCanvasRenderer(
      * half the stroke width, but miter spikes beyond the miter-limit
      * ratio can still exceed it (documented on [PathLike.bounds]).
      */
-    private inline fun DrawScope.withGroupAlpha(opacity: Float, bounds: Rect, block: DrawScope.() -> Unit) {
+    private inline fun DrawScope.withGroupAlpha(
+        opacity: Float,
+        bounds: Rect,
+        block: DrawScope.() -> Unit,
+    ) {
         when {
-            opacity >= 1f -> block()
-            opacity <= 0f -> Unit
+            opacity >= 1f -> {
+                block()
+            }
+
+            opacity <= 0f -> {
+                Unit
+            }
+
             else -> {
                 val canvas = drawContext.canvas
                 canvas.saveLayer(
@@ -313,17 +383,19 @@ internal class ComposeCanvasRenderer(
      * doubled at construction), so it is used as-is with no further
      * transformation.
      */
-    private fun ResolvedStroke.toComposeStroke(): Stroke = Stroke(
-        width = width,
-        miter = miterLimit,
-        cap = lineCap.toStrokeCap(),
-        join = lineJoin.toStrokeJoin(),
-        pathEffect = if (dashArray.isEmpty()) {
-            null
-        } else {
-            PathEffect.dashPathEffect(dashArray.toFloatArray(), dashOffset)
-        },
-    )
+    private fun ResolvedStroke.toComposeStroke(): Stroke =
+        Stroke(
+            width = width,
+            miter = miterLimit,
+            cap = lineCap.toStrokeCap(),
+            join = lineJoin.toStrokeJoin(),
+            pathEffect =
+                if (dashArray.isEmpty()) {
+                    null
+                } else {
+                    PathEffect.dashPathEffect(dashArray.toFloatArray(), dashOffset)
+                },
+        )
 
     /**
      * Apply [transform] to [this] draw scope for the duration of
@@ -331,7 +403,10 @@ internal class ComposeCanvasRenderer(
      * (every node at the root, identity local CTM) do not pay for
      * matrix push/pop.
      */
-    private inline fun DrawScope.applyCtm(transform: Affine, block: DrawScope.() -> Unit) {
+    private inline fun DrawScope.applyCtm(
+        transform: Affine,
+        block: DrawScope.() -> Unit,
+    ) {
         if (transform == Affine.identity()) {
             block()
         } else {
@@ -348,42 +423,48 @@ internal class ComposeCanvasRenderer(
      * families; any other name falls back to the platform default
      * (by-name lookup needs platform font APIs — out of v1 scope).
      */
-    private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle = TextStyle(
-        fontSize = fontSize.sp,
-        fontWeight = FontWeight(fontWeight),
-        fontStyle = when (fontStyle) {
-            FontStyle.NORMAL -> ComposeFontStyle.Normal
-            FontStyle.ITALIC -> ComposeFontStyle.Italic
-        },
-        fontFamily = when (fontFamily?.lowercase()) {
-            null -> FontFamily.Default
-            "serif" -> FontFamily.Serif
-            "sans-serif" -> FontFamily.SansSerif
-            "monospace" -> FontFamily.Monospace
-            "cursive" -> FontFamily.Cursive
-            else -> FontFamily.Default
-        },
-    )
+    private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
+        TextStyle(
+            fontSize = fontSize.sp,
+            fontWeight = FontWeight(fontWeight),
+            fontStyle =
+                when (fontStyle) {
+                    FontStyle.NORMAL -> ComposeFontStyle.Normal
+                    FontStyle.ITALIC -> ComposeFontStyle.Italic
+                },
+            fontFamily =
+                when (fontFamily?.lowercase()) {
+                    null -> FontFamily.Default
+                    "serif" -> FontFamily.Serif
+                    "sans-serif" -> FontFamily.SansSerif
+                    "monospace" -> FontFamily.Monospace
+                    "cursive" -> FontFamily.Cursive
+                    else -> FontFamily.Default
+                },
+        )
 
     /** Map the winding rule onto Compose's [PathFillType]. */
-    private fun FillRule.toPathFillType(): PathFillType = when (this) {
-        FillRule.NonZero -> PathFillType.NonZero
-        FillRule.EvenOdd -> PathFillType.EvenOdd
-    }
+    private fun FillRule.toPathFillType(): PathFillType =
+        when (this) {
+            FillRule.NonZero -> PathFillType.NonZero
+            FillRule.EvenOdd -> PathFillType.EvenOdd
+        }
 
     /** Map the stroke endpoint shape onto Compose's [StrokeCap]. */
-    private fun StrokeLineCap.toStrokeCap(): StrokeCap = when (this) {
-        StrokeLineCap.Butt -> StrokeCap.Butt
-        StrokeLineCap.Round -> StrokeCap.Round
-        StrokeLineCap.Square -> StrokeCap.Square
-    }
+    private fun StrokeLineCap.toStrokeCap(): StrokeCap =
+        when (this) {
+            StrokeLineCap.Butt -> StrokeCap.Butt
+            StrokeLineCap.Round -> StrokeCap.Round
+            StrokeLineCap.Square -> StrokeCap.Square
+        }
 
     /** Map the stroke corner shape onto Compose's [StrokeJoin]. */
-    private fun StrokeLineJoin.toStrokeJoin(): StrokeJoin = when (this) {
-        StrokeLineJoin.Miter -> StrokeJoin.Miter
-        StrokeLineJoin.Round -> StrokeJoin.Round
-        StrokeLineJoin.Bevel -> StrokeJoin.Bevel
-    }
+    private fun StrokeLineJoin.toStrokeJoin(): StrokeJoin =
+        when (this) {
+            StrokeLineJoin.Miter -> StrokeJoin.Miter
+            StrokeLineJoin.Round -> StrokeJoin.Round
+            StrokeLineJoin.Bevel -> StrokeJoin.Bevel
+        }
 
     private companion object {
         /** SVG user units ARE the layout units — see [drawTextNode]. */

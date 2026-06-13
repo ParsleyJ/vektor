@@ -29,23 +29,39 @@ internal fun pathBounds(data: PathData): Rect? {
         when (cmd) {
             is PathCommand.MoveTo -> {
                 box.add(cmd.x, cmd.y)
-                cx = cmd.x; cy = cmd.y
-                sx = cmd.x; sy = cmd.y
+                cx = cmd.x
+                cy = cmd.y
+                sx = cmd.x
+                sy = cmd.y
             }
+
             is PathCommand.LineTo -> {
-                box.add(cx, cy); box.add(cmd.x, cmd.y)
-                cx = cmd.x; cy = cmd.y
+                box.add(cx, cy)
+                box.add(cmd.x, cmd.y)
+                cx = cmd.x
+                cy = cmd.y
             }
+
             is PathCommand.CubicTo -> {
-                box.add(cx, cy); box.add(cmd.x1, cmd.y1); box.add(cmd.x2, cmd.y2); box.add(cmd.x, cmd.y)
-                cx = cmd.x; cy = cmd.y
+                box.add(cx, cy)
+                box.add(cmd.x1, cmd.y1)
+                box.add(cmd.x2, cmd.y2)
+                box.add(cmd.x, cmd.y)
+                cx = cmd.x
+                cy = cmd.y
             }
+
             is PathCommand.QuadTo -> {
-                box.add(cx, cy); box.add(cmd.x1, cmd.y1); box.add(cmd.x, cmd.y)
-                cx = cmd.x; cy = cmd.y
+                box.add(cx, cy)
+                box.add(cmd.x1, cmd.y1)
+                box.add(cmd.x, cmd.y)
+                cx = cmd.x
+                cy = cmd.y
             }
+
             is PathCommand.ArcTo -> {
-                box.add(cx, cy); box.add(cmd.x, cmd.y)
+                box.add(cx, cy)
+                box.add(cmd.x, cmd.y)
                 val center = arcCenterParameterization(cx, cy, cmd)
                 if (center != null) {
                     // Extents of the rotated ellipse: the box that covers
@@ -59,10 +75,13 @@ internal fun pathBounds(data: PathData): Rect? {
                     box.add(center.cx - ex, center.cy - ey)
                     box.add(center.cx + ex, center.cy + ey)
                 }
-                cx = cmd.x; cy = cmd.y
+                cx = cmd.x
+                cy = cmd.y
             }
+
             PathCommand.Close -> {
-                cx = sx; cy = sy
+                cx = sx
+                cy = sy
             }
         }
     }
@@ -81,7 +100,10 @@ private class BoundsAccumulator {
     private var maxY = Float.NEGATIVE_INFINITY
     private var any = false
 
-    fun add(x: Float, y: Float) {
+    fun add(
+        x: Float,
+        y: Float,
+    ) {
         any = true
         if (x < minX) minX = x
         if (y < minY) minY = y

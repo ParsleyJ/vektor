@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class PaintTest {
-
     @Test
     fun `Paint Solid carries its color`() {
         val red = Color.Resolved(1f, 0f, 0f, 1f)

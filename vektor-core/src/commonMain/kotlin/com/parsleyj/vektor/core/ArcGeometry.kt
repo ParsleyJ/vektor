@@ -17,6 +17,9 @@ import kotlin.math.sqrt
  * [theta1] is the start angle and [deltaTheta] the signed sweep, both
  * in radians on the unit circle before the ellipse's radius scaling
  * and [cosPhi]/[sinPhi] x-axis rotation are applied.
+ *
+ * @property cx the ellipse center x.
+ * @property cy the ellipse center y.
  */
 data class ArcCenter(
     val cx: Float,
@@ -43,7 +46,11 @@ data class ArcCenter(
  * module — treat it as low-level geometry API, not a stable surface
  * for general consumers.
  */
-fun arcCenterParameterization(x0: Float, y0: Float, arc: PathCommand.ArcTo): ArcCenter? {
+fun arcCenterParameterization(
+    x0: Float,
+    y0: Float,
+    arc: PathCommand.ArcTo,
+): ArcCenter? {
     if (arc.rx == 0f || arc.ry == 0f) return null
     if (x0 == arc.x && y0 == arc.y) return null
     var rx = abs(arc.rx)
@@ -88,15 +95,22 @@ fun arcCenterParameterization(x0: Float, y0: Float, arc: PathCommand.ArcTo): Arc
     val vx = (-x1p - cxp) / rx
     val vy = (-y1p - cyp) / ry
     val theta1 = angleSign(uy) * acosClamped(ux / norm(ux, uy))
-    var deltaTheta = angleSign(ux * vy - uy * vx) *
-        acosClamped((ux * vx + uy * vy) / (norm(ux, uy) * norm(vx, vy)))
-    if (!arc.sweep && deltaTheta > 0f) deltaTheta -= 2f * PI.toFloat()
-    else if (arc.sweep && deltaTheta < 0f) deltaTheta += 2f * PI.toFloat()
+    var deltaTheta =
+        angleSign(ux * vy - uy * vx) *
+            acosClamped((ux * vx + uy * vy) / (norm(ux, uy) * norm(vx, vy)))
+    if (!arc.sweep && deltaTheta > 0f) {
+        deltaTheta -= 2f * PI.toFloat()
+    } else if (arc.sweep && deltaTheta < 0f) {
+        deltaTheta += 2f * PI.toFloat()
+    }
 
     return ArcCenter(cx, cy, rx, ry, cosPhi, sinPhi, theta1, deltaTheta)
 }
 
-private fun norm(x: Float, y: Float): Float = sqrt(x * x + y * y)
+private fun norm(
+    x: Float,
+    y: Float,
+): Float = sqrt(x * x + y * y)
 
 private fun angleSign(v: Float): Float = if (v < 0f) -1f else 1f
 

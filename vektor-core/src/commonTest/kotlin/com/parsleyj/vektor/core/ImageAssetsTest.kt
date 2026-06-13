@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
  * Warning, lenient runtime).
  */
 class ImageAssetsTest {
-
     /** An 8×8 PNG: top half red, bottom half blue (80 bytes). */
     private val pngBase64 =
         "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
@@ -24,52 +23,63 @@ class ImageAssetsTest {
     // ---- DataUriAssetResolver --------------------------------------------------
 
     @Test
-    fun `base64 data uri round-trips to the encoded bytes`() = runTest {
-        val bytes = DataUriAssetResolver().resolve(pngDataUri).let { checkNotNull(it) }
-        assertEquals(80, bytes.size)
-        // PNG magic.
-        assertEquals(0x89.toByte(), bytes[0])
-        assertEquals('P'.code.toByte(), bytes[1])
-    }
+    fun `base64 data uri round-trips to the encoded bytes`() =
+        runTest {
+            val bytes = DataUriAssetResolver().resolve(pngDataUri).let { checkNotNull(it) }
+            assertEquals(80, bytes.size)
+            // PNG magic.
+            assertEquals(0x89.toByte(), bytes[0])
+            assertEquals('P'.code.toByte(), bytes[1])
+        }
 
     @Test
-    fun `percent-encoded data uri decodes`() = runTest {
-        val bytes = DataUriAssetResolver().resolve("data:image/svg+xml,%3Csvg%3E%20ok").let { checkNotNull(it) }
-        assertEquals("<svg> ok", bytes.decodeToString())
-    }
+    fun `percent-encoded data uri decodes`() =
+        runTest {
+            val bytes = DataUriAssetResolver().resolve("data:image/svg+xml,%3Csvg%3E%20ok").let { checkNotNull(it) }
+            assertEquals("<svg> ok", bytes.decodeToString())
+        }
 
     @Test
-    fun `plus and literal characters survive the percent decode`() = runTest {
-        val bytes = DataUriAssetResolver().resolve("data:text/plain,a+b%2Bc").let { checkNotNull(it) }
-        // RFC 2397 rides on URL syntax where '+' is literal in the path.
-        assertEquals("a+b+c", bytes.decodeToString())
-    }
+    fun `plus and literal characters survive the percent decode`() =
+        runTest {
+            val bytes = DataUriAssetResolver().resolve("data:text/plain,a+b%2Bc").let { checkNotNull(it) }
+            // RFC 2397 rides on URL syntax where '+' is literal in the path.
+            assertEquals("a+b+c", bytes.decodeToString())
+        }
 
     @Test
-    fun `malformed and foreign hrefs resolve to null`() = runTest {
-        val r = DataUriAssetResolver()
-        assertNull(r.resolve("https://example.com/icon.png"), "not a data: URI")
-        assertNull(r.resolve("data:image/png;base64,@@@not-base64@@@"), "broken base64")
-        assertNull(r.resolve("data:no-comma"), "missing the comma separator")
-    }
+    fun `malformed and foreign hrefs resolve to null`() =
+        runTest {
+            val r = DataUriAssetResolver()
+            assertNull(r.resolve("https://example.com/icon.png"), "not a data: URI")
+            assertNull(r.resolve("data:image/png;base64,@@@not-base64@@@"), "broken base64")
+            assertNull(r.resolve("data:no-comma"), "missing the comma separator")
+        }
 
     @Test
-    fun `chain returns the first non-null resolution`() = runTest {
-        val never = AssetResolver { null }
-        val bytes = "hit".encodeToByteArray()
-        val always = AssetResolver { bytes }
-        assertSame(bytes, never.chain(always).resolve("x"))
-        assertSame(bytes, always.chain(never).resolve("x"))
-        assertNull(never.chain(never).resolve("x"))
-    }
+    fun `chain returns the first non-null resolution`() =
+        runTest {
+            val never = AssetResolver { null }
+            val bytes = "hit".encodeToByteArray()
+            val always = AssetResolver { bytes }
+            assertSame(bytes, never.chain(always).resolve("x"))
+            assertSame(bytes, always.chain(never).resolve("x"))
+            assertNull(never.chain(never).resolve("x"))
+        }
 
     // ---- loadAssets -------------------------------------------------------------
 
     /** Decoder stub: reports [width]×[height] for any byte payload. */
-    private class StubKey(val bytes: ByteArray) : ImageRef.Key
+    private class StubKey(
+        val bytes: ByteArray,
+    ) : ImageRef.Key
 
-    private fun stubDecoder(width: Int = 8, height: Int = 8) = object : ImageDecoder {
+    private fun stubDecoder(
+        width: Int = 8,
+        height: Int = 8,
+    ) = object : ImageDecoder {
         var calls = 0
+
         override suspend fun decode(bytes: ByteArray): DecodedImage? {
             calls++
             return DecodedImage(width, height, StubKey(bytes))
@@ -77,82 +87,99 @@ class ImageAssetsTest {
     }
 
     @Test
-    fun `loadAssets resolves a data-uri image in place`() = runTest {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = pngDataUri, x = 1f, y = 2f, width = 10f, height = 10f)
-            }
+    fun `loadAssets resolves a data-uri image in place`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(href = pngDataUri, x = 1f, y = 2f, width = 10f, height = 10f)
+                    }
+                }
+            val decoder = stubDecoder()
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
+            assertTrue(issues.isEmpty(), "clean load reports nothing; got $issues")
+            val img = assertIs<SvgImage>(out.root.children.single())
+            val resolved = assertIs<ImageRef.Resolved>(img.href)
+            assertEquals(8, resolved.width)
+            assertEquals(8, resolved.height)
+            assertEquals(80, assertIs<StubKey>(resolved.key).bytes.size)
+            assertEquals(1, decoder.calls)
         }
-        val decoder = stubDecoder()
-        val issues = mutableListOf<SvgIssue>()
-        val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
-        assertTrue(issues.isEmpty(), "clean load reports nothing; got $issues")
-        val img = assertIs<SvgImage>(out.root.children.single())
-        val resolved = assertIs<ImageRef.Resolved>(img.href)
-        assertEquals(8, resolved.width)
-        assertEquals(8, resolved.height)
-        assertEquals(80, assertIs<StubKey>(resolved.key).bytes.size)
-        assertEquals(1, decoder.calls)
-    }
 
     @Test
-    fun `unresolvable hrefs stay Unresolved with a warning`() = runTest {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = "file:missing.png", x = 0f, y = 0f, width = 4f, height = 4f)
-            }
+    fun `unresolvable hrefs stay Unresolved with a warning`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(href = "file:missing.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                }
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
+            val img = assertIs<SvgImage>(out.root.children.single())
+            assertIs<ImageRef.Unresolved>(img.href)
+            val issue = issues.single()
+            assertEquals(Severity.Warning, issue.severity)
+            assertTrue("missing.png" in issue.message, "names the href; got ${issue.message}")
         }
-        val issues = mutableListOf<SvgIssue>()
-        val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
-        val img = assertIs<SvgImage>(out.root.children.single())
-        assertIs<ImageRef.Unresolved>(img.href)
-        val issue = issues.single()
-        assertEquals(Severity.Warning, issue.severity)
-        assertTrue("missing.png" in issue.message, "names the href; got ${issue.message}")
-    }
 
     @Test
-    fun `failed decodes stay Unresolved with a warning`() = runTest {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
-            }
+    fun `failed decodes stay Unresolved with a warning`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                }
+            val failing =
+                object : ImageDecoder {
+                    override suspend fun decode(bytes: ByteArray): DecodedImage? = null
+                }
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver(), failing) { issues += it }
+            assertIs<ImageRef.Unresolved>(assertIs<SvgImage>(out.root.children.single()).href)
+            assertEquals(Severity.Warning, issues.single().severity)
         }
-        val failing = object : ImageDecoder {
-            override suspend fun decode(bytes: ByteArray): DecodedImage? = null
-        }
-        val issues = mutableListOf<SvgIssue>()
-        val out = loadAssets(doc, DataUriAssetResolver(), failing) { issues += it }
-        assertIs<ImageRef.Unresolved>(assertIs<SvgImage>(out.root.children.single()).href)
-        assertEquals(Severity.Warning, issues.single().severity)
-    }
 
     @Test
-    fun `documents without unresolved images come back reference-equal`() = runTest {
-        val doc = Build.document {
-            svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
+    fun `documents without unresolved images come back reference-equal`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
+                }
+            assertSame(doc, loadAssets(doc, DataUriAssetResolver(), stubDecoder()))
         }
-        assertSame(doc, loadAssets(doc, DataUriAssetResolver(), stubDecoder()))
-    }
 
     // ---- projection ---------------------------------------------------------------
 
     private val pg = BasicShapesProjectGeometry()
 
-    private fun resolvedImage(width: Int = 8, height: Int = 8): ImageRef.Resolved =
-        ImageRef.Resolved(StubKey(ByteArray(0)), width, height)
+    private fun resolvedImage(
+        width: Int = 8,
+        height: Int = 8,
+    ): ImageRef.Resolved = ImageRef.Resolved(StubKey(ByteArray(0)), width, height)
 
     @Test
     fun `a resolved image projects to an ImageLike with the declared dst`() {
         lateinit var node: SvgImage
-        val doc = Build.document {
-            svg(viewBox = null) {
-                node = image(
-                    href = resolvedImage(), x = 5f, y = 6f, width = 20f, height = 10f,
-                    transform = Affine.translate(1f, 0f),
-                )
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    node =
+                        image(
+                            href = resolvedImage(),
+                            x = 5f,
+                            y = 6f,
+                            width = 20f,
+                            height = 10f,
+                            transform = Affine.translate(1f, 0f),
+                        )
+                }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val img = assertIs<ImageLike>(root.children.single())
         assertEquals(node.nodeId, img.nodeId)
@@ -163,11 +190,12 @@ class ImageAssetsTest {
 
     @Test
     fun `auto width and height fall back to the intrinsic size`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f)
+                }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val img = assertIs<ImageLike>(root.children.single())
         assertEquals(Rect(0f, 0f, 16f, 4f), img.dst)
@@ -177,12 +205,13 @@ class ImageAssetsTest {
     fun `a single auto dimension keeps the intrinsic aspect ratio`() {
         // SVG2 default sizing: height = width x (ih/iw), NOT the raw
         // intrinsic height (pinned by structure/image/no-height-non-square).
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, width = 8f)
-                image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, height = 8f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, width = 8f)
+                    image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, height = 8f)
+                }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(Rect(0f, 0f, 8f, 2f), assertIs<ImageLike>(root.children[0]).dst)
         assertEquals(Rect(0f, 0f, 32f, 8f), assertIs<ImageLike>(root.children[1]).dst)
@@ -190,11 +219,12 @@ class ImageAssetsTest {
 
     @Test
     fun `an unresolved image with declared dims projects and reports`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = "data:x", x = 0f, y = 0f, width = 10f, height = 10f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    image(href = "data:x", x = 0f, y = 0f, width = 10f, height = 10f)
+                }
             }
-        }
         val issues = mutableListOf<SvgIssue>()
         val root = assertIs<Container>(pg(doc, { false }) { issues += it }.single())
         val img = assertIs<ImageLike>(root.children.single())
@@ -206,12 +236,13 @@ class ImageAssetsTest {
     @Test
     fun `an unsizable image projects to nothing`() {
         // Unresolved + auto dims: no intrinsic size to fall back to.
-        val doc = Build.document {
-            svg(viewBox = null) {
-                image(href = "data:x", x = 0f, y = 0f)
-                rect(x = 0f, y = 0f, width = 1f, height = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    image(href = "data:x", x = 0f, y = 0f)
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                }
             }
-        }
         val issues = mutableListOf<SvgIssue>()
         val root = assertIs<Container>(pg(doc, { false }) { issues += it }.single())
         assertEquals(1, root.children.size, "only the rect renders")

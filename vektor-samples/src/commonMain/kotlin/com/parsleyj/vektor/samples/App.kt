@@ -5,11 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Button
@@ -35,7 +36,6 @@ import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FontStyle
 import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.LengthUnit
-import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
@@ -43,6 +43,7 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.arcTo
 import com.parsleyj.vektor.core.close
 import com.parsleyj.vektor.core.get
@@ -109,20 +110,27 @@ fun App() {
             // remembered (no keys) so the resolver and its content lambda
             // keep stable identity across recompositions — the SlotBox
             // stays skip-eligible during slider drags.
-            val slotResolver: SlotResolver = remember {
-                { node ->
-                    if (node.id == SLOT_BUTTON_ID) {
-                        { _ -> SlotDemoButton(onClick = { slotClicks++ }) }
-                    } else {
-                        null
+            val slotResolver: SlotResolver =
+                remember {
+                    { node ->
+                        if (node.id == SLOT_BUTTON_ID) {
+                            { _ -> SlotDemoButton(onClick = { slotClicks++ }) }
+                        } else {
+                            null
+                        }
                     }
                 }
-            }
 
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        // Keep content clear of the status bar, navigation bar,
+                        // and display cutouts. The Surface stays full-bleed
+                        // behind the bars; only the content is inset. No-op on
+                        // platforms without system insets (desktop/web).
+                        .safeDrawingPadding()
+                        .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -135,10 +143,11 @@ fun App() {
                 // FillBounds / None visibly diverge as the switcher
                 // changes.
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .border(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.outline),
                     contentAlignment = Alignment.Center,
                 ) {
                     Vektor(
@@ -205,26 +214,34 @@ private fun ContentScaleSwitcher(
         for ((label, scale) in CONTENT_SCALE_OPTIONS) {
             val isSelected = scale === selected
             val background =
-                if (isSelected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant
+                if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                }
             val foreground =
-                if (isSelected) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurfaceVariant
+                if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             Surface(
                 color = background,
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onSelect(scale) },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable { onSelect(scale) },
             ) {
                 Text(
                     text = label,
                     color = foreground,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
                 )
             }
         }
@@ -237,12 +254,13 @@ private fun ContentScaleSwitcher(
  * over, because [ContentScale] is an open Compose interface (its members
  * are reference-identity singletons), not a Kotlin sealed type.
  */
-private val CONTENT_SCALE_OPTIONS: List<Pair<String, ContentScale>> = listOf(
-    "Fit" to ContentScale.Fit,
-    "Crop" to ContentScale.Crop,
-    "FillBounds" to ContentScale.FillBounds,
-    "None" to ContentScale.None,
-)
+private val CONTENT_SCALE_OPTIONS: List<Pair<String, ContentScale>> =
+    listOf(
+        "Fit" to ContentScale.Fit,
+        "Crop" to ContentScale.Crop,
+        "FillBounds" to ContentScale.FillBounds,
+        "None" to ContentScale.None,
+    )
 
 /**
  * Initial-document fixture: every issue-06 shape arranged in a
@@ -253,13 +271,19 @@ private val CONTENT_SCALE_OPTIONS: List<Pair<String, ContentScale>> = listOf(
  * inherits its fill from the root `<svg>` `color` via `currentColor`,
  * exercising the issue-09 paint-inheritance cascade.
  */
-private data class InitialDocument(val doc: SvgDocument, val circleId: NodeId)
+private data class InitialDocument(
+    val doc: SvgDocument,
+    val circleId: NodeId,
+)
 
-private fun solid(r: Float, g: Float, b: Float): Style =
-    Style(fill = Paint.Solid(Color.Resolved(r, g, b, 1f)))
+private fun solid(
+    r: Float,
+    g: Float,
+    b: Float,
+): Style = Style(fill = Paint.Solid(Color.Resolved(r, g, b, 1f)))
 
 /**
- * A stroke-only style: no fill, a solid stroke of [r],[g],[b] at
+ * A stroke-only style: no fill, a solid stroke of [r], [g], [b] at
  * [width] user units, optionally dashed by [dash] (interval lengths).
  * Used for the `<line>`, which has no fillable area.
  */
@@ -269,178 +293,223 @@ private fun stroked(
     b: Float,
     width: Float,
     dash: ImmutableList<Float> = persistentListOf(),
-): Style = Style(
-    fill = Paint.None,
-    stroke = Paint.Solid(Color.Resolved(r, g, b, 1f)),
-    strokeWidth = width,
-    strokeDashArray = dash,
-)
+): Style =
+    Style(
+        fill = Paint.None,
+        stroke = Paint.Solid(Color.Resolved(r, g, b, 1f)),
+        strokeWidth = width,
+        strokeDashArray = dash,
+    )
 
 private fun buildInitialDocument(): InitialDocument {
     var circleNodeId: NodeId? = null
-    val doc = Build.document {
-        // The root <svg> sets `color` to a deep crimson; the top-left
-        // rect below inherits it via `fill=currentColor`, showcasing the
-        // issue-09 paint-inheritance cascade.
-        svg(
-            viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE),
-            style = Style(color = Color.Resolved(0.8f, 0.1f, 0.25f, 1f)),
-        ) {
-            title("VeKTor basic-shapes sample")
-            // Inherits its fill from the <svg> `color` via currentColor.
-            rect(
-                x = 10f, y = 10f, width = 50f, height = 35f,
-                style = Style(fill = Paint.CurrentColor),
-            )
-            rect(
-                x = 140f, y = 10f, width = 50f, height = 35f, rx = 10f,
-                style = solid(0.2f, 0.45f, 0.85f),
-            )
-            ellipse(cx = 35f, cy = 100f, rx = 25f, ry = 14f, style = solid(0.95f, 0.7f, 0.1f))
-            polygon(
-                points = persistentListOf(Point(140f, 115f), Point(165f, 75f), Point(190f, 115f)),
-                style = solid(0.55f, 0.25f, 0.7f),
-            )
-            polyline(
-                points = persistentListOf(
-                    Point(10f, 185f), Point(35f, 160f), Point(60f, 185f),
-                    Point(85f, 160f), Point(110f, 185f),
-                ),
-                style = solid(0.2f, 0.6f, 0.5f),
-            )
-            // A dashed stroked line; exercises the issue-09 stroke path.
-            line(
-                x1 = 120f, y1 = 160f, x2 = 190f, y2 = 185f,
-                style = stroked(0.1f, 0.1f, 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
-            )
-            // Nested groups (issue 08): the outer <g> rotates its subtree
-            // 45° and pushes it 20 units along the rotated X axis — the
-            // issue's canonical `rotate(45) translate(20, 0)`. The unset
-            // child fills inherit the group's indigo through the cascade,
-            // and the half-opacity GROUP composites its overlapping
-            // children as one layer: the circle/circle/rect overlaps do
-            // not double-darken.
-            g(
-                transform = Affine.rotate(DEMO_GROUP_ANGLE) * Affine.translate(20f, 0f),
-                style = Style(
-                    fill = Paint.Solid(Color.Resolved(0.25f, 0.3f, 0.8f, 1f)),
-                    opacity = 0.5f,
-                ),
+    val doc =
+        Build.document {
+            // The root <svg> sets `color` to a deep crimson; the top-left
+            // rect below inherits it via `fill=currentColor`, showcasing the
+            // issue-09 paint-inheritance cascade.
+            svg(
+                viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE),
+                style = Style(color = Color.Resolved(0.8f, 0.1f, 0.25f, 1f)),
             ) {
-                circle(cx = 60f, cy = 0f, r = 14f)
-                circle(cx = 78f, cy = 0f, r = 14f)
-                // Inner group: its translate composes onto the outer CTM.
-                g(transform = Affine.translate(0f, 22f)) {
-                    rect(x = 50f, y = -8f, width = 40f, height = 16f)
-                }
-            }
-            circleNodeId = circle(
-                cx = VIEWBOX_SIZE / 2f,
-                cy = VIEWBOX_SIZE / 2f,
-                r = INITIAL_R,
-                style = solid(0.2f, 0.7f, 0.3f),
-            ).nodeId
-            // A <rect> the slotResolver REPLACES with a Compose Button
-            // (issues 14/15): the rect never paints — Vektor overlays a
-            // real Material button sized and clipped to these bounds, and
-            // pointer input flows through to it. Placed here only to
-            // reserve the slot's geometry.
-            rect(
-                x = 55f, y = 64f, width = 90f, height = 26f,
-                style = solid(0.5f, 0.5f, 0.5f),
-                id = SLOT_BUTTON_ID,
-            )
-            // A rect masked to a circular window (issue 10): the
-            // clipPath is definitional (renders nothing itself); the
-            // amber rect under clip-path renders only inside the disc.
-            clipPath(id = "portholeClip") {
-                circle(cx = 168f, cy = 168f, r = 22f)
-            }
-            rect(
-                x = 140f, y = 140f, width = 56f, height = 56f,
-                style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = "portholeClip"),
-            )
-            // A <path> heart via the context-parameter command DSL
-            // (issue 07): two semicircular arc lobes, straight edges to
-            // the tip. Drawn last so it rides above the slider circle.
-            path(style = solid(0.9f, 0.2f, 0.4f)) {
-                moveTo(120f, 134f)
-                arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 134f, y = 134f)
-                arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 148f, y = 134f)
-                lineTo(134f, 152f)
-                close()
-            }
-            // One star definition, three placements (issue 12): the
-            // <symbol> renders nothing by itself; each <use> inlines a
-            // fitted, restyled clone at its own position/transform.
-            defs {
-                symbol(id = "star", viewBox = Rect(0f, 0f, 10f, 10f)) {
-                    path {
-                        moveTo(5f, 0.5f); lineTo(6.2f, 3.6f); lineTo(9.5f, 3.8f)
-                        lineTo(6.9f, 5.9f); lineTo(7.8f, 9.1f); lineTo(5f, 7.3f)
-                        lineTo(2.2f, 9.1f); lineTo(3.1f, 5.9f); lineTo(0.5f, 3.8f)
-                        lineTo(3.8f, 3.6f); close()
+                title("VeKTor basic-shapes sample")
+                // Inherits its fill from the <svg> `color` via currentColor.
+                rect(
+                    x = 10f,
+                    y = 10f,
+                    width = 50f,
+                    height = 35f,
+                    style = Style(fill = Paint.CurrentColor),
+                )
+                rect(
+                    x = 140f,
+                    y = 10f,
+                    width = 50f,
+                    height = 35f,
+                    rx = 10f,
+                    style = solid(0.2f, 0.45f, 0.85f),
+                )
+                ellipse(cx = 35f, cy = 100f, rx = 25f, ry = 14f, style = solid(0.95f, 0.7f, 0.1f))
+                polygon(
+                    points = persistentListOf(Point(140f, 115f), Point(165f, 75f), Point(190f, 115f)),
+                    style = solid(0.55f, 0.25f, 0.7f),
+                )
+                polyline(
+                    points =
+                        persistentListOf(
+                            Point(10f, 185f),
+                            Point(35f, 160f),
+                            Point(60f, 185f),
+                            Point(85f, 160f),
+                            Point(110f, 185f),
+                        ),
+                    style = solid(0.2f, 0.6f, 0.5f),
+                )
+                // A dashed stroked line; exercises the issue-09 stroke path.
+                line(
+                    x1 = 120f,
+                    y1 = 160f,
+                    x2 = 190f,
+                    y2 = 185f,
+                    style = stroked(0.1f, 0.1f, 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
+                )
+                // Nested groups (issue 08): the outer <g> rotates its subtree
+                // 45° and pushes it 20 units along the rotated X axis — the
+                // issue's canonical `rotate(45) translate(20, 0)`. The unset
+                // child fills inherit the group's indigo through the cascade,
+                // and the half-opacity GROUP composites its overlapping
+                // children as one layer: the circle/circle/rect overlaps do
+                // not double-darken.
+                g(
+                    transform = Affine.rotate(DEMO_GROUP_ANGLE) * Affine.translate(20f, 0f),
+                    style =
+                        Style(
+                            fill = Paint.Solid(Color.Resolved(0.25f, 0.3f, 0.8f, 1f)),
+                            opacity = 0.5f,
+                        ),
+                ) {
+                    circle(cx = 60f, cy = 0f, r = 14f)
+                    circle(cx = 78f, cy = 0f, r = 14f)
+                    // Inner group: its translate composes onto the outer CTM.
+                    g(transform = Affine.translate(0f, 22f)) {
+                        rect(x = 50f, y = -8f, width = 40f, height = 16f)
                     }
                 }
-                // Gradient paint servers (issue 11): referenced from
-                // the shapes below via fill = Paint.Ref(id). Both use
-                // the default objectBoundingBox units, so the geometry
-                // adapts to whatever shape references them.
-                linearGradient(id = "demoLinear") {
-                    stop(0f, Color.Resolved(0.1f, 0.7f, 0.7f, 1f))
-                    stop(1f, Color.Resolved(0.25f, 0.2f, 0.75f, 1f))
+                circleNodeId =
+                    circle(
+                        cx = VIEWBOX_SIZE / 2f,
+                        cy = VIEWBOX_SIZE / 2f,
+                        r = INITIAL_R,
+                        style = solid(0.2f, 0.7f, 0.3f),
+                    ).nodeId
+                // A <rect> the slotResolver REPLACES with a Compose Button
+                // (issues 14/15): the rect never paints — Vektor overlays a
+                // real Material button sized and clipped to these bounds, and
+                // pointer input flows through to it. Placed here only to
+                // reserve the slot's geometry.
+                rect(
+                    x = 55f,
+                    y = 64f,
+                    width = 90f,
+                    height = 26f,
+                    style = solid(0.5f, 0.5f, 0.5f),
+                    id = SLOT_BUTTON_ID,
+                )
+                // A rect masked to a circular window (issue 10): the
+                // clipPath is definitional (renders nothing itself); the
+                // amber rect under clip-path renders only inside the disc.
+                clipPath(id = "portholeClip") {
+                    circle(cx = 168f, cy = 168f, r = 22f)
                 }
-                radialGradient(
-                    id = "demoRadial",
-                    fx = Length(0.35f, LengthUnit.USER),
-                    fy = Length(0.35f, LengthUnit.USER),
+                rect(
+                    x = 140f,
+                    y = 140f,
+                    width = 56f,
+                    height = 56f,
+                    style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = "portholeClip"),
+                )
+                // A <path> heart via the context-parameter command DSL
+                // (issue 07): two semicircular arc lobes, straight edges to
+                // the tip. Drawn last so it rides above the slider circle.
+                path(style = solid(0.9f, 0.2f, 0.4f)) {
+                    moveTo(120f, 134f)
+                    arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 134f, y = 134f)
+                    arcTo(rx = 7f, ry = 7f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 148f, y = 134f)
+                    lineTo(134f, 152f)
+                    close()
+                }
+                // One star definition, three placements (issue 12): the
+                // <symbol> renders nothing by itself; each <use> inlines a
+                // fitted, restyled clone at its own position/transform.
+                defs {
+                    symbol(id = "star", viewBox = Rect(0f, 0f, 10f, 10f)) {
+                        path {
+                            moveTo(5f, 0.5f)
+                            lineTo(6.2f, 3.6f)
+                            lineTo(9.5f, 3.8f)
+                            lineTo(6.9f, 5.9f)
+                            lineTo(7.8f, 9.1f)
+                            lineTo(5f, 7.3f)
+                            lineTo(2.2f, 9.1f)
+                            lineTo(3.1f, 5.9f)
+                            lineTo(0.5f, 3.8f)
+                            lineTo(3.8f, 3.6f)
+                            close()
+                        }
+                    }
+                    // Gradient paint servers (issue 11): referenced from
+                    // the shapes below via fill = Paint.Ref(id). Both use
+                    // the default objectBoundingBox units, so the geometry
+                    // adapts to whatever shape references them.
+                    linearGradient(id = "demoLinear") {
+                        stop(0f, Color.Resolved(0.1f, 0.7f, 0.7f, 1f))
+                        stop(1f, Color.Resolved(0.25f, 0.2f, 0.75f, 1f))
+                    }
+                    radialGradient(
+                        id = "demoRadial",
+                        fx = Length(0.35f, LengthUnit.USER),
+                        fy = Length(0.35f, LengthUnit.USER),
+                    ) {
+                        stop(0f, Color.Resolved(1f, 0.95f, 0.75f, 1f))
+                        stop(1f, Color.Resolved(0.85f, 0.35f, 0.05f, 1f))
+                    }
+                }
+                // A linear-gradient circle and a focal-radial rect (the
+                // off-center hotspot is the fx/fy focal point — rendered
+                // as an exact two-point conical on Skiko targets).
+                circle(
+                    cx = 81f,
+                    cy = 27f,
+                    r = 16f,
+                    style = Style(fill = Paint.Ref("demoLinear")),
+                )
+                rect(
+                    x = 102f,
+                    y = 11f,
+                    width = 32f,
+                    height = 32f,
+                    rx = 5f,
+                    style = Style(fill = Paint.Ref("demoRadial")),
+                )
+                // An embedded raster (issue 16): an 8x8 PNG data: URI
+                // scaled up — visibly pixelated, proving raster content
+                // rides inside the vector scene.
+                image(
+                    href = DEMO_IMAGE_DATA_URI,
+                    x = 8f,
+                    y = 50f,
+                    width = 16f,
+                    height = 16f,
+                )
+                // Text (issue 13): a middle-anchored caption at the bottom,
+                // a mid-text tspan style change, and a tilted label whose
+                // <g> transform composes onto the glyph CTM.
+                text(
+                    x = 100f,
+                    y = 198f,
+                    style = Style(fontSize = 11f, textAnchor = TextAnchor.MIDDLE),
                 ) {
-                    stop(0f, Color.Resolved(1f, 0.95f, 0.75f, 1f))
-                    stop(1f, Color.Resolved(0.85f, 0.35f, 0.05f, 1f))
+                    +"Hello "
+                    tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.CurrentColor)) {
+                        +"VeKTor"
+                    }
                 }
-            }
-            // A linear-gradient circle and a focal-radial rect (the
-            // off-center hotspot is the fx/fy focal point — rendered
-            // as an exact two-point conical on Skiko targets).
-            circle(
-                cx = 81f, cy = 27f, r = 16f,
-                style = Style(fill = Paint.Ref("demoLinear")),
-            )
-            rect(
-                x = 102f, y = 11f, width = 32f, height = 32f, rx = 5f,
-                style = Style(fill = Paint.Ref("demoRadial")),
-            )
-            // An embedded raster (issue 16): an 8x8 PNG data: URI
-            // scaled up — visibly pixelated, proving raster content
-            // rides inside the vector scene.
-            image(
-                href = DEMO_IMAGE_DATA_URI,
-                x = 8f, y = 50f, width = 16f, height = 16f,
-            )
-            // Text (issue 13): a middle-anchored caption at the bottom,
-            // a mid-text tspan style change, and a tilted label whose
-            // <g> transform composes onto the glyph CTM.
-            text(
-                x = 100f, y = 198f,
-                style = Style(fontSize = 11f, textAnchor = TextAnchor.MIDDLE),
-            ) {
-                +"Hello "
-                tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.CurrentColor)) {
-                    +"VeKTor"
+                g(transform = Affine.rotate(-DEMO_STAR_ANGLE, cx = 12f, cy = 122f)) {
+                    text(x = 10f, y = 124f, style = Style(fontSize = 8f)) { +"tilted" }
                 }
+                use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
+                use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
+                use(
+                    href = "#star",
+                    x = 44f,
+                    y = 130f,
+                    width = 16f,
+                    height = 16f,
+                    style = solid(0.6f, 0.2f, 0.7f),
+                    transform = Affine.rotate(DEMO_STAR_ANGLE, cx = 52f, cy = 138f),
+                )
             }
-            g(transform = Affine.rotate(-DEMO_STAR_ANGLE, cx = 12f, cy = 122f)) {
-                text(x = 10f, y = 124f, style = Style(fontSize = 8f)) { +"tilted" }
-            }
-            use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
-            use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
-            use(
-                href = "#star", x = 44f, y = 130f, width = 16f, height = 16f,
-                style = solid(0.6f, 0.2f, 0.7f),
-                transform = Affine.rotate(DEMO_STAR_ANGLE, cx = 52f, cy = 138f),
-            )
         }
-    }
     return InitialDocument(
         doc = doc,
         circleId = requireNotNull(circleNodeId) { "DSL block did not register a circle" },
@@ -459,8 +528,9 @@ private val DEMO_GROUP_ANGLE: Float = (PI / 4).toFloat()
 private val DEMO_STAR_ANGLE: Float = (PI / 9).toFloat()
 
 /** An 8×8 PNG (top half red, bottom half blue) as a `data:` URI. */
-private const val DEMO_IMAGE_DATA_URI: String = "data:image/png;base64," +
-    "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
+private const val DEMO_IMAGE_DATA_URI: String =
+    "data:image/png;base64," +
+        "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
 private const val MIN_R: Float = 5f
 private const val MAX_R: Float = 95f
 private const val INITIAL_R: Float = 40f

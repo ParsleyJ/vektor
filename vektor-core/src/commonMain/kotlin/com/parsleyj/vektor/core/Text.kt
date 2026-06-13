@@ -10,8 +10,14 @@ import kotlinx.collections.immutable.persistentListOf
  * and never participate in the document walk or id index.
  */
 sealed interface SvgTextRun {
-    /** Literal character data (whitespace already collapsed by the parser). */
-    data class Text(val content: String) : SvgTextRun
+    /**
+     * Literal character data (whitespace already collapsed by the parser).
+     *
+     * @property content the literal text of this run.
+     */
+    data class Text(
+        val content: String,
+    ) : SvgTextRun
 
     /**
      * A `<tspan>`: optional ABSOLUTE pen reset ([x]/[y]), relative pen
@@ -49,35 +55,41 @@ data class SvgText internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** Pen origin X (`x`). */
-        val X: Attribute<SvgText, Float> = attribute(
-            get = { it.x },
-            set = { node, value -> node.copy(x = value) },
-        )
+        val X: Attribute<SvgText, Float> =
+            attribute(
+                get = { it.x },
+                set = { node, value -> node.copy(x = value) },
+            )
 
         /** Pen origin Y (`y`, the baseline). */
-        val Y: Attribute<SvgText, Float> = attribute(
-            get = { it.y },
-            set = { node, value -> node.copy(y = value) },
-        )
+        val Y: Attribute<SvgText, Float> =
+            attribute(
+                get = { it.y },
+                set = { node, value -> node.copy(y = value) },
+            )
 
         /** The ordered content runs. */
-        val Runs: Attribute<SvgText, ImmutableList<SvgTextRun>> = attribute(
-            get = { it.runs },
-            set = { node, value -> node.copy(runs = value) },
-        )
+        val Runs: Attribute<SvgText, ImmutableList<SvgTextRun>> =
+            attribute(
+                get = { it.runs },
+                set = { node, value -> node.copy(runs = value) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgText, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgText, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgText, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgText, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }

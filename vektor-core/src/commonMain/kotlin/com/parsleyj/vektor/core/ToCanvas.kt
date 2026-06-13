@@ -13,7 +13,10 @@ package com.parsleyj.vektor.core
  * @see List.toCanvas
  */
 internal fun interface ToCanvas {
-    operator fun invoke(tree: List<Renderable>, fit: Affine): List<Renderable>
+    operator fun invoke(
+        tree: List<Renderable>,
+        fit: Affine,
+    ): List<Renderable>
 }
 
 /**
@@ -26,10 +29,13 @@ internal fun interface ToCanvas {
  * each node's CTM independently via nested `withTransform` calls.
  */
 internal class RootFitToCanvas : ToCanvas {
-    override fun invoke(tree: List<Renderable>, fit: Affine): List<Renderable> =
+    override fun invoke(
+        tree: List<Renderable>,
+        fit: Affine,
+    ): List<Renderable> =
         tree.map { root ->
             when (root) {
-                is PathLike  -> root.copy(ctm = fit * root.ctm)
+                is PathLike -> root.copy(ctm = fit * root.ctm)
                 is Container -> root.copy(ctm = fit * root.ctm)
                 is ImageLike -> root.copy(ctm = fit * root.ctm)
                 is TextLike -> root.copy(ctm = fit * root.ctm)
@@ -43,7 +49,10 @@ internal class RootFitToCanvas : ToCanvas {
  * default binding — kept available for tests that need a no-op stage.
  */
 internal class IdentityToCanvas : ToCanvas {
-    override fun invoke(tree: List<Renderable>, fit: Affine): List<Renderable> = tree
+    override fun invoke(
+        tree: List<Renderable>,
+        fit: Affine,
+    ): List<Renderable> = tree
 }
 
 /**

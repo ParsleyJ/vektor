@@ -14,7 +14,9 @@ package com.parsleyj.vektor.core
  */
 sealed interface Paint {
     /** A flat fill of the given [color] — the simplest paint. */
-    data class Solid(val color: Color) : Paint
+    data class Solid(
+        val color: Color,
+    ) : Paint
 
     /** `fill="none"` / `stroke="none"` — the primitive is not painted. */
     data object None : Paint
@@ -29,6 +31,10 @@ sealed interface Paint {
      * `fill="url(#id)"` — a reference to a paint server (gradient or
      * pattern) by its SVG `id`, resolved at projection time once
      * `<defs>` support lands.
+     *
+     * @property id the referenced paint server's SVG `id`.
      */
-    data class Ref(val id: String) : Paint
+    data class Ref(
+        val id: String,
+    ) : Paint
 }

@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
  * in without touching `:vektor-compose` or `rasterize`.
  */
 class TreeRendererBindingTest {
-
     @Test
     fun `container binds the Compose-canvas walker as the default TreeRenderer`() {
         val renderer = RenderKoin.koin.get<TreeRenderer>()
@@ -28,10 +27,11 @@ class TreeRendererBindingTest {
     fun `SvgRenderer facade delegates to the bound TreeRenderer`() {
         var calls = 0
         var seenTree: List<Renderable>? = null
-        val recording = TreeRenderer { _, tree, _ ->
-            calls++
-            seenTree = tree
-        }
+        val recording =
+            TreeRenderer { _, tree, _ ->
+                calls++
+                seenTree = tree
+            }
         withRenderOverride(module { single<TreeRenderer> { recording } }) {
             // Distinct list instance so assertSame is meaningful
             // (emptyList() is a shared singleton).
@@ -48,7 +48,10 @@ class TreeRendererBindingTest {
      * re-loading [renderModule] (unload drops shared definition keys
      * entirely; see ADR 0001).
      */
-    private fun withRenderOverride(override: Module, block: () -> Unit) {
+    private fun withRenderOverride(
+        override: Module,
+        block: () -> Unit,
+    ) {
         RenderKoin.koin.loadModules(listOf(override))
         try {
             block()

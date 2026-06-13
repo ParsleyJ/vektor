@@ -10,8 +10,12 @@ import kotlinx.collections.immutable.ImmutableList
  * float-array packing. The list is immutable; rebuilding produces a
  * new value, so identity-keyed caches in the renderer can compare by
  * structural equality cheaply.
+ *
+ * @property commands the ordered drawing commands.
  */
-data class PathData(val commands: ImmutableList<PathCommand>)
+data class PathData(
+    val commands: ImmutableList<PathCommand>,
+)
 
 /**
  * A single step in a [PathData].
@@ -27,19 +31,28 @@ data class PathData(val commands: ImmutableList<PathCommand>)
  */
 sealed interface PathCommand {
     /** Move the cursor to ([x], [y]) without drawing. */
-    data class MoveTo(val x: Float, val y: Float) : PathCommand
+    data class MoveTo(
+        val x: Float,
+        val y: Float,
+    ) : PathCommand
 
     /** Draw a straight line from the cursor to ([x], [y]). */
-    data class LineTo(val x: Float, val y: Float) : PathCommand
+    data class LineTo(
+        val x: Float,
+        val y: Float,
+    ) : PathCommand
 
     /**
      * Draw a cubic Bézier from the cursor to ([x], [y]) with control
      * points ([x1], [y1]) and ([x2], [y2]).
      */
     data class CubicTo(
-        val x1: Float, val y1: Float,
-        val x2: Float, val y2: Float,
-        val x: Float, val y: Float,
+        val x1: Float,
+        val y1: Float,
+        val x2: Float,
+        val y2: Float,
+        val x: Float,
+        val y: Float,
     ) : PathCommand
 
     /**
@@ -47,8 +60,10 @@ sealed interface PathCommand {
      * control point ([x1], [y1]).
      */
     data class QuadTo(
-        val x1: Float, val y1: Float,
-        val x: Float, val y: Float,
+        val x1: Float,
+        val y1: Float,
+        val x: Float,
+        val y: Float,
     ) : PathCommand
 
     /**
@@ -60,11 +75,13 @@ sealed interface PathCommand {
      * is a render-time concern, not a model-time one.
      */
     data class ArcTo(
-        val rx: Float, val ry: Float,
+        val rx: Float,
+        val ry: Float,
         val xAxisRotation: Float,
         val largeArc: Boolean,
         val sweep: Boolean,
-        val x: Float, val y: Float,
+        val x: Float,
+        val y: Float,
     ) : PathCommand
 
     /** Close the current sub-path back to its starting point. */

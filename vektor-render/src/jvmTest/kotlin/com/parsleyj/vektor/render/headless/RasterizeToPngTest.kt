@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
@@ -18,6 +17,7 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Exercises the round trip from `rasterize` → `rasterizeToPng` → decode
@@ -29,15 +29,15 @@ import kotlin.test.assertTrue
  * library's headless-tier public surface from `:vektor-render` jvmTest.
  */
 class RasterizeToPngTest {
-
     @Test
     fun `rasterizeToPng emits a valid PNG of the rasterized bitmap`() {
         val doc = greenCircleDocForPng()
-        val (bitmap, pngBytes) = runBlocking {
-            val bmp = rasterize(doc, IntSize(100, 100), background = Color.White)
-            val bytes = rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
-            bmp to bytes
-        }
+        val (bitmap, pngBytes) =
+            runBlocking {
+                val bmp = rasterize(doc, IntSize(100, 100), background = Color.White)
+                val bytes = rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
+                bmp to bytes
+            }
 
         assertTrue(pngBytes.size > PNG_HEADER.size, "PNG output too short: ${pngBytes.size} bytes")
         for (i in PNG_HEADER.indices) {
@@ -53,25 +53,35 @@ class RasterizeToPngTest {
     }
 
     companion object {
-        private val PNG_HEADER: ByteArray = byteArrayOf(
-            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-        )
+        private val PNG_HEADER: ByteArray =
+            byteArrayOf(
+                0x89.toByte(),
+                0x50,
+                0x4E,
+                0x47,
+                0x0D,
+                0x0A,
+                0x1A,
+                0x0A,
+            )
     }
 }
 
-private fun greenCircleDocForPng(): SvgDocument = Build.document {
-    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-        circle(
-            cx = 50f,
-            cy = 50f,
-            r = 30f,
-            style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
-        )
+private fun greenCircleDocForPng(): SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            circle(
+                cx = 50f,
+                cy = 50f,
+                r = 30f,
+                style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+            )
+        }
     }
-}
 
 private fun decodePng(bytes: ByteArray): ImageBitmap {
-    val image = ImageIO.read(ByteArrayInputStream(bytes))
-        ?: error("ImageIO could not decode PNG bytes (${bytes.size} B)")
+    val image =
+        ImageIO.read(ByteArrayInputStream(bytes))
+            ?: error("ImageIO could not decode PNG bytes (${bytes.size} B)")
     return image.toComposeImageBitmap()
 }

@@ -14,10 +14,10 @@ import kotlin.test.assertSame
  * evicts the coldest entry.
  */
 class PathTranslatorCacheTest {
-
-    private fun pathDataAt(x: Float): PathData = PathData(
-        persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
-    )
+    private fun pathDataAt(x: Float): PathData =
+        PathData(
+            persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
+        )
 
     @Test
     fun `same path data yields the same translated instance`() {

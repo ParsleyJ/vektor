@@ -13,15 +13,16 @@ import org.koin.dsl.module
  * Tests substitute the parser by loading an override module into
  * [ParserKoin.koin] and restoring this module afterwards (ADR 0001).
  */
-internal val parserModule: Module = module {
-    factory { params ->
-        SvgParser(
-            xml = params.get(),
-            strict = params.get(),
-            unknown = params.get(),
-        )
+internal val parserModule: Module =
+    module {
+        factory { params ->
+            SvgParser(
+                xml = params.get(),
+                strict = params.get(),
+                unknown = params.get(),
+            )
+        }
     }
-}
 
 /**
  * Isolated Koin container for `:vektor-parser`, per Koin's documented

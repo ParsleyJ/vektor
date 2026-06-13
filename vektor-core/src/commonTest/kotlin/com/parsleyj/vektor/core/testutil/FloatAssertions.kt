@@ -8,7 +8,12 @@ internal const val DEFAULT_EPSILON = 1e-4f
 
 /** Assert all six [Affine] components with float tolerance. */
 internal fun assertAffine(
-    a: Float, b: Float, c: Float, d: Float, e: Float, f: Float,
+    a: Float,
+    b: Float,
+    c: Float,
+    d: Float,
+    e: Float,
+    f: Float,
     actual: Affine,
     label: String = "",
 ) {

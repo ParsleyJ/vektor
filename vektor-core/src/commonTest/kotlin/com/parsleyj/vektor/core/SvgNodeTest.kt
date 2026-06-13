@@ -7,9 +7,10 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 class SvgNodeTest {
-
     private fun makeCircle(
-        cx: Float = 0f, cy: Float = 0f, r: Float = 1f,
+        cx: Float = 0f,
+        cy: Float = 0f,
+        r: Float = 1f,
         fill: Paint? = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
         transform: Affine = Affine.identity(),
     ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = fill), transform)
@@ -38,11 +39,12 @@ class SvgNodeTest {
 
     @Test
     fun `SvgSvg is an SvgContainer`() {
-        val svg: SvgNode = SvgSvg(
-            nodeId = NodeId.mint(),
-            viewBox = Rect(0f, 0f, 100f, 100f),
-            children = persistentListOf(),
-        )
+        val svg: SvgNode =
+            SvgSvg(
+                nodeId = NodeId.mint(),
+                viewBox = Rect(0f, 0f, 100f, 100f),
+                children = persistentListOf(),
+            )
         assertTrue(svg is SvgContainer)
         assertTrue(svg is SvgSvg)
     }
@@ -51,11 +53,12 @@ class SvgNodeTest {
     fun `SvgSvg holds children in insertion order`() {
         val a = makeCircle(cx = 1f)
         val b = makeCircle(cx = 2f)
-        val svg = SvgSvg(
-            nodeId = NodeId.mint(),
-            viewBox = null,
-            children = persistentListOf(a, b),
-        )
+        val svg =
+            SvgSvg(
+                nodeId = NodeId.mint(),
+                viewBox = null,
+                children = persistentListOf(a, b),
+            )
         assertEquals(2, svg.children.size)
         assertEquals(a, svg.children[0])
         assertEquals(b, svg.children[1])
@@ -90,7 +93,12 @@ class SvgNodeTest {
         assertEquals(99f, SvgCircle.Cx.set(c, 99f).cx)
         assertEquals(99f, SvgCircle.Cy.set(c, 99f).cy)
         assertEquals(99f, SvgCircle.R.set(c, 99f).r)
-        assertEquals<Paint?>(fill2, SvgCircle.Fill.set(c, fill2).style.fill)
+        assertEquals<Paint?>(
+            fill2,
+            SvgCircle.Fill
+                .set(c, fill2)
+                .style.fill,
+        )
         assertEquals(xform2, SvgCircle.Transform.set(c, xform2).transform)
     }
 

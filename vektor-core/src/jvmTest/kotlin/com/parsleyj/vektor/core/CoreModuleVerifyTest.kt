@@ -14,7 +14,6 @@ import kotlin.test.Test
  * issue 04c and InsertKoinIO/koin#2431.
  */
 class CoreModuleVerifyTest {
-
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun `core pipeline module graph is complete`() {

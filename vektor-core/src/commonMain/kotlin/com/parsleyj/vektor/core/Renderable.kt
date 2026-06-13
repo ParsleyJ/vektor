@@ -151,6 +151,8 @@ data class ImageLike(
  * fully-resolved styles. [textAnchor] anchors the first text chunk;
  * runs that reset the pen absolutely start new chunks anchored by
  * their own style's anchor.
+ *
+ * @property opacity composed element alpha multiplier (default `1`).
  */
 data class TextLike(
     override val nodeId: NodeId,
@@ -182,6 +184,11 @@ data class ResolvedTextRun(
  * A run's fully-cascaded text style: no nulls except [fontFamily]
  * (`null` = the platform default face) and [fill] (`null` = the run
  * is not painted — `fill="none"` or an unresolvable paint).
+ *
+ * @property fontSize resolved font size in user units.
+ * @property fontWeight resolved numeric font weight (100–900).
+ * @property fontStyle resolved slant.
+ * @property textAnchor resolved text-chunk anchoring.
  */
 data class ResolvedTextStyle(
     val fontFamily: String?,

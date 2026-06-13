@@ -5,8 +5,14 @@ package com.parsleyj.vektor.core
  *
  * Used for SVG viewports, intrinsic image dimensions, and any
  * other "how big" quantity that doesn't carry a position.
+ *
+ * @property width extent along x.
+ * @property height extent along y.
  */
-data class Size(val width: Float, val height: Float) {
+data class Size(
+    val width: Float,
+    val height: Float,
+) {
     /**
      * `true` when [width] or [height] is non-positive.
      *

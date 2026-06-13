@@ -15,13 +15,16 @@ import kotlin.jvm.JvmInline
  * `Float.NaN != Float.NaN`.
  */
 @JvmInline
-value class Point(val packed: Long) {
+value class Point(
+    val packed: Long,
+) {
     /** The X coordinate, recovered from the high 32 bits of [packed]. */
     val x: Float get() = Float.fromBits((packed ushr 32).toInt())
 
     /** The Y coordinate, recovered from the low 32 bits of [packed]. */
     val y: Float get() = Float.fromBits(packed.toInt())
 
+    /** Extension point for `Point.Companion` factory helpers. */
     companion object
 }
 
@@ -30,7 +33,10 @@ value class Point(val packed: Long) {
  * bit patterns into a single `Long`. Bit patterns (including all `NaN`
  * payloads and signed zero) are preserved through the round-trip.
  */
-fun Point(x: Float, y: Float): Point {
+fun Point(
+    x: Float,
+    y: Float,
+): Point {
     val hi = (x.toRawBits().toLong() and 0xFFFFFFFFL) shl 32
     val lo = y.toRawBits().toLong() and 0xFFFFFFFFL
     return Point(hi or lo)

@@ -51,36 +51,60 @@ internal fun parseSvgTransform(raw: String): Affine? {
  * Map one transform-function call to its [Affine], or `null` when the
  * name is unknown or [args] has an arity the function does not accept.
  */
-private fun transformFunction(name: String, args: List<Float>): Affine? = when (name) {
-    "matrix" -> when (args.size) {
-        6 -> Affine.matrix(args[0], args[1], args[2], args[3], args[4], args[5])
-        else -> null
+private fun transformFunction(
+    name: String,
+    args: List<Float>,
+): Affine? =
+    when (name) {
+        "matrix" -> {
+            when (args.size) {
+                6 -> Affine.matrix(args[0], args[1], args[2], args[3], args[4], args[5])
+                else -> null
+            }
+        }
+
+        "translate" -> {
+            when (args.size) {
+                1 -> Affine.translate(args[0], 0f)
+                2 -> Affine.translate(args[0], args[1])
+                else -> null
+            }
+        }
+
+        "scale" -> {
+            when (args.size) {
+                1 -> Affine.scale(args[0], args[0])
+                2 -> Affine.scale(args[0], args[1])
+                else -> null
+            }
+        }
+
+        "rotate" -> {
+            when (args.size) {
+                1 -> Affine.rotate(degreesToRadians(args[0]))
+                3 -> Affine.rotate(degreesToRadians(args[0]), args[1], args[2])
+                else -> null
+            }
+        }
+
+        "skewX" -> {
+            when (args.size) {
+                1 -> Affine.skewX(degreesToRadians(args[0]))
+                else -> null
+            }
+        }
+
+        "skewY" -> {
+            when (args.size) {
+                1 -> Affine.skewY(degreesToRadians(args[0]))
+                else -> null
+            }
+        }
+
+        else -> {
+            null
+        }
     }
-    "translate" -> when (args.size) {
-        1 -> Affine.translate(args[0], 0f)
-        2 -> Affine.translate(args[0], args[1])
-        else -> null
-    }
-    "scale" -> when (args.size) {
-        1 -> Affine.scale(args[0], args[0])
-        2 -> Affine.scale(args[0], args[1])
-        else -> null
-    }
-    "rotate" -> when (args.size) {
-        1 -> Affine.rotate(degreesToRadians(args[0]))
-        3 -> Affine.rotate(degreesToRadians(args[0]), args[1], args[2])
-        else -> null
-    }
-    "skewX" -> when (args.size) {
-        1 -> Affine.skewX(degreesToRadians(args[0]))
-        else -> null
-    }
-    "skewY" -> when (args.size) {
-        1 -> Affine.skewY(degreesToRadians(args[0]))
-        else -> null
-    }
-    else -> null
-}
 
 private fun degreesToRadians(degrees: Float): Float = degrees / 180f * PI.toFloat()
 
@@ -89,7 +113,9 @@ private fun degreesToRadians(degrees: Float): Float = degrees / 180f * PI.toFloa
  * return `null` on a grammar violation so [parseSvgTransform] can
  * propagate the whole-attribute failure.
  */
-private class TransformScanner(private val s: String) {
+private class TransformScanner(
+    private val s: String,
+) {
     private var i = 0
 
     val atEnd: Boolean get() = i >= s.length

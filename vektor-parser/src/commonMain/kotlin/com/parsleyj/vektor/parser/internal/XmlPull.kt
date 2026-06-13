@@ -12,7 +12,10 @@ package com.parsleyj.vektor.parser.internal
 internal enum class XmlEvent { START, END, TEXT, EOF }
 
 /** One attribute (name + already-entity-decoded value) on a start tag. */
-internal class XmlAttr(val name: String, val value: String)
+internal class XmlAttr(
+    val name: String,
+    val value: String,
+)
 
 /**
  * A tiny pull-style XML tokenizer, ported from the POC with two
@@ -31,8 +34,9 @@ internal class XmlAttr(val name: String, val value: String)
  *    the module-level [NAMED_ENTITIES] map rather than the
  *    POC's per-call `when` ladder.
  */
-internal class XmlPull(private val src: String) {
-
+internal class XmlPull(
+    private val src: String,
+) {
     var event: XmlEvent = XmlEvent.EOF
         private set
     var name: String = ""
@@ -65,7 +69,9 @@ internal class XmlPull(private val src: String) {
 
     private val attrList = ArrayList<XmlAttr>(8)
     val attributeCount: Int get() = attrList.size
+
     fun attributeName(i: Int): String = attrList[i].name
+
     fun attributeValue(i: Int): String = attrList[i].value
 
     /** Look up an attribute by name on the current START event. */
@@ -86,18 +92,31 @@ internal class XmlPull(private val src: String) {
             if (c == '<') {
                 val n = src.getOrNull(pos + 1)
                 when {
-                    n == '?' -> { skipUntil("?>"); continue }
+                    n == '?' -> {
+                        skipUntil("?>")
+                        continue
+                    }
+
                     n == '!' -> {
-                        if (src.startsWith("<!--", pos)) { pos += 4; skipUntil("-->"); continue }
+                        if (src.startsWith("<!--", pos)) {
+                            pos += 4
+                            skipUntil("-->")
+                            continue
+                        }
                         if (src.startsWith("<![CDATA[", pos)) {
                             eventOffset = pos
                             pos += 9
                             val end = src.indexOf("]]>", pos)
-                            text = if (end < 0) {
-                                val t = src.substring(pos); pos = src.length; t
-                            } else {
-                                val t = src.substring(pos, end); pos = end + 3; t
-                            }
+                            text =
+                                if (end < 0) {
+                                    val t = src.substring(pos)
+                                    pos = src.length
+                                    t
+                                } else {
+                                    val t = src.substring(pos, end)
+                                    pos = end + 3
+                                    t
+                                }
                             event = XmlEvent.TEXT
                             return event
                         }
@@ -105,6 +124,7 @@ internal class XmlPull(private val src: String) {
                         skipUntil(">")
                         continue
                     }
+
                     n == '/' -> {
                         // </name>
                         eventOffset = pos
@@ -116,6 +136,7 @@ internal class XmlPull(private val src: String) {
                         name = ne
                         return event
                     }
+
                     else -> {
                         // <name ...> or <name .../>
                         eventOffset = pos
@@ -138,11 +159,16 @@ internal class XmlPull(private val src: String) {
                 // Text run until next '<'.
                 eventOffset = pos
                 val end = src.indexOf('<', pos)
-                val raw = if (end < 0) {
-                    val t = src.substring(pos); pos = src.length; t
-                } else {
-                    val t = src.substring(pos, end); pos = end; t
-                }
+                val raw =
+                    if (end < 0) {
+                        val t = src.substring(pos)
+                        pos = src.length
+                        t
+                    } else {
+                        val t = src.substring(pos, end)
+                        pos = end
+                        t
+                    }
                 text = decodeEntities(raw)
                 event = XmlEvent.TEXT
                 return event
@@ -211,17 +237,23 @@ internal class XmlPull(private val src: String) {
             val c = s[i]
             if (c == '&') {
                 val semi = s.indexOf(';', i + 1)
-                if (semi < 0) { out.append(c); i++; continue }
+                if (semi < 0) {
+                    out.append(c)
+                    i++
+                    continue
+                }
                 val ent = s.substring(i + 1, semi)
                 val replacement = decodeOneEntity(ent)
                 if (replacement != null) {
                     out.append(replacement)
                     i = semi + 1
                 } else {
-                    out.append(c); i++
+                    out.append(c)
+                    i++
                 }
             } else {
-                out.append(c); i++
+                out.append(c)
+                i++
             }
         }
         return out.toString()
@@ -231,11 +263,12 @@ internal class XmlPull(private val src: String) {
         NAMED_ENTITIES[ent]?.let { return it }
         if (!ent.startsWith("#")) return null
         val codeStr = ent.substring(1)
-        val code = if (codeStr.startsWith("x") || codeStr.startsWith("X")) {
-            codeStr.substring(1).toIntOrNull(16)
-        } else {
-            codeStr.toIntOrNull()
-        } ?: return null
+        val code =
+            if (codeStr.startsWith("x") || codeStr.startsWith("X")) {
+                codeStr.substring(1).toIntOrNull(16)
+            } else {
+                codeStr.toIntOrNull()
+            } ?: return null
         if (code !in 0..0x10FFFF) return null
         return buildString {
             if (code <= 0xFFFF) {
@@ -253,10 +286,11 @@ internal class XmlPull(private val src: String) {
  * The XML 1.0 predefined entity set. Module-level (hoisted out of
  * the per-call `when` ladder the POC used).
  */
-private val NAMED_ENTITIES: Map<String, String> = mapOf(
-    "amp" to "&",
-    "lt" to "<",
-    "gt" to ">",
-    "quot" to "\"",
-    "apos" to "'",
-)
+private val NAMED_ENTITIES: Map<String, String> =
+    mapOf(
+        "amp" to "&",
+        "lt" to "<",
+        "gt" to ">",
+        "quot" to "\"",
+        "apos" to "'",
+    )

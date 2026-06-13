@@ -101,13 +101,14 @@ fun Vektor(
         // lambda so a resize repaints without recomposing. Byte-for-byte
         // the pre-slot behaviour.
         Canvas(modifier = modifier) {
-            val fit = computeContentFit(
-                viewBox = viewBox,
-                canvasSize = size,
-                contentScale = contentScale,
-                alignment = alignment,
-                layoutDirection = layoutDirection,
-            )
+            val fit =
+                computeContentFit(
+                    viewBox = viewBox,
+                    canvasSize = size,
+                    contentScale = contentScale,
+                    alignment = alignment,
+                    layoutDirection = layoutDirection,
+                )
             SvgRenderer.draw(this, tree.toCanvas(fit), textMeasurer)
         }
     } else {
@@ -115,13 +116,14 @@ fun Vektor(
         // slot is laid over it in a keyed SlotBox. Fit is computed from the
         // pixel constraints (a resize recomposes — slots must relayout).
         BoxWithConstraints(modifier) {
-            val fit = computeContentFit(
-                viewBox = viewBox,
-                canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
-                contentScale = contentScale,
-                alignment = alignment,
-                layoutDirection = LocalLayoutDirection.current,
-            )
+            val fit =
+                computeContentFit(
+                    viewBox = viewBox,
+                    canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                    contentScale = contentScale,
+                    alignment = alignment,
+                    layoutDirection = LocalLayoutDirection.current,
+                )
             val canvasTree = remember(tree, fit) { tree.toCanvas(fit) }
             Canvas(Modifier.fillMaxSize()) {
                 SvgRenderer.draw(this, canvasTree, textMeasurer)
@@ -130,11 +132,12 @@ fun Vektor(
                 key(slot.nodeId) {
                     // Resolve the composable once per slot node so its
                     // lambda identity is stable → SlotBox stays skippable.
-                    val content = remember(slot.nodeId, slotResolver) {
-                        requireNotNull(slotResolver(slot.info.node)) {
-                            "slotResolver returned null for a node projected as a slot (nodeId=${slot.nodeId})"
+                    val content =
+                        remember(slot.nodeId, slotResolver) {
+                            requireNotNull(slotResolver(slot.info.node)) {
+                                "slotResolver returned null for a node projected as a slot (nodeId=${slot.nodeId})"
+                            }
                         }
-                    }
                     SlotBox(slot.info, content)
                 }
             }

@@ -1,7 +1,185 @@
-# vektor-svg
+# VeKTor
 
-Kotlin Multiplatform SVG library for Compose UI and offscreen rasterization (Android, Desktop, iOS, Web, headless JVM).
+A Kotlin Multiplatform SVG library for **Compose UI** and **off-screen
+rasterization** — Android, Desktop (JVM), iOS, Web (Wasm), and headless JVM.
 
-> **Status: v1 rewrite in progress.** Architecture in [`Vektor_plan1.md`](./Vektor_plan1.md); PRD + issues in [`.scratch/vektor-v1/`](./.scratch/vektor-v1/). The code under `vektor-core/src/.../poc/` is the POC and will be archived by issue 01.
+VeKTor parses an SVG into an immutable model you can **render in Compose**,
+**mutate one attribute at a time from app state** (no re-parsing), **rasterize to
+PNG bytes**, and **replace any node with your own `@Composable`** positioned and
+clipped to that node's place — *slot dispatch*, VeKTor's flagship feature.
 
-No public API yet. Not published. Private until v1.0.0.
+> ⚠️ **Status: v1.0.0 in preparation — not yet published.** The repository is
+> private and there is no published artifact or Maven coordinate yet. The
+> snippets below describe the v1 API as it will ship. See [CHANGELOG.md](CHANGELOG.md).
+
+## Quickstart — render an SVG in Compose
+
+```kotlin
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.core.SvgDocument
+
+@Composable
+fun Logo(svg: String) {
+    // parse(...) is suspend; do it off the composition with produceState.
+    val doc by produceState<SvgDocument?>(initialValue = null, svg) {
+        value = parse(svg).doc
+    }
+    doc?.let { Vektor(it, modifier = Modifier.size(120.dp)) }
+}
+```
+
+## The four library modules
+
+| Module | Use it for | Compose runtime? |
+|---|---|---|
+| **`:vektor-core`** | The immutable model + pure pipeline: parsed node types, the `doc.set(...)` mutation API, style cascade, projection, and the `AssetResolver` contract. | No |
+| **`:vektor-parser`** | `parse(xml)` → `SvgDocument` (+ collected issues). | No |
+| **`:vektor-render`** | The Compose-canvas renderer **and** headless `rasterize` / `rasterizeToPng` — usable from a plain `main()`. | No (Skia, not Compose runtime) |
+| **`:vektor-compose`** | The `@Composable Vektor(...)` and **slot dispatch** (`SlotResolver` / `SlotInfo`). | Yes |
+
+For an on-screen Compose app, depend on **`:vektor-compose`** (it brings the rest).
+For a server/build-time rasterize pipeline, depend on **`:vektor-render`** only and
+skip the Compose runtime entirely.
+
+## Mutation — drive one attribute from app state
+
+`doc.set(...)` returns a **new** document in `O(depth-of-node)`, sharing structure
+with the old one — so a slider can drive an attribute at 60fps without re-parsing.
+
+```kotlin
+import com.parsleyj.vektor.core.*
+
+// Resolve the SVG id="knob" to its node identity, then update its radius.
+val knobId = doc.getElementById("knob")?.nodeId
+val next = knobId?.let { doc.set(it, SvgCircle.R, sliderValue) } ?: doc
+// `next` is a new SvgDocument; hand it to Vektor(next) to re-render.
+```
+
+Each node type exposes typed attribute lenses (`SvgCircle.R`, `SvgRect.X`,
+`SvgRect.Width`, …). There is also `doc.get(id, attr)`, `doc.append(...)`,
+`doc.remove(...)`, and `doc.replace(...)` — all pure functions.
+
+## Slot dispatch — put a native composable at an SVG node's place
+
+Match any node and return a `@Composable`; VeKTor positions, transforms, and clips
+it to that node's bounds. The replaced subtree is not drawn.
+
+```kotlin
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import com.parsleyj.vektor.compose.Vektor
+
+Vektor(
+    document = doc,
+    slotResolver = { node ->
+        if (node.id == "cta") {
+            { _ /* SlotInfo */ ->
+                Button(onClick = ::checkout, modifier = Modifier.fillMaxSize()) {
+                    Text("Buy now")
+                }
+            }
+        } else {
+            null
+        }
+    },
+)
+```
+
+The composable receives a `SlotInfo(bounds, ctm, node)` if it needs the node's
+geometry. Pointer input, recomposition, and nested `Vektor(...)` all work inside a
+slot.
+
+## Rasterize — SVG to PNG bytes (no Compose runtime)
+
+```kotlin
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.rasterizeToPng
+
+val png: ByteArray = rasterizeToPng(parse(svgXml).doc, IntSize(256, 256))
+```
+
+There is also `rasterize(...)` returning an `ImageBitmap`. The headless path honors
+the document's own `preserveAspectRatio`; `rasterize` deliberately **ignores slot
+dispatch** (slots are a Compose-runtime feature).
+
+## Asset loading — `<image href="...">`
+
+The built-in resolver handles `data:` URIs only. For `https://`, `file://`, or
+platform resources, supply your own `AssetResolver` and `chain` it:
+
+```kotlin
+import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.chain
+
+Vektor(doc, assetResolver = DataUriAssetResolver().chain(MyHttpResolver()))
+```
+
+Complete, runnable `AssetResolver` recipes per platform:
+
+- [Android (Coil)](docs/recipes/asset-loading-android-coil.md)
+- [Desktop (URLConnection)](docs/recipes/asset-loading-desktop-urlconnection.md)
+- [iOS (NSURLSession)](docs/recipes/asset-loading-ios-nsurlsession.md)
+- [Web (fetch)](docs/recipes/asset-loading-web-fetch.md)
+- [Headless JVM (URLConnection)](docs/recipes/asset-loading-headless-jvm-urlconnection.md)
+
+## SVG feature support
+
+**In scope for v1:**
+
+| Area | Supported |
+|---|---|
+| Shapes | `<rect>` (incl. `rx`/`ry`), `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<path>` (all commands incl. elliptical arcs) |
+| Grouping & transforms | `<g>`, `transform=` (`matrix`/`translate`/`scale`/`rotate`/`skewX`/`skewY`) |
+| Styling | presentation attributes + per-element `style="…"`, the inheritance cascade, `currentColor` |
+| Paint | solid colors (`#hex`, `rgb()/rgba()`, `hsl()/hsla()`, named), fill & stroke, `fill-opacity`/`stroke-opacity`/`opacity`, `fill-rule` |
+| Gradients | `<linearGradient>`, `<radialGradient>` (incl. `spreadMethod`, `gradientUnits`, `href` inheritance) |
+| Clipping | `<clipPath>` |
+| References | `<use>` (expansion, incl. `<symbol>`/`<defs>`) |
+| Text | `<text>` + `<tspan>` (pen controls, `text-anchor`) |
+| Images | `<image>` (`data:` built-in; bring your own resolver for the rest) |
+| Viewport | `viewBox`, `preserveAspectRatio` (all align × meet/slice) |
+| Accessibility | `<title>`, `<desc>`, `<metadata>` (parsed, kept in the tree, not rendered) |
+
+**Explicit non-goals for v1** (parsed-but-ignored or dropped per `UnknownPolicy`):
+filters (`<filter>`, `feGaussianBlur`, the whole `feFoo` family), `<mask>`,
+`<pattern>` fills, markers, SMIL animation (`<animate>`, …), `<script>`,
+`<foreignObject>` (use slots instead), the CSS `<style>` element / external CSS,
+`<textPath>`, variable fonts, ICC color profiles, `<cursor>`, `<a>` hyperlinks,
+and `<switch>` / `requiredFeatures` / `systemLanguage`.
+
+## Performance targets
+
+Soft v1 targets (verified manually, not CI-gated — see
+[docs/v1-perf-baseline.md](docs/v1-perf-baseline.md)) on a 100-node document:
+
+| Operation | Target |
+|---|---|
+| `renderTree` | ≤ 8 ms |
+| `toCanvas` | ≤ 4 ms |
+| `SvgRenderer.draw` | ≤ 4 ms / frame |
+| `rasterize` 256×256 | ≤ 50 ms (JVM headless) |
+| Working set | ≤ 256 KB / typical doc |
+
+Baseline devices: Pixel 7, M1 MacBook, iPhone 13. Cross-platform rendering is held
+to a per-surface SSIM ≥ 90 bar (±5 for text-heavy content), not byte-identical
+output. See the resvg acceptance report under
+`vektor-render/build/reports/vektor/` after running `:vektor-render:jvmTest`.
+
+## Migration from the POC
+
+If you used the pre-v1 `com.parsleyj.vektor.poc` API, see
+[docs/migration-from-poc.md](docs/migration-from-poc.md).
+
+## License
+
+VeKTor is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE)
+for attributions. Contributions are welcome under the same license once the
+project is public — see [CONTRIBUTING.md](CONTRIBUTING.md).

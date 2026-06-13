@@ -80,13 +80,17 @@ class SvgDocument internal constructor(
         walkNode(root, visit)
     }
 
-    private fun walkNode(node: SvgNode, visit: (SvgNode) -> Unit) {
+    private fun walkNode(
+        node: SvgNode,
+        visit: (SvgNode) -> Unit,
+    ) {
         visit(node)
         if (node is SvgContainer) {
             for (child in node.children) walkNode(child, visit)
         }
     }
 
+    /** Holds [EMPTY], the canonical empty document. */
     companion object {
         /**
          * An empty document — a root `<svg>` with no `viewBox` and
@@ -95,11 +99,12 @@ class SvgDocument internal constructor(
          * grow real fixtures.
          */
         fun placeholder(): SvgDocument {
-            val root = SvgSvg(
-                nodeId = NodeId.mint(),
-                viewBox = null,
-                children = persistentListOf(),
-            )
+            val root =
+                SvgSvg(
+                    nodeId = NodeId.mint(),
+                    viewBox = null,
+                    children = persistentListOf(),
+                )
             return wrap(root)
         }
 
@@ -150,10 +155,15 @@ class SvgDocument internal constructor(
  * @throws IllegalArgumentException when [id] is not in the document
  * or its node type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.set(id: NodeId, attr: Attribute<N, V>, value: V): SvgDocument {
+fun <N : SvgNode, V> SvgDocument.set(
+    id: NodeId,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument {
     @Suppress("UNCHECKED_CAST")
-    val node = findById(id) as? N
-        ?: throw IllegalArgumentException("node not found or wrong type: $id")
+    val node =
+        findById(id) as? N
+            ?: throw IllegalArgumentException("node not found or wrong type: $id")
     val updated = attr.set(node, value)
     val newRoot = rebuildPathToRoot(id, updated) as SvgSvg
     // doc.set preserves every NodeId and the tree shape, so parentOf
@@ -167,10 +177,14 @@ fun <N : SvgNode, V> SvgDocument.set(id: NodeId, attr: Attribute<N, V>, value: V
  * @throws IllegalArgumentException when [id] is not in the document
  * or its node type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.get(id: NodeId, attr: Attribute<N, V>): V {
+fun <N : SvgNode, V> SvgDocument.get(
+    id: NodeId,
+    attr: Attribute<N, V>,
+): V {
     @Suppress("UNCHECKED_CAST")
-    val node = findById(id) as? N
-        ?: throw IllegalArgumentException("node not found or wrong type: $id")
+    val node =
+        findById(id) as? N
+            ?: throw IllegalArgumentException("node not found or wrong type: $id")
     return attr.get(node)
 }
 
@@ -179,9 +193,13 @@ fun <N : SvgNode, V> SvgDocument.get(id: NodeId, attr: Attribute<N, V>): V {
  * (and every descendant's) must not already exist in this document.
  * Re-indexes the inserted subtree.
  */
-fun SvgDocument.append(parentId: NodeId, child: SvgNode): SvgDocument {
-    val parent = findById(parentId) as? SvgContainer
-        ?: throw IllegalArgumentException("parent $parentId not a container or not in document")
+fun SvgDocument.append(
+    parentId: NodeId,
+    child: SvgNode,
+): SvgDocument {
+    val parent =
+        findById(parentId) as? SvgContainer
+            ?: throw IllegalArgumentException("parent $parentId not a container or not in document")
     val newChildren = parent.children.asPersistent().add(child)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildPathToRoot(parentId, newParent) as SvgSvg
@@ -193,10 +211,12 @@ fun SvgDocument.append(parentId: NodeId, child: SvgNode): SvgDocument {
  * indices after the removal shift down by one.
  */
 fun SvgDocument.remove(nodeId: NodeId): SvgDocument {
-    val parentId = parentOf[nodeId]
-        ?: throw IllegalArgumentException("cannot remove root or unknown node: $nodeId")
-    val parent = findById(parentId) as? SvgContainer
-        ?: error("parent of $nodeId is not a container: $parentId")
+    val parentId =
+        parentOf[nodeId]
+            ?: throw IllegalArgumentException("cannot remove root or unknown node: $nodeId")
+    val parent =
+        findById(parentId) as? SvgContainer
+            ?: error("parent of $nodeId is not a container: $parentId")
     val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
     val newChildren = parent.children.asPersistent().removeAt(idx)
     val newParent = parent.withChildren(newChildren)
@@ -209,11 +229,16 @@ fun SvgDocument.remove(nodeId: NodeId): SvgDocument {
  * parent slot but contributes its own (different) [NodeId] — the
  * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
  */
-fun SvgDocument.replace(nodeId: NodeId, new: SvgNode): SvgDocument {
-    val parentId = parentOf[nodeId]
-        ?: throw IllegalArgumentException("cannot replace root or unknown node: $nodeId")
-    val parent = findById(parentId) as? SvgContainer
-        ?: error("parent of $nodeId is not a container: $parentId")
+fun SvgDocument.replace(
+    nodeId: NodeId,
+    new: SvgNode,
+): SvgDocument {
+    val parentId =
+        parentOf[nodeId]
+            ?: throw IllegalArgumentException("cannot replace root or unknown node: $nodeId")
+    val parent =
+        findById(parentId) as? SvgContainer
+            ?: error("parent of $nodeId is not a container: $parentId")
     val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
     val newChildren = parent.children.asPersistent().set(idx, new)
     val newParent = parent.withChildren(newChildren)
@@ -228,7 +253,10 @@ fun SvgDocument.replace(nodeId: NodeId, new: SvgNode): SvgDocument {
  * path from [targetId] to the root; nodes off the path are reused
  * by reference. Returns the new root.
  */
-private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode): SvgNode {
+private fun SvgDocument.rebuildPathToRoot(
+    targetId: NodeId,
+    replacement: SvgNode,
+): SvgNode {
     if (targetId == root.nodeId) return replacement
     // Collect ancestor chain bottom-up.
     val chain = mutableListOf(targetId)
@@ -241,8 +269,9 @@ private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode
     for (i in chain.size - 2 downTo 1) {
         val parent = containers.last()
         val idx = childIndexOf[chain[i]] ?: error("no childIndex for ${chain[i]}")
-        val child = parent.children[idx] as? SvgContainer
-            ?: error("expected container at depth ${chain.size - 1 - i}")
+        val child =
+            parent.children[idx] as? SvgContainer
+                ?: error("expected container at depth ${chain.size - 1 - i}")
         containers.add(child)
     }
     // Rebuild from leaf up. containers[i] sits at chain[chain.size-1-i],
@@ -264,13 +293,13 @@ private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode
  * replaced. The exhaustive `when` flags every newly-added container
  * subtype at compile time.
  */
-internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer = when (this) {
-    is SvgSvg -> this.copy(children = newChildren)
-    is SvgG -> this.copy(children = newChildren)
-    is SvgClipPath -> this.copy(children = newChildren)
-    is SvgDefs -> this.copy(children = newChildren)
-    is SvgSymbol -> this.copy(children = newChildren)
-}
+internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer =
+    when (this) {
+        is SvgSvg -> this.copy(children = newChildren)
+        is SvgG -> this.copy(children = newChildren)
+        is SvgClipPath -> this.copy(children = newChildren)
+        is SvgDefs -> this.copy(children = newChildren)
+        is SvgSymbol -> this.copy(children = newChildren)
+    }
 
-private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> =
-    this as? PersistentList<SvgNode> ?: this.toPersistentList()
+private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> = this as? PersistentList<SvgNode> ?: this.toPersistentList()

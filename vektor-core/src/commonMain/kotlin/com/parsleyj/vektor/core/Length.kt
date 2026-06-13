@@ -50,8 +50,14 @@ enum class LengthUnit {
  * Carries its unit through the model so resolution can be deferred
  * until a [LengthContext] is available — different consumers (parser,
  * renderer, layout) resolve the same `Length` against different contexts.
+ *
+ * @property value the numeric magnitude as authored.
+ * @property unit the unit [value] is expressed in.
  */
-data class Length(val value: Float, val unit: LengthUnit)
+data class Length(
+    val value: Float,
+    val unit: LengthUnit,
+)
 
 /**
  * The contextual inputs that resolution-dependent [LengthUnit]s need.
@@ -77,14 +83,15 @@ data class LengthContext(
  * `IN`) use [LengthContext.dpi]; `EM`/`EX` use [LengthContext.fontSize];
  * `PERCENT` uses [LengthContext.viewportRefLength].
  */
-fun Length.resolve(ctx: LengthContext): Float = when (unit) {
-    LengthUnit.USER, LengthUnit.PX -> value
-    LengthUnit.PT -> value * (ctx.dpi / 72f)
-    LengthUnit.PC -> value * (ctx.dpi / 6f)
-    LengthUnit.MM -> value * (ctx.dpi / 25.4f)
-    LengthUnit.CM -> value * (ctx.dpi / 2.54f)
-    LengthUnit.IN -> value * ctx.dpi
-    LengthUnit.EM -> value * ctx.fontSize
-    LengthUnit.EX -> value * ctx.fontSize * 0.5f
-    LengthUnit.PERCENT -> value / 100f * ctx.viewportRefLength
-}
+fun Length.resolve(ctx: LengthContext): Float =
+    when (unit) {
+        LengthUnit.USER, LengthUnit.PX -> value
+        LengthUnit.PT -> value * (ctx.dpi / 72f)
+        LengthUnit.PC -> value * (ctx.dpi / 6f)
+        LengthUnit.MM -> value * (ctx.dpi / 25.4f)
+        LengthUnit.CM -> value * (ctx.dpi / 2.54f)
+        LengthUnit.IN -> value * ctx.dpi
+        LengthUnit.EM -> value * ctx.fontSize
+        LengthUnit.EX -> value * ctx.fontSize * 0.5f
+        LengthUnit.PERCENT -> value / 100f * ctx.viewportRefLength
+    }

@@ -10,13 +10,18 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class SvgDocumentTest {
-
     private val blackFill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
-    private fun circle(cx: Float = 0f, cy: Float = 0f, r: Float = 1f): SvgCircle =
-        SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = blackFill))
+    private fun circle(
+        cx: Float = 0f,
+        cy: Float = 0f,
+        r: Float = 1f,
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = blackFill))
 
-    private fun svgRoot(vararg children: SvgNode, viewBox: Rect? = null): SvgSvg =
+    private fun svgRoot(
+        vararg children: SvgNode,
+        viewBox: Rect? = null,
+    ): SvgSvg =
         SvgSvg(
             nodeId = NodeId.mint(),
             viewBox = viewBox,
@@ -118,14 +123,15 @@ class SvgDocumentTest {
         // when the nested parent's own sibling index differs from the
         // target's index inside it — hence the leading sibling.
         lateinit var target: SvgCircle
-        val doc = Build.document {
-            svg(viewBox = null) {
-                rect(x = 0f, y = 0f, width = 1f, height = 1f)
-                g {
-                    target = circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    g {
+                        target = circle(cx = 0f, cy = 0f, r = 1f)
+                    }
                 }
             }
-        }
         val newDoc = doc.set(target.nodeId, SvgCircle.R, 42f)
         assertEquals(42f, newDoc.get(target.nodeId, SvgCircle.R))
     }

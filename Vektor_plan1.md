@@ -381,7 +381,9 @@ These exist post-Phase 0 and are the load-bearing files for every later phase:
 - `vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/Vektor.kt` — `@Composable Vektor(...)`, slot wiring, `key(nodeId)` per slot.
 - `vektor-samples/src/commonMain/kotlin/com/parsleyj/vektor/samples/App.kt` — shared demo App() composable.
 
-Reusable POC code worth porting (with cleanup) lives under `vektor-core-poc-archive/`:
+Reusable POC code worth porting (with cleanup) *lived* under
+`vektor-core-poc-archive/` — now removed in the v1.0.0 hardening pass (issue 18)
+once everything below was ported; it remains available in git history:
 - `parse/XmlPull.kt` (189 lines) — pull parser shape, entity decoding.
 - `parse/PathDataParser.kt` (237 lines) — has the arc-to-cubic math we keep.
 - `parse/AttributeCoercion.kt` (225 lines) — split into per-type parsers (`LengthParser`, `ColorParser`, etc.) per C4 during the port.

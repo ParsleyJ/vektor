@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
@@ -13,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for issue-08 opacity compositing: a translucent group
@@ -24,8 +24,12 @@ import kotlin.test.assertTrue
  * background and sample pixels (origin top-left).
  */
 class OpacityCompositingRenderTest {
-
-    private fun assertClose(expected: Float, actual: Float, message: String, epsilon: Float = 0.1f) {
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        message: String,
+        epsilon: Float = 0.1f,
+    ) {
         assertTrue(
             abs(expected - actual) <= epsilon,
             "$message: expected $expected ± $epsilon but got $actual",
@@ -42,17 +46,19 @@ class OpacityCompositingRenderTest {
     @Test
     fun `overlapping siblings under a translucent group do not double-darken`() {
         val green = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                g(style = Style(opacity = 0.5f)) {
-                    circle(cx = 22f, cy = 32f, r = 16f, style = Style(fill = green))
-                    circle(cx = 42f, cy = 32f, r = 16f, style = Style(fill = green))
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    g(style = Style(opacity = 0.5f)) {
+                        circle(cx = 22f, cy = 32f, r = 16f, style = Style(fill = green))
+                        circle(cx = 42f, cy = 32f, r = 16f, style = Style(fill = green))
+                    }
                 }
             }
-        }
-        val pixels = runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
-        }.toPixelMap()
+        val pixels =
+            runBlocking {
+                rasterize(doc, IntSize(64, 64), background = Color.White)
+            }.toPixelMap()
 
         val overlap = pixels[32, 32]
         val single = pixels[14, 32]
@@ -60,7 +66,8 @@ class OpacityCompositingRenderTest {
         assertClose(1.0f, overlap.green, "green in the overlap region")
         assertClose(0.5f, single.red, "red under one circle only")
         assertClose(
-            single.red, overlap.red,
+            single.red,
+            overlap.red,
             "overlap must match single coverage — double-darkening means the group was not layered",
             epsilon = 0.02f,
         )
@@ -76,22 +83,28 @@ class OpacityCompositingRenderTest {
      */
     @Test
     fun `filled and stroked leaf at half opacity composites as one group`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                rect(
-                    x = 16f, y = 16f, width = 32f, height = 32f,
-                    style = Style(
-                        fill = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f)),
-                        stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
-                        strokeWidth = 8f,
-                        opacity = 0.5f,
-                    ),
-                )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style =
+                            Style(
+                                fill = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f)),
+                                stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
+                                strokeWidth = 8f,
+                                opacity = 0.5f,
+                            ),
+                    )
+                }
             }
-        }
-        val pixels = runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
-        }.toPixelMap()
+        val pixels =
+            runBlocking {
+                rasterize(doc, IntSize(64, 64), background = Color.White)
+            }.toPixelMap()
 
         // Stroke band over the fill edge: pure red in-layer, then ×0.5 over white.
         val band = pixels[32, 18]
@@ -112,19 +125,23 @@ class OpacityCompositingRenderTest {
      */
     @Test
     fun `zero-opacity group renders nothing`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                g(style = Style(opacity = 0f)) {
-                    circle(
-                        cx = 32f, cy = 32f, r = 16f,
-                        style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
-                    )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    g(style = Style(opacity = 0f)) {
+                        circle(
+                            cx = 32f,
+                            cy = 32f,
+                            r = 16f,
+                            style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+                        )
+                    }
                 }
             }
-        }
-        val pixels = runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
-        }.toPixelMap()
+        val pixels =
+            runBlocking {
+                rasterize(doc, IntSize(64, 64), background = Color.White)
+            }.toPixelMap()
         val px = pixels[32, 32]
         assertTrue(
             px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
@@ -139,21 +156,25 @@ class OpacityCompositingRenderTest {
      */
     @Test
     fun `nested translucent groups stack layer alphas`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                g(style = Style(opacity = 0.5f)) {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     g(style = Style(opacity = 0.5f)) {
-                        circle(
-                            cx = 32f, cy = 32f, r = 16f,
-                            style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
-                        )
+                        g(style = Style(opacity = 0.5f)) {
+                            circle(
+                                cx = 32f,
+                                cy = 32f,
+                                r = 16f,
+                                style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+                            )
+                        }
                     }
                 }
             }
-        }
-        val pixels = runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
-        }.toPixelMap()
+        val pixels =
+            runBlocking {
+                rasterize(doc, IntSize(64, 64), background = Color.White)
+            }.toPixelMap()
         val px = pixels[32, 32]
         // green at effective 0.25 over white: (0.75, 1.0, 0.75).
         assertClose(0.75f, px.red, "red channel under nested 0.5 × 0.5 layers")

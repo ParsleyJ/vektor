@@ -46,61 +46,77 @@ internal fun resolvePaintServer(
     currentColor: Color.Resolved,
     onIssue: IssueSink,
 ): ResolvedPaint {
-    val template = when (val target = doc.elementsById[refId]) {
-        is SvgLinearGradient -> mergeChain(doc, target)
-        is SvgRadialGradient -> mergeChain(doc, target)
-        null -> {
-            onIssue.report(
-                SvgIssue(Severity.Warning, "unresolved paint reference url(#$refId); painting nothing", null),
-            )
-            return ResolvedPaint.None
+    val template =
+        when (val target = doc.elementsById[refId]) {
+            is SvgLinearGradient -> {
+                mergeChain(doc, target)
+            }
+
+            is SvgRadialGradient -> {
+                mergeChain(doc, target)
+            }
+
+            null -> {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "unresolved paint reference url(#$refId); painting nothing", null),
+                )
+                return ResolvedPaint.None
+            }
+
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgClipPath,
+            is SvgUse,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
+            is SvgText,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> {
+                onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "url(#$refId) does not reference a supported paint server; painting nothing",
+                        null,
+                    ),
+                )
+                return ResolvedPaint.None
+            }
         }
-        is SvgSvg,
-        is SvgG,
-        is SvgDefs,
-        is SvgSymbol,
-        is SvgClipPath,
-        is SvgUse,
-        is SvgCircle,
-        is SvgRect,
-        is SvgEllipse,
-        is SvgLine,
-        is SvgPolygon,
-        is SvgPolyline,
-        is SvgPath,
-        is SvgImage,
-        is SvgText,
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata -> {
-            onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "url(#$refId) does not reference a supported paint server; painting nothing",
-                    null,
-                ),
-            )
-            return ResolvedPaint.None
-        }
-    }
     val stops = template.stops
     if (stops.isEmpty()) return ResolvedPaint.None
-    val resolvedStops = stops.map { stop ->
-        val base = when (val c = stop.stopColor) {
-            is Color.Resolved -> c
-            Color.CurrentColor -> currentColor
+    val resolvedStops =
+        stops.map { stop ->
+            val base =
+                when (val c = stop.stopColor) {
+                    is Color.Resolved -> c
+                    Color.CurrentColor -> currentColor
+                }
+            ResolvedStop(stop.offset, base.copy(a = base.a * stop.stopOpacity))
         }
-        ResolvedStop(stop.offset, base.copy(a = base.a * stop.stopOpacity))
-    }
     if (resolvedStops.size == 1) return gradientSolid(resolvedStops.single(), alpha)
 
     val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
     val viewport = doc.root.viewBox
-    val unitsCtm = when (units) {
-        GradientUnits.OBJECT_BOUNDING_BOX ->
-            Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
-        GradientUnits.USER_SPACE_ON_USE -> Affine.identity()
-    }
+    val unitsCtm =
+        when (units) {
+            GradientUnits.OBJECT_BOUNDING_BOX -> {
+                Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
+            }
+
+            GradientUnits.USER_SPACE_ON_USE -> {
+                Affine.identity()
+            }
+        }
     val transform = unitsCtm * (template.gradientTransform ?: Affine.identity())
     if (transform.a * transform.d - transform.c * transform.b == 0f) {
         onIssue.report(
@@ -132,6 +148,7 @@ internal fun resolvePaintServer(
                 alpha = alpha,
             )
         }
+
         is GradientTemplate.Radial -> {
             val radius = gradientCoord(template.r, 50f, refDiag, units)
             if (radius < 0f) {
@@ -143,13 +160,19 @@ internal fun resolvePaintServer(
             if (radius == 0f) return gradientSolid(resolvedStops.last(), alpha)
             val center = Point(gradientCoord(template.cx, 50f, refW, units), gradientCoord(template.cy, 50f, refH, units))
             // fx/fy default to the CENTER (not a fixed percentage).
-            val focal = when {
-                template.fx == null && template.fy == null -> null
-                else -> Point(
-                    template.fx?.let { resolveGradientLength(it, refW, units) } ?: center.x,
-                    template.fy?.let { resolveGradientLength(it, refH, units) } ?: center.y,
-                ).takeIf { it != center }
-            }
+            val focal =
+                when {
+                    template.fx == null && template.fy == null -> {
+                        null
+                    }
+
+                    else -> {
+                        Point(
+                            template.fx?.let { resolveGradientLength(it, refW, units) } ?: center.x,
+                            template.fy?.let { resolveGradientLength(it, refH, units) } ?: center.y,
+                        ).takeIf { it != center }
+                    }
+                }
             // SVG2 focal radius; negative is invalid and means unset.
             // Concentric equal circles cannot shade — degenerate like
             // r == 0, so the last stop pads everything.
@@ -176,8 +199,10 @@ private const val DEFAULT_FONT_SIZE = 16f
  * A single-stop or degenerate gradient collapses to a flat fill of
  * [stop], with the composed [alpha] folded into its alpha channel.
  */
-private fun gradientSolid(stop: ResolvedStop, alpha: Float): ResolvedPaint.Solid =
-    ResolvedPaint.Solid(stop.color.copy(a = stop.color.a * alpha))
+private fun gradientSolid(
+    stop: ResolvedStop,
+    alpha: Float,
+): ResolvedPaint.Solid = ResolvedPaint.Solid(stop.color.copy(a = stop.color.a * alpha))
 
 /**
  * Resolve a gradient coordinate [l] against [viewportRef] under
@@ -185,11 +210,16 @@ private fun gradientSolid(stop: ResolvedStop, alpha: Float): ResolvedPaint.Solid
  * (the reference length is 1), in userSpaceOnUse percentages span the
  * viewport axis.
  */
-private fun resolveGradientLength(l: Length, viewportRef: Float, units: GradientUnits): Float {
-    val ref = when (units) {
-        GradientUnits.OBJECT_BOUNDING_BOX -> 1f
-        GradientUnits.USER_SPACE_ON_USE -> viewportRef
-    }
+private fun resolveGradientLength(
+    l: Length,
+    viewportRef: Float,
+    units: GradientUnits,
+): Float {
+    val ref =
+        when (units) {
+            GradientUnits.OBJECT_BOUNDING_BOX -> 1f
+            GradientUnits.USER_SPACE_ON_USE -> viewportRef
+        }
     return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE))
 }
 
@@ -198,8 +228,12 @@ private fun resolveGradientLength(l: Length, viewportRef: Float, units: Gradient
  * PERCENTAGE when [length] is unset — gradient coordinate defaults span
  * the viewport, not single user units.
  */
-private fun gradientCoord(length: Length?, defaultPercent: Float, viewportRef: Float, units: GradientUnits): Float =
-    resolveGradientLength(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef, units)
+private fun gradientCoord(
+    length: Length?,
+    defaultPercent: Float,
+    viewportRef: Float,
+    units: GradientUnits,
+): Float = resolveGradientLength(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef, units)
 
 /**
  * The effective attribute set of a gradient after walking its `href`
@@ -244,7 +278,10 @@ private sealed interface GradientTemplate {
  * id terminates the walk with whatever was gathered (lenient — the
  * cycle is the author's error, the gathered prefix still paints).
  */
-private fun mergeChain(doc: SvgDocument, start: SvgNode): GradientTemplate {
+private fun mergeChain(
+    doc: SvgDocument,
+    start: SvgNode,
+): GradientTemplate {
     var x1: Length? = null
     var y1: Length? = null
     var x2: Length? = null
@@ -279,6 +316,7 @@ private fun mergeChain(doc: SvgDocument, start: SvgNode): GradientTemplate {
                 if (stops == null && node.stops.isNotEmpty()) stops = node.stops
                 nextHref = node.href
             }
+
             is SvgRadialGradient -> {
                 cx = cx ?: node.cx
                 cy = cy ?: node.cy
@@ -292,6 +330,7 @@ private fun mergeChain(doc: SvgDocument, start: SvgNode): GradientTemplate {
                 if (stops == null && node.stops.isNotEmpty()) stops = node.stops
                 nextHref = node.href
             }
+
             is SvgSvg,
             is SvgG,
             is SvgDefs,
@@ -309,12 +348,16 @@ private fun mergeChain(doc: SvgDocument, start: SvgNode): GradientTemplate {
             is SvgText,
             is SvgTitle,
             is SvgDesc,
-            is SvgMetadata -> nextHref = null
+            is SvgMetadata,
+            -> {
+                nextHref = null
+            }
         }
         first = false
-        node = nextHref
-            ?.takeIf { seen.add(it) }
-            ?.let { doc.elementsById[it] }
+        node =
+            nextHref
+                ?.takeIf { seen.add(it) }
+                ?.let { doc.elementsById[it] }
     }
 
     val mergedStops = stops ?: kotlinx.collections.immutable.persistentListOf()

@@ -11,12 +11,13 @@ import org.koin.dsl.module
  * stage by loading an override module into [CoreKoin.koin] and
  * restoring this module afterwards (see ADR 0001).
  */
-internal val corePipelineModule: Module = module {
-    single<ExpandUses> { InliningExpandUses() }
-    single<CascadeStyle> { InheritingCascadeStyle() }
-    single<ProjectGeometry> { BasicShapesProjectGeometry() }
-    single<ToCanvas> { RootFitToCanvas() }
-}
+internal val corePipelineModule: Module =
+    module {
+        single<ExpandUses> { InliningExpandUses() }
+        single<CascadeStyle> { InheritingCascadeStyle() }
+        single<ProjectGeometry> { BasicShapesProjectGeometry() }
+        single<ToCanvas> { RootFitToCanvas() }
+    }
 
 /**
  * Isolated Koin container for `:vektor-core`, per Koin's documented

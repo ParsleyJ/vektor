@@ -11,16 +11,16 @@ import kotlin.test.assertIs
  * resolves through [SvgDocument.getElementById].
  */
 class DefsTest {
-
     private val pg = BasicShapesProjectGeometry()
 
     @Test
     fun `dsl builds defs with children reachable by id`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
+                }
             }
-        }
         val defs = assertIs<SvgDefs>(doc.root.children.single())
         assertIs<SvgCircle>(defs.children.single())
         assertIs<SvgCircle>(doc.getElementById("dot"))
@@ -28,12 +28,13 @@ class DefsTest {
 
     @Test
     fun `defs content never projects`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                defs { circle(cx = 0f, cy = 0f, r = 5f) }
-                rect(x = 0f, y = 0f, width = 1f, height = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs { circle(cx = 0f, cy = 0f, r = 5f) }
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(1, root.children.size, "only the rect renders; defs is definitional")
         assertIs<PathLike>(root.children.single())
@@ -45,11 +46,12 @@ class DefsTest {
         // targets in later phases) must see cascaded styles even
         // inside <defs>.
         val cascade = InheritingCascadeStyle()
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(fillRule = FillRule.EvenOdd)) {
-                defs { circle(cx = 0f, cy = 0f, r = 1f) }
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(fillRule = FillRule.EvenOdd)) {
+                    defs { circle(cx = 0f, cy = 0f, r = 1f) }
+                }
             }
-        }
         val out = cascade(doc)
         val defs = assertIs<SvgDefs>(out.root.children.single())
         val child = assertIs<SvgCircle>(defs.children.single())

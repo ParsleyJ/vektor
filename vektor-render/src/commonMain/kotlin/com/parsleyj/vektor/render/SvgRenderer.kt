@@ -14,7 +14,6 @@ import com.parsleyj.vektor.core.Renderable
  * the container without touching call sites.
  */
 object SvgRenderer {
-
     /**
      * Draw every element of [tree] into [scope].
      *

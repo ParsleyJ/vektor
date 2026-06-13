@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
  * outcomes for degenerate references.
  */
 class ClipResolutionTest {
-
     private val pg = BasicShapesProjectGeometry()
 
     private fun roots(doc: SvgDocument): List<Renderable> {
@@ -29,12 +28,13 @@ class ClipResolutionTest {
 
     @Test
     fun `clipPath children emit no direct renderables`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                rect(x = 0f, y = 0f, width = 1f, height = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                }
             }
-        }
         val children = roots(doc)
         assertEquals(1, children.size, "only the rect renders; the clipPath is definitional")
         assertIs<PathLike>(children.single())
@@ -44,12 +44,13 @@ class ClipResolutionTest {
 
     @Test
     fun `leaf with clip-path carries the resolved definition`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                }
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val clip = assertNotNull(leaf.clip, "clip-path=url(#c) must resolve")
         assertNull(clip.intersect)
@@ -67,14 +68,15 @@ class ClipResolutionTest {
     fun `clipPath and child transforms compose into the clip child ctm`() {
         val tClip = Affine.translate(10f, 0f)
         val tChild = Affine.scale(2f, 2f)
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c", transform = tClip) {
-                    circle(cx = 0f, cy = 0f, r = 5f, transform = tChild)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c", transform = tClip) {
+                        circle(cx = 0f, cy = 0f, r = 5f, transform = tChild)
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(tClip * tChild, child.ctm)
@@ -82,12 +84,13 @@ class ClipResolutionTest {
 
     @Test
     fun `clip child fillRule comes from cascaded clip-rule`() {
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(clipRule = FillRule.EvenOdd)) {
-                clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(clipRule = FillRule.EvenOdd)) {
+                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                }
             }
-        }
         // The cascade must run for clip-rule to land on the clip child.
         val cascaded = InheritingCascadeStyle()(doc)
         val leaf = assertIs<PathLike>(roots(cascaded).single())
@@ -97,15 +100,16 @@ class ClipResolutionTest {
 
     @Test
     fun `two clip children both contribute`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c") {
-                    circle(cx = 2f, cy = 2f, r = 2f)
-                    rect(x = 6f, y = 6f, width = 3f, height = 3f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") {
+                        circle(cx = 2f, cy = 2f, r = 2f)
+                        rect(x = 6f, y = 6f, width = 3f, height = 3f)
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         assertEquals(2, assertNotNull(leaf.clip).children.size)
     }
@@ -114,14 +118,15 @@ class ClipResolutionTest {
 
     @Test
     fun `objectBoundingBox prepends the target bbox mapping`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
-                    circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
+                        circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
+                    }
+                    rect(x = 10f, y = 20f, width = 40f, height = 30f, style = Style(clipPath = "c"))
                 }
-                rect(x = 10f, y = 20f, width = 40f, height = 30f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(Affine.translate(10f, 20f) * Affine.scale(40f, 30f), child.ctm)
@@ -129,21 +134,26 @@ class ClipResolutionTest {
 
     @Test
     fun `objectBoundingBox uses geometry bounds not the stroke outset`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
+                        rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    }
+                    rect(
+                        x = 10f,
+                        y = 20f,
+                        width = 40f,
+                        height = 30f,
+                        style =
+                            Style(
+                                clipPath = "c",
+                                stroke = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
+                                strokeWidth = 8f,
+                            ),
+                    )
                 }
-                rect(
-                    x = 10f, y = 20f, width = 40f, height = 30f,
-                    style = Style(
-                        clipPath = "c",
-                        stroke = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
-                        strokeWidth = 8f,
-                    ),
-                )
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(
@@ -157,14 +167,15 @@ class ClipResolutionTest {
 
     @Test
     fun `group with clip-path carries the definition on its container`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                g(style = Style(clipPath = "c")) {
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
+                    g(style = Style(clipPath = "c")) {
+                        rect(x = 0f, y = 0f, width = 10f, height = 10f)
+                    }
                 }
             }
-        }
         val g = assertIs<Container>(roots(doc).single())
         assertNotNull(g.clip, "group clipping rides the Container renderable")
         val inner = assertIs<PathLike>(g.children.single())
@@ -175,15 +186,16 @@ class ClipResolutionTest {
 
     @Test
     fun `clip-path on the clipPath element chains as intersect`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "outer") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
-                clipPath(id = "c", style = Style(clipPath = "outer")) {
-                    circle(cx = 5f, cy = 5f, r = 5f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "outer") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
+                    clipPath(id = "c", style = Style(clipPath = "outer")) {
+                        circle(cx = 5f, cy = 5f, r = 5f)
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val clip = assertNotNull(leaf.clip)
         val intersect = assertNotNull(clip.intersect, "chained clipPath must intersect")
@@ -192,15 +204,16 @@ class ClipResolutionTest {
 
     @Test
     fun `clip-path on a clip child chains on that child`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "limit") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
-                clipPath(id = "c") {
-                    circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipPath = "limit"))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "limit") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
+                    clipPath(id = "c") {
+                        circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipPath = "limit"))
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertNotNull(child.intersect, "the child's own clip-path intersects its contribution")
@@ -213,17 +226,18 @@ class ClipResolutionTest {
     // visited set still guarantees termination.
     @Test
     fun `reference cycle is ignored at the repeating edge`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "a", style = Style(clipPath = "b")) {
-                    rect(x = 0f, y = 0f, width = 4f, height = 4f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "a", style = Style(clipPath = "b")) {
+                        rect(x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                    clipPath(id = "b", style = Style(clipPath = "a")) {
+                        rect(x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
                 }
-                clipPath(id = "b", style = Style(clipPath = "a")) {
-                    rect(x = 0f, y = 0f, width = 4f, height = 4f)
-                }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val clip = assertNotNull(leaf.clip, "the element still clips")
         val viaB = assertNotNull(clip.intersect, "a chains into b")
@@ -232,14 +246,15 @@ class ClipResolutionTest {
 
     @Test
     fun `self-referencing clipPath ignores its own chain`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "a", style = Style(clipPath = "a")) {
-                    rect(x = 0f, y = 0f, width = 4f, height = 4f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "a", style = Style(clipPath = "a")) {
+                        rect(x = 0f, y = 0f, width = 4f, height = 4f)
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val clip = assertNotNull(leaf.clip)
         assertNull(clip.intersect, "the self-reference is ignored; children still clip")
@@ -248,14 +263,15 @@ class ClipResolutionTest {
     @Test
     fun `clipPath transform applies in user space outside the obb mapping`() {
         val t = Affine.translate(100f, -40f)
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX, transform = t) {
-                    rect(x = 0.2f, y = 0.2f, width = 0.6f, height = 0.6f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX, transform = t) {
+                        rect(x = 0.2f, y = 0.2f, width = 0.6f, height = 0.6f)
+                    }
+                    rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(
@@ -269,68 +285,75 @@ class ClipResolutionTest {
 
     @Test
     fun `empty clipPath hides the element`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "empty") { }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "empty"))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "empty") { }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "empty"))
+                }
             }
-        }
         assertEquals(0, roots(doc).size, "an empty clip region clips everything away")
     }
 
     @Test
     fun `missing clip id is lenient — element renders unclipped`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "nope"))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "nope"))
+                }
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         assertNull(leaf.clip)
     }
 
     @Test
     fun `invalid container child inside clipPath is skipped`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c") {
-                    g { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
-                    circle(cx = 5f, cy = 5f, r = 5f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") {
+                        g { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
+                        circle(cx = 5f, cy = 5f, r = 5f)
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
             }
-        }
         val leaf = assertIs<PathLike>(roots(doc).single())
         assertEquals(
-            1, assertNotNull(leaf.clip).children.size,
+            1,
+            assertNotNull(leaf.clip).children.size,
             "spec restricts clipPath children to shapes; the <g> is skipped",
         )
     }
 
     @Test
     fun `clip path data is shared by reference with the source lowering`() {
-        val pathData = PathData(
-            persistentListOf(
-                PathCommand.MoveTo(0f, 0f),
-                PathCommand.LineTo(8f, 0f),
-                PathCommand.LineTo(8f, 8f),
-                PathCommand.Close,
-            ),
-        )
+        val pathData =
+            PathData(
+                persistentListOf(
+                    PathCommand.MoveTo(0f, 0f),
+                    PathCommand.LineTo(8f, 0f),
+                    PathCommand.LineTo(8f, 8f),
+                    PathCommand.Close,
+                ),
+            )
         var clipPathChild: SvgPath? = null
-        val doc = Build.document {
-            svg(viewBox = null) {
-                clipPath(id = "c") {
-                    clipPathChild = path { } // placeholder, replaced below
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") {
+                        clipPathChild = path { } // placeholder, replaced below
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
                 }
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
             }
-        }
-        val withData = doc.set(
-            assertNotNull(clipPathChild).nodeId,
-            SvgPath.D,
-            pathData,
-        )
+        val withData =
+            doc.set(
+                assertNotNull(clipPathChild).nodeId,
+                SvgPath.D,
+                pathData,
+            )
         val leaf = assertIs<PathLike>(roots(withData).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertSame(pathData, child.path, "renderer caches key on PathData — no copies")

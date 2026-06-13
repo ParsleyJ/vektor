@@ -16,12 +16,12 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class AppSmokeTest {
-
     @Test
-    fun app_composes_without_crashing() = runComposeUiTest {
-        setContent {
-            App()
+    fun app_composes_without_crashing() =
+        runComposeUiTest {
+            setContent {
+                App()
+            }
+            waitForIdle()
         }
-        waitForIdle()
-    }
 }

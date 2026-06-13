@@ -1,6 +1,6 @@
 # 18 — v1.0.0 hardening + docs + release
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -102,3 +102,31 @@ The release-readiness slice. All features are landed; this issue locks them in f
 - `15-slot-compose-ui-tests.md`
 - `16-image-asset-loading.md`
 - `17-viewbox-preserveaspectratio.md`
+
+## Comments
+
+**2026-06-13 (implemented):** Agent-core slice shipped as PR #15
+(`issue-18-v1-hardening-release`), per the grilled plan. Done in the PR:
+
+- **Quality gates** — spotless 8.6.0 + ktlint 1.8.0 (full standard ruleset; only
+  `standard:filename` disabled, for function-oriented modules + `main.kt`) and a
+  focused detekt KDoc gate (`UndocumentedPublic*` over `*Main` source sets), both
+  wired into `./gradlew check`; a GitHub Actions CI workflow. Every public symbol
+  now has KDoc.
+- **POC archive deleted** (`git rm`; nothing referenced it — `settings.gradle.kts`
+  needed no edit). Apache-2.0 `LICENSE` + `NOTICE` + `CONTRIBUTING.md`; README
+  rewrite; 5 `AssetResolver` recipes; `docs/migration-from-poc.md`; `CHANGELOG.md`.
+- **Resvg acceptance** — `acceptanceReport` + ≥80% gate; report at
+  `vektor-render/build/reports/vektor/v1-acceptance-report.html`. JVM rate **90.9%
+  (602/662)**.
+- **Perf** — `RUN_PERF=1`-gated benchmark (no CI gate) + `docs/v1-perf-baseline.md`
+  x86_64-JVM reference.
+- **Version/group** — `com.parsleyj` / `1.0.0`.
+
+Deviations (surfaced + approved): resvg/perf measured on **JVM / x86_64** only;
+Android/iOS/Web surfaces, the named perf devices, on-device demo runs, the
+publishing destination + wiring, and the `v1.0.0` tag (post-merge SHA) are tracked
+in `RELEASE_CHECKLIST.md`. Nothing was published; repo stays private. iOS test
+targets are unrunnable on the x86_64 host (no arm64 simulator). `SvgRenderer.draw`
+is marginally over the 4 ms soft target on the 2018 x86_64 reference part
+(documented; PRD baselines are faster ARM SoCs).

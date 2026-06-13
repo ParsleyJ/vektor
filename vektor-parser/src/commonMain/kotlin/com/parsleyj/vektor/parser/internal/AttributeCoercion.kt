@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.ClipPathUnits
-import com.parsleyj.vektor.core.resolve
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.MeetOrSlice
@@ -12,6 +11,7 @@ import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.StrokeLineJoin
+import com.parsleyj.vektor.core.resolve
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -90,31 +90,33 @@ internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
     val alignKeyword = tokens[index]
     index++
 
-    val align = when (alignKeyword) {
-        "none"     -> ParAlignment.NONE
-        "xMinYMin" -> ParAlignment.XMIN_YMIN
-        "xMidYMin" -> ParAlignment.XMID_YMIN
-        "xMaxYMin" -> ParAlignment.XMAX_YMIN
-        "xMinYMid" -> ParAlignment.XMIN_YMID
-        "xMidYMid" -> ParAlignment.XMID_YMID
-        "xMaxYMid" -> ParAlignment.XMAX_YMID
-        "xMinYMax" -> ParAlignment.XMIN_YMAX
-        "xMidYMax" -> ParAlignment.XMID_YMAX
-        "xMaxYMax" -> ParAlignment.XMAX_YMAX
-        else       -> return null
-    }
-
-    val meetOrSlice = if (index < tokens.size) {
-        val token = tokens[index]
-        index++
-        when (token) {
-            "meet"  -> MeetOrSlice.MEET
-            "slice" -> MeetOrSlice.SLICE
-            else    -> return null
+    val align =
+        when (alignKeyword) {
+            "none" -> ParAlignment.NONE
+            "xMinYMin" -> ParAlignment.XMIN_YMIN
+            "xMidYMin" -> ParAlignment.XMID_YMIN
+            "xMaxYMin" -> ParAlignment.XMAX_YMIN
+            "xMinYMid" -> ParAlignment.XMIN_YMID
+            "xMidYMid" -> ParAlignment.XMID_YMID
+            "xMaxYMid" -> ParAlignment.XMAX_YMID
+            "xMinYMax" -> ParAlignment.XMIN_YMAX
+            "xMidYMax" -> ParAlignment.XMID_YMAX
+            "xMaxYMax" -> ParAlignment.XMAX_YMAX
+            else -> return null
         }
-    } else {
-        MeetOrSlice.MEET
-    }
+
+    val meetOrSlice =
+        if (index < tokens.size) {
+            val token = tokens[index]
+            index++
+            when (token) {
+                "meet" -> MeetOrSlice.MEET
+                "slice" -> MeetOrSlice.SLICE
+                else -> return null
+            }
+        } else {
+            MeetOrSlice.MEET
+        }
 
     // The grammar ends after <meetOrSlice>; trailing tokens invalidate.
     if (index != tokens.size) return null
@@ -129,7 +131,10 @@ internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
  * so the caller can record a warning while still rendering the valid
  * prefix (matching resvg's error recovery).
  */
-internal data class PointsParse(val points: List<Point>, val complete: Boolean)
+internal data class PointsParse(
+    val points: List<Point>,
+    val complete: Boolean,
+)
 
 /**
  * Parse the `points` attribute of `<polygon>`/`<polyline>`:
@@ -189,12 +194,13 @@ internal fun parseSvgNumber(raw: String): Float? {
  */
 internal fun parseSvgOpacity(raw: String): Float? {
     val trimmed = raw.trim()
-    val value: Float = if (trimmed.endsWith("%")) {
-        val num = trimmed.dropLast(1).toFloatOrNull() ?: return null
-        num / 100f
-    } else {
-        trimmed.toFloatOrNull() ?: return null
-    }
+    val value: Float =
+        if (trimmed.endsWith("%")) {
+            val num = trimmed.dropLast(1).toFloatOrNull() ?: return null
+            num / 100f
+        } else {
+            trimmed.toFloatOrNull() ?: return null
+        }
     return value.coerceIn(0f, 1f)
 }
 
@@ -239,12 +245,13 @@ internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
  * presentation keywords are lowercase). Anything else → `null`; the caller
  * warns and leaves the attribute unset.
  */
-internal fun parseSvgLineCap(raw: String): StrokeLineCap? = when (raw.trim()) {
-    "butt"   -> StrokeLineCap.Butt
-    "round"  -> StrokeLineCap.Round
-    "square" -> StrokeLineCap.Square
-    else     -> null
-}
+internal fun parseSvgLineCap(raw: String): StrokeLineCap? =
+    when (raw.trim()) {
+        "butt" -> StrokeLineCap.Butt
+        "round" -> StrokeLineCap.Round
+        "square" -> StrokeLineCap.Square
+        else -> null
+    }
 
 /**
  * Parse a `stroke-linejoin` keyword to [StrokeLineJoin].
@@ -252,12 +259,13 @@ internal fun parseSvgLineCap(raw: String): StrokeLineCap? = when (raw.trim()) {
  * Recognises `miter`, `round`, `bevel`, **case-sensitively**. Anything
  * else → `null`; the caller warns and leaves the attribute unset.
  */
-internal fun parseSvgLineJoin(raw: String): StrokeLineJoin? = when (raw.trim()) {
-    "miter" -> StrokeLineJoin.Miter
-    "round" -> StrokeLineJoin.Round
-    "bevel" -> StrokeLineJoin.Bevel
-    else    -> null
-}
+internal fun parseSvgLineJoin(raw: String): StrokeLineJoin? =
+    when (raw.trim()) {
+        "miter" -> StrokeLineJoin.Miter
+        "round" -> StrokeLineJoin.Round
+        "bevel" -> StrokeLineJoin.Bevel
+        else -> null
+    }
 
 /**
  * Parse a `fill-rule` keyword to [FillRule].
@@ -265,11 +273,12 @@ internal fun parseSvgLineJoin(raw: String): StrokeLineJoin? = when (raw.trim()) 
  * Recognises `nonzero`, `evenodd`, **case-sensitively**. Anything else →
  * `null`; the caller warns and leaves the attribute unset.
  */
-internal fun parseSvgFillRule(raw: String): FillRule? = when (raw.trim()) {
-    "nonzero" -> FillRule.NonZero
-    "evenodd" -> FillRule.EvenOdd
-    else      -> null
-}
+internal fun parseSvgFillRule(raw: String): FillRule? =
+    when (raw.trim()) {
+        "nonzero" -> FillRule.NonZero
+        "evenodd" -> FillRule.EvenOdd
+        else -> null
+    }
 
 /**
  * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).
@@ -281,7 +290,10 @@ internal fun parseSvgFillRule(raw: String): FillRule? = when (raw.trim()) {
  * can emit a distinct "fallback ignored" warning while still keeping the
  * reference paint.
  */
-internal data class PaintParse(val paint: Paint?, val ignoredFallback: Boolean = false)
+internal data class PaintParse(
+    val paint: Paint?,
+    val ignoredFallback: Boolean = false,
+)
 
 // Matches `url(<ref>)<trailing>` where <ref> is the content inside the parentheses
 // (anything except `)`) and <trailing> is everything after the closing `)`.
@@ -322,9 +334,9 @@ internal fun parseSvgPaint(raw: String): PaintParse {
         return PaintParse(Paint.Ref(id), ignoredFallback)
     }
     return when (val color = parseSvgColor(trimmed)) {
-        null               -> PaintParse(null)
+        null -> PaintParse(null)
         Color.CurrentColor -> PaintParse(Paint.CurrentColor)
-        is Color.Resolved  -> PaintParse(Paint.Solid(color))
+        is Color.Resolved -> PaintParse(Paint.Solid(color))
     }
 }
 
@@ -333,11 +345,12 @@ internal fun parseSvgPaint(raw: String): PaintParse {
  * SVG enumeration. Returns `null` on anything else; the caller warns
  * and keeps the default ([ClipPathUnits.USER_SPACE_ON_USE]).
  */
-internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? = when (raw.trim()) {
-    "userSpaceOnUse" -> ClipPathUnits.USER_SPACE_ON_USE
-    "objectBoundingBox" -> ClipPathUnits.OBJECT_BOUNDING_BOX
-    else -> null
-}
+internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> ClipPathUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> ClipPathUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
 
 /**
  * Outcome of parsing a `clip-path` property value.
@@ -348,8 +361,12 @@ internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? = when (raw.trim
  * unsupported) — the caller warns and leaves the property unset.
  */
 internal sealed interface ClipRefParse {
-    data class Ref(val id: String) : ClipRefParse
+    data class Ref(
+        val id: String,
+    ) : ClipRefParse
+
     data object None : ClipRefParse
+
     data object Invalid : ClipRefParse
 }
 
@@ -369,7 +386,6 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
     return ClipRefParse.Ref(ref.substring(1))
 }
 
-
 /**
  * Parse an SVG `<length>` value: a number with an optional unit
  * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
@@ -378,25 +394,28 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
 internal fun parseSvgLength(raw: String): com.parsleyj.vektor.core.Length? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
-    val units = listOf(
-        "%" to com.parsleyj.vektor.core.LengthUnit.PERCENT,
-        "px" to com.parsleyj.vektor.core.LengthUnit.PX,
-        "pt" to com.parsleyj.vektor.core.LengthUnit.PT,
-        "pc" to com.parsleyj.vektor.core.LengthUnit.PC,
-        "mm" to com.parsleyj.vektor.core.LengthUnit.MM,
-        "cm" to com.parsleyj.vektor.core.LengthUnit.CM,
-        "in" to com.parsleyj.vektor.core.LengthUnit.IN,
-        "em" to com.parsleyj.vektor.core.LengthUnit.EM,
-        "ex" to com.parsleyj.vektor.core.LengthUnit.EX,
-    )
+    val units =
+        listOf(
+            "%" to com.parsleyj.vektor.core.LengthUnit.PERCENT,
+            "px" to com.parsleyj.vektor.core.LengthUnit.PX,
+            "pt" to com.parsleyj.vektor.core.LengthUnit.PT,
+            "pc" to com.parsleyj.vektor.core.LengthUnit.PC,
+            "mm" to com.parsleyj.vektor.core.LengthUnit.MM,
+            "cm" to com.parsleyj.vektor.core.LengthUnit.CM,
+            "in" to com.parsleyj.vektor.core.LengthUnit.IN,
+            "em" to com.parsleyj.vektor.core.LengthUnit.EM,
+            "ex" to com.parsleyj.vektor.core.LengthUnit.EX,
+        )
     for ((suffix, unit) in units) {
         if (trimmed.endsWith(suffix)) {
             val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
-            return com.parsleyj.vektor.core.Length(num, unit)
+            return com.parsleyj.vektor.core
+                .Length(num, unit)
         }
     }
     val num = trimmed.toFloatOrNull() ?: return null
-    return com.parsleyj.vektor.core.Length(num, com.parsleyj.vektor.core.LengthUnit.USER)
+    return com.parsleyj.vektor.core
+        .Length(num, com.parsleyj.vektor.core.LengthUnit.USER)
 }
 
 /** Parse `gradientUnits`: the two spec keywords, else `null`. */
@@ -422,7 +441,9 @@ internal fun parseSvgSpreadMethod(raw: String): com.parsleyj.vektor.core.SpreadM
  * the list is empty.
  */
 internal fun parseSvgFontFamily(raw: String): String? =
-    raw.split(',').firstOrNull()
+    raw
+        .split(',')
+        .firstOrNull()
         ?.trim()
         ?.removeSurrounding("\"")
         ?.removeSurrounding("'")
@@ -436,35 +457,48 @@ internal fun parseSvgFontFamily(raw: String): String? =
  * resolved size, which the parser does not track).
  */
 internal fun parseSvgFontSize(raw: String): Float? {
-    val keyword = when (raw.trim()) {
-        // CSS absolute-size keywords, scaled from medium = 16.
-        "xx-small" -> 16f * 3f / 5f
-        "x-small" -> 16f * 3f / 4f
-        "small" -> 16f * 8f / 9f
-        "medium" -> 16f
-        "large" -> 16f * 6f / 5f
-        "x-large" -> 16f * 3f / 2f
-        "xx-large" -> 16f * 2f
-        else -> null
-    }
+    val keyword =
+        when (raw.trim()) {
+            // CSS absolute-size keywords, scaled from medium = 16.
+            "xx-small" -> 16f * 3f / 5f
+
+            "x-small" -> 16f * 3f / 4f
+
+            "small" -> 16f * 8f / 9f
+
+            "medium" -> 16f
+
+            "large" -> 16f * 6f / 5f
+
+            "x-large" -> 16f * 3f / 2f
+
+            "xx-large" -> 16f * 2f
+
+            else -> null
+        }
     if (keyword != null) return keyword
     val length = parseSvgLength(raw) ?: return null
     return length
         .resolve(
-            com.parsleyj.vektor.core.LengthContext(viewportRefLength = 16f, fontSize = 16f),
-        )
-        .takeIf { it > 0f }
+            com.parsleyj.vektor.core
+                .LengthContext(viewportRefLength = 16f, fontSize = 16f),
+        ).takeIf { it > 0f }
 }
 
 /** Parse `font-weight`: 1-1000 numeric, `normal`, or `bold`; else null. */
-internal fun parseSvgFontWeight(raw: String): Int? = when (val t = raw.trim()) {
-    "normal" -> 400
-    "bold" -> 700
-    // bolder/lighter need the parent weight; approximate from normal.
-    "bolder" -> 700
-    "lighter" -> 300
-    else -> t.toFloatOrNull()?.toInt()?.takeIf { it in 1..1000 }
-}
+internal fun parseSvgFontWeight(raw: String): Int? =
+    when (val t = raw.trim()) {
+        "normal" -> 400
+
+        "bold" -> 700
+
+        // bolder/lighter need the parent weight; approximate from normal.
+        "bolder" -> 700
+
+        "lighter" -> 300
+
+        else -> t.toFloatOrNull()?.toInt()?.takeIf { it in 1..1000 }
+    }
 
 /** Parse `font-style`: `oblique` lowers to italic; else null. */
 internal fun parseSvgFontStyle(raw: String): com.parsleyj.vektor.core.FontStyle? =
@@ -489,4 +523,8 @@ internal fun parseSvgTextAnchor(raw: String): com.parsleyj.vektor.core.TextAncho
  * value only.
  */
 internal fun parseSvgFirstNumber(raw: String): Float? =
-    raw.trim().split(' ', ',', '\t', '\n').firstOrNull { it.isNotEmpty() }?.toFloatOrNull()
+    raw
+        .trim()
+        .split(' ', ',', '\t', '\n')
+        .firstOrNull { it.isNotEmpty() }
+        ?.toFloatOrNull()

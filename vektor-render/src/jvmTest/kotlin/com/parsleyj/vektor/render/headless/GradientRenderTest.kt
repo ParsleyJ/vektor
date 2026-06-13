@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.GradientUnits
 import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.LengthUnit
@@ -17,6 +16,7 @@ import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for gradient painting (issue 11): linear endpoint
@@ -26,31 +26,32 @@ import kotlin.test.assertTrue
  * viewBox at 64×64 px over white; samples stay ≥3px from edges.
  */
 class GradientRenderTest {
-
     private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
     private val blue = VektorColor.Resolved(0f, 0f, 1f, 1f)
     private val white = VektorColor.Resolved(1f, 1f, 1f, 1f)
     private val black = VektorColor.Resolved(0f, 0f, 0f, 1f)
 
-    private fun pixels(doc: SvgDocument) = runBlocking {
-        rasterize(doc, IntSize(64, 64), background = Color.White)
-    }.toPixelMap()
+    private fun pixels(doc: SvgDocument) =
+        runBlocking {
+            rasterize(doc, IntSize(64, 64), background = Color.White)
+        }.toPixelMap()
 
     private fun user(value: Float) = Length(value, LengthUnit.USER)
 
     @Test
     fun `linear gradient interpolates between endpoint colors`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    linearGradient(id = "g") {
-                        stop(0f, red)
-                        stop(1f, blue)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    defs {
+                        linearGradient(id = "g") {
+                            stop(0f, red)
+                            stop(1f, blue)
+                        }
                     }
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
             }
-        }
         val px = pixels(doc)
         // Ramps interpolate in LINEAR light (resvg-pinned): near an
         // endpoint the minority channel is already sRGB_encode(t) —
@@ -73,17 +74,18 @@ class GradientRenderTest {
 
     @Test
     fun `radial gradient is white at center and black at the rim`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    radialGradient(id = "g") {
-                        stop(0f, white)
-                        stop(1f, black)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    defs {
+                        radialGradient(id = "g") {
+                            stop(0f, white)
+                            stop(1f, black)
+                        }
                     }
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
             }
-        }
         val px = pixels(doc)
         assertTrue(px[32, 32].red > 0.9f, "center ≈ white; got ${px[32, 32]}")
         // Linear-light ramp: at 4px from the rim t = 28/32, leaving
@@ -95,22 +97,26 @@ class GradientRenderTest {
         )
     }
 
-    private fun spreadDoc(spread: SpreadMethod): SvgDocument = Build.document {
-        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-            defs {
-                linearGradient(
-                    id = "g",
-                    x1 = user(24f), y1 = user(0f), x2 = user(40f), y2 = user(0f),
-                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
-                    spreadMethod = spread,
-                ) {
-                    stop(0f, red)
-                    stop(1f, blue)
+    private fun spreadDoc(spread: SpreadMethod): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                defs {
+                    linearGradient(
+                        id = "g",
+                        x1 = user(24f),
+                        y1 = user(0f),
+                        x2 = user(40f),
+                        y2 = user(0f),
+                        gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                        spreadMethod = spread,
+                    ) {
+                        stop(0f, red)
+                        stop(1f, blue)
+                    }
                 }
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
             }
-            rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
         }
-    }
 
     @Test
     fun `pad and repeat spreads diverge beyond the gradient vector`() {
@@ -125,20 +131,23 @@ class GradientRenderTest {
     @Test
     fun `gradientTransform rotates the gradient vector`() {
         // Unit-x OBB gradient rotated 90°: the blend runs top→bottom.
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    linearGradient(
-                        id = "g",
-                        gradientTransform = com.parsleyj.vektor.core.Affine.rotate((kotlin.math.PI / 2).toFloat()),
-                    ) {
-                        stop(0f, red)
-                        stop(1f, blue)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    defs {
+                        linearGradient(
+                            id = "g",
+                            gradientTransform =
+                                com.parsleyj.vektor.core.Affine
+                                    .rotate((kotlin.math.PI / 2).toFloat()),
+                        ) {
+                            stop(0f, red)
+                            stop(1f, blue)
+                        }
                     }
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
             }
-        }
         val px = pixels(doc)
         assertTrue(px[32, 3].red > 0.8f, "top ≈ red; got ${px[32, 3]}")
         assertTrue(px[32, 60].blue > 0.8f, "bottom ≈ blue; got ${px[32, 60]}")
@@ -146,22 +155,26 @@ class GradientRenderTest {
 
     @Test
     fun `focal radial concentrates the first stop at the focal point`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    radialGradient(
-                        id = "g",
-                        cx = user(32f), cy = user(32f), r = user(28f),
-                        fx = user(12f), fy = user(32f),
-                        gradientUnits = GradientUnits.USER_SPACE_ON_USE,
-                    ) {
-                        stop(0f, white)
-                        stop(1f, black)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    defs {
+                        radialGradient(
+                            id = "g",
+                            cx = user(32f),
+                            cy = user(32f),
+                            r = user(28f),
+                            fx = user(12f),
+                            fy = user(32f),
+                            gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                        ) {
+                            stop(0f, white)
+                            stop(1f, black)
+                        }
                     }
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
             }
-        }
         val px = pixels(doc)
         // Exact two-point conical on Skiko: the focal point is the
         // brightest spot, far from the geometric center.
@@ -174,24 +187,29 @@ class GradientRenderTest {
 
     @Test
     fun `strokes paint with gradients too`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    linearGradient(id = "g") {
-                        stop(0f, red)
-                        stop(1f, blue)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    defs {
+                        linearGradient(id = "g") {
+                            stop(0f, red)
+                            stop(1f, blue)
+                        }
                     }
+                    rect(
+                        x = 8f,
+                        y = 8f,
+                        width = 48f,
+                        height = 48f,
+                        style =
+                            Style(
+                                fill = Paint.None,
+                                stroke = Paint.Ref("g"),
+                                strokeWidth = 8f,
+                            ),
+                    )
                 }
-                rect(
-                    x = 8f, y = 8f, width = 48f, height = 48f,
-                    style = Style(
-                        fill = Paint.None,
-                        stroke = Paint.Ref("g"),
-                        strokeWidth = 8f,
-                    ),
-                )
             }
-        }
         val px = pixels(doc)
         assertTrue(px[8, 32].red > 0.7f, "left border stroke ≈ red end; got ${px[8, 32]}")
         assertTrue(px[56, 32].blue > 0.7f, "right border stroke ≈ blue end; got ${px[56, 32]}")

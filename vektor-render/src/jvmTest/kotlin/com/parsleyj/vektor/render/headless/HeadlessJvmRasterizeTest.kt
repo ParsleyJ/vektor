@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
@@ -17,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Enforces the "headless JVM" guarantee: the top-level `rasterize`
@@ -30,12 +30,12 @@ import kotlin.test.assertTrue
  * whatever classes the new implementation touches.
  */
 class HeadlessJvmRasterizeTest {
-
     @Test
     fun `rasterize returns a bitmap of the requested size`() {
-        val bitmap = runBlocking {
-            rasterize(SvgDocument.placeholder(), IntSize(64, 64))
-        }
+        val bitmap =
+            runBlocking {
+                rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+            }
         assertNotNull(bitmap, "rasterize returned null")
         assertEquals(64, bitmap.width, "bitmap width mismatch")
         assertEquals(64, bitmap.height, "bitmap height mismatch")
@@ -44,9 +44,10 @@ class HeadlessJvmRasterizeTest {
     @Test
     fun `rasterize draws circle at the requested viewBox coordinates`() {
         val doc = greenCircleDoc()
-        val bitmap = runBlocking {
-            rasterize(doc, IntSize(100, 100), background = Color.White)
-        }
+        val bitmap =
+            runBlocking {
+                rasterize(doc, IntSize(100, 100), background = Color.White)
+            }
         val pixels = bitmap.toPixelMap()
 
         // Inside the circle (centre): should be solidly green (channel-wise,
@@ -87,22 +88,24 @@ class HeadlessJvmRasterizeTest {
     }
 }
 
-private fun greenCircleDoc(): SvgDocument = Build.document {
-    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-        circle(
-            cx = 50f,
-            cy = 50f,
-            r = 30f,
-            style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
-        )
+private fun greenCircleDoc(): SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            circle(
+                cx = 50f,
+                cy = 50f,
+                r = 30f,
+                style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+            )
+        }
     }
-}
 
-private val RUNTIME_SENTINELS = listOf(
-    "androidx.compose.runtime.Composer",
-    "androidx.compose.runtime.snapshots.Snapshot",
-    "androidx.compose.runtime.Recomposer",
-)
+private val RUNTIME_SENTINELS =
+    listOf(
+        "androidx.compose.runtime.Composer",
+        "androidx.compose.runtime.snapshots.Snapshot",
+        "androidx.compose.runtime.Recomposer",
+    )
 
 private val findLoadedClassMethod by lazy {
     ClassLoader::class.java.getDeclaredMethod("findLoadedClass", String::class.java).apply {
@@ -120,10 +123,11 @@ private val findLoadedClassMethod by lazy {
  */
 private fun isClassLoaded(name: String): Boolean {
     val seen = HashSet<ClassLoader>()
-    val roots = listOfNotNull(
-        Thread.currentThread().contextClassLoader,
-        ClassLoader.getSystemClassLoader(),
-    )
+    val roots =
+        listOfNotNull(
+            Thread.currentThread().contextClassLoader,
+            ClassLoader.getSystemClassLoader(),
+        )
     val frontier = ArrayDeque(roots)
     while (frontier.isNotEmpty()) {
         val cl = frontier.removeFirst()

@@ -9,7 +9,10 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class ColorTest {
-    private fun assertResolvedClose(expected: Color.Resolved, actual: Color?) {
+    private fun assertResolvedClose(
+        expected: Color.Resolved,
+        actual: Color?,
+    ) {
         val resolved = actual as? Color.Resolved ?: fail("expected Resolved, got $actual")
         assertCloseTo(expected.r, resolved.r, message = "r channel")
         assertCloseTo(expected.g, resolved.g, message = "g channel")

@@ -15,7 +15,6 @@ import kotlin.test.fail
  * resolution; degenerate geometry and a11y nodes project to nothing.
  */
 class ShapeProjectionTest {
-
     private val pg = BasicShapesProjectGeometry()
     private val k = BasicShapesProjectGeometry.KAPPA
 
@@ -49,9 +48,10 @@ class ShapeProjectionTest {
 
     @Test
     fun `rounded rect projects to 4 lines and 4 corner cubics`() {
-        val leaf = projectSingle {
-            rect(x = 0f, y = 0f, width = 100f, height = 60f, rx = 10f, ry = 20f)
-        }
+        val leaf =
+            projectSingle {
+                rect(x = 0f, y = 0f, width = 100f, height = 60f, rx = 10f, ry = 20f)
+            }
         val c = leaf.path.commands
         assertEquals(10, c.size)
         // Clockwise from the end of the top-left corner arc.
@@ -96,9 +96,10 @@ class ShapeProjectionTest {
 
     @Test
     fun `rect corner radii clamp to half width and half height`() {
-        val leaf = projectSingle {
-            rect(x = 0f, y = 0f, width = 100f, height = 40f, rx = 80f, ry = 30f)
-        }
+        val leaf =
+            projectSingle {
+                rect(x = 0f, y = 0f, width = 100f, height = 40f, rx = 80f, ry = 30f)
+            }
         // rx clamps to 50, ry clamps to 20.
         assertEquals(PathCommand.MoveTo(50f, 0f), leaf.path.commands[0])
         val corner = assertIs<PathCommand.CubicTo>(leaf.path.commands[2])
@@ -117,9 +118,10 @@ class ShapeProjectionTest {
         assertEquals(5, negative.path.commands.size)
 
         // Negative rx with a valid ry mirrors ry like auto does.
-        val mirrored = projectSingle {
-            rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f, ry = 2f)
-        }
+        val mirrored =
+            projectSingle {
+                rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f, ry = 2f)
+            }
         assertEquals(PathCommand.MoveTo(2f, 0f), mirrored.path.commands[0])
     }
 
@@ -230,9 +232,10 @@ class ShapeProjectionTest {
 
     @Test
     fun `polygon projects to a closed point chain`() {
-        val leaf = projectSingle {
-            polygon(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
-        }
+        val leaf =
+            projectSingle {
+                polygon(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
+            }
         assertEquals(
             persistentListOf<PathCommand>(
                 PathCommand.MoveTo(0f, 0f),
@@ -247,9 +250,10 @@ class ShapeProjectionTest {
 
     @Test
     fun `polyline projects to an open point chain`() {
-        val leaf = projectSingle {
-            polyline(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
-        }
+        val leaf =
+            projectSingle {
+                polyline(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
+            }
         assertEquals(
             persistentListOf<PathCommand>(
                 PathCommand.MoveTo(0f, 0f),
@@ -317,12 +321,13 @@ class ShapeProjectionTest {
     @Test
     fun `a11y nodes survive in the document tree via walk`() {
         lateinit var t: SvgTitle
-        val doc = Build.document {
-            svg(viewBox = null) {
-                t = title("hello")
-                circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    t = title("hello")
+                    circle(cx = 0f, cy = 0f, r = 1f)
+                }
             }
-        }
         val walked = mutableListOf<SvgNode>()
         doc.walk { walked.add(it) }
         assertTrue(walked.contains(t), "title should be reachable via walk()")

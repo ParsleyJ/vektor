@@ -62,7 +62,10 @@ class SsimTest {
     }
 
     /** [base] perturbed by alternating-sign noise of amplitude [amp], clamped to 0..1. */
-    private fun withNoise(base: FloatArray, amp: Float): FloatArray =
+    private fun withNoise(
+        base: FloatArray,
+        amp: Float,
+    ): FloatArray =
         FloatArray(base.size) { idx ->
             val sign = if (idx % 2 == 0) 1f else -1f
             (base[idx] + amp * sign).coerceIn(0f, 1f)
@@ -96,7 +99,11 @@ class SsimTest {
     }
 }
 
-private fun assertCloseTo(expected: Float, actual: Float, epsilon: Float) {
+private fun assertCloseTo(
+    expected: Float,
+    actual: Float,
+    epsilon: Float,
+) {
     if (abs(expected - actual) > epsilon) {
         fail("expected $expected ± $epsilon, got $actual")
     }

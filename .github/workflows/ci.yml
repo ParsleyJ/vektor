@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Linux host: the Kotlin Multiplatform plugin only registers the Apple
+    # (iOS) targets on a macOS host, so `check` here covers the JVM, JS,
+    # wasmJs and Android targets plus the root-level quality gates
+    # (spotless + the detekt KDoc gate). iOS is validated on macOS / on-device
+    # per RELEASE_CHECKLIST.md.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The resvg acceptance suite is a git submodule consumed by
+          # :vektor-render:jvmTest.
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install xvfb (Compose Desktop UI tests need a framebuffer)
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: ./gradlew check
+        run: xvfb-run -a ./gradlew check --no-daemon --stacktrace

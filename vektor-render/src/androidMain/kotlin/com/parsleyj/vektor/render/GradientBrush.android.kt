@@ -27,29 +27,45 @@ internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
             val colors = IntArray(stops.size) { stops[it].color.toArgb() }
             val positions = FloatArray(stops.size) { stops[it].offset }
             val tile = gradient.spread.toAndroidTileMode()
-            val shader = when (gradient) {
-                is ResolvedPaint.Linear -> LinearGradient(
-                    gradient.from.x, gradient.from.y,
-                    gradient.to.x, gradient.to.y,
-                    colors, positions, tile,
-                )
-                is ResolvedPaint.Radial -> RadialGradient(
-                    gradient.center.x, gradient.center.y, gradient.radius,
-                    colors, positions, tile,
-                )
-            }
+            val shader =
+                when (gradient) {
+                    is ResolvedPaint.Linear -> {
+                        LinearGradient(
+                            gradient.from.x,
+                            gradient.from.y,
+                            gradient.to.x,
+                            gradient.to.y,
+                            colors,
+                            positions,
+                            tile,
+                        )
+                    }
+
+                    is ResolvedPaint.Radial -> {
+                        RadialGradient(
+                            gradient.center.x,
+                            gradient.center.y,
+                            gradient.radius,
+                            colors,
+                            positions,
+                            tile,
+                        )
+                    }
+                }
             shader.setLocalMatrix(gradient.transform.toAndroidMatrix())
             return shader
         }
     }
 
-private fun SpreadMethod.toAndroidTileMode(): android.graphics.Shader.TileMode = when (this) {
-    SpreadMethod.PAD -> android.graphics.Shader.TileMode.CLAMP
-    SpreadMethod.REFLECT -> android.graphics.Shader.TileMode.MIRROR
-    SpreadMethod.REPEAT -> android.graphics.Shader.TileMode.REPEAT
-}
+private fun SpreadMethod.toAndroidTileMode(): android.graphics.Shader.TileMode =
+    when (this) {
+        SpreadMethod.PAD -> android.graphics.Shader.TileMode.CLAMP
+        SpreadMethod.REFLECT -> android.graphics.Shader.TileMode.MIRROR
+        SpreadMethod.REPEAT -> android.graphics.Shader.TileMode.REPEAT
+    }
 
 /** Row-major 3×3 from the affine `[a c e; b d f; 0 0 1]`. */
-private fun Affine.toAndroidMatrix(): Matrix = Matrix().apply {
-    setValues(floatArrayOf(a, c, e, b, d, f, 0f, 0f, 1f))
-}
+private fun Affine.toAndroidMatrix(): Matrix =
+    Matrix().apply {
+        setValues(floatArrayOf(a, c, e, b, d, f, 0f, 0f, 1f))
+    }

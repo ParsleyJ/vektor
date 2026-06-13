@@ -17,7 +17,10 @@ import androidx.compose.ui.graphics.toPixelMap
  * @throws IllegalArgumentException if the bitmaps differ in size or are
  * smaller than the SSIM window.
  */
-fun ssim(a: ImageBitmap, b: ImageBitmap): Float {
+fun ssim(
+    a: ImageBitmap,
+    b: ImageBitmap,
+): Float {
     require(a.width == b.width && a.height == b.height) {
         "bitmap sizes differ: ${a.width}x${a.height} vs ${b.width}x${b.height}"
     }

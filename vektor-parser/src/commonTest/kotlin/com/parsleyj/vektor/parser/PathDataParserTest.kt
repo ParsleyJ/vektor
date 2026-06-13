@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
  * whole-attribute `transform` policy.
  */
 class PathDataParserTest {
-
     private fun commands(d: String): List<PathCommand> {
         val parsed = parseSvgPathData(d)
         assertTrue(parsed.complete, "expected a complete parse for: $d")

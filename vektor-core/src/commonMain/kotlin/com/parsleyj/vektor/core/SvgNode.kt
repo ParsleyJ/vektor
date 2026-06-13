@@ -100,12 +100,14 @@ data class SvgSvg internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
-        val ViewBox: Attribute<SvgSvg, Rect?> = attribute(
-            get = { it.viewBox },
-            set = { node, value -> node.copy(viewBox = value) },
-        )
+        val ViewBox: Attribute<SvgSvg, Rect?> =
+            attribute(
+                get = { it.viewBox },
+                set = { node, value -> node.copy(viewBox = value) },
+            )
 
         /**
          * The `preserveAspectRatio` attribute lens — defaults to
@@ -115,22 +117,25 @@ data class SvgSvg internal constructor(
          * type name within this companion; reference the type by its full qualifier
          * when both are needed in the same scope.
          */
-        val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.PreserveAspectRatio> = attribute(
-            get = { it.preserveAspectRatio },
-            set = { node, value -> node.copy(preserveAspectRatio = value) },
-        )
+        val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.PreserveAspectRatio> =
+            attribute(
+                get = { it.preserveAspectRatio },
+                set = { node, value -> node.copy(preserveAspectRatio = value) },
+            )
 
         /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgSvg, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgSvg, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgSvg, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgSvg, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -153,18 +158,21 @@ data class SvgG internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgG, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgG, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgG, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgG, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -206,24 +214,28 @@ data class SvgClipPath internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgClipPath, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgClipPath, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgClipPath, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgClipPath, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
 
         /** The `clipPathUnits` attribute. */
-        val Units: Attribute<SvgClipPath, ClipPathUnits> = attribute(
-            get = { it.clipPathUnits },
-            set = { node, value -> node.copy(clipPathUnits = value) },
-        )
+        val Units: Attribute<SvgClipPath, ClipPathUnits> =
+            attribute(
+                get = { it.clipPathUnits },
+                set = { node, value -> node.copy(clipPathUnits = value) },
+            )
     }
 }
 
@@ -245,18 +257,21 @@ data class SvgDefs internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgDefs, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgDefs, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgDefs, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgDefs, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -288,36 +303,42 @@ data class SvgUse internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgStylable {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The referenced SVG id (`href`/`xlink:href`, without `#`). */
-        val Href: Attribute<SvgUse, String> = attribute(
-            get = { it.href },
-            set = { node, value -> node.copy(href = value) },
-        )
+        val Href: Attribute<SvgUse, String> =
+            attribute(
+                get = { it.href },
+                set = { node, value -> node.copy(href = value) },
+            )
 
         /** Additional X translate (`x`). */
-        val X: Attribute<SvgUse, Float> = attribute(
-            get = { it.x },
-            set = { node, value -> node.copy(x = value) },
-        )
+        val X: Attribute<SvgUse, Float> =
+            attribute(
+                get = { it.x },
+                set = { node, value -> node.copy(x = value) },
+            )
 
         /** Additional Y translate (`y`). */
-        val Y: Attribute<SvgUse, Float> = attribute(
-            get = { it.y },
-            set = { node, value -> node.copy(y = value) },
-        )
+        val Y: Attribute<SvgUse, Float> =
+            attribute(
+                get = { it.y },
+                set = { node, value -> node.copy(y = value) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgUse, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgUse, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgUse, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgUse, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -345,24 +366,28 @@ data class SvgSymbol internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
-        val ViewBox: Attribute<SvgSymbol, Rect?> = attribute(
-            get = { it.viewBox },
-            set = { node, value -> node.copy(viewBox = value) },
-        )
+        val ViewBox: Attribute<SvgSymbol, Rect?> =
+            attribute(
+                get = { it.viewBox },
+                set = { node, value -> node.copy(viewBox = value) },
+            )
 
         /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgSymbol, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgSymbol, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgSymbol, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgSymbol, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -385,42 +410,49 @@ data class SvgCircle internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** Center X (`cx`). */
-        val Cx: Attribute<SvgCircle, Float> = attribute(
-            get = { it.cx },
-            set = { node, value -> node.copy(cx = value) },
-        )
+        val Cx: Attribute<SvgCircle, Float> =
+            attribute(
+                get = { it.cx },
+                set = { node, value -> node.copy(cx = value) },
+            )
 
         /** Center Y (`cy`). */
-        val Cy: Attribute<SvgCircle, Float> = attribute(
-            get = { it.cy },
-            set = { node, value -> node.copy(cy = value) },
-        )
+        val Cy: Attribute<SvgCircle, Float> =
+            attribute(
+                get = { it.cy },
+                set = { node, value -> node.copy(cy = value) },
+            )
 
         /** Radius (`r`). */
-        val R: Attribute<SvgCircle, Float> = attribute(
-            get = { it.r },
-            set = { node, value -> node.copy(r = value) },
-        )
+        val R: Attribute<SvgCircle, Float> =
+            attribute(
+                get = { it.r },
+                set = { node, value -> node.copy(r = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgCircle, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgCircle, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgCircle, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgCircle, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgCircle, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgCircle, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -448,36 +480,42 @@ data class SvgImage internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The image reference — [loadAssets] writes [ImageRef.Resolved] through this. */
-        val Href: Attribute<SvgImage, ImageRef> = attribute(
-            get = { it.href },
-            set = { node, value -> node.copy(href = value) },
-        )
+        val Href: Attribute<SvgImage, ImageRef> =
+            attribute(
+                get = { it.href },
+                set = { node, value -> node.copy(href = value) },
+            )
 
         /** Viewport rect X (`x`). */
-        val X: Attribute<SvgImage, Float> = attribute(
-            get = { it.x },
-            set = { node, value -> node.copy(x = value) },
-        )
+        val X: Attribute<SvgImage, Float> =
+            attribute(
+                get = { it.x },
+                set = { node, value -> node.copy(x = value) },
+            )
 
         /** Viewport rect Y (`y`). */
-        val Y: Attribute<SvgImage, Float> = attribute(
-            get = { it.y },
-            set = { node, value -> node.copy(y = value) },
-        )
+        val Y: Attribute<SvgImage, Float> =
+            attribute(
+                get = { it.y },
+                set = { node, value -> node.copy(y = value) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgImage, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgImage, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgImage, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgImage, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -496,25 +534,26 @@ internal fun emptyChildren(): ImmutableList<SvgNode> = persistentListOf()
  * The exhaustive `when` flags every newly-added node subtype at compile
  * time.
  */
-internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode = when (this) {
-    is SvgSvg -> copy(nodeId = nodeId)
-    is SvgG -> copy(nodeId = nodeId)
-    is SvgDefs -> copy(nodeId = nodeId)
-    is SvgSymbol -> copy(nodeId = nodeId)
-    is SvgClipPath -> copy(nodeId = nodeId)
-    is SvgUse -> copy(nodeId = nodeId)
-    is SvgCircle -> copy(nodeId = nodeId)
-    is SvgRect -> copy(nodeId = nodeId)
-    is SvgEllipse -> copy(nodeId = nodeId)
-    is SvgLine -> copy(nodeId = nodeId)
-    is SvgPolygon -> copy(nodeId = nodeId)
-    is SvgPolyline -> copy(nodeId = nodeId)
-    is SvgPath -> copy(nodeId = nodeId)
-    is SvgImage -> copy(nodeId = nodeId)
-    is SvgText -> copy(nodeId = nodeId)
-    is SvgTitle -> copy(nodeId = nodeId)
-    is SvgDesc -> copy(nodeId = nodeId)
-    is SvgMetadata -> copy(nodeId = nodeId)
-    is SvgLinearGradient -> copy(nodeId = nodeId)
-    is SvgRadialGradient -> copy(nodeId = nodeId)
-}
+internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(nodeId = nodeId)
+        is SvgG -> copy(nodeId = nodeId)
+        is SvgDefs -> copy(nodeId = nodeId)
+        is SvgSymbol -> copy(nodeId = nodeId)
+        is SvgClipPath -> copy(nodeId = nodeId)
+        is SvgUse -> copy(nodeId = nodeId)
+        is SvgCircle -> copy(nodeId = nodeId)
+        is SvgRect -> copy(nodeId = nodeId)
+        is SvgEllipse -> copy(nodeId = nodeId)
+        is SvgLine -> copy(nodeId = nodeId)
+        is SvgPolygon -> copy(nodeId = nodeId)
+        is SvgPolyline -> copy(nodeId = nodeId)
+        is SvgPath -> copy(nodeId = nodeId)
+        is SvgImage -> copy(nodeId = nodeId)
+        is SvgText -> copy(nodeId = nodeId)
+        is SvgTitle -> copy(nodeId = nodeId)
+        is SvgDesc -> copy(nodeId = nodeId)
+        is SvgMetadata -> copy(nodeId = nodeId)
+        is SvgLinearGradient -> copy(nodeId = nodeId)
+        is SvgRadialGradient -> copy(nodeId = nodeId)
+    }

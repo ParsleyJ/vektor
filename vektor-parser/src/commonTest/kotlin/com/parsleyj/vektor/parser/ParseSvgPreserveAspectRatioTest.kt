@@ -28,7 +28,6 @@ import kotlin.test.assertNull
  * the full parser) so failures are pinpointed to the grammar function.
  */
 class ParseSvgPreserveAspectRatioTest {
-
     // ---- valid inputs ----------------------------------------------------------
 
     @Test

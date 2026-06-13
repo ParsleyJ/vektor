@@ -15,15 +15,34 @@ package com.parsleyj.vektor.core
  * `androidx.compose.ui.Alignment` in the downstream `:vektor-compose` adapter.
  */
 enum class ParAlignment {
+    /** No aspect-ratio preservation; stretch each axis independently (`none`). */
     NONE,
+
+    /** Align min-x / min-y — top-left (`xMinYMin`). */
     XMIN_YMIN,
+
+    /** Center x / align min-y — top-center (`xMidYMin`). */
     XMID_YMIN,
+
+    /** Align max-x / min-y — top-right (`xMaxYMin`). */
     XMAX_YMIN,
+
+    /** Align min-x / center y — mid-left (`xMinYMid`). */
     XMIN_YMID,
+
+    /** Center x / center y — centered (`xMidYMid`); the SVG default. */
     XMID_YMID,
+
+    /** Align max-x / center y — mid-right (`xMaxYMid`). */
     XMAX_YMID,
+
+    /** Align min-x / max-y — bottom-left (`xMinYMax`). */
     XMIN_YMAX,
+
+    /** Center x / align max-y — bottom-center (`xMidYMax`). */
     XMID_YMAX,
+
+    /** Align max-x / max-y — bottom-right (`xMaxYMax`). */
     XMAX_YMAX,
 }
 
@@ -37,7 +56,10 @@ enum class ParAlignment {
  * the viewBox content that falls outside the canvas boundary is clipped.
  */
 enum class MeetOrSlice {
+    /** Fit the viewBox entirely inside the canvas (min scale); may letterbox/pillarbox. */
     MEET,
+
+    /** Cover the canvas entirely (max scale); overflowing content is clipped. */
     SLICE,
 }
 
@@ -56,6 +78,7 @@ data class PreserveAspectRatio(
     val align: ParAlignment = ParAlignment.XMID_YMID,
     val meetOrSlice: MeetOrSlice = MeetOrSlice.MEET,
 ) {
+    /** Holds [DEFAULT], the SVG-spec `xMidYMid meet`. */
     companion object {
         /**
          * The SVG-spec default: `xMidYMid meet` — identical to
@@ -91,42 +114,52 @@ data class PreserveAspectRatio(
  * @param par The `preserveAspectRatio` value controlling scaling and anchoring.
  * @return An [Affine] that transforms viewBox user-space points to canvas pixels.
  */
-fun viewBoxFit(viewBox: Rect, canvas: Size, par: PreserveAspectRatio): Affine {
+fun viewBoxFit(
+    viewBox: Rect,
+    canvas: Size,
+    par: PreserveAspectRatio,
+): Affine {
     val scaleX = canvas.width / viewBox.width
     val scaleY = canvas.height / viewBox.height
 
-    val (sx, sy, tx, ty) = when (par.align) {
-        ParAlignment.NONE -> {
-            // Non-uniform stretch: independent scales, no anchor translation.
-            FitComponents(scaleX, scaleY, 0f, 0f)
+    val (sx, sy, tx, ty) =
+        when (par.align) {
+            ParAlignment.NONE -> {
+                // Non-uniform stretch: independent scales, no anchor translation.
+                FitComponents(scaleX, scaleY, 0f, 0f)
+            }
+
+            ParAlignment.XMIN_YMIN,
+            ParAlignment.XMID_YMIN,
+            ParAlignment.XMAX_YMIN,
+            ParAlignment.XMIN_YMID,
+            ParAlignment.XMID_YMID,
+            ParAlignment.XMAX_YMID,
+            ParAlignment.XMIN_YMAX,
+            ParAlignment.XMID_YMAX,
+            ParAlignment.XMAX_YMAX,
+            -> {
+                val uniform =
+                    when (par.meetOrSlice) {
+                        MeetOrSlice.MEET -> minOf(scaleX, scaleY)
+                        MeetOrSlice.SLICE -> maxOf(scaleX, scaleY)
+                    }
+                val (xAnchor, yAnchor) = par.align.toAxes()
+                val shiftX =
+                    when (xAnchor) {
+                        XAnchor.MIN -> 0f
+                        XAnchor.MID -> (canvas.width - viewBox.width * uniform) / 2f
+                        XAnchor.MAX -> canvas.width - viewBox.width * uniform
+                    }
+                val shiftY =
+                    when (yAnchor) {
+                        YAnchor.MIN -> 0f
+                        YAnchor.MID -> (canvas.height - viewBox.height * uniform) / 2f
+                        YAnchor.MAX -> canvas.height - viewBox.height * uniform
+                    }
+                FitComponents(uniform, uniform, shiftX, shiftY)
+            }
         }
-        ParAlignment.XMIN_YMIN,
-        ParAlignment.XMID_YMIN,
-        ParAlignment.XMAX_YMIN,
-        ParAlignment.XMIN_YMID,
-        ParAlignment.XMID_YMID,
-        ParAlignment.XMAX_YMID,
-        ParAlignment.XMIN_YMAX,
-        ParAlignment.XMID_YMAX,
-        ParAlignment.XMAX_YMAX -> {
-            val uniform = when (par.meetOrSlice) {
-                MeetOrSlice.MEET  -> minOf(scaleX, scaleY)
-                MeetOrSlice.SLICE -> maxOf(scaleX, scaleY)
-            }
-            val (xAnchor, yAnchor) = par.align.toAxes()
-            val shiftX = when (xAnchor) {
-                XAnchor.MIN -> 0f
-                XAnchor.MID -> (canvas.width - viewBox.width * uniform) / 2f
-                XAnchor.MAX -> canvas.width - viewBox.width * uniform
-            }
-            val shiftY = when (yAnchor) {
-                YAnchor.MIN -> 0f
-                YAnchor.MID -> (canvas.height - viewBox.height * uniform) / 2f
-                YAnchor.MAX -> canvas.height - viewBox.height * uniform
-            }
-            FitComponents(uniform, uniform, shiftX, shiftY)
-        }
-    }
 
     // fit = translate(tx, ty) * scale(sx, sy) * translate(-viewBox.x, -viewBox.y)
     return Affine.translate(tx, ty) *
@@ -148,18 +181,24 @@ private enum class YAnchor { MIN, MID, MAX }
  * in its own branch, so the [ParAlignment.NONE] error arm below is unreachable
  * at those sites. Calling this on [ParAlignment.NONE] throws [IllegalStateException].
  */
-private fun ParAlignment.toAxes(): Pair<XAnchor, YAnchor> = when (this) {
-    ParAlignment.XMIN_YMIN -> XAnchor.MIN to YAnchor.MIN
-    ParAlignment.XMID_YMIN -> XAnchor.MID to YAnchor.MIN
-    ParAlignment.XMAX_YMIN -> XAnchor.MAX to YAnchor.MIN
-    ParAlignment.XMIN_YMID -> XAnchor.MIN to YAnchor.MID
-    ParAlignment.XMID_YMID -> XAnchor.MID to YAnchor.MID
-    ParAlignment.XMAX_YMID -> XAnchor.MAX to YAnchor.MID
-    ParAlignment.XMIN_YMAX -> XAnchor.MIN to YAnchor.MAX
-    ParAlignment.XMID_YMAX -> XAnchor.MID to YAnchor.MAX
-    ParAlignment.XMAX_YMAX -> XAnchor.MAX to YAnchor.MAX
-    ParAlignment.NONE      -> error("NONE has no axis anchors — guard with an outer when before calling toAxes()")
-}
+private fun ParAlignment.toAxes(): Pair<XAnchor, YAnchor> =
+    when (this) {
+        ParAlignment.XMIN_YMIN -> XAnchor.MIN to YAnchor.MIN
+        ParAlignment.XMID_YMIN -> XAnchor.MID to YAnchor.MIN
+        ParAlignment.XMAX_YMIN -> XAnchor.MAX to YAnchor.MIN
+        ParAlignment.XMIN_YMID -> XAnchor.MIN to YAnchor.MID
+        ParAlignment.XMID_YMID -> XAnchor.MID to YAnchor.MID
+        ParAlignment.XMAX_YMID -> XAnchor.MAX to YAnchor.MID
+        ParAlignment.XMIN_YMAX -> XAnchor.MIN to YAnchor.MAX
+        ParAlignment.XMID_YMAX -> XAnchor.MID to YAnchor.MAX
+        ParAlignment.XMAX_YMAX -> XAnchor.MAX to YAnchor.MAX
+        ParAlignment.NONE -> error("NONE has no axis anchors — guard with an outer when before calling toAxes()")
+    }
 
 /** Accumulates the four affine inputs computed per [viewBoxFit] branch. */
-private data class FitComponents(val sx: Float, val sy: Float, val tx: Float, val ty: Float)
+private data class FitComponents(
+    val sx: Float,
+    val sy: Float,
+    val tx: Float,
+    val ty: Float,
+)
