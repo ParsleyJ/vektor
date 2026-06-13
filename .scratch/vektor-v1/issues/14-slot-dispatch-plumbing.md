@@ -1,6 +1,6 @@
 # 14 — Slot dispatch plumbing
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -117,3 +117,45 @@ Box(modifier) {
 
 - `08-transforms-g.md`
 - `13-text-tspan.md`
+
+## Comments
+
+**2026-06-13 (implemented):** Shipped with issue 15 in one PR (#14),
+per-phase commits A–D. Decisions and deviations:
+
+- **`SlotMarker` shape**: carries `bounds: Rect` and `node: SvgNode`
+  directly (the spec nested `bounds` under `Geometry` and proposed
+  `slotResolver(doc.findById(nodeId)!!)!!`). `SlotUnderlyingKind`
+  collapses to a pure `Geometry`/`Text` tag. Carrying the node avoids
+  the banned `!!` AND works for `<use>`-cloned slots — expansion mints
+  fresh `NodeId`s with no resolvable `id`, so a document lookup could
+  never reach them. The renderer never reads `node` (`is SlotMarker ->
+  Unit`), so the draw path stays model-free in practice.
+- **`isSlot` signature**: the pre-existing (issue 04) projection param
+  is `(SvgNode) -> Boolean`, not `(NodeId) -> Boolean` as the spec
+  said. It was dead until now; wired at the top of `project`, before
+  the shape/container dispatch. Bounds + kind for the marker come from
+  the node's NORMAL projection (`projectNode`, which never re-enters
+  the slot gate), reusing existing shape bounds math instead of
+  duplicating it. A node that would project to nothing (degenerate
+  shape, hidden clip, empty text) yields no marker.
+- **Exhaustive-`when` fan-out**: the new variant forced arms in five
+  production whens (`ToCanvas` root fit, `Rasterize.containsText`,
+  `ProjectGeometry.resolveClip` + `boundsLocal`,
+  `ComposeCanvasRenderer.drawNode`) plus the sealed-narrowing test
+  helpers — exactly the compile-time safety the house rule buys.
+- **`SlotBox` placement**: `graphicsLayer` has no arbitrary-matrix
+  setter, so the absolute CTM is decomposed (via `Affine.decompose` of
+  `ctm·translate(bounds)`) into translate/scale/rotate. **SVG skew on a
+  slot's transform chain is dropped** — a documented v1 boundary (the
+  underlying geometry is pruned anyway). The box is a `Layout` sized to
+  bounds with `clip = true`, child measured at fixed bounds so a
+  slot-filling composable fills it and an oversized one clips.
+- **`Vektor` fast path preserved**: no-slot documents render through the
+  unchanged `Canvas(modifier)` (resize repaints without recomposing);
+  the `BoxWithConstraints` overlay path engages only when a node
+  matches. `slotResolver` appended as a trailing defaulted param —
+  source-compatible for every existing caller.
+- **Headless**: `rasterize` has no `slotResolver` and projects
+  `isSlot = { false }`, so a would-be-slot node renders normally;
+  `SlotMarker` itself draws nothing. Pinned by `SlotRasterizeTest`.
