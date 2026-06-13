@@ -10,6 +10,8 @@ import kotlinx.collections.immutable.ImmutableList
  * float-array packing. The list is immutable; rebuilding produces a
  * new value, so identity-keyed caches in the renderer can compare by
  * structural equality cheaply.
+ *
+ * @property commands the ordered drawing commands.
  */
 data class PathData(
     val commands: ImmutableList<PathCommand>,

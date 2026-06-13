@@ -17,6 +17,9 @@ import kotlin.math.sqrt
  * [theta1] is the start angle and [deltaTheta] the signed sweep, both
  * in radians on the unit circle before the ellipse's radius scaling
  * and [cosPhi]/[sinPhi] x-axis rotation are applied.
+ *
+ * @property cx the ellipse center x.
+ * @property cy the ellipse center y.
  */
 data class ArcCenter(
     val cx: Float,

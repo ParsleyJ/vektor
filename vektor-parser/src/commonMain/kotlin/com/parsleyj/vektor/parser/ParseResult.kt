@@ -13,6 +13,9 @@ import com.parsleyj.vektor.core.SvgIssue
  * partial parse. In strict mode, any [Severity.Error] aborts
  * parsing with `IllegalArgumentException` and no [ParseResult] is
  * returned.
+ *
+ * @property doc the parsed (possibly best-effort partial) document.
+ * @property issues every issue raised during parsing, in order.
  */
 data class ParseResult(
     val doc: SvgDocument,

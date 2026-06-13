@@ -11,7 +11,11 @@ import kotlin.io.encoding.Base64
  * (lenient-runtime contract).
  */
 sealed interface ImageRef {
-    /** An href string nothing has resolved yet. */
+    /**
+     * An href string nothing has resolved yet.
+     *
+     * @property href the raw `href` attribute value as authored.
+     */
     data class Unresolved(
         val href: String,
     ) : ImageRef
@@ -41,6 +45,7 @@ sealed interface ImageRef {
  * [chain].
  */
 fun interface AssetResolver {
+    /** Resolve [href] to encoded bytes, or `null` if this resolver doesn't handle it. */
     suspend fun resolve(href: String): ByteArray?
 }
 
@@ -106,12 +111,16 @@ class DataUriAssetResolver : AssetResolver {
  * implementations live in `:vektor-render` (`DefaultImageDecoder`).
  */
 interface ImageDecoder {
+    /** Decode encoded image [bytes] into a [DecodedImage], or `null` if undecodable. */
     suspend fun decode(bytes: ByteArray): DecodedImage?
 }
 
 /**
  * One decoded image: intrinsic pixel size plus the opaque [key] the
  * decoding platform uses to hand the bitmap back to its renderer.
+ *
+ * @property width intrinsic width in pixels.
+ * @property height intrinsic height in pixels.
  */
 data class DecodedImage(
     val width: Int,

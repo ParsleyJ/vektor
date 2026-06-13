@@ -17,6 +17,11 @@ sealed interface Color {
      *
      * Channels are stored as floats so colors can pass through
      * compositing math without quantising to 8-bit.
+     *
+     * @property r red channel in `[0, 1]`.
+     * @property g green channel in `[0, 1]`.
+     * @property b blue channel in `[0, 1]`.
+     * @property a alpha channel in `[0, 1]`.
      */
     data class Resolved(
         val r: Float,
@@ -31,6 +36,7 @@ sealed interface Color {
      */
     data object CurrentColor : Color
 
+    /** Color parsing entry point ([parse]). */
     companion object {
         /**
          * Parse a CSS Level 3 color string.

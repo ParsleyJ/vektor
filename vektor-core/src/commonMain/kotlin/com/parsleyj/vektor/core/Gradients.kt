@@ -31,6 +31,12 @@ enum class SpreadMethod {
  * parser/DSL contract: clamped to `0..1` and non-decreasing within the
  * stop list. [stopColor] may be [Color.CurrentColor]; resolution maps
  * it to the referencing element's cascaded `color`.
+ *
+ * @property offset position along the gradient vector, normalized to `0..1`
+ *   and non-decreasing within the stop list.
+ * @property stopColor the stop color; may be [Color.CurrentColor], resolved
+ *   against the referencing element's cascaded `color`.
+ * @property stopOpacity per-stop alpha multiplier in `0..1` (default `1`).
  */
 data class SvgStop(
     val offset: Float,
@@ -56,6 +62,17 @@ data class SvgStop(
  * The primary constructor is `internal`; mint via
  * [Build.linearGradient] or the `linearGradient(id) { stop(...) }`
  * DSL block.
+ *
+ * @property x1 gradient-vector start x (unset borrows from [href], else `0%`).
+ * @property y1 gradient-vector start y (unset borrows from [href], else `0%`).
+ * @property x2 gradient-vector end x (unset borrows from [href], else `100%`).
+ * @property y2 gradient-vector end y (unset borrows from [href], else `0%`).
+ * @property gradientUnits coordinate system for the vector (default objectBoundingBox).
+ * @property gradientTransform extra affine applied to gradient space.
+ * @property spreadMethod how the gradient paints beyond its vector (default pad).
+ * @property href id of another gradient to inherit unset attributes/stops from.
+ * @property stops the color stops; empty means "inherit via [href]".
+ * @property color the element's `color`, feeding `stop-color="currentColor"`.
  */
 @ConsistentCopyVisibility
 data class SvgLinearGradient internal constructor(
@@ -83,6 +100,19 @@ data class SvgLinearGradient internal constructor(
  * The primary constructor is `internal`; mint via
  * [Build.radialGradient] or the `radialGradient(id) { stop(...) }`
  * DSL block.
+ *
+ * @property cx outer-circle center x (unset borrows from [href], else `50%`).
+ * @property cy outer-circle center y (unset borrows from [href], else `50%`).
+ * @property r outer-circle radius (unset borrows from [href], else `50%`).
+ * @property fx focal-point x (unset defaults to [cx]).
+ * @property fy focal-point y (unset defaults to [cy]).
+ * @property fr SVG2 focal radius (unset defaults to `0%`).
+ * @property gradientUnits coordinate system for the geometry (default objectBoundingBox).
+ * @property gradientTransform extra affine applied to gradient space.
+ * @property spreadMethod how the gradient paints beyond its radius (default pad).
+ * @property href id of another gradient to inherit unset attributes/stops from.
+ * @property stops the color stops; empty means "inherit via [href]".
+ * @property color the element's `color`, feeding `stop-color="currentColor"`.
  */
 @ConsistentCopyVisibility
 data class SvgRadialGradient internal constructor(

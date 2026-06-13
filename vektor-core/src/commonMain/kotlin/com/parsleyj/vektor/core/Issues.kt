@@ -9,11 +9,23 @@ package com.parsleyj.vektor.core
  * resolution, asset loading) never throw regardless of severity — the
  * PRD's lenient-runtime contract.
  */
-enum class Severity { Info, Warning, Error }
+enum class Severity {
+    /** Informational note; never affects parsing. */
+    Info,
+
+    /** Recoverable problem; collected but never thrown. */
+    Warning,
+
+    /** Fatal problem; thrown by the parser only in `strict = true` mode. */
+    Error,
+}
 
 /**
  * A 1-based line/column position in the source XML a parse-time issue
  * points at.
+ *
+ * @property line 1-based line number.
+ * @property column 1-based column number.
  */
 data class SourceLoc(
     val line: Int,
@@ -26,6 +38,10 @@ data class SourceLoc(
  * Parse-time issues carry a [source] location into the XML text;
  * runtime issues (unresolved references, missing assets, decode
  * failures) have no source text to point at and carry `source = null`.
+ *
+ * @property severity how serious the issue is.
+ * @property message human-readable description.
+ * @property source source location for parse-time issues, or `null` for runtime issues.
  */
 data class SvgIssue(
     val severity: Severity,
@@ -43,6 +59,7 @@ data class SvgIssue(
  * surfaces; [NoopIssueSink] is the default when nobody listens.
  */
 fun interface IssueSink {
+    /** Report a single [issue] to this sink. */
     fun report(issue: SvgIssue)
 }
 

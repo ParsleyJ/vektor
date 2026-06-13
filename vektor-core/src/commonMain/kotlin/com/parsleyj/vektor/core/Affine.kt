@@ -19,6 +19,13 @@ import kotlin.math.tan
  * Field ordering matches SVG 1:1 so the parser can construct an
  * `Affine` directly from positional arguments. All operations are
  * pure — instances are immutable; composition returns a new value.
+ *
+ * @property a x-scale / row-0 col-0.
+ * @property b y-shear / row-1 col-0.
+ * @property c x-shear / row-0 col-1.
+ * @property d y-scale / row-1 col-1.
+ * @property e x-translation / row-0 col-2.
+ * @property f y-translation / row-1 col-2.
  */
 data class Affine(
     val a: Float,
@@ -115,6 +122,7 @@ data class Affine(
         return Rect(minX, minY, maxX - minX, maxY - minY)
     }
 
+    /** Factory helpers for the common SVG transform primitives. */
     companion object {
         /** The identity transform: leaves every point unchanged. */
         fun identity(): Affine = Affine(1f, 0f, 0f, 1f, 0f, 0f)
@@ -181,6 +189,12 @@ data class Affine(
  * `translate(translate) * rotate(rotation) * scale(scaleX, scaleY) * skewX(skewX)`
  * reconstructs the original [Affine] within floating-point tolerance
  * for well-conditioned inputs.
+ *
+ * @property translate the translation component.
+ * @property rotation rotation angle in radians.
+ * @property scaleX scale factor along x.
+ * @property scaleY scale factor along y.
+ * @property skewX x-axis skew angle in radians.
  */
 data class Decomposition(
     val translate: Point,

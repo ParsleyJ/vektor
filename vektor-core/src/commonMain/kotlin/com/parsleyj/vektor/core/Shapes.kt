@@ -26,6 +26,7 @@ data class SvgRect internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     companion object {
         /** Left edge (`x`). */
         val X: Attribute<SvgRect, Float> =
@@ -108,6 +109,7 @@ data class SvgEllipse internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     companion object {
         /** Center X (`cx`). */
         val Cx: Attribute<SvgEllipse, Float> =
@@ -180,6 +182,7 @@ data class SvgLine internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     companion object {
         /** Start X (`x1`). */
         val X1: Attribute<SvgLine, Float> =
@@ -236,6 +239,8 @@ data class SvgLine internal constructor(
  * A `<polygon>` — the closed variant of the points-list shapes.
  *
  * The primary constructor is `internal`; mint via `Build.polygon(...)`.
+ *
+ * @property points the polygon vertices, in order.
  */
 @ConsistentCopyVisibility
 data class SvgPolygon internal constructor(
@@ -245,6 +250,7 @@ data class SvgPolygon internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     companion object {
         /** Vertex list (`points`). */
         val Points: Attribute<SvgPolygon, ImmutableList<Point>> =
@@ -282,6 +288,8 @@ data class SvgPolygon internal constructor(
  * open for stroking (issue 09).
  *
  * The primary constructor is `internal`; mint via `Build.polyline(...)`.
+ *
+ * @property points the polyline vertices, in order.
  */
 @ConsistentCopyVisibility
 data class SvgPolyline internal constructor(
@@ -291,6 +299,7 @@ data class SvgPolyline internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     companion object {
         /** Vertex list (`points`). */
         val Points: Attribute<SvgPolyline, ImmutableList<Point>> =
@@ -344,6 +353,7 @@ data class SvgPath internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     companion object {
         /** The path geometry (`d`). */
         val D: Attribute<SvgPath, PathData> =

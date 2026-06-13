@@ -6,23 +6,62 @@ import kotlinx.collections.immutable.persistentListOf
 /**
  * Shape of a stroke's endpoints (`stroke-linecap`).
  */
-enum class StrokeLineCap { Butt, Round, Square }
+enum class StrokeLineCap {
+    /** Flat cap, flush with the endpoint. */
+    Butt,
+
+    /** Semicircular cap extending half the stroke width past the endpoint. */
+    Round,
+
+    /** Square cap extending half the stroke width past the endpoint. */
+    Square,
+}
 
 /**
  * Shape of a stroke's corners (`stroke-linejoin`).
  */
-enum class StrokeLineJoin { Miter, Round, Bevel }
+enum class StrokeLineJoin {
+    /** Sharp corner extended to a point (subject to `stroke-miterlimit`). */
+    Miter,
+
+    /** Rounded corner. */
+    Round,
+
+    /** Corner flattened with a straight bevel. */
+    Bevel,
+}
 
 /**
  * Winding rule used to decide interior-ness when filling (`fill-rule`).
  */
-enum class FillRule { NonZero, EvenOdd }
+enum class FillRule {
+    /** Non-zero winding: a point is inside if the signed crossing count is non-zero. */
+    NonZero,
+
+    /** Even-odd: a point is inside if the crossing count is odd. */
+    EvenOdd,
+}
 
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
-enum class TextAnchor { START, MIDDLE, END }
+enum class TextAnchor {
+    /** Anchor the start edge of the text at x. */
+    START,
+
+    /** Center the text on x. */
+    MIDDLE,
+
+    /** Anchor the end edge of the text at x. */
+    END,
+}
 
 /** Slant selection (`font-style`); `oblique` lowers to [ITALIC]. */
-enum class FontStyle { NORMAL, ITALIC }
+enum class FontStyle {
+    /** Upright. */
+    NORMAL,
+
+    /** Italic (also the target of `oblique`). */
+    ITALIC,
+}
 
 /**
  * The presentation attributes of one SVG element, as written in the
@@ -93,6 +132,7 @@ data class Style(
     /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
     val textAnchor: TextAnchor? = null,
 ) {
+    /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
         /**
          * The SVG initial values for every presentation attribute, with

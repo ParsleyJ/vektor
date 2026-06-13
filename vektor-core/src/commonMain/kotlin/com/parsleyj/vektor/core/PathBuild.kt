@@ -1,3 +1,9 @@
+// The DSL functions below ARE documented, but detekt 1.23.8's bundled Kotlin
+// compiler predates context parameters (`context(scope: PathScope)`) and cannot
+// associate the preceding KDoc across that line — so it false-positives on
+// UndocumentedPublicFunction here. Suppress until detekt supports Kotlin 2.4+.
+@file:Suppress("UndocumentedPublicFunction")
+
 package com.parsleyj.vektor.core
 
 /**

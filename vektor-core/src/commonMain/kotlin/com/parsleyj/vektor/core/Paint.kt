@@ -31,6 +31,8 @@ sealed interface Paint {
      * `fill="url(#id)"` — a reference to a paint server (gradient or
      * pattern) by its SVG `id`, resolved at projection time once
      * `<defs>` support lands.
+     *
+     * @property id the referenced paint server's SVG `id`.
      */
     data class Ref(
         val id: String,

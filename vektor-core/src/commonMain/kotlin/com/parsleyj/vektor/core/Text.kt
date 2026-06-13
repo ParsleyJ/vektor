@@ -10,7 +10,11 @@ import kotlinx.collections.immutable.persistentListOf
  * and never participate in the document walk or id index.
  */
 sealed interface SvgTextRun {
-    /** Literal character data (whitespace already collapsed by the parser). */
+    /**
+     * Literal character data (whitespace already collapsed by the parser).
+     *
+     * @property content the literal text of this run.
+     */
     data class Text(
         val content: String,
     ) : SvgTextRun
@@ -51,6 +55,7 @@ data class SvgText internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** Pen origin X (`x`). */
         val X: Attribute<SvgText, Float> =

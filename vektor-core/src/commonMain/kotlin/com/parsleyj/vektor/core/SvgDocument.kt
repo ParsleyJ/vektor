@@ -90,6 +90,7 @@ class SvgDocument internal constructor(
         }
     }
 
+    /** Holds [EMPTY], the canonical empty document. */
     companion object {
         /**
          * An empty document — a root `<svg>` with no `viewBox` and

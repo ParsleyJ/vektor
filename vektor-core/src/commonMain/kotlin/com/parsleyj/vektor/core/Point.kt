@@ -24,6 +24,7 @@ value class Point(
     /** The Y coordinate, recovered from the low 32 bits of [packed]. */
     val y: Float get() = Float.fromBits(packed.toInt())
 
+    /** Extension point for `Point.Companion` factory helpers. */
     companion object
 }
 

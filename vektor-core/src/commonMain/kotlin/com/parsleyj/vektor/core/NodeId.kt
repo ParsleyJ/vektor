@@ -14,11 +14,14 @@ import kotlin.jvm.JvmInline
  * the model itself and is guaranteed unique within a single process
  * run. Stored as an inline `Long` so identity comparisons and lookups
  * stay allocation-free in hot paths.
+ *
+ * @property raw the packed identity value; treat as opaque.
  */
 @JvmInline
 value class NodeId(
     val raw: Long,
 ) {
+    /** Mints fresh, process-unique [NodeId]s (see [mint]). */
     companion object {
         private val counter = AtomicLong(0L)
 

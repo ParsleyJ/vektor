@@ -100,6 +100,7 @@ data class SvgSvg internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
         val ViewBox: Attribute<SvgSvg, Rect?> =
@@ -157,6 +158,7 @@ data class SvgG internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
         val Style: Attribute<SvgG, Style> =
@@ -212,6 +214,7 @@ data class SvgClipPath internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
         val Style: Attribute<SvgClipPath, Style> =
@@ -254,6 +257,7 @@ data class SvgDefs internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
         val Style: Attribute<SvgDefs, Style> =
@@ -299,6 +303,7 @@ data class SvgUse internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgStylable {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The referenced SVG id (`href`/`xlink:href`, without `#`). */
         val Href: Attribute<SvgUse, String> =
@@ -361,6 +366,7 @@ data class SvgSymbol internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
         val ViewBox: Attribute<SvgSymbol, Rect?> =
@@ -404,6 +410,7 @@ data class SvgCircle internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** Center X (`cx`). */
         val Cx: Attribute<SvgCircle, Float> =
@@ -473,6 +480,7 @@ data class SvgImage internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
 ) : SvgGraphic {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
         /** The image reference — [loadAssets] writes [ImageRef.Resolved] through this. */
         val Href: Attribute<SvgImage, ImageRef> =

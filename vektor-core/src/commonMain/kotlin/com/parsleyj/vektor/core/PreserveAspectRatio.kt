@@ -15,15 +15,34 @@ package com.parsleyj.vektor.core
  * `androidx.compose.ui.Alignment` in the downstream `:vektor-compose` adapter.
  */
 enum class ParAlignment {
+    /** No aspect-ratio preservation; stretch each axis independently (`none`). */
     NONE,
+
+    /** Align min-x / min-y — top-left (`xMinYMin`). */
     XMIN_YMIN,
+
+    /** Center x / align min-y — top-center (`xMidYMin`). */
     XMID_YMIN,
+
+    /** Align max-x / min-y — top-right (`xMaxYMin`). */
     XMAX_YMIN,
+
+    /** Align min-x / center y — mid-left (`xMinYMid`). */
     XMIN_YMID,
+
+    /** Center x / center y — centered (`xMidYMid`); the SVG default. */
     XMID_YMID,
+
+    /** Align max-x / center y — mid-right (`xMaxYMid`). */
     XMAX_YMID,
+
+    /** Align min-x / max-y — bottom-left (`xMinYMax`). */
     XMIN_YMAX,
+
+    /** Center x / align max-y — bottom-center (`xMidYMax`). */
     XMID_YMAX,
+
+    /** Align max-x / max-y — bottom-right (`xMaxYMax`). */
     XMAX_YMAX,
 }
 
@@ -37,7 +56,10 @@ enum class ParAlignment {
  * the viewBox content that falls outside the canvas boundary is clipped.
  */
 enum class MeetOrSlice {
+    /** Fit the viewBox entirely inside the canvas (min scale); may letterbox/pillarbox. */
     MEET,
+
+    /** Cover the canvas entirely (max scale); overflowing content is clipped. */
     SLICE,
 }
 
@@ -56,6 +78,7 @@ data class PreserveAspectRatio(
     val align: ParAlignment = ParAlignment.XMID_YMID,
     val meetOrSlice: MeetOrSlice = MeetOrSlice.MEET,
 ) {
+    /** Holds [DEFAULT], the SVG-spec `xMidYMid meet`. */
     companion object {
         /**
          * The SVG-spec default: `xMidYMid meet` — identical to

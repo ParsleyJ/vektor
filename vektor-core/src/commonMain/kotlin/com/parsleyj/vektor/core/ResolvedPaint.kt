@@ -45,15 +45,32 @@ sealed interface ResolvedPaint {
      * stroke-opacity × any folded element opacity); renderers apply
      * it as a uniform layer alpha over the gradient. Per-stop
      * `stop-opacity` is already folded into each [ResolvedStop.color].
+     *
+     * @property stops the resolved color stops, in offset order.
+     * @property transform the shader's local matrix (units mapping ∘ gradientTransform).
+     * @property spread how the gradient paints beyond its defined vector.
+     * @property alpha composed paint opacity applied as a uniform layer alpha.
      */
     sealed interface Gradient : ResolvedPaint {
+        /** The resolved color stops, in offset order. */
         val stops: ImmutableList<ResolvedStop>
+
+        /** The shader's local matrix (units mapping ∘ gradientTransform). */
         val transform: Affine
+
+        /** How the gradient paints beyond its defined vector. */
         val spread: SpreadMethod
+
+        /** Composed paint opacity applied as a uniform layer alpha. */
         val alpha: Float
     }
 
-    /** A linear gradient along [from] → [to]. */
+    /**
+     * A linear gradient along [from] → [to].
+     *
+     * @property from the gradient-vector start point.
+     * @property to the gradient-vector end point.
+     */
     data class Linear(
         val from: Point,
         val to: Point,
@@ -70,6 +87,11 @@ sealed interface ResolvedPaint {
      * Exact focal rendering is a two-point conical shader (Skiko
      * targets) — the Android backend approximates with the plain
      * center radial.
+     *
+     * @property center the gradient circle's center.
+     * @property radius the gradient circle's radius.
+     * @property focal the focal point, non-null only when it differs from [center].
+     * @property focalRadius the SVG2 focal-circle radius (`fr`).
      */
     data class Radial(
         val center: Point,
@@ -83,7 +105,12 @@ sealed interface ResolvedPaint {
     ) : Gradient
 }
 
-/** One resolved gradient stop: `stop-opacity` is folded into [color]. */
+/**
+ * One resolved gradient stop: `stop-opacity` is folded into [color].
+ *
+ * @property offset position along the gradient vector, in `0..1`.
+ * @property color the stop color with `stop-opacity` premultiplied in.
+ */
 data class ResolvedStop(
     val offset: Float,
     val color: Color.Resolved,
@@ -101,6 +128,14 @@ data class ResolvedStop(
  *   to no dash. The list is therefore always even-length or empty, and
  *   every element is non-negative. Pass it directly to the platform dash
  *   effect without further validation.
+ *
+ * @property paint the resolved stroke paint (never [ResolvedPaint.None] here).
+ * @property width stroke width in user units (always positive here).
+ * @property lineCap endpoint shape.
+ * @property lineJoin corner shape.
+ * @property miterLimit miter-length cutoff.
+ * @property dashArray normalized dash pattern (even-length or empty, non-negative).
+ * @property dashOffset starting offset into the dash pattern.
  */
 data class ResolvedStroke(
     val paint: ResolvedPaint,

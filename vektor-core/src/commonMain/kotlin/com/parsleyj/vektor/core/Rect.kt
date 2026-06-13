@@ -7,6 +7,11 @@ package com.parsleyj.vektor.core
  * Containment uses the half-open convention `[x, x+width) × [y, y+height)`,
  * which makes adjacent rectangles tile cleanly with no double-counted
  * pixels along shared edges.
+ *
+ * @property x left edge (origin x).
+ * @property y top edge (origin y).
+ * @property width extent along x.
+ * @property height extent along y.
  */
 data class Rect(
     val x: Float,

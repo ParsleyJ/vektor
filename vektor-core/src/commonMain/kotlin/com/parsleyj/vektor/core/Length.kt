@@ -50,6 +50,9 @@ enum class LengthUnit {
  * Carries its unit through the model so resolution can be deferred
  * until a [LengthContext] is available — different consumers (parser,
  * renderer, layout) resolve the same `Length` against different contexts.
+ *
+ * @property value the numeric magnitude as authored.
+ * @property unit the unit [value] is expressed in.
  */
 data class Length(
     val value: Float,

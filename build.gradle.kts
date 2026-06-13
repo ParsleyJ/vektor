@@ -59,7 +59,10 @@ spotless {
 val kdocGateMainSourceDirs =
     listOf("vektor-core", "vektor-parser", "vektor-render", "vektor-compose", "vektor-samples")
         .flatMap { module ->
-            file("$module/src").listFiles()?.toList().orEmpty()
+            file("$module/src")
+                .listFiles()
+                ?.toList()
+                .orEmpty()
                 .filter { it.isDirectory && it.name.endsWith("Main") }
         }
 
