@@ -13,13 +13,26 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.Container
+import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.ImageLike
+import com.parsleyj.vektor.core.PathLike
+import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Size as CoreSize
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.chain
+import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
 import com.parsleyj.vektor.core.viewBoxFit
 import com.parsleyj.vektor.internal.encodePng
+import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
+import com.parsleyj.vektor.render.platformTextMeasurer
 
 /**
  * Off-screen rasterization entry point.
@@ -41,6 +54,12 @@ import com.parsleyj.vektor.render.SvgRenderer
  *   expressed in dp (defaults to no padding). Signature-locked but
  *   currently a no-op — padding semantics are defined in concert
  *   with viewBox-fit and land in that slice.
+ * @param assetResolver maps `<image>` hrefs to encoded bytes before
+ *   rendering (via [loadAssets] + [DefaultImageDecoder]). The default
+ *   handles `data:` URIs only; [chain] a custom resolver in front or
+ *   behind for files/network.
+ * @param onIssue receiver for runtime [SvgIssue]s (unresolved
+ *   references, undecodable images, …). Defaults to dropping them.
  * @return an [ImageBitmap] of `size.width × size.height` pixels.
  */
 @Suppress("UNUSED_PARAMETER")
@@ -50,6 +69,8 @@ suspend fun rasterize(
     density: Density = Density(1f),
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
+    assetResolver: AssetResolver = DataUriAssetResolver(),
+    onIssue: (SvgIssue) -> Unit = {},
 ): ImageBitmap {
     val bitmap = ImageBitmap(
         width = size.width,
@@ -64,8 +85,20 @@ suspend fun rasterize(
         bottom = size.height.toFloat(),
         paint = Paint().apply { color = background },
     )
-    val tree = document.renderTree()
-    val fit = documentFit(document, size.width, size.height)
+    val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
+    val tree = loaded.renderTree(onIssue = onIssue)
+    val measurer = platformTextMeasurer()
+    if (measurer == null && tree.containsText()) {
+        onIssue(
+            SvgIssue(
+                Severity.Warning,
+                "no headless TextMeasurer on this platform; text elements are skipped " +
+                    "(the Vektor composable renders them via rememberTextMeasurer)",
+                null,
+            ),
+        )
+    }
+    val fit = documentFit(loaded, size.width, size.height)
     val drawSize = Size(size.width.toFloat(), size.height.toFloat())
     CanvasDrawScope().draw(
         density = density,
@@ -73,9 +106,18 @@ suspend fun rasterize(
         canvas = canvas,
         size = drawSize,
     ) {
-        SvgRenderer.draw(this, tree.toCanvas(fit))
+        SvgRenderer.draw(this, tree.toCanvas(fit), measurer)
     }
     return bitmap
+}
+
+private fun List<Renderable>.containsText(): Boolean = any { node ->
+    when (node) {
+        is TextLike -> true
+        is Container -> node.children.containsText()
+        is PathLike,
+        is ImageLike -> false
+    }
 }
 
 /**
@@ -127,4 +169,7 @@ suspend fun rasterizeToPng(
     density: Density = Density(1f),
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
-): ByteArray = encodePng(rasterize(document, size, density, background, padding))
+    assetResolver: AssetResolver = DataUriAssetResolver(),
+    onIssue: (SvgIssue) -> Unit = {},
+): ByteArray =
+    encodePng(rasterize(document, size, density, background, padding, assetResolver, onIssue))

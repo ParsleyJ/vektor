@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.ClipPathUnits
+import com.parsleyj.vektor.core.resolve
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.MeetOrSlice
@@ -367,3 +368,125 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
     if (!ref.startsWith("#") || trailing.isNotBlank()) return ClipRefParse.Invalid
     return ClipRefParse.Ref(ref.substring(1))
 }
+
+
+/**
+ * Parse an SVG `<length>` value: a number with an optional unit
+ * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
+ * number is a user-space coordinate. Returns `null` on anything else.
+ */
+internal fun parseSvgLength(raw: String): com.parsleyj.vektor.core.Length? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val units = listOf(
+        "%" to com.parsleyj.vektor.core.LengthUnit.PERCENT,
+        "px" to com.parsleyj.vektor.core.LengthUnit.PX,
+        "pt" to com.parsleyj.vektor.core.LengthUnit.PT,
+        "pc" to com.parsleyj.vektor.core.LengthUnit.PC,
+        "mm" to com.parsleyj.vektor.core.LengthUnit.MM,
+        "cm" to com.parsleyj.vektor.core.LengthUnit.CM,
+        "in" to com.parsleyj.vektor.core.LengthUnit.IN,
+        "em" to com.parsleyj.vektor.core.LengthUnit.EM,
+        "ex" to com.parsleyj.vektor.core.LengthUnit.EX,
+    )
+    for ((suffix, unit) in units) {
+        if (trimmed.endsWith(suffix)) {
+            val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
+            return com.parsleyj.vektor.core.Length(num, unit)
+        }
+    }
+    val num = trimmed.toFloatOrNull() ?: return null
+    return com.parsleyj.vektor.core.Length(num, com.parsleyj.vektor.core.LengthUnit.USER)
+}
+
+/** Parse `gradientUnits`: the two spec keywords, else `null`. */
+internal fun parseSvgGradientUnits(raw: String): com.parsleyj.vektor.core.GradientUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> com.parsleyj.vektor.core.GradientUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> com.parsleyj.vektor.core.GradientUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/** Parse `spreadMethod`: the three spec keywords, else `null`. */
+internal fun parseSvgSpreadMethod(raw: String): com.parsleyj.vektor.core.SpreadMethod? =
+    when (raw.trim()) {
+        "pad" -> com.parsleyj.vektor.core.SpreadMethod.PAD
+        "reflect" -> com.parsleyj.vektor.core.SpreadMethod.REFLECT
+        "repeat" -> com.parsleyj.vektor.core.SpreadMethod.REPEAT
+        else -> null
+    }
+
+/**
+ * Parse `font-family`: the FIRST family of the comma-separated list,
+ * quotes stripped. Falls back to `null` (the UA default face) when
+ * the list is empty.
+ */
+internal fun parseSvgFontFamily(raw: String): String? =
+    raw.split(',').firstOrNull()
+        ?.trim()
+        ?.removeSurrounding("\"")
+        ?.removeSurrounding("'")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+/**
+ * Parse `font-size` to USER UNITS. Absolute units convert exactly;
+ * relative units (em/ex/%) resolve against the INITIAL 16 — a
+ * documented best-effort (true relative sizing needs the parent's
+ * resolved size, which the parser does not track).
+ */
+internal fun parseSvgFontSize(raw: String): Float? {
+    val keyword = when (raw.trim()) {
+        // CSS absolute-size keywords, scaled from medium = 16.
+        "xx-small" -> 16f * 3f / 5f
+        "x-small" -> 16f * 3f / 4f
+        "small" -> 16f * 8f / 9f
+        "medium" -> 16f
+        "large" -> 16f * 6f / 5f
+        "x-large" -> 16f * 3f / 2f
+        "xx-large" -> 16f * 2f
+        else -> null
+    }
+    if (keyword != null) return keyword
+    val length = parseSvgLength(raw) ?: return null
+    return length
+        .resolve(
+            com.parsleyj.vektor.core.LengthContext(viewportRefLength = 16f, fontSize = 16f),
+        )
+        .takeIf { it > 0f }
+}
+
+/** Parse `font-weight`: 1-1000 numeric, `normal`, or `bold`; else null. */
+internal fun parseSvgFontWeight(raw: String): Int? = when (val t = raw.trim()) {
+    "normal" -> 400
+    "bold" -> 700
+    // bolder/lighter need the parent weight; approximate from normal.
+    "bolder" -> 700
+    "lighter" -> 300
+    else -> t.toFloatOrNull()?.toInt()?.takeIf { it in 1..1000 }
+}
+
+/** Parse `font-style`: `oblique` lowers to italic; else null. */
+internal fun parseSvgFontStyle(raw: String): com.parsleyj.vektor.core.FontStyle? =
+    when (raw.trim().substringBefore(' ')) {
+        "normal" -> com.parsleyj.vektor.core.FontStyle.NORMAL
+        "italic", "oblique" -> com.parsleyj.vektor.core.FontStyle.ITALIC
+        else -> null
+    }
+
+/** Parse `text-anchor`: the three spec keywords, else null. */
+internal fun parseSvgTextAnchor(raw: String): com.parsleyj.vektor.core.TextAnchor? =
+    when (raw.trim()) {
+        "start" -> com.parsleyj.vektor.core.TextAnchor.START
+        "middle" -> com.parsleyj.vektor.core.TextAnchor.MIDDLE
+        "end" -> com.parsleyj.vektor.core.TextAnchor.END
+        else -> null
+    }
+
+/**
+ * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`
+ * x/y/dx/dy accept LISTS (per-glyph positioning); v1 honours the first
+ * value only.
+ */
+internal fun parseSvgFirstNumber(raw: String): Float? =
+    raw.trim().split(' ', ',', '\t', '\n').firstOrNull { it.isNotEmpty() }?.toFloatOrNull()

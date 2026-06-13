@@ -1,6 +1,6 @@
 # 12 — `<use>` expansion
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -59,3 +59,37 @@ NodeId preservation rule (D16):
 ## Blocked by
 
 - `08-transforms-g.md`
+
+## Comments
+
+**2026-06-13 (implemented):** Shipped in the issue-11/12/16/13 batch
+(phase 1). Decisions and deviations:
+
+- **Expansion runs BEFORE the cascade** (pipeline stage 1), so clones
+  inherit from the use SITE — spec shadow-tree inheritance for free.
+- **Transform order follows SVG2, not the issue text**: the x/y
+  translate is APPENDED to the use's own transform
+  (`use.transform * translate(x,y)`), the target's own transform
+  innermost. The resvg `transform-attribute-*` fixtures pin it.
+- **D16 NodeId rule**: SHAPE targets inline as a bare styled clone
+  carrying the use's NodeId; CONTAINER targets wrap in a `<g>` that
+  carries it; cloned descendants get FRESH NodeIds (one target used
+  twice cannot collide).
+- **Style folding**: the use's style folds UNDER the target's own
+  (own wins per field; `opacity` MULTIPLIES; `clip-path` own-else-use).
+- **`<symbol>`**: its own `transform` is IGNORED (SVG 1.1 semantics —
+  pinned by `structure/symbol/with-transform`); the viewport is
+  synthesized as a REAL `<clipPath>` node + reference (projection
+  needs no special case), honouring `overflow="visible"`; the
+  issue-17 `viewBoxFit` does the viewBox→(width,height) mapping.
+- **Cycles**: the detection stack includes ANCESTOR container ids
+  (`indirect-recursive-2/3` self-references); the repeating edge drops
+  with an Error, unresolved hrefs with a Warning (lenient runtime).
+- **`<use>` inside `<clipPath>` works** — bare shape clones are valid
+  clip children (`with-use-child` at SSIM 100); symbol-via-use stays
+  excluded (containers are not valid clip children).
+
+Graduations: 31/41 `structure/use` + 16/16 `structure/symbol` + 7
+`structure/defs` at floors 90/95 (`complex-style-resolving-order`
+followed once gradients landed). Out-of-v1 sentinels: `<use>` →
+nested `<svg>` viewports, `display` inheritance, external files.

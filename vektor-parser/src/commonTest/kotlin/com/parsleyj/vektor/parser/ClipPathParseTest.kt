@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.SvgCircle

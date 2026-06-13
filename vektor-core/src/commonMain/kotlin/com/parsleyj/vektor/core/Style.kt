@@ -18,6 +18,12 @@ enum class StrokeLineJoin { Miter, Round, Bevel }
  */
 enum class FillRule { NonZero, EvenOdd }
 
+/** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
+enum class TextAnchor { START, MIDDLE, END }
+
+/** Slant selection (`font-style`); `oblique` lowers to [ITALIC]. */
+enum class FontStyle { NORMAL, ITALIC }
+
 /**
  * The presentation attributes of one SVG element, as written in the
  * source document — *not* the values that take effect when drawing.
@@ -71,6 +77,21 @@ data class Style(
     val clipPath: String? = null,
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
     val clipRule: FillRule? = null,
+    /**
+     * Font family name (`font-family`). Inherited. Initial: `null` BY
+     * DESIGN (the user agent's default face) — the second exception to
+     * the all-non-null INITIAL convention, like [clipPath]: there is no
+     * portable non-null encoding of "whatever the platform default is".
+     */
+    val fontFamily: String? = null,
+    /** Font size in user units (`font-size`). Inherited. Initial: 16. */
+    val fontSize: Float? = null,
+    /** Numeric font weight (`font-weight`, 100-900). Inherited. Initial: 400. */
+    val fontWeight: Int? = null,
+    /** Slant (`font-style`). Inherited. Initial: [FontStyle.NORMAL]. */
+    val fontStyle: FontStyle? = null,
+    /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
+    val textAnchor: TextAnchor? = null,
 ) {
     companion object {
         /**
@@ -100,9 +121,14 @@ data class Style(
             fillRule = SvgInitialValues.FILL_RULE,
             color = SvgInitialValues.COLOR,
             // clipPath stays null BY DESIGN: null IS the concrete initial
-            // value ("none") — the one exception to the all-non-null
+            // value ("none") — one exception to the all-non-null
             // convention, because "no clip" has no non-null encoding.
+            // fontFamily is the other (UA default face).
             clipRule = SvgInitialValues.CLIP_RULE,
+            fontSize = SvgInitialValues.FONT_SIZE,
+            fontWeight = SvgInitialValues.FONT_WEIGHT,
+            fontStyle = SvgInitialValues.FONT_STYLE,
+            textAnchor = SvgInitialValues.TEXT_ANCHOR,
         )
     }
 }
@@ -145,4 +171,12 @@ internal object SvgInitialValues {
     val FILL_RULE: FillRule = FillRule.NonZero
     /** Initial `clip-rule`. */
     val CLIP_RULE: FillRule = FillRule.NonZero
+    /** Initial `font-size`: 16 user units (the SVG/CSS `medium`). */
+    const val FONT_SIZE: Float = 16f
+    /** Initial `font-weight`: 400 (`normal`). */
+    const val FONT_WEIGHT: Int = 400
+    /** Initial `font-style`. */
+    val FONT_STYLE: FontStyle = FontStyle.NORMAL
+    /** Initial `text-anchor`. */
+    val TEXT_ANCHOR: TextAnchor = TextAnchor.START
 }

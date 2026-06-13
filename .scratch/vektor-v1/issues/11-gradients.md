@@ -1,6 +1,6 @@
 # 11 — `<defs>` + gradients (linear + radial)
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -81,3 +81,45 @@ sealed interface ResolvedPaint {
 ## Blocked by
 
 - `09-paint-inheritance-style-cascade.md`
+
+## Comments
+
+**2026-06-13 (implemented):** Shipped in the issue-11/12/16/13 batch
+(phase 2). Decisions, findings, and deviations:
+
+- **`ResolvedPaint.Ref` was REMOVED**, not resolved-at-draw: paint
+  refs lower at projection through `resolvePaintServer` into
+  renderer-ready `ResolvedPaint.Linear/Radial` (all floats, bbox map
+  folded into the shader-local transform). Renderers never look up.
+- **Linear-light interpolation finding**: most suite references
+  interpolate ramps in LINEAR LIGHT while every platform shader lerps
+  in encoded sRGB. Bridged by oversampling each stop span through the
+  linear-light curve (`linearLightStops`, 64 segments — within one
+  byte of the references; 16 was off by 0.06 near black). A MINORITY
+  of references (`many-stops`, the stop-color keyword fixtures) use a
+  byte lerp instead — the suite is internally inconsistent; we follow
+  the majority and pin the rest accordingly (documented in
+  expected.toml).
+- **UB placeholder finding**: fixtures titled "(UB)" ship a literal
+  black-on-transparent "UB" image; any score against them is noise —
+  and a fully-unpainted render scores a deceptive 100 because
+  Rec601-luma × alpha collapses both to all-zero luma. All "skip".
+- **Spec defaults are PERCENTAGES** (`x2=100%`, `cx=cy=r=50%`): in
+  userSpaceOnUse they resolve against the viewport (width / height /
+  normalized diagonal), not to bare user units — this fixed the whole
+  `gradientUnits=userSpaceOnUse` cluster (30 → 99.7).
+- **Exact focal radials on Skiko** via two-point conical shaders,
+  INCLUDING the SVG2 `fr=` focal radius (real references exist;
+  99.8+). Android approximates focal with the center radial
+  (documented divergence; the JVM oracle grades the exact path).
+- **Singular `gradientTransform` paints nothing + Warning** — Skia
+  cannot wrap a non-invertible local matrix (was a hard crash).
+- **`stop-color="currentColor"` resolves at the DEFINITION site**
+  (cascade rewrite; gradient elements carry an own `color` attribute).
+  `stop-color="inherit"` stays unmodeled (single fixture, ref-capped).
+
+Graduations: the full paint-servers tranche (~120 fixtures at floors
+90/95 plus documented skips) and ten older gradient-gated sentinels
+flipped across structure/defs, painting/fill, painting/stroke,
+fill/stroke-opacity, opacity, and structure/use. Pattern refs stay
+out of v1.

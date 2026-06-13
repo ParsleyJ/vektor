@@ -34,7 +34,7 @@ class ResolvePaintTest {
                 rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
             }
         }
-        val root = containerOf(pg(doc) { false }.single())
+        val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 
@@ -45,34 +45,57 @@ class ResolvePaintTest {
                 circle(cx = 0f, cy = 0f, r = 1f, style = style)
             }
         }
-        val root = containerOf(pg(doc) { false }.single())
+        val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 
     /** Narrow to [Container] without a cast, per the sealed-hierarchy house rule. */
     private fun containerOf(node: Renderable): Container = when (node) {
         is Container -> node
-        is PathLike -> fail("expected a Container, got PathLike")
+        is PathLike,
+        is ImageLike,
+        is TextLike -> fail("expected a Container, got ${node::class.simpleName}")
     }
 
     /** Narrow to [PathLike] without a cast, per the sealed-hierarchy house rule. */
     private fun pathLikeOf(node: Renderable): PathLike = when (node) {
         is PathLike -> node
-        is Container -> fail("expected a PathLike, got Container")
+        is Container,
+        is ImageLike,
+        is TextLike -> fail("expected a PathLike, got ${node::class.simpleName}")
     }
 
     /** Narrow to [ResolvedPaint.Solid] without a cast. */
     private fun solidOf(paint: ResolvedPaint): ResolvedPaint.Solid = when (paint) {
         is ResolvedPaint.Solid -> paint
         ResolvedPaint.None,
-        is ResolvedPaint.Ref -> fail("expected ResolvedPaint.Solid, got $paint")
+        is ResolvedPaint.Linear,
+        is ResolvedPaint.Radial -> fail("expected ResolvedPaint.Solid, got $paint")
     }
 
-    /** Narrow to [ResolvedPaint.Ref] without a cast. */
-    private fun refOf(paint: ResolvedPaint): ResolvedPaint.Ref = when (paint) {
-        is ResolvedPaint.Ref -> paint
+    /** Narrow to [ResolvedPaint.Linear] without a cast. */
+    private fun linearOf(paint: ResolvedPaint): ResolvedPaint.Linear = when (paint) {
+        is ResolvedPaint.Linear -> paint
         ResolvedPaint.None,
-        is ResolvedPaint.Solid -> fail("expected ResolvedPaint.Ref, got $paint")
+        is ResolvedPaint.Radial,
+        is ResolvedPaint.Solid -> fail("expected ResolvedPaint.Linear, got $paint")
+    }
+
+    /** Project one rect that references a defs linear gradient by [refId]. */
+    private fun projectRectWithGradient(style: Style, refId: String): PathLike {
+        val doc = Build.document {
+            svg(viewBox = null) {
+                defs {
+                    linearGradient(id = refId) {
+                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
+                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                    }
+                }
+                rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+            }
+        }
+        val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
+        return pathLikeOf(root.children.single())
     }
 
     // ========== RESOLVE FILL ==================================================
@@ -112,19 +135,19 @@ class ResolvePaintTest {
     }
 
     @Test
-    fun `Paint Ref fill resolves to ResolvedPaint Ref with composed alpha`() {
-        // fill=Paint.Ref("g1"), fillOpacity=0.5, opacity=1 → ResolvedPaint.Ref("g1", 0.5f)
+    fun `Paint Ref fill resolves to the referenced gradient with composed alpha`() {
+        // fill=Paint.Ref("g1"), fillOpacity=0.5, opacity=1 → Linear(alpha=0.5)
         val style = Style(
             fill = Paint.Ref("g1"),
             fillOpacity = 0.5f,
             opacity = 1f,
         )
-        val leaf = projectCircle(style)
-        val fill = refOf(leaf.fill)
-        assertEquals("g1", fill.id, "ref id must match")
+        val leaf = projectRectWithGradient(style, refId = "g1")
+        val fill = linearOf(leaf.fill)
+        assertEquals(2, fill.stops.size, "the gradient's stops are carried")
         assertCloseTo(
             0.5f, fill.alpha,
-            message = "Ref alpha must be fillOpacity × opacity = 0.5 × 1.0 = 0.5",
+            message = "gradient alpha must be fillOpacity × opacity = 0.5 × 1.0 = 0.5",
         )
     }
 
@@ -372,18 +395,28 @@ class ResolvePaintTest {
     }
 
     @Test
-    fun `Paint Ref stroke produces a ResolvedStroke with Ref paint`() {
-        // stroke=Ref("p") → ResolvedStroke(paint=Ref("p", alpha), ...)
+    fun `Paint Ref stroke produces a ResolvedStroke with the gradient paint`() {
         val style = Style(
+            fill = Paint.None,
             stroke = Paint.Ref("p"),
+            strokeWidth = 2f,
             strokeOpacity = 1f,
             opacity = 1f,
         )
+        val leaf = projectRectWithGradient(style, refId = "p")
+        val stroke = leaf.stroke ?: fail("expected a ResolvedStroke for a gradient stroke paint")
+        val paint = linearOf(stroke.paint)
+        assertCloseTo(1f, paint.alpha, message = "stroke gradient alpha composed from stroke-opacity")
+    }
+
+    @Test
+    fun `an unresolvable Ref stroke paints nothing`() {
+        val style = Style(
+            stroke = Paint.Ref("missing"),
+            strokeWidth = 2f,
+        )
         val leaf = projectCircle(style)
-        val stroke = leaf.stroke ?: fail("expected a ResolvedStroke for Ref stroke paint")
-        val paint = refOf(stroke.paint)
-        assertEquals("p", paint.id, "Ref stroke must carry the correct paint server id")
-        assertCloseTo(1f, paint.alpha, message = "Ref stroke alpha must be composed from opacity")
+        assertEquals(null, leaf.stroke, "a dangling stroke reference must not produce a stroke")
     }
 
     // ========== BOUNDS OUTSET =================================================

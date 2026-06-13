@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.parser.SourceLoc
+import com.parsleyj.vektor.core.SourceLoc
 
 /**
  * Convert a byte offset into the input XML into a 1-indexed

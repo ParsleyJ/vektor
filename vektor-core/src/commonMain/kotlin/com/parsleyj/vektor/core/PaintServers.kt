@@ -1,0 +1,313 @@
+package com.parsleyj.vektor.core
+
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.sqrt
+
+/**
+ * Resolve a `url(#refId)` paint reference into a renderer-ready
+ * [ResolvedPaint] (issue 11).
+ *
+ * Resolution walks the [SvgLinearGradient.href] template chain
+ * (own-set attributes win; stops come from the nearest gradient in
+ * the chain that HAS stops; cycles terminate at the repeating edge),
+ * then lowers coordinates per the effective gradientUnits:
+ *
+ * - OBJECT_BOUNDING_BOX (default): coordinates resolve to unit-box
+ *   FRACTIONS (`50%` ≡ `0.5`) and the bbox mapping
+ *   `translate(bounds.x, bounds.y) * scale(bounds.w, bounds.h)`
+ *   prepends the gradientTransform in the emitted
+ *   [ResolvedPaint.Gradient.transform].
+ * - USER_SPACE_ON_USE: percentages resolve against the root viewport
+ *   ([SvgDocument.root]'s viewBox): width for x-coordinates, height
+ *   for y, and the normalized diagonal `√((w²+h²)/2)` for radii.
+ *
+ * Spec degeneracies (all reported through [onIssue] only when they
+ * are author errors):
+ * - zero stops → [ResolvedPaint.None];
+ * - one stop → [ResolvedPaint.Solid] of that stop;
+ * - zero-length linear vector, zero radius, or a focal circle equal
+ *   to the end circle → Solid of the LAST stop;
+ * - negative radius → None + Warning (author error);
+ * - non-invertible gradient transform → None + Warning (no shader
+ *   backend can consume a singular local matrix);
+ * - missing id / non-gradient target → None + Warning (PRD transparent
+ *   fallback).
+ *
+ * [alpha] (the composed fill/stroke opacity) folds into the Solid
+ * color or rides on [ResolvedPaint.Gradient.alpha]. [currentColor]
+ * resolves [Color.CurrentColor] stop colors.
+ */
+internal fun resolvePaintServer(
+    doc: SvgDocument,
+    refId: String,
+    bounds: Rect,
+    alpha: Float,
+    currentColor: Color.Resolved,
+    onIssue: IssueSink,
+): ResolvedPaint {
+    val template = when (val target = doc.elementsById[refId]) {
+        is SvgLinearGradient -> mergeChain(doc, target)
+        is SvgRadialGradient -> mergeChain(doc, target)
+        null -> {
+            onIssue.report(
+                SvgIssue(Severity.Warning, "unresolved paint reference url(#$refId); painting nothing", null),
+            )
+            return ResolvedPaint.None
+        }
+        is SvgSvg,
+        is SvgG,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgClipPath,
+        is SvgUse,
+        is SvgCircle,
+        is SvgRect,
+        is SvgEllipse,
+        is SvgLine,
+        is SvgPolygon,
+        is SvgPolyline,
+        is SvgPath,
+        is SvgImage,
+        is SvgText,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata -> {
+            onIssue.report(
+                SvgIssue(
+                    Severity.Warning,
+                    "url(#$refId) does not reference a supported paint server; painting nothing",
+                    null,
+                ),
+            )
+            return ResolvedPaint.None
+        }
+    }
+    val stops = template.stops
+    if (stops.isEmpty()) return ResolvedPaint.None
+    val resolvedStops = stops.map { stop ->
+        val base = when (val c = stop.stopColor) {
+            is Color.Resolved -> c
+            Color.CurrentColor -> currentColor
+        }
+        ResolvedStop(stop.offset, base.copy(a = base.a * stop.stopOpacity))
+    }
+    fun solidOf(stop: ResolvedStop): ResolvedPaint.Solid =
+        ResolvedPaint.Solid(stop.color.copy(a = stop.color.a * alpha))
+    if (resolvedStops.size == 1) return solidOf(resolvedStops.single())
+
+    val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
+    val viewport = doc.root.viewBox
+    val unitsCtm = when (units) {
+        GradientUnits.OBJECT_BOUNDING_BOX ->
+            Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
+        GradientUnits.USER_SPACE_ON_USE -> Affine.identity()
+    }
+    val transform = unitsCtm * (template.gradientTransform ?: Affine.identity())
+    if (transform.a * transform.d - transform.c * transform.b == 0f) {
+        onIssue.report(
+            SvgIssue(
+                Severity.Warning,
+                "url(#$refId) has a non-invertible gradient transform; painting nothing",
+                null,
+            ),
+        )
+        return ResolvedPaint.None
+    }
+    val spread = template.spread ?: SpreadMethod.PAD
+
+    fun resolved(l: Length, viewportRef: Float): Float {
+        val ref = when (units) {
+            // In bbox units `50%` and `0.5` both mean half the box.
+            GradientUnits.OBJECT_BOUNDING_BOX -> 1f
+            GradientUnits.USER_SPACE_ON_USE -> viewportRef
+        }
+        return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE))
+    }
+
+    // The spec defaults are PERCENTAGES: in user space they span the
+    // viewport, not single user units.
+    fun coord(length: Length?, defaultPercent: Float, viewportRef: Float): Float =
+        resolved(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef)
+
+    val refW = viewport?.width ?: 0f
+    val refH = viewport?.height ?: 0f
+    val refDiag = sqrt((refW * refW + refH * refH) / 2f)
+
+    return when (template) {
+        is GradientTemplate.Linear -> {
+            val from = Point(coord(template.x1, 0f, refW), coord(template.y1, 0f, refH))
+            val to = Point(coord(template.x2, 100f, refW), coord(template.y2, 0f, refH))
+            if (from == to) return solidOf(resolvedStops.last())
+            ResolvedPaint.Linear(
+                from = from,
+                to = to,
+                stops = resolvedStops.toPersistentList(),
+                transform = transform,
+                spread = spread,
+                alpha = alpha,
+            )
+        }
+        is GradientTemplate.Radial -> {
+            val radius = coord(template.r, 50f, refDiag)
+            if (radius < 0f) {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "radialGradient url(#$refId) has a negative radius; painting nothing", null),
+                )
+                return ResolvedPaint.None
+            }
+            if (radius == 0f) return solidOf(resolvedStops.last())
+            val center = Point(coord(template.cx, 50f, refW), coord(template.cy, 50f, refH))
+            // fx/fy default to the CENTER (not a fixed percentage).
+            val focal = when {
+                template.fx == null && template.fy == null -> null
+                else -> Point(
+                    template.fx?.let { resolved(it, refW) } ?: center.x,
+                    template.fy?.let { resolved(it, refH) } ?: center.y,
+                ).takeIf { it != center }
+            }
+            // SVG2 focal radius; negative is invalid and means unset.
+            // Concentric equal circles cannot shade — degenerate like
+            // r == 0, so the last stop pads everything.
+            val focalRadius = (template.fr?.let { resolved(it, refDiag) } ?: 0f).coerceAtLeast(0f)
+            if (focal == null && focalRadius == radius) return solidOf(resolvedStops.last())
+            ResolvedPaint.Radial(
+                center = center,
+                radius = radius,
+                focal = focal,
+                focalRadius = focalRadius,
+                stops = resolvedStops.toPersistentList(),
+                transform = transform,
+                spread = spread,
+                alpha = alpha,
+            )
+        }
+    }
+}
+
+/** Default `font-size` for em/ex lengths in gradient coordinates. */
+private const val DEFAULT_FONT_SIZE = 16f
+
+/**
+ * The effective attribute set of a gradient after walking its `href`
+ * template chain: per-attribute first-set-wins, stops from the
+ * nearest stop-carrying gradient.
+ */
+private sealed interface GradientTemplate {
+    val units: GradientUnits?
+    val gradientTransform: Affine?
+    val spread: SpreadMethod?
+    val stops: ImmutableList<SvgStop>
+
+    data class Linear(
+        val x1: Length?,
+        val y1: Length?,
+        val x2: Length?,
+        val y2: Length?,
+        override val units: GradientUnits?,
+        override val gradientTransform: Affine?,
+        override val spread: SpreadMethod?,
+        override val stops: ImmutableList<SvgStop>,
+    ) : GradientTemplate
+
+    data class Radial(
+        val cx: Length?,
+        val cy: Length?,
+        val r: Length?,
+        val fx: Length?,
+        val fy: Length?,
+        val fr: Length?,
+        override val units: GradientUnits?,
+        override val gradientTransform: Affine?,
+        override val spread: SpreadMethod?,
+        override val stops: ImmutableList<SvgStop>,
+    ) : GradientTemplate
+}
+
+/**
+ * Walk [start]'s `href` chain accumulating unset attributes. Common
+ * attributes (units, transform, spread, stops) inherit across gradient
+ * TYPES; geometry attributes only from same-type ancestors. A repeated
+ * id terminates the walk with whatever was gathered (lenient — the
+ * cycle is the author's error, the gathered prefix still paints).
+ */
+private fun mergeChain(doc: SvgDocument, start: SvgNode): GradientTemplate {
+    var x1: Length? = null
+    var y1: Length? = null
+    var x2: Length? = null
+    var y2: Length? = null
+    var cx: Length? = null
+    var cy: Length? = null
+    var r: Length? = null
+    var fx: Length? = null
+    var fy: Length? = null
+    var fr: Length? = null
+    var units: GradientUnits? = null
+    var gradientTransform: Affine? = null
+    var spread: SpreadMethod? = null
+    var stops: ImmutableList<SvgStop>? = null
+    val seen = mutableSetOf<String>()
+
+    var startIsLinear = false
+    var node: SvgNode? = start
+    var first = true
+    while (node != null) {
+        val nextHref: String?
+        when (node) {
+            is SvgLinearGradient -> {
+                if (first) startIsLinear = true
+                x1 = x1 ?: node.x1
+                y1 = y1 ?: node.y1
+                x2 = x2 ?: node.x2
+                y2 = y2 ?: node.y2
+                units = units ?: node.gradientUnits
+                gradientTransform = gradientTransform ?: node.gradientTransform
+                spread = spread ?: node.spreadMethod
+                if (stops == null && node.stops.isNotEmpty()) stops = node.stops
+                nextHref = node.href
+            }
+            is SvgRadialGradient -> {
+                cx = cx ?: node.cx
+                cy = cy ?: node.cy
+                r = r ?: node.r
+                fx = fx ?: node.fx
+                fy = fy ?: node.fy
+                fr = fr ?: node.fr
+                units = units ?: node.gradientUnits
+                gradientTransform = gradientTransform ?: node.gradientTransform
+                spread = spread ?: node.spreadMethod
+                if (stops == null && node.stops.isNotEmpty()) stops = node.stops
+                nextHref = node.href
+            }
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgClipPath,
+            is SvgUse,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
+            is SvgText,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata -> nextHref = null
+        }
+        first = false
+        node = nextHref
+            ?.takeIf { seen.add(it) }
+            ?.let { doc.elementsById[it] }
+    }
+
+    val mergedStops = stops ?: kotlinx.collections.immutable.persistentListOf()
+    return if (startIsLinear) {
+        GradientTemplate.Linear(x1, y1, x2, y2, units, gradientTransform, spread, mergedStops)
+    } else {
+        GradientTemplate.Radial(cx, cy, r, fx, fy, fr, units, gradientTransform, spread, mergedStops)
+    }
+}

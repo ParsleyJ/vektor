@@ -17,6 +17,7 @@ internal fun interface ProjectGeometry {
     operator fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
+        onIssue: IssueSink,
     ): List<Renderable>
 }
 
@@ -51,13 +52,19 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
-    ): List<Renderable> = listOfNotNull(project(doc.root, Ctx(doc, isSlot), emptySet()))
+        onIssue: IssueSink,
+    ): List<Renderable> = listOfNotNull(project(doc.root, Ctx(doc, isSlot, onIssue), emptySet()))
 
     /**
      * Per-invocation context threaded down the walk: the document (for
-     * clip-path id lookups) and the slot predicate.
+     * clip-path and paint-server id lookups), the slot predicate, and
+     * the runtime-issue sink.
      */
-    private class Ctx(val doc: SvgDocument, val isSlot: (SvgNode) -> Boolean)
+    private class Ctx(
+        val doc: SvgDocument,
+        val isSlot: (SvgNode) -> Boolean,
+        val onIssue: IssueSink,
+    )
 
     /**
      * [visited] is the set of clipPath ids on the CURRENT clip-reference
@@ -65,10 +72,15 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * child lowering, where it guards against reference cycles.
      */
     private fun project(node: SvgNode, ctx: Ctx, visited: Set<String>): Renderable? = when (node) {
-        // Definitional: clip children are never rendered directly; they
-        // are reached only through clip-path reference resolution. Must
-        // precede the generic SvgContainer arm.
+        // Definitional containers: their children are never rendered
+        // directly; they are reached only through reference resolution
+        // (clip-path, href). Must precede the generic SvgContainer arm.
         is SvgClipPath -> null
+        is SvgDefs -> null
+        is SvgSymbol -> null
+        // An unexpanded <use> renders nothing (expansion precedes
+        // projection in the pipeline; direct stage calls skip it).
+        is SvgUse -> null
         is SvgContainer -> {
             val projectedChildren = node.children.mapNotNull { project(it, ctx, visited) }
             val bounds = unionMappedBounds(projectedChildren)
@@ -95,10 +107,16 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is SvgPolygon -> projectPointChain(node, node.points, node.style, closed = true, ctx, visited)
         is SvgPolyline -> projectPointChain(node, node.points, node.style, closed = false, ctx, visited)
         is SvgPath -> projectPath(node, ctx, visited)
+        is SvgImage -> projectImage(node, ctx, visited)
+        is SvgText -> projectText(node, ctx, visited)
         // A11y nodes never render — parse-only, reachable via walk().
+        // Paint servers are definitional: reached only through
+        // url(#id) resolution in resolvePaintServer.
         is SvgTitle,
         is SvgDesc,
-        is SvgMetadata -> null
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient -> null
     }
 
     /** Outcome of resolving an element's `clip-path` reference. */
@@ -146,7 +164,32 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         // absent), matching resvg's masking/clipPath/recursive* oracle —
         // NOT the spec's render-nothing error semantics.
         if (refId in visited) return ClipResolution.None
-        val clipNode = ctx.doc.clipPathsById[refId] ?: return ClipResolution.None
+        // Resolve through the document-wide id index; a reference to a
+        // node that is not a <clipPath> is lenient-ignored like a
+        // missing id.
+        val clipNode = when (val target = ctx.doc.elementsById[refId]) {
+            is SvgClipPath -> target
+            null,
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgUse,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
+            is SvgText,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient -> return ClipResolution.None
+        }
         val nextVisited = visited + refId
         val unitsCtm = when (clipNode.clipPathUnits) {
             ClipPathUnits.USER_SPACE_ON_USE -> Affine.identity()
@@ -168,9 +211,12 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                     fillRule = clipRuleOf(child),
                     intersect = lowered.clip,
                 )
-                // Containers are invalid inside <clipPath> per spec
-                // (children are restricted to shapes) — skipped.
+                // Containers, images, and text are invalid inside
+                // <clipPath> as we model it (children are restricted
+                // to shapes) — skipped.
                 is Container -> Unit
+                is ImageLike -> Unit
+                is TextLike -> Unit
                 null -> Unit
             }
         }
@@ -186,6 +232,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
     private fun clipRuleOf(node: SvgNode): FillRule = when (node) {
         is SvgStylable -> node.style.clipRule ?: SvgInitialValues.CLIP_RULE
+        is SvgLinearGradient,
+        is SvgRadialGradient,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata -> SvgInitialValues.CLIP_RULE
@@ -272,6 +320,209 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             bounds = bounds,
             ctx = ctx,
             visited = visited,
+        )
+    }
+
+    /**
+     * Project an `<image>` to an [ImageLike]. The destination rect
+     * comes from the declared x/y/width/height; `auto` (null)
+     * dimensions fall back to the resolved image's intrinsic size.
+     * Lenient corners, all reported through the sink:
+     * - unresolved source with usable dims → [ImageLike] emitted with
+     *   the [ImageRef.Unresolved] source (bounds reserved, renderer
+     *   paints nothing);
+     * - unresolved source with `auto` dims → nothing (no size to
+     *   reserve);
+     * - non-positive dims → nothing (spec error semantics, silent
+     *   like the shape guards).
+     */
+    private fun projectImage(node: SvgImage, ctx: Ctx, visited: Set<String>): ImageLike? {
+        val intrinsic: Pair<Float, Float>? = when (val ref = node.href) {
+            is ImageRef.Resolved -> ref.width.toFloat() to ref.height.toFloat()
+            is ImageRef.Unresolved -> null
+        }
+        // SVG2 default sizing: a single auto dimension derives from the
+        // declared one through the intrinsic ASPECT RATIO; both auto →
+        // the intrinsic size itself.
+        val width = node.width ?: intrinsic?.let { (iw, ih) ->
+            node.height?.let { h -> if (ih > 0f) h * iw / ih else iw } ?: iw
+        }
+        val height = node.height ?: intrinsic?.let { (iw, ih) ->
+            node.width?.let { w -> if (iw > 0f) w * ih / iw else ih } ?: ih
+        }
+        if (width == null || height == null) {
+            ctx.onIssue.report(
+                SvgIssue(
+                    Severity.Warning,
+                    "image is not loaded and has auto dimensions; nothing to render",
+                    null,
+                ),
+            )
+            return null
+        }
+        if (width <= 0f || height <= 0f) return null
+        val dst = Rect(node.x, node.y, width, height)
+        val clipDefinition = when (val clip = resolveClip(ctx, node.style.clipPath, dst, visited)) {
+            ClipResolution.Hidden -> return null
+            ClipResolution.None -> null
+            is ClipResolution.Clipped -> clip.definition
+        }
+        when (node.href) {
+            is ImageRef.Unresolved -> ctx.onIssue.report(
+                SvgIssue(Severity.Warning, "image not loaded; reserving bounds and painting nothing", null),
+            )
+            is ImageRef.Resolved -> Unit
+        }
+        return ImageLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            source = node.href,
+            dst = dst,
+            fit = node.preserveAspectRatio,
+            opacity = node.style.opacity ?: 1f,
+            clip = clipDefinition,
+        )
+    }
+
+    /**
+     * Project a `<text>` to a [TextLike]: the tspan tree flattens to
+     * ordered [ResolvedTextRun]s, each carrying the pen controls of
+     * its tspan chain (absolute x/y reset, accumulated dx/dy applied
+     * to the chain's FIRST text run) and a fully-folded style (tspan
+     * layers replace unset fields over the element's cascaded style).
+     * Text with no non-empty content projects to nothing.
+     */
+    private fun projectText(node: SvgText, ctx: Ctx, visited: Set<String>): TextLike? {
+        val runs = mutableListOf<ResolvedTextRun>()
+        flattenRuns(node.runs, node.style, PenCarry(), runs)
+        if (runs.isEmpty()) return null
+        val anchor = Point(node.x, node.y)
+        val textAnchor = node.style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
+        fun textLike(clipDefinition: ClipDefinition?) = TextLike(
+            nodeId = node.nodeId,
+            ctm = node.transform,
+            anchor = anchor,
+            runs = runs.toPersistentList(),
+            textAnchor = textAnchor,
+            opacity = node.style.opacity ?: 1f,
+            clip = clipDefinition,
+        )
+        val provisional = textLike(null)
+        val clip = resolveClip(ctx, node.style.clipPath, estimatedTextBounds(provisional), visited)
+        return when (clip) {
+            ClipResolution.Hidden -> null
+            ClipResolution.None -> provisional
+            is ClipResolution.Clipped -> textLike(clip.definition)
+        }
+    }
+
+    /**
+     * Pen controls pending for the NEXT emitted text run: a tspan's
+     * x/y/dx/dy attach to the first character inside it, so the walk
+     * carries them until a non-empty [SvgTextRun.Text] consumes them.
+     */
+    private class PenCarry(
+        var x: Float? = null,
+        var y: Float? = null,
+        var dx: Float = 0f,
+        var dy: Float = 0f,
+    )
+
+    private fun flattenRuns(
+        runs: List<SvgTextRun>,
+        parentStyle: Style,
+        carry: PenCarry,
+        out: MutableList<ResolvedTextRun>,
+    ) {
+        for (run in runs) {
+            when (run) {
+                is SvgTextRun.Text -> {
+                    if (run.content.isEmpty()) continue
+                    out += ResolvedTextRun(
+                        content = run.content,
+                        x = carry.x,
+                        y = carry.y,
+                        dx = carry.dx,
+                        dy = carry.dy,
+                        style = resolvedTextStyle(parentStyle),
+                    )
+                    carry.x = null
+                    carry.y = null
+                    carry.dx = 0f
+                    carry.dy = 0f
+                }
+                is SvgTextRun.Tspan -> {
+                    if (run.x != null) carry.x = run.x
+                    if (run.y != null) carry.y = run.y
+                    carry.dx += run.dx
+                    carry.dy += run.dy
+                    flattenRuns(run.runs, foldRunStyle(parentStyle, run.style), carry, out)
+                }
+            }
+        }
+    }
+
+    /**
+     * Layer a tspan's own style over the parent run context —
+     * replacement per field, restricted to the properties a text run
+     * renders with. The tspan's own `opacity` folds into fill alpha
+     * via [resolvedTextStyle]'s fillOpacity product upstream of it.
+     */
+    private fun foldRunStyle(parent: Style, own: Style): Style = Style(
+        fill = own.fill ?: parent.fill,
+        color = own.color ?: parent.color,
+        fillOpacity = own.fillOpacity ?: parent.fillOpacity,
+        fontFamily = own.fontFamily ?: parent.fontFamily,
+        fontSize = own.fontSize ?: parent.fontSize,
+        fontWeight = own.fontWeight ?: parent.fontWeight,
+        fontStyle = own.fontStyle ?: parent.fontStyle,
+        textAnchor = own.textAnchor ?: parent.textAnchor,
+    )
+
+    /**
+     * Lower a run context [Style] to the no-nulls [ResolvedTextStyle].
+     * Paint-server fills on text are best-effort OUT of v1 scope: a
+     * [Paint.Ref] run is not painted (null fill).
+     */
+    private fun resolvedTextStyle(style: Style): ResolvedTextStyle {
+        val base: Color.Resolved? = when (val p = style.fill ?: SvgInitialValues.FILL) {
+            Paint.None -> null
+            is Paint.Solid -> when (val c = p.color) {
+                is Color.Resolved -> c
+                Color.CurrentColor -> resolveColorForCurrentColor(style)
+            }
+            Paint.CurrentColor -> resolveColorForCurrentColor(style)
+            is Paint.Ref -> null
+        }
+        return ResolvedTextStyle(
+            fontFamily = style.fontFamily,
+            fontSize = style.fontSize ?: SvgInitialValues.FONT_SIZE,
+            fontWeight = style.fontWeight ?: SvgInitialValues.FONT_WEIGHT,
+            fontStyle = style.fontStyle ?: SvgInitialValues.FONT_STYLE,
+            textAnchor = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR,
+            fill = base?.let { it.copy(a = it.a * (style.fillOpacity ?: 1f)) },
+        )
+    }
+
+    /**
+     * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s
+     * extent (core cannot measure — R5). Used only where some box is
+     * structurally required: container bounds unions and the group
+     * alpha saveLayer rect, where an overestimate is safe and an
+     * underestimate clips glyphs.
+     */
+    private fun estimatedTextBounds(text: TextLike): Rect {
+        var maxFont = 0f
+        var width = 0f
+        for (run in text.runs) {
+            maxFont = maxOf(maxFont, run.style.fontSize)
+            width += run.content.length * run.style.fontSize + kotlin.math.abs(run.dx)
+        }
+        return Rect(
+            text.anchor.x - width,
+            text.anchor.y - 2f * maxFont,
+            2f * width,
+            4f * maxFont,
         )
     }
 
@@ -362,12 +613,13 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             is ClipResolution.Clipped -> clip.definition
         }
         val elementOpacity = style.opacity ?: 1f
-        val fill = resolveFill(style)
-        val stroke = resolveStroke(style)
+        val fill = resolveFill(style, ctx, bounds)
+        val stroke = resolveStroke(style, ctx, bounds)
         val fillPaints = when (fill) {
             ResolvedPaint.None -> false
             is ResolvedPaint.Solid,
-            is ResolvedPaint.Ref -> true
+            is ResolvedPaint.Linear,
+            is ResolvedPaint.Radial -> true
         }
         val composite = elementOpacity < 1f && fillPaints && stroke != null
         return PathLike(
@@ -389,7 +641,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         else -> when (this) {
             ResolvedPaint.None -> this
             is ResolvedPaint.Solid -> ResolvedPaint.Solid(color.copy(a = color.a * factor))
-            is ResolvedPaint.Ref -> copy(alpha = alpha * factor)
+            is ResolvedPaint.Linear -> copy(alpha = alpha * factor)
+            is ResolvedPaint.Radial -> copy(alpha = alpha * factor)
         }
     }
 
@@ -409,8 +662,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * if encountered here it is resolved defensively via [style.color]
      * (or INITIAL black) — not surfaced as an error.
      */
-    private fun resolveFill(style: Style): ResolvedPaint =
-        resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style))
+    private fun resolveFill(style: Style, ctx: Ctx, bounds: Rect): ResolvedPaint =
+        resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style), ctx, bounds)
 
     /**
      * Returns the [ResolvedStroke] for this element, or `null` when the
@@ -423,7 +676,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * per the [ResolvedStroke] contract (odd list doubled; any negative
      * element or all-zero list → empty, meaning solid stroke).
      */
-    private fun resolveStroke(style: Style): ResolvedStroke? {
+    private fun resolveStroke(style: Style, ctx: Ctx, bounds: Rect): ResolvedStroke? {
         val strokePaint = style.stroke ?: SvgInitialValues.STROKE
         when (strokePaint) {
             Paint.None -> return null
@@ -434,7 +687,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         val width = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
         if (width <= 0f) return null
         val alpha = resolvedStrokeAlpha(style)
-        val resolvedPaint = resolvePaint(strokePaint, style, alpha)
+        val resolvedPaint = resolvePaint(strokePaint, style, alpha, ctx, bounds)
+        // A stroke whose paint reference resolves to nothing paints
+        // nothing — same as Paint.None.
+        if (resolvedPaint == ResolvedPaint.None) return null
         val rawDash = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
         // Odd-length → doubled (SVG spec); then any negative → empty; all-zero → empty.
         val evenDash = if (rawDash.size % 2 == 1) (rawDash + rawDash).toPersistentList() else rawDash
@@ -460,7 +716,13 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * it should have been rewritten by the cascade, but if encountered here it
      * resolves using [style.color] (or INITIAL black).
      */
-    private fun resolvePaint(paint: Paint, style: Style, alpha: Float): ResolvedPaint = when (paint) {
+    private fun resolvePaint(
+        paint: Paint,
+        style: Style,
+        alpha: Float,
+        ctx: Ctx,
+        bounds: Rect,
+    ): ResolvedPaint = when (paint) {
         Paint.None -> ResolvedPaint.None
         is Paint.Solid -> {
             val base: Color.Resolved = when (val c = paint.color) {
@@ -469,7 +731,14 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             }
             ResolvedPaint.Solid(base.copy(a = base.a * alpha))
         }
-        is Paint.Ref -> ResolvedPaint.Ref(paint.id, alpha)
+        is Paint.Ref -> resolvePaintServer(
+            doc = ctx.doc,
+            refId = paint.id,
+            bounds = bounds,
+            alpha = alpha,
+            currentColor = resolveColorForCurrentColor(style),
+            onIssue = ctx.onIssue,
+        )
         Paint.CurrentColor -> {
             val base = resolveColorForCurrentColor(style)
             ResolvedPaint.Solid(base.copy(a = base.a * alpha))
@@ -519,6 +788,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     private fun Renderable.boundsLocal(): Rect = when (this) {
         is PathLike -> bounds
         is Container -> bounds
+        is ImageLike -> dst
+        // Text has no measured bounds in core (R5: the adapter
+        // measures); estimate generously so an ancestor's group-alpha
+        // saveLayer rect does not clip the glyphs away.
+        is TextLike -> estimatedTextBounds(this)
     }
 
     /**

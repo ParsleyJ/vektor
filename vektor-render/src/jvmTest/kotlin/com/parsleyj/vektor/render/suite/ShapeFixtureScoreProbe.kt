@@ -2,6 +2,9 @@ package com.parsleyj.vektor.render.suite
 
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.ssim.ssim
@@ -68,12 +71,25 @@ class ShapeFixtureScoreProbe {
         return try {
             val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
             val actual = runBlocking {
-                rasterize(parse(svg.readText()).doc, IntSize(expected.width, expected.height))
+                rasterize(
+                    parse(svg.readText()).doc,
+                    IntSize(expected.width, expected.height),
+                    assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
+                )
             }
             Triple(rel, ssim(actual, expected), null)
         } catch (e: Exception) {
             Triple(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
         }
+    }
+
+    /**
+     * Resolves relative file hrefs against the fixture's own
+     * directory, the way resvg's harness does for the
+     * `structure/image` file-href fixtures.
+     */
+    private fun siblingFileResolver(dir: Path) = AssetResolver { href ->
+        runCatching { Files.readAllBytes(dir.resolve(href)) }.getOrNull()
     }
 
     companion object {
@@ -105,6 +121,28 @@ class ShapeFixtureScoreProbe {
             // issue 10: clipPath rendering + clip-rule.
             "masking/clipPath",
             "masking/clip-rule",
+            // issue 12: <use> expansion + <symbol> + <defs>.
+            "structure/use",
+            "structure/symbol",
+            "structure/defs",
+            // issue 11: linear + radial gradients (pattern stays out of v1).
+            "paint-servers/linearGradient",
+            "paint-servers/radialGradient",
+            "paint-servers/stop",
+            "paint-servers/stop-color",
+            "paint-servers/stop-opacity",
+            // issue 16: <image> + data URIs + file hrefs.
+            "structure/image",
+            // issue 13: <text> + <tspan> + text-anchor + font props.
+            // Expect heavy variance: the suite renders with its own
+            // bundled fonts; we measure with system fonts.
+            "text/text",
+            "text/tspan",
+            "text/text-anchor",
+            "text/font-family",
+            "text/font-size",
+            "text/font-weight",
+            "text/font-style",
         )
     }
 }

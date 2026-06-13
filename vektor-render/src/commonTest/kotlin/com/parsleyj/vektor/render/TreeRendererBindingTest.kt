@@ -28,7 +28,7 @@ class TreeRendererBindingTest {
     fun `SvgRenderer facade delegates to the bound TreeRenderer`() {
         var calls = 0
         var seenTree: List<Renderable>? = null
-        val recording = TreeRenderer { _, tree ->
+        val recording = TreeRenderer { _, tree, _ ->
             calls++
             seenTree = tree
         }

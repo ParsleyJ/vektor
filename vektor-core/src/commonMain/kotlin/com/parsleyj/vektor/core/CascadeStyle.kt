@@ -76,6 +76,17 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgClipPath -> cascadeContainer(node, inherited) { style, children ->
             node.copy(style = style, children = children)
         }
+        is SvgDefs -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
+        is SvgSymbol -> cascadeContainer(node, inherited) { style, children ->
+            node.copy(style = style, children = children)
+        }
+        // Unexpanded <use> (the cascade normally runs after expansion;
+        // totality for direct stage calls): resolve like a leaf.
+        is SvgUse -> cascadeLeaf(node, inherited) { style ->
+            node.copy(style = style)
+        }
         is SvgCircle -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
@@ -97,10 +108,57 @@ internal class InheritingCascadeStyle : CascadeStyle {
         is SvgPath -> cascadeLeaf(node, inherited) { style ->
             node.copy(style = style)
         }
-        // A11y nodes are not stylable — pass through untouched.
+        is SvgImage -> cascadeLeaf(node, inherited) { style ->
+            node.copy(style = style)
+        }
+        // The text ELEMENT cascades like a leaf; tspan style layers
+        // inside the runs fold at projection time instead.
+        is SvgText -> cascadeLeaf(node, inherited) { style ->
+            node.copy(style = style)
+        }
+        // A11y nodes are not stylable — pass through.
         is SvgTitle -> node
         is SvgDesc -> node
         is SvgMetadata -> node
+        // Paint servers are not stylable either, but their stops'
+        // `currentColor` resolves against the cascaded `color` at the
+        // DEFINITION site (resvg-pinned) — rewrite the sentinel here so
+        // resolution never needs the referencing element's color.
+        is SvgLinearGradient ->
+            rewriteStopCurrentColor(node.stops, node.color, inherited)
+                ?.let { node.copy(stops = it) } ?: node
+        is SvgRadialGradient ->
+            rewriteStopCurrentColor(node.stops, node.color, inherited)
+                ?.let { node.copy(stops = it) } ?: node
+    }
+
+    /**
+     * Rewrite [Color.CurrentColor] stop colors to the gradient's own
+     * `color` (else the [inherited] cascaded color, else INITIAL
+     * black). Returns null when no stop referenced `currentColor` so
+     * the caller can preserve node identity.
+     */
+    private fun rewriteStopCurrentColor(
+        stops: kotlinx.collections.immutable.ImmutableList<SvgStop>,
+        ownColor: Color?,
+        inherited: Style,
+    ): PersistentList<SvgStop>? {
+        val effective: Color.Resolved = when (val c = ownColor ?: inherited.color) {
+            is Color.Resolved -> c
+            Color.CurrentColor,
+            null -> SvgInitialValues.COLOR
+        }
+        var changed = false
+        val out = stops.map { stop ->
+            when (stop.stopColor) {
+                is Color.Resolved -> stop
+                Color.CurrentColor -> {
+                    changed = true
+                    stop.copy(stopColor = effective)
+                }
+            }
+        }
+        return if (changed) out.toPersistentList() else null
     }
 
     private inline fun cascadeContainer(
@@ -177,6 +235,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
             // clip-path is NOT inherited: own value only (null = none).
             clipPath = own.clipPath,
             clipRule = own.clipRule ?: inherited.clipRule,
+            fontFamily = own.fontFamily ?: inherited.fontFamily,
+            fontSize = own.fontSize ?: inherited.fontSize,
+            fontWeight = own.fontWeight ?: inherited.fontWeight,
+            fontStyle = own.fontStyle ?: inherited.fontStyle,
+            textAnchor = own.textAnchor ?: inherited.textAnchor,
         )
     }
 

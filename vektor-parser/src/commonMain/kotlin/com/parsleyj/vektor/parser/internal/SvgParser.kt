@@ -1,8 +1,11 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ClipPathUnits
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.Point
@@ -10,9 +13,11 @@ import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgClipPath
+import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgEllipse
 import com.parsleyj.vektor.core.SvgG
+import com.parsleyj.vektor.core.SvgImage
 import com.parsleyj.vektor.core.SvgLine
 import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
@@ -20,11 +25,18 @@ import com.parsleyj.vektor.core.SvgPath
 import com.parsleyj.vektor.core.SvgPolygon
 import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.core.SvgLinearGradient
+import com.parsleyj.vektor.core.SvgRadialGradient
+import com.parsleyj.vektor.core.SvgStop
 import com.parsleyj.vektor.core.SvgSvg
+import com.parsleyj.vektor.core.SvgSymbol
+import com.parsleyj.vektor.core.SvgText
+import com.parsleyj.vektor.core.SvgTextRun
+import com.parsleyj.vektor.core.SvgUse
 import com.parsleyj.vektor.parser.ParseResult
-import com.parsleyj.vektor.parser.Severity
-import com.parsleyj.vektor.parser.SourceLoc
-import com.parsleyj.vektor.parser.SvgIssue
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SourceLoc
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -33,7 +45,7 @@ import kotlinx.collections.immutable.toPersistentList
  * Parses an SVG source string into a [SvgDocument], accumulating
  * parse issues rather than throwing on non-fatal errors.
  *
- * Supported elements: `<svg>`, `<g>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
+ * Supported elements: `<svg>`, `<g>`, `<defs>`, `<use>`, `<symbol>`, `<clipPath>`, `<path>`, `<circle>`, `<rect>`, `<ellipse>`,
  * `<line>`, `<polygon>`, `<polyline>`, `<title>`, `<desc>`, and
  * `<metadata>`. All other elements are handled under the configured
  * [UnknownPolicy] (drop or recurse into children).
@@ -94,6 +106,7 @@ internal class SvgParser(
         } ?: PreserveAspectRatio.DEFAULT
         // Read presentation attributes while the START event is still current;
         // parseContainerChildren advances the cursor past this element.
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
@@ -104,6 +117,7 @@ internal class SvgParser(
             preserveAspectRatio,
             style = style,
             transform = transform,
+            id = id,
         )
     }
 
@@ -135,6 +149,13 @@ internal class SvgParser(
 
     private fun parseStartTag(): List<SvgNode> = when (pull.name) {
         "g" -> listOf(parseG())
+        "defs" -> listOf(parseDefs())
+        "use" -> parseUse()?.let(::listOf) ?: emptyList()
+        "image" -> parseImage()?.let(::listOf) ?: emptyList()
+        "text" -> listOf(parseText())
+        "symbol" -> listOf(parseSymbol())
+        "linearGradient" -> listOf(parseLinearGradient())
+        "radialGradient" -> listOf(parseRadialGradient())
         "clipPath" -> listOf(parseClipPath())
         "path" -> listOf(parsePath())
         "circle" -> listOf(parseCircle())
@@ -143,8 +164,14 @@ internal class SvgParser(
         "line" -> listOf(parseLine())
         "polygon" -> listOf(parsePolygon())
         "polyline" -> listOf(parsePolyline())
-        "title" -> listOf(Build.title(parseTextContent("title")))
-        "desc" -> listOf(Build.desc(parseTextContent("desc")))
+        "title" -> {
+            val id = readIdAttr()
+            listOf(Build.title(parseTextContent("title"), id = id))
+        }
+        "desc" -> {
+            val id = readIdAttr()
+            listOf(Build.desc(parseTextContent("desc"), id = id))
+        }
         "metadata" -> listOf(parseMetadata())
         "svg" -> {
             recordIssue(
@@ -159,10 +186,11 @@ internal class SvgParser(
 
     private fun parsePath(): SvgPath {
         val d = readPathDataAttr()
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("path")
-        return Build.path(d = d, style = style, transform = transform)
+        return Build.path(d = d, style = style, transform = transform, id = id)
     }
 
     /**
@@ -186,7 +214,7 @@ internal class SvgParser(
     }
 
     private fun parseClipPath(): SvgClipPath {
-        val id = pull.attribute("id")
+        val id = readIdAttr()
         val units = pull.attribute("clipPathUnits")?.let { raw ->
             parseSvgClipPathUnits(raw) ?: run {
                 recordIssue(
@@ -214,22 +242,387 @@ internal class SvgParser(
     private fun parseG(): SvgG {
         // Read attributes while the START event is current; recursing
         // into children advances the cursor past this element.
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
         val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("g")
-        return Build.g(children.toPersistentList(), style, transform)
+        return Build.g(children.toPersistentList(), style, transform, id)
     }
+
+    private fun parseDefs(): SvgDefs {
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val isSelfClose = pull.selfClose
+        val children: List<SvgNode> = if (isSelfClose) emptyList() else parseContainerChildren("defs")
+        return Build.defs(children.toPersistentList(), style, transform, id)
+    }
+
+    /**
+     * Parse `<use>`. A use without any `href`/`xlink:href` cannot
+     * reference anything — it is dropped with a warning. The leading
+     * `#` of a local reference is stripped; a non-local href is kept
+     * verbatim and will warn as unresolved at expansion time.
+     */
+    private fun parseUse(): SvgUse? {
+        val rawHref = readHrefAttr()
+        val x = readFloatAttr("x") ?: 0f
+        val y = readFloatAttr("y") ?: 0f
+        val width = readFloatAttr("width")
+        val height = readFloatAttr("height")
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        if (!pull.selfClose) skipToMatchingEnd("use")
+        if (rawHref == null) {
+            recordIssue(
+                Severity.Warning,
+                "<use> without href; element dropped",
+                source = currentLoc(),
+            )
+            return null
+        }
+        return Build.use(
+            href = rawHref.removePrefix("#"),
+            x = x, y = y, width = width, height = height,
+            style = style, transform = transform, id = id,
+        )
+    }
+
+    /**
+     * Parse `<image>`. The href stays an [ImageRef.Unresolved] —
+     * resolution is the separate [loadAssets] pass. An image without
+     * any `href`/`xlink:href` references nothing and is dropped with a
+     * warning. Missing `width`/`height` stay null (SVG2 `auto`: the
+     * intrinsic size of the resolved image).
+     */
+    private fun parseImage(): SvgImage? {
+        val rawHref = readHrefAttr()
+        val x = readFloatAttr("x") ?: 0f
+        val y = readFloatAttr("y") ?: 0f
+        val width = readFloatAttr("width")
+        val height = readFloatAttr("height")
+        val preserveAspectRatio = pull.attribute("preserveAspectRatio")?.let { raw ->
+            parseSvgPreserveAspectRatio(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse preserveAspectRatio=\"$raw\"; using default",
+                    source = currentLoc(),
+                )
+                null
+            }
+        } ?: PreserveAspectRatio.DEFAULT
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        if (!pull.selfClose) skipToMatchingEnd("image")
+        if (rawHref == null) {
+            recordIssue(
+                Severity.Warning,
+                "<image> without href; element dropped",
+                source = currentLoc(),
+            )
+            return null
+        }
+        return Build.image(
+            href = ImageRef.Unresolved(rawHref),
+            x = x, y = y, width = width, height = height,
+            preserveAspectRatio = preserveAspectRatio,
+            style = style, transform = transform, id = id,
+        )
+    }
+
+    /**
+     * Parse `<text>`: character data and `<tspan>` children collect
+     * into [SvgTextRun]s. `x`/`y` accept coordinate LISTS per spec;
+     * v1 honours the first value. Leading/trailing whitespace of the
+     * whole element is trimmed after the default XML collapse.
+     */
+    private fun parseText(): SvgText {
+        val x = readAttr("x", ::parseSvgFirstNumber) ?: 0f
+        val y = readAttr("y", ::parseSvgFirstNumber) ?: 0f
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val runs = if (pull.selfClose) emptyList() else parseTextRuns("text")
+        return Build.text(
+            x = x, y = y,
+            runs = trimRunEdges(runs).toPersistentList(),
+            style = style, transform = transform, id = id,
+        )
+    }
+
+    /**
+     * Collect [SvgTextRun]s until the matching end tag. Character
+     * data goes through the SVG DEFAULT whitespace collapse
+     * (newlines dropped, tabs to spaces, runs of spaces folded);
+     * `xml:space="preserve"` is not modeled (documented best-effort).
+     * Non-tspan child elements are skipped with an Info issue.
+     */
+    private fun parseTextRuns(parentName: String): List<SvgTextRun> {
+        val runs = mutableListOf<SvgTextRun>()
+        while (pull.next() != XmlEvent.EOF) {
+            when (pull.event) {
+                XmlEvent.TEXT -> {
+                    val collapsed = collapseTextWhitespace(pull.text)
+                    if (collapsed.isNotBlank()) runs += SvgTextRun.Text(collapsed)
+                }
+                XmlEvent.START -> when (pull.name) {
+                    "tspan" -> runs += parseTspan()
+                    else -> {
+                        recordIssue(
+                            Severity.Info,
+                            "skipping <${pull.name}> inside <$parentName>",
+                            source = currentLoc(),
+                        )
+                        if (!pull.selfClose) skipToMatchingEnd(pull.name)
+                    }
+                }
+                XmlEvent.END -> return runs
+                XmlEvent.EOF -> break
+            }
+        }
+        recordIssue(
+            Severity.Warning,
+            "reached end of input without closing <$parentName>",
+            source = currentLoc(),
+        )
+        return runs
+    }
+
+    private fun parseTspan(): SvgTextRun.Tspan {
+        val x = readAttr("x", ::parseSvgFirstNumber)
+        val y = readAttr("y", ::parseSvgFirstNumber)
+        val dx = readAttr("dx", ::parseSvgFirstNumber) ?: 0f
+        val dy = readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+        val style = readStyleAttrs()
+        val runs = if (pull.selfClose) emptyList() else parseTextRuns("tspan")
+        return SvgTextRun.Tspan(
+            x = x, y = y, dx = dx, dy = dy,
+            runs = runs.toPersistentList(),
+            style = style,
+        )
+    }
+
+    /** SVG default whitespace handling: drop newlines, tab→space, fold space runs. */
+    private fun collapseTextWhitespace(raw: String): String =
+        raw.replace("\n", "").replace("\r", "")
+            .replace('\t', ' ')
+            .replace(Regex(" {2,}"), " ")
+
+    /** Trim the WHOLE element's leading/trailing space (first/last literal run). */
+    private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
+        if (runs.isEmpty()) return runs
+        val out = runs.toMutableList()
+        when (val first = out.first()) {
+            is SvgTextRun.Text -> {
+                val trimmed = first.content.trimStart()
+                if (trimmed.isEmpty()) out.removeAt(0) else out[0] = SvgTextRun.Text(trimmed)
+            }
+            is SvgTextRun.Tspan -> Unit
+        }
+        if (out.isEmpty()) return out
+        when (val last = out.last()) {
+            is SvgTextRun.Text -> {
+                val trimmed = last.content.trimEnd()
+                if (trimmed.isEmpty()) {
+                    out.removeAt(out.lastIndex)
+                } else {
+                    out[out.lastIndex] = SvgTextRun.Text(trimmed)
+                }
+            }
+            is SvgTextRun.Tspan -> Unit
+        }
+        return out
+    }
+
+    private fun parseSymbol(): SvgSymbol {
+        val viewBox = pull.attribute("viewBox")?.let { raw ->
+            parseSvgViewBox(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse viewBox=\"$raw\"; dropped",
+                    source = currentLoc(),
+                )
+                null
+            }
+        }
+        val preserveAspectRatio = pull.attribute("preserveAspectRatio")?.let { raw ->
+            parseSvgPreserveAspectRatio(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse preserveAspectRatio=\"$raw\"; using default",
+                    source = currentLoc(),
+                )
+                null
+            }
+        } ?: PreserveAspectRatio.DEFAULT
+        // The symbol viewport clips by default; `visible`/`auto` disable.
+        val overflowVisible = when (pull.attribute("overflow")?.trim()) {
+            "visible", "auto" -> true
+            else -> false
+        }
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        val isSelfClose = pull.selfClose
+        val children: List<SvgNode> =
+            if (isSelfClose) emptyList() else parseContainerChildren("symbol")
+        return Build.symbol(
+            children = children.toPersistentList(),
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            overflowVisible = overflowVisible,
+            style = style,
+            transform = transform,
+            id = id,
+        )
+    }
+
+    /** Read `href` with the legacy `xlink:href` spelling as fallback. */
+    private fun readHrefAttr(): String? =
+        pull.attribute("href") ?: pull.attribute("xlink:href")
+
+    private fun parseLinearGradient(): SvgLinearGradient {
+        val x1 = readLengthAttr("x1")
+        val y1 = readLengthAttr("y1")
+        val x2 = readLengthAttr("x2")
+        val y2 = readLengthAttr("y2")
+        val common = readGradientCommonAttrs()
+        val stops = if (pull.selfClose) emptyList() else parseGradientStops("linearGradient")
+        return Build.linearGradient(
+            id = common.id,
+            x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+            gradientUnits = common.units,
+            gradientTransform = common.transform,
+            spreadMethod = common.spread,
+            href = common.href,
+            stops = stops.toPersistentList(),
+            color = common.color,
+        )
+    }
+
+    private fun parseRadialGradient(): SvgRadialGradient {
+        val cx = readLengthAttr("cx")
+        val cy = readLengthAttr("cy")
+        val r = readLengthAttr("r")
+        val fx = readLengthAttr("fx")
+        val fy = readLengthAttr("fy")
+        val fr = readLengthAttr("fr")
+        val common = readGradientCommonAttrs()
+        val stops = if (pull.selfClose) emptyList() else parseGradientStops("radialGradient")
+        return Build.radialGradient(
+            id = common.id,
+            cx = cx, cy = cy, r = r, fx = fx, fy = fy, fr = fr,
+            gradientUnits = common.units,
+            gradientTransform = common.transform,
+            spreadMethod = common.spread,
+            href = common.href,
+            stops = stops.toPersistentList(),
+            color = common.color,
+        )
+    }
+
+    private class GradientCommonAttrs(
+        val id: String?,
+        val units: com.parsleyj.vektor.core.GradientUnits?,
+        val transform: Affine?,
+        val spread: com.parsleyj.vektor.core.SpreadMethod?,
+        val href: String?,
+        val color: com.parsleyj.vektor.core.Color?,
+    )
+
+    /** The attributes shared by both gradient elements. Unset stays null. */
+    private fun readGradientCommonAttrs(): GradientCommonAttrs = GradientCommonAttrs(
+        id = readIdAttr(),
+        units = readAttr("gradientUnits", ::parseSvgGradientUnits),
+        transform = pull.attribute("gradientTransform")?.let { raw ->
+            parseSvgTransform(raw) ?: run {
+                recordIssue(
+                    Severity.Warning,
+                    "could not parse gradientTransform=\"$raw\"; ignoring the attribute",
+                    source = currentLoc(),
+                )
+                null
+            }
+        },
+        spread = readAttr("spreadMethod", ::parseSvgSpreadMethod),
+        href = readHrefAttr()?.removePrefix("#"),
+        // Feeds stop-color="currentColor" resolution at the
+        // definition site (the cascade rewrites the sentinel).
+        color = readAttr("color", ::parseSvgColor),
+    )
+
+    /**
+     * Read `<stop>` children until the gradient's end tag. Offsets are
+     * clamped to `0..1` and made non-decreasing per the SVG stop-list
+     * normalization. Non-stop children are skipped with an Info issue.
+     */
+    private fun parseGradientStops(parentName: String): List<SvgStop> {
+        val stops = mutableListOf<SvgStop>()
+        while (pull.next() != XmlEvent.EOF) {
+            when (pull.event) {
+                XmlEvent.START -> when (pull.name) {
+                    "stop" -> {
+                        stops += parseStop(floor = stops.lastOrNull()?.offset ?: 0f)
+                        if (!pull.selfClose) skipToMatchingEnd("stop")
+                    }
+                    else -> {
+                        recordIssue(
+                            Severity.Info,
+                            "skipping unsupported element <${pull.name}> inside <$parentName>",
+                            source = currentLoc(),
+                        )
+                        if (!pull.selfClose) skipToMatchingEnd(pull.name)
+                    }
+                }
+                XmlEvent.END -> return stops
+                XmlEvent.TEXT -> Unit
+                XmlEvent.EOF -> break
+            }
+        }
+        recordIssue(
+            Severity.Warning,
+            "reached end of input without closing <$parentName>",
+            source = currentLoc(),
+        )
+        return stops
+    }
+
+    /** One `<stop>`: offset (number or %), stop-color, stop-opacity, on both surfaces. */
+    private fun parseStop(floor: Float): SvgStop {
+        val offset = readAttr("offset", ::parseSvgOpacity) ?: 0f
+        var color: Color? = readAttr("stop-color", ::parseSvgColor)
+        var opacity: Float? = readAttr("stop-opacity", ::parseSvgOpacity)
+        pull.attribute("style")?.let { styleRaw ->
+            for (decl in parseStyleDeclarations(styleRaw)) {
+                when (decl.property) {
+                    "stop-color" -> color = coerceDecl("stop-color", decl.value, ::parseSvgColor) ?: color
+                    "stop-opacity" -> opacity = coerceDecl("stop-opacity", decl.value, ::parseSvgOpacity) ?: opacity
+                    else -> Unit
+                }
+            }
+        }
+        return SvgStop(
+            offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+            stopColor = color ?: Color.Resolved(0f, 0f, 0f, 1f),
+            stopOpacity = opacity ?: 1f,
+        )
+    }
+
+    private fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
 
     private fun parseCircle(): SvgCircle {
         val cx = readFloatAttr("cx") ?: 0f
         val cy = readFloatAttr("cy") ?: 0f
         val r = readFloatAttr("r") ?: 0f
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         val isSelfClose = pull.selfClose
         if (!isSelfClose) skipToMatchingEnd("circle")
-        return Build.circle(cx = cx, cy = cy, r = r, style = style, transform = transform)
+        return Build.circle(cx = cx, cy = cy, r = r, style = style, transform = transform, id = id)
     }
 
     private fun parseRect(): SvgRect {
@@ -241,12 +634,13 @@ internal class SvgParser(
         warnIfNegative("height", height)
         val rx = readFloatAttr("rx")
         val ry = readFloatAttr("ry")
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("rect")
         return Build.rect(
             x = x, y = y, width = width, height = height,
-            rx = rx, ry = ry, style = style, transform = transform,
+            rx = rx, ry = ry, style = style, transform = transform, id = id,
         )
     }
 
@@ -257,10 +651,14 @@ internal class SvgParser(
         val ry = readFloatAttr("ry") ?: 0f
         warnIfNegative("rx", rx)
         warnIfNegative("ry", ry)
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("ellipse")
-        return Build.ellipse(cx = cx, cy = cy, rx = rx, ry = ry, style = style, transform = transform)
+        return Build.ellipse(
+            cx = cx, cy = cy, rx = rx, ry = ry,
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun parseLine(): SvgLine {
@@ -268,26 +666,38 @@ internal class SvgParser(
         val y1 = readFloatAttr("y1") ?: 0f
         val x2 = readFloatAttr("x2") ?: 0f
         val y2 = readFloatAttr("y2") ?: 0f
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("line")
-        return Build.line(x1 = x1, y1 = y1, x2 = x2, y2 = y2, style = style, transform = transform)
+        return Build.line(
+            x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun parsePolygon(): SvgPolygon {
         val points = readPointsAttr()
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("polygon")
-        return Build.polygon(points = points.toPersistentList(), style = style, transform = transform)
+        return Build.polygon(
+            points = points.toPersistentList(),
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun parsePolyline(): SvgPolyline {
         val points = readPointsAttr()
+        val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
         if (!pull.selfClose) skipToMatchingEnd("polyline")
-        return Build.polyline(points = points.toPersistentList(), style = style, transform = transform)
+        return Build.polyline(
+            points = points.toPersistentList(),
+            style = style, transform = transform, id = id,
+        )
     }
 
     private fun readPointsAttr(): List<Point> {
@@ -337,12 +747,13 @@ internal class SvgParser(
      * matching end tag (no re-serialization, no entity decoding).
      */
     private fun parseMetadata(): SvgMetadata {
-        if (pull.selfClose) return Build.metadata("")
+        val id = readIdAttr()
+        if (pull.selfClose) return Build.metadata("", id = id)
         val contentStart = pull.scanOffset
         skipToMatchingEnd("metadata")
         // On EOF, eventOffset sits at end-of-input — the capture
         // degrades to "everything that was there".
-        return Build.metadata(xml.substring(contentStart, pull.eventOffset))
+        return Build.metadata(xml.substring(contentStart, pull.eventOffset), id = id)
     }
 
     private fun warnIfNegative(name: String, value: Float) {
@@ -395,6 +806,11 @@ internal class SvgParser(
             color = readAttr("color", ::parseSvgColor),
             clipPath = readClipRefAttr(),
             clipRule = readAttr("clip-rule", ::parseSvgFillRule),
+            fontFamily = readAttr("font-family", ::parseSvgFontFamily),
+            fontSize = readAttr("font-size", ::parseSvgFontSize),
+            fontWeight = readAttr("font-weight", ::parseSvgFontWeight),
+            fontStyle = readAttr("font-style", ::parseSvgFontStyle),
+            textAnchor = readAttr("text-anchor", ::parseSvgTextAnchor),
         )
         val styleRaw = pull.attribute("style") ?: return fromAttrs
         return applyStyleDeclarations(fromAttrs, styleRaw)
@@ -431,6 +847,11 @@ internal class SvgParser(
                 "color" -> acc.copy(color = coerceDecl("color", v, ::parseSvgColor))
                 "clip-path" -> acc.copy(clipPath = clipRefProperty(v, "clip-path: $v"))
                 "clip-rule" -> acc.copy(clipRule = coerceDecl("clip-rule", v, ::parseSvgFillRule))
+                "font-family" -> acc.copy(fontFamily = coerceDecl("font-family", v, ::parseSvgFontFamily))
+                "font-size" -> acc.copy(fontSize = coerceDecl("font-size", v, ::parseSvgFontSize))
+                "font-weight" -> acc.copy(fontWeight = coerceDecl("font-weight", v, ::parseSvgFontWeight))
+                "font-style" -> acc.copy(fontStyle = coerceDecl("font-style", v, ::parseSvgFontStyle))
+                "text-anchor" -> acc.copy(textAnchor = coerceDecl("text-anchor", v, ::parseSvgTextAnchor))
                 else -> {
                     recordIssue(
                         Severity.Warning,
@@ -574,6 +995,13 @@ internal class SvgParser(
             Affine.identity()
         }
     }
+
+    /**
+     * Read the SVG `id=` attribute of the current element verbatim.
+     * Any non-empty string is a legal id at this layer; uniqueness is
+     * resolved at lookup (first occurrence wins).
+     */
+    private fun readIdAttr(): String? = pull.attribute("id")
 
     private fun readFloatAttr(name: String): Float? {
         val raw = pull.attribute(name) ?: return null

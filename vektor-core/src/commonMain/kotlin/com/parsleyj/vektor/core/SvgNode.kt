@@ -16,6 +16,15 @@ sealed interface SvgNode {
     /** Stable, process-unique identity used by the mutation API. */
     val nodeId: NodeId
 
+    /**
+     * The SVG `id=` string attribute, or `null` when the element has
+     * none. Distinct from [nodeId]: this is the author-visible
+     * reference surface (`url(#id)`, `href="#id"`), resolved through
+     * [SvgDocument.getElementById] with first-occurrence-wins
+     * semantics for duplicate ids.
+     */
+    val id: String?
+
     /** The node-local affine transform applied before the parent's CTM. */
     val transform: Affine
 }
@@ -74,6 +83,7 @@ data class SvgSvg internal constructor(
     val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio(),
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgContainer {
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
@@ -126,6 +136,7 @@ data class SvgG internal constructor(
     override val children: ImmutableList<SvgNode>,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgContainer {
     companion object {
         /** The presentation-attribute bundle (`style` + presentation attributes). */
@@ -159,7 +170,7 @@ enum class ClipPathUnits {
  * describe a clip region and are never rendered directly. Elements
  * reference it via `clip-path="url(#id)"` ([Style.clipPath]); the
  * projection resolves the reference through
- * [SvgDocument.clipPathsById] and attaches a `ClipDefinition` to the
+ * [SvgDocument.getElementById] and attaches a `ClipDefinition` to the
  * clipped renderable.
  *
  * [id] is the SVG `id=` string attribute — the first string-id surface
@@ -174,7 +185,7 @@ enum class ClipPathUnits {
 @ConsistentCopyVisibility
 data class SvgClipPath internal constructor(
     override val nodeId: NodeId,
-    val id: String?,
+    override val id: String?,
     override val children: ImmutableList<SvgNode>,
     val clipPathUnits: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
     override val style: Style = Style(),
@@ -202,6 +213,145 @@ data class SvgClipPath internal constructor(
 }
 
 /**
+ * The `<defs>` element: a DEFINITIONAL container. Its children live
+ * in the document tree — walkable, id-indexable, and style-cascaded —
+ * but are never rendered directly; the projection emits nothing for
+ * the whole subtree. Referenced content (use targets, gradients,
+ * clip paths) resolves out of it via [SvgDocument.getElementById].
+ *
+ * The primary constructor is `internal`; mint via [Build.defs] or the
+ * `defs { ... }` DSL block.
+ */
+@ConsistentCopyVisibility
+data class SvgDefs internal constructor(
+    override val nodeId: NodeId,
+    override val children: ImmutableList<SvgNode>,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
+) : SvgContainer {
+    companion object {
+        /** The presentation-attribute bundle (`style` + presentation attributes). */
+        val Style: Attribute<SvgDefs, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** The node-local `transform` attribute. */
+        val Transform: Attribute<SvgDefs, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
+ * The `<use>` element: a by-reference inclusion of another node.
+ *
+ * [href] is the target's SVG string id WITHOUT the leading `#`
+ * (the parser strips it). [x]/[y] translate the included content
+ * (appended AFTER [transform] per SVG2); [width]/[height] only apply
+ * when the target is a `<symbol>` with a viewBox (they give the fit
+ * box) — `null` falls back to the root viewport's size.
+ *
+ * `SvgUse` exists only between parsing and the `expandUses` pipeline
+ * stage, which replaces it with an inlined clone of its referent;
+ * an unexpanded `SvgUse` reaching projection renders nothing.
+ *
+ * The primary constructor is `internal`; mint via [Build.use] or the
+ * `use(href = ...)` DSL call.
+ */
+@ConsistentCopyVisibility
+data class SvgUse internal constructor(
+    override val nodeId: NodeId,
+    val href: String,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val width: Float? = null,
+    val height: Float? = null,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
+) : SvgStylable {
+    companion object {
+        /** The referenced SVG id (`href`/`xlink:href`, without `#`). */
+        val Href: Attribute<SvgUse, String> = attribute(
+            get = { it.href },
+            set = { node, value -> node.copy(href = value) },
+        )
+
+        /** Additional X translate (`x`). */
+        val X: Attribute<SvgUse, Float> = attribute(
+            get = { it.x },
+            set = { node, value -> node.copy(x = value) },
+        )
+
+        /** Additional Y translate (`y`). */
+        val Y: Attribute<SvgUse, Float> = attribute(
+            get = { it.y },
+            set = { node, value -> node.copy(y = value) },
+        )
+
+        /** The presentation-attribute bundle. */
+        val Style: Attribute<SvgUse, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** Node-local affine (`transform`). */
+        val Transform: Attribute<SvgUse, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
+ * The `<symbol>` element: a DEFINITIONAL container rendered only when
+ * referenced via `<use>`. On expansion, a non-null [viewBox] fits into
+ * the use's declared `width`/`height` box via [viewBoxFit] with
+ * [preserveAspectRatio]; the symbol establishes a viewport, so content
+ * is clipped to that box unless `overflow="visible"`
+ * ([overflowVisible]). The symbol's own `transform` attribute is
+ * IGNORED on expansion (SVG 1.1 semantics, pinned by the resvg
+ * oracle's structure/symbol/with-transform fixture).
+ *
+ * The primary constructor is `internal`; mint via [Build.symbol] or
+ * the `symbol(id) { ... }` DSL block.
+ */
+@ConsistentCopyVisibility
+data class SvgSymbol internal constructor(
+    override val nodeId: NodeId,
+    override val children: ImmutableList<SvgNode>,
+    val viewBox: Rect? = null,
+    val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    val overflowVisible: Boolean = false,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
+) : SvgContainer {
+    companion object {
+        /** The `viewBox` attribute — `null` means "no viewBox declared". */
+        val ViewBox: Attribute<SvgSymbol, Rect?> = attribute(
+            get = { it.viewBox },
+            set = { node, value -> node.copy(viewBox = value) },
+        )
+
+        /** The presentation-attribute bundle (`style` + presentation attributes). */
+        val Style: Attribute<SvgSymbol, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** The node-local `transform` attribute. */
+        val Transform: Attribute<SvgSymbol, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
  * A `<circle>` shape with center ([cx], [cy]), radius [r], its
  * presentation attributes ([style]), and a node-local [transform].
  *
@@ -218,6 +368,7 @@ data class SvgCircle internal constructor(
     val r: Float,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Center X (`cx`). */
@@ -252,6 +403,63 @@ data class SvgCircle internal constructor(
 
         /** Node-local affine (`transform`). */
         val Transform: Attribute<SvgCircle, Affine> = attribute(
+            get = { it.transform },
+            set = { node, value -> node.copy(transform = value) },
+        )
+    }
+}
+
+/**
+ * An `<image>` element placing raster content into the [x], [y],
+ * [width] × [height] viewport rect, fitted per [preserveAspectRatio].
+ *
+ * [href] starts [ImageRef.Unresolved] out of the parser; the
+ * [loadAssets] pass swaps in [ImageRef.Resolved]. A `null` [width] /
+ * [height] is the SVG2 `auto` value — the intrinsic size of the
+ * resolved image (an unresolved auto-sized image cannot render).
+ *
+ * The primary constructor is `internal`; mint via `Build.image(...)`.
+ */
+@ConsistentCopyVisibility
+data class SvgImage internal constructor(
+    override val nodeId: NodeId,
+    val href: ImageRef,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val width: Float? = null,
+    val height: Float? = null,
+    val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
+) : SvgStylable {
+    companion object {
+        /** The image reference — [loadAssets] writes [ImageRef.Resolved] through this. */
+        val Href: Attribute<SvgImage, ImageRef> = attribute(
+            get = { it.href },
+            set = { node, value -> node.copy(href = value) },
+        )
+
+        /** Viewport rect X (`x`). */
+        val X: Attribute<SvgImage, Float> = attribute(
+            get = { it.x },
+            set = { node, value -> node.copy(x = value) },
+        )
+
+        /** Viewport rect Y (`y`). */
+        val Y: Attribute<SvgImage, Float> = attribute(
+            get = { it.y },
+            set = { node, value -> node.copy(y = value) },
+        )
+
+        /** The presentation-attribute bundle. */
+        val Style: Attribute<SvgImage, Style> = attribute(
+            get = { it.style },
+            set = { node, value -> node.copy(style = value) },
+        )
+
+        /** Node-local affine (`transform`). */
+        val Transform: Attribute<SvgImage, Affine> = attribute(
             get = { it.transform },
             set = { node, value -> node.copy(transform = value) },
         )

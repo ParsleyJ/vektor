@@ -28,31 +28,18 @@ class SvgDocument internal constructor(
     internal val childIndexOf: PersistentMap<NodeId, Int>,
 ) {
     /**
-     * Every `<clipPath>` with a non-null string `id`, in document
-     * order; the FIRST occurrence of a duplicated id wins (SVG ids are
+     * Every node with a non-null SVG string `id`, in document order;
+     * the FIRST occurrence of a duplicated id wins (SVG ids are
      * unique by contract — duplicates are author error). Built lazily
      * on first reference resolution and cached for the document's
      * lifetime (documents are immutable; mutations mint new documents,
-     * each with its own index).
+     * each with its own index). This is the single resolution surface
+     * for every `url(#id)` / `href="#id"` reference form.
      */
-    internal val clipPathsById: Map<String, SvgClipPath> by lazy {
+    internal val elementsById: Map<String, SvgNode> by lazy {
         buildMap {
             walk { node ->
-                when (node) {
-                    is SvgClipPath -> node.id?.let { id -> if (id !in this) put(id, node) }
-                    is SvgSvg,
-                    is SvgG,
-                    is SvgCircle,
-                    is SvgRect,
-                    is SvgEllipse,
-                    is SvgLine,
-                    is SvgPolygon,
-                    is SvgPolyline,
-                    is SvgPath,
-                    is SvgTitle,
-                    is SvgDesc,
-                    is SvgMetadata -> Unit
-                }
+                node.id?.let { id -> if (id !in this) put(id, node) }
             }
         }
     }
@@ -81,15 +68,12 @@ class SvgDocument internal constructor(
     }
 
     /**
-     * Find a node by its SVG `id="..."` string attribute.
-     *
-     * Shapes do not yet carry the SVG `id=` string, so this method
-     * always returns `null`. The signature is locked here so consumers
-     * can adopt the contract early; the body fills in when the `id=`
-     * attribute lands on the shape data classes.
+     * Find a node by its SVG `id="..."` string attribute, or `null`
+     * when no node carries [svgId]. Duplicated ids resolve to the
+     * first occurrence in document order. O(1) after the first call
+     * (lazy index, cached per document instance).
      */
-    @Suppress("UNUSED_PARAMETER")
-    fun getElementById(svgId: String): SvgNode? = null
+    fun getElementById(svgId: String): SvgNode? = elementsById[svgId]
 
     /** Visit every node in document order (root, then children, depth-first). */
     fun walk(visit: (SvgNode) -> Unit) {
@@ -261,11 +245,14 @@ private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode
             ?: error("expected container at depth ${chain.size - 1 - i}")
         containers.add(child)
     }
-    // Rebuild from leaf up.
+    // Rebuild from leaf up. containers[i] sits at chain[chain.size-1-i],
+    // so the path child being replaced INSIDE it is the chain entry one
+    // step further down: chain[containers.size - 1 - i].
     var current: SvgNode = replacement
     for (i in containers.size - 1 downTo 0) {
         val parent = containers[i]
-        val idx = childIndexOf[chain[i]] ?: error("no childIndex for ${chain[i]}")
+        val pathChild = chain[containers.size - 1 - i]
+        val idx = childIndexOf[pathChild] ?: error("no childIndex for $pathChild")
         val newChildren = parent.children.asPersistent().set(idx, current)
         current = parent.withChildren(newChildren)
     }
@@ -281,6 +268,8 @@ private fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgC
     is SvgSvg -> this.copy(children = newChildren)
     is SvgG -> this.copy(children = newChildren)
     is SvgClipPath -> this.copy(children = newChildren)
+    is SvgDefs -> this.copy(children = newChildren)
+    is SvgSymbol -> this.copy(children = newChildren)
 }
 
 private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> =

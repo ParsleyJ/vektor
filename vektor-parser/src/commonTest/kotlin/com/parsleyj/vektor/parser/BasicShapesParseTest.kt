@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point

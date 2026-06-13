@@ -110,7 +110,7 @@ class SvgPathTest {
     // ---- projection ------------------------------------------------------------
 
     private fun projectSingle(doc: SvgDocument): PathLike {
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         return assertIs<PathLike>(root.children.single())
     }
 
@@ -190,7 +190,7 @@ class SvgPathTest {
         val doc = Build.document {
             svg(viewBox = null) { path { } }
         }
-        val root = assertIs<Container>(pg(doc) { false }.single())
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(0, root.children.size)
     }
 

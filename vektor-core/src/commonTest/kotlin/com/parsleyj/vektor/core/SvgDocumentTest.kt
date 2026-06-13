@@ -65,9 +65,9 @@ class SvgDocumentTest {
     }
 
     @Test
-    fun `getElementById is a deferred stub returning null`() {
-        // Shapes don't carry an SVG id= attribute yet — the method's
-        // body lights up in a later phase.
+    fun `getElementById returns null for unknown ids`() {
+        // The positive contract lives in ElementIndexTest; this pins
+        // the lenient miss behavior on a document with no ids at all.
         val doc = SvgDocument.wrap(svgRoot(circle()))
         assertNull(doc.getElementById("anything"))
     }
@@ -108,6 +108,26 @@ class SvgDocumentTest {
         val newDoc = doc.set(target.nodeId, SvgCircle.Cx, 7f)
         assertEquals(target.nodeId, newDoc.findById(target.nodeId)?.nodeId)
         assertEquals(sibling.nodeId, newDoc.findById(sibling.nodeId)?.nodeId)
+    }
+
+    @Test
+    fun `doc set rebuilds a target nested two levels deep`() {
+        // Regression (found by issue 16's loadAssets, the first deep
+        // setter): the rebuild loop used the ANCESTOR's child index at
+        // each depth instead of the path child's. The bug only bites
+        // when the nested parent's own sibling index differs from the
+        // target's index inside it — hence the leading sibling.
+        lateinit var target: SvgCircle
+        val doc = Build.document {
+            svg(viewBox = null) {
+                rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                g {
+                    target = circle(cx = 0f, cy = 0f, r = 1f)
+                }
+            }
+        }
+        val newDoc = doc.set(target.nodeId, SvgCircle.R, 42f)
+        assertEquals(42f, newDoc.get(target.nodeId, SvgCircle.R))
     }
 
     @Test

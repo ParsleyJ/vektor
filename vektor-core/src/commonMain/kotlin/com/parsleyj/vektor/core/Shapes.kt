@@ -24,6 +24,7 @@ data class SvgRect internal constructor(
     val ry: Float? = null,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Left edge (`x`). */
@@ -96,6 +97,7 @@ data class SvgEllipse internal constructor(
     val ry: Float,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Center X (`cx`). */
@@ -160,6 +162,7 @@ data class SvgLine internal constructor(
     val y2: Float,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Start X (`x1`). */
@@ -217,6 +220,7 @@ data class SvgPolygon internal constructor(
     val points: ImmutableList<Point>,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Vertex list (`points`). */
@@ -258,6 +262,7 @@ data class SvgPolyline internal constructor(
     val points: ImmutableList<Point>,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** Vertex list (`points`). */
@@ -306,6 +311,7 @@ data class SvgPath internal constructor(
     val d: PathData,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val id: String? = null,
 ) : SvgStylable {
     companion object {
         /** The path geometry (`d`). */

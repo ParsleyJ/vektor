@@ -86,7 +86,9 @@ class ToCanvasTest {
                     label = "child ctm after fit (must be unchanged)",
                 )
             }
-            is PathLike -> fail("root must remain a Container, got PathLike")
+            is PathLike,
+            is ImageLike,
+            is TextLike -> fail("root must remain a Container, got ${newRoot::class.simpleName}")
         }
     }
 

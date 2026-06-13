@@ -11,9 +11,9 @@ import kotlinx.collections.immutable.ImmutableList
  * coordinates). Bounds live per-subtype because shape-less variants
  * (text, future slot markers) compute them differently.
  *
- * Today's surface ships [PathLike] and [Container]; the remaining
- * variants (`TextLike`, `ImageLike`, `SlotMarker`) land in their own
- * slices.
+ * Today's surface ships [PathLike], [Container], [ImageLike], and
+ * [TextLike]; the remaining variant (`SlotMarker`) lands in the slot
+ * slice.
  */
 sealed interface Renderable {
     /** Source-node identity, preserved from the document model. */
@@ -119,3 +119,75 @@ data class Container(
      */
     val clip: ClipDefinition? = null,
 ) : Renderable
+
+/**
+ * Raster content projected from an `<image>` source node.
+ *
+ * [source] is either [ImageRef.Resolved] (draw the bitmap behind the
+ * key, fitted into [dst] per [fit], clipped to [dst]) or
+ * [ImageRef.Unresolved] (draw NOTHING; the projection already
+ * reported the issue — bounds stay reserved per the PRD's lenient
+ * runtime). [opacity] is the element's composed alpha; the renderer
+ * applies it as the image draw's layer alpha.
+ */
+data class ImageLike(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val source: ImageRef,
+    val dst: Rect,
+    val fit: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    val opacity: Float = 1f,
+    /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
+    val clip: ClipDefinition? = null,
+) : Renderable
+
+/**
+ * Text content projected from a `<text>` source node.
+ *
+ * Deliberately carries NO bounds (R5): only the rendering adapter can
+ * measure glyphs, so layout happens at draw time. [anchor] is the pen
+ * origin ([SvgText.x]/[SvgText.y], a BASELINE point); [runs] flatten
+ * the tspan tree in document order with per-run pen controls and
+ * fully-resolved styles. [textAnchor] anchors the first text chunk;
+ * runs that reset the pen absolutely start new chunks anchored by
+ * their own style's anchor.
+ */
+data class TextLike(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val anchor: Point,
+    val runs: ImmutableList<ResolvedTextRun>,
+    val textAnchor: TextAnchor,
+    val opacity: Float = 1f,
+    /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
+    val clip: ClipDefinition? = null,
+) : Renderable
+
+/**
+ * One flattened text run: [content] plus the pen controls inherited
+ * from its tspan chain — an optional ABSOLUTE reset ([x]/[y], starts
+ * a new anchor chunk) and the relative [dx]/[dy] shift applied before
+ * the run — and the [style] the renderer draws it with.
+ */
+data class ResolvedTextRun(
+    val content: String,
+    val x: Float? = null,
+    val y: Float? = null,
+    val dx: Float = 0f,
+    val dy: Float = 0f,
+    val style: ResolvedTextStyle,
+)
+
+/**
+ * A run's fully-cascaded text style: no nulls except [fontFamily]
+ * (`null` = the platform default face) and [fill] (`null` = the run
+ * is not painted — `fill="none"` or an unresolvable paint).
+ */
+data class ResolvedTextStyle(
+    val fontFamily: String?,
+    val fontSize: Float,
+    val fontWeight: Int,
+    val fontStyle: FontStyle,
+    val textAnchor: TextAnchor,
+    val fill: Color.Resolved?,
+)

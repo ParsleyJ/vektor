@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -46,7 +47,8 @@ object Build {
         r: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform)
+        id: String? = null,
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, style, transform, id)
 
     /**
      * Mint a fresh [SvgRect] with a new [NodeId]. `null` corner radii
@@ -62,7 +64,8 @@ object Build {
         ry: Float? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform)
+        id: String? = null,
+    ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id)
 
     /** Mint a fresh [SvgEllipse] with a new [NodeId]. */
     fun ellipse(
@@ -72,7 +75,8 @@ object Build {
         ry: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform)
+        id: String? = null,
+    ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id)
 
     /** Mint a fresh [SvgLine] with a new [NodeId]. */
     fun line(
@@ -82,21 +86,24 @@ object Build {
         y2: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform)
+        id: String? = null,
+    ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id)
 
     /** Mint a fresh [SvgPolygon] with a new [NodeId]. */
     fun polygon(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform)
+        id: String? = null,
+    ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id)
 
     /** Mint a fresh [SvgPolyline] with a new [NodeId]. */
     fun polyline(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform)
+        id: String? = null,
+    ): SvgPolyline = SvgPolyline(NodeId.mint(), points, style, transform, id)
 
     /**
      * Mint a fresh [SvgPath] with a new [NodeId] from already-built
@@ -107,7 +114,8 @@ object Build {
         d: PathData,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform)
+        id: String? = null,
+    ): SvgPath = SvgPath(NodeId.mint(), d, style, transform, id)
 
     /**
      * Mint a fresh [SvgPath] via the [PathScope] command DSL:
@@ -116,12 +124,47 @@ object Build {
     fun path(
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        id: String? = null,
         block: PathScope.() -> Unit,
     ): SvgPath = path(
         d = PathData(PathScope().apply(block).commands.toPersistentList()),
         style = style,
         transform = transform,
+        id = id,
     )
+
+    /**
+     * Mint a fresh [SvgImage] with a new [NodeId]. [href] is the
+     * as-authored reference; `null` [width]/[height] mean `auto`
+     * (the resolved image's intrinsic size).
+     */
+    fun image(
+        href: ImageRef,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgImage = SvgImage(
+        NodeId.mint(), href, x, y, width, height, preserveAspectRatio, style, transform, id,
+    )
+
+    /**
+     * Mint a fresh [SvgText] with a new [NodeId] from already-built
+     * [runs] — the imperative form used by the parser. DSL consumers
+     * use the `text(x, y) { +"content" }` block instead.
+     */
+    fun text(
+        x: Float = 0f,
+        y: Float = 0f,
+        runs: ImmutableList<SvgTextRun> = persistentListOf(),
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id)
 
     /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
@@ -134,7 +177,8 @@ object Build {
         children: ImmutableList<SvgNode>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgG = SvgG(NodeId.mint(), children, style, transform)
+        id: String? = null,
+    ): SvgG = SvgG(NodeId.mint(), children, style, transform, id)
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
@@ -148,14 +192,116 @@ object Build {
         transform: Affine = Affine.identity(),
     ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
 
+    /**
+     * Mint a fresh [SvgUse] with a new [NodeId]. [href] accepts both
+     * the authored `"#star"` form and the bare id; the model stores
+     * the bare id.
+     */
+    fun use(
+        href: String,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix("#"), x, y, width, height, style, transform, id)
+
+    /**
+     * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
+     * [children]. The imperative form — used by the parser.
+     */
+    fun symbol(
+        children: ImmutableList<SvgNode>,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        overflowVisible: Boolean = false,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgSymbol =
+        SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, overflowVisible, style, transform, id)
+
+    /**
+     * Mint a fresh [SvgLinearGradient] with a new [NodeId]. Unset
+     * attributes stay `null` (the `href` template chain and the spec
+     * defaults resolve them at projection). [href] accepts both
+     * `"#base"` and the bare id.
+     */
+    fun linearGradient(
+        id: String? = null,
+        x1: Length? = null,
+        y1: Length? = null,
+        x2: Length? = null,
+        y2: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        stops: ImmutableList<SvgStop> = persistentListOf(),
+        color: Color? = null,
+    ): SvgLinearGradient = SvgLinearGradient(
+        nodeId = NodeId.mint(),
+        id = id,
+        x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href?.removePrefix("#"),
+        stops = stops,
+        color = color,
+    )
+
+    /** Mint a fresh [SvgRadialGradient] — see [linearGradient] for the contract. */
+    fun radialGradient(
+        id: String? = null,
+        cx: Length? = null,
+        cy: Length? = null,
+        r: Length? = null,
+        fx: Length? = null,
+        fy: Length? = null,
+        fr: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        stops: ImmutableList<SvgStop> = persistentListOf(),
+        color: Color? = null,
+    ): SvgRadialGradient = SvgRadialGradient(
+        nodeId = NodeId.mint(),
+        id = id,
+        cx = cx, cy = cy, r = r, fx = fx, fy = fy, fr = fr,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href?.removePrefix("#"),
+        stops = stops,
+        color = color,
+    )
+
+    /**
+     * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
+     * [children]. The imperative form — used by the parser.
+     */
+    fun defs(
+        children: ImmutableList<SvgNode>,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id)
+
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
-    fun title(text: String): SvgTitle = SvgTitle(NodeId.mint(), text)
+    fun title(text: String, id: String? = null): SvgTitle =
+        SvgTitle(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgDesc] with a new [NodeId]. */
-    fun desc(text: String): SvgDesc = SvgDesc(NodeId.mint(), text)
+    fun desc(text: String, id: String? = null): SvgDesc =
+        SvgDesc(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgMetadata] with a new [NodeId]. */
-    fun metadata(rawXml: String): SvgMetadata = SvgMetadata(NodeId.mint(), rawXml)
+    fun metadata(rawXml: String, id: String? = null): SvgMetadata =
+        SvgMetadata(NodeId.mint(), rawXml, id = id)
 
     /**
      * Mint a fresh [SvgSvg] with a new [NodeId] wrapping the given [children].
@@ -174,6 +320,7 @@ object Build {
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        id: String? = null,
     ): SvgSvg = SvgSvg(
         nodeId = NodeId.mint(),
         viewBox = viewBox,
@@ -181,6 +328,7 @@ object Build {
         preserveAspectRatio = preserveAspectRatio,
         style = style,
         transform = transform,
+        id = id,
     )
 
     /**
@@ -239,6 +387,7 @@ class DocumentScope internal constructor() {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        id: String? = null,
         block: ContainerScope.() -> Unit = {},
     ) {
         check(root == null) { "document supports a single root <svg>" }
@@ -250,6 +399,7 @@ class DocumentScope internal constructor() {
             preserveAspectRatio = preserveAspectRatio,
             style = style,
             transform = transform,
+            id = id,
         )
     }
 }
@@ -274,7 +424,8 @@ class ContainerScope internal constructor() {
         r: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgCircle = Build.circle(cx, cy, r, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgCircle = Build.circle(cx, cy, r, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgRect] to this container. */
     fun rect(
@@ -286,7 +437,8 @@ class ContainerScope internal constructor() {
         ry: Float? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgRect = Build.rect(x, y, width, height, rx, ry, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgRect = Build.rect(x, y, width, height, rx, ry, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgEllipse] to this container. */
     fun ellipse(
@@ -296,7 +448,8 @@ class ContainerScope internal constructor() {
         ry: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgEllipse = Build.ellipse(cx, cy, rx, ry, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgEllipse = Build.ellipse(cx, cy, rx, ry, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgLine] to this container. */
     fun line(
@@ -306,21 +459,24 @@ class ContainerScope internal constructor() {
         y2: Float,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgLine = Build.line(x1, y1, x2, y2, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgLine = Build.line(x1, y1, x2, y2, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgPolygon] to this container. */
     fun polygon(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolygon = Build.polygon(points, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgPolygon = Build.polygon(points, style, transform, id).also(children::add)
 
     /** Append a freshly minted [SvgPolyline] to this container. */
     fun polyline(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
-    ): SvgPolyline = Build.polyline(points, style, transform).also(children::add)
+        id: String? = null,
+    ): SvgPolyline = Build.polyline(points, style, transform, id).also(children::add)
 
     /**
      * Append a freshly minted [SvgPath] built via the [PathScope]
@@ -331,8 +487,9 @@ class ContainerScope internal constructor() {
     fun path(
         style: Style = Style(),
         transform: Affine = Affine.identity(),
+        id: String? = null,
         block: PathScope.() -> Unit = {},
-    ): SvgPath = Build.path(style, transform, block).also(children::add)
+    ): SvgPath = Build.path(style, transform, id, block).also(children::add)
 
     /**
      * Append a freshly minted [SvgG] to this container. The [block]
@@ -342,10 +499,11 @@ class ContainerScope internal constructor() {
     fun g(
         transform: Affine = Affine.identity(),
         style: Style = Style(),
+        id: String? = null,
         block: ContainerScope.() -> Unit = {},
     ): SvgG {
         val inner = ContainerScope().apply(block)
-        return Build.g(inner.children.toPersistentList(), style, transform).also(children::add)
+        return Build.g(inner.children.toPersistentList(), style, transform, id).also(children::add)
     }
 
     /**
@@ -365,12 +523,216 @@ class ContainerScope internal constructor() {
             .also(children::add)
     }
 
+    /**
+     * Append a freshly minted [SvgLinearGradient] whose stops come from
+     * the [block]: `linearGradient(id = "g") { stop(0f, red); stop(1f, blue) }`.
+     */
+    fun linearGradient(
+        id: String? = null,
+        x1: Length? = null,
+        y1: Length? = null,
+        x2: Length? = null,
+        y2: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: GradientScope.() -> Unit = {},
+    ): SvgLinearGradient = Build.linearGradient(
+        id = id,
+        x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href,
+        stops = GradientScope().apply(block).stops.toPersistentList(),
+        color = color,
+    ).also(children::add)
+
+    /** Append a freshly minted [SvgRadialGradient] — see [linearGradient]. */
+    fun radialGradient(
+        id: String? = null,
+        cx: Length? = null,
+        cy: Length? = null,
+        r: Length? = null,
+        fx: Length? = null,
+        fy: Length? = null,
+        fr: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: GradientScope.() -> Unit = {},
+    ): SvgRadialGradient = Build.radialGradient(
+        id = id,
+        cx = cx, cy = cy, r = r, fx = fx, fy = fy, fr = fr,
+        gradientUnits = gradientUnits,
+        gradientTransform = gradientTransform,
+        spreadMethod = spreadMethod,
+        href = href,
+        stops = GradientScope().apply(block).stops.toPersistentList(),
+        color = color,
+    ).also(children::add)
+
+    /**
+     * Append a freshly minted [SvgText]: literal content via unary
+     * plus, nested tspans via [TextScope.tspan] —
+     * `text(x = 10f, y = 20f) { +"Hello "; tspan(style = italic) { +"world" } }`.
+     */
+    fun text(
+        x: Float = 0f,
+        y: Float = 0f,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+        block: TextScope.() -> Unit = {},
+    ): SvgText = Build.text(
+        x = x, y = y,
+        runs = TextScope().apply(block).runs.toPersistentList(),
+        style = style, transform = transform, id = id,
+    ).also(children::add)
+
+    /** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
+    fun image(
+        href: ImageRef,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgImage = Build.image(href, x, y, width, height, preserveAspectRatio, style, transform, id)
+        .also(children::add)
+
+    /** Append a freshly minted [SvgImage] with an [ImageRef.Unresolved] href. */
+    fun image(
+        href: String,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgImage = image(
+        ImageRef.Unresolved(href), x, y, width, height, preserveAspectRatio, style, transform, id,
+    )
+
+    /**
+     * Append a freshly minted [SvgUse] referencing the node whose SVG
+     * id is [href] (no leading `#`).
+     */
+    fun use(
+        href: String,
+        x: Float = 0f,
+        y: Float = 0f,
+        width: Float? = null,
+        height: Float? = null,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+    ): SvgUse = Build.use(href, x, y, width, height, style, transform, id).also(children::add)
+
+    /**
+     * Append a freshly minted [SvgSymbol] — a definitional container
+     * rendered only when referenced via `use(href = ...)`.
+     */
+    fun symbol(
+        id: String? = null,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        overflowVisible: Boolean = false,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: ContainerScope.() -> Unit = {},
+    ): SvgSymbol {
+        val inner = ContainerScope().apply(block)
+        return Build.symbol(
+            inner.children.toPersistentList(),
+            viewBox, preserveAspectRatio, overflowVisible, style, transform, id,
+        ).also(children::add)
+    }
+
+    /**
+     * Append a freshly minted [SvgDefs] — a definitional container
+     * whose children are never rendered directly; referenced content
+     * resolves out of it by SVG `id`.
+     */
+    fun defs(
+        id: String? = null,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: ContainerScope.() -> Unit = {},
+    ): SvgDefs {
+        val inner = ContainerScope().apply(block)
+        return Build.defs(inner.children.toPersistentList(), style, transform, id)
+            .also(children::add)
+    }
+
     /** Append a freshly minted [SvgTitle] to this container. */
-    fun title(text: String): SvgTitle = Build.title(text).also(children::add)
+    fun title(text: String, id: String? = null): SvgTitle =
+        Build.title(text, id).also(children::add)
 
     /** Append a freshly minted [SvgDesc] to this container. */
-    fun desc(text: String): SvgDesc = Build.desc(text).also(children::add)
+    fun desc(text: String, id: String? = null): SvgDesc =
+        Build.desc(text, id).also(children::add)
 
     /** Append a freshly minted [SvgMetadata] to this container. */
-    fun metadata(rawXml: String): SvgMetadata = Build.metadata(rawXml).also(children::add)
+    fun metadata(rawXml: String, id: String? = null): SvgMetadata =
+        Build.metadata(rawXml, id).also(children::add)
+}
+
+/**
+ * Receiver scope of the `linearGradient { ... }` / `radialGradient
+ * { ... }` DSL blocks: collects `<stop>`s in declaration order.
+ * Offsets are clamped to `0..1` and made non-decreasing (the SVG
+ * stop-list normalization the parser applies too).
+ */
+@VektorDsl
+/**
+ * Builder scope for [SvgText] runs: literal strings append via unary
+ * plus; [tspan] nests a styled/positioned sub-scope.
+ */
+class TextScope internal constructor() {
+    internal val runs: MutableList<SvgTextRun> = mutableListOf()
+
+    /** Append literal character data. */
+    operator fun String.unaryPlus() {
+        runs += SvgTextRun.Text(this)
+    }
+
+    /** Append a `<tspan>` run with its own pen controls and style layer. */
+    fun tspan(
+        x: Float? = null,
+        y: Float? = null,
+        dx: Float = 0f,
+        dy: Float = 0f,
+        style: Style = Style(),
+        block: TextScope.() -> Unit = {},
+    ) {
+        runs += SvgTextRun.Tspan(
+            x = x, y = y, dx = dx, dy = dy,
+            runs = TextScope().apply(block).runs.toPersistentList(),
+            style = style,
+        )
+    }
+}
+
+class GradientScope internal constructor() {
+    internal val stops: MutableList<SvgStop> = mutableListOf()
+
+    /** Append one gradient stop. */
+    fun stop(offset: Float, color: Color, opacity: Float = 1f) {
+        val floor = stops.lastOrNull()?.offset ?: 0f
+        stops += SvgStop(
+            offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+            stopColor = color,
+            stopOpacity = opacity,
+        )
+    }
 }

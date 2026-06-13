@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.PathCommand
 import com.parsleyj.vektor.core.SvgPath

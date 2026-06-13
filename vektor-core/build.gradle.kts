@@ -48,6 +48,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            // runTest for the suspend asset-loading surface (issue 16).
+            implementation(libs.kotlinx.coroutinesTest)
         }
         jvmTest.dependencies {
             // module.verify() — reflection-based graph check, JVM-only.
