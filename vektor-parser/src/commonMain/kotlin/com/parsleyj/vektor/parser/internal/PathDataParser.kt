@@ -44,13 +44,11 @@ internal data class PathDataParse(val data: PathData, val complete: Boolean)
 internal fun parseSvgPathData(raw: String): PathDataParse {
     val scanner = PathScanner(raw)
     val out = mutableListOf<PathCommand>()
-    fun prefix() = PathDataParse(PathData(out.toPersistentList()), complete = false)
-    fun done() = PathDataParse(PathData(out.toPersistentList()), complete = true)
 
     scanner.skipWsp()
     if (scanner.atEnd) return PathDataParse(PathData(persistentListOf()), complete = true)
     // The first command must be a moveto.
-    if (scanner.peek() != 'M' && scanner.peek() != 'm') return prefix()
+    if (scanner.peek() != 'M' && scanner.peek() != 'm') return pathPrefix(out)
 
     // Current point, subpath start, and the reflection state for S/T:
     // the last control point of the previous cubic/quadratic.
@@ -63,7 +61,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
     var cmd = ' '
     while (true) {
         scanner.skipCommaWsp()
-        if (scanner.atEnd) return done()
+        if (scanner.atEnd) return pathDone(out)
         if (scanner.peekIsLetter()) {
             cmd = scanner.readLetter()
             scanner.skipWsp()
@@ -74,16 +72,16 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
             cmd = when (cmd) {
                 'M' -> 'L'
                 'm' -> 'l'
-                'Z', 'z' -> return prefix()
+                'Z', 'z' -> return pathPrefix(out)
                 else -> cmd
             }
         }
         val relative = cmd in 'a'..'z'
         when (cmd) {
             'M', 'm' -> {
-                val x = scanner.readNumber() ?: return prefix()
+                val x = scanner.readNumber() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val y = scanner.readNumber() ?: return prefix()
+                val y = scanner.readNumber() ?: return pathPrefix(out)
                 cx = if (relative) cx + x else x
                 cy = if (relative) cy + y else y
                 sx = cx; sy = cy
@@ -91,28 +89,28 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 prevCubic = false; prevQuad = false
             }
             'L', 'l' -> {
-                val x = scanner.readNumber() ?: return prefix()
+                val x = scanner.readNumber() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val y = scanner.readNumber() ?: return prefix()
+                val y = scanner.readNumber() ?: return pathPrefix(out)
                 cx = if (relative) cx + x else x
                 cy = if (relative) cy + y else y
                 out += PathCommand.LineTo(cx, cy)
                 prevCubic = false; prevQuad = false
             }
             'H', 'h' -> {
-                val x = scanner.readNumber() ?: return prefix()
+                val x = scanner.readNumber() ?: return pathPrefix(out)
                 cx = if (relative) cx + x else x
                 out += PathCommand.LineTo(cx, cy)
                 prevCubic = false; prevQuad = false
             }
             'V', 'v' -> {
-                val y = scanner.readNumber() ?: return prefix()
+                val y = scanner.readNumber() ?: return pathPrefix(out)
                 cy = if (relative) cy + y else y
                 out += PathCommand.LineTo(cx, cy)
                 prevCubic = false; prevQuad = false
             }
             'C', 'c' -> {
-                val n = scanner.readNumbers(6) ?: return prefix()
+                val n = scanner.readNumbers(6) ?: return pathPrefix(out)
                 val bx = if (relative) cx else 0f
                 val by = if (relative) cy else 0f
                 val x1 = bx + n[0]; val y1 = by + n[1]
@@ -123,7 +121,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 prevCubic = true; prevQuad = false
             }
             'S', 's' -> {
-                val n = scanner.readNumbers(4) ?: return prefix()
+                val n = scanner.readNumbers(4) ?: return pathPrefix(out)
                 val x1 = if (prevCubic) 2f * cx - reflX else cx
                 val y1 = if (prevCubic) 2f * cy - reflY else cy
                 val bx = if (relative) cx else 0f
@@ -135,7 +133,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 prevCubic = true; prevQuad = false
             }
             'Q', 'q' -> {
-                val n = scanner.readNumbers(4) ?: return prefix()
+                val n = scanner.readNumbers(4) ?: return pathPrefix(out)
                 val bx = if (relative) cx else 0f
                 val by = if (relative) cy else 0f
                 val x1 = bx + n[0]; val y1 = by + n[1]
@@ -145,7 +143,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 prevCubic = false; prevQuad = true
             }
             'T', 't' -> {
-                val n = scanner.readNumbers(2) ?: return prefix()
+                val n = scanner.readNumbers(2) ?: return pathPrefix(out)
                 val x1 = if (prevQuad) 2f * cx - reflX else cx
                 val y1 = if (prevQuad) 2f * cy - reflY else cy
                 val bx = if (relative) cx else 0f
@@ -156,19 +154,19 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 prevCubic = false; prevQuad = true
             }
             'A', 'a' -> {
-                val rx = scanner.readNumber() ?: return prefix()
+                val rx = scanner.readNumber() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val ry = scanner.readNumber() ?: return prefix()
+                val ry = scanner.readNumber() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val rotDeg = scanner.readNumber() ?: return prefix()
+                val rotDeg = scanner.readNumber() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val largeArc = scanner.readFlag() ?: return prefix()
+                val largeArc = scanner.readFlag() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val sweep = scanner.readFlag() ?: return prefix()
+                val sweep = scanner.readFlag() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val x = scanner.readNumber() ?: return prefix()
+                val x = scanner.readNumber() ?: return pathPrefix(out)
                 scanner.skipCommaWsp()
-                val y = scanner.readNumber() ?: return prefix()
+                val y = scanner.readNumber() ?: return pathPrefix(out)
                 cx = if (relative) cx + x else x
                 cy = if (relative) cy + y else y
                 out += PathCommand.ArcTo(
@@ -185,10 +183,18 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 cx = sx; cy = sy
                 prevCubic = false; prevQuad = false
             }
-            else -> return prefix()
+            else -> return pathPrefix(out)
         }
     }
 }
+
+/** The valid-PREFIX result: [out] holds every command parsed before the first error. */
+private fun pathPrefix(out: List<PathCommand>): PathDataParse =
+    PathDataParse(PathData(out.toPersistentList()), complete = false)
+
+/** The COMPLETE result: [out] is the full command list, parsed cleanly to the end. */
+private fun pathDone(out: List<PathCommand>): PathDataParse =
+    PathDataParse(PathData(out.toPersistentList()), complete = true)
 
 /**
  * Cursor over a `d` attribute string. `read*` methods return `null`

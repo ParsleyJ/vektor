@@ -140,19 +140,12 @@ internal class InliningExpandUses : ExpandUses {
         // (SVG2: rendered as a <g> with translate(x,y) added to the
         // END of the transform list).
         val outerTransform = use.transform * Affine.translate(use.x, use.y)
-        fun wrapper(children: List<SvgNode>): SvgG = SvgG(
-            nodeId = use.nodeId,
-            children = children.toPersistentList(),
-            style = use.style,
-            transform = outerTransform,
-            id = use.id,
-        )
         return when (target) {
             is SvgGraphic -> inlineShape(use, target, outerTransform)
             is SvgG -> {
                 val expanded = expandChildren(target.children, doc, onIssue, nextStack)
                     ?.let { target.copy(children = it) } ?: target
-                wrapper(listOf(reident(expanded)))
+                useWrapper(use, outerTransform, listOf(reident(expanded)))
             }
             is SvgSymbol -> {
                 val expandedChildren =
@@ -193,7 +186,7 @@ internal class InliningExpandUses : ExpandUses {
                         id = use.id,
                     )
                 } else {
-                    wrapper(listOf(inner))
+                    useWrapper(use, outerTransform, listOf(inner))
                 }
             }
             is SvgUse -> when (val expanded = expandUse(target, doc, onIssue, nextStack)) {
@@ -211,7 +204,7 @@ internal class InliningExpandUses : ExpandUses {
                 is SvgDesc,
                 is SvgMetadata,
                 is SvgLinearGradient,
-                is SvgRadialGradient -> wrapper(listOf(reident(expanded)))
+                is SvgRadialGradient -> useWrapper(use, outerTransform, listOf(reident(expanded)))
             }
             is SvgSvg,
             is SvgDefs,
@@ -234,49 +227,61 @@ internal class InliningExpandUses : ExpandUses {
     }
 
     /**
+     * The `<g>` wrapper a non-shape `<use>` expands into: carries the
+     * use's NodeId/style and the composed [outerTransform] over the
+     * (re-identified) expanded target [children].
+     */
+    private fun useWrapper(use: SvgUse, outerTransform: Affine, children: List<SvgNode>): SvgG = SvgG(
+        nodeId = use.nodeId,
+        children = children.toPersistentList(),
+        style = use.style,
+        transform = outerTransform,
+        id = use.id,
+    )
+
+    /**
      * Inline a graphics-leaf target: the clone carries the use's
-     * NodeId, the fully composed transform, and the use's style folded
-     * under the graphic's own ([foldUseLayer]). Total over [SvgGraphic]
-     * — no unreachable arms.
+     * NodeId, the fully composed transform (`outerTransform` over the
+     * target's own), and the use's style folded under the graphic's own
+     * ([foldUseLayer]). Total over [SvgGraphic] — no unreachable arms.
      */
     private fun inlineShape(use: SvgUse, target: SvgGraphic, outerTransform: Affine): SvgGraphic {
-        fun t(targetTransform: Affine) = outerTransform * targetTransform
         return when (target) {
             is SvgCircle -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgRect -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgEllipse -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgLine -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgPolygon -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgPolyline -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgPath -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgImage -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
             is SvgText -> target.copy(
                 nodeId = use.nodeId, id = use.id,
-                transform = t(target.transform), style = target.style.foldUseLayer(use.style),
+                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
             )
         }
     }

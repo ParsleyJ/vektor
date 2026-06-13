@@ -24,10 +24,11 @@ import kotlin.math.pow
 internal expect fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush
 
 /** ARGB packing shared by the per-platform shader builders. */
-internal fun Color.Resolved.toArgb(): Int {
-    fun channel(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
-    return (channel(a) shl 24) or (channel(r) shl 16) or (channel(g) shl 8) or channel(b)
-}
+internal fun Color.Resolved.toArgb(): Int =
+    (argbChannel(a) shl 24) or (argbChannel(r) shl 16) or (argbChannel(g) shl 8) or argbChannel(b)
+
+/** Quantize a 0..1 colour channel to an 8-bit value. */
+private fun argbChannel(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
 
 /**
  * Resample the stop ramp so a shader that lerps in *encoded* sRGB
@@ -65,12 +66,18 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
 
 private const val SEGMENTS_PER_SPAN = 64
 
-private fun lerpLinearLight(a: Color.Resolved, b: Color.Resolved, t: Float): Color.Resolved {
-    fun ch(x: Float, y: Float): Float {
-        val xl = srgbToLinear(x)
-        return linearToSrgb(xl + (srgbToLinear(y) - xl) * t)
-    }
-    return Color.Resolved(ch(a.r, b.r), ch(a.g, b.g), ch(a.b, b.b), a.a + (b.a - a.a) * t)
+private fun lerpLinearLight(a: Color.Resolved, b: Color.Resolved, t: Float): Color.Resolved =
+    Color.Resolved(
+        lerpChannelLinear(a.r, b.r, t),
+        lerpChannelLinear(a.g, b.g, t),
+        lerpChannelLinear(a.b, b.b, t),
+        a.a + (b.a - a.a) * t,
+    )
+
+/** Interpolate one sRGB-encoded channel ([x]→[y]) in linear light at fraction [t]. */
+private fun lerpChannelLinear(x: Float, y: Float, t: Float): Float {
+    val xl = srgbToLinear(x)
+    return linearToSrgb(xl + (srgbToLinear(y) - xl) * t)
 }
 
 private fun srgbToLinear(c: Float): Float =

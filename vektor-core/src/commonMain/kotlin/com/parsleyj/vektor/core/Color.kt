@@ -63,41 +63,45 @@ sealed interface Color {
 
 private fun parseHex(s: String): Color.Resolved? {
     val hex = s.substring(1)
-    fun nibble(c: Char): Int? = c.digitToIntOrNull(16)
-    fun byte(hi: Char, lo: Char): Int? {
-        val h = nibble(hi) ?: return null
-        val l = nibble(lo) ?: return null
-        return (h shl 4) or l
-    }
     return when (hex.length) {
         3 -> {
-            val r = nibble(hex[0]) ?: return null
-            val g = nibble(hex[1]) ?: return null
-            val b = nibble(hex[2]) ?: return null
+            val r = hexNibble(hex[0]) ?: return null
+            val g = hexNibble(hex[1]) ?: return null
+            val b = hexNibble(hex[2]) ?: return null
             Color.Resolved((r * 17) / 255f, (g * 17) / 255f, (b * 17) / 255f, 1f)
         }
         4 -> {
-            val r = nibble(hex[0]) ?: return null
-            val g = nibble(hex[1]) ?: return null
-            val b = nibble(hex[2]) ?: return null
-            val a = nibble(hex[3]) ?: return null
+            val r = hexNibble(hex[0]) ?: return null
+            val g = hexNibble(hex[1]) ?: return null
+            val b = hexNibble(hex[2]) ?: return null
+            val a = hexNibble(hex[3]) ?: return null
             Color.Resolved((r * 17) / 255f, (g * 17) / 255f, (b * 17) / 255f, (a * 17) / 255f)
         }
         6 -> {
-            val r = byte(hex[0], hex[1]) ?: return null
-            val g = byte(hex[2], hex[3]) ?: return null
-            val b = byte(hex[4], hex[5]) ?: return null
+            val r = hexByte(hex[0], hex[1]) ?: return null
+            val g = hexByte(hex[2], hex[3]) ?: return null
+            val b = hexByte(hex[4], hex[5]) ?: return null
             Color.Resolved(r / 255f, g / 255f, b / 255f, 1f)
         }
         8 -> {
-            val r = byte(hex[0], hex[1]) ?: return null
-            val g = byte(hex[2], hex[3]) ?: return null
-            val b = byte(hex[4], hex[5]) ?: return null
-            val a = byte(hex[6], hex[7]) ?: return null
+            val r = hexByte(hex[0], hex[1]) ?: return null
+            val g = hexByte(hex[2], hex[3]) ?: return null
+            val b = hexByte(hex[4], hex[5]) ?: return null
+            val a = hexByte(hex[6], hex[7]) ?: return null
             Color.Resolved(r / 255f, g / 255f, b / 255f, a / 255f)
         }
         else -> null
     }
+}
+
+/** One hex digit (`0-9a-fA-F`) to its 0..15 value, or null. */
+private fun hexNibble(c: Char): Int? = c.digitToIntOrNull(16)
+
+/** A two-hex-digit byte ([hi] high nibble, [lo] low) to its 0..255 value, or null. */
+private fun hexByte(hi: Char, lo: Char): Int? {
+    val h = hexNibble(hi) ?: return null
+    val l = hexNibble(lo) ?: return null
+    return (h shl 4) or l
 }
 
 private fun parseRgb(s: String, alpha: Boolean): Color.Resolved? {

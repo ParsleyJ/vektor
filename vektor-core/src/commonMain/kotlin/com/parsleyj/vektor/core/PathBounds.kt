@@ -16,18 +16,7 @@ import kotlin.math.sqrt
  * Tightening to curve extrema is a documented follow-up.
  */
 internal fun pathBounds(data: PathData): Rect? {
-    var minX = Float.POSITIVE_INFINITY
-    var minY = Float.POSITIVE_INFINITY
-    var maxX = Float.NEGATIVE_INFINITY
-    var maxY = Float.NEGATIVE_INFINITY
-    var any = false
-    fun pt(x: Float, y: Float) {
-        any = true
-        if (x < minX) minX = x
-        if (y < minY) minY = y
-        if (x > maxX) maxX = x
-        if (y > maxY) maxY = y
-    }
+    val box = BoundsAccumulator()
 
     // Current point and subpath start; (0,0) until the first MoveTo —
     // drawing commands include it defensively so a MoveTo-less DSL path
@@ -39,24 +28,24 @@ internal fun pathBounds(data: PathData): Rect? {
     for (cmd in data.commands) {
         when (cmd) {
             is PathCommand.MoveTo -> {
-                pt(cmd.x, cmd.y)
+                box.add(cmd.x, cmd.y)
                 cx = cmd.x; cy = cmd.y
                 sx = cmd.x; sy = cmd.y
             }
             is PathCommand.LineTo -> {
-                pt(cx, cy); pt(cmd.x, cmd.y)
+                box.add(cx, cy); box.add(cmd.x, cmd.y)
                 cx = cmd.x; cy = cmd.y
             }
             is PathCommand.CubicTo -> {
-                pt(cx, cy); pt(cmd.x1, cmd.y1); pt(cmd.x2, cmd.y2); pt(cmd.x, cmd.y)
+                box.add(cx, cy); box.add(cmd.x1, cmd.y1); box.add(cmd.x2, cmd.y2); box.add(cmd.x, cmd.y)
                 cx = cmd.x; cy = cmd.y
             }
             is PathCommand.QuadTo -> {
-                pt(cx, cy); pt(cmd.x1, cmd.y1); pt(cmd.x, cmd.y)
+                box.add(cx, cy); box.add(cmd.x1, cmd.y1); box.add(cmd.x, cmd.y)
                 cx = cmd.x; cy = cmd.y
             }
             is PathCommand.ArcTo -> {
-                pt(cx, cy); pt(cmd.x, cmd.y)
+                box.add(cx, cy); box.add(cmd.x, cmd.y)
                 val center = arcCenterParameterization(cx, cy, cmd)
                 if (center != null) {
                     // Extents of the rotated ellipse: the box that covers
@@ -67,8 +56,8 @@ internal fun pathBounds(data: PathData): Rect? {
                     val rySin = center.ry * center.sinPhi
                     val ex = sqrt(rxCos * rxCos + rySin * rySin)
                     val ey = sqrt(rxSin * rxSin + ryCos * ryCos)
-                    pt(center.cx - ex, center.cy - ey)
-                    pt(center.cx + ex, center.cy + ey)
+                    box.add(center.cx - ex, center.cy - ey)
+                    box.add(center.cx + ex, center.cy + ey)
                 }
                 cx = cmd.x; cy = cmd.y
             }
@@ -77,5 +66,28 @@ internal fun pathBounds(data: PathData): Rect? {
             }
         }
     }
-    return if (any) Rect(minX, minY, maxX - minX, maxY - minY) else null
+    return box.toRect()
+}
+
+/**
+ * A growable axis-aligned bounding box: [add] each contributing point,
+ * then [toRect] for the covering [Rect] (or `null` when no point was
+ * ever added). Replaces the closure-over-locals the bounds walk used.
+ */
+private class BoundsAccumulator {
+    private var minX = Float.POSITIVE_INFINITY
+    private var minY = Float.POSITIVE_INFINITY
+    private var maxX = Float.NEGATIVE_INFINITY
+    private var maxY = Float.NEGATIVE_INFINITY
+    private var any = false
+
+    fun add(x: Float, y: Float) {
+        any = true
+        if (x < minX) minX = x
+        if (y < minY) minY = y
+        if (x > maxX) maxX = x
+        if (y > maxY) maxY = y
+    }
+
+    fun toRect(): Rect? = if (any) Rect(minX, minY, maxX - minX, maxY - minY) else null
 }

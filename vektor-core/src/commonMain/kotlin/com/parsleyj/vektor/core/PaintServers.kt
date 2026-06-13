@@ -92,9 +92,7 @@ internal fun resolvePaintServer(
         }
         ResolvedStop(stop.offset, base.copy(a = base.a * stop.stopOpacity))
     }
-    fun solidOf(stop: ResolvedStop): ResolvedPaint.Solid =
-        ResolvedPaint.Solid(stop.color.copy(a = stop.color.a * alpha))
-    if (resolvedStops.size == 1) return solidOf(resolvedStops.single())
+    if (resolvedStops.size == 1) return gradientSolid(resolvedStops.single(), alpha)
 
     val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
     val viewport = doc.root.viewBox
@@ -116,29 +114,15 @@ internal fun resolvePaintServer(
     }
     val spread = template.spread ?: SpreadMethod.PAD
 
-    fun resolved(l: Length, viewportRef: Float): Float {
-        val ref = when (units) {
-            // In bbox units `50%` and `0.5` both mean half the box.
-            GradientUnits.OBJECT_BOUNDING_BOX -> 1f
-            GradientUnits.USER_SPACE_ON_USE -> viewportRef
-        }
-        return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE))
-    }
-
-    // The spec defaults are PERCENTAGES: in user space they span the
-    // viewport, not single user units.
-    fun coord(length: Length?, defaultPercent: Float, viewportRef: Float): Float =
-        resolved(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef)
-
     val refW = viewport?.width ?: 0f
     val refH = viewport?.height ?: 0f
     val refDiag = sqrt((refW * refW + refH * refH) / 2f)
 
     return when (template) {
         is GradientTemplate.Linear -> {
-            val from = Point(coord(template.x1, 0f, refW), coord(template.y1, 0f, refH))
-            val to = Point(coord(template.x2, 100f, refW), coord(template.y2, 0f, refH))
-            if (from == to) return solidOf(resolvedStops.last())
+            val from = Point(gradientCoord(template.x1, 0f, refW, units), gradientCoord(template.y1, 0f, refH, units))
+            val to = Point(gradientCoord(template.x2, 100f, refW, units), gradientCoord(template.y2, 0f, refH, units))
+            if (from == to) return gradientSolid(resolvedStops.last(), alpha)
             ResolvedPaint.Linear(
                 from = from,
                 to = to,
@@ -149,28 +133,28 @@ internal fun resolvePaintServer(
             )
         }
         is GradientTemplate.Radial -> {
-            val radius = coord(template.r, 50f, refDiag)
+            val radius = gradientCoord(template.r, 50f, refDiag, units)
             if (radius < 0f) {
                 onIssue.report(
                     SvgIssue(Severity.Warning, "radialGradient url(#$refId) has a negative radius; painting nothing", null),
                 )
                 return ResolvedPaint.None
             }
-            if (radius == 0f) return solidOf(resolvedStops.last())
-            val center = Point(coord(template.cx, 50f, refW), coord(template.cy, 50f, refH))
+            if (radius == 0f) return gradientSolid(resolvedStops.last(), alpha)
+            val center = Point(gradientCoord(template.cx, 50f, refW, units), gradientCoord(template.cy, 50f, refH, units))
             // fx/fy default to the CENTER (not a fixed percentage).
             val focal = when {
                 template.fx == null && template.fy == null -> null
                 else -> Point(
-                    template.fx?.let { resolved(it, refW) } ?: center.x,
-                    template.fy?.let { resolved(it, refH) } ?: center.y,
+                    template.fx?.let { resolveGradientLength(it, refW, units) } ?: center.x,
+                    template.fy?.let { resolveGradientLength(it, refH, units) } ?: center.y,
                 ).takeIf { it != center }
             }
             // SVG2 focal radius; negative is invalid and means unset.
             // Concentric equal circles cannot shade — degenerate like
             // r == 0, so the last stop pads everything.
-            val focalRadius = (template.fr?.let { resolved(it, refDiag) } ?: 0f).coerceAtLeast(0f)
-            if (focal == null && focalRadius == radius) return solidOf(resolvedStops.last())
+            val focalRadius = (template.fr?.let { resolveGradientLength(it, refDiag, units) } ?: 0f).coerceAtLeast(0f)
+            if (focal == null && focalRadius == radius) return gradientSolid(resolvedStops.last(), alpha)
             ResolvedPaint.Radial(
                 center = center,
                 radius = radius,
@@ -187,6 +171,35 @@ internal fun resolvePaintServer(
 
 /** Default `font-size` for em/ex lengths in gradient coordinates. */
 private const val DEFAULT_FONT_SIZE = 16f
+
+/**
+ * A single-stop or degenerate gradient collapses to a flat fill of
+ * [stop], with the composed [alpha] folded into its alpha channel.
+ */
+private fun gradientSolid(stop: ResolvedStop, alpha: Float): ResolvedPaint.Solid =
+    ResolvedPaint.Solid(stop.color.copy(a = stop.color.a * alpha))
+
+/**
+ * Resolve a gradient coordinate [l] against [viewportRef] under
+ * [units]: in objectBoundingBox a percentage and its fraction coincide
+ * (the reference length is 1), in userSpaceOnUse percentages span the
+ * viewport axis.
+ */
+private fun resolveGradientLength(l: Length, viewportRef: Float, units: GradientUnits): Float {
+    val ref = when (units) {
+        GradientUnits.OBJECT_BOUNDING_BOX -> 1f
+        GradientUnits.USER_SPACE_ON_USE -> viewportRef
+    }
+    return l.resolve(LengthContext(viewportRefLength = ref, fontSize = DEFAULT_FONT_SIZE))
+}
+
+/**
+ * Like [resolveGradientLength], but supplies the spec default as a
+ * PERCENTAGE when [length] is unset — gradient coordinate defaults span
+ * the viewport, not single user units.
+ */
+private fun gradientCoord(length: Length?, defaultPercent: Float, viewportRef: Float, units: GradientUnits): Float =
+    resolveGradientLength(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef, units)
 
 /**
  * The effective attribute set of a gradient after walking its `href`
