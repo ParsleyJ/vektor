@@ -1,18 +1,24 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
@@ -62,6 +68,13 @@ import com.parsleyj.vektor.render.SvgRenderer
  *   handles `data:` URIs only; chain a custom resolver for files/network.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Defaults to dropping them.
+ * @param slotResolver replaces matched source nodes with a Compose
+ *   composable (the flagship slot-dispatch feature). A node the resolver
+ *   accepts is NOT drawn to the canvas; its [SlotResolver] composable is
+ *   overlaid in a [SlotBox] sized, clipped, and transformed to the node's
+ *   place. The default matches nothing, leaving the canvas-only fast path
+ *   (resize repaints without recomposing); the overlay path engages only
+ *   when at least one node matches. See [SlotResolver] / [SlotInfo].
  */
 @Composable
 fun Vektor(
@@ -71,23 +84,60 @@ fun Vektor(
     alignment: Alignment = Alignment.Center,
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
+    slotResolver: SlotResolver = { null },
 ) {
     val resolved by produceState(initialValue = document, document, assetResolver) {
         value = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
     }
-    val tree = remember(resolved) { resolved.renderTree(onIssue = onIssue) }
+    val isSlot = remember(slotResolver) { { node: SvgNode -> slotResolver(node) != null } }
+    val tree = remember(resolved, isSlot) { resolved.renderTree(isSlot, onIssue) }
     val viewBox = resolved.root.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
-    Canvas(modifier = modifier) {
-        val fit = computeContentFit(
-            viewBox = viewBox,
-            canvasSize = size,
-            contentScale = contentScale,
-            alignment = alignment,
-            layoutDirection = layoutDirection,
-        )
-        SvgRenderer.draw(this, tree.toCanvas(fit), textMeasurer)
+    val hasSlots = remember(tree) { tree.anySlot() }
+    if (!hasSlots) {
+        // Fast path (no slots): one Canvas, fit recomputed in the draw
+        // lambda so a resize repaints without recomposing. Byte-for-byte
+        // the pre-slot behaviour.
+        Canvas(modifier = modifier) {
+            val fit = computeContentFit(
+                viewBox = viewBox,
+                canvasSize = size,
+                contentScale = contentScale,
+                alignment = alignment,
+                layoutDirection = layoutDirection,
+            )
+            SvgRenderer.draw(this, tree.toCanvas(fit), textMeasurer)
+        }
+    } else {
+        // Overlay path: the canvas draws the non-slot renderables and each
+        // slot is laid over it in a keyed SlotBox. Fit is computed from the
+        // pixel constraints (a resize recomposes — slots must relayout).
+        BoxWithConstraints(modifier) {
+            val fit = computeContentFit(
+                viewBox = viewBox,
+                canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                contentScale = contentScale,
+                alignment = alignment,
+                layoutDirection = LocalLayoutDirection.current,
+            )
+            val canvasTree = remember(tree, fit) { tree.toCanvas(fit) }
+            Canvas(Modifier.fillMaxSize()) {
+                SvgRenderer.draw(this, canvasTree, textMeasurer)
+            }
+            for (slot in remember(canvasTree) { canvasTree.collectSlots() }) {
+                key(slot.nodeId) {
+                    // Resolve the composable once per slot node so its
+                    // lambda identity is stable → SlotBox stays skippable.
+                    val content = remember(slot.nodeId, slotResolver) {
+                        requireNotNull(slotResolver(slot.info.node)) {
+                            "slotResolver returned null for a node projected as a slot (nodeId=${slot.nodeId})"
+                        }
+                    }
+                    SlotBox(slot.info, content)
+                }
+            }
+        }
     }
 }

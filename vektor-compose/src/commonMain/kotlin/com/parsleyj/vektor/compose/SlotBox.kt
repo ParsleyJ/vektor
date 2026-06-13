@@ -1,0 +1,137 @@
+package com.parsleyj.vektor.compose
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.Container
+import com.parsleyj.vektor.core.ImageLike
+import com.parsleyj.vektor.core.NodeId
+import com.parsleyj.vektor.core.PathLike
+import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.SlotMarker
+import com.parsleyj.vektor.core.TextLike
+import kotlin.math.PI
+import kotlin.math.roundToInt
+
+/**
+ * Lay the slot [content] over the canvas at the place its source node
+ * occupies. The box is a [Layout] sized to the node-local bounds (in
+ * pixels), wrapped in a [graphicsLayer] that scales/rotates/translates
+ * it into canvas space via [slotPlacement] and `clip`s overflow to those
+ * bounds (the default clip-to-bounds). The child is measured at fixed
+ * bounds so a slot-filling composable fills the box; a child that
+ * forces a larger size overflows and is clipped.
+ *
+ * `transformOrigin` is the top-left, matching the marker's bounds
+ * origin, so scale and rotation pivot where the node sits rather than
+ * about the box centre.
+ *
+ * Skip-eligibility (the recomposition gate): both parameters are stable
+ * — [info] is `@Immutable` and [content] is resolved once via
+ * `remember` in [Vektor] — so an unrelated mutation that re-projects to
+ * a value-equal [info] skips this composable entirely.
+ */
+@Composable
+internal fun SlotBox(info: SlotInfo, content: @Composable (SlotInfo) -> Unit) {
+    val placement = remember(info.bounds, info.ctm) { slotPlacement(info.bounds, info.ctm) }
+    Layout(
+        content = { content(info) },
+        modifier = Modifier.graphicsLayer {
+            transformOrigin = TransformOrigin(0f, 0f)
+            translationX = placement.translationX
+            translationY = placement.translationY
+            scaleX = placement.scaleX
+            scaleY = placement.scaleY
+            rotationZ = placement.rotationDegrees
+            clip = true
+        },
+    ) { measurables, _ ->
+        val childConstraints = Constraints.fixed(placement.widthPx, placement.heightPx)
+        val placeables = measurables.map { it.measure(childConstraints) }
+        layout(placement.widthPx, placement.heightPx) {
+            for (placeable in placeables) placeable.place(0, 0)
+        }
+    }
+}
+
+/**
+ * The [graphicsLayer] terms that place a [bounds]-sized box under the
+ * absolute [ctm].
+ *
+ * The box's local origin is the node-local [bounds] top-left, so the
+ * placement decomposes `ctm · translate(bounds)`: same linear part as
+ * [ctm], but its translation is `ctm · boundsTopLeft` — exactly where the
+ * box origin lands. SVG skew on a slot's transform chain is dropped (the
+ * discrete graphicsLayer terms carry no skew term); v1 slot placement
+ * supports translation, scale, and rotation.
+ */
+internal fun slotPlacement(bounds: Rect, ctm: Affine): SlotPlacement {
+    val placed = ctm * Affine.translate(bounds.x, bounds.y)
+    val d = placed.decompose()
+    return SlotPlacement(
+        widthPx = bounds.width.roundToInt().coerceAtLeast(0),
+        heightPx = bounds.height.roundToInt().coerceAtLeast(0),
+        translationX = d.translate.x,
+        translationY = d.translate.y,
+        scaleX = d.scaleX,
+        scaleY = d.scaleY,
+        rotationDegrees = d.rotation * 180f / PI.toFloat(),
+    )
+}
+
+/** Resolved graphicsLayer terms for one [SlotBox]; see [slotPlacement]. */
+internal data class SlotPlacement(
+    val widthPx: Int,
+    val heightPx: Int,
+    val translationX: Float,
+    val translationY: Float,
+    val scaleX: Float,
+    val scaleY: Float,
+    val rotationDegrees: Float,
+)
+
+/** A slot located in canvas space: its [nodeId] key plus the [info] to render. */
+internal class PlacedSlot(val nodeId: NodeId, val info: SlotInfo)
+
+/** True when this canvas tree holds any [SlotMarker] at any depth. */
+internal fun List<Renderable>.anySlot(): Boolean = any { node ->
+    when (node) {
+        is SlotMarker -> true
+        is Container -> node.children.anySlot()
+        is PathLike,
+        is ImageLike,
+        is TextLike -> false
+    }
+}
+
+/**
+ * Walk this canvas-space tree, threading each node's local CTM into an
+ * ABSOLUTE transform and collecting every [SlotMarker] with its absolute
+ * placement. Roots already carry `fit` (toCanvas composed it in), so the
+ * seed is identity. Only [Container]s recurse — a slot prunes its own
+ * subtree during projection, so no slot nests inside another.
+ */
+internal fun List<Renderable>.collectSlots(): List<PlacedSlot> {
+    val out = ArrayList<PlacedSlot>()
+    accumulateSlots(this, Affine.identity(), out)
+    return out
+}
+
+private fun accumulateSlots(tree: List<Renderable>, parent: Affine, out: MutableList<PlacedSlot>) {
+    for (node in tree) {
+        val abs = parent * node.ctm
+        when (node) {
+            is SlotMarker -> out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node))
+            is Container -> accumulateSlots(node.children, abs, out)
+            is PathLike,
+            is ImageLike,
+            is TextLike -> Unit
+        }
+    }
+}
