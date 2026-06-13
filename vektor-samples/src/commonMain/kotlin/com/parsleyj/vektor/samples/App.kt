@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Button
@@ -124,6 +125,11 @@ fun App() {
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        // Keep content clear of the status bar, navigation bar,
+                        // and display cutouts. The Surface stays full-bleed
+                        // behind the bars; only the content is inset. No-op on
+                        // platforms without system insets (desktop/web).
+                        .safeDrawingPadding()
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
