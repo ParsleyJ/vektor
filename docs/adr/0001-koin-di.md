@@ -28,7 +28,8 @@ toolchain to Kotlin 2.3.21 — a project-wide regression we declined.
 ## Decision
 
 1. **koin-core 4.2.1 with the classic module DSL, now.** The compiler
-   plugin is deferred to issue 04c, unblocked when a release supports
+   plugin is deferred to [#16](https://github.com/ParsleyJ/vektor-svg/issues/16),
+   unblocked when a release supports
    Kotlin 2.4.x. Until then, each module ships a jvmTest
    `*ModuleVerifyTest` calling koin-test's reflection-based
    `Module.verify()` as the graph-check stopgap.
@@ -72,7 +73,7 @@ toolchain to Kotlin 2.3.21 — a project-wide regression we declined.
   container); its `clearCache()` test hook is deleted — tests construct
   fresh instances.
 - `verify()` is `@KoinExperimentalAPI` and JVM-only; acceptable for a
-  test-only stopgap, revisited in issue 04c.
+  test-only stopgap, revisited in [#16](https://github.com/ParsleyJ/vektor-svg/issues/16).
 - koin-core 4.2.1 is built against Kotlin 2.3.20 and consumed under
   2.4.0 — covered by Kotlin's forward binary compatibility; the compiler
   plugin is the only 2.4-incompatible piece.
