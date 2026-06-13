@@ -58,7 +58,7 @@ kotlin {
         jvmTest.dependencies {
             // module.verify() — reflection-based graph check, JVM-only.
             // Stopgap until the Koin Compiler Plugin supports Kotlin
-            // 2.4 (issue 04c).
+            // 2.4 (#16).
             implementation(libs.koin.test)
         }
     }

@@ -19,8 +19,8 @@ import kotlin.system.measureNanoTime
 import kotlin.test.Test
 
 /**
- * Hand-authored micro-benchmark for the v1 soft performance targets (PRD user
- * story 51), measuring `renderTree` / `toCanvas` / `SvgRenderer.draw` /
+ * Hand-authored micro-benchmark for the v1 soft performance targets,
+ * measuring `renderTree` / `toCanvas` / `SvgRenderer.draw` /
  * `rasterize` (256×256) on a synthetic 100-node document, plus an approximate
  * retained-heap figure.
  *

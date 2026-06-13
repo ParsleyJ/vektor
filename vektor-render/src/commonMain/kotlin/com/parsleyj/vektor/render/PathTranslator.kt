@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.PathData
  * instances for isolation.
  *
  * The cache is bounded to [MAX_ENTRIES] with least-recently-used
- * eviction (issue 07: every path-heavy document mints distinct
+ * eviction (every path-heavy document mints distinct
  * [PathData] values, so unbounded growth is real). Keys are
  * structural — common Kotlin has no identity hash — and structural
  * sharing through the mutation API keeps hit rates high.

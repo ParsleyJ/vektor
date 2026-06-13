@@ -166,7 +166,7 @@ data class SvgEllipse internal constructor(
  * A `<line>` segment from ([x1], [y1]) to ([x2], [y2]).
  *
  * Lines have zero area, so fill never paints them — they become
- * visible once stroke support lands (issue 09). They still project
+ * visible once stroke support lands. They still project
  * to a [PathLike] so stroke can attach without a model change.
  *
  * The primary constructor is `internal`; mint via `Build.line(...)`.
@@ -285,7 +285,7 @@ data class SvgPolygon internal constructor(
 /**
  * A `<polyline>` — the open variant of the points-list shapes. Fill
  * paints the implicitly-closed region (per spec); the outline stays
- * open for stroking (issue 09).
+ * open for stroking.
  *
  * The primary constructor is `internal`; mint via `Build.polyline(...)`.
  *

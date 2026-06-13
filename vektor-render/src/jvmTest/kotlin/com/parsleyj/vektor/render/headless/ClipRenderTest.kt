@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
- * Pixel evidence for `<clipPath>` rendering (issue 10). Every doc is a
+ * Pixel evidence for `<clipPath>` rendering. Every doc is a
  * 64×64 viewBox rasterized at 64×64 over white; assertions sample
  * pixels well inside / outside the expected clip region (≥3px from
  * any edge, away from antialiasing).

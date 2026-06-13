@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * Mint/DSL/lens contracts for the issue-06 node types: factories mint
+ * Mint/DSL/lens contracts for the node types: factories mint
  * fresh `NodeId`s, DSL builders append in document order, attribute
  * lenses round-trip while preserving identity, and the [SvgStylable]
  * marker covers exactly the renderable node types.

@@ -34,7 +34,7 @@ internal fun interface ProjectGeometry {
  * mutation API can introduce such values after parsing — so the
  * projection is the only safe gate. Degenerate shapes project to
  * `null` (no [Renderable] emitted). Lines are *not* degenerate: they
- * have zero fillable area but carry geometry for stroking (issue 09).
+ * have zero fillable area but carry geometry for stroking.
  *
  * Fill resolution: a leaf's effective fill is `style.fill` or, when
  * unset, the corresponding field on [Style.INITIAL] (solid black per

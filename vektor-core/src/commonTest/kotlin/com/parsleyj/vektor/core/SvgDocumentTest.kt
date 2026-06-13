@@ -117,7 +117,7 @@ class SvgDocumentTest {
 
     @Test
     fun `doc set rebuilds a target nested two levels deep`() {
-        // Regression (found by issue 16's loadAssets, the first deep
+        // Regression (found by loadAssets, the first deep
         // setter): the rebuild loop used the ANCESTOR's child index at
         // each depth instead of the path child's. The bug only bites
         // when the nested parent's own sibling index differs from the

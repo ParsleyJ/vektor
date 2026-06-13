@@ -46,7 +46,7 @@ class TreeRendererBindingTest {
      * Load [override] into the isolated render container for the
      * duration of [block], then restore the default bindings by
      * re-loading [renderModule] (unload drops shared definition keys
-     * entirely; see ADR 0001).
+     * entirely).
      */
     private fun withRenderOverride(
         override: Module,

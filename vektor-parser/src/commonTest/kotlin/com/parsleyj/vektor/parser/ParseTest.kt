@@ -109,7 +109,7 @@ class ParseTest {
             assertTrue(info != null, "expected an Info issue mentioning <marker>; got ${result.issues}")
         }
 
-    // SEMANTIC MIGRATION (issue 08): these two tests originally wrapped the
+    // SEMANTIC MIGRATION: these two tests originally wrapped the
     // circle in <g>, the then-canonical unknown element. <g> is supported
     // now, so <switch> (a real SVG element, unsupported here) plays the
     // unknown wrapper; the policy semantics under test are unchanged.

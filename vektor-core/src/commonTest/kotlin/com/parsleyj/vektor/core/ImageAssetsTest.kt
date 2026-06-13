@@ -9,7 +9,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Issue 16: the `<image>` asset machinery — [DataUriAssetResolver]
+ * The `<image>` asset machinery — [DataUriAssetResolver]
  * (RFC 2397), [AssetResolver.chain], and [loadAssets] (resolve +
  * decode every [ImageRef.Unresolved]; failures stay unresolved with a
  * Warning, lenient runtime).

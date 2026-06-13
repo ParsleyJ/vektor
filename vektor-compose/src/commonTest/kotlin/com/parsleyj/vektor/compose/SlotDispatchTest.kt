@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
- * Compose UI verification for slot dispatch (issue 15). Each test mounts
+ * Compose UI verification for slot dispatch. Each test mounts
  * `Vektor` with a `slotResolver` and asserts on the live composition —
  * placement, replacement, the recomposition-skip hard gate, SlotInfo
  * correctness, nesting, pointer input, and clip-to-bounds.

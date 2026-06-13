@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Issue 11: [resolvePaintServer] — `url(#id)` paint references lower
+ * [resolvePaintServer] — `url(#id)` paint references lower
  * into renderer-ready [ResolvedPaint.Gradient] values: coordinate
  * resolution per gradientUnits, gradientTransform composition, `href`
  * template chains, and the spec's degenerate-case fallbacks.

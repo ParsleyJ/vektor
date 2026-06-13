@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
- * Pixel evidence for issue-08 opacity compositing: a translucent group
+ * Pixel evidence for opacity compositing: a translucent group
  * (or a translucent filled+stroked leaf) must composite as ONE layer —
  * overlapping children may not double-darken, and a stroke band may not
  * blend against its own element's fill.
@@ -40,7 +40,7 @@ class OpacityCompositingRenderTest {
      * Two overlapping opaque green circles under `<g opacity="0.5">`:
      * c1 at (22,32), c2 at (42,32), both r=16 — overlap spans x≈26..38.
      * Spec compositing renders the union once, then applies 0.5 over
-     * white: every covered pixel is (0.5, 1.0, 0.5). The pre-issue-08
+     * white: every covered pixel is (0.5, 1.0, 0.5). The pre-compositing
      * baked approximation gave the overlap (0.25, 1.0, 0.25).
      */
     @Test

@@ -60,7 +60,7 @@ class ParserBindingTest {
      * Load [override] into the isolated parser container for the
      * duration of [block], then restore the default bindings by
      * re-loading [parserModule] (unload drops shared definition keys
-     * entirely; see ADR 0001).
+     * entirely).
      */
     private suspend fun withParserOverride(
         override: Module,

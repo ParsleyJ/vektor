@@ -8,7 +8,7 @@ import kotlin.test.fail
  * Characterization regression: [SvgDocument.renderTree] output is
  * viewBox-space only — no canvas-fit transform is applied at this stage.
  *
- * These tests are expected to **pass today** (issue 17 must not change
+ * These tests are expected to **pass today** (the viewBox fit must not change
  * the renderTree contract). They lock in the boundary so a future
  * refactor cannot accidentally fold the fit into renderTree.
  */

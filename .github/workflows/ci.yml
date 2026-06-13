@@ -14,8 +14,7 @@ jobs:
     # Linux host: the Kotlin Multiplatform plugin only registers the Apple
     # (iOS) targets on a macOS host, so `check` here covers the JVM, JS,
     # wasmJs and Android targets plus the root-level quality gates
-    # (spotless + the detekt KDoc gate). iOS is validated on macOS / on-device
-    # per RELEASE_CHECKLIST.md.
+    # (spotless + the detekt KDoc gate). iOS is validated on macOS / on-device.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

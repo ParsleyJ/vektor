@@ -15,7 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for `<clipPath>` (issue 10): the element with its
+ * Parser coverage for `<clipPath>`: the element with its
  * `id`/`clipPathUnits`, and the `clip-path` / `clip-rule` presentation
  * properties on both attribute and `style=""` surfaces.
  */

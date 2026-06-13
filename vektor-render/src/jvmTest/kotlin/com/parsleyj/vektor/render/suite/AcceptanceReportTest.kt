@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /**
  * Contracts for the v1 resvg acceptance report ([acceptanceReport]) and the
- * ≥ 80% in-scope pass-rate gate (PRD §Testing Decisions, user story 50).
+ * ≥ 80% in-scope pass-rate gate.
  *
  * "In scope" = every manifest entry with a threshold ([EntryPolicy.Pass] or
  * [EntryPolicy.Fail]); [EntryPolicy.Skip] entries are out of scope and excluded

@@ -48,4 +48,4 @@ resvg test suite via SSIM; see `vektor-render/test-resources/expected.toml`.
 ## Commit messages
 
 Keep them descriptive and scoped to one logical change. Reference the relevant
-issue under `.scratch/<feature>/issues/` where applicable.
+GitHub issue where applicable.

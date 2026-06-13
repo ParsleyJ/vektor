@@ -34,8 +34,8 @@ internal class IdentityCascadeStyle : CascadeStyle {
  *   group-compositing alpha — [ProjectGeometry] routes it onto the
  *   node's [Renderable] (containers always; leaves only when both fill
  *   and stroke paint) and the renderer composites via `saveLayer`.
- *   (The issue-09 product baking double-darkened overlapping siblings
- *   once `<g>` existed; issue 08 removed it.)
+ *   (The product baking double-darkened overlapping siblings
+ *   once `<g>` existed; later removed it.)
  * - `color` is resolved before fill/stroke paints, because
  *   [Paint.CurrentColor] references it.
  * - [Paint.CurrentColor] on `fill` or `stroke` is rewritten to

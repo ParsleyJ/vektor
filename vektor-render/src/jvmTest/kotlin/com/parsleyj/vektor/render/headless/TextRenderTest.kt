@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
- * Pixel evidence for `<text>` (issue 13): glyph INK PRESENCE sampling
+ * Pixel evidence for `<text>`: glyph INK PRESENCE sampling
  * on a white background — never a reference comparison (font fallback
  * diverges per platform; the resvg-suite floors stay generous for the
  * same reason). 200×60 viewBox at 1:1 pixels.

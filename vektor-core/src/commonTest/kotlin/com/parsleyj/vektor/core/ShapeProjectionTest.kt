@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Projection contracts for the issue-06 basic shapes: each shape
+ * Projection contracts for the basic shapes: each shape
  * lowers to one [PathLike] with a documented command sequence,
  * node-local bounds, and the `style.fill ?: initial-black` paint
  * resolution; degenerate geometry and a11y nodes project to nothing.
@@ -294,7 +294,7 @@ class ShapeProjectionTest {
                 ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None))
             }.fill,
         )
-        // SEMANTIC MIGRATION (issue 09): currentColor is resolved by the
+        // SEMANTIC MIGRATION: currentColor is resolved by the
         // cascade — a projected leaf can no longer carry Paint.CurrentColor.
         // With Style.INITIAL.color == black, fill=currentColor resolves to
         // solid black. (The pre-09 model asserted the leaf still held the

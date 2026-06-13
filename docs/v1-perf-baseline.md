@@ -1,6 +1,6 @@
 # VeKTor v1 performance baseline
 
-Soft performance targets for v1 (PRD §Success Criteria / user story 51), with a
+Soft performance targets for v1, with a
 reference measurement. These are **not CI-gated** — they exist so contributors can
 flag regressions in review. Refresh the reference column with:
 
@@ -21,7 +21,7 @@ parsed documents alive, divided by 500. Summary stats: `median` and `p95`.
 
 ## Results
 
-| Metric | PRD target | x86_64 JVM reference (median / p95) | Pixel 7 | M1 MacBook | iPhone 13 |
+| Metric | v1 target | x86_64 JVM reference (median / p95) | Pixel 7 | M1 MacBook | iPhone 13 |
 |---|---|---|---|---|---|
 | `renderTree` (100 nodes) | ≤ 8 ms | **1.51 / 3.42 ms** ✅ | _TODO_ | _TODO_ | _TODO_ |
 | `toCanvas` (100 nodes) | ≤ 4 ms | **0.01 / 0.01 ms** ✅ | _TODO_ | _TODO_ | _TODO_ |
@@ -31,14 +31,14 @@ parsed documents alive, divided by 500. Summary stats: `median` and `p95`.
 
 > **Reference machine:** Intel Core i7-8569U @ 2.80 GHz (2018 mobile, x86_64),
 > JVM/Skiko headless. This is the only hardware available to the automated run —
-> **none of the PRD's baseline devices** (Pixel 7, M1 MacBook, iPhone 13). The
-> device columns are left for a human to fill on real hardware (see
-> `RELEASE_CHECKLIST.md`); on-device Compose perf is not reachable from CI.
+> **none of the v1 baseline devices** (Pixel 7, M1 MacBook, iPhone 13). The
+> device columns are left for a human to fill on real hardware; on-device
+> Compose perf is not reachable from CI.
 
 ## Notes
 
 - **`SvgRenderer.draw` is marginally over the 4 ms target on the reference part**
-  (median 4.41 ms). The PRD's baselines are newer ARM SoCs (M1 / Pixel 7 / A15)
+  (median 4.41 ms). The v1 baselines are newer ARM SoCs (M1 / Pixel 7 / A15)
   that are materially faster than this 2018 x86_64 mobile chip, so this is expected
   to be comfortably within target on the actual baseline devices — to be confirmed
   when the device columns are measured. Everything else clears its target with

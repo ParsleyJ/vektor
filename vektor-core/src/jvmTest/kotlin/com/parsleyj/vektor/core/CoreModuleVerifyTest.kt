@@ -11,7 +11,7 @@ import kotlin.test.Test
  * instead of as a runtime crash inside `renderTree`.
  *
  * Stopgap until the Koin Compiler Plugin supports Kotlin 2.4 — see
- * issue 04c and InsertKoinIO/koin#2431.
+ * #16 and InsertKoinIO/koin#2431.
  */
 class CoreModuleVerifyTest {
     @OptIn(KoinExperimentalAPI::class)

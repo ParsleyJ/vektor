@@ -31,7 +31,7 @@ annotation class VektorDsl
  *
  * Shape factories take their presentation attributes as a single
  * `style: Style = Style()` parameter — unset fields inherit through
- * the cascade (issue 09) or fall back to SVG initial values.
+ * the cascade or fall back to SVG initial values.
  */
 object Build {
     /**

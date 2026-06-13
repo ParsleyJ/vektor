@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Issue 13: `<text>` + `<tspan>` parse into [SvgText] runs; the font
+ * `<text>` + `<tspan>` parse into [SvgText] runs; the font
  * properties land on both attribute surfaces; whitespace collapses
  * per the SVG default.
  */

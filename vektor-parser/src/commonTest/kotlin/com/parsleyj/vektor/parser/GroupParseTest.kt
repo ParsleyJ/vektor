@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Parser coverage for the `<g>` container (issue 08): recursion into
+ * Parser coverage for the `<g>` container: recursion into
  * children, `transform`/presentation attributes on the group, nesting,
  * and the self-closing/empty forms.
  */

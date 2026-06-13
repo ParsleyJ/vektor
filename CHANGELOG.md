@@ -7,8 +7,7 @@ All notable changes to VeKTor are documented here. The format follows
 ## [1.0.0] — unreleased
 
 First public release. The repository is currently **private and unpublished**; the
-`1.0.0` git tag and any artifact publishing happen separately (see
-`RELEASE_CHECKLIST.md`).
+`1.0.0` git tag and any artifact publishing happen separately.
 
 ### Added — core capabilities
 
@@ -72,8 +71,7 @@ No CLI binary, no batch rasterize API, no encoder other than PNG.
   headless path renders the underlying SVG node instead.
 - **Resvg acceptance is JVM-measured in this release.** Desktop and headless JVM
   share the renderer; Android/iOS/Web run the same `commonMain` rendering code but
-  the suite has not yet been executed on those device runners (tracked in
-  `RELEASE_CHECKLIST.md`).
+  the suite has not yet been executed on those device runners.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
 - **Text font-fallback** differs slightly between iOS/Wasm and the JVM/Android

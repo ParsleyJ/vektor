@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Issue 12: [InliningExpandUses] rewrites every `<use>` into an inlined
+ * [InliningExpandUses] rewrites every `<use>` into an inlined
  * copy of its referent.
  *
  * Contracts under test:
@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  *   composed and the use's style folded UNDER the target's own style.
  * - CONTAINER targets (g, symbol) wrap in a `<g>` carrying the use's
  *   NodeId, style, and transform; cloned descendants get FRESH NodeIds.
- * - `<symbol>` applies the issue-17 viewBox→(width,height) fit.
+ * - `<symbol>` applies the viewBox→(width,height) fit.
  * - Cycles report an Error issue and drop the node; unresolved hrefs
  *   report a Warning and drop the node (lenient runtime).
  */

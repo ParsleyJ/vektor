@@ -11,7 +11,7 @@ import org.koin.dsl.module
  * one instance per `parse()` call, the call's arguments flowing in
  * as Koin parameters (`xml`, `strict`, `unknown`, resolved by type).
  * Tests substitute the parser by loading an override module into
- * [ParserKoin.koin] and restoring this module afterwards (ADR 0001).
+ * [ParserKoin.koin] and restoring this module afterwards.
  */
 internal val parserModule: Module =
     module {
@@ -30,7 +30,7 @@ internal val parserModule: Module =
  * app's own Koin setup cannot collide with VeKTor's bindings.
  *
  * Each VeKTor module holds its own container; nothing is resolved
- * across Gradle-module boundaries (ADR 0001).
+ * across Gradle-module boundaries.
  */
 internal object ParserKoin {
     val koin: Koin = koinApplication { modules(parserModule) }.koin

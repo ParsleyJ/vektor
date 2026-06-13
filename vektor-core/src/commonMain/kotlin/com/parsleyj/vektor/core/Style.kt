@@ -69,16 +69,16 @@ enum class FontStyle {
  *
  * Every field is nullable: `null` means the attribute was not
  * specified on the element, so its effective value comes from the
- * inheritance cascade (issue 09) or, at the root, from the SVG
+ * inheritance cascade or, at the root, from the SVG
  * initial value (e.g. black fill, no stroke). This unset/set
  * distinction is what makes inheritance representable — a default
  * like `fill = black` could not tell "explicitly black" apart from
  * "inherit whatever the parent has".
  *
  * The full v1 field surface is declared here so node classes never
- * change shape again, but the current slice (issue 06) parses and
- * renders only [fill]; the cascade that consumes the rest lands in
- * issue 09.
+ * change shape again, but the current slice parses and
+ * renders only [fill]; the cascade that consumes the rest lands
+ * in a later phase.
  */
 data class Style(
     /** Fill paint (`fill`). Initial: solid black. */

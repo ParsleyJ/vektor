@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
- * Pixel evidence for gradient painting (issue 11): linear endpoint
+ * Pixel evidence for gradient painting: linear endpoint
  * colors, radial center/edge, spreadMethod beyond the vector, the
  * gradientTransform local matrix, focal radials (exact two-point
  * conical on the Skiko-backed JVM), and gradient strokes. 64×64

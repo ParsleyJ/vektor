@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 /**
  * Parser coverage for `<linearGradient>` / `<radialGradient>` /
- * `<stop>` (issue 11). Unset attributes stay `null` in the model so
+ * `<stop>`. Unset attributes stay `null` in the model so
  * `href` template inheritance can distinguish authored values from
  * defaults; defaults apply at projection.
  */

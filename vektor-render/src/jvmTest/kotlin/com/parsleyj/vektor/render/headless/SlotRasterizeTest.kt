@@ -19,7 +19,7 @@ import com.parsleyj.vektor.core.Color as VektorColor
  * `isSlot = { false }`, so a node a Compose `slotResolver` WOULD replace
  * still renders to the bitmap. (`SlotMarker` itself draws nothing — the
  * renderer's slot arm is a no-op — but rasterize never produces one.)
- * This pins issue 15's "rasterize ignores slots" acceptance.
+ * This pins the "rasterize ignores slots" acceptance.
  */
 class SlotRasterizeTest {
     @Test

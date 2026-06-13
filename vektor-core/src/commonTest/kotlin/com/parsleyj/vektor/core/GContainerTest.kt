@@ -6,7 +6,7 @@ import kotlin.test.assertIs
 import kotlin.test.fail
 
 /**
- * Contracts for the `<g>` group container ([SvgG], issue 08): DSL
+ * Contracts for the `<g>` group container ([SvgG]): DSL
  * construction, nested projection to [Renderable.Container]s with
  * node-LOCAL ctms (the renderer nests them — there is no accumulated
  * CTM in the projected tree), style inheritance THROUGH the group, and
