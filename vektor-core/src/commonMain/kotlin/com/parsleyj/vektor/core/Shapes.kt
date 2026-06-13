@@ -25,7 +25,7 @@ data class SvgRect internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Left edge (`x`). */
         val X: Attribute<SvgRect, Float> = attribute(
@@ -98,7 +98,7 @@ data class SvgEllipse internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Center X (`cx`). */
         val Cx: Attribute<SvgEllipse, Float> = attribute(
@@ -163,7 +163,7 @@ data class SvgLine internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Start X (`x1`). */
         val X1: Attribute<SvgLine, Float> = attribute(
@@ -221,7 +221,7 @@ data class SvgPolygon internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Vertex list (`points`). */
         val Points: Attribute<SvgPolygon, ImmutableList<Point>> = attribute(
@@ -263,7 +263,7 @@ data class SvgPolyline internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Vertex list (`points`). */
         val Points: Attribute<SvgPolyline, ImmutableList<Point>> = attribute(
@@ -312,7 +312,7 @@ data class SvgPath internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** The path geometry (`d`). */
         val D: Attribute<SvgPath, PathData> = attribute(

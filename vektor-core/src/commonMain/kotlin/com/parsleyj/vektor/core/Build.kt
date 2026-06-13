@@ -688,16 +688,10 @@ class ContainerScope internal constructor() {
 }
 
 /**
- * Receiver scope of the `linearGradient { ... }` / `radialGradient
- * { ... }` DSL blocks: collects `<stop>`s in declaration order.
- * Offsets are clamped to `0..1` and made non-decreasing (the SVG
- * stop-list normalization the parser applies too).
- */
-@VektorDsl
-/**
  * Builder scope for [SvgText] runs: literal strings append via unary
  * plus; [tspan] nests a styled/positioned sub-scope.
  */
+@VektorDsl
 class TextScope internal constructor() {
     internal val runs: MutableList<SvgTextRun> = mutableListOf()
 
@@ -723,6 +717,13 @@ class TextScope internal constructor() {
     }
 }
 
+/**
+ * Receiver scope of the `linearGradient { ... }` / `radialGradient
+ * { ... }` DSL blocks: collects `<stop>`s in declaration order.
+ * Offsets are clamped to `0..1` and made non-decreasing (the SVG
+ * stop-list normalization the parser applies too).
+ */
+@VektorDsl
 class GradientScope internal constructor() {
     internal val stops: MutableList<SvgStop> = mutableListOf()
 

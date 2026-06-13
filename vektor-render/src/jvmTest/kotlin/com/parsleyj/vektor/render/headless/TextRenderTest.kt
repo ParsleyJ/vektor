@@ -58,23 +58,24 @@ class TextRenderTest {
         assertTrue(above > below * 2, "most ink above the baseline; got above=$above below=$below")
     }
 
+    private fun anchorDoc(anchor: TextAnchor): SvgDocument = Build.document {
+        svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+            text(
+                x = 100f, y = 40f,
+                style = Style(fontSize = 24f, textAnchor = anchor),
+            ) { +"mmmm" }
+        }
+    }
+
     @Test
     fun `text-anchor middle straddles the anchor x`() {
-        fun doc(anchor: TextAnchor): SvgDocument = Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-                text(
-                    x = 100f, y = 40f,
-                    style = Style(fontSize = 24f, textAnchor = anchor),
-                ) { +"mmmm" }
-            }
-        }
-        val start = pixels(doc(TextAnchor.START))
+        val start = pixels(anchorDoc(TextAnchor.START))
         assertEquals(0, start.inkIn(0, 0, 99, 60), "START: no ink left of the anchor")
         assertTrue(start.inkIn(101, 0, 200, 60) > 20, "START: ink right of the anchor")
-        val middle = pixels(doc(TextAnchor.MIDDLE))
+        val middle = pixels(anchorDoc(TextAnchor.MIDDLE))
         assertTrue(middle.inkIn(0, 0, 97, 60) > 10, "MIDDLE: ink left of the anchor")
         assertTrue(middle.inkIn(103, 0, 200, 60) > 10, "MIDDLE: ink right of the anchor")
-        val end = pixels(doc(TextAnchor.END))
+        val end = pixels(anchorDoc(TextAnchor.END))
         assertEquals(0, end.inkIn(103, 0, 200, 60), "END: no ink right of the anchor")
         assertTrue(end.inkIn(0, 0, 99, 60) > 20, "END: ink left of the anchor")
     }

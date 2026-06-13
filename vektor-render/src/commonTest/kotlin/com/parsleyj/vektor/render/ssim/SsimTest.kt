@@ -53,18 +53,20 @@ class SsimTest {
         val h = 16
         val base = FloatArray(w * h) { (it % w).toFloat() / (w - 1) }
 
-        fun withNoise(amp: Float) = FloatArray(w * h) { idx ->
-            val sign = if (idx % 2 == 0) 1f else -1f
-            (base[idx] + amp * sign).coerceIn(0f, 1f)
-        }
-
-        val low = ssim(base, withNoise(0.05f), w, h)
-        val mid = ssim(base, withNoise(0.20f), w, h)
-        val high = ssim(base, withNoise(0.40f), w, h)
+        val low = ssim(base, withNoise(base, 0.05f), w, h)
+        val mid = ssim(base, withNoise(base, 0.20f), w, h)
+        val high = ssim(base, withNoise(base, 0.40f), w, h)
 
         assertTrue(low > mid, "low-noise SSIM ($low) should exceed mid-noise SSIM ($mid)")
         assertTrue(mid > high, "mid-noise SSIM ($mid) should exceed high-noise SSIM ($high)")
     }
+
+    /** [base] perturbed by alternating-sign noise of amplitude [amp], clamped to 0..1. */
+    private fun withNoise(base: FloatArray, amp: Float): FloatArray =
+        FloatArray(base.size) { idx ->
+            val sign = if (idx % 2 == 0) 1f else -1f
+            (base[idx] + amp * sign).coerceIn(0f, 1f)
+        }
 
     @Test
     fun `mismatched array sizes raise`() {

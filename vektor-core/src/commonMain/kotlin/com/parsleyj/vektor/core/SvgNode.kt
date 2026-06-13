@@ -41,6 +41,21 @@ sealed interface SvgStylable : SvgNode {
 }
 
 /**
+ * A drawable graphics leaf — an element that projects to exactly one
+ * [Renderable] (a shape, an `<image>`, or a `<text>` block) rather than
+ * a container or a definition. The set is `<circle>`, `<rect>`,
+ * `<ellipse>`, `<line>`, `<polygon>`, `<polyline>`, `<path>`,
+ * `<image>`, and `<text>`.
+ *
+ * The marker lets passes that treat every drawable leaf uniformly —
+ * `<use>` inlining, the projection dispatch — narrow with a single
+ * `is SvgGraphic` arm instead of re-listing all nine concrete types,
+ * while an exhaustive `when` over the closed set still breaks at
+ * compile time when a new graphics leaf is introduced.
+ */
+sealed interface SvgGraphic : SvgStylable
+
+/**
  * A node that holds zero or more child nodes — `<svg>` and `<g>`.
  *
  * Every container is also [SvgStylable]: SVG's grouping elements all
@@ -369,7 +384,7 @@ data class SvgCircle internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Center X (`cx`). */
         val Cx: Attribute<SvgCircle, Float> = attribute(
@@ -432,7 +447,7 @@ data class SvgImage internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** The image reference — [loadAssets] writes [ImageRef.Resolved] through this. */
         val Href: Attribute<SvgImage, ImageRef> = attribute(
@@ -472,3 +487,34 @@ data class SvgImage internal constructor(
  * test fixtures.
  */
 internal fun emptyChildren(): ImmutableList<SvgNode> = persistentListOf()
+
+/**
+ * Return a copy of [this] node carrying [nodeId] in place of its own —
+ * the polymorphic identity rewrite the `<use>` deep-clone builds on
+ * (one definition used twice must not produce colliding identities).
+ * Pairs with [SvgContainer.withChildren] for whole-subtree re-minting.
+ * The exhaustive `when` flags every newly-added node subtype at compile
+ * time.
+ */
+internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode = when (this) {
+    is SvgSvg -> copy(nodeId = nodeId)
+    is SvgG -> copy(nodeId = nodeId)
+    is SvgDefs -> copy(nodeId = nodeId)
+    is SvgSymbol -> copy(nodeId = nodeId)
+    is SvgClipPath -> copy(nodeId = nodeId)
+    is SvgUse -> copy(nodeId = nodeId)
+    is SvgCircle -> copy(nodeId = nodeId)
+    is SvgRect -> copy(nodeId = nodeId)
+    is SvgEllipse -> copy(nodeId = nodeId)
+    is SvgLine -> copy(nodeId = nodeId)
+    is SvgPolygon -> copy(nodeId = nodeId)
+    is SvgPolyline -> copy(nodeId = nodeId)
+    is SvgPath -> copy(nodeId = nodeId)
+    is SvgImage -> copy(nodeId = nodeId)
+    is SvgText -> copy(nodeId = nodeId)
+    is SvgTitle -> copy(nodeId = nodeId)
+    is SvgDesc -> copy(nodeId = nodeId)
+    is SvgMetadata -> copy(nodeId = nodeId)
+    is SvgLinearGradient -> copy(nodeId = nodeId)
+    is SvgRadialGradient -> copy(nodeId = nodeId)
+}

@@ -84,20 +84,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is SvgContainer -> {
             val projectedChildren = node.children.mapNotNull { project(it, ctx, visited) }
             val bounds = unionMappedBounds(projectedChildren)
-            fun container(clipDefinition: ClipDefinition?) = Container(
-                nodeId = node.nodeId,
-                ctm = node.transform,
-                children = projectedChildren.toPersistentList(),
-                bounds = bounds,
-                // Group-compositing alpha: the node's OWN opacity (the
-                // cascade no longer bakes products); renderer saveLayers.
-                opacity = node.style.opacity ?: 1f,
-                clip = clipDefinition,
-            )
             when (val clip = resolveClip(ctx, node.style.clipPath, bounds, visited)) {
                 ClipResolution.Hidden -> null
-                ClipResolution.None -> container(null)
-                is ClipResolution.Clipped -> container(clip.definition)
+                ClipResolution.None -> buildContainer(node, projectedChildren, bounds, null)
+                is ClipResolution.Clipped -> buildContainer(node, projectedChildren, bounds, clip.definition)
             }
         }
         is SvgCircle -> projectCircle(node, ctx, visited)
@@ -118,6 +108,26 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         is SvgLinearGradient,
         is SvgRadialGradient -> null
     }
+
+    /**
+     * Assemble a [Container] for [node] from its projected [children]
+     * and union [bounds]. The node's OWN opacity rides as group-
+     * compositing alpha (the cascade no longer bakes products; the
+     * renderer saveLayers).
+     */
+    private fun buildContainer(
+        node: SvgContainer,
+        children: List<Renderable>,
+        bounds: Rect,
+        clip: ClipDefinition?,
+    ): Container = Container(
+        nodeId = node.nodeId,
+        ctm = node.transform,
+        children = children.toPersistentList(),
+        bounds = bounds,
+        opacity = node.style.opacity ?: 1f,
+        clip = clip,
+    )
 
     /** Outcome of resolving an element's `clip-path` reference. */
     private sealed interface ClipResolution {
@@ -398,23 +408,31 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
-        fun textLike(clipDefinition: ClipDefinition?) = TextLike(
-            nodeId = node.nodeId,
-            ctm = node.transform,
-            anchor = anchor,
-            runs = runs.toPersistentList(),
-            textAnchor = textAnchor,
-            opacity = node.style.opacity ?: 1f,
-            clip = clipDefinition,
-        )
-        val provisional = textLike(null)
+        val provisional = buildTextLike(node, anchor, runs, textAnchor, null)
         val clip = resolveClip(ctx, node.style.clipPath, estimatedTextBounds(provisional), visited)
         return when (clip) {
             ClipResolution.Hidden -> null
             ClipResolution.None -> provisional
-            is ClipResolution.Clipped -> textLike(clip.definition)
+            is ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, clip.definition)
         }
     }
+
+    /** Assemble a [TextLike] for [node] from the flattened [runs]. */
+    private fun buildTextLike(
+        node: SvgText,
+        anchor: Point,
+        runs: List<ResolvedTextRun>,
+        textAnchor: TextAnchor,
+        clip: ClipDefinition?,
+    ): TextLike = TextLike(
+        nodeId = node.nodeId,
+        ctm = node.transform,
+        anchor = anchor,
+        runs = runs.toPersistentList(),
+        textAnchor = textAnchor,
+        opacity = node.style.opacity ?: 1f,
+        clip = clip,
+    )
 
     /**
      * Pen controls pending for the NEXT emitted text run: a tspan's

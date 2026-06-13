@@ -79,9 +79,8 @@ class DataUriAssetResolver : AssetResolver {
         while (i < payload.length) {
             val c = payload[i]
             if (c == '%') {
-                if (i + 2 >= payload.length + 1) return null
-                val hex = payload.substring(i + 1, (i + 3).coerceAtMost(payload.length))
-                if (hex.length < 2) return null
+                if (i + 3 > payload.length) return null
+                val hex = payload.substring(i + 1, i + 3)
                 val value = hex.toIntOrNull(16) ?: return null
                 out.add(value.toByte())
                 i += 3
