@@ -56,17 +56,23 @@ data class SuiteResult(
  * indicates an uninitialized git submodule and would otherwise pass
  * vacuously.
  */
-fun runSuite(suiteRoot: Path, manifest: Manifest, target: String = "jvm"): SuiteResult {
+fun runSuite(
+    suiteRoot: Path,
+    manifest: Manifest,
+    target: String = "jvm",
+): SuiteResult {
     require(suiteRoot.exists() && suiteRoot.isDirectory()) {
         "suite root $suiteRoot does not exist or is not a directory; " +
             "did you run `git submodule update --init --recursive`?"
     }
 
-    val svgFiles = Files.walk(suiteRoot).use { stream ->
-        stream.asSequence()
-            .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
-            .toList()
-    }
+    val svgFiles =
+        Files.walk(suiteRoot).use { stream ->
+            stream
+                .asSequence()
+                .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
+                .toList()
+        }
     require(svgFiles.isNotEmpty()) {
         "no .svg fixtures under $suiteRoot; " +
             "did you run `git submodule update --init --recursive`?"
@@ -78,8 +84,15 @@ fun runSuite(suiteRoot: Path, manifest: Manifest, target: String = "jvm"): Suite
     for (svgPath in svgFiles) {
         when (val outcome = evaluateFixture(svgPath, suiteRoot, manifest)) {
             FixtureOutcome.Skipped -> {}
-            is FixtureOutcome.DimensionMismatch -> failures += outcome.message
-            is FixtureOutcome.TooSmall -> failures += outcome.message
+
+            is FixtureOutcome.DimensionMismatch -> {
+                failures += outcome.message
+            }
+
+            is FixtureOutcome.TooSmall -> {
+                failures += outcome.message
+            }
+
             is FixtureOutcome.Asserted -> {
                 asserted++
                 outcome.checkPolicy(target)?.let { failures += it }
@@ -92,8 +105,15 @@ fun runSuite(suiteRoot: Path, manifest: Manifest, target: String = "jvm"): Suite
 
 private sealed interface FixtureOutcome {
     data object Skipped : FixtureOutcome
-    data class DimensionMismatch(val message: String) : FixtureOutcome
-    data class TooSmall(val message: String) : FixtureOutcome
+
+    data class DimensionMismatch(
+        val message: String,
+    ) : FixtureOutcome
+
+    data class TooSmall(
+        val message: String,
+    ) : FixtureOutcome
+
     data class Asserted(
         val relPath: String,
         val score: Float,
@@ -114,20 +134,22 @@ private fun evaluateFixture(
     if (policy !is EntryPolicy.WithThreshold) return FixtureOutcome.Skipped
 
     val expected = loadPng(pngPath)
-    val actual = runBlocking {
-        val parsed = parse(svgPath.readText())
-        rasterize(
-            parsed.doc,
-            IntSize(expected.width, expected.height),
-            // File hrefs in structure/image resolve against the
-            // fixture's own directory, like resvg's harness.
-            assetResolver = DataUriAssetResolver().chain(
-                AssetResolver { href ->
-                    runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
-                },
-            ),
-        )
-    }
+    val actual =
+        runBlocking {
+            val parsed = parse(svgPath.readText())
+            rasterize(
+                parsed.doc,
+                IntSize(expected.width, expected.height),
+                // File hrefs in structure/image resolve against the
+                // fixture's own directory, like resvg's harness.
+                assetResolver =
+                    DataUriAssetResolver().chain(
+                        AssetResolver { href ->
+                            runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
+                        },
+                    ),
+            )
+        }
     if (actual.width != expected.width || actual.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(
             "$relPath: rendered ${actual.width}x${actual.height} vs expected ${expected.width}x${expected.height}",
@@ -146,18 +168,28 @@ private fun evaluateFixture(
 private fun FixtureOutcome.Asserted.checkPolicy(target: String): String? {
     val threshold = policy.thresholdFor(target)
     return when (policy) {
-        is EntryPolicy.Pass -> if (score < threshold) {
-            "$relPath: SSIM $score < required $threshold (target=$target)"
-        } else null
-        is EntryPolicy.Fail -> if (score >= threshold) {
-            "$relPath: SSIM $score >= $threshold but entry is tagged 'fail'; " +
-                "graduate to a numeric floor"
-        } else null
+        is EntryPolicy.Pass -> {
+            if (score < threshold) {
+                "$relPath: SSIM $score < required $threshold (target=$target)"
+            } else {
+                null
+            }
+        }
+
+        is EntryPolicy.Fail -> {
+            if (score >= threshold) {
+                "$relPath: SSIM $score >= $threshold but entry is tagged 'fail'; " +
+                    "graduate to a numeric floor"
+            } else {
+                null
+            }
+        }
     }
 }
 
 private fun loadPng(path: Path): ImageBitmap {
-    val image = ImageIO.read(path.toFile())
-        ?: error("ImageIO could not decode $path")
+    val image =
+        ImageIO.read(path.toFile())
+            ?: error("ImageIO could not decode $path")
     return image.toComposeImageBitmap()
 }

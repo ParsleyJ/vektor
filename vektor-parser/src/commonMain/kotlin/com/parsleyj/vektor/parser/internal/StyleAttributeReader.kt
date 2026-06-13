@@ -43,16 +43,20 @@ internal class StyleAttributeReader(
      * overriding each matching presentation property. Last duplicate
      * declaration wins; an unknown property name warns and is skipped.
      */
-    private fun applyStyleDeclarations(base: Style, styleRaw: String): Style {
+    private fun applyStyleDeclarations(
+        base: Style,
+        styleRaw: String,
+    ): Style {
         var acc = base
         for (decl in parseStyleDeclarations(styleRaw)) {
             val handler = styleHandlersByName[decl.property]
-            acc = if (handler != null) {
-                handler.apply(acc, decl.value, "${decl.property}: ${decl.value}")
-            } else {
-                warn("unknown style property '${decl.property}'; skipped")
-                acc
-            }
+            acc =
+                if (handler != null) {
+                    handler.apply(acc, decl.value, "${decl.property}: ${decl.value}")
+                } else {
+                    warn("unknown style property '${decl.property}'; skipped")
+                    acc
+                }
         }
         return acc
     }
@@ -91,37 +95,49 @@ internal class StyleAttributeReader(
      * The `fill`/`stroke` paint handler — like [styleProp] but adds the
      * `url()`-fallback warning that [parseSvgPaint] surfaces.
      */
-    private fun paintProp(cssName: String, set: (Style, Paint?) -> Style) =
-        StyleDeclHandler(cssName) { acc, value, described ->
-            if (isInherit(value)) {
-                set(acc, null)
-            } else {
-                val result = parseSvgPaint(value)
-                if (result.ignoredFallback) {
-                    warn("ignoring url() fallback in $described; unsupported until paint servers land")
-                }
-                if (result.paint == null) warnUnparseable(described)
-                set(acc, result.paint)
+    private fun paintProp(
+        cssName: String,
+        set: (Style, Paint?) -> Style,
+    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        if (isInherit(value)) {
+            set(acc, null)
+        } else {
+            val result = parseSvgPaint(value)
+            if (result.ignoredFallback) {
+                warn("ignoring url() fallback in $described; unsupported until paint servers land")
             }
+            if (result.paint == null) warnUnparseable(described)
+            set(acc, result.paint)
         }
+    }
 
     /**
      * The `clip-path` handler: `url(#id)` keeps the bare id, `none` (and
      * `inherit`) unsets without warning, anything else warns and unsets.
      */
-    private fun clipProp(cssName: String, set: (Style, String?) -> Style) =
-        StyleDeclHandler(cssName) { acc, value, described ->
-            if (isInherit(value)) {
-                set(acc, null)
-            } else when (val parsed = parseSvgClipRef(value)) {
-                is ClipRefParse.Ref -> set(acc, parsed.id)
-                ClipRefParse.None -> set(acc, null)
+    private fun clipProp(
+        cssName: String,
+        set: (Style, String?) -> Style,
+    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        if (isInherit(value)) {
+            set(acc, null)
+        } else {
+            when (val parsed = parseSvgClipRef(value)) {
+                is ClipRefParse.Ref -> {
+                    set(acc, parsed.id)
+                }
+
+                ClipRefParse.None -> {
+                    set(acc, null)
+                }
+
                 ClipRefParse.Invalid -> {
                     warnUnparseable(described)
                     set(acc, null)
                 }
             }
         }
+    }
 
     private fun warnUnparseable(described: String) {
         warn("could not parse $described; treating as unset")
@@ -133,30 +149,31 @@ internal class StyleAttributeReader(
      * source of truth that [read] and [applyStyleDeclarations] iterate.
      * Adding a property is one new entry here.
      */
-    private val styleHandlers: List<StyleDeclHandler> = listOf(
-        paintProp("fill") { s, v -> s.copy(fill = v) },
-        paintProp("stroke") { s, v -> s.copy(stroke = v) },
-        styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
-        styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
-        styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
-        styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
-        styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
-        styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
-        styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
-        styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
-        styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
-        styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
-        // `none`/`url(...)` are not valid <color> values (they warn-unset);
-        // `currentColor` is valid.
-        styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
-        clipProp("clip-path") { s, v -> s.copy(clipPath = v) },
-        styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
-        styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
-        styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
-        styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
-        styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
-        styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
-    )
+    private val styleHandlers: List<StyleDeclHandler> =
+        listOf(
+            paintProp("fill") { s, v -> s.copy(fill = v) },
+            paintProp("stroke") { s, v -> s.copy(stroke = v) },
+            styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
+            styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
+            styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
+            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
+            styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
+            styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
+            styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
+            styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
+            styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
+            styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
+            // `none`/`url(...)` are not valid <color> values (they warn-unset);
+            // `currentColor` is valid.
+            styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
+            clipProp("clip-path") { s, v -> s.copy(clipPath = v) },
+            styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
+            styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
+            styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
+            styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
+            styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
+            styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
+        )
 
     private val styleHandlersByName: Map<String, StyleDeclHandler> =
         styleHandlers.associateBy { it.cssName }

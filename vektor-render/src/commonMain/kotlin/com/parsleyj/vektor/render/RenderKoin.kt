@@ -12,10 +12,11 @@ import org.koin.dsl.module
  * override module into [RenderKoin.koin] and restoring this module
  * afterwards (see ADR 0001).
  */
-internal val renderModule: Module = module {
-    single { PathTranslator() }
-    single<TreeRenderer> { ComposeCanvasRenderer(get()) }
-}
+internal val renderModule: Module =
+    module {
+        single { PathTranslator() }
+        single<TreeRenderer> { ComposeCanvasRenderer(get()) }
+    }
 
 /**
  * Isolated Koin container for `:vektor-render`, per Koin's documented

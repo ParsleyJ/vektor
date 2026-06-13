@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
@@ -16,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for `<text>` (issue 13): glyph INK PRESENCE sampling
@@ -24,30 +24,38 @@ import kotlin.test.assertTrue
  * same reason). 200×60 viewBox at 1:1 pixels.
  */
 class TextRenderTest {
-
     private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
 
-    private fun pixels(doc: SvgDocument) = runBlocking {
-        rasterize(doc, IntSize(200, 60), background = Color.White)
-    }.toPixelMap()
+    private fun pixels(doc: SvgDocument) =
+        runBlocking {
+            rasterize(doc, IntSize(200, 60), background = Color.White)
+        }.toPixelMap()
 
     /** Count pixels darker than 0.5 luma inside the box. */
-    private fun PixelMap.inkIn(x0: Int, y0: Int, x1: Int, y1: Int): Int {
+    private fun PixelMap.inkIn(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int {
         var ink = 0
-        for (y in y0 until y1) for (x in x0 until x1) {
-            val c = this[x, y]
-            if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) ink++
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                val c = this[x, y]
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) ink++
+            }
         }
         return ink
     }
 
     @Test
     fun `text draws ink at the anchored baseline`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-                text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hxg" }
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hxg" }
+                }
             }
-        }
         val px = pixels(doc)
         assertTrue(px.inkIn(8, 16, 80, 42) > 20, "glyph ink above the baseline")
         assertEquals(0, px.inkIn(100, 0, 200, 60), "nothing right of the short string")
@@ -58,14 +66,16 @@ class TextRenderTest {
         assertTrue(above > below * 2, "most ink above the baseline; got above=$above below=$below")
     }
 
-    private fun anchorDoc(anchor: TextAnchor): SvgDocument = Build.document {
-        svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-            text(
-                x = 100f, y = 40f,
-                style = Style(fontSize = 24f, textAnchor = anchor),
-            ) { +"mmmm" }
+    private fun anchorDoc(anchor: TextAnchor): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                text(
+                    x = 100f,
+                    y = 40f,
+                    style = Style(fontSize = 24f, textAnchor = anchor),
+                ) { +"mmmm" }
+            }
         }
-    }
 
     @Test
     fun `text-anchor middle straddles the anchor x`() {
@@ -82,21 +92,24 @@ class TextRenderTest {
 
     @Test
     fun `tspan style change applies mid-text`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-                text(x = 10f, y = 40f, style = Style(fontSize = 24f)) {
-                    +"aa"
-                    tspan(style = Style(fill = Paint.Solid(red))) { +"bb" }
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(x = 10f, y = 40f, style = Style(fontSize = 24f)) {
+                        +"aa"
+                        tspan(style = Style(fill = Paint.Solid(red))) { +"bb" }
+                    }
                 }
             }
-        }
         val px = pixels(doc)
         var redInk = 0
         var blackInk = 0
-        for (y in 0 until 60) for (x in 0 until 200) {
-            val c = px[x, y]
-            if (c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f) redInk++
-            if (c.red < 0.3f && c.green < 0.3f && c.blue < 0.3f) blackInk++
+        for (y in 0 until 60) {
+            for (x in 0 until 200) {
+                val c = px[x, y]
+                if (c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f) redInk++
+                if (c.red < 0.3f && c.green < 0.3f && c.blue < 0.3f) blackInk++
+            }
         }
         assertTrue(blackInk > 10, "the leading run paints black; got $blackInk")
         assertTrue(redInk > 10, "the tspan paints red; got $redInk")
@@ -104,14 +117,15 @@ class TextRenderTest {
 
     @Test
     fun `tspan pen controls shift the run`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-                text(x = 10f, y = 30f, style = Style(fontSize = 20f)) {
-                    +"a"
-                    tspan(x = 150f) { +"b" }
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(x = 10f, y = 30f, style = Style(fontSize = 20f)) {
+                        +"a"
+                        tspan(x = 150f) { +"b" }
+                    }
                 }
             }
-        }
         val px = pixels(doc)
         assertTrue(px.inkIn(8, 0, 40, 60) > 5, "first run at the text origin")
         assertEquals(0, px.inkIn(60, 0, 145, 60), "gap between the runs is empty")
@@ -120,11 +134,12 @@ class TextRenderTest {
 
     @Test
     fun `fill none text paints nothing`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-                text(x = 10f, y = 40f, style = Style(fontSize = 24f, fill = Paint.None)) { +"ghost" }
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(x = 10f, y = 40f, style = Style(fontSize = 24f, fill = Paint.None)) { +"ghost" }
+                }
             }
-        }
         assertEquals(0, pixels(doc).inkIn(0, 0, 200, 60))
     }
 }

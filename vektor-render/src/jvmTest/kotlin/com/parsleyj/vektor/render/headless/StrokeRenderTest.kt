@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
@@ -13,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel-evidence tests for stroke rendering in [ComposeCanvasRenderer].
@@ -33,10 +33,14 @@ import kotlin.test.assertTrue
  *
  */
 class StrokeRenderTest {
-
     // ---- helpers -------------------------------------------------------
 
-    private fun assertClose(expected: Float, actual: Float, message: String, epsilon: Float = 0.15f) {
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        message: String,
+        epsilon: Float = 0.15f,
+    ) {
         assertTrue(
             abs(expected - actual) <= epsilon,
             "$message: expected $expected ± $epsilon but got $actual",
@@ -49,43 +53,47 @@ class StrokeRenderTest {
      * Solid red stroke, fill=none, strokeWidth=8, default cap/join.
      * viewBox 0 0 64 64; rect x=16 y=16 w=32 h=32.
      */
-    private fun redStrokeNoFillDoc() = Build.document {
-        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-            rect(
-                x = 16f,
-                y = 16f,
-                width = 32f,
-                height = 32f,
-                style = Style(
-                    fill = Paint.None,
-                    stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
-                    strokeWidth = 8f,
-                ),
-            )
+    private fun redStrokeNoFillDoc() =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                rect(
+                    x = 16f,
+                    y = 16f,
+                    width = 32f,
+                    height = 32f,
+                    style =
+                        Style(
+                            fill = Paint.None,
+                            stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
+                            strokeWidth = 8f,
+                        ),
+                )
+            }
         }
-    }
 
     /**
      * Solid red stroke at 50% opacity, fill=none, strokeWidth=8.
      * Over a white background, alpha-blending yields
      * composited red ≈ 1.0, green ≈ 0.5, blue ≈ 0.5.
      */
-    private fun redStrokeHalfOpacityDoc() = Build.document {
-        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-            rect(
-                x = 16f,
-                y = 16f,
-                width = 32f,
-                height = 32f,
-                style = Style(
-                    fill = Paint.None,
-                    stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
-                    strokeWidth = 8f,
-                    strokeOpacity = 0.5f,
-                ),
-            )
+    private fun redStrokeHalfOpacityDoc() =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                rect(
+                    x = 16f,
+                    y = 16f,
+                    width = 32f,
+                    height = 32f,
+                    style =
+                        Style(
+                            fill = Paint.None,
+                            stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
+                            strokeWidth = 8f,
+                            strokeOpacity = 0.5f,
+                        ),
+                )
+            }
         }
-    }
 
     // ---- tests ---------------------------------------------------------
 
@@ -96,9 +104,10 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke edge midpoint pixel is red for solid red stroke`() {
-        val bitmap = runBlocking {
-            rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
-        }
+        val bitmap =
+            runBlocking {
+                rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
+            }
         val pixels = bitmap.toPixelMap()
         val px = pixels[32, 16]
         assertTrue(px.red > 0.5f, "expected red channel > 0.5 at stroke midpoint (32,16), got $px")
@@ -113,9 +122,10 @@ class StrokeRenderTest {
      */
     @Test
     fun `rect interior center pixel is white when fill is none`() {
-        val bitmap = runBlocking {
-            rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
-        }
+        val bitmap =
+            runBlocking {
+                rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
+            }
         val pixels = bitmap.toPixelMap()
         val px = pixels[32, 32]
         assertTrue(
@@ -131,9 +141,10 @@ class StrokeRenderTest {
      */
     @Test
     fun `pixel outside stroke band is white`() {
-        val bitmap = runBlocking {
-            rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
-        }
+        val bitmap =
+            runBlocking {
+                rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
+            }
         val pixels = bitmap.toPixelMap()
         val px = pixels[32, 8]
         assertTrue(
@@ -154,9 +165,10 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke at 50 percent opacity composites correctly over white background`() {
-        val bitmap = runBlocking {
-            rasterize(redStrokeHalfOpacityDoc(), IntSize(64, 64), background = Color.White)
-        }
+        val bitmap =
+            runBlocking {
+                rasterize(redStrokeHalfOpacityDoc(), IntSize(64, 64), background = Color.White)
+            }
         val pixels = bitmap.toPixelMap()
         // Sample the top-edge midpoint — same center of the stroke band.
         val px = pixels[32, 16]

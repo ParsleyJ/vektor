@@ -13,35 +13,38 @@ import kotlin.test.fail
  * mutation reachability inside groups.
  */
 class GContainerTest {
-
     private val pg = BasicShapesProjectGeometry()
     private val cascade = InheritingCascadeStyle()
 
     private val red = Color.Resolved(1f, 0f, 0f, 1f)
 
     /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
-    private fun stylable(node: SvgNode): SvgStylable = when (node) {
-        is SvgStylable -> node
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient -> fail("expected a stylable node, got ${node::class.simpleName}")
-    }
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
 
     // ---- Build DSL --------------------------------------------------------
 
     @Test
     fun `dsl builds a g with transform style and children`() {
         val t = Affine.translate(10f, 0f)
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(transform = t, style = Style(fill = Paint.Solid(red))) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(transform = t, style = Style(fill = Paint.Solid(red))) {
+                        circle(cx = 0f, cy = 0f, r = 1f)
+                        rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    }
                 }
             }
-        }
         val g = assertIs<SvgG>(doc.root.children.single())
         assertEquals(t, g.transform)
         assertEquals(Paint.Solid(red), g.style.fill)
@@ -53,11 +56,12 @@ class GContainerTest {
     @Test
     fun `dsl g returns the node for id capture`() {
         var captured: SvgG? = null
-        val doc = Build.document {
-            svg(viewBox = null) {
-                captured = g { circle(cx = 0f, cy = 0f, r = 1f) }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    captured = g { circle(cx = 0f, cy = 0f, r = 1f) }
+                }
             }
-        }
         val g = assertIs<SvgG>(doc.root.children.single())
         assertEquals(g.nodeId, captured?.nodeId)
     }
@@ -68,15 +72,16 @@ class GContainerTest {
     fun `nested g projects to nested containers with node-local ctms`() {
         val t10 = Affine.translate(10f, 0f)
         val t20 = Affine.translate(20f, 0f)
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(transform = t10) {
-                    g(transform = t20) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(transform = t10) {
+                        g(transform = t20) {
+                            circle(cx = 0f, cy = 0f, r = 1f)
+                        }
                     }
                 }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val outer = assertIs<Container>(root.children.single())
         assertEquals(t10, outer.ctm, "outer g carries its own transform only")
@@ -92,13 +97,14 @@ class GContainerTest {
         // the g's local frame... i.e. mapped through the CHILD's ctm only)
         // is the circle's AABB; the outer container maps the g's bounds
         // through the g's ctm: translate(10) -> [9, -1, 2, 2] at root.
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(transform = Affine.translate(10f, 0f)) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(transform = Affine.translate(10f, 0f)) {
+                        circle(cx = 0f, cy = 0f, r = 1f)
+                    }
                 }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val g = assertIs<Container>(root.children.single())
         assertEquals(Rect(-1f, -1f, 2f, 2f), g.bounds, "g bounds = child AABB in g-local frame")
@@ -107,9 +113,10 @@ class GContainerTest {
 
     @Test
     fun `empty g projects to an empty container`() {
-        val doc = Build.document {
-            svg(viewBox = null) { g { } }
-        }
+        val doc =
+            Build.document {
+                svg(viewBox = null) { g { } }
+            }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val g = assertIs<Container>(root.children.single())
         assertEquals(0, g.children.size)
@@ -119,13 +126,14 @@ class GContainerTest {
 
     @Test
     fun `child inherits fill set on the g`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(style = Style(fill = Paint.Solid(red))) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(fill = Paint.Solid(red))) {
+                        circle(cx = 0f, cy = 0f, r = 1f)
+                    }
                 }
             }
-        }
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
@@ -135,13 +143,14 @@ class GContainerTest {
     @Test
     fun `currentColor resolves across the g boundary`() {
         // color set on svg; fill=currentColor on a circle inside a g.
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(color = red)) {
-                g {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(color = red)) {
+                    g {
+                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                    }
                 }
             }
-        }
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
@@ -153,15 +162,16 @@ class GContainerTest {
     @Test
     fun `set reaches a node inside a nested g and preserves structure`() {
         var circleId: NodeId? = null
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(transform = Affine.translate(10f, 0f)) {
-                    g {
-                        circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(transform = Affine.translate(10f, 0f)) {
+                        g {
+                            circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
+                        }
                     }
                 }
             }
-        }
         val id = circleId ?: fail("circle id not captured")
         val updated = doc.set(id, SvgCircle.R, 42f)
         val outer = assertIs<SvgG>(updated.root.children.single())
@@ -170,7 +180,8 @@ class GContainerTest {
         assertEquals(42f, circle.r)
         assertEquals(id, circle.nodeId, "nodeId survives the rebuild")
         assertEquals(
-            Affine.translate(10f, 0f), outer.transform,
+            Affine.translate(10f, 0f),
+            outer.transform,
             "sibling fields survive the rebuild",
         )
     }
@@ -178,11 +189,12 @@ class GContainerTest {
     @Test
     fun `g transform is mutable via its lens`() {
         var gId: NodeId? = null
-        val doc = Build.document {
-            svg(viewBox = null) {
-                gId = g { circle(cx = 0f, cy = 0f, r = 1f) }.nodeId
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    gId = g { circle(cx = 0f, cy = 0f, r = 1f) }.nodeId
+                }
             }
-        }
         val id = gId ?: fail("g id not captured")
         val t = Affine.rotate(1f)
         val updated = doc.set(id, SvgG.Transform, t)

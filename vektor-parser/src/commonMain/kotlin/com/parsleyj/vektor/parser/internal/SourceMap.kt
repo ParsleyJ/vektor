@@ -10,7 +10,10 @@ import com.parsleyj.vektor.core.SourceLoc
  * phase can swap in a precomputed line-start index if it becomes a
  * hot path.
  */
-internal fun sourceLocFor(xml: String, pos: Int): SourceLoc {
+internal fun sourceLocFor(
+    xml: String,
+    pos: Int,
+): SourceLoc {
     val end = pos.coerceAtMost(xml.length)
     var line = 1
     var column = 1

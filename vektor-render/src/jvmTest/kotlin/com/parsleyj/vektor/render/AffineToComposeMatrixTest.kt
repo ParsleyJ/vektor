@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
  * matrix are easy to transpose by accident.
  */
 class AffineToComposeMatrixTest {
-
     private val samples = listOf(Point(0f, 0f), Point(1f, 0f), Point(0f, 1f), Point(-3f, 7.5f))
 
     private fun assertAgrees(affine: Affine) {

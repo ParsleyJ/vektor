@@ -38,19 +38,23 @@ import kotlin.math.roundToInt
  * a value-equal [info] skips this composable entirely.
  */
 @Composable
-internal fun SlotBox(info: SlotInfo, content: @Composable (SlotInfo) -> Unit) {
+internal fun SlotBox(
+    info: SlotInfo,
+    content: @Composable (SlotInfo) -> Unit,
+) {
     val placement = remember(info.bounds, info.ctm) { slotPlacement(info.bounds, info.ctm) }
     Layout(
         content = { content(info) },
-        modifier = Modifier.graphicsLayer {
-            transformOrigin = TransformOrigin(0f, 0f)
-            translationX = placement.translationX
-            translationY = placement.translationY
-            scaleX = placement.scaleX
-            scaleY = placement.scaleY
-            rotationZ = placement.rotationDegrees
-            clip = true
-        },
+        modifier =
+            Modifier.graphicsLayer {
+                transformOrigin = TransformOrigin(0f, 0f)
+                translationX = placement.translationX
+                translationY = placement.translationY
+                scaleX = placement.scaleX
+                scaleY = placement.scaleY
+                rotationZ = placement.rotationDegrees
+                clip = true
+            },
     ) { measurables, _ ->
         val childConstraints = Constraints.fixed(placement.widthPx, placement.heightPx)
         val placeables = measurables.map { it.measure(childConstraints) }
@@ -71,7 +75,10 @@ internal fun SlotBox(info: SlotInfo, content: @Composable (SlotInfo) -> Unit) {
  * discrete graphicsLayer terms carry no skew term); v1 slot placement
  * supports translation, scale, and rotation.
  */
-internal fun slotPlacement(bounds: Rect, ctm: Affine): SlotPlacement {
+internal fun slotPlacement(
+    bounds: Rect,
+    ctm: Affine,
+): SlotPlacement {
     val placed = ctm * Affine.translate(bounds.x, bounds.y)
     val d = placed.decompose()
     return SlotPlacement(
@@ -97,18 +104,25 @@ internal data class SlotPlacement(
 )
 
 /** A slot located in canvas space: its [nodeId] key plus the [info] to render. */
-internal class PlacedSlot(val nodeId: NodeId, val info: SlotInfo)
+internal class PlacedSlot(
+    val nodeId: NodeId,
+    val info: SlotInfo,
+)
 
 /** True when this canvas tree holds any [SlotMarker] at any depth. */
-internal fun List<Renderable>.anySlot(): Boolean = any { node ->
-    when (node) {
-        is SlotMarker -> true
-        is Container -> node.children.anySlot()
-        is PathLike,
-        is ImageLike,
-        is TextLike -> false
+internal fun List<Renderable>.anySlot(): Boolean =
+    any { node ->
+        when (node) {
+            is SlotMarker -> true
+
+            is Container -> node.children.anySlot()
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            -> false
+        }
     }
-}
 
 /**
  * Walk this canvas-space tree, threading each node's local CTM into an
@@ -123,15 +137,22 @@ internal fun List<Renderable>.collectSlots(): List<PlacedSlot> {
     return out
 }
 
-private fun accumulateSlots(tree: List<Renderable>, parent: Affine, out: MutableList<PlacedSlot>) {
+private fun accumulateSlots(
+    tree: List<Renderable>,
+    parent: Affine,
+    out: MutableList<PlacedSlot>,
+) {
     for (node in tree) {
         val abs = parent * node.ctm
         when (node) {
             is SlotMarker -> out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node))
+
             is Container -> accumulateSlots(node.children, abs, out)
+
             is PathLike,
             is ImageLike,
-            is TextLike -> Unit
+            is TextLike,
+            -> Unit
         }
     }
 }

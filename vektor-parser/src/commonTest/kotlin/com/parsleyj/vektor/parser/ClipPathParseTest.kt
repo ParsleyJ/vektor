@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.FillRule
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgClipPath
 import com.parsleyj.vektor.core.SvgRect
@@ -20,82 +20,126 @@ import kotlin.test.assertTrue
  * properties on both attribute and `style=""` surfaces.
  */
 class ClipPathParseTest {
-
     @Test
-    fun `clipPath element parses with id units and children`() = runTest {
-        val result = parse(
-            """<svg>
+    fun `clipPath element parses with id units and children`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>
                 <clipPath id="c" clipPathUnits="objectBoundingBox">
                     <circle cx=".5" cy=".5" r=".5"/>
                 </clipPath>
             </svg>""",
-        )
-        val clip = assertIs<SvgClipPath>(result.doc.root.children.single())
-        assertEquals("c", clip.id)
-        assertEquals(ClipPathUnits.OBJECT_BOUNDING_BOX, clip.clipPathUnits)
-        assertIs<SvgCircle>(clip.children.single())
-        assertTrue(result.issues.isEmpty(), "clean parse must not warn; got ${result.issues}")
-    }
+                )
+            val clip =
+                assertIs<SvgClipPath>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals("c", clip.id)
+            assertEquals(ClipPathUnits.OBJECT_BOUNDING_BOX, clip.clipPathUnits)
+            assertIs<SvgCircle>(clip.children.single())
+            assertTrue(result.issues.isEmpty(), "clean parse must not warn; got ${result.issues}")
+        }
 
     @Test
-    fun `clipPathUnits defaults to userSpaceOnUse and warns on bad value`() = runTest {
-        val ok = parse("""<svg><clipPath id="a"><rect width="1" height="1"/></clipPath></svg>""")
-        assertEquals(
-            ClipPathUnits.USER_SPACE_ON_USE,
-            assertIs<SvgClipPath>(ok.doc.root.children.single()).clipPathUnits,
-        )
-        val bad = parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
-        assertEquals(
-            ClipPathUnits.USER_SPACE_ON_USE,
-            assertIs<SvgClipPath>(bad.doc.root.children.single()).clipPathUnits,
-        )
-        assertTrue(bad.issues.any { it.severity == Severity.Warning && "clipPathUnits" in it.message })
-    }
+    fun `clipPathUnits defaults to userSpaceOnUse and warns on bad value`() =
+        runTest {
+            val ok = parse("""<svg><clipPath id="a"><rect width="1" height="1"/></clipPath></svg>""")
+            assertEquals(
+                ClipPathUnits.USER_SPACE_ON_USE,
+                assertIs<SvgClipPath>(
+                    ok.doc.root.children
+                        .single(),
+                ).clipPathUnits,
+            )
+            val bad = parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
+            assertEquals(
+                ClipPathUnits.USER_SPACE_ON_USE,
+                assertIs<SvgClipPath>(
+                    bad.doc.root.children
+                        .single(),
+                ).clipPathUnits,
+            )
+            assertTrue(bad.issues.any { it.severity == Severity.Warning && "clipPathUnits" in it.message })
+        }
 
     @Test
-    fun `clip-path attribute parses url ref`() = runTest {
-        val result = parse("""<svg><rect width="1" height="1" clip-path="url(#c)"/></svg>""")
-        val rect = assertIs<SvgRect>(result.doc.root.children.single())
-        assertEquals("c", rect.style.clipPath)
-        assertTrue(result.issues.isEmpty(), "got ${result.issues}")
-    }
+    fun `clip-path attribute parses url ref`() =
+        runTest {
+            val result = parse("""<svg><rect width="1" height="1" clip-path="url(#c)"/></svg>""")
+            val rect =
+                assertIs<SvgRect>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals("c", rect.style.clipPath)
+            assertTrue(result.issues.isEmpty(), "got ${result.issues}")
+        }
 
     @Test
-    fun `clip-path none parses to unset without warning`() = runTest {
-        val result = parse("""<svg><rect width="1" height="1" clip-path="none"/></svg>""")
-        assertNull(assertIs<SvgRect>(result.doc.root.children.single()).style.clipPath)
-        assertTrue(result.issues.isEmpty(), "none is valid; got ${result.issues}")
-    }
+    fun `clip-path none parses to unset without warning`() =
+        runTest {
+            val result = parse("""<svg><rect width="1" height="1" clip-path="none"/></svg>""")
+            assertNull(
+                assertIs<SvgRect>(
+                    result.doc.root.children
+                        .single(),
+                ).style.clipPath,
+            )
+            assertTrue(result.issues.isEmpty(), "none is valid; got ${result.issues}")
+        }
 
     @Test
-    fun `unparseable clip-path warns and stays unset`() = runTest {
-        val result = parse("""<svg><rect width="1" height="1" clip-path="circle(40%)"/></svg>""")
-        assertNull(assertIs<SvgRect>(result.doc.root.children.single()).style.clipPath)
-        assertTrue(
-            result.issues.any { it.severity == Severity.Warning && "clip-path" in it.message },
-            "CSS basic shapes are unsupported and must warn; got ${result.issues}",
-        )
-    }
+    fun `unparseable clip-path warns and stays unset`() =
+        runTest {
+            val result = parse("""<svg><rect width="1" height="1" clip-path="circle(40%)"/></svg>""")
+            assertNull(
+                assertIs<SvgRect>(
+                    result.doc.root.children
+                        .single(),
+                ).style.clipPath,
+            )
+            assertTrue(
+                result.issues.any { it.severity == Severity.Warning && "clip-path" in it.message },
+                "CSS basic shapes are unsupported and must warn; got ${result.issues}",
+            )
+        }
 
     @Test
-    fun `clip-path in style declaration overrides the attribute`() = runTest {
-        val result = parse(
-            """<svg><rect width="1" height="1" clip-path="url(#a)" style="clip-path: url(#b)"/></svg>""",
-        )
-        assertEquals("b", assertIs<SvgRect>(result.doc.root.children.single()).style.clipPath)
-    }
+    fun `clip-path in style declaration overrides the attribute`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><rect width="1" height="1" clip-path="url(#a)" style="clip-path: url(#b)"/></svg>""",
+                )
+            assertEquals(
+                "b",
+                assertIs<SvgRect>(
+                    result.doc.root.children
+                        .single(),
+                ).style.clipPath,
+            )
+        }
 
     @Test
-    fun `clip-rule parses on both surfaces`() = runTest {
-        val attr = parse("""<svg><circle r="1" clip-rule="evenodd"/></svg>""")
-        assertEquals(
-            FillRule.EvenOdd,
-            assertIs<SvgCircle>(attr.doc.root.children.single()).style.clipRule,
-        )
-        val decl = parse("""<svg><circle r="1" style="clip-rule: nonzero"/></svg>""")
-        assertEquals(
-            FillRule.NonZero,
-            assertIs<SvgCircle>(decl.doc.root.children.single()).style.clipRule,
-        )
-    }
+    fun `clip-rule parses on both surfaces`() =
+        runTest {
+            val attr = parse("""<svg><circle r="1" clip-rule="evenodd"/></svg>""")
+            assertEquals(
+                FillRule.EvenOdd,
+                assertIs<SvgCircle>(
+                    attr.doc.root.children
+                        .single(),
+                ).style.clipRule,
+            )
+            val decl = parse("""<svg><circle r="1" style="clip-rule: nonzero"/></svg>""")
+            assertEquals(
+                FillRule.NonZero,
+                assertIs<SvgCircle>(
+                    decl.doc.root.children
+                        .single(),
+                ).style.clipRule,
+            )
+        }
 }

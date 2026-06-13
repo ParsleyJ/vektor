@@ -23,7 +23,10 @@ abstract class Attribute<N : SvgNode, V> internal constructor() {
      * Return a copy of [node] with this attribute set to [value],
      * preserving [SvgNode.nodeId].
      */
-    internal abstract fun set(node: N, value: V): N
+    internal abstract fun set(
+        node: N,
+        value: V,
+    ): N
 }
 
 /**
@@ -34,7 +37,12 @@ abstract class Attribute<N : SvgNode, V> internal constructor() {
 internal inline fun <N : SvgNode, V> attribute(
     crossinline get: (N) -> V,
     crossinline set: (N, V) -> N,
-): Attribute<N, V> = object : Attribute<N, V>() {
-    override fun get(node: N): V = get(node)
-    override fun set(node: N, value: V): N = set(node, value)
-}
+): Attribute<N, V> =
+    object : Attribute<N, V>() {
+        override fun get(node: N): V = get(node)
+
+        override fun set(
+            node: N,
+            value: V,
+        ): N = set(node, value)
+    }

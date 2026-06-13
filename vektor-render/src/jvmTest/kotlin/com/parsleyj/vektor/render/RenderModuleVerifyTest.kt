@@ -14,7 +14,6 @@ import kotlin.test.Test
  * issue 04c and InsertKoinIO/koin#2431.
  */
 class RenderModuleVerifyTest {
-
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun `render module graph is complete`() {

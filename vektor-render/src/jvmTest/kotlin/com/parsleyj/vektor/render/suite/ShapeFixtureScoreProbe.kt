@@ -33,7 +33,6 @@ import kotlin.test.Test
  * the probe exits immediately so normal suite runs don't pay the cost).
  */
 class ShapeFixtureScoreProbe {
-
     @Test
     fun `write SSIM scores for the probed fixture directories`() {
         if (System.getProperty("runScoreProbe") == null && System.getenv("RUN_SCORE_PROBE") == null) {
@@ -47,13 +46,15 @@ class ShapeFixtureScoreProbe {
                 out.appendLine("$dir: MISSING")
                 continue
             }
-            val rows = Files.walk(root).use { stream ->
-                stream.asSequence()
-                    .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
-                    .sortedBy { it.toString() }
-                    .map { svg -> scoreRow(svg, suiteRoot) }
-                    .toList()
-            }
+            val rows =
+                Files.walk(root).use { stream ->
+                    stream
+                        .asSequence()
+                        .filter { it.isRegularFile() && it.extension.equals("svg", ignoreCase = true) }
+                        .sortedBy { it.toString() }
+                        .map { svg -> scoreRow(svg, suiteRoot) }
+                        .toList()
+                }
             rows.sortedBy { it.second ?: -1f }.forEach { (rel, score, note) ->
                 out.appendLine("${score?.let { "%6.2f".format(it) } ?: "  ----"}  $rel${note?.let { "  ($it)" } ?: ""}")
             }
@@ -64,19 +65,23 @@ class ShapeFixtureScoreProbe {
         println(out.toString())
     }
 
-    private fun scoreRow(svg: Path, suiteRoot: Path): Triple<String, Float?, String?> {
+    private fun scoreRow(
+        svg: Path,
+        suiteRoot: Path,
+    ): Triple<String, Float?, String?> {
         val rel = svg.relativeTo(suiteRoot).toString()
         val png = svg.resolveSibling("${svg.nameWithoutExtension}.png")
         if (!Files.exists(png)) return Triple(rel, null, "no expected png")
         return try {
             val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
-            val actual = runBlocking {
-                rasterize(
-                    parse(svg.readText()).doc,
-                    IntSize(expected.width, expected.height),
-                    assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
-                )
-            }
+            val actual =
+                runBlocking {
+                    rasterize(
+                        parse(svg.readText()).doc,
+                        IntSize(expected.width, expected.height),
+                        assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
+                    )
+                }
             Triple(rel, ssim(actual, expected), null)
         } catch (e: Exception) {
             Triple(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
@@ -88,61 +93,67 @@ class ShapeFixtureScoreProbe {
      * directory, the way resvg's harness does for the
      * `structure/image` file-href fixtures.
      */
-    private fun siblingFileResolver(dir: Path) = AssetResolver { href ->
-        runCatching { Files.readAllBytes(dir.resolve(href)) }.getOrNull()
-    }
+    private fun siblingFileResolver(dir: Path) =
+        AssetResolver { href ->
+            runCatching { Files.readAllBytes(dir.resolve(href)) }.getOrNull()
+        }
 
     companion object {
-        private val PROBED_DIRS = listOf(
-            "shapes/circle", "shapes/ellipse", "shapes/line",
-            "shapes/polygon", "shapes/polyline", "shapes/rect",
-            // resvg painting tranche (issue 09): directories that exist under
-            // test-resources/resvg-suite/tests/painting/ as of 2026-06-12.
-            // `style` was requested but is absent from the submodule — omitted.
-            "painting/fill",
-            "painting/stroke",
-            "painting/stroke-width",
-            "painting/stroke-linecap",
-            "painting/stroke-linejoin",
-            "painting/stroke-dasharray",
-            "painting/stroke-dashoffset",
-            "painting/stroke-opacity",
-            "painting/fill-opacity",
-            "painting/opacity",
-            "painting/stroke-miterlimit",
-            "painting/fill-rule",
-            "painting/paint-order",
-            "painting/color",
-            // issue 08: transform mini-language + <g> CTM nesting.
-            "structure/transform",
-            "structure/g",
-            // issue 07: <path> with all commands + arc-to-cubic.
-            "shapes/path",
-            // issue 10: clipPath rendering + clip-rule.
-            "masking/clipPath",
-            "masking/clip-rule",
-            // issue 12: <use> expansion + <symbol> + <defs>.
-            "structure/use",
-            "structure/symbol",
-            "structure/defs",
-            // issue 11: linear + radial gradients (pattern stays out of v1).
-            "paint-servers/linearGradient",
-            "paint-servers/radialGradient",
-            "paint-servers/stop",
-            "paint-servers/stop-color",
-            "paint-servers/stop-opacity",
-            // issue 16: <image> + data URIs + file hrefs.
-            "structure/image",
-            // issue 13: <text> + <tspan> + text-anchor + font props.
-            // Expect heavy variance: the suite renders with its own
-            // bundled fonts; we measure with system fonts.
-            "text/text",
-            "text/tspan",
-            "text/text-anchor",
-            "text/font-family",
-            "text/font-size",
-            "text/font-weight",
-            "text/font-style",
-        )
+        private val PROBED_DIRS =
+            listOf(
+                "shapes/circle",
+                "shapes/ellipse",
+                "shapes/line",
+                "shapes/polygon",
+                "shapes/polyline",
+                "shapes/rect",
+                // resvg painting tranche (issue 09): directories that exist under
+                // test-resources/resvg-suite/tests/painting/ as of 2026-06-12.
+                // `style` was requested but is absent from the submodule — omitted.
+                "painting/fill",
+                "painting/stroke",
+                "painting/stroke-width",
+                "painting/stroke-linecap",
+                "painting/stroke-linejoin",
+                "painting/stroke-dasharray",
+                "painting/stroke-dashoffset",
+                "painting/stroke-opacity",
+                "painting/fill-opacity",
+                "painting/opacity",
+                "painting/stroke-miterlimit",
+                "painting/fill-rule",
+                "painting/paint-order",
+                "painting/color",
+                // issue 08: transform mini-language + <g> CTM nesting.
+                "structure/transform",
+                "structure/g",
+                // issue 07: <path> with all commands + arc-to-cubic.
+                "shapes/path",
+                // issue 10: clipPath rendering + clip-rule.
+                "masking/clipPath",
+                "masking/clip-rule",
+                // issue 12: <use> expansion + <symbol> + <defs>.
+                "structure/use",
+                "structure/symbol",
+                "structure/defs",
+                // issue 11: linear + radial gradients (pattern stays out of v1).
+                "paint-servers/linearGradient",
+                "paint-servers/radialGradient",
+                "paint-servers/stop",
+                "paint-servers/stop-color",
+                "paint-servers/stop-opacity",
+                // issue 16: <image> + data URIs + file hrefs.
+                "structure/image",
+                // issue 13: <text> + <tspan> + text-anchor + font props.
+                // Expect heavy variance: the suite renders with its own
+                // bundled fonts; we measure with system fonts.
+                "text/text",
+                "text/tspan",
+                "text/text-anchor",
+                "text/font-family",
+                "text/font-size",
+                "text/font-weight",
+                "text/font-style",
+            )
     }
 }

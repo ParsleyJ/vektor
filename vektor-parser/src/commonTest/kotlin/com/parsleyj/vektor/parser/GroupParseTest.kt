@@ -19,57 +19,79 @@ import kotlin.test.assertIs
  * and the self-closing/empty forms.
  */
 class GroupParseTest {
-
     @Test
-    fun `g parses with transform style and children in order`() = runTest {
-        val result = parse(
-            """<svg>
+    fun `g parses with transform style and children in order`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>
                 <g transform="translate(10)" fill="#f00">
                     <circle r="1"/>
                     <rect width="1" height="1"/>
                 </g>
             </svg>""",
-        )
-        val g = assertIs<SvgG>(result.doc.root.children.single())
-        assertEquals(Affine.translate(10f, 0f), g.transform)
-        assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), g.style.fill)
-        assertEquals(2, g.children.size)
-        assertIs<SvgCircle>(g.children[0])
-        assertIs<SvgRect>(g.children[1])
-    }
+                )
+            val g =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(Affine.translate(10f, 0f), g.transform)
+            assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), g.style.fill)
+            assertEquals(2, g.children.size)
+            assertIs<SvgCircle>(g.children[0])
+            assertIs<SvgRect>(g.children[1])
+        }
 
     @Test
-    fun `nested g parses recursively`() = runTest {
-        val result = parse(
-            """<svg><g transform="translate(10)"><g transform="translate(20)"><circle r="1"/></g></g></svg>""",
-        )
-        val outer = assertIs<SvgG>(result.doc.root.children.single())
-        val inner = assertIs<SvgG>(outer.children.single())
-        assertEquals(Affine.translate(20f, 0f), inner.transform)
-        assertIs<SvgCircle>(inner.children.single())
-    }
+    fun `nested g parses recursively`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><g transform="translate(10)"><g transform="translate(20)"><circle r="1"/></g></g></svg>""",
+                )
+            val outer =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
+            val inner = assertIs<SvgG>(outer.children.single())
+            assertEquals(Affine.translate(20f, 0f), inner.transform)
+            assertIs<SvgCircle>(inner.children.single())
+        }
 
     @Test
-    fun `self-closing and empty g parse with no children`() = runTest {
-        val result = parse("""<svg><g/><g></g></svg>""")
-        assertEquals(2, result.doc.root.children.size)
-        assertEquals(0, assertIs<SvgG>(result.doc.root.children[0]).children.size)
-        assertEquals(0, assertIs<SvgG>(result.doc.root.children[1]).children.size)
-    }
+    fun `self-closing and empty g parse with no children`() =
+        runTest {
+            val result = parse("""<svg><g/><g></g></svg>""")
+            assertEquals(2, result.doc.root.children.size)
+            assertEquals(0, assertIs<SvgG>(result.doc.root.children[0]).children.size)
+            assertEquals(0, assertIs<SvgG>(result.doc.root.children[1]).children.size)
+        }
 
     @Test
-    fun `unknown elements inside g are skipped while siblings survive`() = runTest {
-        val result = parse("""<svg><g><foo/><circle r="1"/></g></svg>""")
-        val g = assertIs<SvgG>(result.doc.root.children.single())
-        assertIs<SvgCircle>(g.children.single())
-    }
+    fun `unknown elements inside g are skipped while siblings survive`() =
+        runTest {
+            val result = parse("""<svg><g><foo/><circle r="1"/></g></svg>""")
+            val g =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertIs<SvgCircle>(g.children.single())
+        }
 
     @Test
-    fun `a11y children parse inside g`() = runTest {
-        val result = parse("""<svg><g><title>label</title><circle r="1"/></g></svg>""")
-        val g = assertIs<SvgG>(result.doc.root.children.single())
-        assertEquals(2, g.children.size)
-        assertEquals("label", assertIs<SvgTitle>(g.children[0]).text)
-        assertIs<SvgCircle>(g.children[1])
-    }
+    fun `a11y children parse inside g`() =
+        runTest {
+            val result = parse("""<svg><g><title>label</title><circle r="1"/></g></svg>""")
+            val g =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(2, g.children.size)
+            assertEquals("label", assertIs<SvgTitle>(g.children[0]).text)
+            assertIs<SvgCircle>(g.children[1])
+        }
 }

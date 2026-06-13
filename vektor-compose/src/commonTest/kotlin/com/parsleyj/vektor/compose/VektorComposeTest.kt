@@ -39,43 +39,44 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 class VektorComposeTest {
-
     @Test
-    fun sibling_does_not_recompose_on_vektor_mutation() = runComposeUiTest {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(cx = 50f, cy = 50f, r = 20f)
+    fun sibling_does_not_recompose_on_vektor_mutation() =
+        runComposeUiTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        circle(cx = 50f, cy = 50f, r = 20f)
+                    }
+                }
+            val circleId = doc.root.children[0].nodeId
+            val docState = mutableStateOf(doc)
+            val siblingCounter = SiblingCounter()
+
+            setContent {
+                Column {
+                    Vektor(
+                        document = docState.value,
+                        modifier = Modifier.size(100.dp),
+                    )
+                    ConstantSibling(siblingCounter)
+                }
             }
+            waitForIdle()
+
+            val mountCount = siblingCounter.count
+            // Mount must run the sibling's body exactly once.
+            assertEquals(1, mountCount)
+
+            // Mutate the doc — the slider-drag substitute.
+            docState.value = docState.value.set(circleId, SvgCircle.R, 30f)
+            waitForIdle()
+
+            assertEquals(
+                mountCount,
+                siblingCounter.count,
+                "sibling recomposed when only the Vektor document changed",
+            )
         }
-        val circleId = doc.root.children[0].nodeId
-        val docState = mutableStateOf(doc)
-        val siblingCounter = SiblingCounter()
-
-        setContent {
-            Column {
-                Vektor(
-                    document = docState.value,
-                    modifier = Modifier.size(100.dp),
-                )
-                ConstantSibling(siblingCounter)
-            }
-        }
-        waitForIdle()
-
-        val mountCount = siblingCounter.count
-        // Mount must run the sibling's body exactly once.
-        assertEquals(1, mountCount)
-
-        // Mutate the doc — the slider-drag substitute.
-        docState.value = docState.value.set(circleId, SvgCircle.R, 30f)
-        waitForIdle()
-
-        assertEquals(
-            mountCount,
-            siblingCounter.count,
-            "sibling recomposed when only the Vektor document changed",
-        )
-    }
 }
 
 /**

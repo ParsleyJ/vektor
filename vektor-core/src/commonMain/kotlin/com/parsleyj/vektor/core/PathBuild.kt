@@ -31,25 +31,43 @@ class PathScope internal constructor() {
 
 /** Append a [PathCommand.MoveTo] — start a new subpath at ([x], [y]). */
 context(scope: PathScope)
-fun moveTo(x: Float, y: Float) {
+fun moveTo(
+    x: Float,
+    y: Float,
+) {
     scope.commands += PathCommand.MoveTo(x, y)
 }
 
 /** Append a [PathCommand.LineTo] to ([x], [y]). */
 context(scope: PathScope)
-fun lineTo(x: Float, y: Float) {
+fun lineTo(
+    x: Float,
+    y: Float,
+) {
     scope.commands += PathCommand.LineTo(x, y)
 }
 
-/** Append a [PathCommand.CubicTo] with controls ([x1],[y1]), ([x2],[y2]). */
+/** Append a [PathCommand.CubicTo] with controls ([x1], [y1]), ([x2], [y2]). */
 context(scope: PathScope)
-fun cubicTo(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) {
+fun cubicTo(
+    x1: Float,
+    y1: Float,
+    x2: Float,
+    y2: Float,
+    x: Float,
+    y: Float,
+) {
     scope.commands += PathCommand.CubicTo(x1, y1, x2, y2, x, y)
 }
 
 /** Append a [PathCommand.QuadTo] with control ([x1], [y1]). */
 context(scope: PathScope)
-fun quadTo(x1: Float, y1: Float, x: Float, y: Float) {
+fun quadTo(
+    x1: Float,
+    y1: Float,
+    x: Float,
+    y: Float,
+) {
     scope.commands += PathCommand.QuadTo(x1, y1, x, y)
 }
 

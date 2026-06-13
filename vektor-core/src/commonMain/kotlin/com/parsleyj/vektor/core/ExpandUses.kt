@@ -14,7 +14,10 @@ import kotlinx.collections.immutable.toPersistentList
  * use site — the spec's shadow-tree inheritance falls out for free.
  */
 internal fun interface ExpandUses {
-    operator fun invoke(doc: SvgDocument, onIssue: IssueSink): SvgDocument
+    operator fun invoke(
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): SvgDocument
 }
 
 /**
@@ -49,10 +52,13 @@ internal fun interface ExpandUses {
  *   node dropped.
  */
 internal class InliningExpandUses : ExpandUses {
-
-    override fun invoke(doc: SvgDocument, onIssue: IssueSink): SvgDocument {
-        val newChildren = expandChildren(doc.root.children, doc, onIssue, emptySet())
-            ?: return doc
+    override fun invoke(
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): SvgDocument {
+        val newChildren =
+            expandChildren(doc.root.children, doc, onIssue, emptySet())
+                ?: return doc
         return SvgDocument.wrap(doc.root.copy(children = newChildren))
     }
 
@@ -74,11 +80,12 @@ internal class InliningExpandUses : ExpandUses {
         stack: Set<String>,
     ): PersistentList<SvgNode>? {
         var changed = false
-        val out = children.mapNotNull { child ->
-            val expanded = expandNode(child, doc, onIssue, stack)
-            if (expanded !== child) changed = true
-            expanded
-        }
+        val out =
+            children.mapNotNull { child ->
+                val expanded = expandNode(child, doc, onIssue, stack)
+                if (expanded !== child) changed = true
+                expanded
+            }
         return if (changed) out.toPersistentList() else null
     }
 
@@ -88,16 +95,20 @@ internal class InliningExpandUses : ExpandUses {
         doc: SvgDocument,
         onIssue: IssueSink,
         stack: Set<String>,
-    ): SvgNode? = when (node) {
-        is SvgUse -> expandUse(node, doc, onIssue, stack)
-        is SvgContainer -> expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
-        is SvgGraphic,
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient -> node
-    }
+    ): SvgNode? =
+        when (node) {
+            is SvgUse -> expandUse(node, doc, onIssue, stack)
+
+            is SvgContainer -> expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
+
+            is SvgGraphic,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            -> node
+        }
 
     /** Recurse into a container, adding its id to the ancestor set. */
     private inline fun expandInto(
@@ -129,24 +140,30 @@ internal class InliningExpandUses : ExpandUses {
             )
             return null
         }
-        val target = doc.elementsById[refId] ?: run {
-            onIssue.report(
-                SvgIssue(Severity.Warning, "unresolved use href '#$refId'; node dropped", source = null),
-            )
-            return null
-        }
+        val target =
+            doc.elementsById[refId] ?: run {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "unresolved use href '#$refId'; node dropped", source = null),
+                )
+                return null
+            }
         val nextStack = stack + refId
         // The x/y translate is APPENDED to the use's own transform
         // (SVG2: rendered as a <g> with translate(x,y) added to the
         // END of the transform list).
         val outerTransform = use.transform * Affine.translate(use.x, use.y)
         return when (target) {
-            is SvgGraphic -> inlineShape(use, target, outerTransform)
+            is SvgGraphic -> {
+                inlineShape(use, target, outerTransform)
+            }
+
             is SvgG -> {
-                val expanded = expandChildren(target.children, doc, onIssue, nextStack)
-                    ?.let { target.copy(children = it) } ?: target
+                val expanded =
+                    expandChildren(target.children, doc, onIssue, nextStack)
+                        ?.let { target.copy(children = it) } ?: target
                 useWrapper(use, outerTransform, listOf(reident(expanded)))
             }
+
             is SvgSymbol -> {
                 val expandedChildren =
                     expandChildren(target.children, doc, onIssue, nextStack) ?: target.children
@@ -154,12 +171,13 @@ internal class InliningExpandUses : ExpandUses {
                 // semantics; resvg structure/symbol/with-transform).
                 val box = viewportBox(target, use, doc)
                 val fit = box?.let { viewBoxFor(target, it) } ?: Affine.identity()
-                val inner = SvgG(
-                    nodeId = NodeId.mint(),
-                    children = expandedChildren.map(::reident).toPersistentList(),
-                    style = target.style,
-                    transform = fit,
-                )
+                val inner =
+                    SvgG(
+                        nodeId = NodeId.mint(),
+                        children = expandedChildren.map(::reident).toPersistentList(),
+                        style = target.style,
+                        transform = fit,
+                    )
                 // A symbol establishes a VIEWPORT: content outside the
                 // (width × height) box is clipped unless
                 // overflow="visible". Synthesized as a regular clipPath
@@ -168,16 +186,21 @@ internal class InliningExpandUses : ExpandUses {
                 // synthetic definition's own style.
                 if (box != null && !target.overflowVisible) {
                     val clipId = "__vektor-use-viewport-${use.nodeId}"
-                    val clipRect = SvgRect(
-                        nodeId = NodeId.mint(),
-                        x = 0f, y = 0f, width = box.width, height = box.height,
-                    )
-                    val clipNode = SvgClipPath(
-                        nodeId = NodeId.mint(),
-                        id = clipId,
-                        children = persistentListOf(clipRect),
-                        style = Style(clipPath = use.style.clipPath),
-                    )
+                    val clipRect =
+                        SvgRect(
+                            nodeId = NodeId.mint(),
+                            x = 0f,
+                            y = 0f,
+                            width = box.width,
+                            height = box.height,
+                        )
+                    val clipNode =
+                        SvgClipPath(
+                            nodeId = NodeId.mint(),
+                            id = clipId,
+                            children = persistentListOf(clipRect),
+                            style = Style(clipPath = use.style.clipPath),
+                        )
                     SvgG(
                         nodeId = use.nodeId,
                         children = persistentListOf(clipNode, inner),
@@ -189,23 +212,30 @@ internal class InliningExpandUses : ExpandUses {
                     useWrapper(use, outerTransform, listOf(inner))
                 }
             }
-            is SvgUse -> when (val expanded = expandUse(target, doc, onIssue, nextStack)) {
-                // The inner use was dropped (cycle / unresolved): this
-                // use's content is empty — drop it too.
-                null -> null
-                is SvgGraphic -> inlineShape(use, expanded, outerTransform)
-                is SvgG,
-                is SvgSvg,
-                is SvgDefs,
-                is SvgSymbol,
-                is SvgClipPath,
-                is SvgUse,
-                is SvgTitle,
-                is SvgDesc,
-                is SvgMetadata,
-                is SvgLinearGradient,
-                is SvgRadialGradient -> useWrapper(use, outerTransform, listOf(reident(expanded)))
+
+            is SvgUse -> {
+                when (val expanded = expandUse(target, doc, onIssue, nextStack)) {
+                    // The inner use was dropped (cycle / unresolved): this
+                    // use's content is empty — drop it too.
+                    null -> null
+
+                    is SvgGraphic -> inlineShape(use, expanded, outerTransform)
+
+                    is SvgG,
+                    is SvgSvg,
+                    is SvgDefs,
+                    is SvgSymbol,
+                    is SvgClipPath,
+                    is SvgUse,
+                    is SvgTitle,
+                    is SvgDesc,
+                    is SvgMetadata,
+                    is SvgLinearGradient,
+                    is SvgRadialGradient,
+                    -> useWrapper(use, outerTransform, listOf(reident(expanded)))
+                }
             }
+
             is SvgSvg,
             is SvgDefs,
             is SvgClipPath,
@@ -213,7 +243,8 @@ internal class InliningExpandUses : ExpandUses {
             is SvgDesc,
             is SvgMetadata,
             is SvgLinearGradient,
-            is SvgRadialGradient -> {
+            is SvgRadialGradient,
+            -> {
                 onIssue.report(
                     SvgIssue(
                         Severity.Warning,
@@ -231,13 +262,18 @@ internal class InliningExpandUses : ExpandUses {
      * use's NodeId/style and the composed [outerTransform] over the
      * (re-identified) expanded target [children].
      */
-    private fun useWrapper(use: SvgUse, outerTransform: Affine, children: List<SvgNode>): SvgG = SvgG(
-        nodeId = use.nodeId,
-        children = children.toPersistentList(),
-        style = use.style,
-        transform = outerTransform,
-        id = use.id,
-    )
+    private fun useWrapper(
+        use: SvgUse,
+        outerTransform: Affine,
+        children: List<SvgNode>,
+    ): SvgG =
+        SvgG(
+            nodeId = use.nodeId,
+            children = children.toPersistentList(),
+            style = use.style,
+            transform = outerTransform,
+            id = use.id,
+        )
 
     /**
      * Inline a graphics-leaf target: the clone carries the use's
@@ -245,53 +281,104 @@ internal class InliningExpandUses : ExpandUses {
      * target's own), and the use's style folded under the graphic's own
      * ([foldUseLayer]). Total over [SvgGraphic] — no unreachable arms.
      */
-    private fun inlineShape(use: SvgUse, target: SvgGraphic, outerTransform: Affine): SvgGraphic {
-        return when (target) {
-            is SvgCircle -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgRect -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgEllipse -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgLine -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgPolygon -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgPolyline -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgPath -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgImage -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
-            is SvgText -> target.copy(
-                nodeId = use.nodeId, id = use.id,
-                transform = outerTransform * target.transform, style = target.style.foldUseLayer(use.style),
-            )
+    private fun inlineShape(
+        use: SvgUse,
+        target: SvgGraphic,
+        outerTransform: Affine,
+    ): SvgGraphic =
+        when (target) {
+            is SvgCircle -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgRect -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgEllipse -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgLine -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgPolygon -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgPolyline -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgPath -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgImage -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
+
+            is SvgText -> {
+                target.copy(
+                    nodeId = use.nodeId,
+                    id = use.id,
+                    transform = outerTransform * target.transform,
+                    style = target.style.foldUseLayer(use.style),
+                )
+            }
         }
-    }
 
     /**
      * The symbol's viewport box: the use's declared `width`/`height`,
      * each dimension falling back to the root viewport's (the spec's
      * `100%` default). `null` when no size is derivable at all.
      */
-    private fun viewportBox(symbol: SvgSymbol, use: SvgUse, doc: SvgDocument): Size? {
+    private fun viewportBox(
+        symbol: SvgSymbol,
+        use: SvgUse,
+        doc: SvgDocument,
+    ): Size? {
         val rootBox = doc.root.viewBox
         val width = use.width ?: rootBox?.width ?: return null
         val height = use.height ?: rootBox?.height ?: return null
@@ -299,7 +386,10 @@ internal class InliningExpandUses : ExpandUses {
     }
 
     /** The viewBox→viewport fit, identity when the symbol has no viewBox. */
-    private fun viewBoxFor(symbol: SvgSymbol, box: Size): Affine {
+    private fun viewBoxFor(
+        symbol: SvgSymbol,
+        box: Size,
+    ): Affine {
         val viewBox = symbol.viewBox ?: return Affine.identity()
         return viewBoxFit(viewBox, box, symbol.preserveAspectRatio)
     }
@@ -314,13 +404,15 @@ internal class InliningExpandUses : ExpandUses {
         val fresh = node.withNodeId(NodeId.mint())
         return when (fresh) {
             is SvgContainer -> fresh.withChildren(fresh.children.map(::reident).toPersistentList())
+
             is SvgGraphic,
             is SvgUse,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
             is SvgLinearGradient,
-            is SvgRadialGradient -> fresh
+            is SvgRadialGradient,
+            -> fresh
         }
     }
 }
@@ -339,24 +431,26 @@ internal class InliningExpandUses : ExpandUses {
  *   the use's content bounds equal the shape's, so resolving the
  *   region against the clone is equivalent).
  */
-internal fun Style.foldUseLayer(use: Style): Style = Style(
-    fill = fill ?: use.fill,
-    stroke = stroke ?: use.stroke,
-    strokeWidth = strokeWidth ?: use.strokeWidth,
-    strokeLineCap = strokeLineCap ?: use.strokeLineCap,
-    strokeLineJoin = strokeLineJoin ?: use.strokeLineJoin,
-    strokeMiterLimit = strokeMiterLimit ?: use.strokeMiterLimit,
-    strokeDashArray = strokeDashArray ?: use.strokeDashArray,
-    strokeDashOffset = strokeDashOffset ?: use.strokeDashOffset,
-    fillOpacity = fillOpacity ?: use.fillOpacity,
-    strokeOpacity = strokeOpacity ?: use.strokeOpacity,
-    opacity = when {
-        opacity == null -> use.opacity
-        use.opacity == null -> opacity
-        else -> opacity * use.opacity
-    },
-    fillRule = fillRule ?: use.fillRule,
-    color = color ?: use.color,
-    clipPath = clipPath ?: use.clipPath,
-    clipRule = clipRule ?: use.clipRule,
-)
+internal fun Style.foldUseLayer(use: Style): Style =
+    Style(
+        fill = fill ?: use.fill,
+        stroke = stroke ?: use.stroke,
+        strokeWidth = strokeWidth ?: use.strokeWidth,
+        strokeLineCap = strokeLineCap ?: use.strokeLineCap,
+        strokeLineJoin = strokeLineJoin ?: use.strokeLineJoin,
+        strokeMiterLimit = strokeMiterLimit ?: use.strokeMiterLimit,
+        strokeDashArray = strokeDashArray ?: use.strokeDashArray,
+        strokeDashOffset = strokeDashOffset ?: use.strokeDashOffset,
+        fillOpacity = fillOpacity ?: use.fillOpacity,
+        strokeOpacity = strokeOpacity ?: use.strokeOpacity,
+        opacity =
+            when {
+                opacity == null -> use.opacity
+                use.opacity == null -> opacity
+                else -> opacity * use.opacity
+            },
+        fillRule = fillRule ?: use.fillRule,
+        color = color ?: use.color,
+        clipPath = clipPath ?: use.clipPath,
+        clipRule = clipRule ?: use.clipRule,
+    )

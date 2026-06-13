@@ -24,8 +24,7 @@ import kotlin.math.pow
 internal expect fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush
 
 /** ARGB packing shared by the per-platform shader builders. */
-internal fun Color.Resolved.toArgb(): Int =
-    (argbChannel(a) shl 24) or (argbChannel(r) shl 16) or (argbChannel(g) shl 8) or argbChannel(b)
+internal fun Color.Resolved.toArgb(): Int = (argbChannel(a) shl 24) or (argbChannel(r) shl 16) or (argbChannel(g) shl 8) or argbChannel(b)
 
 /** Quantize a 0..1 colour channel to an 8-bit value. */
 private fun argbChannel(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
@@ -54,10 +53,11 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
         if (a.color == b.color || b.offset - a.offset < 1e-4f) continue
         for (k in 1 until SEGMENTS_PER_SPAN) {
             val t = k / SEGMENTS_PER_SPAN.toFloat()
-            out += ResolvedStop(
-                offset = a.offset + (b.offset - a.offset) * t,
-                color = lerpLinearLight(a.color, b.color, t),
-            )
+            out +=
+                ResolvedStop(
+                    offset = a.offset + (b.offset - a.offset) * t,
+                    color = lerpLinearLight(a.color, b.color, t),
+                )
         }
     }
     out += stops.last()
@@ -66,7 +66,11 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
 
 private const val SEGMENTS_PER_SPAN = 64
 
-private fun lerpLinearLight(a: Color.Resolved, b: Color.Resolved, t: Float): Color.Resolved =
+private fun lerpLinearLight(
+    a: Color.Resolved,
+    b: Color.Resolved,
+    t: Float,
+): Color.Resolved =
     Color.Resolved(
         lerpChannelLinear(a.r, b.r, t),
         lerpChannelLinear(a.g, b.g, t),
@@ -75,13 +79,15 @@ private fun lerpLinearLight(a: Color.Resolved, b: Color.Resolved, t: Float): Col
     )
 
 /** Interpolate one sRGB-encoded channel ([x]→[y]) in linear light at fraction [t]. */
-private fun lerpChannelLinear(x: Float, y: Float, t: Float): Float {
+private fun lerpChannelLinear(
+    x: Float,
+    y: Float,
+    t: Float,
+): Float {
     val xl = srgbToLinear(x)
     return linearToSrgb(xl + (srgbToLinear(y) - xl) * t)
 }
 
-private fun srgbToLinear(c: Float): Float =
-    if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+private fun srgbToLinear(c: Float): Float = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
 
-private fun linearToSrgb(c: Float): Float =
-    if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1f / 2.4f) - 0.055f
+private fun linearToSrgb(c: Float): Float = if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1f / 2.4f) - 0.055f

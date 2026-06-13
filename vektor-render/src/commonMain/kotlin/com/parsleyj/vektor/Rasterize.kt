@@ -20,7 +20,6 @@ import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.Size as CoreSize
 import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
@@ -34,6 +33,7 @@ import com.parsleyj.vektor.internal.encodePng
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.platformTextMeasurer
+import com.parsleyj.vektor.core.Size as CoreSize
 
 /**
  * Off-screen rasterization entry point.
@@ -73,11 +73,12 @@ suspend fun rasterize(
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
 ): ImageBitmap {
-    val bitmap = ImageBitmap(
-        width = size.width,
-        height = size.height,
-        config = ImageBitmapConfig.Argb8888,
-    )
+    val bitmap =
+        ImageBitmap(
+            width = size.width,
+            height = size.height,
+            config = ImageBitmapConfig.Argb8888,
+        )
     val canvas = Canvas(bitmap)
     canvas.drawRect(
         left = 0f,
@@ -112,17 +113,21 @@ suspend fun rasterize(
     return bitmap
 }
 
-private fun List<Renderable>.containsText(): Boolean = any { node ->
-    when (node) {
-        is TextLike -> true
-        is Container -> node.children.containsText()
-        is PathLike,
-        is ImageLike,
-        // Slots never carry text to the headless path — rasterize
-        // ignores them and draws nothing in their place.
-        is SlotMarker -> false
+private fun List<Renderable>.containsText(): Boolean =
+    any { node ->
+        when (node) {
+            is TextLike -> true
+
+            is Container -> node.children.containsText()
+
+            is PathLike,
+            is ImageLike,
+            // Slots never carry text to the headless path — rasterize
+            // ignores them and draws nothing in their place.
+            is SlotMarker,
+            -> false
+        }
     }
-}
 
 /**
  * Computes the viewBox-to-canvas fit affine for the headless rasterize path,
@@ -146,7 +151,11 @@ private fun List<Renderable>.containsText(): Boolean = any { node ->
  * @param height target canvas height in pixels.
  * @return an [Affine] mapping viewBox user-space points to canvas pixels.
  */
-internal fun documentFit(document: SvgDocument, width: Int, height: Int): Affine {
+internal fun documentFit(
+    document: SvgDocument,
+    width: Int,
+    height: Int,
+): Affine {
     val viewBox = document.root.viewBox ?: return Affine.identity()
     return viewBoxFit(
         viewBox,
@@ -175,5 +184,4 @@ suspend fun rasterizeToPng(
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
-): ByteArray =
-    encodePng(rasterize(document, size, density, background, padding, assetResolver, onIssue))
+): ByteArray = encodePng(rasterize(document, size, density, background, padding, assetResolver, onIssue))

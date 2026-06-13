@@ -29,6 +29,7 @@ suspend fun parse(
     xml: String,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
-): ParseResult = ParserKoin.koin
-    .get<SvgParser> { parametersOf(xml, strict, unknown) }
-    .parse()
+): ParseResult =
+    ParserKoin.koin
+        .get<SvgParser> { parametersOf(xml, strict, unknown) }
+        .parse()

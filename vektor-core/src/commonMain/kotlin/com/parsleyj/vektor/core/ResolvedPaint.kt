@@ -28,7 +28,9 @@ sealed interface ResolvedPaint {
      * premultiplied into [Color.Resolved.a]. Renderers must not apply any
      * further opacity multiplier.
      */
-    data class Solid(val color: Color.Resolved) : ResolvedPaint
+    data class Solid(
+        val color: Color.Resolved,
+    ) : ResolvedPaint
 
     /**
      * A fully-resolved gradient paint: everything the renderer needs,
@@ -82,7 +84,10 @@ sealed interface ResolvedPaint {
 }
 
 /** One resolved gradient stop: `stop-opacity` is folded into [color]. */
-data class ResolvedStop(val offset: Float, val color: Color.Resolved)
+data class ResolvedStop(
+    val offset: Float,
+    val color: Color.Resolved,
+)
 
 /**
  * A fully-resolved stroke: paint plus the geometric stroke parameters,

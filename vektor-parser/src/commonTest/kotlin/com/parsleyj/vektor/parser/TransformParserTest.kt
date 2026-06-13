@@ -18,10 +18,12 @@ import kotlin.test.assertTrue
  * valid-prefix recovery (unlike the `points` list).
  */
 class TransformParserTest {
-
     private val eps = 1e-5f
 
-    private fun assertAffineEquals(expected: Affine, actual: Affine?) {
+    private fun assertAffineEquals(
+        expected: Affine,
+        actual: Affine?,
+    ) {
         val got = assertNotNull(actual, "expected $expected, got null")
         assertTrue(
             abs(expected.a - got.a) <= eps &&

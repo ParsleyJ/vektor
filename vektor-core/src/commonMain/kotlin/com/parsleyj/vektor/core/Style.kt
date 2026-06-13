@@ -106,30 +106,31 @@ data class Style(
          * for fields that are still `null` on a node after the cascade
          * (e.g. in stage-isolation tests that skip [CascadeStyle]).
          */
-        val INITIAL: Style = Style(
-            fill = SvgInitialValues.FILL,
-            stroke = SvgInitialValues.STROKE,
-            strokeWidth = SvgInitialValues.STROKE_WIDTH,
-            strokeLineCap = SvgInitialValues.STROKE_LINE_CAP,
-            strokeLineJoin = SvgInitialValues.STROKE_LINE_JOIN,
-            strokeMiterLimit = SvgInitialValues.STROKE_MITER_LIMIT,
-            strokeDashArray = SvgInitialValues.STROKE_DASH_ARRAY,
-            strokeDashOffset = SvgInitialValues.STROKE_DASH_OFFSET,
-            fillOpacity = SvgInitialValues.FILL_OPACITY,
-            strokeOpacity = SvgInitialValues.STROKE_OPACITY,
-            opacity = SvgInitialValues.OPACITY,
-            fillRule = SvgInitialValues.FILL_RULE,
-            color = SvgInitialValues.COLOR,
-            // clipPath stays null BY DESIGN: null IS the concrete initial
-            // value ("none") — one exception to the all-non-null
-            // convention, because "no clip" has no non-null encoding.
-            // fontFamily is the other (UA default face).
-            clipRule = SvgInitialValues.CLIP_RULE,
-            fontSize = SvgInitialValues.FONT_SIZE,
-            fontWeight = SvgInitialValues.FONT_WEIGHT,
-            fontStyle = SvgInitialValues.FONT_STYLE,
-            textAnchor = SvgInitialValues.TEXT_ANCHOR,
-        )
+        val INITIAL: Style =
+            Style(
+                fill = SvgInitialValues.FILL,
+                stroke = SvgInitialValues.STROKE,
+                strokeWidth = SvgInitialValues.STROKE_WIDTH,
+                strokeLineCap = SvgInitialValues.STROKE_LINE_CAP,
+                strokeLineJoin = SvgInitialValues.STROKE_LINE_JOIN,
+                strokeMiterLimit = SvgInitialValues.STROKE_MITER_LIMIT,
+                strokeDashArray = SvgInitialValues.STROKE_DASH_ARRAY,
+                strokeDashOffset = SvgInitialValues.STROKE_DASH_OFFSET,
+                fillOpacity = SvgInitialValues.FILL_OPACITY,
+                strokeOpacity = SvgInitialValues.STROKE_OPACITY,
+                opacity = SvgInitialValues.OPACITY,
+                fillRule = SvgInitialValues.FILL_RULE,
+                color = SvgInitialValues.COLOR,
+                // clipPath stays null BY DESIGN: null IS the concrete initial
+                // value ("none") — one exception to the all-non-null
+                // convention, because "no clip" has no non-null encoding.
+                // fontFamily is the other (UA default face).
+                clipRule = SvgInitialValues.CLIP_RULE,
+                fontSize = SvgInitialValues.FONT_SIZE,
+                fontWeight = SvgInitialValues.FONT_WEIGHT,
+                fontStyle = SvgInitialValues.FONT_STYLE,
+                textAnchor = SvgInitialValues.TEXT_ANCHOR,
+            )
     }
 }
 
@@ -145,38 +146,55 @@ data class Style(
 internal object SvgInitialValues {
     /** Initial `color`: opaque black — also what `currentColor` resolves to at the root. */
     val COLOR: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+
     /** Initial `fill`: solid black. */
     val FILL: Paint = Paint.Solid(COLOR)
+
     /** Initial `stroke`: not stroked. */
     val STROKE: Paint = Paint.None
+
     /** Initial `stroke-width`: 1 user unit. */
     const val STROKE_WIDTH: Float = 1f
+
     /** Initial `stroke-linecap`. */
     val STROKE_LINE_CAP: StrokeLineCap = StrokeLineCap.Butt
+
     /** Initial `stroke-linejoin`. */
     val STROKE_LINE_JOIN: StrokeLineJoin = StrokeLineJoin.Miter
+
     /** Initial `stroke-miterlimit`. */
     const val STROKE_MITER_LIMIT: Float = 4f
+
     /** Initial `stroke-dasharray`: empty (solid stroke). */
     val STROKE_DASH_ARRAY: ImmutableList<Float> = persistentListOf()
+
     /** Initial `stroke-dashoffset`. */
     const val STROKE_DASH_OFFSET: Float = 0f
+
     /** Initial `fill-opacity`. */
     const val FILL_OPACITY: Float = 1f
+
     /** Initial `stroke-opacity`. */
     const val STROKE_OPACITY: Float = 1f
+
     /** Initial `opacity`. */
     const val OPACITY: Float = 1f
+
     /** Initial `fill-rule`. */
     val FILL_RULE: FillRule = FillRule.NonZero
+
     /** Initial `clip-rule`. */
     val CLIP_RULE: FillRule = FillRule.NonZero
+
     /** Initial `font-size`: 16 user units (the SVG/CSS `medium`). */
     const val FONT_SIZE: Float = 16f
+
     /** Initial `font-weight`: 400 (`normal`). */
     const val FONT_WEIGHT: Int = 400
+
     /** Initial `font-style`. */
     val FONT_STYLE: FontStyle = FontStyle.NORMAL
+
     /** Initial `text-anchor`. */
     val TEXT_ANCHOR: TextAnchor = TextAnchor.START
 }

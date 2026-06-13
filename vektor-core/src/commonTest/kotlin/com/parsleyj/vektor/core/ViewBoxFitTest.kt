@@ -33,21 +33,21 @@ import kotlin.test.Test
  * that look redundant in isolation; the table is only complete as a whole.
  */
 class ViewBoxFitTest {
-
     // ---- shared fixture --------------------------------------------------------
 
     private val viewBox = Rect(0f, 0f, 100f, 50f)
-    private val canvas  = Size(200f, 200f)
+    private val canvas = Size(200f, 200f)
 
     // ---- NONE ------------------------------------------------------------------
 
     @Test
     fun `NONE alignment applies independent X and Y scale factors with no translation`() {
-        val fit = viewBoxFit(
-            viewBox = viewBox,
-            canvas  = canvas,
-            par     = PreserveAspectRatio(ParAlignment.NONE, MeetOrSlice.MEET),
-        )
+        val fit =
+            viewBoxFit(
+                viewBox = viewBox,
+                canvas = canvas,
+                par = PreserveAspectRatio(ParAlignment.NONE, MeetOrSlice.MEET),
+            )
         // sx = 200/100 = 2, sy = 200/50 = 4; no shift.
         assertAffine(a = 2f, b = 0f, c = 0f, d = 4f, e = 0f, f = 0f, actual = fit, label = "NONE")
     }
@@ -191,11 +191,12 @@ class ViewBoxFitTest {
         // fit = translate(0, 50) * scale(2, 2) * translate(-10, -20)
         // Affine(2, 0, 0, 2, 0-2*10=−20, 50-2*20=10)
         val vb = Rect(10f, 20f, 100f, 50f)
-        val fit = viewBoxFit(
-            viewBox = vb,
-            canvas  = canvas,
-            par     = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.MEET),
-        )
+        val fit =
+            viewBoxFit(
+                viewBox = vb,
+                canvas = canvas,
+                par = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.MEET),
+            )
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = -20f, f = 10f, actual = fit, label = "non-zero origin")
     }
 
@@ -206,11 +207,12 @@ class ViewBoxFitTest {
         // resvg test-suite baseline: every fixture is 500×500 with viewBox 200×200.
         // scaleX = scaleY = 500/200 = 2.5; DEFAULT = XMID_YMID MEET.
         // tx = (500 - 200*2.5)/2 = 0; ty = 0.
-        val fit = viewBoxFit(
-            viewBox = Rect(0f, 0f, 200f, 200f),
-            canvas  = Size(500f, 500f),
-            par     = PreserveAspectRatio.DEFAULT,
-        )
+        val fit =
+            viewBoxFit(
+                viewBox = Rect(0f, 0f, 200f, 200f),
+                canvas = Size(500f, 500f),
+                par = PreserveAspectRatio.DEFAULT,
+            )
         assertAffine(a = 2.5f, b = 0f, c = 0f, d = 2.5f, e = 0f, f = 0f, actual = fit, label = "resvg 200→500")
     }
 }

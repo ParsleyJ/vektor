@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 /**
  * Mint/DSL/lens contracts for the issue-06 node types: factories mint
@@ -13,41 +12,48 @@ import kotlin.test.assertTrue
  * marker covers exactly the renderable node types.
  */
 class ShapesBuildTest {
-
     @Test
     fun `every shape factory mints fresh NodeIds`() {
-        val nodes = listOf(
-            Build.rect(x = 0f, y = 0f, width = 1f, height = 1f),
-            Build.ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f),
-            Build.line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f),
-            Build.polygon(points = persistentListOf(Point(0f, 0f))),
-            Build.polyline(points = persistentListOf(Point(0f, 0f))),
-            Build.title("t"),
-            Build.desc("d"),
-            Build.metadata("<m/>"),
-        )
+        val nodes =
+            listOf(
+                Build.rect(x = 0f, y = 0f, width = 1f, height = 1f),
+                Build.ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f),
+                Build.line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f),
+                Build.polygon(points = persistentListOf(Point(0f, 0f))),
+                Build.polyline(points = persistentListOf(Point(0f, 0f))),
+                Build.title("t"),
+                Build.desc("d"),
+                Build.metadata("<m/>"),
+            )
         assertEquals(nodes.size, nodes.map { it.nodeId }.toSet().size)
     }
 
     @Test
     fun `DSL builders append children in declaration order`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                title("sample")
-                rect(x = 0f, y = 0f, width = 1f, height = 1f)
-                ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f)
-                line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f)
-                polygon(points = persistentListOf(Point(0f, 0f)))
-                polyline(points = persistentListOf(Point(0f, 0f)))
-                desc("described")
-                metadata("<rdf/>")
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    title("sample")
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f)
+                    line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f)
+                    polygon(points = persistentListOf(Point(0f, 0f)))
+                    polyline(points = persistentListOf(Point(0f, 0f)))
+                    desc("described")
+                    metadata("<rdf/>")
+                }
             }
-        }
         val kinds = doc.root.children.map { it::class.simpleName }
         assertEquals(
             listOf(
-                "SvgTitle", "SvgRect", "SvgEllipse", "SvgLine",
-                "SvgPolygon", "SvgPolyline", "SvgDesc", "SvgMetadata",
+                "SvgTitle",
+                "SvgRect",
+                "SvgEllipse",
+                "SvgLine",
+                "SvgPolygon",
+                "SvgPolyline",
+                "SvgDesc",
+                "SvgMetadata",
             ),
             kinds,
         )
@@ -63,7 +69,12 @@ class ShapesBuildTest {
         assertEquals(9f, SvgRect.Rx.set(r, 9f).rx)
         assertEquals(9f, SvgRect.Ry.set(r, 9f).ry)
         val fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
-        assertEquals<Paint?>(fill, SvgRect.Fill.set(r, fill).style.fill)
+        assertEquals<Paint?>(
+            fill,
+            SvgRect.Fill
+                .set(r, fill)
+                .style.fill,
+        )
         val style = Style(fill = Paint.None, opacity = 0.5f)
         assertEquals(style, SvgRect.Style.set(r, style).style)
         val xform = Affine.translate(1f, 1f)
@@ -94,11 +105,12 @@ class ShapesBuildTest {
     @Test
     fun `set through the document works for new shape types end-to-end`() {
         lateinit var rect: SvgRect
-        val doc = Build.document {
-            svg(viewBox = null) {
-                rect = rect(x = 0f, y = 0f, width = 10f, height = 10f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect = rect(x = 0f, y = 0f, width = 10f, height = 10f)
+                }
             }
-        }
         val updated = doc.set(rect.nodeId, SvgRect.Width, 99f)
         assertEquals(99f, updated.get(rect.nodeId, SvgRect.Width))
         // Structural sharing: untouched siblings stay reference-equal —

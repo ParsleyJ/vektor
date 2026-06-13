@@ -32,14 +32,15 @@ data class Affine(
      * Compose two affine transforms: applying `(this * other)` to a
      * point is equivalent to first applying [other], then `this`.
      */
-    operator fun times(other: Affine): Affine = Affine(
-        a = a * other.a + c * other.b,
-        b = b * other.a + d * other.b,
-        c = a * other.c + c * other.d,
-        d = b * other.c + d * other.d,
-        e = a * other.e + c * other.f + e,
-        f = b * other.e + d * other.f + f,
-    )
+    operator fun times(other: Affine): Affine =
+        Affine(
+            a = a * other.a + c * other.b,
+            b = b * other.a + d * other.b,
+            c = a * other.c + c * other.d,
+            d = b * other.c + d * other.d,
+            e = a * other.e + c * other.f + e,
+            f = b * other.e + d * other.f + f,
+        )
 
     /**
      * The inverse transform — `m * m.inverse() == identity`
@@ -119,10 +120,16 @@ data class Affine(
         fun identity(): Affine = Affine(1f, 0f, 0f, 1f, 0f, 0f)
 
         /** A pure translation by ([tx], [ty]). */
-        fun translate(tx: Float, ty: Float): Affine = Affine(1f, 0f, 0f, 1f, tx, ty)
+        fun translate(
+            tx: Float,
+            ty: Float,
+        ): Affine = Affine(1f, 0f, 0f, 1f, tx, ty)
 
         /** A pure axis-aligned scale by ([sx], [sy]) about the origin. */
-        fun scale(sx: Float, sy: Float): Affine = Affine(sx, 0f, 0f, sy, 0f, 0f)
+        fun scale(
+            sx: Float,
+            sy: Float,
+        ): Affine = Affine(sx, 0f, 0f, sy, 0f, 0f)
 
         /**
          * A rotation by [radians] about the pivot ([cx], [cy]).
@@ -131,7 +138,11 @@ data class Affine(
          * `translate(cx, cy) * rotate(θ) * translate(-cx, -cy)` so the
          * pivot point itself maps to itself.
          */
-        fun rotate(radians: Float, cx: Float = 0f, cy: Float = 0f): Affine {
+        fun rotate(
+            radians: Float,
+            cx: Float = 0f,
+            cy: Float = 0f,
+        ): Affine {
             val co = cos(radians)
             val si = sin(radians)
             val rotateOrigin = Affine(co, si, -si, co, 0f, 0f)
@@ -150,8 +161,14 @@ data class Affine(
          * Equivalent to invoking the primary constructor — kept for
          * symmetry with the other factories so call-sites are uniform.
          */
-        fun matrix(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float): Affine =
-            Affine(a, b, c, d, e, f)
+        fun matrix(
+            a: Float,
+            b: Float,
+            c: Float,
+            d: Float,
+            e: Float,
+            f: Float,
+        ): Affine = Affine(a, b, c, d, e, f)
     }
 }
 

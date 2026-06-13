@@ -19,7 +19,6 @@ import kotlin.test.fail
  * the projected leaf.
  */
 class ResolvePaintTest {
-
     private val pg = BasicShapesProjectGeometry()
 
     // Convenience colours
@@ -29,73 +28,91 @@ class ResolvePaintTest {
 
     /** Project a single rect with [style] and return the [PathLike]. */
     private fun projectRect(style: Style): PathLike {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+                }
             }
-        }
         val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 
     /** Project a single circle with [style] and return the [PathLike]. */
     private fun projectCircle(style: Style): PathLike {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                circle(cx = 0f, cy = 0f, r = 1f, style = style)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = style)
+                }
             }
-        }
         val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 
     /** Narrow to [Container] without a cast, per the sealed-hierarchy house rule. */
-    private fun containerOf(node: Renderable): Container = when (node) {
-        is Container -> node
-        is PathLike,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker -> fail("expected a Container, got ${node::class.simpleName}")
-    }
+    private fun containerOf(node: Renderable): Container =
+        when (node) {
+            is Container -> node
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> fail("expected a Container, got ${node::class.simpleName}")
+        }
 
     /** Narrow to [PathLike] without a cast, per the sealed-hierarchy house rule. */
-    private fun pathLikeOf(node: Renderable): PathLike = when (node) {
-        is PathLike -> node
-        is Container,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker -> fail("expected a PathLike, got ${node::class.simpleName}")
-    }
+    private fun pathLikeOf(node: Renderable): PathLike =
+        when (node) {
+            is PathLike -> node
+
+            is Container,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> fail("expected a PathLike, got ${node::class.simpleName}")
+        }
 
     /** Narrow to [ResolvedPaint.Solid] without a cast. */
-    private fun solidOf(paint: ResolvedPaint): ResolvedPaint.Solid = when (paint) {
-        is ResolvedPaint.Solid -> paint
-        ResolvedPaint.None,
-        is ResolvedPaint.Linear,
-        is ResolvedPaint.Radial -> fail("expected ResolvedPaint.Solid, got $paint")
-    }
+    private fun solidOf(paint: ResolvedPaint): ResolvedPaint.Solid =
+        when (paint) {
+            is ResolvedPaint.Solid -> paint
+
+            ResolvedPaint.None,
+            is ResolvedPaint.Linear,
+            is ResolvedPaint.Radial,
+            -> fail("expected ResolvedPaint.Solid, got $paint")
+        }
 
     /** Narrow to [ResolvedPaint.Linear] without a cast. */
-    private fun linearOf(paint: ResolvedPaint): ResolvedPaint.Linear = when (paint) {
-        is ResolvedPaint.Linear -> paint
-        ResolvedPaint.None,
-        is ResolvedPaint.Radial,
-        is ResolvedPaint.Solid -> fail("expected ResolvedPaint.Linear, got $paint")
-    }
+    private fun linearOf(paint: ResolvedPaint): ResolvedPaint.Linear =
+        when (paint) {
+            is ResolvedPaint.Linear -> paint
+
+            ResolvedPaint.None,
+            is ResolvedPaint.Radial,
+            is ResolvedPaint.Solid,
+            -> fail("expected ResolvedPaint.Linear, got $paint")
+        }
 
     /** Project one rect that references a defs linear gradient by [refId]. */
-    private fun projectRectWithGradient(style: Style, refId: String): PathLike {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                defs {
-                    linearGradient(id = refId) {
-                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
-                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+    private fun projectRectWithGradient(
+        style: Style,
+        refId: String,
+    ): PathLike {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        linearGradient(id = refId) {
+                            stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
+                            stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                        }
                     }
+                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
                 }
-                rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
             }
-        }
         val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
@@ -105,29 +122,32 @@ class ResolvePaintTest {
     @Test
     fun `Solid fill with fillOpacity and opacity premultiplied into color alpha`() {
         // fill=Solid(red a=1), fillOpacity=0.5, opacity=0.5 → leaf.fill == Solid(red a=0.25)
-        val style = Style(
-            fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
-            fillOpacity = 0.5f,
-            opacity = 0.5f,
-        )
+        val style =
+            Style(
+                fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
+                fillOpacity = 0.5f,
+                opacity = 0.5f,
+            )
         val leaf = projectCircle(style)
         val fill = solidOf(leaf.fill)
         assertEquals(1f, fill.color.r, "red channel must be 1.0")
         assertEquals(0f, fill.color.g, "green channel must be 0.0")
         assertEquals(0f, fill.color.b, "blue channel must be 0.0")
         assertCloseTo(
-            0.25f, fill.color.a,
+            0.25f,
+            fill.color.a,
             message = "alpha must be fillOpacity × opacity = 0.5 × 0.5 = 0.25",
         )
     }
 
     @Test
     fun `Paint None fill resolves to ResolvedPaint None regardless of opacity`() {
-        val style = Style(
-            fill = Paint.None,
-            fillOpacity = 0.5f,
-            opacity = 0.5f,
-        )
+        val style =
+            Style(
+                fill = Paint.None,
+                fillOpacity = 0.5f,
+                opacity = 0.5f,
+            )
         val leaf = projectCircle(style)
         assertEquals(
             ResolvedPaint.None,
@@ -139,16 +159,18 @@ class ResolvePaintTest {
     @Test
     fun `Paint Ref fill resolves to the referenced gradient with composed alpha`() {
         // fill=Paint.Ref("g1"), fillOpacity=0.5, opacity=1 → Linear(alpha=0.5)
-        val style = Style(
-            fill = Paint.Ref("g1"),
-            fillOpacity = 0.5f,
-            opacity = 1f,
-        )
+        val style =
+            Style(
+                fill = Paint.Ref("g1"),
+                fillOpacity = 0.5f,
+                opacity = 1f,
+            )
         val leaf = projectRectWithGradient(style, refId = "g1")
         val fill = linearOf(leaf.fill)
         assertEquals(2, fill.stops.size, "the gradient's stops are carried")
         assertCloseTo(
-            0.5f, fill.alpha,
+            0.5f,
+            fill.alpha,
             message = "gradient alpha must be fillOpacity × opacity = 0.5 × 1.0 = 0.5",
         )
     }
@@ -169,10 +191,11 @@ class ResolvePaintTest {
         // fill=CurrentColor, style.color=green → Solid(green)
         // This is the pipeline-violation path (cascade should have resolved it);
         // the projection must still handle it as a defensive fallback.
-        val style = Style(
-            fill = Paint.CurrentColor,
-            color = green,
-        )
+        val style =
+            Style(
+                fill = Paint.CurrentColor,
+                color = green,
+            )
         val leaf = projectCircle(style)
         val fill = solidOf(leaf.fill)
         assertEquals(green.r, fill.color.r, "r must match green.r")
@@ -197,10 +220,11 @@ class ResolvePaintTest {
     fun `Paint Solid whose Color is Color CurrentColor resolves using style color`() {
         // Paint.Solid(Color.CurrentColor) + style.color=green → Solid(green)
         // This tests the Color-level sentinel, distinct from Paint.CurrentColor.
-        val style = Style(
-            fill = Paint.Solid(Color.CurrentColor),
-            color = green,
-        )
+        val style =
+            Style(
+                fill = Paint.Solid(Color.CurrentColor),
+                color = green,
+            )
         val leaf = projectCircle(style)
         val fill = solidOf(leaf.fill)
         assertEquals(green.r, fill.color.r, "r must resolve to green.r")
@@ -263,37 +287,42 @@ class ResolvePaintTest {
     // saveLayer (otherwise the stroke would blend against its own fill).
     @Test
     fun `Solid stroke alpha excludes element opacity when fill also paints`() {
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeOpacity = 0.5f,
-            opacity = 0.5f,
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeOpacity = 0.5f,
+                opacity = 0.5f,
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke but got null")
         val paint = solidOf(stroke.paint)
         assertCloseTo(
-            0.5f, paint.color.a,
+            0.5f,
+            paint.color.a,
             message = "stroke paint alpha must be strokeOpacity only = 0.5",
         )
         assertCloseTo(
-            0.5f, leaf.opacity,
+            0.5f,
+            leaf.opacity,
             message = "element opacity must ride PathLike.opacity (both paints active)",
         )
     }
 
     @Test
     fun `Solid stroke folds element opacity when fill is none`() {
-        val style = Style(
-            fill = Paint.None,
-            stroke = Paint.Solid(red),
-            strokeOpacity = 0.5f,
-            opacity = 0.5f,
-        )
+        val style =
+            Style(
+                fill = Paint.None,
+                stroke = Paint.Solid(red),
+                strokeOpacity = 0.5f,
+                opacity = 0.5f,
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke but got null")
         val paint = solidOf(stroke.paint)
         assertCloseTo(
-            0.25f, paint.color.a,
+            0.25f,
+            paint.color.a,
             message = "single-paint leaf folds strokeOpacity × opacity = 0.25 exactly",
         )
         assertCloseTo(1f, leaf.opacity, message = "no layer needed for a single paint")
@@ -323,10 +352,11 @@ class ResolvePaintTest {
     @Test
     fun `even-length dash array is preserved unchanged`() {
         // [4, 2] is already even → preserved as-is
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeDashArray = persistentListOf(4f, 2f),
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeDashArray = persistentListOf(4f, 2f),
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke")
         assertEquals(
@@ -339,10 +369,11 @@ class ResolvePaintTest {
     @Test
     fun `odd-length dash array is doubled`() {
         // [4] → [4, 4] (SVG spec: odd-count is repeated)
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeDashArray = persistentListOf(4f),
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeDashArray = persistentListOf(4f),
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke")
         assertEquals(
@@ -355,10 +386,11 @@ class ResolvePaintTest {
     @Test
     fun `dash array with any negative element collapses to empty`() {
         // [4, -1] → empty (any negative collapses to solid stroke)
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeDashArray = persistentListOf(4f, -1f),
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeDashArray = persistentListOf(4f, -1f),
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke")
         assertEquals(
@@ -371,10 +403,11 @@ class ResolvePaintTest {
     @Test
     fun `all-zero dash array collapses to empty`() {
         // [0, 0] → empty
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeDashArray = persistentListOf(0f, 0f),
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeDashArray = persistentListOf(0f, 0f),
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke")
         assertEquals(
@@ -386,11 +419,12 @@ class ResolvePaintTest {
 
     @Test
     fun `dashOffset is carried through to ResolvedStroke`() {
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeDashArray = persistentListOf(4f, 2f),
-            strokeDashOffset = 3f,
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeDashArray = persistentListOf(4f, 2f),
+                strokeDashOffset = 3f,
+            )
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke")
         assertCloseTo(3f, stroke.dashOffset, message = "dashOffset must be carried to ResolvedStroke")
@@ -398,13 +432,14 @@ class ResolvePaintTest {
 
     @Test
     fun `Paint Ref stroke produces a ResolvedStroke with the gradient paint`() {
-        val style = Style(
-            fill = Paint.None,
-            stroke = Paint.Ref("p"),
-            strokeWidth = 2f,
-            strokeOpacity = 1f,
-            opacity = 1f,
-        )
+        val style =
+            Style(
+                fill = Paint.None,
+                stroke = Paint.Ref("p"),
+                strokeWidth = 2f,
+                strokeOpacity = 1f,
+                opacity = 1f,
+            )
         val leaf = projectRectWithGradient(style, refId = "p")
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke for a gradient stroke paint")
         val paint = linearOf(stroke.paint)
@@ -413,10 +448,11 @@ class ResolvePaintTest {
 
     @Test
     fun `an unresolvable Ref stroke paints nothing`() {
-        val style = Style(
-            stroke = Paint.Ref("missing"),
-            strokeWidth = 2f,
-        )
+        val style =
+            Style(
+                stroke = Paint.Ref("missing"),
+                strokeWidth = 2f,
+            )
         val leaf = projectCircle(style)
         assertEquals(null, leaf.stroke, "a dangling stroke reference must not produce a stroke")
     }
@@ -427,10 +463,11 @@ class ResolvePaintTest {
     fun `bounds are outset by half strokeWidth when stroked`() {
         // rect 10..40 × 10..30, strokeWidth=4 → bounds Rect(8, 8, 34, 24)
         // geometry bounds: Rect(10, 10, 30, 20) → outset by 4/2=2 on each side
-        val style = Style(
-            stroke = Paint.Solid(red),
-            strokeWidth = 4f,
-        )
+        val style =
+            Style(
+                stroke = Paint.Solid(red),
+                strokeWidth = 4f,
+            )
         val leaf = projectRect(style)
         assertEquals(
             Rect(8f, 8f, 34f, 24f),
@@ -456,14 +493,15 @@ class ResolvePaintTest {
     fun `renderTree with inheriting cascade delivers fill to leaf`() {
         // Build.document { svg(style fill=red) { circle(unset) } }.renderTree()
         // → single leaf with fill Solid(red, alpha=1)
-        val doc = Build.document {
-            svg(
-                viewBox = null,
-                style = Style(fill = Paint.Solid(red)),
-            ) {
-                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+        val doc =
+            Build.document {
+                svg(
+                    viewBox = null,
+                    style = Style(fill = Paint.Solid(red)),
+                ) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                }
             }
-        }
         val tree = doc.renderTree()
         assertEquals(1, tree.size, "expected one root Container")
         val root = containerOf(tree[0])

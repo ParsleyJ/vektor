@@ -35,13 +35,17 @@ import kotlin.test.fail
  *   a=sx, b=0, c=0, d=sy, e=tx − vx*sx, f=ty − vy*sy
  */
 class ComputeContentFitTest {
-
     // ---- private assertion helpers -----------------------------------------------
 
     private val epsilon = 1e-4f
 
     private fun assertAffine(
-        a: Float, b: Float, c: Float, d: Float, e: Float, f: Float,
+        a: Float,
+        b: Float,
+        c: Float,
+        d: Float,
+        e: Float,
+        f: Float,
         actual: Affine,
         label: String = "",
     ) {
@@ -54,7 +58,11 @@ class ComputeContentFitTest {
         assertClose(f, actual.f, "${pfx}f")
     }
 
-    private fun assertClose(expected: Float, actual: Float, message: String) {
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        message: String,
+    ) {
         if (abs(expected - actual) > epsilon) {
             fail(
                 "$message: expected <$expected> close to <$actual> within <$epsilon>" +
@@ -67,13 +75,14 @@ class ComputeContentFitTest {
 
     @Test
     fun `null viewBox returns identity affine`() {
-        val fit = computeContentFit(
-            viewBox = null,
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = null,
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f, actual = fit, label = "null viewBox")
     }
 
@@ -84,13 +93,14 @@ class ComputeContentFitTest {
     // e = 0 - 0*2 = 0; f = 50 - 0*2 = 50
     @Test
     fun `Fit + Center scales uniformly to the smaller axis and centers vertically`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = 0f, f = 50f, actual = fit, label = "Fit+Center")
     }
 
@@ -99,13 +109,14 @@ class ComputeContentFitTest {
     // e = -100 - 0*4 = -100; f = 0 - 0*4 = 0
     @Test
     fun `Crop + Center scales uniformly to the larger axis and centers the crop`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 4f, b = 0f, c = 0f, d = 4f, e = -100f, f = 0f, actual = fit, label = "Crop+Center")
     }
 
@@ -114,13 +125,14 @@ class ComputeContentFitTest {
     // e = 0 - 0*2 = 0; f = 0 - 0*4 = 0
     @Test
     fun `FillBounds stretches axes independently and produces no offset`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.FillBounds,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.FillBounds,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 2f, b = 0f, c = 0f, d = 4f, e = 0f, f = 0f, actual = fit, label = "FillBounds+Center")
     }
 
@@ -129,13 +141,14 @@ class ComputeContentFitTest {
     // e = 0 - 0*1 = 0; f = 0 - 0*1 = 0
     @Test
     fun `None + TopStart LTR keeps identity scale with zero offset`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.None,
-            alignment = Alignment.TopStart,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.None,
+                alignment = Alignment.TopStart,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f, actual = fit, label = "None+TopStart+LTR")
     }
 
@@ -145,13 +158,14 @@ class ComputeContentFitTest {
     // e = 50 - 0*1 = 50; f = 75 - 0*1 = 75
     @Test
     fun `None + Center LTR translates content to the canvas centre`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.None,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.None,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 50f, f = 75f, actual = fit, label = "None+Center+LTR")
     }
 
@@ -162,13 +176,14 @@ class ComputeContentFitTest {
     // e = 0 - 0*3 = 0; f = -25 - 0*3 = -25
     @Test
     fun `FillWidth fills the canvas width uniformly — overflows height in tall canvas`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(300f, 100f),
-            contentScale = ContentScale.FillWidth,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(300f, 100f),
+                contentScale = ContentScale.FillWidth,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 3f, b = 0f, c = 0f, d = 3f, e = 0f, f = -25f, actual = fit, label = "FillWidth+Center+B")
     }
 
@@ -179,13 +194,14 @@ class ComputeContentFitTest {
     // Proves FillWidth (3) ≠ Fit (2) here.
     @Test
     fun `Fit on wide canvas scales to the height axis when that is the tighter constraint`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(300f, 100f),
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(300f, 100f),
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = 50f, f = 0f, actual = fit, label = "Fit+Center+B")
     }
 
@@ -198,13 +214,14 @@ class ComputeContentFitTest {
     // e = 100 - 0*1 = 100; f = 0
     @Test
     fun `None + TopStart RTL anchors to the right edge`() {
-        val fit = computeContentFit(
-            viewBox = Rect(0f, 0f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.None,
-            alignment = Alignment.TopStart,
-            layoutDirection = LayoutDirection.Rtl,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(0f, 0f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.None,
+                alignment = Alignment.TopStart,
+                layoutDirection = LayoutDirection.Rtl,
+            )
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 100f, f = 0f, actual = fit, label = "None+TopStart+RTL")
     }
 
@@ -217,13 +234,14 @@ class ComputeContentFitTest {
     //   e = 0 - 10*2 = -20; f = 50 - 20*2 = 10
     @Test
     fun `non-zero viewBox origin folds the pre-translate into the affine`() {
-        val fit = computeContentFit(
-            viewBox = Rect(10f, 20f, 100f, 50f),
-            canvasSize = Size(200f, 200f),
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.Center,
-            layoutDirection = LayoutDirection.Ltr,
-        )
+        val fit =
+            computeContentFit(
+                viewBox = Rect(10f, 20f, 100f, 50f),
+                canvasSize = Size(200f, 200f),
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                layoutDirection = LayoutDirection.Ltr,
+            )
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = -20f, f = 10f, actual = fit, label = "non-zero-origin")
     }
 }

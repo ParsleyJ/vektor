@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.compose
 
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.Affine
@@ -63,18 +63,21 @@ internal fun computeContentFit(
     layoutDirection: LayoutDirection,
 ): Affine {
     if (viewBox == null) return Affine.identity()
-    val sf = contentScale.computeScaleFactor(
-        srcSize = Size(viewBox.width, viewBox.height),
-        dstSize = canvasSize,
-    )
-    val scaledIntSize = IntSize(
-        width = (viewBox.width * sf.scaleX).roundToInt(),
-        height = (viewBox.height * sf.scaleY).roundToInt(),
-    )
-    val canvasIntSize = IntSize(
-        width = canvasSize.width.roundToInt(),
-        height = canvasSize.height.roundToInt(),
-    )
+    val sf =
+        contentScale.computeScaleFactor(
+            srcSize = Size(viewBox.width, viewBox.height),
+            dstSize = canvasSize,
+        )
+    val scaledIntSize =
+        IntSize(
+            width = (viewBox.width * sf.scaleX).roundToInt(),
+            height = (viewBox.height * sf.scaleY).roundToInt(),
+        )
+    val canvasIntSize =
+        IntSize(
+            width = canvasSize.width.roundToInt(),
+            height = canvasSize.height.roundToInt(),
+        )
     val offset = alignment.align(scaledIntSize, canvasIntSize, layoutDirection)
     return Affine.translate(offset.x.toFloat(), offset.y.toFloat()) *
         Affine.scale(sf.scaleX, sf.scaleY) *

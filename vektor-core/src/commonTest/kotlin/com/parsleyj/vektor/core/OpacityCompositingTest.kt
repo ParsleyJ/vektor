@@ -21,33 +21,36 @@ import kotlin.test.fail
  *   element opacity into that paint's alpha (no layer cost).
  */
 class OpacityCompositingTest {
-
     private val cascade = InheritingCascadeStyle()
     private val pg = BasicShapesProjectGeometry()
 
     private val red = Color.Resolved(1f, 0f, 0f, 1f)
     private val blue = Color.Resolved(0f, 0f, 1f, 1f)
 
-    private fun stylable(node: SvgNode): SvgStylable = when (node) {
-        is SvgStylable -> node
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        is SvgLinearGradient,
-        is SvgRadialGradient -> fail("expected a stylable node, got ${node::class.simpleName}")
-    }
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
 
     // ---- cascade: opacity is not inherited, not baked -----------------------
 
     @Test
     fun `opacity does not bake through container boundaries`() {
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(opacity = 0.5f)) {
-                g(style = Style(opacity = 0.5f)) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(opacity = 0.5f)) {
+                    g(style = Style(opacity = 0.5f)) {
+                        circle(cx = 0f, cy = 0f, r = 1f)
+                    }
                 }
             }
-        }
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         assertEquals(0.5f, g.style.opacity, "g keeps its own opacity, no parent product")
@@ -57,13 +60,14 @@ class OpacityCompositingTest {
 
     @Test
     fun `leaf keeps its own opacity under a translucent group`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(style = Style(opacity = 0.5f)) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.25f))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(opacity = 0.5f)) {
+                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.25f))
+                    }
                 }
             }
-        }
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
@@ -74,13 +78,14 @@ class OpacityCompositingTest {
 
     @Test
     fun `container renderables carry their node opacity`() {
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(opacity = 0.8f)) {
-                g(style = Style(opacity = 0.5f)) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(opacity = 0.8f)) {
+                    g(style = Style(opacity = 0.5f)) {
+                        circle(cx = 0f, cy = 0f, r = 1f)
+                    }
                 }
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertCloseTo(0.8f, root.opacity, message = "root svg opacity rides the root Container")
         val g = assertIs<Container>(root.children.single())
@@ -89,9 +94,10 @@ class OpacityCompositingTest {
 
     @Test
     fun `container with unset opacity carries 1`() {
-        val doc = Build.document {
-            svg(viewBox = null) { g { circle(cx = 0f, cy = 0f, r = 1f) } }
-        }
+        val doc =
+            Build.document {
+                svg(viewBox = null) { g { circle(cx = 0f, cy = 0f, r = 1f) } }
+            }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(1f, root.opacity)
         assertEquals(1f, assertIs<Container>(root.children.single()).opacity)
@@ -100,23 +106,25 @@ class OpacityCompositingTest {
     // ---- projection: leaf hybrid rule ----------------------------------------
 
     private fun projectLeaf(style: Style): PathLike {
-        val doc = Build.document {
-            svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
-        }
+        val doc =
+            Build.document {
+                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
+            }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         return assertIs<PathLike>(root.children.single())
     }
 
     @Test
     fun `fill-only leaf folds element opacity into fill alpha`() {
-        val leaf = projectLeaf(
-            Style(
-                fill = Paint.Solid(red),
-                stroke = Paint.None,
-                fillOpacity = 0.5f,
-                opacity = 0.5f,
-            ),
-        )
+        val leaf =
+            projectLeaf(
+                Style(
+                    fill = Paint.Solid(red),
+                    stroke = Paint.None,
+                    fillOpacity = 0.5f,
+                    opacity = 0.5f,
+                ),
+            )
         assertEquals(1f, leaf.opacity, "single-paint leaf needs no layer")
         val fill = assertIs<ResolvedPaint.Solid>(leaf.fill)
         assertCloseTo(0.25f, fill.color.a, message = "fillOpacity × opacity folded exactly")
@@ -124,15 +132,16 @@ class OpacityCompositingTest {
 
     @Test
     fun `stroke-only leaf folds element opacity into stroke alpha`() {
-        val leaf = projectLeaf(
-            Style(
-                fill = Paint.None,
-                stroke = Paint.Solid(red),
-                strokeWidth = 1f,
-                strokeOpacity = 0.5f,
-                opacity = 0.5f,
-            ),
-        )
+        val leaf =
+            projectLeaf(
+                Style(
+                    fill = Paint.None,
+                    stroke = Paint.Solid(red),
+                    strokeWidth = 1f,
+                    strokeOpacity = 0.5f,
+                    opacity = 0.5f,
+                ),
+            )
         assertEquals(1f, leaf.opacity, "single-paint leaf needs no layer")
         val stroke = assertNotNull(leaf.stroke)
         val paint = assertIs<ResolvedPaint.Solid>(stroke.paint)
@@ -141,16 +150,17 @@ class OpacityCompositingTest {
 
     @Test
     fun `filled and stroked leaf at partial opacity defers to renderable opacity`() {
-        val leaf = projectLeaf(
-            Style(
-                fill = Paint.Solid(blue),
-                stroke = Paint.Solid(red),
-                strokeWidth = 1f,
-                fillOpacity = 0.5f,
-                strokeOpacity = 0.5f,
-                opacity = 0.5f,
-            ),
-        )
+        val leaf =
+            projectLeaf(
+                Style(
+                    fill = Paint.Solid(blue),
+                    stroke = Paint.Solid(red),
+                    strokeWidth = 1f,
+                    fillOpacity = 0.5f,
+                    strokeOpacity = 0.5f,
+                    opacity = 0.5f,
+                ),
+            )
         assertCloseTo(0.5f, leaf.opacity, message = "element opacity becomes the layer alpha")
         val fill = assertIs<ResolvedPaint.Solid>(leaf.fill)
         assertCloseTo(0.5f, fill.color.a, message = "fill alpha = fillOpacity only, NOT × opacity")
@@ -161,16 +171,17 @@ class OpacityCompositingTest {
 
     @Test
     fun `filled and stroked leaf at full opacity stays folded`() {
-        val leaf = projectLeaf(
-            Style(
-                fill = Paint.Solid(blue),
-                stroke = Paint.Solid(red),
-                strokeWidth = 1f,
-                fillOpacity = 0.5f,
-                strokeOpacity = 0.25f,
-                opacity = 1f,
-            ),
-        )
+        val leaf =
+            projectLeaf(
+                Style(
+                    fill = Paint.Solid(blue),
+                    stroke = Paint.Solid(red),
+                    strokeWidth = 1f,
+                    fillOpacity = 0.5f,
+                    strokeOpacity = 0.25f,
+                    opacity = 1f,
+                ),
+            )
         assertEquals(1f, leaf.opacity)
         val fill = assertIs<ResolvedPaint.Solid>(leaf.fill)
         assertCloseTo(0.5f, fill.color.a)
@@ -182,26 +193,30 @@ class OpacityCompositingTest {
     fun `gradient paints participate in the hybrid rule`() {
         // Both paints, one a gradient: opacity must NOT fold into the
         // gradient's alpha (the leaf composites as one layer instead).
-        val doc = Build.document {
-            svg(viewBox = null) {
-                defs {
-                    linearGradient(id = "grad") {
-                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
-                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        linearGradient(id = "grad") {
+                            stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
+                            stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                        }
                     }
+                    circle(
+                        cx = 0f,
+                        cy = 0f,
+                        r = 1f,
+                        style =
+                            Style(
+                                fill = Paint.Ref("grad"),
+                                stroke = Paint.Solid(red),
+                                strokeWidth = 1f,
+                                fillOpacity = 0.5f,
+                                opacity = 0.5f,
+                            ),
+                    )
                 }
-                circle(
-                    cx = 0f, cy = 0f, r = 1f,
-                    style = Style(
-                        fill = Paint.Ref("grad"),
-                        stroke = Paint.Solid(red),
-                        strokeWidth = 1f,
-                        fillOpacity = 0.5f,
-                        opacity = 0.5f,
-                    ),
-                )
             }
-        }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
         assertCloseTo(0.5f, leaf.opacity)
@@ -213,11 +228,12 @@ class OpacityCompositingTest {
 
     @Test
     fun `toCanvas preserves container opacity while refitting ctm`() {
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(opacity = 0.5f)) {
-                circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(opacity = 0.5f)) {
+                    circle(cx = 0f, cy = 0f, r = 1f)
+                }
             }
-        }
         val tree = pg(doc, { false }, NoopIssueSink)
         val fitted = RootFitToCanvas()(tree, Affine.scale(2f, 2f))
         val root = assertIs<Container>(fitted.single())

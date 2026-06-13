@@ -15,11 +15,14 @@ import com.parsleyj.vektor.core.Renderable
  * implementation is live.
  */
 fun interface TreeRenderer {
-
     /**
      * Draw every element of [tree] into [scope]. [textMeasurer] lays
      * out `TextLike` nodes; when `null`, text draws nothing (the
      * caller is responsible for surfacing the gap as an issue).
      */
-    fun draw(scope: DrawScope, tree: List<Renderable>, textMeasurer: TextMeasurer?)
+    fun draw(
+        scope: DrawScope,
+        tree: List<Renderable>,
+        textMeasurer: TextMeasurer?,
+    )
 }

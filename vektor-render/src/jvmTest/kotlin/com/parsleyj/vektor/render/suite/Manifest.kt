@@ -43,7 +43,10 @@ sealed interface EntryPolicy {
     /** Policies that produce a target-specific SSIM floor. */
     sealed interface WithThreshold : EntryPolicy
 
-    data class Fail(val threshold: Float = DEFAULT_FAIL_THRESHOLD) : WithThreshold
+    data class Fail(
+        val threshold: Float = DEFAULT_FAIL_THRESHOLD,
+    ) : WithThreshold
+
     data class Pass(
         val score: Float,
         val textHeavy: Boolean = false,
@@ -64,19 +67,21 @@ sealed interface EntryPolicy {
  * `per_target` overrides then falls back to `score`; [EntryPolicy.Fail]
  * returns its single threshold.
  */
-fun EntryPolicy.WithThreshold.thresholdFor(target: String): Float = when (this) {
-    is EntryPolicy.Pass -> perTarget[target] ?: score
-    is EntryPolicy.Fail -> threshold
-}
+fun EntryPolicy.WithThreshold.thresholdFor(target: String): Float =
+    when (this) {
+        is EntryPolicy.Pass -> perTarget[target] ?: score
+        is EntryPolicy.Fail -> threshold
+    }
 
 /**
  * Parsed `expected.toml`. The [entries] map is keyed by fixture path
  * relative to the suite root (e.g. `shapes/rect/01-fill.svg`). Missing
  * keys default to [EntryPolicy.Skip] via [policyFor].
  */
-data class Manifest(val entries: Map<String, EntryPolicy>) {
-    fun policyFor(relativePath: String): EntryPolicy =
-        entries[relativePath] ?: EntryPolicy.Skip
+data class Manifest(
+    val entries: Map<String, EntryPolicy>,
+) {
+    fun policyFor(relativePath: String): EntryPolicy = entries[relativePath] ?: EntryPolicy.Skip
 
     companion object {
         val EMPTY: Manifest = Manifest(emptyMap())
@@ -100,9 +105,10 @@ fun loadManifest(path: Path): Manifest {
 fun parseManifest(text: String): Manifest {
     val parser = TomlParser(TomlInputConfig())
     val file = parser.parseString(text)
-    val entriesTable = file.children.firstOrNull { node ->
-        node is TomlTable && node.name == "entries"
-    } as? TomlTable ?: return Manifest.EMPTY
+    val entriesTable =
+        file.children.firstOrNull { node ->
+            node is TomlTable && node.name == "entries"
+        } as? TomlTable ?: return Manifest.EMPTY
 
     val entries = mutableMapOf<String, EntryPolicy>()
     for (child in entriesTable.children) {
@@ -113,14 +119,17 @@ fun parseManifest(text: String): Manifest {
     return Manifest(entries)
 }
 
-private fun parseEntry(node: TomlNode): Pair<String, EntryPolicy> = when (node) {
-    // ktoml >=0.7 promotes inline tables to (synthetic) TomlTable subtables;
-    // 0.6 and below kept them as TomlInlineTable. Both shapes carry the same
-    // semantics for our schema, so we handle them uniformly.
-    is TomlInlineTable, is TomlTable -> node.dequotedName to parseRichEntry(node)
-    is TomlKeyValuePrimitive -> node.key.last() to parseScalarEntry(node)
-    else -> schemaError("unsupported entry node ${node::class.simpleName} ($node)")
-}
+private fun parseEntry(node: TomlNode): Pair<String, EntryPolicy> =
+    when (node) {
+        // ktoml >=0.7 promotes inline tables to (synthetic) TomlTable subtables;
+        // 0.6 and below kept them as TomlInlineTable. Both shapes carry the same
+        // semantics for our schema, so we handle them uniformly.
+        is TomlInlineTable, is TomlTable -> node.dequotedName to parseRichEntry(node)
+
+        is TomlKeyValuePrimitive -> node.key.last() to parseScalarEntry(node)
+
+        else -> schemaError("unsupported entry node ${node::class.simpleName} ($node)")
+    }
 
 private fun parseScalarEntry(kv: TomlKeyValuePrimitive): EntryPolicy {
     val v = kv.value
@@ -129,11 +138,12 @@ private fun parseScalarEntry(kv: TomlKeyValuePrimitive): EntryPolicy {
     schemaError("unsupported scalar value type ${v::class.simpleName} for key ${kv.key.last()}")
 }
 
-private fun parseTagString(s: String): EntryPolicy = when (s.lowercase()) {
-    "skip" -> EntryPolicy.Skip
-    "fail" -> EntryPolicy.Fail()
-    else -> schemaError("unrecognized policy string \"$s\"; expected \"skip\" or \"fail\" or a numeric score")
-}
+private fun parseTagString(s: String): EntryPolicy =
+    when (s.lowercase()) {
+        "skip" -> EntryPolicy.Skip
+        "fail" -> EntryPolicy.Fail()
+        else -> schemaError("unrecognized policy string \"$s\"; expected \"skip\" or \"fail\" or a numeric score")
+    }
 
 private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
     var score: Float? = null
@@ -143,19 +153,34 @@ private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
     for (child in table.tableChildren()) {
         when (child) {
             is TomlStubEmptyNode -> {}
-            is TomlKeyValuePrimitive -> when (val key = child.key.last()) {
-                "score" -> score = child.value.asFloat()
-                    ?: schemaError("`score` must be numeric; got ${child.value::class.simpleName}")
-                "text_heavy" -> textHeavy = child.value.asBoolean()
-                    ?: schemaError("`text_heavy` must be boolean; got ${child.value::class.simpleName}")
-                else -> schemaError("unknown rich-entry field: \"$key\"")
+
+            is TomlKeyValuePrimitive -> {
+                when (val key = child.key.last()) {
+                    "score" -> {
+                        score = child.value.asFloat()
+                            ?: schemaError("`score` must be numeric; got ${child.value::class.simpleName}")
+                    }
+
+                    "text_heavy" -> {
+                        textHeavy = child.value.asBoolean()
+                            ?: schemaError("`text_heavy` must be boolean; got ${child.value::class.simpleName}")
+                    }
+
+                    else -> {
+                        schemaError("unknown rich-entry field: \"$key\"")
+                    }
+                }
             }
+
             is TomlInlineTable, is TomlTable -> {
                 val name = child.dequotedName
                 if (name != "per_target") schemaError("unknown rich-entry sub-table: \"$name\"")
                 perTarget = parsePerTarget(child)
             }
-            else -> schemaError("unsupported rich-entry child ${child::class.simpleName}")
+
+            else -> {
+                schemaError("unsupported rich-entry child ${child::class.simpleName}")
+            }
         }
     }
 
@@ -186,33 +211,37 @@ private fun parsePerTarget(node: TomlNode): Map<String, Float> {
  * the file becomes `name = "\"foo.svg\""`); [TomlInlineTable] does not.
  */
 private val TomlNode.dequotedName: String
-    get() = when (this) {
-        is TomlInlineTable -> name
-        is TomlTable -> name.removeSurrounding("\"")
+    get() =
+        when (this) {
+            is TomlInlineTable -> name
+            is TomlTable -> name.removeSurrounding("\"")
+            else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
+        }
+
+private fun TomlNode.tableChildren(): List<TomlNode> =
+    when (this) {
+        is TomlInlineTable -> children
+        is TomlTable -> children
         else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
     }
 
-private fun TomlNode.tableChildren(): List<TomlNode> = when (this) {
-    is TomlInlineTable -> children
-    is TomlTable -> children
-    else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
-}
+private fun TomlValue.asFloat(): Float? =
+    when (this) {
+        is TomlLong -> (content as Long).toFloat()
+        is TomlDouble -> (content as Double).toFloat()
+        else -> null
+    }
 
-private fun TomlValue.asFloat(): Float? = when (this) {
-    is TomlLong -> (content as Long).toFloat()
-    is TomlDouble -> (content as Double).toFloat()
-    else -> null
-}
+private fun TomlValue.asBoolean(): Boolean? =
+    when (this) {
+        is TomlBoolean -> content as Boolean
+        else -> null
+    }
 
-private fun TomlValue.asBoolean(): Boolean? = when (this) {
-    is TomlBoolean -> content as Boolean
-    else -> null
-}
+private fun TomlValue.asString(): String? =
+    when (this) {
+        is TomlBasicString, is TomlLiteralString -> content as String
+        else -> null
+    }
 
-private fun TomlValue.asString(): String? = when (this) {
-    is TomlBasicString, is TomlLiteralString -> content as String
-    else -> null
-}
-
-private fun schemaError(message: String): Nothing =
-    throw IllegalArgumentException(message)
+private fun schemaError(message: String): Nothing = throw IllegalArgumentException(message)

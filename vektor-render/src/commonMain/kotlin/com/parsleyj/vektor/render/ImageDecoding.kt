@@ -10,7 +10,9 @@ import com.parsleyj.vektor.core.ImageRef
  * the decoded bitmap rides inside it, and [ComposeCanvasRenderer]
  * pulls it back out at draw time. Core never sees the type.
  */
-internal class BitmapKey(val bitmap: ImageBitmap) : ImageRef.Key
+internal class BitmapKey(
+    val bitmap: ImageBitmap,
+) : ImageRef.Key
 
 /**
  * The built-in platform [ImageDecoder] used by `rasterize(...)` and

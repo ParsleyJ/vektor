@@ -25,7 +25,12 @@ import kotlin.math.exp
  * `width * height`, or if [width] / [height] are smaller than the SSIM
  * window (11 pixels).
  */
-internal fun ssim(lumaA: FloatArray, lumaB: FloatArray, width: Int, height: Int): Float {
+internal fun ssim(
+    lumaA: FloatArray,
+    lumaB: FloatArray,
+    width: Int,
+    height: Int,
+): Float {
     require(lumaA.size == width * height) {
         "lumaA size ${lumaA.size} != width*height ${width * height}"
     }

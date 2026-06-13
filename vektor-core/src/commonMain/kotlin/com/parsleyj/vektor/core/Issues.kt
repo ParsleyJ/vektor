@@ -15,7 +15,10 @@ enum class Severity { Info, Warning, Error }
  * A 1-based line/column position in the source XML a parse-time issue
  * points at.
  */
-data class SourceLoc(val line: Int, val column: Int)
+data class SourceLoc(
+    val line: Int,
+    val column: Int,
+)
 
 /**
  * One issue surfaced while parsing or processing an SVG document.

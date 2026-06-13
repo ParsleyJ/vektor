@@ -33,17 +33,24 @@ data class Rect(
      * Empty operands are skipped — `empty.union(r) == r` and
      * `r.union(empty) == r`. The union of two empties is empty.
      */
-    fun union(other: Rect): Rect = when {
-        isEmpty -> other
-        other.isEmpty -> this
-        else -> {
-            val l = minOf(x, other.x)
-            val t = minOf(y, other.y)
-            val r = maxOf(right, other.right)
-            val b = maxOf(bottom, other.bottom)
-            Rect(l, t, r - l, b - t)
+    fun union(other: Rect): Rect =
+        when {
+            isEmpty -> {
+                other
+            }
+
+            other.isEmpty -> {
+                this
+            }
+
+            else -> {
+                val l = minOf(x, other.x)
+                val t = minOf(y, other.y)
+                val r = maxOf(right, other.right)
+                val b = maxOf(bottom, other.bottom)
+                Rect(l, t, r - l, b - t)
+            }
         }
-    }
 
     /**
      * The overlap of `this` and [other], or `null` if they are
@@ -63,6 +70,5 @@ data class Rect(
      * convention: the top-left edges are inclusive, the bottom-right
      * edges exclusive.
      */
-    fun contains(p: Point): Boolean =
-        p.x >= x && p.x < right && p.y >= y && p.y < bottom
+    fun contains(p: Point): Boolean = p.x >= x && p.x < right && p.y >= y && p.y < bottom
 }

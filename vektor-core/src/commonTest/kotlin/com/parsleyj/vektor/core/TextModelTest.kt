@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
  * lowers the tspan tree into ordered [ResolvedTextRun]s.
  */
 class TextModelTest {
-
     private val cascade = InheritingCascadeStyle()
     private val pg = BasicShapesProjectGeometry()
     private val red = Color.Resolved(1f, 0f, 0f, 1f)
@@ -22,14 +21,15 @@ class TextModelTest {
 
     @Test
     fun `dsl builds text with literal and tspan runs`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                text(x = 10f, y = 20f) {
-                    +"Hello "
-                    tspan(dx = 2f, style = Style(fontStyle = FontStyle.ITALIC)) { +"world" }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    text(x = 10f, y = 20f) {
+                        +"Hello "
+                        tspan(dx = 2f, style = Style(fontStyle = FontStyle.ITALIC)) { +"world" }
+                    }
                 }
             }
-        }
         val t = assertIs<SvgText>(doc.root.children.single())
         assertEquals(10f, t.x)
         assertEquals(2, t.runs.size)
@@ -43,13 +43,14 @@ class TextModelTest {
 
     @Test
     fun `text properties inherit from ancestor groups`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                g(style = Style(fontFamily = "Arial", fontSize = 24f, fontWeight = 700)) {
-                    text(x = 0f, y = 0f) { +"hi" }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(fontFamily = "Arial", fontSize = 24f, fontWeight = 700)) {
+                        text(x = 0f, y = 0f) { +"hi" }
+                    }
                 }
             }
-        }
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         val t = assertIs<SvgText>(g.children.single())
@@ -60,9 +61,10 @@ class TextModelTest {
 
     @Test
     fun `text style fields resolve to initials at the root`() {
-        val doc = Build.document {
-            svg(viewBox = null) { text(x = 0f, y = 0f) { +"hi" } }
-        }
+        val doc =
+            Build.document {
+                svg(viewBox = null) { text(x = 0f, y = 0f) { +"hi" } }
+            }
         val t = assertIs<SvgText>(cascade(doc).root.children.single())
         assertEquals(16f, t.style.fontSize)
         assertEquals(400, t.style.fontWeight)
@@ -81,18 +83,19 @@ class TextModelTest {
 
     @Test
     fun `tspan tree flattens in document order with folded styles`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                text(x = 5f, y = 9f, style = Style(fontSize = 20f, fill = Paint.Solid(red))) {
-                    +"a"
-                    tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.Solid(green))) {
-                        +"b"
-                        tspan(style = Style(fontWeight = 700)) { +"c" }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    text(x = 5f, y = 9f, style = Style(fontSize = 20f, fill = Paint.Solid(red))) {
+                        +"a"
+                        tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.Solid(green))) {
+                            +"b"
+                            tspan(style = Style(fontWeight = 700)) { +"c" }
+                        }
+                        +"d"
                     }
-                    +"d"
                 }
             }
-        }
         val t = projectText(doc)
         assertEquals(Point(5f, 9f), t.anchor)
         assertEquals(listOf("a", "b", "c", "d"), t.runs.map { it.content })
@@ -115,15 +118,19 @@ class TextModelTest {
 
     @Test
     fun `tspan pen controls attach to the first run inside`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                text(x = 0f, y = 0f) {
-                    +"a"
-                    tspan(x = 50f, dy = 4f) { +"b"; +"c" }
-                    tspan(dx = 3f) { tspan(dx = 2f) { +"d" } }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    text(x = 0f, y = 0f) {
+                        +"a"
+                        tspan(x = 50f, dy = 4f) {
+                            +"b"
+                            +"c"
+                        }
+                        tspan(dx = 3f) { tspan(dx = 2f) { +"d" } }
+                    }
                 }
             }
-        }
         val t = projectText(doc)
         assertEquals(4, t.runs.size)
         assertNull(t.runs[0].x)
@@ -140,14 +147,15 @@ class TextModelTest {
 
     @Test
     fun `fill none and paint refs are not painted`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                text(x = 0f, y = 0f, style = Style(fill = Paint.None)) {
-                    +"ghost"
-                    tspan(style = Style(fill = Paint.Ref("someGradient"))) { +"ref" }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    text(x = 0f, y = 0f, style = Style(fill = Paint.None)) {
+                        +"ghost"
+                        tspan(style = Style(fill = Paint.Ref("someGradient"))) { +"ref" }
+                    }
                 }
             }
-        }
         val t = projectText(doc)
         assertNull(t.runs[0].style.fill)
         assertNull(t.runs[1].style.fill, "paint-server text fills are out of v1 scope")
@@ -155,23 +163,30 @@ class TextModelTest {
 
     @Test
     fun `currentColor text fill resolves through the cascade`() {
-        val doc = Build.document {
-            svg(viewBox = null, style = Style(color = green)) {
-                text(x = 0f, y = 0f, style = Style(fill = Paint.CurrentColor)) { +"hi" }
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(color = green)) {
+                    text(x = 0f, y = 0f, style = Style(fill = Paint.CurrentColor)) { +"hi" }
+                }
             }
-        }
         val t = projectText(doc)
-        assertEquals(green, t.runs.single().style.fill)
+        assertEquals(
+            green,
+            t.runs
+                .single()
+                .style.fill,
+        )
     }
 
     @Test
     fun `text without content projects to nothing`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                text(x = 0f, y = 0f)
-                rect(x = 0f, y = 0f, width = 1f, height = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    text(x = 0f, y = 0f)
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                }
             }
-        }
         val root = assertIs<Container>(pg(cascade(doc), { false }, NoopIssueSink).single())
         assertEquals(1, root.children.size)
         assertIs<PathLike>(root.children.single())
@@ -179,12 +194,18 @@ class TextModelTest {
 
     @Test
     fun `text-anchor rides on the TextLike`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                text(x = 0f, y = 0f, style = Style(textAnchor = TextAnchor.MIDDLE)) { +"hi" }
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    text(x = 0f, y = 0f, style = Style(textAnchor = TextAnchor.MIDDLE)) { +"hi" }
+                }
             }
-        }
         assertEquals(TextAnchor.MIDDLE, projectText(doc).textAnchor)
-        assertTrue(projectText(doc).runs.single().style.textAnchor == TextAnchor.MIDDLE)
+        assertTrue(
+            projectText(doc)
+                .runs
+                .single()
+                .style.textAnchor == TextAnchor.MIDDLE,
+        )
     }
 }

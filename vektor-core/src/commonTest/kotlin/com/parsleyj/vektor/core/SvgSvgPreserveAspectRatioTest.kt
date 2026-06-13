@@ -17,25 +17,29 @@ import kotlin.test.assertNotNull
  * this issue).
  */
 class SvgSvgPreserveAspectRatioTest {
-
     @Test
     fun `SvgSvg preserveAspectRatio defaults to xMidYMid meet`() {
-        val svg = Build.svg(
-            viewBox  = Rect(0f, 0f, 100f, 100f),
-            children = persistentListOf(),
+        val svg =
+            Build.svg(
+                viewBox = Rect(0f, 0f, 100f, 100f),
+                children = persistentListOf(),
+            )
+        assertEquals(
+            PreserveAspectRatio.DEFAULT,
+            svg.preserveAspectRatio,
+            "default must be xMidYMid meet per SVG spec",
         )
-        assertEquals(PreserveAspectRatio.DEFAULT, svg.preserveAspectRatio,
-            "default must be xMidYMid meet per SVG spec")
     }
 
     @Test
     fun `SvgSvg PreserveAspectRatio lens get returns the stored value`() {
         val xmax = PreserveAspectRatio(ParAlignment.XMAX_YMAX, MeetOrSlice.SLICE)
-        val svg  = Build.svg(
-            viewBox              = null,
-            children             = persistentListOf(),
-            preserveAspectRatio  = xmax,
-        )
+        val svg =
+            Build.svg(
+                viewBox = null,
+                children = persistentListOf(),
+                preserveAspectRatio = xmax,
+            )
         val doc = Build.document(svg)
         val read = doc.get(svg.nodeId, SvgSvg.PreserveAspectRatio)
         assertEquals(xmax, read, "lens get must return the stored PAR")
@@ -43,10 +47,11 @@ class SvgSvgPreserveAspectRatioTest {
 
     @Test
     fun `SvgSvg PreserveAspectRatio lens set round-trips`() {
-        val original = Build.svg(
-            viewBox  = null,
-            children = persistentListOf(),
-        )
+        val original =
+            Build.svg(
+                viewBox = null,
+                children = persistentListOf(),
+            )
         val doc = Build.document(original)
         val newPar = PreserveAspectRatio(ParAlignment.XMIN_YMIN, MeetOrSlice.MEET)
 
@@ -58,34 +63,43 @@ class SvgSvgPreserveAspectRatioTest {
     @Test
     fun `Build-svg with explicit preserveAspectRatio stores it on the root`() {
         val par = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE)
-        val svg = Build.svg(
-            viewBox              = Rect(0f, 0f, 200f, 200f),
-            children             = persistentListOf(),
-            preserveAspectRatio  = par,
-        )
+        val svg =
+            Build.svg(
+                viewBox = Rect(0f, 0f, 200f, 200f),
+                children = persistentListOf(),
+                preserveAspectRatio = par,
+            )
         assertEquals(par, svg.preserveAspectRatio)
     }
 
     @Test
     fun `DocumentScope-svg DSL with preserveAspectRatio stores it on the root`() {
         val par = PreserveAspectRatio(ParAlignment.XMAX_YMID, MeetOrSlice.SLICE)
-        val doc = Build.document {
-            svg(
-                viewBox              = Rect(0f, 0f, 100f, 100f),
-                preserveAspectRatio  = par,
-            ) {}
-        }
+        val doc =
+            Build.document {
+                svg(
+                    viewBox = Rect(0f, 0f, 100f, 100f),
+                    preserveAspectRatio = par,
+                ) {}
+            }
         assertNotNull(doc.root)
-        assertEquals(par, doc.root.preserveAspectRatio,
-            "DSL svg block must forward preserveAspectRatio to the root SvgSvg")
+        assertEquals(
+            par,
+            doc.root.preserveAspectRatio,
+            "DSL svg block must forward preserveAspectRatio to the root SvgSvg",
+        )
     }
 
     @Test
     fun `DocumentScope-svg DSL without preserveAspectRatio defaults to xMidYMid meet`() {
-        val doc = Build.document {
-            svg(viewBox = null) {}
-        }
-        assertEquals(PreserveAspectRatio.DEFAULT, doc.root.preserveAspectRatio,
-            "omitting preserveAspectRatio in the DSL must use the spec default")
+        val doc =
+            Build.document {
+                svg(viewBox = null) {}
+            }
+        assertEquals(
+            PreserveAspectRatio.DEFAULT,
+            doc.root.preserveAspectRatio,
+            "omitting preserveAspectRatio in the DSL must use the spec default",
+        )
     }
 }

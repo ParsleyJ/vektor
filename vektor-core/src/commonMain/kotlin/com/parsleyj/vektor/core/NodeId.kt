@@ -16,7 +16,9 @@ import kotlin.jvm.JvmInline
  * stay allocation-free in hot paths.
  */
 @JvmInline
-value class NodeId(val raw: Long) {
+value class NodeId(
+    val raw: Long,
+) {
     companion object {
         private val counter = AtomicLong(0L)
 

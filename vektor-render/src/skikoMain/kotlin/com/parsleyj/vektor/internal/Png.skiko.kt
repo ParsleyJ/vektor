@@ -9,8 +9,9 @@ internal actual fun encodePng(bitmap: ImageBitmap): ByteArray {
     val skiaBitmap = bitmap.asSkiaBitmap()
     val image = Image.makeFromBitmap(skiaBitmap)
     try {
-        val data = image.encodeToData(EncodedImageFormat.PNG)
-            ?: error("Skiko failed to encode PNG for ${bitmap.width}x${bitmap.height} bitmap")
+        val data =
+            image.encodeToData(EncodedImageFormat.PNG)
+                ?: error("Skiko failed to encode PNG for ${bitmap.width}x${bitmap.height} bitmap")
         try {
             return data.bytes
         } finally {

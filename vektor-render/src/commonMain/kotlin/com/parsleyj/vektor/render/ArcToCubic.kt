@@ -28,7 +28,11 @@ import kotlin.math.tan
  * endpoint instead, which is exact for zero radius and a harmless
  * no-op for coincident endpoints.
  */
-internal fun arcToCubics(x0: Float, y0: Float, arc: PathCommand.ArcTo): List<PathCommand.CubicTo> {
+internal fun arcToCubics(
+    x0: Float,
+    y0: Float,
+    arc: PathCommand.ArcTo,
+): List<PathCommand.CubicTo> {
     val center = arcCenterParameterization(x0, y0, arc) ?: return emptyList()
     val segments = ceil(abs(center.deltaTheta) / (PI.toFloat() / 2f)).toInt().coerceAtLeast(1)
     val deltaPerSegment = center.deltaTheta / segments

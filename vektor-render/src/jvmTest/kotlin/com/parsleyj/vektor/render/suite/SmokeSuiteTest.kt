@@ -34,7 +34,6 @@ import kotlin.test.assertTrue
  *   (regression sentinel until issue 11 graduates it).
  */
 class SmokeSuiteTest {
-
     @Test
     fun `harness exercises smoke fixtures end-to-end`() {
         val result = runSuite(SMOKE_ROOT, SMOKE_MANIFEST)
@@ -47,20 +46,21 @@ class SmokeSuiteTest {
     companion object {
         private val SMOKE_ROOT: Path = Path.of("test-resources/smoke")
 
-        private val SMOKE_MANIFEST = Manifest(
-            mapOf(
-                "solid-transparent-32x32.svg" to EntryPolicy.Pass(score = 90f),
-                "circle-green-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                "solid-red-32x32.svg" to EntryPolicy.Pass(score = 90f),
-                "ellipse-blue-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                "polygon-orange-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                "rounded-rect-purple-64x64.svg" to EntryPolicy.Pass(score = 85f),
-                "circle-green-2x-scale.svg" to EntryPolicy.Pass(score = 85f),
-                "dashed-line-64x64.svg" to EntryPolicy.Pass(score = 90f),
-                "currentcolor-inherit-64x64.svg" to EntryPolicy.Pass(score = 90f),
-                "gradient-16x16.svg" to EntryPolicy.Fail(),
-            ),
-        )
+        private val SMOKE_MANIFEST =
+            Manifest(
+                mapOf(
+                    "solid-transparent-32x32.svg" to EntryPolicy.Pass(score = 90f),
+                    "circle-green-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                    "solid-red-32x32.svg" to EntryPolicy.Pass(score = 90f),
+                    "ellipse-blue-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                    "polygon-orange-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                    "rounded-rect-purple-64x64.svg" to EntryPolicy.Pass(score = 85f),
+                    "circle-green-2x-scale.svg" to EntryPolicy.Pass(score = 85f),
+                    "dashed-line-64x64.svg" to EntryPolicy.Pass(score = 90f),
+                    "currentcolor-inherit-64x64.svg" to EntryPolicy.Pass(score = 90f),
+                    "gradient-16x16.svg" to EntryPolicy.Fail(),
+                ),
+            )
 
         init {
             require(SMOKE_ROOT.exists()) {

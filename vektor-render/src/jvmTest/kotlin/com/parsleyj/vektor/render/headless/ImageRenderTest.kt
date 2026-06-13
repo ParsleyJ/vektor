@@ -24,10 +24,10 @@ import kotlin.test.assertTrue
  * reports through `onIssue`.
  */
 class ImageRenderTest {
-
     /** An 8×8 PNG: rows 0-3 pure red, rows 4-7 pure blue. */
-    private val pngDataUri = "data:image/png;base64," +
-        "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
+    private val pngDataUri =
+        "data:image/png;base64," +
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
 
     private fun render(
         doc: SvgDocument,
@@ -38,11 +38,12 @@ class ImageRenderTest {
 
     @Test
     fun `a data-uri image decodes and scales into its dst rect`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 64f)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 64f)
+                }
             }
-        }
         val px = render(doc)
         assertTrue(px[32, 16].red > 0.9f && px[32, 16].blue < 0.1f, "top half red; got ${px[32, 16]}")
         assertTrue(px[32, 48].blue > 0.9f && px[32, 48].red < 0.1f, "bottom half blue; got ${px[32, 48]}")
@@ -53,11 +54,12 @@ class ImageRenderTest {
         // Square 8×8 source into a 64×32 dst with xMidYMid meet: the
         // image scales to 32×32 centred horizontally; the left strip
         // stays background.
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 32f)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 32f)
+                }
             }
-        }
         val px = render(doc)
         assertTrue(px[4, 8].red > 0.9f && px[4, 8].green > 0.9f, "letterbox strip = background; got ${px[4, 8]}")
         assertTrue(px[32, 8].red > 0.9f && px[32, 8].green < 0.1f, "centred content top = red; got ${px[32, 8]}")
@@ -70,14 +72,19 @@ class ImageRenderTest {
         // dst — the visible band is centred vertically, so the top
         // row of the DST shows the source's upper-middle (still red),
         // and nothing paints below dst.
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                image(
-                    href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 32f,
-                    preserveAspectRatio = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE),
-                )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(
+                        href = pngDataUri,
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 32f,
+                        preserveAspectRatio = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE),
+                    )
+                }
             }
-        }
         val px = render(doc)
         assertTrue(px[4, 8].red > 0.9f && px[4, 8].green < 0.1f, "slice covers the full width; got ${px[4, 8]}")
         assertTrue(px[32, 24].blue > 0.9f, "lower band of the visible slice = blue; got ${px[32, 24]}")
@@ -86,11 +93,12 @@ class ImageRenderTest {
 
     @Test
     fun `a missing image reserves bounds paints nothing and reports`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                image(href = "file:nope.png", x = 0f, y = 0f, width = 64f, height = 64f)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(href = "file:nope.png", x = 0f, y = 0f, width = 64f, height = 64f)
+                }
             }
-        }
         val issues = mutableListOf<SvgIssue>()
         val px = render(doc) { issues += it }
         assertTrue(
@@ -105,11 +113,12 @@ class ImageRenderTest {
 
     @Test
     fun `decoded garbage bytes stay unresolved with a warning`() {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                image(href = "data:image/png;base64,AAAA", x = 0f, y = 0f, width = 64f, height = 64f)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(href = "data:image/png;base64,AAAA", x = 0f, y = 0f, width = 64f, height = 64f)
+                }
             }
-        }
         val issues = mutableListOf<SvgIssue>()
         val px = render(doc) { issues += it }
         assertEquals(1f, px[32, 32].red, "nothing painted")

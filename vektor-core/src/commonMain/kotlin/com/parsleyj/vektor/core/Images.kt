@@ -12,14 +12,20 @@ import kotlin.io.encoding.Base64
  */
 sealed interface ImageRef {
     /** An href string nothing has resolved yet. */
-    data class Unresolved(val href: String) : ImageRef
+    data class Unresolved(
+        val href: String,
+    ) : ImageRef
 
     /**
      * A decoded image of [width]×[height] pixels. [key] is an opaque
      * handle minted by the platform [ImageDecoder] (D18) — the
      * matching renderer knows how to get the bitmap back out of it.
      */
-    data class Resolved(val key: Key, val width: Int, val height: Int) : ImageRef
+    data class Resolved(
+        val key: Key,
+        val width: Int,
+        val height: Int,
+    ) : ImageRef
 
     /**
      * Opaque decoded-image handle. Implementations live next to the
@@ -39,8 +45,7 @@ fun interface AssetResolver {
 }
 
 /** First non-null resolution wins: `this`, then [other]. */
-fun AssetResolver.chain(other: AssetResolver): AssetResolver =
-    AssetResolver { href -> this.resolve(href) ?: other.resolve(href) }
+fun AssetResolver.chain(other: AssetResolver): AssetResolver = AssetResolver { href -> this.resolve(href) ?: other.resolve(href) }
 
 /**
  * The built-in `data:` URI resolver (RFC 2397): handles
@@ -108,7 +113,11 @@ interface ImageDecoder {
  * One decoded image: intrinsic pixel size plus the opaque [key] the
  * decoding platform uses to hand the bitmap back to its renderer.
  */
-data class DecodedImage(val width: Int, val height: Int, val key: ImageRef.Key)
+data class DecodedImage(
+    val width: Int,
+    val height: Int,
+    val key: ImageRef.Key,
+)
 
 /**
  * Resolve every [ImageRef.Unresolved] `<image>` in [doc] through
@@ -132,14 +141,20 @@ suspend fun loadAssets(
     val pending = mutableListOf<Pair<NodeId, String>>()
     doc.walk { node ->
         when (node) {
-            is SvgImage -> when (val ref = node.href) {
-                is ImageRef.Unresolved -> pending += node.nodeId to ref.href
-                is ImageRef.Resolved -> Unit
+            is SvgImage -> {
+                when (val ref = node.href) {
+                    is ImageRef.Unresolved -> pending += node.nodeId to ref.href
+                    is ImageRef.Resolved -> Unit
+                }
             }
+
             is SvgSvg, is SvgG, is SvgDefs, is SvgSymbol, is SvgClipPath, is SvgUse,
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
             is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
-            is SvgMetadata, is SvgLinearGradient, is SvgRadialGradient -> Unit
+            is SvgMetadata, is SvgLinearGradient, is SvgRadialGradient,
+            -> {
+                Unit
+            }
         }
     }
     var out = doc

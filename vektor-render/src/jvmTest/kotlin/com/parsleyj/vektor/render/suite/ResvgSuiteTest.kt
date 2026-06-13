@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
  * starts exercising real comparisons.
  */
 class ResvgSuiteTest {
-
     @Test
     fun `harness walks resvg-suite and asserts nothing when manifest is empty`() {
         val suiteRoot = RESVG_SUITE_ROOT
@@ -32,9 +31,10 @@ class ResvgSuiteTest {
 
     @Test
     fun `missing suite root fails loud with submodule init hint`() {
-        val ex = assertFailsWith<IllegalArgumentException> {
-            runSuite(Path.of("test-resources/resvg-suite-does-not-exist"), Manifest.EMPTY)
-        }
+        val ex =
+            assertFailsWith<IllegalArgumentException> {
+                runSuite(Path.of("test-resources/resvg-suite-does-not-exist"), Manifest.EMPTY)
+            }
         val message = ex.message.let(::assertNotNull)
         assertTrue(
             message.contains("git submodule update --init"),

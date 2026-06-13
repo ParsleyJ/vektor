@@ -10,7 +10,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class BuildTest {
-
     @Test
     fun `Build circle mints a fresh NodeId per call`() {
         val a = Build.circle(cx = 0f, cy = 0f, r = 1f)
@@ -51,11 +50,12 @@ class BuildTest {
     @Test
     fun `Build document DSL block produces an indexed document`() {
         lateinit var circleNode: SvgCircle
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
-                circleNode = circle(cx = 100f, cy = 100f, r = 25f)
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                    circleNode = circle(cx = 100f, cy = 100f, r = 25f)
+                }
             }
-        }
         assertEquals(Rect(0f, 0f, 200f, 200f), doc.root.viewBox)
         assertEquals(1, doc.root.children.size)
         assertSame(circleNode, doc.findById(circleNode.nodeId))
@@ -66,13 +66,14 @@ class BuildTest {
         lateinit var a: SvgCircle
         lateinit var b: SvgCircle
         lateinit var c: SvgCircle
-        val doc = Build.document {
-            svg(viewBox = null) {
-                a = circle(cx = 1f, cy = 0f, r = 1f)
-                b = circle(cx = 2f, cy = 0f, r = 1f)
-                c = circle(cx = 3f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    a = circle(cx = 1f, cy = 0f, r = 1f)
+                    b = circle(cx = 2f, cy = 0f, r = 1f)
+                    c = circle(cx = 3f, cy = 0f, r = 1f)
+                }
             }
-        }
         assertEquals(listOf(a.nodeId, b.nodeId, c.nodeId), doc.root.children.map { it.nodeId })
     }
 
@@ -98,11 +99,12 @@ class BuildTest {
     @Test
     fun `DSL circle inside svg block returns the node and registers it`() {
         var captured: SvgCircle? = null
-        val doc = Build.document {
-            svg(viewBox = null) {
-                captured = circle(cx = 5f, cy = 6f, r = 7f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    captured = circle(cx = 5f, cy = 6f, r = 7f)
+                }
             }
-        }
         val c = captured
         assertTrue(c != null)
         // doc.set must work against the returned NodeId end-to-end.
@@ -112,11 +114,12 @@ class BuildTest {
 
     @Test
     fun `findById on a DSL-built doc returns null for foreign NodeIds`() {
-        val doc = Build.document {
-            svg(viewBox = null) {
-                circle(cx = 0f, cy = 0f, r = 1f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    circle(cx = 0f, cy = 0f, r = 1f)
+                }
             }
-        }
         assertNull(doc.findById(NodeId.mint()))
     }
 }

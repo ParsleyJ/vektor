@@ -27,17 +27,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color as VektorColor
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.set
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Compose UI verification for slot dispatch (issue 15). Each test mounts
@@ -55,51 +54,53 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class SlotDispatchTest {
-
     private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
 
-    private fun oneShapeDoc(id: String): SvgDocument = Build.document {
-        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-            rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(red)), id = id)
+    private fun oneShapeDoc(id: String): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(red)), id = id)
+            }
         }
-    }
 
     // 1 — the slot lands where its source node sits.
     @Test
-    fun slot_renders_at_matched_node_position() = runComposeUiTest {
-        setContent {
-            Box(Modifier.size(100.dp).testTag("canvas")) {
-                Vektor(
-                    document = oneShapeDoc("target"),
-                    modifier = Modifier.fillMaxSize(),
-                    slotResolver = remember { tagSlot("target", "slot") },
-                )
+    fun slot_renders_at_matched_node_position() =
+        runComposeUiTest {
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        document = oneShapeDoc("target"),
+                        modifier = Modifier.fillMaxSize(),
+                        slotResolver = remember { tagSlot("target", "slot") },
+                    )
+                }
             }
+            waitForIdle()
+            val canvas = onNodeWithTag("canvas").getUnclippedBoundsInRoot()
+            val slot = onNodeWithTag("slot").getUnclippedBoundsInRoot()
+            assertEquals(20f, (slot.left - canvas.left).value, 2f, "slot left ≈ node x")
+            assertEquals(30f, (slot.top - canvas.top).value, 2f, "slot top ≈ node y")
+            assertEquals(40f, (slot.right - slot.left).value, 2f, "slot width ≈ node width")
+            assertEquals(40f, (slot.bottom - slot.top).value, 2f, "slot height ≈ node height")
         }
-        waitForIdle()
-        val canvas = onNodeWithTag("canvas").getUnclippedBoundsInRoot()
-        val slot = onNodeWithTag("slot").getUnclippedBoundsInRoot()
-        assertEquals(20f, (slot.left - canvas.left).value, 2f, "slot left ≈ node x")
-        assertEquals(30f, (slot.top - canvas.top).value, 2f, "slot top ≈ node y")
-        assertEquals(40f, (slot.right - slot.left).value, 2f, "slot width ≈ node width")
-        assertEquals(40f, (slot.bottom - slot.top).value, 2f, "slot height ≈ node height")
-    }
 
     // 2 — a null resolver leaves the node on the canvas; no slot composes.
     @Test
-    fun null_resolver_emits_no_slot() = runComposeUiTest {
-        setContent {
-            Box(Modifier.size(100.dp).testTag("canvas")) {
-                Vektor(
-                    document = oneShapeDoc("target"),
-                    modifier = Modifier.fillMaxSize(),
-                    slotResolver = { null },
-                )
+    fun null_resolver_emits_no_slot() =
+        runComposeUiTest {
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        document = oneShapeDoc("target"),
+                        modifier = Modifier.fillMaxSize(),
+                        slotResolver = { null },
+                    )
+                }
             }
+            waitForIdle()
+            onNodeWithTag("slot").assertDoesNotExist()
         }
-        waitForIdle()
-        onNodeWithTag("slot").assertDoesNotExist()
-    }
 
     // 3 — the slot REPLACES the node (the underlying shape is not drawn).
     @Test
@@ -136,151 +137,164 @@ class SlotDispatchTest {
 
     // 4 — HARD GATE: mutating an unrelated sibling does not recompose the slot.
     @Test
-    fun unrelated_mutation_does_not_recompose_the_slot() = runComposeUiTest {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
-                circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+    fun unrelated_mutation_does_not_recompose_the_slot() =
+        runComposeUiTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
+                        circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+                    }
+                }
+            val otherId = doc.root.children[1].nodeId
+            val docState = mutableStateOf(doc)
+            val counter = SlotRecompositionCounter()
+
+            setContent {
+                val resolver = remember { countingSlot("slot", counter) }
+                Vektor(
+                    document = docState.value,
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = resolver,
+                )
             }
-        }
-        val otherId = doc.root.children[1].nodeId
-        val docState = mutableStateOf(doc)
-        val counter = SlotRecompositionCounter()
-
-        setContent {
-            val resolver = remember { countingSlot("slot", counter) }
-            Vektor(
-                document = docState.value,
-                modifier = Modifier.size(100.dp),
-                slotResolver = resolver,
-            )
-        }
-        waitForIdle()
-        assertEquals(1, counter.count, "slot composes exactly once at mount")
-
-        repeat(5) { i ->
-            docState.value = docState.value.set(otherId, SvgCircle.R, 11f + i)
             waitForIdle()
+            assertEquals(1, counter.count, "slot composes exactly once at mount")
+
+            repeat(5) { i ->
+                docState.value = docState.value.set(otherId, SvgCircle.R, 11f + i)
+                waitForIdle()
+            }
+            assertEquals(1, counter.count, "unrelated sibling mutation must NOT recompose the slot")
         }
-        assertEquals(1, counter.count, "unrelated sibling mutation must NOT recompose the slot")
-    }
 
     // 5 — mutating the slot's OWN node does recompose it.
     @Test
-    fun own_node_mutation_recomposes_the_slot() = runComposeUiTest {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
-                circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+    fun own_node_mutation_recomposes_the_slot() =
+        runComposeUiTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
+                        circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+                    }
+                }
+            val slottedId = doc.root.children[0].nodeId
+            val docState = mutableStateOf(doc)
+            val counter = SlotRecompositionCounter()
+
+            setContent {
+                val resolver = remember { countingSlot("slot", counter) }
+                Vektor(
+                    document = docState.value,
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = resolver,
+                )
             }
-        }
-        val slottedId = doc.root.children[0].nodeId
-        val docState = mutableStateOf(doc)
-        val counter = SlotRecompositionCounter()
+            waitForIdle()
+            assertEquals(1, counter.count, "slot composes once at mount")
 
-        setContent {
-            val resolver = remember { countingSlot("slot", counter) }
-            Vektor(
-                document = docState.value,
-                modifier = Modifier.size(100.dp),
-                slotResolver = resolver,
-            )
+            docState.value = docState.value.set(slottedId, SvgCircle.R, 15f)
+            waitForIdle()
+            assertTrue(counter.count > 1, "mutating the slot's own node recomposes it; got ${counter.count}")
         }
-        waitForIdle()
-        assertEquals(1, counter.count, "slot composes once at mount")
-
-        docState.value = docState.value.set(slottedId, SvgCircle.R, 15f)
-        waitForIdle()
-        assertTrue(counter.count > 1, "mutating the slot's own node recomposes it; got ${counter.count}")
-    }
 
     // 6 — the slot composable receives the node's bounds in its SlotInfo.
     @Test
-    fun slot_receives_correct_bounds() = runComposeUiTest {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 10f, y = 10f, width = 40f, height = 30f, id = "target")
+    fun slot_receives_correct_bounds() =
+        runComposeUiTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        rect(x = 10f, y = 10f, width = 40f, height = 30f, id = "target")
+                    }
+                }
+            setContent {
+                Vektor(
+                    document = doc,
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = remember { boundsLabelSlot("target") },
+                )
             }
+            waitForIdle()
+            onNodeWithText("40x30").assertExists()
         }
-        setContent {
-            Vektor(
-                document = doc,
-                modifier = Modifier.size(100.dp),
-                slotResolver = remember { boundsLabelSlot("target") },
-            )
-        }
-        waitForIdle()
-        onNodeWithText("40x30").assertExists()
-    }
 
     // 7 — a nested Vektor (with its own slot) composes inside the outer slot.
     @Test
-    fun nested_vektor_inside_a_slot() = runComposeUiTest {
-        val inner = oneShapeDoc("inner-target")
-        val outer = oneShapeDoc("outer-target")
-        setContent {
-            val innerResolver = remember { tagSlot("inner-target", "inner") }
-            val outerResolver = remember {
-                resolverFor("outer-target") { _ ->
-                    Vektor(inner, Modifier.fillMaxSize(), slotResolver = innerResolver)
+    fun nested_vektor_inside_a_slot() =
+        runComposeUiTest {
+            val inner = oneShapeDoc("inner-target")
+            val outer = oneShapeDoc("outer-target")
+            setContent {
+                val innerResolver = remember { tagSlot("inner-target", "inner") }
+                val outerResolver =
+                    remember {
+                        resolverFor("outer-target") { _ ->
+                            Vektor(inner, Modifier.fillMaxSize(), slotResolver = innerResolver)
+                        }
+                    }
+                Box(Modifier.size(100.dp)) {
+                    Vektor(outer, Modifier.fillMaxSize(), slotResolver = outerResolver)
                 }
             }
-            Box(Modifier.size(100.dp)) {
-                Vektor(outer, Modifier.fillMaxSize(), slotResolver = outerResolver)
-            }
+            waitForIdle()
+            onNodeWithTag("inner").assertExists()
         }
-        waitForIdle()
-        onNodeWithTag("inner").assertExists()
-    }
 
     // 8 — pointer input reaches the slot composable.
     @Test
-    fun pointer_input_flows_to_the_slot() = runComposeUiTest {
-        var clicked by mutableStateOf(false)
-        setContent {
-            val resolver = remember {
-                resolverFor("target") { _ ->
-                    Box(Modifier.fillMaxSize().testTag("btn").clickable { clicked = true })
-                }
+    fun pointer_input_flows_to_the_slot() =
+        runComposeUiTest {
+            var clicked by mutableStateOf(false)
+            setContent {
+                val resolver =
+                    remember {
+                        resolverFor("target") { _ ->
+                            Box(Modifier.fillMaxSize().testTag("btn").clickable { clicked = true })
+                        }
+                    }
+                Vektor(oneShapeDoc("target"), Modifier.size(100.dp), slotResolver = resolver)
             }
-            Vektor(oneShapeDoc("target"), Modifier.size(100.dp), slotResolver = resolver)
+            waitForIdle()
+            onNodeWithTag("btn").performClick()
+            waitForIdle()
+            assertTrue(clicked, "clicking the slot fired its onClick")
         }
-        waitForIdle()
-        onNodeWithTag("btn").performClick()
-        waitForIdle()
-        assertTrue(clicked, "clicking the slot fired its onClick")
-    }
 
     // 9 — the slot clips to the node bounds by default.
     @Test
-    fun slot_clips_to_bounds_by_default() = runComposeUiTest {
-        val doc = Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 40f, y = 40f, width = 20f, height = 20f, id = "target")
-            }
-        }
-        setContent {
-            val resolver = remember {
-                resolverFor("target") { _ ->
-                    Box(Modifier.requiredSize(1000.dp).background(Color.Red))
+    fun slot_clips_to_bounds_by_default() =
+        runComposeUiTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        rect(x = 40f, y = 40f, width = 20f, height = 20f, id = "target")
+                    }
+                }
+            setContent {
+                val resolver =
+                    remember {
+                        resolverFor("target") { _ ->
+                            Box(Modifier.requiredSize(1000.dp).background(Color.Red))
+                        }
+                    }
+                Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
+                    Vektor(doc, Modifier.fillMaxSize(), slotResolver = resolver)
                 }
             }
-            Box(Modifier.size(100.dp).testTag("canvas").background(Color.White)) {
-                Vektor(doc, Modifier.fillMaxSize(), slotResolver = resolver)
-            }
+            waitForIdle()
+            val px = onNodeWithTag("canvas").captureToImage().toPixelMap()
+            // Inside the node bounds (centre) the oversized red box shows; far
+            // outside (a corner) it must be clipped away, leaving background.
+            val centre = px[px.width / 2, px.height / 2]
+            val corner = px[px.width / 20, px.height / 20]
+            assertTrue(centre.red > 0.8f && centre.green < 0.3f, "slot content fills its bounds; got $centre")
+            assertTrue(
+                corner.red > 0.8f && corner.green > 0.8f && corner.blue > 0.8f,
+                "oversized content is clipped to bounds; corner is background, got $corner",
+            )
         }
-        waitForIdle()
-        val px = onNodeWithTag("canvas").captureToImage().toPixelMap()
-        // Inside the node bounds (centre) the oversized red box shows; far
-        // outside (a corner) it must be clipped away, leaving background.
-        val centre = px[px.width / 2, px.height / 2]
-        val corner = px[px.width / 20, px.height / 20]
-        assertTrue(centre.red > 0.8f && centre.green < 0.3f, "slot content fills its bounds; got $centre")
-        assertTrue(
-            corner.red > 0.8f && corner.green > 0.8f && corner.blue > 0.8f,
-            "oversized content is clipped to bounds; corner is background, got $corner",
-        )
-    }
 }
 
 /** Recomposition tally for a slot; `@Stable` so the slot stays skip-eligible. */
@@ -299,7 +313,10 @@ private class SlotRecompositionCounter {
  * SlotBox recomposing.
  */
 @Composable
-private fun CountingSlot(counter: SlotRecompositionCounter, info: SlotInfo) {
+private fun CountingSlot(
+    counter: SlotRecompositionCounter,
+    info: SlotInfo,
+) {
     SideEffect { counter.count++ }
     BasicText("slot ${info.node.id}")
 }
@@ -309,17 +326,22 @@ private fun CountingSlot(counter: SlotRecompositionCounter, info: SlotInfo) {
  * returning [content]. Defined as a file-level factory so the resolver
  * and its content lambda have stable identity once `remember`ed.
  */
-private fun resolverFor(matchId: String, content: @Composable (SlotInfo) -> Unit): SlotResolver =
-    { node -> if (node.id == matchId) content else null }
+private fun resolverFor(
+    matchId: String,
+    content: @Composable (SlotInfo) -> Unit,
+): SlotResolver = { node -> if (node.id == matchId) content else null }
 
-private fun tagSlot(matchId: String, tag: String): SlotResolver =
-    resolverFor(matchId) { _ -> Box(Modifier.fillMaxSize().testTag(tag)) }
+private fun tagSlot(
+    matchId: String,
+    tag: String,
+): SlotResolver = resolverFor(matchId) { _ -> Box(Modifier.fillMaxSize().testTag(tag)) }
 
-private fun emptySlot(matchId: String): SlotResolver =
-    resolverFor(matchId) { _ -> }
+private fun emptySlot(matchId: String): SlotResolver = resolverFor(matchId) { _ -> }
 
-private fun countingSlot(matchId: String, counter: SlotRecompositionCounter): SlotResolver =
-    resolverFor(matchId) { info -> CountingSlot(counter, info) }
+private fun countingSlot(
+    matchId: String,
+    counter: SlotRecompositionCounter,
+): SlotResolver = resolverFor(matchId) { info -> CountingSlot(counter, info) }
 
 private fun boundsLabelSlot(matchId: String): SlotResolver =
     resolverFor(matchId) { info ->

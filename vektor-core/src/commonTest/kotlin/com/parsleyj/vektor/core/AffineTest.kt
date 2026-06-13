@@ -7,7 +7,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 
 class AffineTest {
-    private fun assertAffineClose(expected: Affine, actual: Affine, epsilon: Float = 1e-4f) {
+    private fun assertAffineClose(
+        expected: Affine,
+        actual: Affine,
+        epsilon: Float = 1e-4f,
+    ) {
         assertCloseTo(expected.a, actual.a, epsilon, message = "a")
         assertCloseTo(expected.b, actual.b, epsilon, message = "b")
         assertCloseTo(expected.c, actual.c, epsilon, message = "c")

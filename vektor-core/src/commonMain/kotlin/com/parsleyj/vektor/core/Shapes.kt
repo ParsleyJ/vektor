@@ -28,58 +28,67 @@ data class SvgRect internal constructor(
 ) : SvgGraphic {
     companion object {
         /** Left edge (`x`). */
-        val X: Attribute<SvgRect, Float> = attribute(
-            get = { it.x },
-            set = { node, value -> node.copy(x = value) },
-        )
+        val X: Attribute<SvgRect, Float> =
+            attribute(
+                get = { it.x },
+                set = { node, value -> node.copy(x = value) },
+            )
 
         /** Top edge (`y`). */
-        val Y: Attribute<SvgRect, Float> = attribute(
-            get = { it.y },
-            set = { node, value -> node.copy(y = value) },
-        )
+        val Y: Attribute<SvgRect, Float> =
+            attribute(
+                get = { it.y },
+                set = { node, value -> node.copy(y = value) },
+            )
 
         /** Width (`width`). */
-        val Width: Attribute<SvgRect, Float> = attribute(
-            get = { it.width },
-            set = { node, value -> node.copy(width = value) },
-        )
+        val Width: Attribute<SvgRect, Float> =
+            attribute(
+                get = { it.width },
+                set = { node, value -> node.copy(width = value) },
+            )
 
         /** Height (`height`). */
-        val Height: Attribute<SvgRect, Float> = attribute(
-            get = { it.height },
-            set = { node, value -> node.copy(height = value) },
-        )
+        val Height: Attribute<SvgRect, Float> =
+            attribute(
+                get = { it.height },
+                set = { node, value -> node.copy(height = value) },
+            )
 
         /** Corner X radius (`rx`); `null` = auto (mirror [Ry]). */
-        val Rx: Attribute<SvgRect, Float?> = attribute(
-            get = { it.rx },
-            set = { node, value -> node.copy(rx = value) },
-        )
+        val Rx: Attribute<SvgRect, Float?> =
+            attribute(
+                get = { it.rx },
+                set = { node, value -> node.copy(rx = value) },
+            )
 
         /** Corner Y radius (`ry`); `null` = auto (mirror [Rx]). */
-        val Ry: Attribute<SvgRect, Float?> = attribute(
-            get = { it.ry },
-            set = { node, value -> node.copy(ry = value) },
-        )
+        val Ry: Attribute<SvgRect, Float?> =
+            attribute(
+                get = { it.ry },
+                set = { node, value -> node.copy(ry = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgRect, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgRect, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgRect, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgRect, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgRect, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgRect, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -101,46 +110,53 @@ data class SvgEllipse internal constructor(
 ) : SvgGraphic {
     companion object {
         /** Center X (`cx`). */
-        val Cx: Attribute<SvgEllipse, Float> = attribute(
-            get = { it.cx },
-            set = { node, value -> node.copy(cx = value) },
-        )
+        val Cx: Attribute<SvgEllipse, Float> =
+            attribute(
+                get = { it.cx },
+                set = { node, value -> node.copy(cx = value) },
+            )
 
         /** Center Y (`cy`). */
-        val Cy: Attribute<SvgEllipse, Float> = attribute(
-            get = { it.cy },
-            set = { node, value -> node.copy(cy = value) },
-        )
+        val Cy: Attribute<SvgEllipse, Float> =
+            attribute(
+                get = { it.cy },
+                set = { node, value -> node.copy(cy = value) },
+            )
 
         /** X radius (`rx`). */
-        val Rx: Attribute<SvgEllipse, Float> = attribute(
-            get = { it.rx },
-            set = { node, value -> node.copy(rx = value) },
-        )
+        val Rx: Attribute<SvgEllipse, Float> =
+            attribute(
+                get = { it.rx },
+                set = { node, value -> node.copy(rx = value) },
+            )
 
         /** Y radius (`ry`). */
-        val Ry: Attribute<SvgEllipse, Float> = attribute(
-            get = { it.ry },
-            set = { node, value -> node.copy(ry = value) },
-        )
+        val Ry: Attribute<SvgEllipse, Float> =
+            attribute(
+                get = { it.ry },
+                set = { node, value -> node.copy(ry = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgEllipse, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgEllipse, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgEllipse, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgEllipse, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgEllipse, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgEllipse, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -166,46 +182,53 @@ data class SvgLine internal constructor(
 ) : SvgGraphic {
     companion object {
         /** Start X (`x1`). */
-        val X1: Attribute<SvgLine, Float> = attribute(
-            get = { it.x1 },
-            set = { node, value -> node.copy(x1 = value) },
-        )
+        val X1: Attribute<SvgLine, Float> =
+            attribute(
+                get = { it.x1 },
+                set = { node, value -> node.copy(x1 = value) },
+            )
 
         /** Start Y (`y1`). */
-        val Y1: Attribute<SvgLine, Float> = attribute(
-            get = { it.y1 },
-            set = { node, value -> node.copy(y1 = value) },
-        )
+        val Y1: Attribute<SvgLine, Float> =
+            attribute(
+                get = { it.y1 },
+                set = { node, value -> node.copy(y1 = value) },
+            )
 
         /** End X (`x2`). */
-        val X2: Attribute<SvgLine, Float> = attribute(
-            get = { it.x2 },
-            set = { node, value -> node.copy(x2 = value) },
-        )
+        val X2: Attribute<SvgLine, Float> =
+            attribute(
+                get = { it.x2 },
+                set = { node, value -> node.copy(x2 = value) },
+            )
 
         /** End Y (`y2`). */
-        val Y2: Attribute<SvgLine, Float> = attribute(
-            get = { it.y2 },
-            set = { node, value -> node.copy(y2 = value) },
-        )
+        val Y2: Attribute<SvgLine, Float> =
+            attribute(
+                get = { it.y2 },
+                set = { node, value -> node.copy(y2 = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgLine, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgLine, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgLine, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgLine, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgLine, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgLine, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -224,28 +247,32 @@ data class SvgPolygon internal constructor(
 ) : SvgGraphic {
     companion object {
         /** Vertex list (`points`). */
-        val Points: Attribute<SvgPolygon, ImmutableList<Point>> = attribute(
-            get = { it.points },
-            set = { node, value -> node.copy(points = value) },
-        )
+        val Points: Attribute<SvgPolygon, ImmutableList<Point>> =
+            attribute(
+                get = { it.points },
+                set = { node, value -> node.copy(points = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgPolygon, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgPolygon, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgPolygon, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgPolygon, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgPolygon, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgPolygon, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -266,28 +293,32 @@ data class SvgPolyline internal constructor(
 ) : SvgGraphic {
     companion object {
         /** Vertex list (`points`). */
-        val Points: Attribute<SvgPolyline, ImmutableList<Point>> = attribute(
-            get = { it.points },
-            set = { node, value -> node.copy(points = value) },
-        )
+        val Points: Attribute<SvgPolyline, ImmutableList<Point>> =
+            attribute(
+                get = { it.points },
+                set = { node, value -> node.copy(points = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgPolyline, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgPolyline, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgPolyline, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgPolyline, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgPolyline, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgPolyline, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }
 
@@ -315,27 +346,31 @@ data class SvgPath internal constructor(
 ) : SvgGraphic {
     companion object {
         /** The path geometry (`d`). */
-        val D: Attribute<SvgPath, PathData> = attribute(
-            get = { it.d },
-            set = { node, value -> node.copy(d = value) },
-        )
+        val D: Attribute<SvgPath, PathData> =
+            attribute(
+                get = { it.d },
+                set = { node, value -> node.copy(d = value) },
+            )
 
         /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgPath, Paint?> = attribute(
-            get = { it.style.fill },
-            set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-        )
+        val Fill: Attribute<SvgPath, Paint?> =
+            attribute(
+                get = { it.style.fill },
+                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
+            )
 
         /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgPath, Style> = attribute(
-            get = { it.style },
-            set = { node, value -> node.copy(style = value) },
-        )
+        val Style: Attribute<SvgPath, Style> =
+            attribute(
+                get = { it.style },
+                set = { node, value -> node.copy(style = value) },
+            )
 
         /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgPath, Affine> = attribute(
-            get = { it.transform },
-            set = { node, value -> node.copy(transform = value) },
-        )
+        val Transform: Attribute<SvgPath, Affine> =
+            attribute(
+                get = { it.transform },
+                set = { node, value -> node.copy(transform = value) },
+            )
     }
 }

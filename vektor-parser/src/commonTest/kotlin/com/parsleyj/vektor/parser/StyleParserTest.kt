@@ -32,7 +32,6 @@ import kotlin.test.assertNull
  * pinpointed to the individual coercion function under test.
  */
 class StyleParserTest {
-
     // =========================================================================
     // parseStyleDeclarations
     // =========================================================================

@@ -19,10 +19,11 @@ data class SvgTitle internal constructor(
 ) : SvgNode {
     companion object {
         /** The element's text content. */
-        val Text: Attribute<SvgTitle, String> = attribute(
-            get = { it.text },
-            set = { node, value -> node.copy(text = value) },
-        )
+        val Text: Attribute<SvgTitle, String> =
+            attribute(
+                get = { it.text },
+                set = { node, value -> node.copy(text = value) },
+            )
     }
 }
 
@@ -40,10 +41,11 @@ data class SvgDesc internal constructor(
 ) : SvgNode {
     companion object {
         /** The element's text content. */
-        val Text: Attribute<SvgDesc, String> = attribute(
-            get = { it.text },
-            set = { node, value -> node.copy(text = value) },
-        )
+        val Text: Attribute<SvgDesc, String> =
+            attribute(
+                get = { it.text },
+                set = { node, value -> node.copy(text = value) },
+            )
     }
 }
 
@@ -62,9 +64,10 @@ data class SvgMetadata internal constructor(
 ) : SvgNode {
     companion object {
         /** The verbatim inner XML of the `<metadata>` element. */
-        val RawXml: Attribute<SvgMetadata, String> = attribute(
-            get = { it.rawXml },
-            set = { node, value -> node.copy(rawXml = value) },
-        )
+        val RawXml: Attribute<SvgMetadata, String> =
+            attribute(
+                get = { it.rawXml },
+                set = { node, value -> node.copy(rawXml = value) },
+            )
     }
 }

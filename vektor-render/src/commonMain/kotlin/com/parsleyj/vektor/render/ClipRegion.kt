@@ -18,20 +18,26 @@ import com.parsleyj.vektor.core.FillRule
  * path is COPIED (`addPath` into a fresh [Path]) before the transform
  * mutates it.
  */
-internal fun buildClipRegion(translate: (com.parsleyj.vektor.core.PathData) -> Path, definition: ClipDefinition): Path {
+internal fun buildClipRegion(
+    translate: (com.parsleyj.vektor.core.PathData) -> Path,
+    definition: ClipDefinition,
+): Path {
     var union: Path? = null
     for (child in definition.children) {
-        val shaped = Path().apply {
-            addPath(translate(child.path))
-            fillType = when (child.fillRule) {
-                FillRule.NonZero -> androidx.compose.ui.graphics.PathFillType.NonZero
-                FillRule.EvenOdd -> androidx.compose.ui.graphics.PathFillType.EvenOdd
+        val shaped =
+            Path().apply {
+                addPath(translate(child.path))
+                fillType =
+                    when (child.fillRule) {
+                        FillRule.NonZero -> androidx.compose.ui.graphics.PathFillType.NonZero
+                        FillRule.EvenOdd -> androidx.compose.ui.graphics.PathFillType.EvenOdd
+                    }
+                transform(child.ctm.toComposeMatrix())
             }
-            transform(child.ctm.toComposeMatrix())
-        }
-        val childRegion = child.intersect?.let { chained ->
-            Path.combine(PathOperation.Intersect, shaped, buildClipRegion(translate, chained))
-        } ?: shaped
+        val childRegion =
+            child.intersect?.let { chained ->
+                Path.combine(PathOperation.Intersect, shaped, buildClipRegion(translate, chained))
+            } ?: shaped
         union = union?.let { Path.combine(PathOperation.Union, it, childRegion) } ?: childRegion
     }
     // The projection never emits an empty children list, but an empty

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.GradientUnits
 import com.parsleyj.vektor.core.Length
 import com.parsleyj.vektor.core.LengthUnit
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgLinearGradient
@@ -24,11 +24,12 @@ import kotlin.test.assertTrue
  * defaults; defaults apply at projection.
  */
 class GradientParseTest {
-
     @Test
-    fun `linearGradient parses coords units spread transform and stops`() = runTest {
-        val result = parse(
-            """<svg><defs>
+    fun `linearGradient parses coords units spread transform and stops`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><defs>
                 <linearGradient id="g" x1="10%" y1="0" x2="1.5" y2="20px"
                                 gradientUnits="userSpaceOnUse" spreadMethod="reflect"
                                 gradientTransform="translate(5 0)">
@@ -36,113 +37,175 @@ class GradientParseTest {
                     <stop offset="50%" stop-color="#0000ff" stop-opacity="0.5"/>
                 </linearGradient>
             </defs></svg>""",
-        )
-        val defs = assertIs<SvgDefs>(result.doc.root.children.single())
-        val g = assertIs<SvgLinearGradient>(defs.children.single())
-        assertEquals("g", g.id)
-        assertEquals(Length(10f, LengthUnit.PERCENT), g.x1)
-        assertEquals(Length(0f, LengthUnit.USER), g.y1)
-        assertEquals(Length(1.5f, LengthUnit.USER), g.x2)
-        assertEquals(Length(20f, LengthUnit.PX), g.y2)
-        assertEquals(GradientUnits.USER_SPACE_ON_USE, g.gradientUnits)
-        assertEquals(SpreadMethod.REFLECT, g.spreadMethod)
-        assertTrue(g.gradientTransform != null, "gradientTransform parsed")
-        assertEquals(2, g.stops.size)
-        assertEquals(0f, g.stops[0].offset)
-        assertEquals(0.5f, g.stops[1].offset)
-        assertEquals(0.5f, g.stops[1].stopOpacity)
-        assertIs<Color.Resolved>(g.stops[0].stopColor)
-        assertTrue(result.issues.isEmpty(), "got ${result.issues}")
-    }
+                )
+            val defs =
+                assertIs<SvgDefs>(
+                    result.doc.root.children
+                        .single(),
+                )
+            val g = assertIs<SvgLinearGradient>(defs.children.single())
+            assertEquals("g", g.id)
+            assertEquals(Length(10f, LengthUnit.PERCENT), g.x1)
+            assertEquals(Length(0f, LengthUnit.USER), g.y1)
+            assertEquals(Length(1.5f, LengthUnit.USER), g.x2)
+            assertEquals(Length(20f, LengthUnit.PX), g.y2)
+            assertEquals(GradientUnits.USER_SPACE_ON_USE, g.gradientUnits)
+            assertEquals(SpreadMethod.REFLECT, g.spreadMethod)
+            assertTrue(g.gradientTransform != null, "gradientTransform parsed")
+            assertEquals(2, g.stops.size)
+            assertEquals(0f, g.stops[0].offset)
+            assertEquals(0.5f, g.stops[1].offset)
+            assertEquals(0.5f, g.stops[1].stopOpacity)
+            assertIs<Color.Resolved>(g.stops[0].stopColor)
+            assertTrue(result.issues.isEmpty(), "got ${result.issues}")
+        }
 
     @Test
-    fun `unset gradient attributes stay null for href inheritance`() = runTest {
-        val result = parse("""<svg><linearGradient id="g"/></svg>""")
-        val g = assertIs<SvgLinearGradient>(result.doc.root.children.single())
-        assertNull(g.x1)
-        assertNull(g.y2)
-        assertNull(g.gradientUnits)
-        assertNull(g.spreadMethod)
-        assertNull(g.gradientTransform)
-        assertNull(g.href)
-        assertTrue(g.stops.isEmpty())
-    }
+    fun `unset gradient attributes stay null for href inheritance`() =
+        runTest {
+            val result = parse("""<svg><linearGradient id="g"/></svg>""")
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertNull(g.x1)
+            assertNull(g.y2)
+            assertNull(g.gradientUnits)
+            assertNull(g.spreadMethod)
+            assertNull(g.gradientTransform)
+            assertNull(g.href)
+            assertTrue(g.stops.isEmpty())
+        }
 
     @Test
-    fun `radialGradient parses center radius and focal point`() = runTest {
-        val result = parse(
-            """<svg><radialGradient id="r" cx="30%" cy="40%" r="25%" fx="10%" fy="20%"/></svg>""",
-        )
-        val g = assertIs<SvgRadialGradient>(result.doc.root.children.single())
-        assertEquals(Length(30f, LengthUnit.PERCENT), g.cx)
-        assertEquals(Length(25f, LengthUnit.PERCENT), g.r)
-        assertEquals(Length(10f, LengthUnit.PERCENT), g.fx)
-        assertEquals(Length(20f, LengthUnit.PERCENT), g.fy)
-    }
+    fun `radialGradient parses center radius and focal point`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><radialGradient id="r" cx="30%" cy="40%" r="25%" fx="10%" fy="20%"/></svg>""",
+                )
+            val g =
+                assertIs<SvgRadialGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(Length(30f, LengthUnit.PERCENT), g.cx)
+            assertEquals(Length(25f, LengthUnit.PERCENT), g.r)
+            assertEquals(Length(10f, LengthUnit.PERCENT), g.fx)
+            assertEquals(Length(20f, LengthUnit.PERCENT), g.fy)
+        }
 
     @Test
-    fun `gradient elements parse the color attribute for currentColor stops`() = runTest {
-        val result = parse(
-            """<svg><linearGradient id="g" color="green"><stop offset="1" stop-color="currentColor"/></linearGradient></svg>""",
-        )
-        val g = assertIs<SvgLinearGradient>(result.doc.root.children.single())
-        assertEquals(Color.parse("green"), g.color)
-        assertEquals(Color.CurrentColor, g.stops.single().stopColor)
-    }
+    fun `gradient elements parse the color attribute for currentColor stops`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g" color="green"><stop offset="1" stop-color="currentColor"/></linearGradient></svg>""",
+                )
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(Color.parse("green"), g.color)
+            assertEquals(Color.CurrentColor, g.stops.single().stopColor)
+        }
 
     @Test
-    fun `radialGradient parses the SVG2 focal radius`() = runTest {
-        val result = parse("""<svg><radialGradient id="r" fr="0.2"/></svg>""")
-        val g = assertIs<SvgRadialGradient>(result.doc.root.children.single())
-        assertEquals(Length(0.2f, LengthUnit.USER), g.fr)
-        assertNull(assertIs<SvgRadialGradient>(
-            parse("""<svg><radialGradient id="r"/></svg>""").doc.root.children.single(),
-        ).fr, "unset fr stays null")
-    }
+    fun `radialGradient parses the SVG2 focal radius`() =
+        runTest {
+            val result = parse("""<svg><radialGradient id="r" fr="0.2"/></svg>""")
+            val g =
+                assertIs<SvgRadialGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(Length(0.2f, LengthUnit.USER), g.fr)
+            assertNull(
+                assertIs<SvgRadialGradient>(
+                    parse("""<svg><radialGradient id="r"/></svg>""")
+                        .doc.root.children
+                        .single(),
+                ).fr,
+                "unset fr stays null",
+            )
+        }
 
     @Test
-    fun `href parses with both spellings and strips the hash`() = runTest {
-        val a = parse("""<svg><linearGradient id="g" href="#base"/></svg>""")
-        assertEquals("base", assertIs<SvgLinearGradient>(a.doc.root.children.single()).href)
-        val b = parse("""<svg><radialGradient id="g" xlink:href="#base"/></svg>""")
-        assertEquals("base", assertIs<SvgRadialGradient>(b.doc.root.children.single()).href)
-    }
+    fun `href parses with both spellings and strips the hash`() =
+        runTest {
+            val a = parse("""<svg><linearGradient id="g" href="#base"/></svg>""")
+            assertEquals(
+                "base",
+                assertIs<SvgLinearGradient>(
+                    a.doc.root.children
+                        .single(),
+                ).href,
+            )
+            val b = parse("""<svg><radialGradient id="g" xlink:href="#base"/></svg>""")
+            assertEquals(
+                "base",
+                assertIs<SvgRadialGradient>(
+                    b.doc.root.children
+                        .single(),
+                ).href,
+            )
+        }
 
     @Test
-    fun `stop offsets clamp to unit range and are monotonic`() = runTest {
-        val result = parse(
-            """<svg><linearGradient id="g">
+    fun `stop offsets clamp to unit range and are monotonic`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
                 <stop offset="-0.5" stop-color="red"/>
                 <stop offset="0.8" stop-color="green"/>
                 <stop offset="0.3" stop-color="blue"/>
                 <stop offset="150%" stop-color="black"/>
             </linearGradient></svg>""",
-        )
-        val g = assertIs<SvgLinearGradient>(result.doc.root.children.single())
-        assertEquals(listOf(0f, 0.8f, 0.8f, 1f), g.stops.map { it.offset })
-    }
+                )
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(listOf(0f, 0.8f, 0.8f, 1f), g.stops.map { it.offset })
+        }
 
     @Test
-    fun `stop style declarations override presentation attributes`() = runTest {
-        val result = parse(
-            """<svg><linearGradient id="g">
+    fun `stop style declarations override presentation attributes`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
                 <stop offset="0" stop-color="red" style="stop-color: #00ff00; stop-opacity: 0.25"/>
             </linearGradient></svg>""",
-        )
-        val g = assertIs<SvgLinearGradient>(result.doc.root.children.single())
-        val stop = g.stops.single()
-        assertEquals(Color.Resolved(0f, 1f, 0f, 1f), stop.stopColor)
-        assertEquals(0.25f, stop.stopOpacity)
-    }
+                )
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            val stop = g.stops.single()
+            assertEquals(Color.Resolved(0f, 1f, 0f, 1f), stop.stopColor)
+            assertEquals(0.25f, stop.stopOpacity)
+        }
 
     @Test
-    fun `bad gradientUnits and spreadMethod warn and stay unset`() = runTest {
-        val result = parse(
-            """<svg><linearGradient id="g" gradientUnits="bogus" spreadMethod="nope"/></svg>""",
-        )
-        val g = assertIs<SvgLinearGradient>(result.doc.root.children.single())
-        assertNull(g.gradientUnits)
-        assertNull(g.spreadMethod)
-        assertEquals(2, result.issues.count { it.severity == Severity.Warning })
-    }
+    fun `bad gradientUnits and spreadMethod warn and stay unset`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g" gradientUnits="bogus" spreadMethod="nope"/></svg>""",
+                )
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertNull(g.gradientUnits)
+            assertNull(g.spreadMethod)
+            assertEquals(2, result.issues.count { it.severity == Severity.Warning })
+        }
 }

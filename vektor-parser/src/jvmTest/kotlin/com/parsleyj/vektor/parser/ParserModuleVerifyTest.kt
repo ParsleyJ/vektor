@@ -15,16 +15,16 @@ import kotlin.test.Test
  * issue 04c and InsertKoinIO/koin#2431.
  */
 class ParserModuleVerifyTest {
-
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun `parser module graph is complete`() {
         parserModule.verify(
-            extraTypes = listOf(
-                String::class,
-                Boolean::class,
-                UnknownPolicy::class,
-            ),
+            extraTypes =
+                listOf(
+                    String::class,
+                    Boolean::class,
+                    UnknownPolicy::class,
+                ),
         )
     }
 }

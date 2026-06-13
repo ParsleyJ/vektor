@@ -8,7 +8,10 @@ package com.parsleyj.vektor.parser.internal
  * well-formed; both are passed directly to the per-property coercion
  * functions (e.g. [parseSvgPaint], [parseSvgNumber]).
  */
-internal data class StyleDeclaration(val property: String, val value: String)
+internal data class StyleDeclaration(
+    val property: String,
+    val value: String,
+)
 
 /**
  * Split a `style=""` attribute body into its longhand CSS declarations,
@@ -34,7 +37,8 @@ internal data class StyleDeclaration(val property: String, val value: String)
  * @return the declarations in source order; empty when [raw] is blank.
  */
 internal fun parseStyleDeclarations(raw: String): List<StyleDeclaration> {
-    return raw.split(';')
+    return raw
+        .split(';')
         .mapNotNull { chunk ->
             val colonIndex = chunk.indexOf(':')
             if (colonIndex < 0) return@mapNotNull null

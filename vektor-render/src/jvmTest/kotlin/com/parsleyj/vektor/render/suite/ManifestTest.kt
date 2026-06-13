@@ -9,7 +9,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class ManifestTest {
-
     @Test
     fun `empty manifest yields no entries`() {
         val manifest = parseManifest("")
@@ -30,12 +29,13 @@ class ManifestTest {
 
     @Test
     fun `bare integer becomes a Pass with that score`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "shapes/rect.svg" = 90
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "shapes/rect.svg" = 90
+                """.trimIndent(),
+            )
         val policy = manifest.policyFor("shapes/rect.svg")
         assertIs<EntryPolicy.Pass>(policy)
         assertEquals(90f, policy.score)
@@ -45,12 +45,13 @@ class ManifestTest {
 
     @Test
     fun `bare float becomes a Pass with that score`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "shapes/rect.svg" = 87.5
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "shapes/rect.svg" = 87.5
+                """.trimIndent(),
+            )
         val policy = manifest.policyFor("shapes/rect.svg")
         assertIs<EntryPolicy.Pass>(policy)
         assertEquals(87.5f, policy.score)
@@ -58,23 +59,25 @@ class ManifestTest {
 
     @Test
     fun `string skip becomes Skip`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "shapes/rect.svg" = "skip"
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "shapes/rect.svg" = "skip"
+                """.trimIndent(),
+            )
         assertEquals(EntryPolicy.Skip, manifest.policyFor("shapes/rect.svg"))
     }
 
     @Test
     fun `string fail becomes Fail with default threshold`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "shapes/rect.svg" = "fail"
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "shapes/rect.svg" = "fail"
+                """.trimIndent(),
+            )
         val policy = manifest.policyFor("shapes/rect.svg")
         assertIs<EntryPolicy.Fail>(policy)
         assertEquals(EntryPolicy.DEFAULT_FAIL_THRESHOLD, policy.threshold)
@@ -82,12 +85,13 @@ class ManifestTest {
 
     @Test
     fun `inline table with score becomes Pass`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "shapes/rect.svg" = { score = 85 }
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "shapes/rect.svg" = { score = 85 }
+                """.trimIndent(),
+            )
         val policy = manifest.policyFor("shapes/rect.svg")
         assertIs<EntryPolicy.Pass>(policy)
         assertEquals(85f, policy.score)
@@ -95,12 +99,13 @@ class ManifestTest {
 
     @Test
     fun `inline table with per-target overrides`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "text/sample.svg" = { score = 90, text_heavy = true, per_target = { android = 88, web = 80, jvm = 90 } }
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "text/sample.svg" = { score = 90, text_heavy = true, per_target = { android = 88, web = 80, jvm = 90 } }
+                """.trimIndent(),
+            )
         val policy = manifest.policyFor("text/sample.svg")
         assertIs<EntryPolicy.Pass>(policy)
         assertEquals(90f, policy.score)
@@ -112,12 +117,13 @@ class ManifestTest {
 
     @Test
     fun `per-target override is used by thresholdFor`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "x.svg" = { score = 90, per_target = { ios = 85 } }
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "x.svg" = { score = 90, per_target = { ios = 85 } }
+                """.trimIndent(),
+            )
         val policy = manifest.policyFor("x.svg")
         assertIs<EntryPolicy.WithThreshold>(policy)
         assertEquals(85f, policy.thresholdFor(target = "ios"))
@@ -176,14 +182,15 @@ class ManifestTest {
     @Test
     fun `Fail sentinel fires when fixture score exceeds the floor`() {
         val smokeRoot = Path.of("test-resources/smoke")
-        val manifest = Manifest(
-            mapOf(
-                // solid-transparent-32x32.svg is a blank SVG; its expected PNG
-                // is also blank, so the SSIM is 100 — well above the default
-                // Fail threshold of 90. The sentinel must trip.
-                "solid-transparent-32x32.svg" to EntryPolicy.Fail(),
-            ),
-        )
+        val manifest =
+            Manifest(
+                mapOf(
+                    // solid-transparent-32x32.svg is a blank SVG; its expected PNG
+                    // is also blank, so the SSIM is 100 — well above the default
+                    // Fail threshold of 90. The sentinel must trip.
+                    "solid-transparent-32x32.svg" to EntryPolicy.Fail(),
+                ),
+            )
 
         val result = runSuite(smokeRoot, manifest)
 
@@ -196,15 +203,16 @@ class ManifestTest {
 
     @Test
     fun `mixed scalar and rich entries coexist`() {
-        val manifest = parseManifest(
-            """
-            [entries]
-            "simple.svg" = 90
-            "skipped.svg" = "skip"
-            "failed.svg" = "fail"
-            "rich.svg" = { score = 85, per_target = { ios = 80 } }
-            """.trimIndent(),
-        )
+        val manifest =
+            parseManifest(
+                """
+                [entries]
+                "simple.svg" = 90
+                "skipped.svg" = "skip"
+                "failed.svg" = "fail"
+                "rich.svg" = { score = 85, per_target = { ios = 80 } }
+                """.trimIndent(),
+            )
         assertEquals(4, manifest.entries.size)
         assertIs<EntryPolicy.Pass>(manifest.policyFor("simple.svg"))
         assertEquals(EntryPolicy.Skip, manifest.policyFor("skipped.svg"))

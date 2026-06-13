@@ -26,7 +26,6 @@ import com.parsleyj.vektor.core.PathData
  * the arc starts from.
  */
 internal class PathTranslator {
-
     private val cache = LinkedHashMap<PathData, Path>()
 
     /** Returns the Compose [Path] for [data], translating on cache miss. */
@@ -57,21 +56,30 @@ internal class PathTranslator {
             when (cmd) {
                 is PathCommand.MoveTo -> {
                     path.moveTo(cmd.x, cmd.y)
-                    cx = cmd.x; cy = cmd.y
-                    sx = cmd.x; sy = cmd.y
+                    cx = cmd.x
+                    cy = cmd.y
+                    sx = cmd.x
+                    sy = cmd.y
                 }
+
                 is PathCommand.LineTo -> {
                     path.lineTo(cmd.x, cmd.y)
-                    cx = cmd.x; cy = cmd.y
+                    cx = cmd.x
+                    cy = cmd.y
                 }
+
                 is PathCommand.CubicTo -> {
                     path.cubicTo(cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
-                    cx = cmd.x; cy = cmd.y
+                    cx = cmd.x
+                    cy = cmd.y
                 }
+
                 is PathCommand.QuadTo -> {
                     path.quadraticBezierTo(cmd.x1, cmd.y1, cmd.x, cmd.y)
-                    cx = cmd.x; cy = cmd.y
+                    cx = cmd.x
+                    cy = cmd.y
                 }
+
                 is PathCommand.ArcTo -> {
                     val cubics = arcToCubics(cx, cy, cmd)
                     if (cubics.isEmpty()) {
@@ -81,11 +89,14 @@ internal class PathTranslator {
                     } else {
                         for (c in cubics) path.cubicTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y)
                     }
-                    cx = cmd.x; cy = cmd.y
+                    cx = cmd.x
+                    cy = cmd.y
                 }
+
                 PathCommand.Close -> {
                     path.close()
-                    cx = sx; cy = sy
+                    cx = sx
+                    cy = sy
                 }
             }
         }
