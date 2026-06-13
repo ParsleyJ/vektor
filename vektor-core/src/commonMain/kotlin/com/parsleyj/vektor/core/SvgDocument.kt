@@ -264,7 +264,7 @@ private fun SvgDocument.rebuildPathToRoot(targetId: NodeId, replacement: SvgNode
  * replaced. The exhaustive `when` flags every newly-added container
  * subtype at compile time.
  */
-private fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer = when (this) {
+internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer = when (this) {
     is SvgSvg -> this.copy(children = newChildren)
     is SvgG -> this.copy(children = newChildren)
     is SvgClipPath -> this.copy(children = newChildren)

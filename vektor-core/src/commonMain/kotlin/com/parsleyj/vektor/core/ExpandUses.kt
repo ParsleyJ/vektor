@@ -90,20 +90,8 @@ internal class InliningExpandUses : ExpandUses {
         stack: Set<String>,
     ): SvgNode? = when (node) {
         is SvgUse -> expandUse(node, doc, onIssue, stack)
-        is SvgSvg -> expandInto(node, doc, onIssue, stack) { node.copy(children = it) }
-        is SvgG -> expandInto(node, doc, onIssue, stack) { node.copy(children = it) }
-        is SvgDefs -> expandInto(node, doc, onIssue, stack) { node.copy(children = it) }
-        is SvgSymbol -> expandInto(node, doc, onIssue, stack) { node.copy(children = it) }
-        is SvgClipPath -> expandInto(node, doc, onIssue, stack) { node.copy(children = it) }
-        is SvgCircle,
-        is SvgRect,
-        is SvgEllipse,
-        is SvgLine,
-        is SvgPolygon,
-        is SvgPolyline,
-        is SvgPath,
-        is SvgImage,
-        is SvgText,
+        is SvgContainer -> expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
+        is SvgGraphic,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,
@@ -160,15 +148,7 @@ internal class InliningExpandUses : ExpandUses {
             id = use.id,
         )
         return when (target) {
-            is SvgCircle,
-            is SvgRect,
-            is SvgEllipse,
-            is SvgLine,
-            is SvgPolygon,
-            is SvgPolyline,
-            is SvgPath,
-            is SvgImage,
-            is SvgText -> inlineShape(use, target, outerTransform)
+            is SvgGraphic -> inlineShape(use, target, outerTransform)
             is SvgG -> {
                 val expanded = expandChildren(target.children, doc, onIssue, nextStack)
                     ?.let { target.copy(children = it) } ?: target
@@ -220,15 +200,7 @@ internal class InliningExpandUses : ExpandUses {
                 // The inner use was dropped (cycle / unresolved): this
                 // use's content is empty — drop it too.
                 null -> null
-                is SvgCircle,
-                is SvgRect,
-                is SvgEllipse,
-                is SvgLine,
-                is SvgPolygon,
-                is SvgPolyline,
-                is SvgPath,
-                is SvgImage,
-                is SvgText -> inlineShape(use, expanded, outerTransform)
+                is SvgGraphic -> inlineShape(use, expanded, outerTransform)
                 is SvgG,
                 is SvgSvg,
                 is SvgDefs,
@@ -262,11 +234,12 @@ internal class InliningExpandUses : ExpandUses {
     }
 
     /**
-     * Inline a SHAPE target: the clone carries the use's NodeId, the
-     * fully composed transform, and the use's style folded under the
-     * shape's own. [target] must be one of the seven shape types.
+     * Inline a graphics-leaf target: the clone carries the use's
+     * NodeId, the fully composed transform, and the use's style folded
+     * under the graphic's own ([foldUseLayer]). Total over [SvgGraphic]
+     * — no unreachable arms.
      */
-    private fun inlineShape(use: SvgUse, target: SvgNode, outerTransform: Affine): SvgNode {
+    private fun inlineShape(use: SvgUse, target: SvgGraphic, outerTransform: Affine): SvgGraphic {
         fun t(targetTransform: Affine) = outerTransform * targetTransform
         return when (target) {
             is SvgCircle -> target.copy(
@@ -305,17 +278,6 @@ internal class InliningExpandUses : ExpandUses {
                 nodeId = use.nodeId, id = use.id,
                 transform = t(target.transform), style = target.style.foldUseLayer(use.style),
             )
-            is SvgSvg,
-            is SvgG,
-            is SvgDefs,
-            is SvgSymbol,
-            is SvgClipPath,
-            is SvgUse,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            is SvgLinearGradient,
-            is SvgRadialGradient -> error("inlineShape called with non-shape ${target::class.simpleName}")
         }
     }
 
@@ -340,28 +302,21 @@ internal class InliningExpandUses : ExpandUses {
     /**
      * Deep-clone [node] with FRESH NodeIds throughout — clones of one
      * definition used twice must not collide in identity indices.
+     * [withNodeId] re-mints this node; containers then recurse through
+     * [withChildren], leaves are already complete.
      */
-    private fun reident(node: SvgNode): SvgNode = when (node) {
-        is SvgSvg -> node.copy(nodeId = NodeId.mint(), children = node.children.map(::reident).toPersistentList())
-        is SvgG -> node.copy(nodeId = NodeId.mint(), children = node.children.map(::reident).toPersistentList())
-        is SvgDefs -> node.copy(nodeId = NodeId.mint(), children = node.children.map(::reident).toPersistentList())
-        is SvgSymbol -> node.copy(nodeId = NodeId.mint(), children = node.children.map(::reident).toPersistentList())
-        is SvgClipPath -> node.copy(nodeId = NodeId.mint(), children = node.children.map(::reident).toPersistentList())
-        is SvgUse -> node.copy(nodeId = NodeId.mint())
-        is SvgCircle -> node.copy(nodeId = NodeId.mint())
-        is SvgRect -> node.copy(nodeId = NodeId.mint())
-        is SvgEllipse -> node.copy(nodeId = NodeId.mint())
-        is SvgLine -> node.copy(nodeId = NodeId.mint())
-        is SvgPolygon -> node.copy(nodeId = NodeId.mint())
-        is SvgPolyline -> node.copy(nodeId = NodeId.mint())
-        is SvgPath -> node.copy(nodeId = NodeId.mint())
-        is SvgImage -> node.copy(nodeId = NodeId.mint())
-        is SvgText -> node.copy(nodeId = NodeId.mint())
-        is SvgTitle -> node.copy(nodeId = NodeId.mint())
-        is SvgDesc -> node.copy(nodeId = NodeId.mint())
-        is SvgMetadata -> node.copy(nodeId = NodeId.mint())
-        is SvgLinearGradient -> node.copy(nodeId = NodeId.mint())
-        is SvgRadialGradient -> node.copy(nodeId = NodeId.mint())
+    private fun reident(node: SvgNode): SvgNode {
+        val fresh = node.withNodeId(NodeId.mint())
+        return when (fresh) {
+            is SvgContainer -> fresh.withChildren(fresh.children.map(::reident).toPersistentList())
+            is SvgGraphic,
+            is SvgUse,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient -> fresh
+        }
     }
 }
 

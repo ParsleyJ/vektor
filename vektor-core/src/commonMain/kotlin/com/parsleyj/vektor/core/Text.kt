@@ -48,7 +48,7 @@ data class SvgText internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgStylable {
+) : SvgGraphic {
     companion object {
         /** Pen origin X (`x`). */
         val X: Attribute<SvgText, Float> = attribute(
