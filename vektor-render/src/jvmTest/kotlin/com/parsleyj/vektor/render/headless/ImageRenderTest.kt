@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `<image>` (issue 16): a data-URI PNG decodes,
+ * Pixel evidence for `<image>`: a data-URI PNG decodes,
  * scales into its destination rect, honours preserveAspectRatio, and
  * a missing image leniently reserves bounds, paints nothing, and
  * reports through `onIssue`.

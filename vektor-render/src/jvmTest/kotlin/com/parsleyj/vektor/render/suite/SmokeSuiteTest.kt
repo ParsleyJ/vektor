@@ -15,23 +15,23 @@ import kotlin.test.assertTrue
  * * `circle-green-64x64` (`<svg>` + `<circle>`) → Pass at SSIM ≥ 85
  *   (the reference is a PIL-supersampled circle, slightly different
  *   from Skia's AA).
- * * `solid-red-32x32` graduated with `<rect>` (issue 06) → Pass at
+ * * `solid-red-32x32` graduated with `<rect>` → Pass at
  *   SSIM ≥ 90 (scores 100: an exact flat-color match).
  * * `ellipse-blue-64x64`, `polygon-orange-64x64` and
- *   `rounded-rect-purple-64x64` (added in issue 06) → Pass at
+ *   `rounded-rect-purple-64x64` → Pass at
  *   SSIM ≥ 85 against PIL-supersampled references.
- * * `circle-green-2x-scale` (added in issue 17) → Pass at SSIM ≥ 85.
+ * * `circle-green-2x-scale` → Pass at SSIM ≥ 85.
  *   This is a non-1:1 fixture: the SVG has a 64×64 viewBox but the
- *   expected PNG is 128×128. The viewBox fit from issue 17 must scale
+ *   expected PNG is 128×128. The viewBox fit must scale
  *   the circle up to fill the 2× canvas, proving local-fit works for
  *   non-identity canvases.
- * * `dashed-line-64x64` (added in issue 09) → Pass at SSIM ≥ 90.
- *   Exercises `stroke-dasharray` rendering (graduated with issue 09).
- * * `currentcolor-inherit-64x64` (added in issue 09) → Pass at SSIM ≥ 90.
+ * * `dashed-line-64x64` → Pass at SSIM ≥ 90.
+ *   Exercises `stroke-dasharray` rendering.
+ * * `currentcolor-inherit-64x64` → Pass at SSIM ≥ 90.
  *   Exercises `currentColor` inheritance through the style cascade into
- *   the stroke paint (graduated with issue 09).
+ *   the stroke paint.
  * * `gradient-16x16` still needs `<linearGradient>` → asserted Fail
- *   (regression sentinel until issue 11 graduates it).
+ *   (regression sentinel until gradients graduate it).
  */
 class SmokeSuiteTest {
     @Test

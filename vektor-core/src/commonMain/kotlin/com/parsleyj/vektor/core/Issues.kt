@@ -7,7 +7,7 @@ package com.parsleyj.vektor.core
  * throws on any [Error] issue; [Warning] and [Info] are only ever
  * collected, never raised. Runtime stages (use expansion, paint-server
  * resolution, asset loading) never throw regardless of severity — the
- * PRD's lenient-runtime contract.
+ * lenient-runtime contract.
  */
 enum class Severity {
     /** Informational note; never affects parsing. */

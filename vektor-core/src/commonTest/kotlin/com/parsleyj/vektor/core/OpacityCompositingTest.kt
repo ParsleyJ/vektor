@@ -8,11 +8,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.fail
 
 /**
- * Issue-08 opacity compositing contracts.
+ * Opacity compositing contracts.
  *
  * `opacity` is group-compositing alpha, not an inherited property: the
  * cascade leaves each node's own value in place (no baking through
- * container boundaries — the issue-09 product baking double-darkened
+ * container boundaries — the product baking double-darkened
  * overlapping siblings). Projection routes it:
  * - containers carry it on [Container.opacity] (renderer saveLayers);
  * - leaves painting BOTH fill and stroke at `opacity < 1` carry it on

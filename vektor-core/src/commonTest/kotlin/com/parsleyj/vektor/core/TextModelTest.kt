@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Issue 13: the `<text>`/`<tspan>` model — DSL, text-property
+ * The `<text>`/`<tspan>` model — DSL, text-property
  * inheritance through the cascade, and the projection flattening that
  * lowers the tspan tree into ordered [ResolvedTextRun]s.
  */

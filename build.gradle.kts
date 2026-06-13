@@ -17,7 +17,7 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-// ---- group + version (issue 18 v1.0.0) -------------------------------------
+// ---- group + version (v1.0.0) -------------------------------------
 // Publishing destination is deliberately undecided/unwired; this only stamps
 // coordinates onto built artifacts. Nothing is published from this build.
 allprojects {

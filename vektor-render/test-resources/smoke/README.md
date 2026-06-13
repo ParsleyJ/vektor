@@ -8,16 +8,16 @@ harness independent of the real resvg-test-suite submodule. Used by
 
 | SVG | PNG | Expected behavior |
 |---|---|---|
-| `solid-red-32x32.svg` | `solid-red-32x32.png` (32×32 opaque red) | **pass at SSIM ≥ 90** — graduated when `<rect>` landed (issue 06); exact flat-color match |
+| `solid-red-32x32.svg` | `solid-red-32x32.png` (32×32 opaque red) | **pass at SSIM ≥ 90** — graduated when `<rect>` landed; exact flat-color match |
 | `solid-transparent-32x32.svg` | `solid-transparent-32x32.png` (32×32 transparent) | **pass at SSIM ≥ 90** — matches a transparent rasterize |
-| `gradient-16x16.svg` | `gradient-16x16.png` (16×16 red→blue horizontal gradient) | **fail** — needs `<linearGradient>` (issue 11) |
+| `gradient-16x16.svg` | `gradient-16x16.png` (16×16 red→blue horizontal gradient) | **fail** — needs `<linearGradient>` |
 | `circle-green-64x64.svg` | `circle-green-64x64.png` (64×64 AA green circle, r=20 at centre) | **pass at SSIM ≥ 85** — first fixture to exercise the real renderer |
-| `circle-green-2x-scale.svg` | `circle-green-2x-scale.png` (128×128 AA green circle, r=40 at centre) | **pass at SSIM ≥ 85** — same `<svg>` content as `circle-green-64x64` but expected at 128×128, so the harness renders the 64×64 viewBox at 2× — non-1:1 fit pixel proof (issue 17) |
-| `ellipse-blue-64x64.svg` | `ellipse-blue-64x64.png` (64×64 AA blue ellipse, 24×12 at centre) | **pass at SSIM ≥ 85** — `<ellipse>` pixel proof (issue 06) |
-| `polygon-orange-64x64.svg` | `polygon-orange-64x64.png` (64×64 AA orange triangle) | **pass at SSIM ≥ 85** — `<polygon>` pixel proof (issue 06) |
-| `rounded-rect-purple-64x64.svg` | `rounded-rect-purple-64x64.png` (64×64 AA purple rect, r=8 corners) | **pass at SSIM ≥ 85** — rounded `<rect>` pixel proof (issue 06) |
-| `dashed-line-64x64.svg` | `dashed-line-64x64.png` (64×64, three 8×8 black dash rects) | **pass at SSIM ≥ 90** — dashed stroked `<line>` pixel proof (issue 09); butt caps, axis-aligned flat rects, exact 1:1 match |
-| `currentcolor-inherit-64x64.svg` | `currentcolor-inherit-64x64.png` (64×64, blue + red flat rects) | **pass at SSIM ≥ 90** — `currentColor` inheritance pixel proof (issue 09); top rect inherits `fill=currentColor`→blue from the `<svg>` `color`, bottom is explicit red; exact 1:1 match |
+| `circle-green-2x-scale.svg` | `circle-green-2x-scale.png` (128×128 AA green circle, r=40 at centre) | **pass at SSIM ≥ 85** — same `<svg>` content as `circle-green-64x64` but expected at 128×128, so the harness renders the 64×64 viewBox at 2× — non-1:1 fit pixel proof |
+| `ellipse-blue-64x64.svg` | `ellipse-blue-64x64.png` (64×64 AA blue ellipse, 24×12 at centre) | **pass at SSIM ≥ 85** — `<ellipse>` pixel proof |
+| `polygon-orange-64x64.svg` | `polygon-orange-64x64.png` (64×64 AA orange triangle) | **pass at SSIM ≥ 85** — `<polygon>` pixel proof |
+| `rounded-rect-purple-64x64.svg` | `rounded-rect-purple-64x64.png` (64×64 AA purple rect, r=8 corners) | **pass at SSIM ≥ 85** — rounded `<rect>` pixel proof |
+| `dashed-line-64x64.svg` | `dashed-line-64x64.png` (64×64, three 8×8 black dash rects) | **pass at SSIM ≥ 90** — dashed stroked `<line>` pixel proof; butt caps, axis-aligned flat rects, exact 1:1 match |
+| `currentcolor-inherit-64x64.svg` | `currentcolor-inherit-64x64.png` (64×64, blue + red flat rects) | **pass at SSIM ≥ 90** — `currentColor` inheritance pixel proof; top rect inherits `fill=currentColor`→blue from the `<svg>` `color`, bottom is explicit red; exact 1:1 match |
 
 The mix is deliberate: passing and failing entries together exercise every
 branch of the harness's per-entry policy (skip / fail-asserted / numeric floor).
@@ -66,14 +66,14 @@ shape('rounded-rect-purple-64x64.png', lambda d: d.rounded_rectangle(
 # circle-green-2x-scale: the SAME svg content as circle-green-64x64
 # (a 64-unit viewBox, circle cx=cy=32 r=20) but expected at 128x128, so
 # the harness renders the viewBox at 2x. The circle's 12..52 viewBox span
-# maps to 24..104 px; r=20 -> r=40 px. Non-1:1 fit pixel proof (issue 17).
+# maps to 24..104 px; r=20 -> r=40 px. Non-1:1 fit pixel proof.
 size2x = 128 * scale
 img2x = Image.new('RGBA', (size2x, size2x), (0, 0, 0, 0))
 ImageDraw.Draw(img2x).ellipse(
     (24 * scale, 24 * scale, 104 * scale, 104 * scale), fill=(0, 255, 0, 255))
 img2x.resize((128, 128), Image.LANCZOS).save('circle-green-2x-scale.png')
 
-# --- issue 09 fixtures: flat axis-aligned, exact 1:1 (NO supersampling) ---
+# --- stroke / cascade fixtures: flat axis-aligned, exact 1:1 (NO supersampling) ---
 
 # dashed-line-64x64: <line x1=8 y1=32 x2=56 y2=32 stroke-width=8
 # stroke-dasharray="8 8"> with butt caps. Dash pattern 8-on/8-off from x1=8
@@ -101,5 +101,5 @@ cc.save('currentcolor-inherit-64x64.png')
 PY
 ```
 
-The gradient entry remains `"fail"` until `<linearGradient>` (issue 11)
+The gradient entry remains `"fail"` until `<linearGradient>`
 lands in the parser/renderer.

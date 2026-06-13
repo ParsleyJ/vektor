@@ -8,7 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.fail
 
 /**
- * Model + cascade contracts for `<clipPath>` (issue 10): the DSL, the
+ * Model + cascade contracts for `<clipPath>`: the DSL, the
  * document's string-id index, the NON-inheritance of `clip-path`
  * (group clipping happens at the renderable, not via style), the
  * inheritance of `clip-rule`, and mutation reachability.

@@ -107,7 +107,7 @@ class ShapeFixtureScoreProbe {
                 "shapes/polygon",
                 "shapes/polyline",
                 "shapes/rect",
-                // resvg painting tranche (issue 09): directories that exist under
+                // resvg painting tranche: directories that exist under
                 // test-resources/resvg-suite/tests/painting/ as of 2026-06-12.
                 // `style` was requested but is absent from the submodule — omitted.
                 "painting/fill",
@@ -124,27 +124,27 @@ class ShapeFixtureScoreProbe {
                 "painting/fill-rule",
                 "painting/paint-order",
                 "painting/color",
-                // issue 08: transform mini-language + <g> CTM nesting.
+                // transform mini-language + <g> CTM nesting.
                 "structure/transform",
                 "structure/g",
-                // issue 07: <path> with all commands + arc-to-cubic.
+                // <path> with all commands + arc-to-cubic.
                 "shapes/path",
-                // issue 10: clipPath rendering + clip-rule.
+                // clipPath rendering + clip-rule.
                 "masking/clipPath",
                 "masking/clip-rule",
-                // issue 12: <use> expansion + <symbol> + <defs>.
+                // <use> expansion + <symbol> + <defs>.
                 "structure/use",
                 "structure/symbol",
                 "structure/defs",
-                // issue 11: linear + radial gradients (pattern stays out of v1).
+                // linear + radial gradients (pattern stays out of v1).
                 "paint-servers/linearGradient",
                 "paint-servers/radialGradient",
                 "paint-servers/stop",
                 "paint-servers/stop-color",
                 "paint-servers/stop-opacity",
-                // issue 16: <image> + data URIs + file hrefs.
+                // <image> + data URIs + file hrefs.
                 "structure/image",
-                // issue 13: <text> + <tspan> + text-anchor + font props.
+                // <text> + <tspan> + text-anchor + font props.
                 // Expect heavy variance: the suite renders with its own
                 // bundled fonts; we measure with system fonts.
                 "text/text",

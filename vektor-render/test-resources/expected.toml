@@ -17,19 +17,19 @@
 # Fixtures not listed here default to implicit "skip" — the harness walks
 # every `.svg` file under the suite and silently skips ones with no entry.
 #
-# Per-target overrides are required when `text_heavy = true` (per PRD: text
+# Per-target overrides are required when `text_heavy = true` (text
 # rendering varies enough across surfaces that uniform thresholds are
 # unrealistic). For other entries, per-target overrides are optional.
 #
 # When a phase issue graduates fixtures from implicit-skip to numeric floors,
 # add the entries here in the same commit as the implementation.
 
-# Issue-06 established per-shape pixel proof via hand-authored smoke fixtures
+# Per-shape pixel proof was established via hand-authored smoke fixtures
 # rather than resvg suite entries, because the resvg suite renders its
 # expected PNGs at 2.5× the fixture viewBox and VeKTor was drawing in raw
-# viewBox units. Issue 17 applied the viewBox fit (PAR/toCanvas); this file
+# viewBox units. The viewBox fit (PAR/toCanvas) was later applied; this file
 # now graduates the basic-shapes tranche. The painting tranche (gradients,
-# stroke, filters) waits on issue 09 and later.
+# stroke, filters) waits on later phases.
 
 [entries]
 
@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------------
 
 # green circle + rect render; the small red <path> disc is missing until
-# issue 07 — SSIM stays ≥ 99 regardless; revisit to 99 when 07 lands.
+# <path> fixtures — SSIM stays ≥ 99 regardless; revisit to 99 when <path> lands.
 "shapes/circle/simple-case.svg" = 95
 
 "shapes/circle/missing-cx-attribute.svg" = 95
@@ -63,7 +63,7 @@
 "shapes/ellipse/missing-rx-and-ry-attributes.svg" = 95
 "shapes/ellipse/negative-rx-and-ry-attributes.svg" = 95
 
-# Score 99.99; floor 95. SVG2 negative-radius auto-mirroring (issue 17 phase 3):
+# Score 99.99; floor 95. SVG2 negative-radius auto-mirroring:
 # a negative rx/ry is replaced by the other radius, producing a circle.
 "shapes/ellipse/negative-rx-attribute.svg" = 95
 "shapes/ellipse/negative-ry-attribute.svg" = 95
@@ -74,7 +74,7 @@
 
 # Score ≈ 69: a *missing* rx/ry attribute (absent entirely) defaults to
 # the other axis per SVG2 — distinct from a *negative* value (which was
-# implemented in issue 17 phase 3). Absent-attribute mirroring is not
+# implemented later). Absent-attribute mirroring is not
 # yet modeled.
 "shapes/ellipse/missing-rx-attribute.svg" = "fail"
 "shapes/ellipse/missing-ry-attribute.svg" = "fail"
@@ -107,7 +107,7 @@
 # unimplemented; do not graduate a lucky score — skip until % lands.
 "shapes/line/percent-units.svg" = "skip"
 
-# Score 99.99 once transform= landed (issue 08); floor 95.
+# Score 99.99 once transform= landed; floor 95.
 "shapes/line/with-transform.svg" = 95
 
 # ---------------------------------------------------------------------------
@@ -197,13 +197,13 @@
 "shapes/rect/percentage-values-1.svg" = "fail"
 "shapes/rect/percentage-values-2.svg" = "fail"
 
-# Score 100 (issue 08): the old ≈34 was the green rect's <g> wrapper
+# Score 100: the old ≈34 was the green rect's <g> wrapper
 # being dropped as unknown, not coercion strictness — x="inherit"
 # warn-unsets to 0 exactly like resvg. Floor 95.
 "shapes/rect/invalid-coordinates.svg" = 95
 
 # ===========================================================================
-# painting — graduated with issue 09 (stroke rendering + style cascade)
+# painting — graduated (stroke rendering + style cascade)
 # ===========================================================================
 
 # ---------------------------------------------------------------------------
@@ -258,19 +258,19 @@
 # painting/fill — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 100 with <g> inheritance (issue 08); floor 95.
+# Scores 100 with <g> inheritance; floor 95.
 "painting/fill/inherit.svg" = 95
 "painting/fill/double-inherit.svg" = 95
 
 # Score ≈ 31: needs url() fallback resolution or funcIRI parsing —
-# the VALID-target ones graduated with issue 11 (see below); these
+# the VALID-target ones graduated (see below); these
 # still need the fallback-paint form `url(#x) green`.
 "painting/fill/funcIRI-to-a-missing-element-with-a-fallback-color.svg" = "fail"
 "painting/fill/invalid-FuncIRI-with-a-fallback-color.svg" = "fail"
 "painting/fill/invalid-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
 "painting/fill/missing-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
 
-# Graduated by issue 11 (gradients): ≥ 99.68 — the url(#gradient)
+# Graduated (gradients): ≥ 99.68 — the url(#gradient)
 # resolves, so the fallback color never engages.
 "painting/fill/funcIRI-with-a-fallback-color.svg" = 95
 "painting/fill/valid-FuncIRI-with-a-fallback-ICC-color.svg" = 95
@@ -311,18 +311,18 @@
 # painting/stroke — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 99.68-99.99 with <path> (issue 07); floor 95.
+# Scores 99.68-99.99 with <path>; floor 95.
 "painting/stroke/control-points-clamping-1.svg" = 95
 "painting/stroke/control-points-clamping-2.svg" = 95
 "painting/stroke/line-as-curve-1.svg" = 95
 "painting/stroke/line-as-curve-2.svg" = 95
 
-# Graduated by issue 11 (gradient strokes): 99.90 / 99.91; floor 95.
+# Graduated (gradient strokes): 99.90 / 99.91; floor 95.
 "painting/stroke/radial-gradient.svg" = 95
 "painting/stroke/linear-gradient.svg" = 95
 
 # Pattern strokes stay out of v1; the *-on-text ones (90.2 / 92.7) are
-# text-gated — re-check when issue 13 lands.
+# text-gated — re-check when <text> lands.
 "painting/stroke/pattern.svg" = "skip"
 "painting/stroke/linear-gradient-on-text.svg" = "skip"
 "painting/stroke/radial-gradient-on-text.svg" = "skip"
@@ -358,12 +358,12 @@
 # painting/stroke-linecap — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 99.98-99.99 with <path> (issue 07); floor 95.
+# Scores 99.98-99.99 with <path>; floor 95.
 "painting/stroke-linecap/open-path-with-butt.svg" = 95
 "painting/stroke-linecap/open-path-with-round.svg" = 95
 "painting/stroke-linecap/open-path-with-square.svg" = 95
 
-# Score 94.63: needs <path> (issue 07); coincidental near-match via frame rect.
+# Score 94.63: needs <path>; coincidental near-match via frame rect.
 "painting/stroke-linecap/zero-length-path-with-square.svg" = "skip"
 
 # ---------------------------------------------------------------------------
@@ -372,7 +372,7 @@
 
 # UB by its own <desc> ("no one supports this"): the SVG2
 # `stroke-linejoin: arcs` fixture only scored 100 while its <path> was
-# dropped as an unknown element. With <path> rendering (issue 07) we
+# dropped as an unknown element. With <path> rendering we
 # draw it with the miter fallback and diverge from resvg's equally
 # arbitrary output (93.45). Not a behavior worth pinning.
 "painting/stroke-linejoin/arcs.svg" = "skip"
@@ -384,7 +384,7 @@
 # painting/stroke-linejoin — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score ≈ 93: needs <path> element (issue 07); near-match via frame rect — skip.
+# Score ≈ 93: needs <path> element; near-match via frame rect — skip.
 "painting/stroke-linejoin/miter.svg" = "skip"
 "painting/stroke-linejoin/round.svg" = "skip"
 "painting/stroke-linejoin/bevel.svg" = "skip"
@@ -415,7 +415,7 @@
 # painting/stroke-dasharray — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score 94.91 (issue 08): the circle's <g> wrapper now parses; the em
+# Score 94.91: the circle's <g> wrapper now parses; the em
 # dasharray itself still warn-unsets, so the ring renders solid instead
 # of dashed — close enough for SSIM. Score should only rise when Length
 # units land (13/16-era). Floor 90.
@@ -462,11 +462,11 @@
 # painting/stroke-opacity — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 100 with <g> inheritance (issue 08); floor 95.
+# Scores 100 with <g> inheritance; floor 95.
 "painting/stroke-opacity/on-parent.svg" = 95
 "painting/stroke-opacity/nested.svg" = 95
 
-# Graduated by issue 11: 96.67 → floor 90 ([95, 99) bucket).
+# Graduated: 96.67 → floor 90 ([95, 99) bucket).
 "painting/stroke-opacity/with-linearGradient.svg" = 90
 # Pattern paint servers stay out of v1.
 "painting/stroke-opacity/with-pattern.svg" = "fail"
@@ -483,11 +483,11 @@
 # painting/fill-opacity — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 100 with <g> inheritance (issue 08); floor 95.
+# Scores 100 with <g> inheritance; floor 95.
 "painting/fill-opacity/on-parent.svg" = 95
 "painting/fill-opacity/nested.svg" = 95
 
-# Graduated by issue 11: 99.82; floor 95.
+# Graduated: 99.82; floor 95.
 "painting/fill-opacity/with-linearGradient.svg" = 95
 # Pattern paint servers stay out of v1.
 "painting/fill-opacity/with-pattern.svg" = "fail"
@@ -507,11 +507,11 @@
 # painting/opacity — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Graduated by issue 11 (the "invalid element" is a linearGradient,
+# Graduated (the "invalid element" is a linearGradient,
 # which now parses and paints): 99.58; floor 95.
 "painting/opacity/on-an-invalid-element.svg" = 95
 
-# Scores 99.95 / 100 once saveLayer group compositing landed (issue 08
+# Scores 99.95 / 100 once saveLayer group compositing landed
 # phase C — these two are the oracle for overlap double-darkening).
 # Floor 95.
 "painting/opacity/group-opacity.svg" = 95
@@ -525,7 +525,7 @@
 # painting/stroke-miterlimit — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 99.98-99.99 with <path> (issue 07); floor 95.
+# Scores 99.98-99.99 with <path>; floor 95.
 "painting/stroke-miterlimit/valid-value.svg" = 95
 "painting/stroke-miterlimit/default.svg" = 95
 "painting/stroke-miterlimit/invalid-value.svg" = 95
@@ -536,7 +536,7 @@
 # painting/fill-rule — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 99.99 with <path> (issue 07); floor 95.
+# Scores 99.99 with <path>; floor 95.
 "painting/fill-rule/nonzero.svg" = 95
 "painting/fill-rule/evenodd.svg" = 95
 
@@ -544,7 +544,7 @@
 # painting/paint-order — "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# normal + fill score 94.86 with <path> (issue 07) because they match
+# normal + fill score 94.86 with <path> because they match
 # the default fill-then-stroke order; floor 90 ([90, 95) bucket).
 # stroke.svg needs the actual paint-order property -> still a sentinel.
 "painting/paint-order/stroke.svg" = "fail"
@@ -566,11 +566,11 @@
 # Score ≈ 27: needs <use> + context-stroke/context-fill SVG2 keywords.
 "painting/color/recursive-nested-context.svg" = "fail"
 
-# Score 100 with <g> inheritance (issue 08); floor 95.
+# Score 100 with <g> inheritance; floor 95.
 "painting/color/inherit.svg" = 95
 
 # ---------------------------------------------------------------------------
-# structure/transform + structure/g — issue 08 graduation tranche.
+# structure/transform + structure/g — the transform + <g> graduation tranche.
 # transform mini-language fixtures score 99.87–100; the two <g> fixtures
 # (deep CTM nesting, recursive style inheritance) score 100. Floor 95.
 # ---------------------------------------------------------------------------
@@ -599,7 +599,7 @@
 "structure/g/recursive-inheritance.svg" = 95
 
 # ---------------------------------------------------------------------------
-# shapes/path — issue 07 graduation tranche: the full directory.
+# shapes/path — the <path> graduation tranche: the full directory.
 # Every command letter, the arc-flag comma-wsp edge cases, and the
 # error-recovery fixtures (invalid-data-in-L, missing-coordinate-in-L —
 # valid-prefix per SVG 9.5.4) score 99.64–100. Floor 95.
@@ -664,7 +664,7 @@
 "shapes/path/out-of-range-sweep-flag-value.svg" = 95
 
 # ---------------------------------------------------------------------------
-# masking/clipPath + masking/clip-rule — issue 10 graduation tranche.
+# masking/clipPath + masking/clip-rule — the clipPath graduation tranche.
 # Core semantics (units, chaining, cycles-ignored, transforms, clip-rule,
 # invalid-child skipping, no-effect properties) score 99.69–100; floor 95.
 # ---------------------------------------------------------------------------
@@ -710,7 +710,7 @@
 "masking/clipPath/transform-on-clipPath.svg" = 95
 "masking/clipPath/with-marker-on-clip.svg" = 95
 
-# Text-bearing clip fixtures (re-probed when issue 13 landed): TEXT
+# Text-bearing clip fixtures (re-probed when <text> landed): TEXT
 # INSIDE <clipPath> stays unmodeled (clip children are shapes only),
 # so these scores barely moved — the clip geometry dominates.
 "masking/clipPath/clipping-with-complex-text-2.svg" = 90
@@ -728,7 +728,7 @@
 # remaining clip geometry matches the reference exactly (SSIM 100).
 "masking/clipPath/with-invalid-child-via-use.svg" = 95
 
-# Graduated by issue 12: <use> children inside <clipPath> expand to
+# Graduated: <use> children inside <clipPath> expand to
 # bare shape clones, which are valid clip children (SSIM 100).
 "masking/clipPath/with-use-child.svg" = 95
 
@@ -742,7 +742,7 @@
 "masking/clipPath/invisible-child-2.svg" = "fail"
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
 
-# --- issue 12: <use> + <symbol> + <defs> -----------------------------------
+# --- <use> + <symbol> + <defs> -----------------------------------
 # Probe sweep 2026-06-12: 30/41 use and 16/16 symbol fixtures at SSIM
 # ~100 on the first pass (expansion with use-site style folding,
 # ancestor-aware cycle detection, symbol viewport clip incl.
@@ -800,14 +800,14 @@
 "structure/defs/style-inheritance-on-text.svg" = 95
 "structure/defs/style-inheritance.svg" = 95
 
-# Flipped by the gradients phase (issue 11), as predicted when phase 0
+# Flipped by the gradients phase, as predicted when phase 0
 # pinned these as gradient-gated "fail" sentinels: all ≥ 99.6 now.
 "structure/defs/multiple-defs.svg" = 95
 "structure/defs/nested-defs.svg" = 95
 "structure/defs/out-of-order.svg" = 95
 "structure/defs/simple-case.svg" = 95
 
-# Graduated by issue 11: the styles in play resolve through a
+# Graduated: the styles in play resolve through a
 # gradient paint, exact once gradients landed (SSIM 100).
 "structure/use/complex-style-resolving-order.svg" = 95
 
@@ -829,7 +829,7 @@
 "structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = "fail"
 "structure/use/xlink-to-svg-element.svg" = "fail"
 
-# --- issue 11: <linearGradient> + <radialGradient> + <stop> -----------------
+# --- <linearGradient> + <radialGradient> + <stop> -----------------
 # Probe sweep 2026-06-13. Two suite-wide findings shape these pins:
 #
 # 1. INTERPOLATION SPACE: most reference PNGs interpolate gradient ramps
@@ -989,7 +989,7 @@
 "paint-servers/stop-opacity/50percent.svg" = 95
 "paint-servers/stop-opacity/simple-case.svg" = 95
 
-# --- issue 16: <image> + data: URIs + AssetResolver -------------------------
+# --- <image> + data: URIs + AssetResolver -------------------------
 # Probe sweep 2026-06-13. Raster content (PNG / JPEG / GIF, embedded
 # data: URIs and file hrefs through the suite-dir AssetResolver) lands
 # ≥ 99.5 including all preserveAspectRatio meet/slice variants and the
@@ -1059,7 +1059,7 @@
 # UB placeholder reference (see the paint-servers notes).
 "structure/image/float-size.svg" = "skip"
 
-# --- issue 13: <text> + <tspan> + text-anchor + font properties -------------
+# --- <text> + <tspan> + text-anchor + font properties -------------
 # Probe sweep 2026-06-13, rendered through the platform TextMeasurer
 # with SYSTEM fonts (the suite's references use resvg's bundled
 # fonts), so glyph geometry diverges by design and floors stay

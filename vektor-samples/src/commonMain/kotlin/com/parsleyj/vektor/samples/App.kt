@@ -57,7 +57,7 @@ import kotlin.math.PI
 /**
  * The sample composable consumed by every demo app.
  *
- * Holds a multi-shape [SvgDocument] (every issue-06 basic shape) in
+ * Holds a multi-shape [SvgDocument] (every basic shape) in
  * `mutableStateOf` and drives the centre `<circle>`'s radius from a
  * Material slider. The constant sibling `Text` element below the
  * slider does *not* recompose during slider drags — proof that the
@@ -67,27 +67,27 @@ import kotlin.math.PI
  * A [ContentScaleSwitcher] above the canvas selects the [ContentScale]
  * passed to [Vektor]; the canvas itself is a wide, fixed-height frame
  * whose aspect ratio differs from the square 200x200 viewBox, so the
- * Fit / Crop / FillBounds / None fits are visibly distinct (issue 17).
+ * Fit / Crop / FillBounds / None fits are visibly distinct.
  *
- * The document also exercises issue-09 styling: a dashed stroked
+ * The document also exercises styling: a dashed stroked
  * `<line>` and a `currentColor` fill inherited from the root `<svg>`.
- * Issue 08 adds a rotated nested `<g>` cluster: children inherit the
+ * It adds a rotated nested `<g>` cluster: children inherit the
  * group's fill through the cascade, an inner group's translate
  * composes onto the outer CTM, and the half-opacity GROUP composites
  * its overlapping children as one layer (no double-darkening).
- * Issue 07 adds a `<path>` heart built with the context-parameter
+ * It adds a `<path>` heart built with the context-parameter
  * command DSL, its lobes drawn as elliptical arcs (arc-to-cubic at
- * render time). Issue 10 adds a `<clipPath>`-masked rect: an amber
- * square visible only through a circular window. Issue 12 adds one
+ * render time). It adds a `<clipPath>`-masked rect: an amber
+ * square visible only through a circular window. It adds one
  * `<symbol>` star placed three times via `<use>` at different
  * positions, sizes, and tilts — one definition, three renders.
- * Issue 11 adds gradient paints referenced from `<defs>` by id: a
+ * It adds gradient paints referenced from `<defs>` by id: a
  * `<linearGradient>`-filled circle and a rect under a focal
  * `<radialGradient>` (exact two-point conical on Skiko targets).
- * Issue 16 adds an `<image>` with an embedded base64 `data:` URI —
+ * It adds an `<image>` with an embedded base64 `data:` URI —
  * the default [com.parsleyj.vektor.core.DataUriAssetResolver] decodes
  * it asynchronously inside [Vektor].
- * Issue 13 adds `<text>`: a middle-anchored caption, a label whose
+ * It adds `<text>`: a middle-anchored caption, a label whose
  * `<tspan>` switches to italic crimson mid-text, and a tilted label
  * inside a rotated `<g>` (text CTM composition).
  * Issues 14/15 add SLOT DISPATCH: an `id="slotButton"` `<rect>` is
@@ -263,13 +263,13 @@ private val CONTENT_SCALE_OPTIONS: List<Pair<String, ContentScale>> =
     )
 
 /**
- * Initial-document fixture: every issue-06 shape arranged in a
- * 200x200 viewBox around the issue-04 slider-driven green circle —
+ * Initial-document fixture: every shape arranged in a
+ * 200x200 viewBox around the slider-driven green circle —
  * sharp and rounded rects up top, an ellipse and a triangle mid-way,
  * a filled polyline zig-zag at the bottom, and a dashed stroked
- * `<line>` (its stroke landed with issue 09). The top-left rect
+ * `<line>` (its stroke is rendered). The top-left rect
  * inherits its fill from the root `<svg>` `color` via `currentColor`,
- * exercising the issue-09 paint-inheritance cascade.
+ * exercising the paint-inheritance cascade.
  */
 private data class InitialDocument(
     val doc: SvgDocument,
@@ -307,7 +307,7 @@ private fun buildInitialDocument(): InitialDocument {
         Build.document {
             // The root <svg> sets `color` to a deep crimson; the top-left
             // rect below inherits it via `fill=currentColor`, showcasing the
-            // issue-09 paint-inheritance cascade.
+            // paint-inheritance cascade.
             svg(
                 viewBox = Rect(0f, 0f, VIEWBOX_SIZE, VIEWBOX_SIZE),
                 style = Style(color = Color.Resolved(0.8f, 0.1f, 0.25f, 1f)),
@@ -345,7 +345,7 @@ private fun buildInitialDocument(): InitialDocument {
                         ),
                     style = solid(0.2f, 0.6f, 0.5f),
                 )
-                // A dashed stroked line; exercises the issue-09 stroke path.
+                // A dashed stroked line; exercises the stroke path.
                 line(
                     x1 = 120f,
                     y1 = 160f,
@@ -353,7 +353,7 @@ private fun buildInitialDocument(): InitialDocument {
                     y2 = 185f,
                     style = stroked(0.1f, 0.1f, 0.1f, width = 3f, dash = persistentListOf(6f, 4f)),
                 )
-                // Nested groups (issue 08): the outer <g> rotates its subtree
+                // Nested groups: the outer <g> rotates its subtree
                 // 45° and pushes it 20 units along the rotated X axis — the
                 // issue's canonical `rotate(45) translate(20, 0)`. The unset
                 // child fills inherit the group's indigo through the cascade,
@@ -395,7 +395,7 @@ private fun buildInitialDocument(): InitialDocument {
                     style = solid(0.5f, 0.5f, 0.5f),
                     id = SLOT_BUTTON_ID,
                 )
-                // A rect masked to a circular window (issue 10): the
+                // A rect masked to a circular window: the
                 // clipPath is definitional (renders nothing itself); the
                 // amber rect under clip-path renders only inside the disc.
                 clipPath(id = "portholeClip") {
@@ -408,8 +408,8 @@ private fun buildInitialDocument(): InitialDocument {
                     height = 56f,
                     style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = "portholeClip"),
                 )
-                // A <path> heart via the context-parameter command DSL
-                // (issue 07): two semicircular arc lobes, straight edges to
+                // A <path> heart via the context-parameter command DSL:
+                // two semicircular arc lobes, straight edges to
                 // the tip. Drawn last so it rides above the slider circle.
                 path(style = solid(0.9f, 0.2f, 0.4f)) {
                     moveTo(120f, 134f)
@@ -418,7 +418,7 @@ private fun buildInitialDocument(): InitialDocument {
                     lineTo(134f, 152f)
                     close()
                 }
-                // One star definition, three placements (issue 12): the
+                // One star definition, three placements: the
                 // <symbol> renders nothing by itself; each <use> inlines a
                 // fitted, restyled clone at its own position/transform.
                 defs {
@@ -437,7 +437,7 @@ private fun buildInitialDocument(): InitialDocument {
                             close()
                         }
                     }
-                    // Gradient paint servers (issue 11): referenced from
+                    // Gradient paint servers: referenced from
                     // the shapes below via fill = Paint.Ref(id). Both use
                     // the default objectBoundingBox units, so the geometry
                     // adapts to whatever shape references them.
@@ -471,7 +471,7 @@ private fun buildInitialDocument(): InitialDocument {
                     rx = 5f,
                     style = Style(fill = Paint.Ref("demoRadial")),
                 )
-                // An embedded raster (issue 16): an 8x8 PNG data: URI
+                // An embedded raster: an 8x8 PNG data: URI
                 // scaled up — visibly pixelated, proving raster content
                 // rides inside the vector scene.
                 image(
@@ -481,7 +481,7 @@ private fun buildInitialDocument(): InitialDocument {
                     width = 16f,
                     height = 16f,
                 )
-                // Text (issue 13): a middle-anchored caption at the bottom,
+                // Text: a middle-anchored caption at the bottom,
                 // a mid-text tspan style change, and a tilted label whose
                 // <g> transform composes onto the glyph CTM.
                 text(

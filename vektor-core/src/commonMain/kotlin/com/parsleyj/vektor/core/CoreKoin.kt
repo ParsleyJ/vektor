@@ -9,7 +9,7 @@ import org.koin.dsl.module
  * Default bindings for the four projection-pipeline stages —
  * identity stubs everywhere except projection. Tests substitute a
  * stage by loading an override module into [CoreKoin.koin] and
- * restoring this module afterwards (see ADR 0001).
+ * restoring this module afterwards.
  */
 internal val corePipelineModule: Module =
     module {
@@ -25,7 +25,7 @@ internal val corePipelineModule: Module =
  * app's own Koin setup cannot collide with VeKTor's bindings.
  *
  * Each VeKTor module holds its own container; nothing is resolved
- * across Gradle-module boundaries (ADR 0001).
+ * across Gradle-module boundaries.
  */
 internal object CoreKoin {
     val koin: Koin = koinApplication { modules(corePipelineModule) }.koin

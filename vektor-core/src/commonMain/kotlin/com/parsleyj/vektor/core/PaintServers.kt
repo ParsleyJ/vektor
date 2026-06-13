@@ -6,7 +6,7 @@ import kotlin.math.sqrt
 
 /**
  * Resolve a `url(#refId)` paint reference into a renderer-ready
- * [ResolvedPaint] (issue 11).
+ * [ResolvedPaint].
  *
  * Resolution walks the [SvgLinearGradient.href] template chain
  * (own-set attributes win; stops come from the nearest gradient in
@@ -31,7 +31,7 @@ import kotlin.math.sqrt
  * - negative radius → None + Warning (author error);
  * - non-invertible gradient transform → None + Warning (no shader
  *   backend can consume a singular local matrix);
- * - missing id / non-gradient target → None + Warning (PRD transparent
+ * - missing id / non-gradient target → None + Warning (transparent
  *   fallback).
  *
  * [alpha] (the composed fill/stroke opacity) folds into the Solid

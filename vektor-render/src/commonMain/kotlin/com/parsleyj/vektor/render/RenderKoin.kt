@@ -10,7 +10,7 @@ import org.koin.dsl.module
  * [TreeRenderer] and the container-owned [PathTranslator] cache it
  * draws through. Tests substitute the renderer by loading an
  * override module into [RenderKoin.koin] and restoring this module
- * afterwards (see ADR 0001).
+ * afterwards.
  */
 internal val renderModule: Module =
     module {
@@ -24,7 +24,7 @@ internal val renderModule: Module =
  * app's own Koin setup cannot collide with VeKTor's bindings.
  *
  * Each VeKTor module holds its own container; nothing is resolved
- * across Gradle-module boundaries (ADR 0001).
+ * across Gradle-module boundaries.
  */
 internal object RenderKoin {
     val koin: Koin = koinApplication { modules(renderModule) }.koin

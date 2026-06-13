@@ -85,14 +85,14 @@ kotlin {
             // JVM). The compose-multiplatform plugin exposes the helper.
             implementation(compose.desktop.currentOs)
             // SuiteHarness parses each fixture's SVG into an
-            // SvgDocument before rasterizing. Issue 03 used a placeholder
+            // SvgDocument before rasterizing. An earlier stub used a placeholder
             // because the stub `rasterize` ignored the document; with
-            // the real renderer landing in issue 05, real parsing is
+            // the real renderer now in place, real parsing is
             // required for the SSIM oracle to be meaningful.
             implementation(projects.vektorParser)
             // module.verify() — reflection-based graph check, JVM-only.
             // Stopgap until the Koin Compiler Plugin supports Kotlin
-            // 2.4 (issue 04c).
+            // 2.4 (#16).
             implementation(libs.koin.test)
         }
     }
@@ -110,8 +110,8 @@ tasks.named<Test>("jvmTest") {
 // current karma-based wasm test runner can't load — the underlying karma
 // process for wasm tests crashes before any tests run (skiko bundle never
 // finishes loading). JS works (chrome-headless loads skiko fine), JVM is
-// the primary gate per AC, and real cross-target rendering arrives in
-// issue 05. Disable the wasm browser test entirely until
+// the primary gate per AC, and real cross-target rendering is in place.
+// Disable the wasm browser test entirely until
 // compose-multiplatform's wasm-karma test infra catches up; JVM + JS are
 // exercised by allTests.
 tasks.matching { it.name == "wasmJsBrowserTest" }.configureEach { enabled = false }

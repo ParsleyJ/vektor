@@ -11,7 +11,7 @@ import org.koin.core.parameter.parametersOf
  *
  * The function is `suspend` so future implementations can offload
  * the work onto a background dispatcher without changing the
- * signature. The issue-04 body is fully synchronous.
+ * signature. The body is fully synchronous.
  *
  * The parser resolves from the isolated [ParserKoin] container's
  * factory, with the arguments forwarded as Koin parameters.

@@ -7,7 +7,7 @@ import kotlin.test.assertSame
 import kotlin.test.fail
 
 /**
- * Tests for [InheritingCascadeStyle] (issue 09, phase 4).
+ * Tests for [InheritingCascadeStyle].
  *
  * All tests drive [InheritingCascadeStyle] directly — no Koin needed.
  * Tests are organised into:
@@ -128,7 +128,7 @@ class CascadeStyleTest {
 
     // ---- Opacity: non-inheriting compositing alpha ------------------------------
     //
-    // SEMANTIC MIGRATION (issue 08): the issue-09 cascade baked the ancestor
+    // SEMANTIC MIGRATION: the cascade baked the ancestor
     // opacity product into each descendant's opacity — exact only while no
     // container could hold overlapping siblings. With <g>, group opacity is
     // true compositing alpha: the cascade keeps each node's OWN value, the
@@ -310,7 +310,7 @@ class CascadeStyleTest {
                 fillRule = FillRule.NonZero,
                 color = black,
                 // clipPath stays null (null IS its initial); clipRule must be
-                // concrete for the no-rebuild invariant (issue 10).
+                // concrete for the no-rebuild invariant.
                 clipRule = FillRule.NonZero,
                 // fontFamily stays null (null IS its initial, the UA face).
                 fontSize = 16f,
@@ -358,7 +358,7 @@ class CascadeStyleTest {
                 fillRule = FillRule.NonZero,
                 color = black,
                 // clipPath stays null (null IS its initial); clipRule must be
-                // concrete for the no-rebuild invariant (issue 10).
+                // concrete for the no-rebuild invariant.
                 clipRule = FillRule.NonZero,
                 // fontFamily stays null (null IS its initial, the UA face).
                 fontSize = 16f,

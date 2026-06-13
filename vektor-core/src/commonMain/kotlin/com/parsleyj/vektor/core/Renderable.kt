@@ -126,7 +126,7 @@ data class Container(
  * [source] is either [ImageRef.Resolved] (draw the bitmap behind the
  * key, fitted into [dst] per [fit], clipped to [dst]) or
  * [ImageRef.Unresolved] (draw NOTHING; the projection already
- * reported the issue — bounds stay reserved per the PRD's lenient
+ * reported the issue — bounds stay reserved per the lenient
  * runtime). [opacity] is the element's composed alpha; the renderer
  * applies it as the image draw's layer alpha.
  */

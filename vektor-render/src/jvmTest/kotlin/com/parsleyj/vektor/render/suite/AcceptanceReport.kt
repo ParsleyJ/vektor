@@ -142,7 +142,7 @@ fun AcceptanceReport.toHtml(surface: String): String =
         appendLine(
             "<p><em>Desktop and headless JVM share this renderer. Surfaces " +
                 "<strong>android</strong>, <strong>ios</strong> and <strong>web</strong> are " +
-                "<strong>pending on-device</strong> runs (see RELEASE_CHECKLIST.md).</em></p>",
+                "<strong>pending on-device</strong> runs.</em></p>",
         )
         appendLine("</body>")
         appendLine("</html>")

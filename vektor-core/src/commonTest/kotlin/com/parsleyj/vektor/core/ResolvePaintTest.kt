@@ -279,7 +279,7 @@ class ResolvePaintTest {
         assertCloseTo(0f, stroke.dashOffset, message = "unset dashOffset must default to 0")
     }
 
-    // SEMANTIC MIGRATION (issue 08): this test originally pinned
+    // SEMANTIC MIGRATION: this test originally pinned
     // strokeOpacity × opacity = 0.25 baked into the stroke alpha. With fill
     // unset the leaf falls back to INITIAL black fill, so BOTH paints are
     // active — the hybrid rule now keeps paint alphas free of element

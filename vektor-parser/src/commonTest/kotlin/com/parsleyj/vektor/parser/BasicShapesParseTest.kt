@@ -24,7 +24,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for the issue-06 elements: the five basic shapes
+ * Parser coverage for the elements: the five basic shapes
  * (`rect`, `ellipse`, `line`, `polygon`, `polyline`), the paint forms
  * (`none` / `currentColor` / colors), the `points` list grammar, and
  * the parse-only a11y elements (`title`, `desc`, `metadata`).
@@ -189,9 +189,9 @@ class BasicShapesParseTest {
     @Test
     fun `url paint reference parses to Paint Ref`() =
         runTest {
-            // SEMANTIC MIGRATION (issue 09): url(#id) now parses to Paint.Ref
+            // SEMANTIC MIGRATION: url(#id) now parses to Paint.Ref
             // (the 06-era behavior was warn + unset). The ref stays unresolved
-            // until gradients land (issue 11); rendering skips it per spec.
+            // until gradients land; rendering skips it per spec.
             val result = parse("""<svg><rect width="1" height="1" fill="url(#g)"/></svg>""")
             val rect = assertIs<SvgRect>(result.doc.root.children[0])
             assertEquals(Paint.Ref("g"), rect.style.fill)

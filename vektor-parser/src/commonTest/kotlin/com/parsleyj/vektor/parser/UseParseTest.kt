@@ -14,7 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for `<use>` and `<symbol>` (issue 12).
+ * Parser coverage for `<use>` and `<symbol>`.
  */
 class UseParseTest {
     @Test

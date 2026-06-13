@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Contracts for [SvgPath] (issue 07): the context-parameter command
+ * Contracts for [SvgPath]: the context-parameter command
  * DSL, cascade participation, projection to [PathLike] with covering
  * bounds, and mutation via the [SvgPath.D] lens.
  */

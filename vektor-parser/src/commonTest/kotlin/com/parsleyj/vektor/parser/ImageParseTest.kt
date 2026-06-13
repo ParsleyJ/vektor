@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Issue 16: `<image>` parses into an [SvgImage] holding an
+ * `<image>` parses into an [SvgImage] holding an
  * [ImageRef.Unresolved] href (resolution is a separate [loadAssets]
  * pass), geometry, and `preserveAspectRatio`.
  */

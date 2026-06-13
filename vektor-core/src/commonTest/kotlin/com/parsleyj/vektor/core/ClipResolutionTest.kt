@@ -10,7 +10,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Projection contracts for clip-path resolution (issue 10): reference
+ * Projection contracts for clip-path resolution: reference
  * lookup through [SvgDocument.getElementById], per-child
  * (path, ctm, fillRule, intersect) harvesting, clipPathUnits math,
  * intersection chaining with the cycle guard, and the hidden/lenient
@@ -219,7 +219,7 @@ class ClipResolutionTest {
         assertNotNull(child.intersect, "the child's own clip-path intersects its contribution")
     }
 
-    // SEMANTIC MIGRATION (issue 10 phase D): originally pinned the spec's
+    // SEMANTIC MIGRATION: originally pinned the spec's
     // render-nothing error semantics for cycles. The resvg oracle
     // (masking/clipPath/recursive*, scores 75–86 under hide vs ~100 under
     // ignore) leniently IGNORES the repeating reference edge instead; the

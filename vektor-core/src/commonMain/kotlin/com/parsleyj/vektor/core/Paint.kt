@@ -6,8 +6,8 @@ package com.parsleyj.vektor.core
  *
  * This is the complete v1 surface; the sealed shape is fixed, so new
  * variants wait for v2. Only [Solid] and [None] draw today:
- * [CurrentColor] is resolved by the style cascade (issue 09) and
- * [Ref] by paint-server lookup (issue 11) before anything reaches a
+ * [CurrentColor] is resolved by the style cascade and
+ * [Ref] by paint-server lookup before anything reaches a
  * renderer — until those land, the renderer applies the spec-correct
  * fallbacks (initial color black; unresolvable reference paints
  * nothing).
