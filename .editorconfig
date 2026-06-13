@@ -1,0 +1,28 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{kt,kts}]
+# ktlint official code style (full standard ruleset), driven by spotless.
+ktlint_code_style = ktlint_official
+# @Composable functions are PascalCase by Compose convention; the rule stays
+# enabled, it just correctly skips composables (and previews).
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# standard:filename is the one disabled rule. This codebase has function-oriented
+# modules (ArcGeometry.kt = arcCenterParameterization(); SuiteHarness.kt = runSuite();
+# the *Parser.kt files) whose only class is an incidental result type. The rule would
+# rename them after that type (ArcCenter.kt, SuiteResult.kt, ...) — strictly worse —
+# and it also rejects the conventional main.kt entry-point name. Everything else stays on.
+ktlint_standard_filename = disabled
+
+[*.{yml,yaml,toml,json}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

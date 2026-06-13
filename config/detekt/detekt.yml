@@ -1,0 +1,29 @@
+# Focused public-API KDoc gate for vektor v1 (issue 18).
+#
+# Only the `comments` UndocumentedPublic* rules are active — this is
+# intentionally NOT a full detekt lint adoption. The root build sets
+# `buildUponDefaultConfig = false`, so every rule not listed here stays
+# inactive and the gate reports nothing but missing KDoc on the public API.
+#
+# Overridden members are skipped by these rules (their documentation is
+# inherited), so `override fun`/`override val` need no redundant KDoc.
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+comments:
+  active: true
+  UndocumentedPublicClass:
+    active: true
+    searchInNestedClass: true
+    searchInInnerClass: true
+    searchInInnerObject: true
+    searchInInnerInterface: true
+    searchInProtectedClass: false
+  UndocumentedPublicFunction:
+    active: true
+    searchProtectedFunction: false
+  UndocumentedPublicProperty:
+    active: true
+    searchProtectedProperty: false
