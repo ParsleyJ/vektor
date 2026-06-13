@@ -1,0 +1,166 @@
+package com.parsleyj.vektor.parser.internal
+
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Style
+
+/**
+ * Reads an element's style surface — the presentation attributes plus
+ * the `style=""` declarations — into a [Style].
+ *
+ * Every stylable property is described ONCE in [styleHandlers]; both
+ * surfaces iterate that single table (presentation attributes first,
+ * then `style=""` overriding them per the CSS cascade). `inherit`
+ * unsets a property; an otherwise-unparseable value is ignored (unset)
+ * with a warning, per spec.
+ *
+ * Decoupled from the pull-parser: [attribute] looks up a raw attribute
+ * value by name and [warn] records a parse Warning at the parser's
+ * current source location. The value coercers are the package-level
+ * `parseSvg*` functions.
+ */
+internal class StyleAttributeReader(
+    private val attribute: (name: String) -> String?,
+    private val warn: (message: String) -> Unit,
+) {
+    /**
+     * Read the full presentation-attribute surface of the current
+     * element into a [Style], then fold in the `style=""` declarations,
+     * which **override** matching presentation attributes (CSS: a
+     * `style` attribute outranks a presentation attribute).
+     */
+    fun read(): Style {
+        var style = Style()
+        for (handler in styleHandlers) {
+            val raw = attribute(handler.cssName) ?: continue
+            style = handler.apply(style, raw, "${handler.cssName}=\"$raw\"")
+        }
+        val styleRaw = attribute("style") ?: return style
+        return applyStyleDeclarations(style, styleRaw)
+    }
+
+    /**
+     * Fold [styleRaw] declarations onto [base] via [styleHandlersByName],
+     * overriding each matching presentation property. Last duplicate
+     * declaration wins; an unknown property name warns and is skipped.
+     */
+    private fun applyStyleDeclarations(base: Style, styleRaw: String): Style {
+        var acc = base
+        for (decl in parseStyleDeclarations(styleRaw)) {
+            val handler = styleHandlersByName[decl.property]
+            acc = if (handler != null) {
+                handler.apply(acc, decl.value, "${decl.property}: ${decl.value}")
+            } else {
+                warn("unknown style property '${decl.property}'; skipped")
+                acc
+            }
+        }
+        return acc
+    }
+
+    /**
+     * Folds one declared value for a single presentation property onto a
+     * [Style]. [described] is the human-readable form used in warnings
+     * (`fill="red"` for a presentation attribute, `fill: red` for a
+     * style declaration), so one handler serves both surfaces.
+     */
+    private class StyleDeclHandler(
+        val cssName: String,
+        val apply: (acc: Style, value: String, described: String) -> Style,
+    )
+
+    /**
+     * A handler whose value parses with [parse] and writes through [set].
+     * `inherit` and an unparseable value both unset the property (the
+     * cascade then resolves it to the parent's); only the latter warns.
+     */
+    private fun <T> styleProp(
+        cssName: String,
+        set: (Style, T?) -> Style,
+        parse: (String) -> T?,
+    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        if (isInherit(value)) {
+            set(acc, null)
+        } else {
+            val parsed = parse(value)
+            if (parsed == null) warnUnparseable(described)
+            set(acc, parsed)
+        }
+    }
+
+    /**
+     * The `fill`/`stroke` paint handler — like [styleProp] but adds the
+     * `url()`-fallback warning that [parseSvgPaint] surfaces.
+     */
+    private fun paintProp(cssName: String, set: (Style, Paint?) -> Style) =
+        StyleDeclHandler(cssName) { acc, value, described ->
+            if (isInherit(value)) {
+                set(acc, null)
+            } else {
+                val result = parseSvgPaint(value)
+                if (result.ignoredFallback) {
+                    warn("ignoring url() fallback in $described; unsupported until paint servers land")
+                }
+                if (result.paint == null) warnUnparseable(described)
+                set(acc, result.paint)
+            }
+        }
+
+    /**
+     * The `clip-path` handler: `url(#id)` keeps the bare id, `none` (and
+     * `inherit`) unsets without warning, anything else warns and unsets.
+     */
+    private fun clipProp(cssName: String, set: (Style, String?) -> Style) =
+        StyleDeclHandler(cssName) { acc, value, described ->
+            if (isInherit(value)) {
+                set(acc, null)
+            } else when (val parsed = parseSvgClipRef(value)) {
+                is ClipRefParse.Ref -> set(acc, parsed.id)
+                ClipRefParse.None -> set(acc, null)
+                ClipRefParse.Invalid -> {
+                    warnUnparseable(described)
+                    set(acc, null)
+                }
+            }
+        }
+
+    private fun warnUnparseable(described: String) {
+        warn("could not parse $described; treating as unset")
+    }
+
+    /**
+     * Every stylable presentation property, described ONCE for both the
+     * presentation-attribute and the `style=""` surfaces — the single
+     * source of truth that [read] and [applyStyleDeclarations] iterate.
+     * Adding a property is one new entry here.
+     */
+    private val styleHandlers: List<StyleDeclHandler> = listOf(
+        paintProp("fill") { s, v -> s.copy(fill = v) },
+        paintProp("stroke") { s, v -> s.copy(stroke = v) },
+        styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
+        styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
+        styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
+        styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
+        styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
+        styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
+        styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
+        styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
+        styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
+        styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
+        // `none`/`url(...)` are not valid <color> values (they warn-unset);
+        // `currentColor` is valid.
+        styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
+        clipProp("clip-path") { s, v -> s.copy(clipPath = v) },
+        styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
+        styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
+        styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
+        styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
+        styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
+        styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
+    )
+
+    private val styleHandlersByName: Map<String, StyleDeclHandler> =
+        styleHandlers.associateBy { it.cssName }
+}
+
+/** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
+internal fun isInherit(raw: String): Boolean = raw.trim() == "inherit"
