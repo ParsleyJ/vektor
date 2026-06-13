@@ -158,6 +158,83 @@ class ProjectGeometryTest {
         }
     }
 
+    @Test
+    fun `isSlot match on a shape emits a SlotMarker carrying node-local ctm and bounds`() {
+        val xform = Affine.translate(5f, 7f)
+        lateinit var c: SvgCircle
+        val doc = Build.document {
+            svg(viewBox = null) {
+                c = circle(cx = 50f, cy = 60f, r = 10f, transform = xform)
+            }
+        }
+        val root = pg(doc, { it === c }, NoopIssueSink).single() as Container
+        val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
+        assertEquals(c.nodeId, marker.nodeId)
+        assertEquals(SlotUnderlyingKind.Geometry, marker.underlyingKind)
+        // ctm is node-local (the fit/ancestor transforms are applied later);
+        // bounds is the geometry AABB, independent of the ctm.
+        assertEquals(xform, marker.ctm)
+        assertEquals(Rect(40f, 50f, 20f, 20f), marker.bounds)
+        // The marker carries the post-expansion source node directly.
+        assertSame(c, marker.node)
+        // The underlying PathLike is NOT emitted for the matched node.
+        assertTrue(root.children.none { it is PathLike }, "the slotted shape's PathLike must be dropped")
+    }
+
+    @Test
+    fun `isSlot match on text emits a SlotMarker tagged Text with the generous estimate`() {
+        lateinit var t: SvgText
+        val doc = Build.document {
+            svg(viewBox = null) {
+                t = text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hi" }
+            }
+        }
+        val root = pg(doc, { it === t }, NoopIssueSink).single() as Container
+        val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
+        assertEquals(t.nodeId, marker.nodeId)
+        assertEquals(SlotUnderlyingKind.Text, marker.underlyingKind)
+        // Reuses the core text-bounds estimate: width = chars·fontSize,
+        // box = (anchor.x − w, anchor.y − 2·font, 2w, 4·font).
+        assertEquals(Rect(-38f, -8f, 96f, 96f), marker.bounds)
+        assertTrue(root.children.none { it is TextLike }, "the slotted text's TextLike must be dropped")
+    }
+
+    @Test
+    fun `isSlot match on a container emits one SlotMarker and drops the whole subtree`() {
+        lateinit var grp: SvgG
+        val doc = Build.document {
+            svg(viewBox = null) {
+                grp = g {
+                    circle(cx = 0f, cy = 0f, r = 5f)
+                    circle(cx = 20f, cy = 20f, r = 5f)
+                }
+            }
+        }
+        val root = pg(doc, { it === grp }, NoopIssueSink).single() as Container
+        val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
+        assertEquals(grp.nodeId, marker.nodeId)
+        assertEquals(SlotUnderlyingKind.Geometry, marker.underlyingKind)
+        // bounds is the union of the (excluded) children's mapped AABBs.
+        assertEquals(Rect(-5f, -5f, 30f, 30f), marker.bounds)
+        // A SlotMarker has no children field; the subtree is gone by construction.
+        assertSame(grp, marker.node)
+    }
+
+    @Test
+    fun `non-matched siblings project normally alongside a slot`() {
+        lateinit var slotted: SvgCircle
+        val doc = Build.document {
+            svg(viewBox = null) {
+                slotted = circle(cx = 10f, cy = 10f, r = 5f)
+                circle(cx = 50f, cy = 50f, r = 5f)
+            }
+        }
+        val root = pg(doc, { it === slotted }, NoopIssueSink).single() as Container
+        assertEquals(2, root.children.size)
+        assertTrue(root.children[0] is SlotMarker, "matched sibling is a SlotMarker")
+        assertTrue(root.children[1] is PathLike, "unmatched sibling still projects to a PathLike")
+    }
+
     /**
      * Load [override] into the isolated core container for the
      * duration of [block], then restore the default bindings.

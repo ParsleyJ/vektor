@@ -1,6 +1,6 @@
 # 15 — Slot dispatch Compose UI tests + recomposition-skip assertion + cross-platform validation
 
-Status: ready-for-human
+Status: completed
 
 ## Parent
 
@@ -59,3 +59,37 @@ Use `androidx.compose.ui.test.createComposeRule()` (Compose Multiplatform; works
 ## Blocked by
 
 - `14-slot-dispatch-plumbing.md`
+
+## Comments
+
+**2026-06-13 (implemented):** Shipped with issue 14 in one PR (#14),
+phase C. Decisions and deviations:
+
+- **`SlotDispatchTest`** (`:vektor-compose` commonTest, `runComposeUiTest`,
+  Desktop/JVM the hard gate) lands all 9 UI tests: (1) position at the
+  matched node, (2) null resolver emits no slot, (3) **replaces, not
+  overlays**, (4) the **recomposition-skip HARD GATE**, (5) own-node
+  mutation recomposes, (6) `SlotInfo` bounds correctness, (7) nested
+  `Vektor` in a slot, (8) pointer click, (9) clip-to-bounds default.
+- **#3/#9 retargeted to `captureToImage()`**: the spec used
+  `rasterize(doc, slotResolver-derived predicate)`, but `rasterize`
+  takes no resolver and is pinned a slot no-op (it can't apply
+  composables — no headless composition), as the issue itself flags.
+  Both now screenshot the live composition and pixel-sample (slotted
+  centre = background for #3; oversized `requiredSize` red box clipped
+  at the corner for #9).
+- **Skip gate mechanics (#4)**: works because `SlotInfo` is `@Immutable`
+  (a stable, skip-eligible param despite wrapping non-Compose-compiled
+  core types) and the content lambda is resolved once via `remember`.
+  Structural sharing re-projects an unrelated slot to a value-equal
+  `SlotInfo`, so `SlotBox` skips. The counting slot reads its own
+  `SlotInfo` so its skippability tracks the box (a counter-only slot
+  would be independently skip-eligible and never see the box recompose
+  — caught and fixed during the red run).
+- **Cross-platform**: the 9 tests are common sources; Desktop/JVM is the
+  gated runner. They compile for android/ios/web and run where a Compose
+  MP UI-test runner exists — matching the project's existing
+  platform-divergence posture (documented, not a per-surface CI gate).
+- **Rasterize-ignores-slots** documented + pinned by `SlotRasterizeTest`
+  (`:vektor-render` jvmTest). resvg floors unchanged (slots touch no
+  fixtures; `ShapeFixtureScoreProbe` re-run clean).

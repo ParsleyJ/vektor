@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Size as CoreSize
+import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.TextLike
@@ -116,7 +117,10 @@ private fun List<Renderable>.containsText(): Boolean = any { node ->
         is TextLike -> true
         is Container -> node.children.containsText()
         is PathLike,
-        is ImageLike -> false
+        is ImageLike,
+        // Slots never carry text to the headless path — rasterize
+        // ignores them and draws nothing in their place.
+        is SlotMarker -> false
     }
 }
 

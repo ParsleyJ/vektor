@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.compose.SlotResolver
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
@@ -87,8 +89,12 @@ import kotlin.math.PI
  * Issue 13 adds `<text>`: a middle-anchored caption, a label whose
  * `<tspan>` switches to italic crimson mid-text, and a tilted label
  * inside a rotated `<g>` (text CTM composition).
- * Future slices add slot dispatch and the remaining SVG features; the
- * App body grows accordingly.
+ * Issues 14/15 add SLOT DISPATCH: an `id="slotButton"` `<rect>` is
+ * replaced by a real Compose [Button] via [Vektor]'s `slotResolver`,
+ * sized and clipped to the rect's place; clicking it increments the
+ * counter below the canvas — proof that pointer input flows through the
+ * slot. Future slices add the remaining SVG features; the App body grows
+ * accordingly.
  */
 @Composable
 fun App() {
@@ -98,6 +104,20 @@ fun App() {
             var doc by remember { mutableStateOf(initial.doc) }
             val circleId = initial.circleId
             var contentScale by remember { mutableStateOf<ContentScale>(ContentScale.Fit) }
+            var slotClicks by remember { mutableStateOf(0) }
+            // Replace the `id="slotButton"` <rect> with a Compose Button.
+            // remembered (no keys) so the resolver and its content lambda
+            // keep stable identity across recompositions — the SlotBox
+            // stays skip-eligible during slider drags.
+            val slotResolver: SlotResolver = remember {
+                { node ->
+                    if (node.id == SLOT_BUTTON_ID) {
+                        { _ -> SlotDemoButton(onClick = { slotClicks++ }) }
+                    } else {
+                        null
+                    }
+                }
+            }
 
             Column(
                 modifier = Modifier
@@ -125,6 +145,7 @@ fun App() {
                         document = doc,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = contentScale,
+                        slotResolver = slotResolver,
                     )
                 }
                 Slider(
@@ -140,8 +161,26 @@ fun App() {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 BasicText(text = "(sibling does not recompose during slider drag)")
+                Text(
+                    text = "Slot button clicks: $slotClicks",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
+    }
+}
+
+/**
+ * The Compose [Button] that slot dispatch overlays onto the
+ * `id="slotButton"` `<rect>` (issues 14/15): the rect itself never
+ * paints — [Vektor] replaces it with this real Material button, sized
+ * and clipped to the rect's bounds, and forwards pointer input so
+ * [onClick] fires.
+ */
+@Composable
+private fun SlotDemoButton(onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxSize()) {
+        Text("Slot!")
     }
 }
 
@@ -301,6 +340,16 @@ private fun buildInitialDocument(): InitialDocument {
                 r = INITIAL_R,
                 style = solid(0.2f, 0.7f, 0.3f),
             ).nodeId
+            // A <rect> the slotResolver REPLACES with a Compose Button
+            // (issues 14/15): the rect never paints — Vektor overlays a
+            // real Material button sized and clipped to these bounds, and
+            // pointer input flows through to it. Placed here only to
+            // reserve the slot's geometry.
+            rect(
+                x = 55f, y = 64f, width = 90f, height = 26f,
+                style = solid(0.5f, 0.5f, 0.5f),
+                id = SLOT_BUTTON_ID,
+            )
             // A rect masked to a circular window (issue 10): the
             // clipPath is definitional (renders nothing itself); the
             // amber rect under clip-path renders only inside the disc.
@@ -399,6 +448,9 @@ private fun buildInitialDocument(): InitialDocument {
 }
 
 private const val VIEWBOX_SIZE: Float = 200f
+
+/** The `<rect>` id the demo's slotResolver matches and replaces with a Button. */
+private const val SLOT_BUTTON_ID: String = "slotButton"
 
 /** 45° in radians — the demo group's rotation (`rotate(45) translate(20, 0)`). */
 private val DEMO_GROUP_ANGLE: Float = (PI / 4).toFloat()
