@@ -40,6 +40,7 @@ import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
+import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.ResolvedStroke
 import com.parsleyj.vektor.core.Size as CoreSize
 import com.parsleyj.vektor.core.StrokeLineCap
@@ -67,6 +68,9 @@ internal class ComposeCanvasRenderer(
             is Container -> drawContainer(scope, node, textMeasurer)
             is ImageLike -> drawImage(scope, node)
             is TextLike -> drawTextNode(scope, node, textMeasurer)
+            // A slot is drawn by the Compose adapter's overlay, not the
+            // canvas walk; the headless path draws nothing for it.
+            is SlotMarker -> Unit
         }
     }
 

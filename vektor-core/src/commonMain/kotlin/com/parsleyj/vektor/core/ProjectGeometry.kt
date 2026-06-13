@@ -8,10 +8,10 @@ import kotlinx.collections.immutable.toPersistentList
  * into a tree of [Renderable]s ready for the on-screen [SvgRenderer]
  * or the off-screen rasterize path.
  *
- * The [isSlot] predicate routes a node into a future `SlotMarker`
- * variant instead of a `PathLike`/`Container`. The current binding
- * ignores it (no slot variant ships yet), but the parameter is part
- * of the v1 `renderTree` signature.
+ * The [isSlot] predicate routes a matched node into a [SlotMarker]
+ * (pruning its subtree) instead of projecting it as a
+ * `PathLike`/`Container`/…; the Compose adapter overlays a user
+ * composable there.
  */
 internal fun interface ProjectGeometry {
     operator fun invoke(
@@ -71,7 +71,44 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * resolution chain — empty everywhere except inside [resolveClip]'s
      * child lowering, where it guards against reference cycles.
      */
-    private fun project(node: SvgNode, ctx: Ctx, visited: Set<String>): Renderable? = when (node) {
+    private fun project(node: SvgNode, ctx: Ctx, visited: Set<String>): Renderable? =
+        if (ctx.isSlot(node)) slotMarker(node, ctx, visited) else projectNode(node, ctx, visited)
+
+    /**
+     * Project [node] as a [SlotMarker]: the Compose adapter replaces
+     * the entire subtree with a user composable, so we emit ONE marker
+     * (carrying the node-local ctm, the geometry/text bounds, and the
+     * source node) and drop the underlying renderable AND its subtree.
+     *
+     * Bounds and kind are read off the node's NORMAL projection via
+     * [projectNode] — which never routes back through the slot gate, so
+     * there is no recursion — reusing every shape's existing bounds math
+     * instead of duplicating it. A node that would project to nothing
+     * (degenerate shape, empty `<text>`, fully-clipped) yields no marker
+     * either: there is no box to place a composable in.
+     */
+    private fun slotMarker(node: SvgNode, ctx: Ctx, visited: Set<String>): SlotMarker? {
+        val underlying = projectNode(node, ctx, visited) ?: return null
+        return SlotMarker(
+            nodeId = node.nodeId,
+            ctm = underlying.ctm,
+            bounds = underlying.boundsLocal(),
+            node = node,
+            underlyingKind = underlyingKindOf(underlying),
+        )
+    }
+
+    /** Tag a normally-projected renderable as a slot's underlying kind. */
+    private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind = when (underlying) {
+        is TextLike -> SlotUnderlyingKind.Text
+        is PathLike,
+        is Container,
+        is ImageLike -> SlotUnderlyingKind.Geometry
+        // projectNode is the non-slot dispatch; it can never produce one.
+        is SlotMarker -> error("projectNode produced a SlotMarker for ${underlying.nodeId}")
+    }
+
+    private fun projectNode(node: SvgNode, ctx: Ctx, visited: Set<String>): Renderable? = when (node) {
         // Definitional containers: their children are never rendered
         // directly; they are reached only through reference resolution
         // (clip-path, href). Must precede the generic SvgContainer arm.
@@ -223,10 +260,13 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 )
                 // Containers, images, and text are invalid inside
                 // <clipPath> as we model it (children are restricted
-                // to shapes) — skipped.
+                // to shapes) — skipped. A slot-matched clip child is
+                // likewise ignored: a composable cannot contribute clip
+                // geometry, so it lenient-drops like the others.
                 is Container -> Unit
                 is ImageLike -> Unit
                 is TextLike -> Unit
+                is SlotMarker -> Unit
                 null -> Unit
             }
         }
@@ -811,6 +851,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         // measures); estimate generously so an ancestor's group-alpha
         // saveLayer rect does not clip the glyphs away.
         is TextLike -> estimatedTextBounds(this)
+        is SlotMarker -> bounds
     }
 
     /**

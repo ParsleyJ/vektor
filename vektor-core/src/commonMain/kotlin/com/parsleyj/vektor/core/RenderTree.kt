@@ -13,9 +13,10 @@ package com.parsleyj.vektor.core
  * contains exactly one [Renderable.Container] wrapping the recursively projected
  * children. Future grouping containers (e.g. `<g>`) preserve this structure.
  *
- * @param isSlot Predicate that marks source nodes for future slot dispatch.
- *   No slot variant of [Renderable] ships today; the parameter is accepted for
- *   API stability and forwarded but has no observable effect.
+ * @param isSlot Predicate marking source nodes for slot dispatch: a node it
+ *   accepts projects to a [SlotMarker] (its subtree pruned) instead of the
+ *   usual renderable. The Compose adapter overlays the resolved composable
+ *   there; the headless rasterize path draws nothing in its place.
  * @param onIssue Receiver for runtime [SvgIssue]s raised under the
  *   lenient-runtime contract (use cycles, unresolved references); the
  *   default discards them.

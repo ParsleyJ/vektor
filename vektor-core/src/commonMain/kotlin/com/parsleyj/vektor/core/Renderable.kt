@@ -11,9 +11,9 @@ import kotlinx.collections.immutable.ImmutableList
  * coordinates). Bounds live per-subtype because shape-less variants
  * (text, future slot markers) compute them differently.
  *
- * Today's surface ships [PathLike], [Container], [ImageLike], and
- * [TextLike]; the remaining variant (`SlotMarker`) lands in the slot
- * slice.
+ * The surface ships [PathLike], [Container], [ImageLike], [TextLike],
+ * and [SlotMarker] (the slot-dispatch placeholder the Compose adapter
+ * overlays a user composable onto).
  */
 sealed interface Renderable {
     /** Source-node identity, preserved from the document model. */
@@ -191,3 +191,50 @@ data class ResolvedTextStyle(
     val textAnchor: TextAnchor,
     val fill: Color.Resolved?,
 )
+
+/**
+ * Placeholder for a source node a Compose `slotResolver` replaces with
+ * a user-supplied composable. Projection emits one [SlotMarker] in
+ * place of the node's normal [Renderable] and does NOT descend into its
+ * subtree — the whole subtree is replaced.
+ *
+ * No renderer ever draws a [SlotMarker]: the Compose adapter overlays
+ * the resolved composable on top of the canvas, and the headless
+ * `rasterize` path skips it entirely (slots are a Compose-runtime
+ * feature). It carries exactly what the adapter needs to place that
+ * overlay:
+ *
+ * - [ctm] is node-local, like every [Renderable]; the adapter
+ *   accumulates ancestor CTMs as it walks the tree, so the absolute
+ *   placement is `fit · …ancestors… · ctm`.
+ * - [bounds] is the node-local AABB the slot sizes and clips to — exact
+ *   geometry for shapes/images/containers, the generous core estimate
+ *   for `<text>` (core cannot measure glyphs — R5).
+ * - [node] is the POST-EXPANSION source node, carried directly so the
+ *   resolver re-runs without an id round-trip (a `<use>`-cloned slot
+ *   node has a fresh [NodeId] that no document lookup could resolve).
+ * - [underlyingKind] is a coarse shape-vs-text tag for adapters that
+ *   branch on it.
+ */
+data class SlotMarker(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val bounds: Rect,
+    val node: SvgNode,
+    val underlyingKind: SlotUnderlyingKind,
+) : Renderable
+
+/** Coarse classification of the node a [SlotMarker] stands in for. */
+sealed interface SlotUnderlyingKind {
+    /**
+     * A shape, image, or container — [SlotMarker.bounds] is the exact
+     * projected geometry AABB.
+     */
+    data object Geometry : SlotUnderlyingKind
+
+    /**
+     * A `<text>` element — [SlotMarker.bounds] is the generous,
+     * glyph-less core estimate (the adapter may re-measure).
+     */
+    data object Text : SlotUnderlyingKind
+}

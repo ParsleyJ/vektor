@@ -54,7 +54,8 @@ class ResolvePaintTest {
         is Container -> node
         is PathLike,
         is ImageLike,
-        is TextLike -> fail("expected a Container, got ${node::class.simpleName}")
+        is TextLike,
+        is SlotMarker -> fail("expected a Container, got ${node::class.simpleName}")
     }
 
     /** Narrow to [PathLike] without a cast, per the sealed-hierarchy house rule. */
@@ -62,7 +63,8 @@ class ResolvePaintTest {
         is PathLike -> node
         is Container,
         is ImageLike,
-        is TextLike -> fail("expected a PathLike, got ${node::class.simpleName}")
+        is TextLike,
+        is SlotMarker -> fail("expected a PathLike, got ${node::class.simpleName}")
     }
 
     /** Narrow to [ResolvedPaint.Solid] without a cast. */

@@ -64,6 +64,7 @@ class RenderableTest {
             is Container -> "C"
             is ImageLike -> "I"
             is TextLike -> "T"
+            is SlotMarker -> "S"
         }
         assertTrue(label == "P")
     }
