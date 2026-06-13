@@ -95,28 +95,29 @@ class GradientRenderTest {
         )
     }
 
+    private fun spreadDoc(spread: SpreadMethod): SvgDocument = Build.document {
+        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            defs {
+                linearGradient(
+                    id = "g",
+                    x1 = user(24f), y1 = user(0f), x2 = user(40f), y2 = user(0f),
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                    spreadMethod = spread,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+            rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+        }
+    }
+
     @Test
     fun `pad and repeat spreads diverge beyond the gradient vector`() {
-        fun docWith(spread: SpreadMethod): SvgDocument = Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    linearGradient(
-                        id = "g",
-                        x1 = user(24f), y1 = user(0f), x2 = user(40f), y2 = user(0f),
-                        gradientUnits = GradientUnits.USER_SPACE_ON_USE,
-                        spreadMethod = spread,
-                    ) {
-                        stop(0f, red)
-                        stop(1f, blue)
-                    }
-                }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
-            }
-        }
-        val pad = pixels(docWith(SpreadMethod.PAD))
+        val pad = pixels(spreadDoc(SpreadMethod.PAD))
         assertTrue(pad[60, 32].blue > 0.85f, "PAD clamps to the last stop; got ${pad[60, 32]}")
         assertTrue(pad[4, 32].red > 0.85f, "PAD clamps to the first stop; got ${pad[4, 32]}")
-        val repeat = pixels(docWith(SpreadMethod.REPEAT))
+        val repeat = pixels(spreadDoc(SpreadMethod.REPEAT))
         // One vector-length past x2 the cycle restarts: x=41..56 maps red→blue again.
         assertTrue(repeat[42, 32].red > 0.7f, "REPEAT restarts at red past x2; got ${repeat[42, 32]}")
     }
