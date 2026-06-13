@@ -38,8 +38,7 @@ val ktlintOverrides =
 spotless {
     kotlin {
         target("**/*.kt")
-        // poc-archive is deleted in this same change; don't reformat it.
-        targetExclude("**/build/**", "vektor-core-poc-archive/**")
+        targetExclude("**/build/**")
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintOverrides)
     }
     kotlinGradle {
