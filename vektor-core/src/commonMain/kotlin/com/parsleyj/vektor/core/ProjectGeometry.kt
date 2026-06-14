@@ -98,7 +98,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         return SlotMarker(
             nodeId = node.nodeId,
             ctm = underlying.ctm,
-            bounds = underlying.boundsLocal(),
+            bounds = underlying.localBounds,
             node = node,
             underlyingKind = underlyingKindOf(underlying),
         )
@@ -575,21 +575,23 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
-        val provisional = buildTextLike(node, anchor, runs, textAnchor, null)
-        val clip = resolveClip(ctx, node.style.clipPath, estimatedTextBounds(provisional), visited)
+        val estimate = estimatedTextBounds(anchor, runs)
+        val provisional = buildTextLike(node, anchor, runs, textAnchor, estimate, null)
+        val clip = resolveClip(ctx, node.style.clipPath, estimate, visited)
         return when (clip) {
             ClipResolution.Hidden -> null
             ClipResolution.None -> provisional
-            is ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, clip.definition)
+            is ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, estimate, clip.definition)
         }
     }
 
-    /** Assemble a [TextLike] for [node] from the flattened [runs]. */
+    /** Assemble a [TextLike] for [node] from the flattened [runs] and its once-computed [localBounds] estimate. */
     private fun buildTextLike(
         node: SvgText,
         anchor: Point,
         runs: List<ResolvedTextRun>,
         textAnchor: TextAnchor,
+        localBounds: Rect,
         clip: ClipDefinition?,
     ): TextLike =
         TextLike(
@@ -598,6 +600,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             anchor = anchor,
             runs = runs.toPersistentList(),
             textAnchor = textAnchor,
+            localBounds = localBounds,
             opacity = node.style.opacity ?: 1f,
             clip = clip,
         )
@@ -705,28 +708,6 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             fontStyle = style.fontStyle ?: SvgInitialValues.FONT_STYLE,
             textAnchor = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR,
             fill = base?.let { it.copy(a = it.a * (style.fillOpacity ?: 1f)) },
-        )
-    }
-
-    /**
-     * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s
-     * extent (core cannot measure — R5). Used only where some box is
-     * structurally required: container bounds unions and the group
-     * alpha saveLayer rect, where an overestimate is safe and an
-     * underestimate clips glyphs.
-     */
-    private fun estimatedTextBounds(text: TextLike): Rect {
-        var maxFont = 0f
-        var width = 0f
-        for (run in text.runs) {
-            maxFont = maxOf(maxFont, run.style.fontSize)
-            width += run.content.length * run.style.fontSize + kotlin.math.abs(run.dx)
-        }
-        return Rect(
-            text.anchor.x - width,
-            text.anchor.y - 2f * maxFont,
-            2f * width,
-            4f * maxFont,
         )
     }
 
@@ -1021,26 +1002,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
 
     private fun unionMappedBounds(children: List<Renderable>): Rect =
         children
-            .map { it.ctm.apply(it.boundsLocal()) }
+            .map { it.ctm.apply(it.localBounds) }
             .filterNot { it.isEmpty }
             .reduceOrNull(Rect::union)
             ?: Rect(0f, 0f, 0f, 0f)
-
-    private fun Renderable.boundsLocal(): Rect =
-        when (this) {
-            is PathLike -> bounds
-
-            is Container -> bounds
-
-            is ImageLike -> dst
-
-            // Text has no measured bounds in core (R5: the adapter
-            // measures); estimate generously so an ancestor's group-alpha
-            // saveLayer rect does not clip the glyphs away.
-            is TextLike -> estimatedTextBounds(this)
-
-            is SlotMarker -> bounds
-        }
 
     /**
      * The standard 4-cubic-Bézier ellipse approximation, with the
@@ -1125,4 +1090,31 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
          */
         const val KAPPA: Float = 0.5522847498f
     }
+}
+
+/**
+ * A deliberately GENEROUS glyph-less estimate of a `<text>`'s extent
+ * from its baseline [anchor] and flattened [runs] (core cannot measure
+ * glyphs — R5). Computed ONCE per `<text>` at projection and stored as
+ * [TextLike.localBounds]; used wherever some box is structurally
+ * required (container bounds unions, the group-alpha saveLayer rect,
+ * slot placement), where an overestimate is safe and an underestimate
+ * clips glyphs.
+ */
+private fun estimatedTextBounds(
+    anchor: Point,
+    runs: List<ResolvedTextRun>,
+): Rect {
+    var maxFont = 0f
+    var width = 0f
+    for (run in runs) {
+        maxFont = maxOf(maxFont, run.style.fontSize)
+        width += run.content.length * run.style.fontSize + kotlin.math.abs(run.dx)
+    }
+    return Rect(
+        anchor.x - width,
+        anchor.y - 2f * maxFont,
+        2f * width,
+        4f * maxFont,
+    )
 }
