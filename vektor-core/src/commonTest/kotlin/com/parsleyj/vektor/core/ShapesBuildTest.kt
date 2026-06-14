@@ -76,9 +76,9 @@ class ShapesBuildTest {
                 .style.fill,
         )
         val style = Style(fill = Paint.None, opacity = 0.5f)
-        assertEquals(style, SvgRect.Style.set(r, style).style)
+        assertEquals(style, Attributes.Style.set(r, style).style)
         val xform = Affine.translate(1f, 1f)
-        assertEquals(xform, SvgRect.Transform.set(r, xform).transform)
+        assertEquals(xform, Attributes.Transform.set(r, xform).transform)
         assertEquals(r.nodeId, SvgRect.Width.set(r, 9f).nodeId)
     }
 

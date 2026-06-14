@@ -3,8 +3,10 @@ package com.parsleyj.vektor.core
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class SvgNodeTest {
     private fun makeCircle(
@@ -99,7 +101,7 @@ class SvgNodeTest {
                 .set(c, fill2)
                 .style.fill,
         )
-        assertEquals(xform2, SvgCircle.Transform.set(c, xform2).transform)
+        assertEquals(xform2, Attributes.Transform.set(c, xform2).transform)
     }
 
     @Test
@@ -132,5 +134,115 @@ class SvgNodeTest {
         // (NodeId is a value class, so assertEquals — not assertSame:
         // boxing makes identity comparisons unreliable.)
         assertEquals(c0.nodeId, c3.nodeId)
+    }
+
+    // --- Issue #20: shared `Attributes.Style` / `Attributes.Transform` lenses ---
+    // These specify the cross-cutting lenses that replace the 30 per-companion
+    // Style/Transform declarations. Their set side routes through the
+    // `withStyle`/`withTransform` rewriters (currently TODO stubs), so every
+    // `.set(...)` here throws NotImplementedError until the GREEN phase lands —
+    // the expected RED-phase failure. Reads (`.get`) work today.
+
+    @Test
+    fun `Attributes Style lens reads and copy-writes preserving NodeId`() {
+        val s1 = Style(fill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)))
+        val c = makeCircle(cx = 1f, cy = 2f, r = 3f).copy(style = s1)
+        assertEquals(s1, Attributes.Style.get(c))
+
+        val s2 = Style(fill = Paint.None, opacity = 0.5f)
+        val updated = Attributes.Style.set(c, s2)
+        assertNotSame(c, updated)
+        assertEquals(s2, updated.style)
+        // The cross-cutting set must not disturb identity.
+        assertEquals(c.nodeId, updated.nodeId)
+    }
+
+    @Test
+    fun `Attributes Style lens preserves the concrete subtype across set`() {
+        val s2 = Style(fill = Paint.None, opacity = 0.5f)
+
+        // Shape arm: a graphics leaf must come back as its concrete type,
+        // not widened to SvgStylable at runtime.
+        val circle = makeCircle()
+        val updatedCircle = Attributes.Style.set(circle, s2)
+        val narrowedCircle = assertIs<SvgCircle>(updatedCircle)
+        assertEquals(s2, narrowedCircle.style)
+
+        // Container arm: same guarantee for a container subtype.
+        val g = Build.g(children = persistentListOf())
+        val updatedG = Attributes.Style.set(g, s2)
+        val narrowedG = assertIs<SvgG>(updatedG)
+        assertEquals(s2, narrowedG.style)
+    }
+
+    @Test
+    fun `Attributes Transform lens round-trips on a shape`() {
+        val c = makeCircle(cx = 1f, cy = 2f, r = 3f)
+        val xform2 = Affine.translate(10f, 20f)
+        val updated = Attributes.Transform.set(c, xform2)
+        assertEquals(xform2, updated.transform)
+        assertEquals(c.nodeId, updated.nodeId)
+    }
+
+    @Test
+    fun `Attributes Transform lens round-trips on a non-stylable node`() {
+        // <title> is an SvgNode but NOT SvgStylable — only `withTransform`
+        // (over all SvgNode subtypes) can reach it. Pins that arm.
+        val title = Build.title(text = "hello")
+        val xform = Affine.translate(3f, 4f)
+        val updated = Attributes.Transform.set(title, xform)
+        assertEquals(xform, updated.transform)
+        val narrowed = assertIs<SvgTitle>(updated)
+        assertEquals("hello", narrowed.text)
+        assertEquals(title.nodeId, narrowed.nodeId)
+    }
+
+    @Test
+    fun `Attributes Style and Transform set each leave the other field untouched`() {
+        val c =
+            makeCircle()
+                .copy(
+                    style = Style(fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))),
+                    transform = Affine.translate(5f, 6f),
+                )
+
+        // Setting style must not rewire the transform arm.
+        val s2 = Style(fill = Paint.None, opacity = 0.25f)
+        assertEquals(c.transform, Attributes.Style.set(c, s2).transform)
+
+        // Setting transform must not rewire the style arm.
+        // `Attributes.Transform.set` returns `SvgNode` (no `style`), so narrow
+        // back to the concrete stylable subtype to read it.
+        val t2 = Affine.rotate(1f)
+        val afterTransform = assertIs<SvgCircle>(Attributes.Transform.set(c, t2))
+        assertEquals(c.style, afterTransform.style)
+    }
+
+    @Test
+    fun `doc set via Attributes Transform updates the g and preserves every NodeId`() {
+        var gId: NodeId? = null
+        var circleId: NodeId? = null
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    val group =
+                        g {
+                            circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
+                        }
+                    gId = group.nodeId
+                }
+            }
+        val groupId = gId ?: fail("g id not captured")
+        val innerCircleId = circleId ?: fail("circle id not captured")
+
+        val t = Affine.rotate(1f)
+        val updated = doc.set(groupId, Attributes.Transform, t)
+
+        val g = assertIs<SvgG>(updated.root.children.single())
+        assertEquals(t, g.transform)
+        // The whole subtree's identities survive the structurally shared rebuild.
+        assertEquals(groupId, g.nodeId)
+        val innerCircle = assertIs<SvgCircle>(g.children.single())
+        assertEquals(innerCircleId, innerCircle.nodeId)
     }
 }
