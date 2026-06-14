@@ -29,9 +29,11 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.set
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,7 +96,7 @@ class SlotDispatchTest {
                     Vektor(
                         document = oneShapeDoc("target"),
                         modifier = Modifier.fillMaxSize(),
-                        slotResolver = { null },
+                        slotResolver = slotResolver { null },
                     )
                 }
             }
@@ -356,6 +358,142 @@ class SlotDispatchTest {
                 "oversized content is clipped to bounds; corner is background, got $corner",
             )
         }
+
+    // ───────────────────────────────────────────────────────────────────
+    // Issue #46 — the slot fast-path/overlay desync.
+    //
+    // The resolver is consulted at two sites that the fix unifies:
+    //   A) projection (Site A) decides whether a node becomes a SlotMarker;
+    //   B) collectSlots (Site B) resolves each marker's content.
+    // The fix re-keys projection on `slotResolver.keys` (so a behaviour
+    // change re-projects) and surfaces the projected-slot-but-null-content
+    // case as an SvgIssue Warning instead of swallowing it.
+    //
+    // CALIBRATION (measured in a throwaway worktree on both the current and
+    // the planned-green code) drove the RED-vs-characterization split below:
+    //  • #12 is a CHARACTERIZATION. There is NO public-`Vektor`-surface
+    //    assertion that flips RED→GREEN for re-projection. A `keys` change
+    //    requires a new `SlotResolver` instance (`keys` is an immutable
+    //    constructor val), and the CURRENT code already keys projection on
+    //    the resolver's REFERENCE identity (`remember(slotResolver) { … }`),
+    //    so rebuilding the resolver re-projects on the buggy code TOO — the
+    //    slot appears after the flip on both versions. The frozen-reference
+    //    mirror (a `remember {}` resolver whose matcher closes over state)
+    //    never re-projects on EITHER version, because the fix's re-key is
+    //    driven by `keys`, which is frozen when the reference is frozen. So
+    //    #12 pins the contract the fix MUST keep: a `keys`-driven behaviour
+    //    flip re-projects the slot. It would go RED only if projection broke
+    //    outright. See #46-plan §4 RED 1 and the "transitional reproduction"
+    //    note there.
+    //  • #13 is a CHARACTERIZATION. The overlay path is documented to
+    //    recompose on resize (BoxWithConstraints relayout), and the matcher
+    //    is in fact re-invoked per resize frame on BOTH versions, so a
+    //    re-projection COUNT assertion would be RED on both (a broken test).
+    //    #13 instead pins the user-visible invariant a stable matcher keeps:
+    //    the slot stays present and singular across resizes.
+    //  • #14 is RED-now → GREEN-after-fix: today the null-content branch is
+    //    swallowed (`?.let`), so no issue is delivered; the fix reports a
+    //    Warning.
+    // ───────────────────────────────────────────────────────────────────
+
+    // 12 — CHARACTERIZATION (issue #46, Desync 1): a behaviour-changing
+    // matcher paired with a changing `keys` re-projects, so the slot appears
+    // once the matcher starts accepting the node. Pins the re-key contract;
+    // see the calibration note above for why this is not a RED driver.
+    @Test
+    fun keys_driven_behaviour_change_projects_the_slot() =
+        runComposeUiTest {
+            val on = mutableStateOf(false)
+            setContent {
+                // `keys = on.value` rebuilds the resolver when the matcher's
+                // decision flips, the idiomatic re-key the typed API documents.
+                val resolver =
+                    remember(on.value) {
+                        slotResolver(keys = on.value) { node ->
+                            if (on.value && node.id == "target") {
+                                @Composable { _: SlotInfo -> Box(Modifier.fillMaxSize().testTag("slot")) }
+                            } else {
+                                null
+                            }
+                        }
+                    }
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize(), slotResolver = resolver)
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("slot").assertDoesNotExist()
+            on.value = true
+            waitForIdle()
+            onNodeWithTag("slot").assertExists()
+        }
+
+    // 13 — CHARACTERIZATION (issue #46, acceptance #3): a stable matcher
+    // (stable `keys`) keeps the slot present and singular across a sequence
+    // of resizes — the slot is neither lost nor duplicated. (The overlay
+    // path recomposes on resize by design — Vektor's overlay KDoc — so a
+    // re-projection COUNT pin would be RED on both versions; this pins the
+    // user-visible invariant instead. See the calibration note above.)
+    @Test
+    fun stable_matcher_keeps_the_slot_across_resizes() =
+        runComposeUiTest {
+            val sizePx = mutableStateOf(100)
+            setContent {
+                val resolver = remember { tagSlot("target", "slot") }
+                Box(Modifier.size(sizePx.value.dp).testTag("canvas")) {
+                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize(), slotResolver = resolver)
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("slot").assertExists()
+            repeat(5) { i ->
+                sizePx.value = 100 + i + 1
+                waitForIdle()
+            }
+            // Exactly one slot survives the resize sequence (not lost, not
+            // duplicated by a spurious re-projection).
+            onNodeWithTag("slot").assertExists()
+        }
+
+    // 14 — RED-now → GREEN-after-fix (issue #46, Desync 2): a resolver whose
+    // `matches` accepts a node but whose `content` returns null for it (a
+    // matcher/content-factory disagreement) reaches the swallow path. The
+    // fix surfaces a Warning to `onIssue` instead of silently rendering
+    // nothing. RED today: `accumulateSlots`'s `?.let` drops the null branch,
+    // so no issue is delivered and `issues` stays empty.
+    @Test
+    fun matched_but_null_content_emits_a_warning() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            setContent {
+                // Explicit primary constructor: matches says "slot", content
+                // declines — the contract-violating disagreement the fix must
+                // diagnose.
+                val resolver =
+                    remember {
+                        SlotResolver(
+                            keys = Unit,
+                            matches = { node -> node.id == "target" },
+                            content = { _ -> null },
+                        )
+                    }
+                Vektor(
+                    document = oneShapeDoc("target"),
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = resolver,
+                    onIssue = { issues += it },
+                )
+            }
+            waitForIdle()
+            // No slot is overlaid (content was null) and no shape is painted
+            // for the node (projection pruned it) — the ONLY signal must be
+            // the issue, so the blank slot is diagnosable rather than silent.
+            onNodeWithTag("slot").assertDoesNotExist()
+            assertTrue(
+                issues.any { it.severity == Severity.Warning && "slot matched" in it.message },
+                "projected-slot-but-null-content must surface a Warning; got $issues",
+            )
+        }
 }
 
 /** Recomposition tally for a slot; `@Stable` so the slot stays skip-eligible. */
@@ -390,7 +528,7 @@ private fun CountingSlot(
 private fun resolverFor(
     matchId: String,
     content: @Composable (SlotInfo) -> Unit,
-): SlotResolver = { node -> if (node.id == matchId) content else null }
+): SlotResolver = slotResolver { node -> if (node.id == matchId) content else null }
 
 private fun tagSlot(
     matchId: String,
