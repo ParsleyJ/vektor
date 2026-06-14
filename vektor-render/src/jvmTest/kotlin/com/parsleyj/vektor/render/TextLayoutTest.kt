@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FontStyle
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Point
+import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.TextAnchor
@@ -89,6 +90,10 @@ class TextLayoutTest {
             anchor = Point(anchorX, anchorY),
             runs = persistentListOf(*runs),
             textAnchor = nodeTextAnchor,
+            // Glyph-less estimate placeholder: these tests assert chunk/pen
+            // layout, which does not depend on localBounds. A degenerate rect
+            // at the anchor stands in for the projector's core estimate.
+            localBounds = Rect(anchorX, anchorY, 0f, 0f),
             opacity = opacity,
         )
 

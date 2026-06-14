@@ -112,6 +112,10 @@ suspend fun rasterize(
     return bitmap
 }
 
+// Intentionally a separate, cheap pre-pass from the draw walk: it
+// decides whether to emit the "no headless TextMeasurer" warning BEFORE
+// drawing, in the very case (measurer == null) where drawTextNode returns
+// at its guard and so the draw pass cannot itself report that it saw text.
 private fun List<Renderable>.containsText(): Boolean =
     any { node ->
         when (node) {
