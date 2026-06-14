@@ -246,23 +246,11 @@ private fun pathDone(out: List<PathCommand>): PathDataParse = PathDataParse(Path
  * prefix.
  */
 private class PathScanner(
-    private val s: String,
-) {
-    private var i = 0
-
-    val atEnd: Boolean get() = i >= s.length
-
-    private fun Char.isWsp(): Boolean = this == ' ' || this == '\t' || this == '\n' || this == '\r'
-
-    fun peek(): Char? = if (atEnd) null else s[i]
-
+    s: String,
+) : CharCursor(s) {
     fun peekIsLetter(): Boolean = !atEnd && (s[i] in 'a'..'z' || s[i] in 'A'..'Z')
 
     fun readLetter(): Char = s[i++]
-
-    fun skipWsp() {
-        while (!atEnd && s[i].isWsp()) i++
-    }
 
     /** Consume `wsp* [","] wsp*` — at most one comma. */
     fun skipCommaWsp() {
