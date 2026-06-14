@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.core.SvgUse
@@ -65,6 +66,43 @@ class UseParseTest {
             assertEquals(0f, use.y)
             assertNull(use.width)
             assertNull(use.height)
+        }
+
+    // ---- float-attr funnel on <use> (readFloatAttr → readAttr), issue #34 ----
+    // The `x` read on <use> goes through the folded float funnel; it must keep
+    // its 0f fallback and one warning (Pin set A) and honour `inherit` (Pin set C).
+
+    @Test
+    fun `malformed use x falls back to zero and records exactly one warning naming x`() =
+        runTest {
+            val result = parse("""<svg><use href="#star" x="abc"/></svg>""")
+            val use =
+                assertIs<SvgUse>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(0f, use.x, "a malformed x must fall back to the 0f default")
+            assertEquals(
+                1,
+                result.issues.count { it.severity == Severity.Warning && "x" in it.message },
+                "exactly one x warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `use x inherit falls back to zero without warning`() =
+        runTest {
+            val result = parse("""<svg><use href="#star" x="inherit"/></svg>""")
+            val use =
+                assertIs<SvgUse>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(0f, use.x, "inherit unsets the read, so the caller-side 0f default applies")
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
         }
 
     @Test

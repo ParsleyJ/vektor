@@ -208,4 +208,63 @@ class GradientParseTest {
             assertNull(g.spreadMethod)
             assertEquals(2, result.issues.count { it.severity == Severity.Warning })
         }
+
+    // ---- Pin set A: malformed gradientTransform still unsets and warns once ----
+
+    @Test
+    fun `bad gradientTransform unsets the field and records exactly one warning`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g" gradientTransform="not(a transform)"/></svg>""",
+                )
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertNull(g.gradientTransform, "a malformed gradientTransform must fall back to null")
+            assertEquals(
+                1,
+                result.issues.count { it.severity == Severity.Warning && "gradientTransform" in it.message },
+                "exactly one gradientTransform warning expected; got ${result.issues}",
+            )
+        }
+
+    // ---- Pin set B: the new canonical phrasing (RED until funneled through readAttr) ----
+
+    @Test
+    fun `bad gradientTransform warning uses the canonical treating-as-unset phrasing`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g" gradientTransform="not(a transform)"/></svg>""",
+                )
+            assertTrue(
+                result.issues.any {
+                    it.severity == Severity.Warning &&
+                        it.message == """could not parse gradientTransform="not(a transform)"; treating as unset"""
+                },
+                "expected the canonical readAttr phrasing for gradientTransform; got ${result.issues}",
+            )
+        }
+
+    // ---- Pin set C: inherit short-circuits to null with no warning ----
+
+    @Test
+    fun `gradientTransform inherit stays null without warning`() =
+        runTest {
+            val result =
+                parse("""<svg><linearGradient id="g" gradientTransform="inherit"/></svg>""")
+            val g =
+                assertIs<SvgLinearGradient>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertNull(g.gradientTransform, "inherit must unset gradientTransform")
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
+        }
 }
