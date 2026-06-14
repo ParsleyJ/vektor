@@ -262,6 +262,67 @@ class SlotDispatchTest {
             assertTrue(clicked, "clicking the slot fired its onClick")
         }
 
+    // 10 — SINGLE RESOLUTION (issue #45, acceptance #1/#2): at a stable
+    // mount the resolver's returned content composes exactly ONCE per slot.
+    // Characterization pin for the "resolve once / no dual lookup" structure
+    // — the content is materialized a single time, not twice (once for the
+    // projection match and again in the overlay loop). It must stay true
+    // after content moves into the collectSlots walk.
+    @Test
+    fun slot_content_materialized_once_at_mount() =
+        runComposeUiTest {
+            val compositions = SlotRecompositionCounter()
+            setContent {
+                Vektor(
+                    document = oneShapeDoc("target"),
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = remember { countingSlot("target", compositions) },
+                )
+            }
+            waitForIdle()
+            assertEquals(1, compositions.count, "slot content composes exactly once at a stable mount")
+        }
+
+    // 11 — SINGLE RESOLUTION, NO DOUBLE MATERIALIZATION across an unrelated
+    // mutation (issue #45, acceptance #1/#2 + the #4 skip contract): when an
+    // unrelated sibling re-projects (new canvasTree), the slot's content is
+    // still materialized exactly once — the overlay loop only PLACES the
+    // single resolved content, it does not compose it twice. Pairs with #4:
+    // #4 pins "no recompose on unrelated mutation"; this pins that even when
+    // a re-projection DOES occur the content is not double-materialized.
+    @Test
+    fun slot_content_not_double_materialized_across_unrelated_mutation() =
+        runComposeUiTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
+                        circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+                    }
+                }
+            val otherId = doc.root.children[1].nodeId
+            val docState = mutableStateOf(doc)
+            val compositions = SlotRecompositionCounter()
+            setContent {
+                val resolver = remember { countingSlot("slot", compositions) }
+                Vektor(
+                    document = docState.value,
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = resolver,
+                )
+            }
+            waitForIdle()
+            assertEquals(1, compositions.count, "slot content materializes once at mount")
+
+            docState.value = docState.value.set(otherId, SvgCircle.R, 15f)
+            waitForIdle()
+            assertEquals(
+                1,
+                compositions.count,
+                "an unrelated mutation must not re-materialize (double-resolve) the slot's content",
+            )
+        }
+
     // 9 — the slot clips to the node bounds by default.
     @Test
     fun slot_clips_to_bounds_by_default() =
