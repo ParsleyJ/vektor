@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.MeetOrSlice
 import com.parsleyj.vektor.core.ParAlignment
 import com.parsleyj.vektor.core.PreserveAspectRatio
@@ -158,6 +159,47 @@ class ImageRenderTest {
         assertTrue(
             issues.any { it.severity == Severity.Warning },
             "the missing image surfaces a warning; got $issues",
+        )
+    }
+
+    /**
+     * A foreign decoder's key the built-in renderer does not recognise.
+     * Implements [ImageRef.CustomKey] — the open escape hatch a non-built-in
+     * [com.parsleyj.vektor.core.ImageDecoder] mints. The renderer carries no
+     * `is`-branch that draws it, so the lenient contract ("reserve the bounds,
+     * paint nothing") must apply, exactly as for [ImageRef.Unresolved].
+     */
+    private object ForeignKey : ImageRef.CustomKey
+
+    @Test
+    fun `a foreign CustomKey image reserves bounds and paints nothing`() {
+        // Characterization pin (issue #43): an already-resolved image whose
+        // key is a foreign CustomKey the renderer does not recognise flows
+        // straight through the render path (loadAssets leaves Resolved refs
+        // untouched) into drawImage's inner `when (key)`. The built-in
+        // renderer draws only its own native key; an unrecognised CustomKey
+        // is skipped, so the dst rect stays pure white background — the same
+        // behaviour the old `else -> return` produced, now pinned across the
+        // seal-Key/CustomKey refactor (it would go RED if the branch were
+        // mis-converted to draw, e.g. `is CustomKey -> bitmap` or a
+        // draw-everything `else`).
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(
+                        href = ImageRef.Resolved(ForeignKey, width = 8, height = 8),
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                    )
+                }
+            }
+        val px = render(doc)
+        val center = px[32, 32]
+        assertTrue(
+            center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,
+            "an unrecognised foreign key paints nothing; dst stays background; got $center",
         )
     }
 

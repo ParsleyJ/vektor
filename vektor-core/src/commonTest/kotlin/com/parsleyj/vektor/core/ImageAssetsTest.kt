@@ -69,10 +69,17 @@ class ImageAssetsTest {
 
     // ---- loadAssets -------------------------------------------------------------
 
-    /** Decoder stub: reports [width]×[height] for any byte payload. */
+    /**
+     * Decoder stub: reports [width]×[height] for any byte payload. Implements
+     * [ImageRef.CustomKey] — the open escape hatch foreign decoders mint
+     * (issue #43). A `CustomKey` IS-A [ImageRef.Key], so it flows through
+     * decode → [ImageRef.Resolved.key] as a first-class key; this is the
+     * canonical authoring shape for a non-built-in decoder's handle, and the
+     * `loadAssets`/projection tests below pin that it round-trips intact.
+     */
     private class StubKey(
         val bytes: ByteArray,
-    ) : ImageRef.Key
+    ) : ImageRef.CustomKey
 
     private fun stubDecoder(
         width: Int = 8,
