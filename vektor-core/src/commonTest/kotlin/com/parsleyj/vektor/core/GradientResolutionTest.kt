@@ -358,6 +358,212 @@ class GradientResolutionTest {
         assertEquals(Severity.Warning, issues.single().severity)
     }
 
+    // ---- issue #24 characterization: degeneracy beside geometry -----------------
+    // These pin behaviour the resolvePaintServer decomposition (criteria 1-3) must
+    // preserve at the new per-type seams. They pass against the pre-refactor code
+    // (current behaviour) and guard the GREEN move of degeneracy + geometry onto
+    // the GradientTemplate members. They fill the gaps the existing suite leaves;
+    // they do not duplicate an existing assertion.
+
+    @Test
+    fun `coincident focal and end circle without focal point paints the last stop`() {
+        // fr == r and no fx/fy => focal == null && focalRadius == radius: the
+        // concentric-equal-circle degeneracy, currently at PaintServers.kt:180,
+        // pads everything with the last stop. Must move into resolveRadial.
+        val d =
+            doc {
+                radialGradient(
+                    id = "g",
+                    r = Length(20f, LengthUnit.USER),
+                    fr = Length(20f, LengthUnit.USER),
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        assertEquals(blue, assertIs<ResolvedPaint.Solid>(resolve(d).first).color)
+    }
+
+    @Test
+    fun `distinct focal with focal radius equal to outer radius still gradients`() {
+        // fr == r but a DISTINCT focal (focal != center) => focal != null, so the
+        // coincident-circle guard (which checks focal == null) does NOT fire. Pins
+        // that the degeneracy condition is `focal == null && focalRadius == radius`,
+        // not merely `focalRadius == radius`.
+        val d =
+            doc {
+                radialGradient(
+                    id = "g",
+                    cx = Length(100f, LengthUnit.USER),
+                    cy = Length(50f, LengthUnit.USER),
+                    r = Length(20f, LengthUnit.USER),
+                    fx = Length(70f, LengthUnit.USER),
+                    fy = Length(50f, LengthUnit.USER),
+                    fr = Length(20f, LengthUnit.USER),
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
+        g.focal.let(::assertNotNull)
+        assertEquals(g.radius, g.focalRadius, "fr == r is allowed when the focal is distinct")
+    }
+
+    @Test
+    fun `zero-length vector after gradientTransform still uses pre-transform geometry`() {
+        // x1==x2 && y1==y2 (a zero-length local vector) plus a non-identity
+        // gradientTransform. The from == to degeneracy is evaluated on the resolved
+        // LOCAL endpoints, independent of `transform`, so it must still collapse to
+        // the last stop. Guards against the move checking the post-transform points.
+        val d =
+            doc {
+                linearGradient(
+                    id = "g",
+                    x1 = Length(0.4f, LengthUnit.USER),
+                    y1 = Length(0.4f, LengthUnit.USER),
+                    x2 = Length(0.4f, LengthUnit.USER),
+                    y2 = Length(0.4f, LengthUnit.USER),
+                    gradientTransform = Affine.translate(5f, 0f),
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        val solid = assertIs<ResolvedPaint.Solid>(resolve(d).first)
+        assertEquals(blue, solid.color)
+    }
+
+    // ---- issue #24 characterization: geometry at the per-type member ------------
+
+    @Test
+    fun `linear userSpace non-default vector resolves both endpoints`() {
+        // All four endpoints set distinctly in user space, mixing PERCENT and USER,
+        // so x uses refW (200) and y uses refH (100). Pins that resolveLinear reads
+        // the right per-axis refs at the new seam, independent of the OBB defaults.
+        val d =
+            doc {
+                linearGradient(
+                    id = "g",
+                    x1 = Length(25f, LengthUnit.PERCENT), // 0.25 * 200 = 50
+                    y1 = Length(60f, LengthUnit.USER), // 60
+                    x2 = Length(175f, LengthUnit.USER), // 175
+                    y2 = Length(80f, LengthUnit.PERCENT), // 0.80 * 100 = 80
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
+        assertEquals(Point(50f, 60f), g.from, "x1=25% of 200, y1=60 user")
+        assertEquals(Point(175f, 80f), g.to, "x2=175 user, y2=80% of 100")
+    }
+
+    @Test
+    fun `radial userSpace resolves center radius and distinct focal together`() {
+        // The full radial geometry path in one test: center (refW/refH), radius
+        // (refDiag), distinct focal, and fr. Pins that resolveRadial reads each
+        // with the correct ref after the move. focal is distinct from center and
+        // fr != r, so no degeneracy fires.
+        val d =
+            doc {
+                radialGradient(
+                    id = "g",
+                    cx = Length(120f, LengthUnit.USER),
+                    cy = Length(40f, LengthUnit.USER),
+                    r = Length(30f, LengthUnit.USER),
+                    fx = Length(110f, LengthUnit.USER),
+                    fy = Length(35f, LengthUnit.USER),
+                    fr = Length(8f, LengthUnit.USER),
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
+        assertEquals(120f, g.center.x, absoluteTolerance = 1e-3f)
+        assertEquals(40f, g.center.y, absoluteTolerance = 1e-3f)
+        assertEquals(30f, g.radius, absoluteTolerance = 1e-3f)
+        val focal = g.focal.let(::assertNotNull)
+        assertEquals(110f, focal.x, absoluteTolerance = 1e-3f)
+        assertEquals(35f, focal.y, absoluteTolerance = 1e-3f)
+        assertEquals(8f, g.focalRadius, absoluteTolerance = 1e-3f)
+    }
+
+    // ---- issue #24 characterization: href inheritance survives the accumulator --
+
+    @Test
+    fun `radial geometry inherits only from same-type radial ancestors via href`() {
+        // A radial whose cx is unset inherits cx from a same-type radial ancestor
+        // through the href chain (not the 50% default). Distinct from the existing
+        // linear href test and the cross-type test (which only borrows stops).
+        val d =
+            doc {
+                radialGradient(
+                    id = "base",
+                    cx = Length(20f, LengthUnit.PERCENT), // user space => 0.20 * 200 = 40
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+                radialGradient(id = "g", href = "base")
+            }
+        val g = assertIs<ResolvedPaint.Radial>(resolve(d).first)
+        assertEquals(40f, g.center.x, absoluteTolerance = 1e-3f, message = "cx inherited from base, not the 50% default")
+    }
+
+    @Test
+    fun `first-set-wins across a three-link href chain`() {
+        // a -> b -> c, all linear, with x1 set on both b and c but unset on the
+        // head a. Nearest-wins must pick b's value, not c's. Pins the accumulator's
+        // first-set-wins ordering across more than two links.
+        val d =
+            doc {
+                linearGradient(
+                    id = "a",
+                    href = "b",
+                    gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                ) {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+                linearGradient(id = "b", href = "c", x1 = Length(30f, LengthUnit.USER))
+                linearGradient(id = "c", x1 = Length(90f, LengthUnit.USER))
+            }
+        val g = assertIs<ResolvedPaint.Linear>(resolve(d, refId = "a").first)
+        assertEquals(30f, g.from.x, absoluteTolerance = 1e-3f, message = "x1 from b (nearest), not c")
+    }
+
+    @Test
+    fun `accumulator preserves stop inheritance from the nearest stop-carrying ancestor`() {
+        // g (no stops) -> mid (no stops) -> base (stops). The resolved gradient
+        // must carry base's two stops. Confirms shared.stops first-set-wins is
+        // intact after the accumulator rewrite.
+        val d =
+            doc {
+                linearGradient(id = "g", href = "mid")
+                linearGradient(id = "mid", href = "base")
+                linearGradient(id = "base") {
+                    stop(0f, red)
+                    stop(1f, blue)
+                }
+            }
+        val g = assertIs<ResolvedPaint.Linear>(resolve(d).first)
+        assertEquals(2, g.stops.size, "stops inherited from the nearest stop-carrying ancestor")
+        assertEquals(red, g.stops[0].color)
+        assertEquals(blue, g.stops[1].color)
+    }
+
+    // (The source-guard test lives in jvmTest/PaintServersSourceGuardTest.kt:
+    //  commonTest has no portable file reader and the plan forbids adding a new
+    //  platform dependency for it, so it is placed in the JVM source set using
+    //  java.io.File per the plan's fallback.)
+
     // ---- pipeline integration --------------------------------------------------
 
     @Test
