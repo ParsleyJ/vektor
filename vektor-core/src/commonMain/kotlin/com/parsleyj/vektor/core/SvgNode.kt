@@ -122,20 +122,6 @@ data class SvgSvg internal constructor(
                 get = { it.preserveAspectRatio },
                 set = { node, value -> node.copy(preserveAspectRatio = value) },
             )
-
-        /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgSvg, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgSvg, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
 
@@ -157,24 +143,7 @@ data class SvgG internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgContainer {
-    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
-        /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgG, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgG, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
-    }
-}
+) : SvgContainer
 
 /**
  * Coordinate-system choice for `<clipPath>` child geometry
@@ -216,20 +185,6 @@ data class SvgClipPath internal constructor(
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
-        /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgClipPath, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgClipPath, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
-
         /** The `clipPathUnits` attribute. */
         val Units: Attribute<SvgClipPath, ClipPathUnits> =
             attribute(
@@ -256,24 +211,7 @@ data class SvgDefs internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgContainer {
-    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
-        /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgDefs, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgDefs, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
-    }
-}
+) : SvgContainer
 
 /**
  * The `<use>` element: a by-reference inclusion of another node.
@@ -325,20 +263,6 @@ data class SvgUse internal constructor(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
             )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgUse, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgUse, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
 
@@ -373,20 +297,6 @@ data class SvgSymbol internal constructor(
             attribute(
                 get = { it.viewBox },
                 set = { node, value -> node.copy(viewBox = value) },
-            )
-
-        /** The presentation-attribute bundle (`style` + presentation attributes). */
-        val Style: Attribute<SvgSymbol, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** The node-local `transform` attribute. */
-        val Transform: Attribute<SvgSymbol, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
             )
     }
 }
@@ -439,20 +349,6 @@ data class SvgCircle internal constructor(
                 get = { it.style.fill },
                 set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
             )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgCircle, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgCircle, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
 
@@ -502,20 +398,6 @@ data class SvgImage internal constructor(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
             )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgImage, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgImage, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
 
@@ -557,3 +439,102 @@ internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
         is SvgLinearGradient -> copy(nodeId = nodeId)
         is SvgRadialGradient -> copy(nodeId = nodeId)
     }
+
+/**
+ * Return a copy of [this] stylable node carrying [style] in place of its
+ * own. The cross-cutting `style` rewriter — one member of the rewriter
+ * family alongside [withNodeId], [SvgContainer.withChildren], and
+ * [withTransform] — backing [Attributes.Style]'s set side. The exhaustive
+ * `when` flags every newly-added stylable subtype at compile time.
+ */
+internal fun SvgStylable.withStyle(style: Style): SvgStylable =
+    when (this) {
+        is SvgSvg -> copy(style = style)
+        is SvgG -> copy(style = style)
+        is SvgDefs -> copy(style = style)
+        is SvgSymbol -> copy(style = style)
+        is SvgClipPath -> copy(style = style)
+        is SvgUse -> copy(style = style)
+        is SvgCircle -> copy(style = style)
+        is SvgRect -> copy(style = style)
+        is SvgEllipse -> copy(style = style)
+        is SvgLine -> copy(style = style)
+        is SvgPolygon -> copy(style = style)
+        is SvgPolyline -> copy(style = style)
+        is SvgPath -> copy(style = style)
+        is SvgImage -> copy(style = style)
+        is SvgText -> copy(style = style)
+    }
+
+/**
+ * Return a copy of [this] node carrying [transform] in place of its own.
+ * The cross-cutting `transform` rewriter — one member of the rewriter
+ * family alongside [withNodeId], [SvgContainer.withChildren], and
+ * [withStyle] — backing [Attributes.Transform]'s set side. The exhaustive
+ * `when` flags every newly-added node subtype at compile time — the same
+ * set [withNodeId] lists, including the gradient and a11y nodes whose
+ * `transform` is present but meaningless.
+ */
+internal fun SvgNode.withTransform(transform: Affine): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(transform = transform)
+        is SvgG -> copy(transform = transform)
+        is SvgDefs -> copy(transform = transform)
+        is SvgSymbol -> copy(transform = transform)
+        is SvgClipPath -> copy(transform = transform)
+        is SvgUse -> copy(transform = transform)
+        is SvgCircle -> copy(transform = transform)
+        is SvgRect -> copy(transform = transform)
+        is SvgEllipse -> copy(transform = transform)
+        is SvgLine -> copy(transform = transform)
+        is SvgPolygon -> copy(transform = transform)
+        is SvgPolyline -> copy(transform = transform)
+        is SvgPath -> copy(transform = transform)
+        is SvgImage -> copy(transform = transform)
+        is SvgText -> copy(transform = transform)
+        is SvgTitle -> copy(transform = transform)
+        is SvgDesc -> copy(transform = transform)
+        is SvgMetadata -> copy(transform = transform)
+        is SvgLinearGradient -> copy(transform = transform)
+        is SvgRadialGradient -> copy(transform = transform)
+    }
+
+/**
+ * The cross-cutting [Attribute] lenses — `style` and `transform` —
+ * that apply across the node hierarchy rather than to one shape, so
+ * they live here once instead of being re-minted on every companion.
+ *
+ * The set side routes through the [withStyle] / [withTransform]
+ * rewriters, so adding a node subtype is flagged at compile time in a
+ * single place. Per-shape geometry lenses (`Cx`, `ViewBox`, `Fill`, …)
+ * still live on their own companions.
+ */
+object Attributes {
+    /**
+     * The presentation-attribute bundle (`style`) on any stylable node.
+     *
+     * Typed against [SvgStylable], so `SvgDocument.set(id, Style, …)`
+     * throws when [id] resolves to a non-stylable node (a `<title>`,
+     * `<desc>`, `<metadata>`, or gradient) — the same "wrong type"
+     * contract every typed lens carries.
+     */
+    val Style: Attribute<SvgStylable, Style> =
+        attribute(
+            get = { it.style },
+            set = { node, value -> node.withStyle(value) },
+        )
+
+    /**
+     * The node-local affine (`transform`) on any node.
+     *
+     * Typed against [SvgNode], so it accepts every subtype — including
+     * the gradient and a11y nodes (`<title>`, `<desc>`, `<metadata>`),
+     * whose `transform` is present but never rendered: setting it
+     * succeeds and round-trips but has no visible effect.
+     */
+    val Transform: Attribute<SvgNode, Affine> =
+        attribute(
+            get = { it.transform },
+            set = { node, value -> node.withTransform(value) },
+        )
+}
