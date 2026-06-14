@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SlotResolver
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
@@ -112,7 +113,7 @@ fun App() {
             // stays skip-eligible during slider drags.
             val slotResolver: SlotResolver =
                 remember {
-                    { node ->
+                    slotResolver { node ->
                         if (node.id == SLOT_BUTTON_ID) {
                             { _ -> SlotDemoButton(onClick = { slotClicks++ }) }
                         } else {
