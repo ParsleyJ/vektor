@@ -63,6 +63,58 @@ class GradientRenderTest {
     }
 
     @Test
+    fun `gradient at half fill opacity blends toward the white background`() {
+        // Characterization pin (issue #41): `fill-opacity = 0.5` lands a
+        // sub-1 `Gradient.alpha`, which the renderer applies as the
+        // gradient draw's layer alpha — the deliberate solid-vs-gradient
+        // fork that #41 keeps and documents (it is NOT routed through
+        // `withGroupAlpha`). This pins that fork's output so the
+        // "document, don't change" decision is guarded: the gradient
+        // draw is untouched, so these values must be identical before
+        // and after the refactor. Over white at half alpha, each end
+        // blends halfway toward the background — the green channel
+        // (absent from both stops) is the white bleed at ≈0.5, while red
+        // stays dominant on the left and blue on the right.
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    defs {
+                        linearGradient(id = "g") {
+                            stop(0f, red)
+                            stop(1f, blue)
+                        }
+                    }
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = Style(fill = Paint.Ref("g"), fillOpacity = 0.5f),
+                    )
+                }
+            }
+        val px = pixels(doc)
+        val left = px[3, 32]
+        assertTrue(
+            left.green in 0.4f..0.6f,
+            "left edge: green is the half-strength white bleed ≈0.5; got $left",
+        )
+        assertTrue(
+            left.red > 0.85f && left.red - left.blue > 0.25f,
+            "left edge: red dominant after half-alpha blend; got $left",
+        )
+        val right = px[60, 32]
+        assertTrue(
+            right.green in 0.4f..0.6f,
+            "right edge: green is the half-strength white bleed ≈0.5; got $right",
+        )
+        assertTrue(
+            right.blue > 0.85f && right.blue - right.red > 0.25f,
+            "right edge: blue dominant after half-alpha blend; got $right",
+        )
+    }
+
+    @Test
     fun `radial gradient is white at center and black at the rim`() {
         val doc =
             Build.document {
