@@ -195,7 +195,7 @@ class ImageRenderTest {
                     )
                 }
             }
-        val px = render(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         val center = px[32, 32]
         assertTrue(
             center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,

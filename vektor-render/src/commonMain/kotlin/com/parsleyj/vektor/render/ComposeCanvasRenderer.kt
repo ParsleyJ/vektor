@@ -86,8 +86,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * viewport hides `slice` overflow). [ImageRef.Unresolved] sources
      * draw NOTHING — the projection already reported the issue and
      * the reserved bounds are all the lenient contract asks for. A
-     * key minted by a foreign decoder (not [BitmapKey]) is treated
-     * the same way.
+     * foreign decoder's [ImageRef.CustomKey] this renderer does not
+     * recognise (not [BitmapKey]) is treated the same way.
      *
      * Element opacity is composited through [withGroupAlpha] — the one
      * audited primitive paths and containers also use — with
@@ -110,7 +110,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 is ImageRef.Resolved -> {
                     when (val key = source.key) {
                         is BitmapKey -> key.bitmap
-                        else -> return
+
+                        // A foreign decoder's CustomKey this renderer does
+                        // not recognise: reserve the bounds, paint nothing —
+                        // the same lenient contract as ImageRef.Unresolved.
+                        is ImageRef.CustomKey -> return
                     }
                 }
             }

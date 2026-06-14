@@ -32,10 +32,27 @@ sealed interface ImageRef {
     ) : ImageRef
 
     /**
-     * Opaque decoded-image handle. Implementations live next to the
-     * [ImageDecoder] that minted them; core never looks inside.
+     * Opaque decoded-image handle, and a closed sum. Implementations live
+     * next to the [ImageDecoder] that minted them; core never looks inside.
+     * Its sole permitted direct member is [CustomKey] — every concrete key
+     * (the built-in renderer's own and every foreign decoder's) is a
+     * [CustomKey]. Sealing lets renderers branch on a `Key` with an
+     * exhaustive `when` (no `else`): a handle the renderer recognises draws,
+     * a [CustomKey] it does not is skipped, and nothing else can exist.
      */
-    interface Key
+    sealed interface Key
+
+    /**
+     * The open escape hatch for foreign decoders, and [Key]'s sole
+     * permitted direct member. [Key] is sealed so renderers can branch
+     * exhaustively, but `CustomKey` is deliberately NOT sealed: any
+     * [ImageDecoder] outside this module mints its own `CustomKey`
+     * subtype, and the built-in renderer treats one it does not recognise
+     * as "reserve the bounds, paint nothing" (the same lenient contract it
+     * applies to [Unresolved]). A renderer that DOES understand a given
+     * `CustomKey` narrows to it inside its own `is CustomKey ->` handling.
+     */
+    interface CustomKey : Key
 }
 
 /**

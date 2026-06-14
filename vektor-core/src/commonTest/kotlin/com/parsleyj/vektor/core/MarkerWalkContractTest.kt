@@ -216,7 +216,7 @@ class MarkerWalkContractTest {
             "CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
 
     /** Decoder stub: reports a fixed size for any byte payload. */
-    private class StubKey : ImageRef.Key
+    private class StubKey : ImageRef.CustomKey
 
     private fun stubDecoder(
         width: Int = 8,
