@@ -45,9 +45,10 @@ import kotlin.math.roundToInt
  * owns the interactive size via the source node's geometry instead.
  *
  * Skip-eligibility (the recomposition gate): both parameters are stable
- * — [info] is `@Immutable` and [content] is resolved once via
- * `remember` in [Vektor] — so an unrelated mutation that re-projects to
- * a value-equal [info] skips this composable entirely.
+ * — [info] is `@Immutable` and [content] is resolved once in
+ * [collectSlots] during the projection walk and carried on its
+ * [PlacedSlot] — so an unrelated mutation that re-projects to a
+ * value-equal [info] skips this composable entirely.
  */
 @Composable
 internal fun SlotBox(
@@ -138,10 +139,16 @@ internal data class SlotPlacement(
     val rotationDegrees: Float,
 )
 
-/** A slot located in canvas space: its [nodeId] key plus the [info] to render. */
+/**
+ * A slot located in canvas space: its [nodeId] key, the [info] to render,
+ * and the [content] the resolver returned for it — resolved ONCE during
+ * the [collectSlots] projection walk and carried here, so the overlay loop
+ * only places it (no second resolver call, no null to guard).
+ */
 internal class PlacedSlot(
     val nodeId: NodeId,
     val info: SlotInfo,
+    val content: @Composable (SlotInfo) -> Unit,
 )
 
 /** True when this canvas tree holds any [SlotMarker] at any depth. */
@@ -165,29 +172,43 @@ internal fun List<Renderable>.anySlot(): Boolean =
  * placement. Roots already carry `fit` (toCanvas composed it in), so the
  * seed is identity. Only [Container]s recurse — a slot prunes its own
  * subtree during projection, so no slot nests inside another.
+ *
+ * Each marker's content is resolved here via [resolver] — the SINGLE
+ * resolution point — and carried on its [PlacedSlot], so the overlay loop
+ * never consults the resolver again. A marker whose [resolver] result is
+ * null emits no slot (the no-match contract); there is no null to guard.
  */
-internal fun List<Renderable>.collectSlots(): List<PlacedSlot> {
+internal fun List<Renderable>.collectSlots(resolver: SlotResolver): List<PlacedSlot> {
     val out = ArrayList<PlacedSlot>()
-    accumulateSlots(this, Affine.identity(), out)
+    accumulateSlots(this, Affine.identity(), resolver, out)
     return out
 }
 
 private fun accumulateSlots(
     tree: List<Renderable>,
     parent: Affine,
+    resolver: SlotResolver,
     out: MutableList<PlacedSlot>,
 ) {
     for (node in tree) {
         val abs = parent * node.ctm
         when (node) {
-            is SlotMarker -> out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node))
+            is SlotMarker -> {
+                resolver(node.node)?.let { content ->
+                    out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node), content)
+                }
+            }
 
-            is Container -> accumulateSlots(node.children, abs, out)
+            is Container -> {
+                accumulateSlots(node.children, abs, resolver, out)
+            }
 
             is PathLike,
             is ImageLike,
             is TextLike,
-            -> Unit
+            -> {
+                Unit
+            }
         }
     }
 }
