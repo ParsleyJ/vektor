@@ -93,7 +93,7 @@ class GradientRenderTest {
                     )
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         val left = px[3, 32]
         assertTrue(
             left.green in 0.4f..0.6f,

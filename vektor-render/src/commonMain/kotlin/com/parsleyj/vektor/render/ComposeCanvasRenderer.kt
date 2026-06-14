@@ -88,6 +88,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * the reserved bounds are all the lenient contract asks for. A
      * key minted by a foreign decoder (not [BitmapKey]) is treated
      * the same way.
+     *
+     * Element opacity is composited through [withGroupAlpha] — the one
+     * audited primitive paths and containers also use — with
+     * [ImageLike.dst] as the group bounds and the bitmap drawn at
+     * `alpha = 1f` inside the layer. (Output is unchanged from a direct
+     * `drawImage(alpha = opacity)`: an image is a single primitive with
+     * no self-overlap, so layer-at-k equals draw-at-k.)
      */
     private fun drawImage(
         scope: DrawScope,
@@ -117,9 +124,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 )
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
-                clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
-                    applyCtm(fit) {
-                        drawImage(bitmap, alpha = node.opacity)
+                withGroupAlpha(node.opacity, node.dst) {
+                    clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
+                        applyCtm(fit) {
+                            drawImage(bitmap, alpha = 1f)
+                        }
                     }
                 }
             }
@@ -237,6 +246,16 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * One paint application: solids by color (their composed alpha is
      * premultiplied into the color), gradients by platform brush with
      * the paint-level alpha applied as the draw's layer alpha.
+     *
+     * The solid-vs-gradient alpha fork is intentional-by-design, not an
+     * oversight: a Compose [ComposeColor] carries an alpha channel (so a
+     * solid folds its composed alpha straight into the color), but a
+     * [androidx.compose.ui.graphics.Brush] does not — there is no way to
+     * carry a group alpha on the brush the way [withGroupAlpha] folds one
+     * into a solid's `Color`. So gradient opacity must ride the draw
+     * call's own `alpha` parameter instead, which is why this branch is
+     * deliberately NOT routed through [withGroupAlpha]. This is a real
+     * platform constraint, kept and documented rather than unified away.
      */
     private fun DrawScope.paintPath(
         composePath: Path,
@@ -257,6 +276,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             }
 
             is ResolvedPaint.Gradient -> {
+                // NOT routed through withGroupAlpha: a Brush cannot carry a
+                // group alpha, so gradient opacity rides the draw's `alpha`
+                // (the fill/stroke-opacity product; NOT baked into the stops).
                 drawPath(
                     path = composePath,
                     brush = gradientBrush(paint),
