@@ -38,6 +38,11 @@ import kotlin.math.sqrt
  * [alpha] (the composed fill/stroke opacity) folds into the Solid
  * color or rides on [ResolvedPaint.Gradient.alpha]. [currentColor]
  * resolves [Color.CurrentColor] stop colors.
+ *
+ * Target dispatch branches on the [SvgGradient] / [SvgContainer]
+ * markers; the graphic leaves stay enumerated (not `is SvgGraphic`) so a
+ * new graphic leaf breaks the `when` at compile time rather than being
+ * silently treated as an unsupported paint target.
  */
 internal fun resolvePaintServer(
     doc: SvgDocument,
@@ -47,16 +52,49 @@ internal fun resolvePaintServer(
     currentColor: Color.Resolved,
     onIssue: IssueSink,
 ): ResolvedPaint {
-    val grad = doc.gradientById(refId)
-    if (grad == null) {
-        // gradientById returns null for BOTH a missing id and a present
-        // non-gradient node; the public façade tells the two apart so each
-        // keeps its own warning.
-        val present = doc.getElementById(refId) != null
-        onIssue.report(SvgIssue(Severity.Warning, unresolvedPaintMessage(refId, idIsPresent = present), null))
-        return ResolvedPaint.None
-    }
-    val template = mergeChain(doc, grad)
+    val template =
+        when (val target = doc.elementsById[refId]) {
+            // Branch on the SvgGradient marker: both gradient leaves
+            // (linear, radial) take the same merge-chain path.
+            is SvgGradient -> {
+                mergeChain(doc, target)
+            }
+
+            null -> {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "unresolved paint reference url(#$refId); painting nothing", null),
+                )
+                return ResolvedPaint.None
+            }
+
+            // The SvgContainer marker absorbs the container family in one
+            // arm. The graphic leaves below stay enumerated rather than
+            // collapsing to `is SvgGraphic` on purpose: SvgImage is also an
+            // SvgGraphic, and an `is SvgGraphic` arm would silently swallow a
+            // newly-added graphic leaf as "unsupported" with no compile error.
+            // Listing them keeps the `when` breaking at compile time when the
+            // sealed set grows, forcing a deliberate triage of the new leaf.
+            is SvgContainer -> {
+                return unsupportedPaintTarget(refId, onIssue)
+            }
+
+            is SvgUse,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
+            is SvgText,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> {
+                return unsupportedPaintTarget(refId, onIssue)
+            }
+        }
     val stops = template.stops
     if (stops.isEmpty()) return ResolvedPaint.None
     val resolvedStops =
@@ -116,20 +154,23 @@ internal fun resolvePaintServer(
 }
 
 /**
- * The warning text for a `url(#refId)` paint reference that did not
- * resolve to a gradient: a different message when the id matches no
- * node at all ([idIsPresent] `false`) versus a node that exists but is
- * not a supported paint server. Both paths paint nothing.
+ * Report the "url(#[refId]) is not a supported paint server" Warning and
+ * return the transparent fallback ([ResolvedPaint.None]) — the lenient
+ * outcome for a paint reference that resolves to a non-gradient element.
  */
-private fun unresolvedPaintMessage(
+private fun unsupportedPaintTarget(
     refId: String,
-    idIsPresent: Boolean,
-): String =
-    if (idIsPresent) {
-        "url(#$refId) does not reference a supported paint server; painting nothing"
-    } else {
-        "unresolved paint reference url(#$refId); painting nothing"
-    }
+    onIssue: IssueSink,
+): ResolvedPaint {
+    onIssue.report(
+        SvgIssue(
+            Severity.Warning,
+            "url(#$refId) does not reference a supported paint server; painting nothing",
+            null,
+        ),
+    )
+    return ResolvedPaint.None
+}
 
 /**
  * The shared resolution facts the outer [resolvePaintServer] pass computes
@@ -441,13 +482,15 @@ private class GradientChainAccumulator {
  * attributes (units, transform, spread, stops) inherit across gradient
  * TYPES — read through [SvgGradient] via [mergeSharedInto] regardless of
  * the visited node's concrete type; geometry attributes inherit only
- * from same-type ancestors. The walk threads a single
- * [GradientChainAccumulator]: gradient nodes fold in (and yield the next
- * href). Each hop resolves through [SvgDocument.gradientById], so an
- * `href` to a missing or non-gradient id ends the walk (a dead end) with
- * whatever was gathered. A repeated id terminates the walk with whatever
- * was gathered (lenient — the cycle is the author's error, the gathered
- * prefix still paints).
+ * from same-type ancestors and are set in the per-type arms. The walk
+ * threads a single [GradientChainAccumulator]: each visited gradient leaf
+ * folds in (and yields the next href). Because [start] is typed
+ * [SvgGradient] and every hop resolves through [SvgDocument.gradientById],
+ * the walk is an exhaustive `when` over the two gradient leaves alone — an
+ * `href` to a missing or non-gradient id resolves to `null` and ends the
+ * walk (a dead end) with whatever was gathered. A repeated id likewise
+ * terminates the walk with whatever was gathered (lenient — the cycle is
+ * the author's error, the gathered prefix still paints).
  */
 private fun mergeChain(
     doc: SvgDocument,
