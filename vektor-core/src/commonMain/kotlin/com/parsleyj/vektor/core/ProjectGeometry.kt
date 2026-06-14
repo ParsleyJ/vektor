@@ -36,11 +36,13 @@ internal fun interface ProjectGeometry {
  * `null` (no [Renderable] emitted). Lines are *not* degenerate: they
  * have zero fillable area but carry geometry for stroking.
  *
- * Fill resolution: a leaf's effective fill is `style.fill` or, when
- * unset, the corresponding field on [Style.INITIAL] (solid black per
- * the SVG spec). Once [InheritingCascadeStyle] runs upstream, every
- * leaf's `style.fill` will already be set and the fallback is a
- * safety net only.
+ * Style resolution: every leaf reads presentation attributes through
+ * a [ResolvedStyle] view built once per node, which substitutes the
+ * SVG initial value ([SvgInitialValues]) for any unset field — so a
+ * leaf's effective fill is solid black when `style.fill` is unset.
+ * Once [InheritingCascadeStyle] runs upstream, every leaf's fields are
+ * already set and the view's defaulting is a stage-isolation safety
+ * net only.
  *
  * Each [Renderable]'s `ctm` carries the *node-local* transform; the
  * renderer composes them onto its own draw-scope stack during draw.
@@ -221,7 +223,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             ctm = node.transform,
             children = children.toPersistentList(),
             bounds = bounds,
-            opacity = node.style.opacity ?: 1f,
+            opacity = node.style.resolved().opacity,
             clip = clip,
         )
 
@@ -370,7 +372,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
     private fun clipRuleOf(node: SvgNode): FillRule =
         when (node) {
-            is SvgStylable -> node.style.clipRule ?: SvgInitialValues.CLIP_RULE
+            is SvgStylable -> node.style.resolved().clipRule
 
             is SvgLinearGradient,
             is SvgRadialGradient,
@@ -552,7 +554,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             source = node.href,
             dst = dst,
             fit = node.preserveAspectRatio,
-            opacity = node.style.opacity ?: 1f,
+            opacity = node.style.resolved().opacity,
             clip = clipDefinition,
         )
     }
@@ -574,7 +576,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         flattenRuns(node.runs, node.style, PenCarry(), runs)
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
-        val textAnchor = node.style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
+        val textAnchor = node.style.resolved().textAnchor
         val provisional = buildTextLike(node, anchor, runs, textAnchor, null)
         val clip = resolveClip(ctx, node.style.clipPath, estimatedTextBounds(provisional), visited)
         return when (clip) {
@@ -598,7 +600,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             anchor = anchor,
             runs = runs.toPersistentList(),
             textAnchor = textAnchor,
-            opacity = node.style.opacity ?: 1f,
+            opacity = node.style.resolved().opacity,
             clip = clip,
         )
 
@@ -677,8 +679,9 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * [Paint.Ref] run is not painted (null fill).
      */
     private fun resolvedTextStyle(style: Style): ResolvedTextStyle {
+        val resolved = style.resolved()
         val base: Color.Resolved? =
-            when (val p = style.fill ?: SvgInitialValues.FILL) {
+            when (val p = resolved.fill) {
                 Paint.None -> {
                     null
                 }
@@ -686,12 +689,12 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 is Paint.Solid -> {
                     when (val c = p.color) {
                         is Color.Resolved -> c
-                        Color.CurrentColor -> resolveColorForCurrentColor(style)
+                        Color.CurrentColor -> resolveColorForCurrentColor(resolved)
                     }
                 }
 
                 Paint.CurrentColor -> {
-                    resolveColorForCurrentColor(style)
+                    resolveColorForCurrentColor(resolved)
                 }
 
                 is Paint.Ref -> {
@@ -699,12 +702,12 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 }
             }
         return ResolvedTextStyle(
-            fontFamily = style.fontFamily,
-            fontSize = style.fontSize ?: SvgInitialValues.FONT_SIZE,
-            fontWeight = style.fontWeight ?: SvgInitialValues.FONT_WEIGHT,
-            fontStyle = style.fontStyle ?: SvgInitialValues.FONT_STYLE,
-            textAnchor = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR,
-            fill = base?.let { it.copy(a = it.a * (style.fillOpacity ?: 1f)) },
+            fontFamily = resolved.fontFamily,
+            fontSize = resolved.fontSize,
+            fontWeight = resolved.fontWeight,
+            fontStyle = resolved.fontStyle,
+            textAnchor = resolved.textAnchor,
+            fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
         )
     }
 
@@ -825,9 +828,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 ClipResolution.None -> null
                 is ClipResolution.Clipped -> clip.definition
             }
-        val elementOpacity = style.opacity ?: 1f
-        val fill = resolveFill(style, ctx, bounds)
-        val stroke = resolveStroke(style, ctx, bounds)
+        val resolved = style.resolved()
+        val elementOpacity = resolved.opacity
+        val fill = resolveFill(resolved, ctx, bounds)
+        val stroke = resolveStroke(resolved, ctx, bounds)
         val fillPaints =
             when (fill) {
                 ResolvedPaint.None -> false
@@ -843,7 +847,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             ctm = node.transform,
             path = path,
             fill = if (composite) fill else fill.scaleAlpha(elementOpacity),
-            fillRule = style.fillRule ?: SvgInitialValues.FILL_RULE,
+            fillRule = resolved.fillRule,
             stroke = if (composite) stroke else stroke?.scaleAlpha(elementOpacity),
             bounds = if (stroke != null) bounds.outset(stroke.width / 2f) else bounds,
             opacity = if (composite) elementOpacity else 1f,
@@ -873,22 +877,22 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         if (factor >= 1f) this else copy(paint = paint.scaleAlpha(factor))
 
     /**
-     * Returns the [ResolvedPaint] for this element's fill.
+     * Returns the [ResolvedPaint] for this element's fill, read from the
+     * [resolved] view ([ResolvedStyle.fill] is solid black when unset).
      *
-     * Falls back to [Style.INITIAL] when `style.fill` is null (cascade
-     * not yet applied). [Paint.None] maps to [ResolvedPaint.None].
-     * [Paint.Solid] and [Paint.Ref] carry the composed fill alpha
-     * ([resolvedFillAlpha]) premultiplied into [Color.Resolved.a] or
-     * [ResolvedPaint.Ref.alpha] respectively. [Paint.CurrentColor] should
-     * have been rewritten by [InheritingCascadeStyle] before projection;
-     * if encountered here it is resolved defensively via [style.color]
-     * (or INITIAL black) — not surfaced as an error.
+     * [Paint.None] maps to [ResolvedPaint.None]. [Paint.Solid] and
+     * [Paint.Ref] carry the composed fill alpha ([resolvedFillAlpha])
+     * premultiplied into [Color.Resolved.a] or [ResolvedPaint.Ref.alpha]
+     * respectively. [Paint.CurrentColor] should have been rewritten by
+     * [InheritingCascadeStyle] before projection; if encountered here it
+     * is resolved defensively via [resolveColorForCurrentColor] — not
+     * surfaced as an error.
      */
     private fun resolveFill(
-        style: Style,
+        resolved: ResolvedStyle,
         ctx: Ctx,
         bounds: Rect,
-    ): ResolvedPaint = resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style), ctx, bounds)
+    ): ResolvedPaint = resolvePaint(resolved.fill, resolved, resolvedFillAlpha(resolved), ctx, bounds)
 
     /**
      * Returns the [ResolvedStroke] for this element, or `null` when the
@@ -902,11 +906,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * element or all-zero list → empty, meaning solid stroke).
      */
     private fun resolveStroke(
-        style: Style,
+        resolved: ResolvedStyle,
         ctx: Ctx,
         bounds: Rect,
     ): ResolvedStroke? {
-        val strokePaint = style.stroke ?: SvgInitialValues.STROKE
+        val strokePaint = resolved.stroke
         when (strokePaint) {
             Paint.None -> return null
 
@@ -915,14 +919,14 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             Paint.CurrentColor,
             -> Unit
         }
-        val width = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
+        val width = resolved.strokeWidth
         if (width <= 0f) return null
-        val alpha = resolvedStrokeAlpha(style)
-        val resolvedPaint = resolvePaint(strokePaint, style, alpha, ctx, bounds)
+        val alpha = resolvedStrokeAlpha(resolved)
+        val resolvedPaint = resolvePaint(strokePaint, resolved, alpha, ctx, bounds)
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
         if (resolvedPaint == ResolvedPaint.None) return null
-        val rawDash = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
+        val rawDash = resolved.strokeDashArray
         // Odd-length → doubled (SVG spec); then any negative → empty; all-zero → empty.
         val evenDash = if (rawDash.size % 2 == 1) (rawDash + rawDash).toPersistentList() else rawDash
         val normalizedDash =
@@ -934,11 +938,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         return ResolvedStroke(
             paint = resolvedPaint,
             width = width,
-            lineCap = style.strokeLineCap ?: SvgInitialValues.STROKE_LINE_CAP,
-            lineJoin = style.strokeLineJoin ?: SvgInitialValues.STROKE_LINE_JOIN,
-            miterLimit = style.strokeMiterLimit ?: SvgInitialValues.STROKE_MITER_LIMIT,
+            lineCap = resolved.strokeLineCap,
+            lineJoin = resolved.strokeLineJoin,
+            miterLimit = resolved.strokeMiterLimit,
             dashArray = normalizedDash,
-            dashOffset = style.strokeDashOffset ?: SvgInitialValues.STROKE_DASH_OFFSET,
+            dashOffset = resolved.strokeDashOffset,
         )
     }
 
@@ -946,11 +950,11 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * Resolves a [Paint] to a [ResolvedPaint], folding [alpha] into the color
      * channel or ref. [Paint.CurrentColor] is treated as a defensive fallback:
      * it should have been rewritten by the cascade, but if encountered here it
-     * resolves using [style.color] (or INITIAL black).
+     * resolves via [resolveColorForCurrentColor] over the [resolved] view.
      */
     private fun resolvePaint(
         paint: Paint,
-        style: Style,
+        resolved: ResolvedStyle,
         alpha: Float,
         ctx: Ctx,
         bounds: Rect,
@@ -964,7 +968,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 val base: Color.Resolved =
                     when (val c = paint.color) {
                         is Color.Resolved -> c
-                        Color.CurrentColor -> resolveColorForCurrentColor(style)
+                        Color.CurrentColor -> resolveColorForCurrentColor(resolved)
                     }
                 ResolvedPaint.Solid(base.copy(a = base.a * alpha))
             }
@@ -975,24 +979,27 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                     refId = paint.id,
                     bounds = bounds,
                     alpha = alpha,
-                    currentColor = resolveColorForCurrentColor(style),
+                    currentColor = resolveColorForCurrentColor(resolved),
                     onIssue = ctx.onIssue,
                 )
             }
 
             Paint.CurrentColor -> {
-                val base = resolveColorForCurrentColor(style)
+                val base = resolveColorForCurrentColor(resolved)
                 ResolvedPaint.Solid(base.copy(a = base.a * alpha))
             }
         }
 
     /**
-     * Resolve [Paint.CurrentColor] / [Color.CurrentColor] sentinels encountered
-     * during projection (defensive path — the cascade should have resolved these).
-     * Falls back to INITIAL black when [style.color] is null or still a sentinel.
+     * Collapse the `currentColor` sentinel to a concrete color, reading
+     * [ResolvedStyle.color] (already defaulted to [SvgInitialValues.COLOR]
+     * when unset). This is the single `currentColor` resolution point:
+     * a still-unresolved [Color.CurrentColor] sentinel (the cascade should
+     * have rewritten it) collapses to the same initial black — defensive,
+     * not an error.
      */
-    private fun resolveColorForCurrentColor(style: Style): Color.Resolved =
-        when (val c = style.color ?: SvgInitialValues.COLOR) {
+    private fun resolveColorForCurrentColor(resolved: ResolvedStyle): Color.Resolved =
+        when (val c = resolved.color) {
             is Color.Resolved -> c
             Color.CurrentColor -> SvgInitialValues.COLOR
         }
@@ -1003,14 +1010,14 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
      * in afterwards, or routes it to [PathLike.opacity] per the hybrid
      * rule.
      */
-    private fun resolvedFillAlpha(style: Style): Float = style.fillOpacity ?: 1f
+    private fun resolvedFillAlpha(resolved: ResolvedStyle): Float = resolved.fillOpacity
 
     /**
      * Stroke paint alpha: `stroke-opacity` only (defaults to 1 when
      * unset). Element `opacity` is handled by [pathLike], same as for
      * fill.
      */
-    private fun resolvedStrokeAlpha(style: Style): Float = style.strokeOpacity ?: 1f
+    private fun resolvedStrokeAlpha(resolved: ResolvedStyle): Float = resolved.strokeOpacity
 
     /**
      * Returns a new [Rect] expanded by [d] on all four sides (x − d,
