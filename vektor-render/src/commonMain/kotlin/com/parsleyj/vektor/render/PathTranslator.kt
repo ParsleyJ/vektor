@@ -7,28 +7,41 @@ import com.parsleyj.vektor.core.PathData
 /**
  * Convert VeKTor's [PathData] into a Compose [Path], memoizing the
  * result so identical (structurally equal) [PathData] values share a
- * single decoded [Path] instance.
- *
- * The cache lives for the lifetime of the instance; the render
- * container binds one process-wide single, and tests construct fresh
- * instances for isolation.
+ * single decoded [Path] instance within one translator. Arcs lower to
+ * cubic segments in the emitted [Path].
  *
  * The cache is bounded to [MAX_ENTRIES] with least-recently-used
- * eviction (every path-heavy document mints distinct
- * [PathData] values, so unbounded growth is real). Keys are
- * structural — common Kotlin has no identity hash — and structural
- * sharing through the mutation API keeps hit rates high.
+ * eviction (every path-heavy document mints distinct [PathData]
+ * values, so unbounded growth is real). Keys are structural — common
+ * Kotlin has no identity hash.
  *
- * [PathCommand.ArcTo] lowers to cubic segments here ([arcToCubics])
- * — arcs are first-class in the domain; their approximation is a
- * render-time concern. The translator tracks the current point and
- * subpath start while walking, because arc lowering depends on where
- * the arc starts from.
+ * **Usage:** confine one instance to a single draw pass on a single
+ * thread. [ComposeCanvasRenderer.draw] allocates a fresh translator
+ * per call and threads it through that pass.
+ *
+ * **Gotcha — NOT thread-safe; never share across concurrent renders.**
+ * The cache is a plain mutable [LinkedHashMap] with no synchronization.
+ * Sharing one instance across draws that may run concurrently is a
+ * data race: this is exactly the defect issue #39 fixed by dropping
+ * the process-wide Koin `single { PathTranslator() }` binding in favour
+ * of per-draw confinement. Do NOT re-introduce that single, and do NOT
+ * hand one translator to two coroutines/threads.
+ *
+ * **Gotcha — cached [Path] instances are shared and must not be mutated
+ * in place.** [translate] returns the same [Path] object for equal
+ * [PathData] within the pass; a caller that sets `fillType` or applies
+ * a transform must do so on a defensive copy (`addPath` into a fresh
+ * [Path]), or one node clobbers another's render (see
+ * [ComposeCanvasRenderer]'s `drawPath` and [buildClipRegion]).
  */
 internal class PathTranslator {
     private val cache = LinkedHashMap<PathData, Path>()
 
-    /** Returns the Compose [Path] for [data], translating on cache miss. */
+    /**
+     * Returns the Compose [Path] for [data], translating on cache miss.
+     * Equal [data] yields the SAME shared [Path] instance — copy before
+     * mutating it (see class doc). Not safe for concurrent calls.
+     */
     fun translate(data: PathData): Path {
         val hit = cache.remove(data)
         if (hit != null) {
