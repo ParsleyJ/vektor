@@ -403,28 +403,71 @@ private fun parseGradientStops(
     return stops
 }
 
-/** One `<stop>`: offset (number or %), stop-color, stop-opacity, on both surfaces. */
+/**
+ * One `<stop>`: offset (number or %), plus stop-color/stop-opacity read from both
+ * the presentation attributes and `style=""` and merged via [StopStyleAccumulator]
+ * (style wins, but only when it parses). The offset is clamped to `0..1` then
+ * raised to [floor], keeping a gradient's stop offsets non-decreasing.
+ */
 private fun parseStop(
     ctx: ParseContext,
     floor: Float,
 ): SvgStop {
     val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
-    var color: Color? = ctx.readAttr("stop-color", ::parseSvgColor)
-    var opacity: Float? = ctx.readAttr("stop-opacity", ::parseSvgOpacity)
+    val style =
+        StopStyleAccumulator(
+            color = ctx.readAttr("stop-color", ::parseSvgColor),
+            opacity = ctx.readAttr("stop-opacity", ::parseSvgOpacity),
+        )
     ctx.pull.attribute("style")?.let { styleRaw ->
         for (decl in parseStyleDeclarations(styleRaw)) {
-            when (decl.property) {
-                "stop-color" -> color = ctx.coerceDecl("stop-color", decl.value, ::parseSvgColor) ?: color
-                "stop-opacity" -> opacity = ctx.coerceDecl("stop-opacity", decl.value, ::parseSvgOpacity) ?: opacity
-                else -> Unit
-            }
+            style.applyDeclaration(ctx, decl)
         }
     }
     return SvgStop(
         offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
-        stopColor = color ?: Color.Resolved(0f, 0f, 0f, 1f),
-        stopOpacity = opacity ?: 1f,
+        stopColor = style.resolvedColor(),
+        stopOpacity = style.resolvedOpacity(),
     )
+}
+
+/**
+ * Folds a single `<stop>`'s style across both surfaces, preserving CSS cascade:
+ * seeds from the `stop-color`/`stop-opacity` presentation attributes, then lets
+ * `style=""` declarations override on top — but only when they parse, so a
+ * malformed `style` value keeps the prior (presentation) value rather than
+ * clobbering it.
+ *
+ * Gotcha: unknown style properties on a `<stop>` are silently ignored (no
+ * warning). This deliberately diverges from [StyleAttributeReader], which warns
+ * on unknown properties — a `<stop>` must NOT, so the asymmetry is load-bearing.
+ * Do not "unify" this by routing stops through [StyleAttributeReader]: that would
+ * start emitting unknown-property warnings and change the per-stop issue count.
+ *
+ * Per the house rule (no closure over mutable `var`s), the two folded fields are
+ * private members and the per-declaration mutation is confined to this class.
+ */
+private class StopStyleAccumulator(
+    private var color: Color?,
+    private var opacity: Float?,
+) {
+    /** Fold one `style=""` declaration; non-stop properties are ignored. */
+    fun applyDeclaration(
+        ctx: ParseContext,
+        decl: StyleDeclaration,
+    ) {
+        when (decl.property) {
+            "stop-color" -> color = ctx.coerceDecl("stop-color", decl.value, ::parseSvgColor) ?: color
+            "stop-opacity" -> opacity = ctx.coerceDecl("stop-opacity", decl.value, ::parseSvgOpacity) ?: opacity
+            else -> Unit
+        }
+    }
+
+    /** Resolved stop color, defaulting to opaque black when unset. */
+    fun resolvedColor(): Color = color ?: Color.Resolved(0f, 0f, 0f, 1f)
+
+    /** Resolved stop opacity, defaulting to fully opaque when unset. */
+    fun resolvedOpacity(): Float = opacity ?: 1f
 }
 
 // --- shapes ----------------------------------------------------------------
