@@ -46,52 +46,16 @@ internal fun resolvePaintServer(
     currentColor: Color.Resolved,
     onIssue: IssueSink,
 ): ResolvedPaint {
-    val template =
-        when (val target = doc.elementsById[refId]) {
-            is SvgLinearGradient -> {
-                mergeChain(doc, target)
-            }
-
-            is SvgRadialGradient -> {
-                mergeChain(doc, target)
-            }
-
-            null -> {
-                onIssue.report(
-                    SvgIssue(Severity.Warning, "unresolved paint reference url(#$refId); painting nothing", null),
-                )
-                return ResolvedPaint.None
-            }
-
-            is SvgSvg,
-            is SvgG,
-            is SvgDefs,
-            is SvgSymbol,
-            is SvgClipPath,
-            is SvgUse,
-            is SvgCircle,
-            is SvgRect,
-            is SvgEllipse,
-            is SvgLine,
-            is SvgPolygon,
-            is SvgPolyline,
-            is SvgPath,
-            is SvgImage,
-            is SvgText,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            -> {
-                onIssue.report(
-                    SvgIssue(
-                        Severity.Warning,
-                        "url(#$refId) does not reference a supported paint server; painting nothing",
-                        null,
-                    ),
-                )
-                return ResolvedPaint.None
-            }
-        }
+    val grad = doc.gradientById(refId)
+    if (grad == null) {
+        // gradientById returns null for BOTH a missing id and a present
+        // non-gradient node; the public façade tells the two apart so each
+        // keeps its own warning.
+        val present = doc.getElementById(refId) != null
+        onIssue.report(SvgIssue(Severity.Warning, unresolvedPaintMessage(refId, idIsPresent = present), null))
+        return ResolvedPaint.None
+    }
+    val template = mergeChain(doc, grad)
     val stops = template.stops
     if (stops.isEmpty()) return ResolvedPaint.None
     val resolvedStops =
@@ -192,6 +156,22 @@ internal fun resolvePaintServer(
     }
 }
 
+/**
+ * The warning text for a `url(#refId)` paint reference that did not
+ * resolve to a gradient: a different message when the id matches no
+ * node at all ([idIsPresent] `false`) versus a node that exists but is
+ * not a supported paint server. Both paths paint nothing.
+ */
+private fun unresolvedPaintMessage(
+    refId: String,
+    idIsPresent: Boolean,
+): String =
+    if (idIsPresent) {
+        "url(#$refId) does not reference a supported paint server; painting nothing"
+    } else {
+        "unresolved paint reference url(#$refId); painting nothing"
+    }
+
 /** Default `font-size` for em/ex lengths in gradient coordinates. */
 private const val DEFAULT_FONT_SIZE = 16f
 
@@ -272,15 +252,18 @@ private sealed interface GradientTemplate {
 }
 
 /**
- * Walk [start]'s `href` chain accumulating unset attributes. Common
- * attributes (units, transform, spread, stops) inherit across gradient
- * TYPES; geometry attributes only from same-type ancestors. A repeated
- * id terminates the walk with whatever was gathered (lenient — the
- * cycle is the author's error, the gathered prefix still paints).
+ * Walk [start]'s `href` chain accumulating unset attributes. The walk
+ * only ever visits gradients: each hop resolves through
+ * [SvgDocument.gradientById], so an `href` to a missing or non-gradient
+ * id ends the walk (a dead end), as does a repeated id (a cycle).
+ * Termination is lenient — whatever was gathered before the dead end /
+ * cycle still paints. Common attributes (units, transform, spread,
+ * stops) inherit across gradient TYPES; geometry attributes only from
+ * same-type ancestors.
  */
 private fun mergeChain(
     doc: SvgDocument,
-    start: SvgNode,
+    start: SvgGradientNode,
 ): GradientTemplate {
     var x1: Length? = null
     var y1: Length? = null
@@ -299,7 +282,7 @@ private fun mergeChain(
     val seen = mutableSetOf<String>()
 
     var startIsLinear = false
-    var node: SvgNode? = start
+    var node: SvgGradientNode? = start
     var first = true
     while (node != null) {
         val nextHref: String?
@@ -330,34 +313,12 @@ private fun mergeChain(
                 if (stops == null && node.stops.isNotEmpty()) stops = node.stops
                 nextHref = node.href
             }
-
-            is SvgSvg,
-            is SvgG,
-            is SvgDefs,
-            is SvgSymbol,
-            is SvgClipPath,
-            is SvgUse,
-            is SvgCircle,
-            is SvgRect,
-            is SvgEllipse,
-            is SvgLine,
-            is SvgPolygon,
-            is SvgPolyline,
-            is SvgPath,
-            is SvgImage,
-            is SvgText,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            -> {
-                nextHref = null
-            }
         }
         first = false
         node =
             nextHref
                 ?.takeIf { seen.add(it) }
-                ?.let { doc.elementsById[it] }
+                ?.let { doc.gradientById(it) }
     }
 
     val mergedStops = stops ?: kotlinx.collections.immutable.persistentListOf()

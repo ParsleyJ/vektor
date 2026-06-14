@@ -45,6 +45,16 @@ data class SvgStop(
 )
 
 /**
+ * The internal 2-member union of the gradient paint-server nodes
+ * ([SvgLinearGradient] / [SvgRadialGradient]). A bounded stand-in for
+ * issue #19's public `SvgGradient`, expected to be superseded by it
+ * (rename + visibility change). Lets [SvgDocument.gradientById] return
+ * a single typed surface and lets `mergeChain` narrow with a 2-arm
+ * exhaustive `when`.
+ */
+internal sealed interface SvgGradientNode : SvgNode
+
+/**
  * The `<linearGradient>` paint server: a definitional leaf node
  * referenced via `fill="url(#id)"` / `stroke="url(#id)"` and lowered
  * by [resolvePaintServer] at projection time. Never rendered directly.
@@ -89,7 +99,7 @@ data class SvgLinearGradient internal constructor(
     val stops: ImmutableList<SvgStop> = persistentListOf(),
     val color: Color? = null,
     override val transform: Affine = Affine.identity(),
-) : SvgNode
+) : SvgGradientNode
 
 /**
  * The `<radialGradient>` paint server — see [SvgLinearGradient] for
@@ -131,4 +141,4 @@ data class SvgRadialGradient internal constructor(
     val stops: ImmutableList<SvgStop> = persistentListOf(),
     val color: Color? = null,
     override val transform: Affine = Affine.identity(),
-) : SvgNode
+) : SvgGradientNode

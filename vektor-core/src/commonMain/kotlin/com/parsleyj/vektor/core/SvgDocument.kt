@@ -75,6 +75,69 @@ class SvgDocument internal constructor(
      */
     fun getElementById(svgId: String): SvgNode? = elementsById[svgId]
 
+    /**
+     * The `<clipPath>` carrying [svgId], or `null` when no node has that id
+     * OR the id maps to a non-clipPath node. The single typed resolution
+     * surface for `clip-path: url(#id)` — callers branch on the `null`,
+     * never on the node's runtime type. O(1) after the first reference
+     * resolution (shares the cached [getElementById] index).
+     */
+    internal fun clipPathById(svgId: String): SvgClipPath? =
+        when (val target = elementsById[svgId]) {
+            is SvgClipPath -> target
+
+            // Every non-clipPath node (and a missing id) resolves to null.
+            // Folded onto SvgGraphic / SvgGradientNode so the dead arms list
+            // intermediate sealed types, not every leaf; the four sibling
+            // containers stay explicit so a new SvgContainer subtype — which
+            // could itself be clip-like — still breaks this branch at compile
+            // time.
+            null,
+            is SvgGraphic,
+            is SvgGradientNode,
+            is SvgUse,
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * The gradient paint server (`<linearGradient>` / `<radialGradient>`)
+     * carrying [svgId], or `null` for a missing id or a non-gradient node.
+     * The single typed resolution surface for `fill: url(#id)` /
+     * `stroke: url(#id)` — callers branch on the `null`, never on the node's
+     * runtime type. O(1) after the first reference resolution (shares the
+     * cached [getElementById] index).
+     *
+     * Gotcha: a `null` return CONFLATES "no such id" with "id present but not
+     * a gradient". A caller that must tell the two apart (e.g. to emit
+     * distinct diagnostics) does so itself via a presence check against
+     * [getElementById] — this accessor deliberately does not surface the
+     * distinction.
+     */
+    internal fun gradientById(svgId: String): SvgGradientNode? =
+        when (val target = elementsById[svgId]) {
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            -> target
+
+            // Every non-gradient node (and a missing id) resolves to null.
+            // No gradient is an SvgStylable, so the whole stylable world
+            // (shapes, containers, <use>) folds onto one arm; only the
+            // non-stylable a11y nodes stay explicit.
+            null,
+            is SvgStylable,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
     /** Visit every node in document order (root, then children, depth-first). */
     fun walk(visit: (SvgNode) -> Unit) {
         walkNode(root, visit)

@@ -275,32 +275,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         // Resolve through the document-wide id index; a reference to a
         // node that is not a <clipPath> is lenient-ignored like a
         // missing id.
-        val clipNode =
-            when (val target = ctx.doc.elementsById[refId]) {
-                is SvgClipPath -> target
-
-                null,
-                is SvgSvg,
-                is SvgG,
-                is SvgDefs,
-                is SvgSymbol,
-                is SvgUse,
-                is SvgCircle,
-                is SvgRect,
-                is SvgEllipse,
-                is SvgLine,
-                is SvgPolygon,
-                is SvgPolyline,
-                is SvgPath,
-                is SvgImage,
-                is SvgText,
-                is SvgTitle,
-                is SvgDesc,
-                is SvgMetadata,
-                is SvgLinearGradient,
-                is SvgRadialGradient,
-                -> return ClipResolution.None
-            }
+        val clipNode = ctx.doc.clipPathById(refId) ?: return ClipResolution.None
         val nextVisited = visited + refId
         val unitsCtm =
             when (clipNode.clipPathUnits) {
