@@ -9,7 +9,23 @@ import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.parser.UnknownPolicy
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+/**
+ * The id/style/transform triple shared by every stylable SVG element.
+ * Read together at the handler top via [ParseContext.readCommonStylable] —
+ * the single place that names the load-bearing ordering invariant: these
+ * attributes MUST be read while this element's START event is current,
+ * because recursing into children / skipping to the end tag advances the
+ * cursor past it.
+ */
+internal data class StylableAttrs(
+    val id: String?,
+    val style: Style,
+    val transform: Affine,
+)
 
 /**
  * Carries the shared, mutable parser state across the table-driven
@@ -175,6 +191,24 @@ internal class ParseContext(
      */
     fun readIdAttr(): String? = pull.attribute("id")
 
+    /**
+     * Read the common id/style/transform of the current element's START.
+     * The single funnel for the "read presentation attrs while START is
+     * current" ordering invariant — call it at the TOP of a stylable
+     * handler, before any cursor-advancing operation.
+     *
+     * Read ORDER is preserved exactly: id, then style (the full
+     * presentation + `style=""` surface via [StyleAttributeReader]), then
+     * transform — so the relative ordering of any warnings these reads
+     * emit is unchanged.
+     */
+    fun readCommonStylable(): StylableAttrs =
+        StylableAttrs(
+            id = readIdAttr(),
+            style = readStyleAttrs(),
+            transform = readTransformAttr(),
+        )
+
     /** Read a length-valued presentation attribute [name]. */
     fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
 
@@ -216,6 +250,31 @@ internal class ParseContext(
     }
 
     // --- the recursion driver + dispatch ---
+
+    /**
+     * The shared container pattern: read the common id/style/transform of
+     * the current START, then (unless self-closing) recurse into [name]'s
+     * children, and hand both to [build]. Collapses the five container
+     * handlers (`<svg>`/`<g>`/`<defs>`/`<symbol>`/`<clipPath>`) onto one body.
+     *
+     * Ordering responsibility stays with the caller: parseContainer reads
+     * id/style/transform (via [readCommonStylable]), then children; it never
+     * reads an element-specific attr. So any element-specific read that can
+     * emit a warning — `<svg>`/`<symbol>` viewBox & preserveAspectRatio,
+     * `<clipPath>` clipPathUnits (`<symbol>` overflow never warns) — MUST be
+     * done by the caller BEFORE invoking parseContainer, or its warning would
+     * move after the common triple's. Issue ordering is part of the public
+     * `ParseResult.issues` contract, so this is load-bearing, not cosmetic.
+     */
+    fun <T : SvgNode> parseContainer(
+        name: String,
+        build: (children: PersistentList<SvgNode>, common: StylableAttrs) -> T,
+    ): T {
+        val common = readCommonStylable()
+        val children: List<SvgNode> =
+            if (pull.selfClose) emptyList() else parseContainerChildren(name)
+        return build(children.toPersistentList(), common)
+    }
 
     /** Recurse the container [parentName]'s children, dispatching each START. */
     fun parseContainerChildren(parentName: String): List<SvgNode> {
