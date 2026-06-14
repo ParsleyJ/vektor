@@ -433,13 +433,6 @@ data class SvgCircle internal constructor(
                 set = { node, value -> node.copy(r = value) },
             )
 
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgCircle, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-            )
-
         /** The presentation-attribute bundle. */
         val Style: Attribute<SvgCircle, Style> =
             attribute(
