@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgLinearGradient
 import com.parsleyj.vektor.core.SvgRadialGradient
+import com.parsleyj.vektor.core.SvgStop
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -265,6 +266,188 @@ class GradientParseTest {
             assertTrue(
                 result.issues.none { it.severity == Severity.Warning },
                 "inherit is legal and must not warn; got ${result.issues}",
+            )
+        }
+
+    // ---- Issue #35 characterization pins: lock current <stop> parsing behaviour
+    //      so the parseStop closure→accumulator refactor cannot drift it. These pin
+    //      the §2 contract: defaults, CSS precedence (style overrides presentation,
+    //      keep-prior on malformed), funnel phrasings/severities, and per-stop counts.
+
+    /** A `<stop>`'s single, fully-resolved colour/opacity, for terse pin assertions. */
+    private fun singleStop(result: ParseResult): SvgStop =
+        assertIs<SvgLinearGradient>(
+            result.doc.root.children
+                .single(),
+        ).stops.single()
+
+    @Test
+    fun `stop with no colour or opacity defaults to opaque black at full opacity`() =
+        runTest {
+            val result = parse("""<svg><linearGradient id="g"><stop offset="0.5"/></linearGradient></svg>""")
+            val stop = singleStop(result)
+            assertEquals(Color.Resolved(0f, 0f, 0f, 1f), stop.stopColor, "unset stop-color defaults to opaque black")
+            assertEquals(1f, stop.stopOpacity, "unset stop-opacity defaults to fully opaque")
+            assertEquals(0.5f, stop.offset)
+            assertTrue(result.issues.isEmpty(), "a valid bare stop must emit no issues; got ${result.issues}")
+        }
+
+    @Test
+    fun `malformed stop-color presentation attr warns once and falls back to default black`() =
+        runTest {
+            val result =
+                parse("""<svg><linearGradient id="g"><stop offset="0" stop-color="not-a-color"/></linearGradient></svg>""")
+            val stop = singleStop(result)
+            assertEquals(Color.Resolved(0f, 0f, 0f, 1f), stop.stopColor, "malformed stop-color falls back to default black")
+            assertEquals(1f, stop.stopOpacity)
+            assertEquals(
+                listOf("""could not parse stop-color="not-a-color"; treating as unset"""),
+                result.issues.filter { it.severity == Severity.Warning }.map { it.message },
+                "exactly one canonical readAttr warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `malformed stop-opacity presentation attr warns once and falls back to 1`() =
+        runTest {
+            val result =
+                parse("""<svg><linearGradient id="g"><stop offset="0" stop-opacity="huge"/></linearGradient></svg>""")
+            val stop = singleStop(result)
+            assertEquals(1f, stop.stopOpacity, "malformed stop-opacity falls back to fully opaque")
+            assertEquals(
+                listOf("""could not parse stop-opacity="huge"; treating as unset"""),
+                result.issues.filter { it.severity == Severity.Warning }.map { it.message },
+                "exactly one canonical readAttr warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `malformed stop-color in style keeps the presentation value rather than clobbering it`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
+                <stop offset="0" stop-color="red" style="stop-color: nonsense"/>
+            </linearGradient></svg>""",
+                )
+            val stop = singleStop(result)
+            assertEquals(
+                Color.Resolved(1f, 0f, 0f, 1f),
+                stop.stopColor,
+                "a failed style coercion must keep the presentation red, not reset to default black",
+            )
+            assertEquals(
+                listOf("could not parse stop-color: nonsense; treating as unset"),
+                result.issues.filter { it.severity == Severity.Warning }.map { it.message },
+                "exactly one canonical coerceDecl warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `malformed stop-opacity in style keeps the presentation value rather than clobbering it`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
+                <stop offset="0" stop-opacity="0.5" style="stop-opacity: bananas"/>
+            </linearGradient></svg>""",
+                )
+            val stop = singleStop(result)
+            assertEquals(
+                0.5f,
+                stop.stopOpacity,
+                "a failed style coercion must keep the presentation 0.5, not reset to default 1",
+            )
+            assertEquals(
+                listOf("could not parse stop-opacity: bananas; treating as unset"),
+                result.issues.filter { it.severity == Severity.Warning }.map { it.message },
+                "exactly one canonical coerceDecl warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `valid style declarations override both presentation colour and opacity`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
+                <stop offset="0" stop-color="red" stop-opacity="0.1"
+                      style="stop-color: #00ff00; stop-opacity: 0.25"/>
+            </linearGradient></svg>""",
+                )
+            val stop = singleStop(result)
+            assertEquals(Color.Resolved(0f, 1f, 0f, 1f), stop.stopColor, "style stop-color overrides presentation red")
+            assertEquals(0.25f, stop.stopOpacity, "style stop-opacity overrides presentation 0.1")
+            assertTrue(result.issues.isEmpty(), "all values are valid; no issue expected; got ${result.issues}")
+        }
+
+    @Test
+    fun `unknown style property on a stop is silently ignored with no warning`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
+                <stop offset="0" stop-color="red" style="fill: blue; some-bogus-prop: x"/>
+            </linearGradient></svg>""",
+                )
+            val stop = singleStop(result)
+            assertEquals(
+                Color.Resolved(1f, 0f, 0f, 1f),
+                stop.stopColor,
+                "non-stop style props must not affect the stop colour",
+            )
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "parseStop's else->Unit silently drops non-stop style props (no unknown-property warning); got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `stop-color inherit unsets to default black without warning`() =
+        runTest {
+            val result =
+                parse("""<svg><linearGradient id="g"><stop offset="0" stop-color="inherit"/></linearGradient></svg>""")
+            val stop = singleStop(result)
+            assertEquals(
+                Color.Resolved(0f, 0f, 0f, 1f),
+                stop.stopColor,
+                "inherit short-circuits stop-color to unset, then default black applies",
+            )
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `stop-opacity inherit unsets to default 1 without warning`() =
+        runTest {
+            val result =
+                parse("""<svg><linearGradient id="g"><stop offset="0" stop-opacity="inherit"/></linearGradient></svg>""")
+            val stop = singleStop(result)
+            assertEquals(1f, stop.stopOpacity, "inherit short-circuits stop-opacity to unset, then default 1 applies")
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `two malformed presentation surfaces on one stop warn exactly twice`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><linearGradient id="g">
+                <stop offset="0" stop-color="bad" stop-opacity="worse"/>
+            </linearGradient></svg>""",
+                )
+            val stop = singleStop(result)
+            assertEquals(Color.Resolved(0f, 0f, 0f, 1f), stop.stopColor, "malformed stop-color falls back to default black")
+            assertEquals(1f, stop.stopOpacity, "malformed stop-opacity falls back to fully opaque")
+            assertEquals(
+                2,
+                result.issues.count { it.severity == Severity.Warning },
+                "one warning per malformed presentation surface; got ${result.issues}",
             )
         }
 }
