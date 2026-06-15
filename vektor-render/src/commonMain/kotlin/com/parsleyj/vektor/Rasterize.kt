@@ -63,13 +63,12 @@ import com.parsleyj.vektor.core.Size as CoreSize
  *   references, undecodable images, …). Defaults to dropping them.
  * @return an [ImageBitmap] of `size.width × size.height` pixels.
  */
-@Suppress("UNUSED_PARAMETER")
 suspend fun rasterize(
     document: SvgDocument,
     size: IntSize,
     density: Density = Density(1f),
     background: Color = Color.Transparent,
-    padding: PaddingValues = PaddingValues(0.dp),
+    @Suppress("UNUSED_PARAMETER") padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
 ): ImageBitmap {
@@ -184,4 +183,15 @@ suspend fun rasterizeToPng(
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
-): ByteArray = encodePng(rasterize(document, size, density, background, padding, assetResolver, onIssue))
+): ByteArray =
+    encodePng(
+        rasterize(
+            document = document,
+            size = size,
+            density = density,
+            background = background,
+            padding = padding,
+            assetResolver = assetResolver,
+            onIssue = onIssue,
+        ),
+    )

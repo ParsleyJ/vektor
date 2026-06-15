@@ -197,7 +197,7 @@ class GContainerTest {
             }
         val id = gId ?: fail("g id not captured")
         val t = Affine.rotate(1f)
-        val updated = doc.set(id, SvgG.Transform, t)
+        val updated = doc.set(id, Attributes.Transform, t)
         assertEquals(t, assertIs<SvgG>(updated.root.children.single()).transform)
     }
 }

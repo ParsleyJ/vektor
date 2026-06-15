@@ -7,9 +7,10 @@ import kotlinx.collections.immutable.ImmutableList
  * input to `SvgRenderer.draw`.
  *
  * Every variant carries [nodeId] (so slot dispatch can match against
- * source nodes) and [ctm] (the accumulated transform, source-node-local
- * coordinates). Bounds live per-subtype because shape-less variants
- * (text, future slot markers) compute them differently.
+ * source nodes), [ctm] (the accumulated transform, source-node-local
+ * coordinates), and [localBounds] (the node-local AABB). Geometry
+ * variants expose exact projected bounds; text supplies the
+ * construction-time, glyph-less estimate (core cannot measure glyphs).
  *
  * The surface ships [PathLike], [Container], [ImageLike], [TextLike],
  * and [SlotMarker] (the slot-dispatch placeholder the Compose adapter
@@ -21,6 +22,15 @@ sealed interface Renderable {
 
     /** Node-local affine transform; the renderer applies parent CTMs separately via nested transforms. */
     val ctm: Affine
+
+    /**
+     * Node-local axis-aligned bounding box. Exact projected geometry for
+     * shapes/images/containers; the generous, glyph-less core estimate
+     * for text (core cannot measure glyphs — R5). Covers (supersets) the
+     * drawn geometry rather than tightly bounding it, consistent with
+     * [PathLike.bounds] and `PathBounds`.
+     */
+    val localBounds: Rect
 }
 
 /**
@@ -85,7 +95,10 @@ data class PathLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
-) : Renderable
+) : Renderable {
+    /** The stroke-outset geometry AABB ([bounds]). */
+    override val localBounds: Rect get() = bounds
+}
 
 /**
  * A group of [Renderable] children produced from an [SvgContainer]
@@ -118,7 +131,10 @@ data class Container(
      * inherit into children.
      */
     val clip: ClipDefinition? = null,
-) : Renderable
+) : Renderable {
+    /** The union of mapped child bounds ([bounds]). */
+    override val localBounds: Rect get() = bounds
+}
 
 /**
  * Raster content projected from an `<image>` source node.
@@ -139,16 +155,20 @@ data class ImageLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
-) : Renderable
+) : Renderable {
+    /** The destination rect the bitmap is fitted into ([dst]). */
+    override val localBounds: Rect get() = dst
+}
 
 /**
  * Text content projected from a `<text>` source node.
  *
- * Deliberately carries NO bounds (R5): only the rendering adapter can
- * measure glyphs, so layout happens at draw time. [anchor] is the pen
- * origin ([SvgText.x]/[SvgText.y], a BASELINE point); [runs] flatten
- * the tspan tree in document order with per-run pen controls and
- * fully-resolved styles. [textAnchor] anchors the first text chunk;
+ * [localBounds] is the generous, GLYPH-LESS core estimate, computed
+ * ONCE by the projector at construction (R5: core cannot measure
+ * glyphs — the rendering adapter may re-measure at draw time). [anchor]
+ * is the pen origin ([SvgText.x]/[SvgText.y], a BASELINE point); [runs]
+ * flatten the tspan tree in document order with per-run pen controls
+ * and fully-resolved styles. [textAnchor] anchors the first text chunk;
  * runs that reset the pen absolutely start new chunks anchored by
  * their own style's anchor.
  *
@@ -160,6 +180,12 @@ data class TextLike(
     val anchor: Point,
     val runs: ImmutableList<ResolvedTextRun>,
     val textAnchor: TextAnchor,
+    /**
+     * Generous glyph-less estimate, computed once at projection (core
+     * cannot measure glyphs — R5; the rendering adapter may re-measure
+     * at draw time).
+     */
+    override val localBounds: Rect,
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
@@ -218,8 +244,8 @@ data class ResolvedTextStyle(
  *   geometry for shapes/images/containers, the generous core estimate
  *   for `<text>` (core cannot measure glyphs — R5).
  * - [node] is the POST-EXPANSION source node, carried directly so the
- *   resolver re-runs without an id round-trip (a `<use>`-cloned slot
- *   node has a fresh [NodeId] that no document lookup could resolve).
+ *   resolver matches against it without an id round-trip (a `<use>`-cloned
+ *   slot node has a fresh [NodeId] that no document lookup could resolve).
  * - [underlyingKind] is a coarse shape-vs-text tag for adapters that
  *   branch on it.
  */
@@ -229,7 +255,10 @@ data class SlotMarker(
     val bounds: Rect,
     val node: SvgNode,
     val underlyingKind: SlotUnderlyingKind,
-) : Renderable
+) : Renderable {
+    /** The node-local placement AABB the slot sizes and clips to ([bounds]). */
+    override val localBounds: Rect get() = bounds
+}
 
 /** Coarse classification of the node a [SlotMarker] stands in for. */
 sealed interface SlotUnderlyingKind {
