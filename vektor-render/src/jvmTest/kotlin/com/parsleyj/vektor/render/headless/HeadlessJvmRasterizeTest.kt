@@ -10,13 +10,13 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Enforces the "headless JVM" guarantee: the top-level `rasterize`
@@ -95,7 +95,7 @@ private fun greenCircleDoc(): SvgDocument =
                 cx = 50f,
                 cy = 50f,
                 r = 30f,
-                style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+                style = Style(fill = Paint.Solid(TestColors.GREEN)),
             )
         }
     }

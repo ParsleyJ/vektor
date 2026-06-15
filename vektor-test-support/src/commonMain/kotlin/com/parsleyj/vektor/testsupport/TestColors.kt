@@ -3,13 +3,13 @@ package com.parsleyj.vektor.testsupport
 import com.parsleyj.vektor.core.Color
 
 /**
- * Shared palette of fully-resolved test colors, replacing the inline
- * `Color.Resolved(...)` quadruples re-declared across every module's
- * test sets. Channels are normalised to `[0, 1]` to match
+ * Shared palette of fully-resolved test colors — the single source for the
+ * common `Color.Resolved(...)` quadruples that test sets across every module
+ * reference. Channels are normalised to `[0, 1]` to match
  * [Color.Resolved]'s contract.
  *
- * Issue #57 migrates the ~30 inline palettes onto these constants and may
- * extend the set; #52 only stands the object up.
+ * Only the broadly-shared primaries live here; a color used by a single test
+ * (e.g. SVG-keyword dark green `(0, 0.5, 0, 1)`) stays local to that test.
  */
 object TestColors {
     /** Opaque red `(1, 0, 0, 1)`. */

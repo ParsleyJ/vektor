@@ -4,9 +4,9 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for opacity compositing: a translucent group
@@ -27,7 +27,7 @@ class OpacityCompositingRenderTest {
      */
     @Test
     fun `overlapping siblings under a translucent group do not double-darken`() {
-        val green = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))
+        val green = Paint.Solid(TestColors.GREEN)
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
@@ -72,8 +72,8 @@ class OpacityCompositingRenderTest {
                         height = 32f,
                         style =
                             Style(
-                                fill = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f)),
-                                stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
+                                fill = Paint.Solid(TestColors.BLUE),
+                                stroke = Paint.Solid(TestColors.RED),
                                 strokeWidth = 8f,
                                 opacity = 0.5f,
                             ),
@@ -113,7 +113,7 @@ class OpacityCompositingRenderTest {
                             cx = 32f,
                             cy = 32f,
                             r = 16f,
-                            style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+                            style = Style(fill = Paint.Solid(TestColors.GREEN)),
                         )
                     }
                 }
@@ -142,7 +142,7 @@ class OpacityCompositingRenderTest {
                                 cx = 32f,
                                 cy = 32f,
                                 r = 16f,
-                                style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+                                style = Style(fill = Paint.Solid(TestColors.GREEN)),
                             )
                         }
                     }

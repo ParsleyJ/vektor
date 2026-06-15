@@ -7,10 +7,10 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.TextAnchor
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for `<text>`: glyph INK PRESENCE sampling
@@ -19,8 +19,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
  * same reason). 200×60 viewBox at 1:1 pixels.
  */
 class TextRenderTest {
-    private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
-
     /** Count pixels darker than 0.5 luma inside the box. */
     private fun PixelMap.inkIn(
         x0: Int,
@@ -87,7 +85,7 @@ class TextRenderTest {
                 svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) {
                         +"aa"
-                        tspan(style = Style(fill = Paint.Solid(red))) { +"bb" }
+                        tspan(style = Style(fill = Paint.Solid(TestColors.RED))) { +"bb" }
                     }
                 }
             }
