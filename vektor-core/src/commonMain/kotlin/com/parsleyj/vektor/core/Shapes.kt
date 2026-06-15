@@ -69,20 +69,6 @@ data class SvgRect internal constructor(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },
             )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgRect, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgRect, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
 
@@ -130,20 +116,6 @@ data class SvgEllipse internal constructor(
             attribute(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },
-            )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgEllipse, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgEllipse, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
             )
     }
 }
@@ -197,20 +169,6 @@ data class SvgLine internal constructor(
                 get = { it.y2 },
                 set = { node, value -> node.copy(y2 = value) },
             )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgLine, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgLine, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
 
@@ -236,20 +194,6 @@ data class SvgPolygon internal constructor(
             attribute(
                 get = { it.points },
                 set = { node, value -> node.copy(points = value) },
-            )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgPolygon, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgPolygon, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
             )
     }
 }
@@ -278,20 +222,6 @@ data class SvgPolyline internal constructor(
             attribute(
                 get = { it.points },
                 set = { node, value -> node.copy(points = value) },
-            )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgPolyline, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgPolyline, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
             )
     }
 }
@@ -325,20 +255,6 @@ data class SvgPath internal constructor(
             attribute(
                 get = { it.d },
                 set = { node, value -> node.copy(d = value) },
-            )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgPath, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgPath, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
             )
     }
 }
