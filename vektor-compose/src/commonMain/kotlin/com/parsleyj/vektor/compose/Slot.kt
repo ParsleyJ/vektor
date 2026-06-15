@@ -33,6 +33,14 @@ import com.parsleyj.vektor.core.SvgNode
  * time) renders nothing for that node and surfaces an `SvgIssue` Warning
  * through the overlay walk's `onIssue` sink, so the blank slot is
  * diagnosable rather than silent.
+ *
+ * Gotcha — slot placement supports translate/scale/rotation only. SVG
+ * skew on a slot's ancestor transform chain (`skewX`/`skewY`) is DROPPED:
+ * the slot is placed unsheared, unlike canvas-drawn siblings under the
+ * same chain, which render the skew correctly. A non-trivial dropped
+ * shear surfaces a `Severity.Warning` `SvgIssue` through this same
+ * `onIssue` channel, so a mis-placed slot under skew is diagnosable
+ * rather than silent. See [SlotInfo.ctm].
  */
 @Immutable
 class SlotResolver(
@@ -66,8 +74,11 @@ fun slotResolver(
  * [bounds] is the node-local AABB the slot is sized and clipped to —
  * exact geometry for shapes/images/containers, the generous core
  * estimate for `<text>`. [ctm] is the ABSOLUTE transform (fit ·
- * ancestors · node-local) mapping that box into canvas pixels. [node]
- * is the matched source node, so the composable can read its attributes.
+ * ancestors · node-local) mapping that box into canvas pixels, but slot
+ * placement applies only its translate/scale/rotation decomposition —
+ * any skew component of [ctm] is DROPPED (and, when non-trivial, warned
+ * via `onIssue`; see [SlotResolver]). [node] is the matched source node,
+ * so the composable can read its attributes.
  *
  * `@Immutable` makes [SlotInfo] a stable, skip-eligible Compose
  * parameter even though the core types it wraps are compiled without the
