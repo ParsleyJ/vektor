@@ -113,6 +113,34 @@ class ColorTest {
     }
 
     @Test
+    fun `parse - hsla with alpha`() {
+        assertResolvedClose(
+            Color.Resolved(1f, 0f, 0f, 0.5f),
+            Color.parse("hsla(0, 100%, 50%, 0.5)"),
+        )
+    }
+
+    @Test
+    fun `parse - hue units rad and turn`() {
+        // `rad` and `turn` hue units convert to 180deg (cyan).
+        val cyan = Color.Resolved(0f, 1f, 1f, 1f)
+        assertResolvedClose(cyan, Color.parse("hsl(3.1416rad, 100%, 50%)"))
+        assertResolvedClose(cyan, Color.parse("hsl(0.5turn, 100%, 50%)"))
+    }
+
+    @Test
+    fun `parse - grad hue unit currently fails to parse`() {
+        // CHARACTERIZATION OF A LATENT BUG (do not "fix" in the move issue):
+        // parseHue checks endsWith("rad") before endsWith("grad"), so "200grad"
+        // matches the "rad" arm first, drops 3 chars -> "200g" -> toFloatOrNull()
+        // == null. The "grad" arm is unreachable. CSS expects 200grad == 180deg
+        // (cyan). This test pins the WRONG-but-current behaviour so the
+        // behaviour-preserving move stays green; the real fix belongs in a
+        // separate issue.
+        assertNull(Color.parse("hsl(200grad, 100%, 50%)"))
+    }
+
+    @Test
     fun `parse - named red`() {
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("red"))
     }
@@ -167,5 +195,11 @@ class ColorTest {
         assertNull(Color.parse(""))
         assertNull(Color.parse("#xyz"))
         assertNull(Color.parse("rgb(1,2)"))
+    }
+
+    @Test
+    fun `parse - inherit keyword is not a color`() {
+        // `inherit` is a cascade concern, not a color literal: parse falls back to null.
+        assertNull(Color.parse("inherit"))
     }
 }
