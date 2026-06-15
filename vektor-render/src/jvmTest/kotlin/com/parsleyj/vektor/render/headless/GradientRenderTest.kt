@@ -1,8 +1,5 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.GradientUnits
 import com.parsleyj.vektor.core.Length
@@ -12,8 +9,6 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.rasterize
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
@@ -31,11 +26,6 @@ class GradientRenderTest {
     private val white = VektorColor.Resolved(1f, 1f, 1f, 1f)
     private val black = VektorColor.Resolved(0f, 0f, 0f, 1f)
 
-    private fun pixels(doc: SvgDocument) =
-        runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
-        }.toPixelMap()
-
     private fun user(value: Float) = Length(value, LengthUnit.USER)
 
     @Test
@@ -52,7 +42,7 @@ class GradientRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         // Ramps interpolate in LINEAR light (resvg-pinned): near an
         // endpoint the minority channel is already sRGB_encode(t) —
         // ≈ 0.26 at t = 3.5/64 — so assert channel DOMINANCE rather
@@ -86,7 +76,7 @@ class GradientRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertTrue(px[32, 32].red > 0.9f, "center ≈ white; got ${px[32, 32]}")
         // Linear-light ramp: at 4px from the rim t = 28/32, leaving
         // sRGB_encode(0.125) ≈ 0.42 of brightness — assert a strong
@@ -120,10 +110,10 @@ class GradientRenderTest {
 
     @Test
     fun `pad and repeat spreads diverge beyond the gradient vector`() {
-        val pad = pixels(spreadDoc(SpreadMethod.PAD))
+        val pad = RenderTestSupport.rasterizeToPixels(spreadDoc(SpreadMethod.PAD))
         assertTrue(pad[60, 32].blue > 0.85f, "PAD clamps to the last stop; got ${pad[60, 32]}")
         assertTrue(pad[4, 32].red > 0.85f, "PAD clamps to the first stop; got ${pad[4, 32]}")
-        val repeat = pixels(spreadDoc(SpreadMethod.REPEAT))
+        val repeat = RenderTestSupport.rasterizeToPixels(spreadDoc(SpreadMethod.REPEAT))
         // One vector-length past x2 the cycle restarts: x=41..56 maps red→blue again.
         assertTrue(repeat[42, 32].red > 0.7f, "REPEAT restarts at red past x2; got ${repeat[42, 32]}")
     }
@@ -148,7 +138,7 @@ class GradientRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertTrue(px[32, 3].red > 0.8f, "top ≈ red; got ${px[32, 3]}")
         assertTrue(px[32, 60].blue > 0.8f, "bottom ≈ blue; got ${px[32, 60]}")
     }
@@ -175,7 +165,7 @@ class GradientRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         // Exact two-point conical on Skiko: the focal point is the
         // brightest spot, far from the geometric center.
         assertTrue(px[12, 32].red > 0.9f, "focal point ≈ white; got ${px[12, 32]}")
@@ -210,7 +200,7 @@ class GradientRenderTest {
                     )
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertTrue(px[8, 32].red > 0.7f, "left border stroke ≈ red end; got ${px[8, 32]}")
         assertTrue(px[56, 32].blue > 0.7f, "right border stroke ≈ blue end; got ${px[56, 32]}")
         assertTrue(px[32, 32].red > 0.95f && px[32, 32].green > 0.95f, "center unfilled; got ${px[32, 32]}")
