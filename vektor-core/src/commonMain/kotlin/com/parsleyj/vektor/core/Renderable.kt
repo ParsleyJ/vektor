@@ -244,8 +244,8 @@ data class ResolvedTextStyle(
  *   geometry for shapes/images/containers, the generous core estimate
  *   for `<text>` (core cannot measure glyphs — R5).
  * - [node] is the POST-EXPANSION source node, carried directly so the
- *   resolver re-runs without an id round-trip (a `<use>`-cloned slot
- *   node has a fresh [NodeId] that no document lookup could resolve).
+ *   resolver matches against it without an id round-trip (a `<use>`-cloned
+ *   slot node has a fresh [NodeId] that no document lookup could resolve).
  * - [underlyingKind] is a coarse shape-vs-text tag for adapters that
  *   branch on it.
  */

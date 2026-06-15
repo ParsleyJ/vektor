@@ -128,17 +128,14 @@ fun Vektor(
             Canvas(Modifier.fillMaxSize()) {
                 SvgRenderer.draw(this, canvasTree, textMeasurer)
             }
-            for (slot in remember(canvasTree) { canvasTree.collectSlots() }) {
+            // collectSlots resolves each slot's content once during the walk
+            // (carried on PlacedSlot), so the overlay loop only places it. The
+            // memo keys on slotResolver too — the walk now depends on it — so a
+            // stable canvasTree/resolver returns the same PlacedSlot (and the
+            // same content lambda identity), keeping SlotBox skippable.
+            for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver) }) {
                 key(slot.nodeId) {
-                    // Resolve the composable once per slot node so its
-                    // lambda identity is stable → SlotBox stays skippable.
-                    val content =
-                        remember(slot.nodeId, slotResolver) {
-                            requireNotNull(slotResolver(slot.info.node)) {
-                                "slotResolver returned null for a node projected as a slot (nodeId=${slot.nodeId})"
-                            }
-                        }
-                    SlotBox(slot.info, content)
+                    SlotBox(slot.info, slot.content)
                 }
             }
         }
