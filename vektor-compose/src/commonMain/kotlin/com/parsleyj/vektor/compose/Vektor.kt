@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -50,7 +51,9 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  * `preserveAspectRatio` — see [computeContentFit] for the rationale.
  *
  * @param document the parsed SVG model to render.
- * @param modifier the [Modifier] applied to the backing [Canvas].
+ * @param modifier the [Modifier] applied to the outer container that wraps the
+ *   canvas (and any slot overlay), so the layout/measurement contract is
+ *   identical whether or not [document] has slots.
  * @param contentScale how the document's viewBox is scaled to fit the canvas.
  *   Semantics match `androidx.compose.foundation.Image`: [ContentScale.Fit]
  *   (the default) scales uniformly to fit the smaller axis, letterboxing the
@@ -112,48 +115,56 @@ fun Vektor(
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
     val hasSlots = remember(prepared) { prepared.tree.anySlot() }
-    if (!hasSlots) {
-        // Fast path (no slots): one Canvas, fit recomputed in the draw
-        // lambda so a resize repaints without recomposing. Byte-for-byte
-        // the pre-slot behaviour.
-        Canvas(modifier = modifier) {
-            val fit =
-                computeContentFit(
-                    viewBox = viewBox,
-                    canvasSize = size,
-                    contentScale = contentScale,
-                    alignment = alignment,
-                    layoutDirection = layoutDirection,
-                )
-            prepared.draw(this, fit, textMeasurer)
-        }
-    } else {
-        // Overlay path: the canvas draws the non-slot renderables and each
-        // slot is laid over it in a keyed SlotBox. Fit is computed from the
-        // pixel constraints (a resize recomposes — slots must relayout).
-        BoxWithConstraints(modifier) {
-            val fit =
-                computeContentFit(
-                    viewBox = viewBox,
-                    canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
-                    contentScale = contentScale,
-                    alignment = alignment,
-                    layoutDirection = LocalLayoutDirection.current,
-                )
-            val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
+    // The caller modifier ALWAYS attaches to this outer Box, so the
+    // layout/measurement contract is identical whether or not the document
+    // has slots (issue #49). The inner content shape still forks on
+    // hasSlots, but that fork is below the modifier-attachment node and no
+    // longer caller-observable. A plain Box does not subcompose on resize,
+    // so it adds no recomposition to either path.
+    Box(modifier) {
+        if (!hasSlots) {
+            // Fast path (no slots): one fill-the-Box Canvas, fit recomputed
+            // in the draw lambda from DrawScope.size so a resize repaints
+            // without recomposing. Byte-for-byte the pre-slot draw.
             Canvas(Modifier.fillMaxSize()) {
-                prepared.drawCanvasTree(this, canvasTree, textMeasurer)
+                val fit =
+                    computeContentFit(
+                        viewBox = viewBox,
+                        canvasSize = size,
+                        contentScale = contentScale,
+                        alignment = alignment,
+                        layoutDirection = layoutDirection,
+                    )
+                prepared.draw(this, fit, textMeasurer)
             }
-            // collectSlots resolves each slot's content once during the walk
-            // (carried on PlacedSlot), so the overlay loop only places it. The
-            // memo keys on slotResolver too — the walk now depends on it — so a
-            // stable canvasTree/resolver returns the same PlacedSlot (and the
-            // same content lambda identity), keeping SlotBox skippable. onIssue
-            // is threaded so a projected-slot-but-null-content node surfaces an
-            // SvgIssue Warning instead of being dropped silently.
-            for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, onIssue) }) {
-                key(slot.nodeId) {
-                    SlotBox(slot.info, slot.content)
+        } else {
+            // Overlay path: the canvas draws the non-slot renderables and each
+            // slot is laid over it in a keyed SlotBox. Fit is computed from the
+            // pixel constraints (a resize recomposes — slots must relayout).
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val fit =
+                    computeContentFit(
+                        viewBox = viewBox,
+                        canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                        contentScale = contentScale,
+                        alignment = alignment,
+                        layoutDirection = LocalLayoutDirection.current,
+                    )
+                val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
+                Canvas(Modifier.fillMaxSize()) {
+                    prepared.drawCanvasTree(this, canvasTree, textMeasurer)
+                }
+                // collectSlots resolves each slot's content once during the walk
+                // (carried on PlacedSlot), so the overlay loop only places it. The
+                // memo keys on slotResolver too — the walk now depends on it — so a
+                // stable canvasTree/resolver returns the same PlacedSlot (and the
+                // same content lambda identity), keeping SlotBox skippable. onIssue
+                // is threaded so a projected-slot-but-null-content node surfaces an
+                // SvgIssue Warning instead of being dropped silently.
+                for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, onIssue) }) {
+                    key(slot.nodeId) {
+                        SlotBox(slot.info, slot.content)
+                    }
                 }
             }
         }
