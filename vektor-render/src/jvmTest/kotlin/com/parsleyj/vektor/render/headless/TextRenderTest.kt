@@ -1,17 +1,12 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.TextAnchor
-import com.parsleyj.vektor.rasterize
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -25,11 +20,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
  */
 class TextRenderTest {
     private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
-
-    private fun pixels(doc: SvgDocument) =
-        runBlocking {
-            rasterize(doc, IntSize(200, 60), background = Color.White)
-        }.toPixelMap()
 
     /** Count pixels darker than 0.5 luma inside the box. */
     private fun PixelMap.inkIn(
@@ -56,7 +46,7 @@ class TextRenderTest {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hxg" }
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
         assertTrue(px.inkIn(8, 16, 80, 42) > 20, "glyph ink above the baseline")
         assertEquals(0, px.inkIn(100, 0, 200, 60), "nothing right of the short string")
         // y=40 is the BASELINE: the cap height sits above it, only
@@ -79,13 +69,13 @@ class TextRenderTest {
 
     @Test
     fun `text-anchor middle straddles the anchor x`() {
-        val start = pixels(anchorDoc(TextAnchor.START))
+        val start = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.START), RenderTestSupport.WIDE_CANVAS)
         assertEquals(0, start.inkIn(0, 0, 99, 60), "START: no ink left of the anchor")
         assertTrue(start.inkIn(101, 0, 200, 60) > 20, "START: ink right of the anchor")
-        val middle = pixels(anchorDoc(TextAnchor.MIDDLE))
+        val middle = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.MIDDLE), RenderTestSupport.WIDE_CANVAS)
         assertTrue(middle.inkIn(0, 0, 97, 60) > 10, "MIDDLE: ink left of the anchor")
         assertTrue(middle.inkIn(103, 0, 200, 60) > 10, "MIDDLE: ink right of the anchor")
-        val end = pixels(anchorDoc(TextAnchor.END))
+        val end = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.END), RenderTestSupport.WIDE_CANVAS)
         assertEquals(0, end.inkIn(103, 0, 200, 60), "END: no ink right of the anchor")
         assertTrue(end.inkIn(0, 0, 99, 60) > 20, "END: ink left of the anchor")
     }
@@ -101,7 +91,7 @@ class TextRenderTest {
                     }
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
         var redInk = 0
         var blackInk = 0
         for (y in 0 until 60) {
@@ -126,7 +116,7 @@ class TextRenderTest {
                     }
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
         assertTrue(px.inkIn(8, 0, 40, 60) > 5, "first run at the text origin")
         assertEquals(0, px.inkIn(60, 0, 145, 60), "gap between the runs is empty")
         assertTrue(px.inkIn(148, 0, 190, 60) > 5, "the tspan restarts the pen at x=150")
@@ -140,6 +130,6 @@ class TextRenderTest {
                     text(x = 10f, y = 40f, style = Style(fontSize = 24f, fill = Paint.None)) { +"ghost" }
                 }
             }
-        assertEquals(0, pixels(doc).inkIn(0, 0, 200, 60))
+        assertEquals(0, RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS).inkIn(0, 0, 200, 60))
     }
 }

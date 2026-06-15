@@ -1,20 +1,14 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.close
 import com.parsleyj.vektor.core.lineTo
 import com.parsleyj.vektor.core.moveTo
-import com.parsleyj.vektor.rasterize
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
@@ -27,11 +21,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
  */
 class ClipRenderTest {
     private val blue = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f)))
-
-    private fun pixels(doc: SvgDocument) =
-        runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
-        }.toPixelMap()
 
     private fun assertBlue(
         px: androidx.compose.ui.graphics.Color,
@@ -59,7 +48,7 @@ class ClipRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertBlue(px[32, 32], "disc center")
         assertWhite(px[8, 32], "left of the disc, inside the rect")
         assertWhite(px[32, 8], "above the disc, inside the rect")
@@ -78,7 +67,7 @@ class ClipRenderTest {
                     rect(x = 16f, y = 16f, width = 32f, height = 32f, style = blue.copy(clipPath = "c"))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertBlue(px[32, 32], "disc center")
         assertWhite(px[19, 19], "rect corner outside the inscribed disc")
         assertWhite(px[8, 32], "outside the rect entirely")
@@ -96,7 +85,7 @@ class ClipRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertBlue(px[8, 32], "left band")
         assertBlue(px[56, 32], "right band")
         assertWhite(px[32, 32], "gap between the bands")
@@ -116,7 +105,7 @@ class ClipRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertBlue(px[32, 32], "disc ∩ band center")
         assertWhite(px[32, 20], "inside the disc, above the band")
         assertWhite(px[8, 32], "inside the band, outside the disc")
@@ -135,7 +124,7 @@ class ClipRenderTest {
                     }
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertBlue(px[26, 32], "left half of the disc (blue child)")
         assertTrue(px[38, 32].red > 0.8f, "right half of the disc must be the red child; got ${px[38, 32]}")
         assertWhite(px[8, 32], "left rect outside the disc")
@@ -166,7 +155,7 @@ class ClipRenderTest {
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "ring"))
                 }
             }
-        val px = pixels(doc)
+        val px = RenderTestSupport.rasterizeToPixels(doc)
         assertBlue(px[16, 32], "ring band")
         assertWhite(px[32, 32], "even-odd hole")
         assertWhite(px[4, 32], "outside the outer ring")

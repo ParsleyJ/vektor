@@ -1,14 +1,9 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.rasterize
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
@@ -89,11 +84,7 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke edge midpoint pixel is red for solid red stroke`() {
-        val bitmap =
-            runBlocking {
-                rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
-            }
-        val pixels = bitmap.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeNoFillDoc())
         val px = pixels[32, 16]
         assertTrue(px.red > 0.5f, "expected red channel > 0.5 at stroke midpoint (32,16), got $px")
         assertTrue(px.green < 0.2f, "expected green channel < 0.2 at stroke midpoint (32,16), got $px")
@@ -107,11 +98,7 @@ class StrokeRenderTest {
      */
     @Test
     fun `rect interior center pixel is white when fill is none`() {
-        val bitmap =
-            runBlocking {
-                rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
-            }
-        val pixels = bitmap.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeNoFillDoc())
         val px = pixels[32, 32]
         assertTrue(
             px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
@@ -126,11 +113,7 @@ class StrokeRenderTest {
      */
     @Test
     fun `pixel outside stroke band is white`() {
-        val bitmap =
-            runBlocking {
-                rasterize(redStrokeNoFillDoc(), IntSize(64, 64), background = Color.White)
-            }
-        val pixels = bitmap.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeNoFillDoc())
         val px = pixels[32, 8]
         assertTrue(
             px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
@@ -150,31 +133,25 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke at 50 percent opacity composites correctly over white background`() {
-        // Consumes the shared jvmTest home (RenderTestSupport) as the #52
-        // proof-of-wiring: pixels() (real) + assertClose() (TODO until #52
-        // green) instead of this file's former local copies.
-        val pixels = RenderTestSupport.pixels(redStrokeHalfOpacityDoc())
+        val pixels = RenderTestSupport.rasterizeToPixels(redStrokeHalfOpacityDoc())
         // Sample the top-edge midpoint — same center of the stroke band.
         val px = pixels[32, 16]
         // Red channel: near 1.0 (full red contribution).
-        RenderTestSupport.assertClose(
+        RenderTestSupport.assertChannelClose(
             1.0f,
             px.red,
-            tolerance = 0.15f,
             message = "red channel at half-opacity stroke midpoint (32,16)",
         )
         // Green channel: near 0.5 (white background bleeds through).
-        RenderTestSupport.assertClose(
+        RenderTestSupport.assertChannelClose(
             0.5f,
             px.green,
-            tolerance = 0.15f,
             message = "green channel at half-opacity stroke midpoint (32,16)",
         )
         // Blue channel: near 0.5 (white background bleeds through).
-        RenderTestSupport.assertClose(
+        RenderTestSupport.assertChannelClose(
             0.5f,
             px.blue,
-            tolerance = 0.15f,
             message = "blue channel at half-opacity stroke midpoint (32,16)",
         )
     }

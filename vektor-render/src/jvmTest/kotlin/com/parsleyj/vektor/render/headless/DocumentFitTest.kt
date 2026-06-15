@@ -1,7 +1,5 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
@@ -14,7 +12,6 @@ import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.rasterize
-import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -136,11 +133,7 @@ class DocumentFitTest {
                     )
                 }
             }
-        val bitmap =
-            runBlocking {
-                rasterize(doc, IntSize(128, 128), background = Color.White)
-            }
-        val pixels = bitmap.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(doc, IntSize(128, 128))
 
         // Pixel inside the scaled rect (x=40, y=64 in the 128×128 output):
         //   canvas x=40 corresponds to viewBox x=20 (inside the 0..32 rect). Fill expected.

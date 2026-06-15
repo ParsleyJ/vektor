@@ -1,15 +1,9 @@
 package com.parsleyj.vektor.render.headless
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.rasterize
-import kotlinx.coroutines.runBlocking
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
@@ -24,18 +18,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
  * background and sample pixels (origin top-left).
  */
 class OpacityCompositingRenderTest {
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        message: String,
-        epsilon: Float = 0.1f,
-    ) {
-        assertTrue(
-            abs(expected - actual) <= epsilon,
-            "$message: expected $expected ± $epsilon but got $actual",
-        )
-    }
-
     /**
      * Two overlapping opaque green circles under `<g opacity="0.5">`:
      * c1 at (22,32), c2 at (42,32), both r=16 — overlap spans x≈26..38.
@@ -55,21 +37,18 @@ class OpacityCompositingRenderTest {
                     }
                 }
             }
-        val pixels =
-            runBlocking {
-                rasterize(doc, IntSize(64, 64), background = Color.White)
-            }.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(doc)
 
         val overlap = pixels[32, 32]
         val single = pixels[14, 32]
-        assertClose(0.5f, overlap.red, "red in the overlap region (single 0.5 composite)")
-        assertClose(1.0f, overlap.green, "green in the overlap region")
-        assertClose(0.5f, single.red, "red under one circle only")
-        assertClose(
+        RenderTestSupport.assertChannelClose(0.5f, overlap.red, message = "red in the overlap region (single 0.5 composite)")
+        RenderTestSupport.assertChannelClose(1.0f, overlap.green, message = "green in the overlap region")
+        RenderTestSupport.assertChannelClose(0.5f, single.red, message = "red under one circle only")
+        RenderTestSupport.assertChannelClose(
             single.red,
             overlap.red,
-            "overlap must match single coverage — double-darkening means the group was not layered",
-            epsilon = 0.02f,
+            eps = 0.02f,
+            message = "overlap must match single coverage — double-darkening means the group was not layered",
         )
     }
 
@@ -101,22 +80,23 @@ class OpacityCompositingRenderTest {
                     )
                 }
             }
-        val pixels =
-            runBlocking {
-                rasterize(doc, IntSize(64, 64), background = Color.White)
-            }.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(doc)
 
         // Stroke band over the fill edge: pure red in-layer, then ×0.5 over white.
         val band = pixels[32, 18]
-        assertClose(1.0f, band.red, "red channel in the stroke band")
-        assertClose(0.5f, band.green, "green channel in the stroke band (white bleed only)")
-        assertClose(0.5f, band.blue, "blue channel in the stroke band — fill must NOT bleed through the stroke")
+        RenderTestSupport.assertChannelClose(1.0f, band.red, message = "red channel in the stroke band")
+        RenderTestSupport.assertChannelClose(0.5f, band.green, message = "green channel in the stroke band (white bleed only)")
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            band.blue,
+            message = "blue channel in the stroke band — fill must NOT bleed through the stroke",
+        )
 
         // Interior: fill only — same result under either compositing model.
         val interior = pixels[32, 32]
-        assertClose(0.5f, interior.red, "red channel in the interior")
-        assertClose(0.5f, interior.green, "green channel in the interior")
-        assertClose(1.0f, interior.blue, "blue channel in the interior")
+        RenderTestSupport.assertChannelClose(0.5f, interior.red, message = "red channel in the interior")
+        RenderTestSupport.assertChannelClose(0.5f, interior.green, message = "green channel in the interior")
+        RenderTestSupport.assertChannelClose(1.0f, interior.blue, message = "blue channel in the interior")
     }
 
     /**
@@ -138,10 +118,7 @@ class OpacityCompositingRenderTest {
                     }
                 }
             }
-        val pixels =
-            runBlocking {
-                rasterize(doc, IntSize(64, 64), background = Color.White)
-            }.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(doc)
         val px = pixels[32, 32]
         assertTrue(
             px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
@@ -171,14 +148,11 @@ class OpacityCompositingRenderTest {
                     }
                 }
             }
-        val pixels =
-            runBlocking {
-                rasterize(doc, IntSize(64, 64), background = Color.White)
-            }.toPixelMap()
+        val pixels = RenderTestSupport.rasterizeToPixels(doc)
         val px = pixels[32, 32]
         // green at effective 0.25 over white: (0.75, 1.0, 0.75).
-        assertClose(0.75f, px.red, "red channel under nested 0.5 × 0.5 layers")
-        assertClose(1.0f, px.green, "green channel under nested layers")
-        assertClose(0.75f, px.blue, "blue channel under nested layers")
+        RenderTestSupport.assertChannelClose(0.75f, px.red, message = "red channel under nested 0.5 × 0.5 layers")
+        RenderTestSupport.assertChannelClose(1.0f, px.green, message = "green channel under nested layers")
+        RenderTestSupport.assertChannelClose(0.75f, px.blue, message = "blue channel under nested layers")
     }
 }
