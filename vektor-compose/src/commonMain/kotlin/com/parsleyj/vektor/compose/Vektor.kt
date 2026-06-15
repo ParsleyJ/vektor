@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -68,7 +69,9 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
- *   undecodable images, …). Defaults to dropping them.
+ *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
+ *   so a callback swapped mid-load still receives that load's issues.
+ *   Defaults to dropping them.
  * @param slotResolver replaces matched source nodes with a Compose
  *   composable (the flagship slot-dispatch feature). A node the resolver
  *   accepts is NOT drawn to the canvas; its [SlotResolver] composable is
@@ -94,6 +97,14 @@ fun Vektor(
     // paired with a changed keys re-projects; a stable keys never
     // re-projects on resize.
     val isSlot = remember(slotResolver) { slotResolver.matches }
+    // Issue #50: produceState is keyed on (document, assetResolver,
+    // slotResolver.keys, isSlot) — NOT onIssue — so a fresh onIssue with those
+    // keys unchanged leaves the IN-FLIGHT prepareSvg reporting to the OLD
+    // callback. rememberUpdatedState yields a State whose .value tracks the
+    // latest onIssue WITHOUT re-keying produceState (no extra recomposition,
+    // no asset re-load). Every issue-emitting path below reads currentOnIssue
+    // so loadAssets, renderTree, and the slot walk all hit the LIVE callback.
+    val currentOnIssue by rememberUpdatedState(onIssue)
     // One seam: load + project, async. Seeded with the synchronous projection
     // of the UNLOADED document so frame 0 draws the document immediately
     // (unresolved images reserve their bounds), then prepareSvg swaps in the
@@ -102,13 +113,13 @@ fun Vektor(
     // (slotResolver.keys, isSlot), so the recomposition/skip profile is
     // unchanged.
     val prepared by produceState(
-        initialValue = prepareSvgUnloaded(document, isSlot, onIssue),
+        initialValue = prepareSvgUnloaded(document, isSlot, currentOnIssue),
         document,
         assetResolver,
         slotResolver.keys,
         isSlot,
     ) {
-        value = prepareSvg(document, assetResolver, onIssue, isSlot)
+        value = prepareSvg(document, assetResolver, currentOnIssue, isSlot)
     }
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
@@ -161,7 +172,7 @@ fun Vektor(
                 // same content lambda identity), keeping SlotBox skippable. onIssue
                 // is threaded so a projected-slot-but-null-content node surfaces an
                 // SvgIssue Warning instead of being dropped silently.
-                for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, onIssue) }) {
+                for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, currentOnIssue) }) {
                     key(slot.nodeId) {
                         SlotBox(slot.info, slot.content)
                     }
