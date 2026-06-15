@@ -1,6 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 // Internal test-only tooling. NOT published and deliberately OUT of the
 // Detekt KDoc gate / publish gates (the gate's module list in the root
 // build is hard-coded and intentionally does not name this module). It
@@ -8,47 +5,22 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // work with `kotlin("multiplatform")` (see issue #52 plan §1a/§1b): its
 // `commonMain` hosts shared test helpers that any module's `commonTest`
 // can resolve via `commonTestImplementation(projects.vektorTestSupport)`.
+import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
+
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
+    id("convention.kmp-library")
 }
 
 kotlin {
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64(),
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "VektorTestSupport"
-            isStatic = true
-        }
+    // baseName for the iOS frameworks (per-module artifact name).
+    // The frameworks themselves (isStatic) are declared by the convention
+    // plugin; here we only reconfigure the already-created binaries — a
+    // second `framework {}` call would collide ("binary already exists").
+    listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        it.binaries.withType<Framework>().configureEach { baseName = "VektorTestSupport" }
     }
-
-    jvm()
-
-    js {
-        browser()
-    }
-
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
-    }
-
     androidLibrary {
         namespace = "com.parsleyj.vektor.testsupport"
-        compileSdk =
-            libs.versions.android.compileSdk
-                .get()
-                .toInt()
-        minSdk =
-            libs.versions.android.minSdk
-                .get()
-                .toInt()
-
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_11
-        }
     }
 
     sourceSets {
