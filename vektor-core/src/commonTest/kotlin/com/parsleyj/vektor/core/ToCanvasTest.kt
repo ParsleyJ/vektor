@@ -269,8 +269,10 @@ class ToCanvasTest {
         try {
             block()
         } finally {
+            // ToCanvas now lives in coreToCanvasModule (issue #59); re-load the
+            // module that actually owns the binding to restore it after unload.
             CoreKoin.koin.unloadModules(listOf(override))
-            CoreKoin.koin.loadModules(listOf(corePipelineModule))
+            CoreKoin.koin.loadModules(listOf(coreToCanvasModule))
         }
     }
 }

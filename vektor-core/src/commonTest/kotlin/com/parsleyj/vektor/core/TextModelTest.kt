@@ -51,7 +51,7 @@ class TextModelTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val t = assertIs<SvgText>(g.children.single())
         assertEquals("Arial", t.style.fontFamily)
@@ -65,7 +65,7 @@ class TextModelTest {
             Build.document {
                 svg(viewBox = null) { text(x = 0f, y = 0f) { +"hi" } }
             }
-        val t = assertIs<SvgText>(cascade(doc).root.children.single())
+        val t = assertIs<SvgText>(cascade(doc, NoopIssueSink).root.children.single())
         assertEquals(16f, t.style.fontSize)
         assertEquals(400, t.style.fontWeight)
         assertEquals(FontStyle.NORMAL, t.style.fontStyle)
@@ -76,7 +76,7 @@ class TextModelTest {
     // ---- projection flattening ----------------------------------------------------
 
     private fun projectText(doc: SvgDocument): TextLike {
-        val cascaded = cascade(doc)
+        val cascaded = cascade(doc, NoopIssueSink)
         val root = assertIs<Container>(pg(cascaded, { false }, NoopIssueSink).single())
         return assertIs<TextLike>(root.children.single())
     }
@@ -187,7 +187,7 @@ class TextModelTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
-        val root = assertIs<Container>(pg(cascade(doc), { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(cascade(doc, NoopIssueSink), { false }, NoopIssueSink).single())
         assertEquals(1, root.children.size)
         assertIs<PathLike>(root.children.single())
     }

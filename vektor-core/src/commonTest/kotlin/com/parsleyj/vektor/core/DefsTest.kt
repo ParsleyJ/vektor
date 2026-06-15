@@ -52,7 +52,7 @@ class DefsTest {
                     defs { circle(cx = 0f, cy = 0f, r = 1f) }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val defs = assertIs<SvgDefs>(out.root.children.single())
         val child = assertIs<SvgCircle>(defs.children.single())
         assertEquals(FillRule.EvenOdd, child.style.fillRule)
