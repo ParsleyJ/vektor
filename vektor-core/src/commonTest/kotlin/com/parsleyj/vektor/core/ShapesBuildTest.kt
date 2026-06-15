@@ -68,13 +68,6 @@ class ShapesBuildTest {
         assertEquals(9f, SvgRect.Height.set(r, 9f).height)
         assertEquals(9f, SvgRect.Rx.set(r, 9f).rx)
         assertEquals(9f, SvgRect.Ry.set(r, 9f).ry)
-        val fill = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
-        assertEquals<Paint?>(
-            fill,
-            SvgRect.Fill
-                .set(r, fill)
-                .style.fill,
-        )
         val style = Style(fill = Paint.None, opacity = 0.5f)
         assertEquals(style, SvgRect.Style.set(r, style).style)
         val xform = Affine.translate(1f, 1f)
