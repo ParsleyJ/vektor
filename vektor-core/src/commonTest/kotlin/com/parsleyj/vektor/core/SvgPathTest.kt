@@ -108,7 +108,7 @@ class SvgPathTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val path = assertIs<SvgPath>(g.children.single())
         assertEquals(Paint.Solid(red), path.style.fill)

@@ -102,7 +102,7 @@ class ClipPathModelTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         assertEquals("c", g.style.clipPath, "own value stays")
         val child = stylable(g.children.single())
@@ -119,7 +119,7 @@ class ClipPathModelTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val clip = assertIs<SvgClipPath>(out.root.children.single())
         val child = stylable(clip.children.single())
         assertEquals(FillRule.EvenOdd, child.style.clipRule, "clip-rule inherits like fill-rule")
@@ -131,7 +131,7 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(FillRule.NonZero, child.style.clipRule)
     }

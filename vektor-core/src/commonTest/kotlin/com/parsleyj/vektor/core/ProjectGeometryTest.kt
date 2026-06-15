@@ -126,7 +126,7 @@ class ProjectGeometryTest {
         // The real expansion is a no-op on use-free documents and must
         // preserve reference identity (structural-sharing contract).
         assertSame(doc, InliningExpandUses().invoke(doc, NoopIssueSink))
-        assertSame(doc, IdentityCascadeStyle().invoke(doc))
+        assertSame(doc, IdentityCascadeStyle().invoke(doc, NoopIssueSink))
         val tree = listOf<Renderable>()
         assertSame(tree, IdentityToCanvas().invoke(tree, Affine.identity()))
     }

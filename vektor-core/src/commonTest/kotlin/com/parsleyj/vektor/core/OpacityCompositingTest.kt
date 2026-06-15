@@ -51,7 +51,7 @@ class OpacityCompositingTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         assertEquals(0.5f, g.style.opacity, "g keeps its own opacity, no parent product")
         val child = stylable(g.children.single())
@@ -68,7 +68,7 @@ class OpacityCompositingTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
         assertEquals(0.25f, child.style.opacity, "own opacity survives unmultiplied")

@@ -92,7 +92,7 @@ class ClipResolutionTest {
                 }
             }
         // The cascade must run for clip-rule to land on the clip child.
-        val cascaded = InheritingCascadeStyle()(doc)
+        val cascaded = InheritingCascadeStyle()(doc, NoopIssueSink)
         val leaf = assertIs<PathLike>(roots(cascaded).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(FillRule.EvenOdd, child.fillRule)

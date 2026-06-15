@@ -134,7 +134,7 @@ class GContainerTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
         assertEquals(Paint.Solid(red), child.style.fill)
@@ -151,7 +151,7 @@ class GContainerTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
         assertEquals(Paint.Solid(red), child.style.fill)

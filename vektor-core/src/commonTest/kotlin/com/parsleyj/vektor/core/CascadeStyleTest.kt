@@ -54,7 +54,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             Paint.Solid(red),
@@ -75,7 +75,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(blue)))
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             Paint.Solid(blue),
@@ -96,7 +96,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             0.5f,
@@ -117,7 +117,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f))
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             0.8f,
@@ -147,7 +147,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             1f,
@@ -168,7 +168,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f))
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         assertEquals(0.5f, out.root.style.opacity, "container keeps its own opacity")
         val child = stylable(out.root.children.single())
         assertEquals(
@@ -189,7 +189,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f))
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(1f, child.style.opacity)
     }
@@ -208,7 +208,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             Paint.Solid(red),
@@ -234,7 +234,7 @@ class CascadeStyleTest {
                     )
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             Paint.Solid(blue),
@@ -252,7 +252,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
         assertEquals(
             Paint.Solid(black),
@@ -269,7 +269,7 @@ class CascadeStyleTest {
             Build.document {
                 svg(viewBox = null)
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val rootStyle = out.root.style
         // Every field must be non-null after cascade (seeded from Style.INITIAL)
         assertEquals(Style.INITIAL.fill, rootStyle.fill, "fill must be populated")
@@ -324,7 +324,7 @@ class CascadeStyleTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle)
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         // Both root and child should be reference-equal (no rebuild needed).
         assertSame(
             doc.root,
@@ -380,7 +380,7 @@ class CascadeStyleTest {
         val fullId = doc.root.children[1].nodeId
         val originalFull = doc.root.children[1]
 
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
 
         // The needy child should have inherited fill=red
         val needyOut =
@@ -412,7 +412,7 @@ class CascadeStyleTest {
                 }
             }
         val originalTitle = doc.root.children[0]
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         assertSame(
             originalTitle,
             out.root.children[0],
@@ -437,7 +437,7 @@ class CascadeStyleTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val grad = assertIs<SvgLinearGradient>(g.children.single())
         assertEquals(green, grad.stops[0].stopColor, "currentColor rewritten to the cascaded color")
@@ -454,7 +454,7 @@ class CascadeStyleTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val grad = assertIs<SvgLinearGradient>(out.root.children.single())
         assertEquals(green, grad.stops.single().stopColor)
     }
@@ -469,7 +469,7 @@ class CascadeStyleTest {
                     }
                 }
             }
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         val grad = assertIs<SvgRadialGradient>(out.root.children.single())
         assertEquals(black, grad.stops.single().stopColor)
     }
@@ -486,8 +486,34 @@ class CascadeStyleTest {
                 }
             }
         val original = doc.root.children.single()
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
         assertSame(original, out.root.children.single(), "no rewrite, no rebuild")
+    }
+
+    // ---- Uniform stage shape: accepts an IssueSink, reports nothing -------------
+
+    @Test
+    fun `cascade accepts an IssueSink and reports no issues`() {
+        // Pins the uniform stage-shape contract (issue #59): CascadeStyle takes
+        // the sink to match its peers but currently emits zero issues. A future
+        // change that starts reporting from the cascade must trip this guard.
+        val recorder = RecordingIssueSink()
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(color = red)) {
+                    g(style = Style(fill = Paint.Solid(blue))) {
+                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                    }
+                }
+            }
+
+        cascade(doc, recorder)
+
+        assertEquals(
+            emptyList(),
+            recorder.issues,
+            "CascadeStyle must report no issues (uniform shape: takes the sink, ignores it)",
+        )
     }
 
     // ---- Document validity post-cascade ----------------------------------------
@@ -503,7 +529,7 @@ class CascadeStyleTest {
                 }
             }
         val circleId = circleNode.nodeId
-        val out = cascade(doc)
+        val out = cascade(doc, NoopIssueSink)
 
         // Walk order: root first, then children
         val walked = mutableListOf<NodeId>()
@@ -529,4 +555,17 @@ class CascadeStyleTest {
 private fun <T : Any> assertNotNull(value: T?): T {
     kotlin.test.assertNotNull(value)
     return value
+}
+
+/**
+ * [IssueSink] that records every reported issue into [issues], for
+ * asserting on what a stage emits. An accumulator class (per the house
+ * rule) rather than a closure over a mutable `var`.
+ */
+private class RecordingIssueSink : IssueSink {
+    val issues: MutableList<SvgIssue> = mutableListOf()
+
+    override fun report(issue: SvgIssue) {
+        issues.add(issue)
+    }
 }
