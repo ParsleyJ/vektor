@@ -2,12 +2,12 @@ package com.parsleyj.vektor.core.internal
 
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgTextRun
-import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.resolved
 
 /**
@@ -36,16 +36,19 @@ internal object TextFlattening {
      * group-alpha saveLayer rect, where an overestimate is safe and an
      * underestimate clips glyphs.
      */
-    fun estimatedBounds(text: TextLike): Rect {
+    fun estimatedBounds(
+        anchor: Point,
+        runs: List<ResolvedTextRun>,
+    ): Rect {
         var maxFont = 0f
         var width = 0f
-        for (run in text.runs) {
+        for (run in runs) {
             maxFont = maxOf(maxFont, run.style.fontSize)
             width += run.content.length * run.style.fontSize + kotlin.math.abs(run.dx)
         }
         return Rect(
-            text.anchor.x - width,
-            text.anchor.y - 2f * maxFont,
+            anchor.x - width,
+            anchor.y - 2f * maxFont,
             2f * width,
             4f * maxFont,
         )

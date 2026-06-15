@@ -120,7 +120,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         return SlotMarker(
             nodeId = node.nodeId,
             ctm = underlying.ctm,
-            bounds = underlying.boundsLocal(),
+            bounds = underlying.localBounds,
             node = node,
             underlyingKind = underlyingKindOf(underlying),
         )
@@ -431,28 +431,30 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.resolved().textAnchor
-        val provisional = buildTextLike(node, anchor, runs, textAnchor, null)
+        val estimate = TextFlattening.estimatedBounds(anchor, runs)
+        val provisional = buildTextLike(node, anchor, runs, textAnchor, estimate, null)
         val clip =
             ClipProjection.resolve(
                 ctx.doc,
                 node.style.clipPath,
-                TextFlattening.estimatedBounds(provisional),
+                estimate,
                 visited,
                 lowering(ctx),
             )
         return when (clip) {
             ClipProjection.ClipResolution.Hidden -> null
             ClipProjection.ClipResolution.None -> provisional
-            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, clip.definition)
+            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, estimate, clip.definition)
         }
     }
 
-    /** Assemble a [TextLike] for [node] from the flattened [runs]. */
+    /** Assemble a [TextLike] for [node] from the flattened [runs] and its once-computed [localBounds] estimate. */
     private fun buildTextLike(
         node: SvgText,
         anchor: Point,
         runs: List<ResolvedTextRun>,
         textAnchor: TextAnchor,
+        localBounds: Rect,
         clip: ClipDefinition?,
     ): TextLike =
         TextLike(
@@ -461,6 +463,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             anchor = anchor,
             runs = runs.toPersistentList(),
             textAnchor = textAnchor,
+            localBounds = localBounds,
             opacity = node.style.resolved().opacity,
             clip = clip,
         )
@@ -590,26 +593,10 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
 
     private fun unionMappedBounds(children: List<Renderable>): Rect =
         children
-            .map { it.ctm.apply(it.boundsLocal()) }
+            .map { it.ctm.apply(it.localBounds) }
             .filterNot { it.isEmpty }
             .reduceOrNull(Rect::union)
             ?: Rect(0f, 0f, 0f, 0f)
-
-    private fun Renderable.boundsLocal(): Rect =
-        when (this) {
-            is PathLike -> bounds
-
-            is Container -> bounds
-
-            is ImageLike -> dst
-
-            // Text has no measured bounds in core (R5: the adapter
-            // measures); estimate generously so an ancestor's group-alpha
-            // saveLayer rect does not clip the glyphs away.
-            is TextLike -> TextFlattening.estimatedBounds(this)
-
-            is SlotMarker -> bounds
-        }
 
     companion object {
         /**

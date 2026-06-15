@@ -1,9 +1,7 @@
 package com.parsleyj.vektor.core.internal
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.Rect
@@ -12,7 +10,6 @@ import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.TextAnchor
-import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -131,19 +128,13 @@ class TextFlatteningTest {
     @Test
     fun `estimatedBounds is the generous glyph-less box anchored at the pen origin`() {
         // Two runs: maxFont = 10, width = "ab"(2)*10 + "c"(1)*20 + |dx|(4) = 44.
-        val text =
-            TextLike(
-                nodeId = NodeId.mint(),
-                ctm = Affine.identity(),
-                anchor = Point(100f, 50f),
-                runs =
-                    persistentListOf(
-                        ResolvedTextRun(content = "ab", style = textStyle(fontSize = 10f)),
-                        ResolvedTextRun(content = "c", dx = 4f, style = textStyle(fontSize = 20f)),
-                    ),
-                textAnchor = TextAnchor.START,
+        val anchor = Point(100f, 50f)
+        val runs =
+            persistentListOf(
+                ResolvedTextRun(content = "ab", style = textStyle(fontSize = 10f)),
+                ResolvedTextRun(content = "c", dx = 4f, style = textStyle(fontSize = 20f)),
             )
-        val b: Rect = TextFlattening.estimatedBounds(text)
+        val b: Rect = TextFlattening.estimatedBounds(anchor, runs)
         // Rect(anchor.x - width, anchor.y - 2*maxFont, 2*width, 4*maxFont).
         assertCloseTo(100f - 44f, b.x)
         assertCloseTo(50f - 2f * 20f, b.y)
