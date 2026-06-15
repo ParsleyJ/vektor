@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.core
 
-import org.koin.core.module.Module
+import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,7 +141,7 @@ class ProjectGeometryTest {
                 calls++
                 emptyList()
             }
-        withPipelineOverride(module { single<ProjectGeometry> { recording } }) {
+        withModuleOverride(CoreKoin.koin, corePipelineModule, module { single<ProjectGeometry> { recording } }) {
             val doc = Build.document { svg(viewBox = null) {} }
             val tree = doc.renderTree()
             assertEquals(1, calls)
@@ -157,7 +157,7 @@ class ProjectGeometryTest {
                 seenIsSlot = isSlot
                 emptyList()
             }
-        withPipelineOverride(module { single<ProjectGeometry> { recording } }) {
+        withModuleOverride(CoreKoin.koin, corePipelineModule, module { single<ProjectGeometry> { recording } }) {
             val doc = Build.document { svg(viewBox = null) {} }
             val predicate: (SvgNode) -> Boolean = { true }
             doc.renderTree(isSlot = predicate)
@@ -245,28 +245,5 @@ class ProjectGeometryTest {
         assertEquals(2, root.children.size)
         assertTrue(root.children[0] is SlotMarker, "matched sibling is a SlotMarker")
         assertTrue(root.children[1] is PathLike, "unmatched sibling still projects to a PathLike")
-    }
-
-    /**
-     * Load [override] into the isolated core container for the
-     * duration of [block], then restore the default bindings.
-     *
-     * Per Koin's isolated-context testing guidance the override is
-     * loaded with module-override semantics; unloading it afterwards
-     * drops the shared definition keys entirely, so the base
-     * [corePipelineModule] must be re-loaded — unload alone would
-     * leave the container empty for subsequent tests.
-     */
-    private fun withPipelineOverride(
-        override: Module,
-        block: () -> Unit,
-    ) {
-        CoreKoin.koin.loadModules(listOf(override))
-        try {
-            block()
-        } finally {
-            CoreKoin.koin.unloadModules(listOf(override))
-            CoreKoin.koin.loadModules(listOf(corePipelineModule))
-        }
     }
 }

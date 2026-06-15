@@ -2,8 +2,8 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.SvgParser
+import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.coroutines.test.runTest
-import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +34,7 @@ class ParserBindingTest {
                         SvgParser(xml = xml, strict = strict, unknown = unknown)
                     }
                 }
-            withParserOverride(recording) {
+            withModuleOverride(ParserKoin.koin, parserModule, recording) {
                 val src = """<svg viewBox="0 0 10 10"></svg>"""
                 parse(src)
                 assertEquals(src, seenXml)
@@ -55,23 +55,4 @@ class ParserBindingTest {
                     .isNotEmpty(),
             )
         }
-
-    /**
-     * Load [override] into the isolated parser container for the
-     * duration of [block], then restore the default bindings by
-     * re-loading [parserModule] (unload drops shared definition keys
-     * entirely).
-     */
-    private suspend fun withParserOverride(
-        override: Module,
-        block: suspend () -> Unit,
-    ) {
-        ParserKoin.koin.loadModules(listOf(override))
-        try {
-            block()
-        } finally {
-            ParserKoin.koin.unloadModules(listOf(override))
-            ParserKoin.koin.loadModules(listOf(parserModule))
-        }
-    }
 }

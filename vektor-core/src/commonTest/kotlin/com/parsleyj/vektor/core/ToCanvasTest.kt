@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.testutil.assertAffine
+import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf
-import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -242,7 +242,7 @@ class ToCanvasTest {
         val fit = Affine.scale(5f, 5f)
         val root = makePathLike(Affine.identity())
 
-        withToCanvasOverride(module { single<ToCanvas> { stub } }) {
+        withModuleOverride(CoreKoin.koin, corePipelineModule, module { single<ToCanvas> { stub } }) {
             val result = listOf<Renderable>(root).toCanvas(fit)
             assertEquals(0, result.size, "stub must have been called")
             assertNotNull(capturedFit, "fit must be forwarded to the stub")
@@ -256,21 +256,6 @@ class ToCanvasTest {
                 actual = capturedFit,
                 label = "captured fit",
             )
-        }
-    }
-
-    // ---- helpers ---------------------------------------------------------------
-
-    private fun withToCanvasOverride(
-        override: Module,
-        block: () -> Unit,
-    ) {
-        CoreKoin.koin.loadModules(listOf(override))
-        try {
-            block()
-        } finally {
-            CoreKoin.koin.unloadModules(listOf(override))
-            CoreKoin.koin.loadModules(listOf(corePipelineModule))
         }
     }
 }
