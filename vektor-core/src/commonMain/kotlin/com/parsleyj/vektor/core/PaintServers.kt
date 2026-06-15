@@ -8,7 +8,7 @@ import kotlin.math.sqrt
  * Resolve a `url(#refId)` paint reference into a renderer-ready
  * [ResolvedPaint].
  *
- * Resolution walks the [SvgLinearGradient.href] template chain
+ * Resolution walks the [SvgGradient.href] template chain
  * (own-set attributes win; stops come from the nearest gradient in
  * the chain that HAS stops; cycles terminate at the repeating edge),
  * then lowers coordinates per the effective gradientUnits:
@@ -252,18 +252,51 @@ private sealed interface GradientTemplate {
 }
 
 /**
- * Walk [start]'s `href` chain accumulating unset attributes. The walk
- * only ever visits gradients: each hop resolves through
- * [SvgDocument.gradientById], so an `href` to a missing or non-gradient
- * id ends the walk (a dead end), as does a repeated id (a cycle).
- * Termination is lenient — whatever was gathered before the dead end /
- * cycle still paints. Common attributes (units, transform, spread,
- * stops) inherit across gradient TYPES; geometry attributes only from
- * same-type ancestors.
+ * First-set-wins accumulator for the inheritance-bearing fields shared
+ * across gradient TYPES ([SvgGradient]). [mergeChain] threads one of
+ * these down the `href` chain so the shared reads happen on a single
+ * [SvgGradient] path rather than being copy-pasted per concrete leaf;
+ * geometry stays in the per-type arms.
+ */
+private class SharedFields {
+    var units: GradientUnits? = null
+    var gradientTransform: Affine? = null
+    var spread: SpreadMethod? = null
+    var stops: ImmutableList<SvgStop>? = null
+}
+
+/**
+ * Fold [node]'s shared attributes (units, transform, spread, stops)
+ * into [acc] under first-set-wins, and return the `href` to continue
+ * the chain walk. Read polymorphically through [SvgGradient] so the two
+ * gradient leaves share one code path.
+ */
+private fun mergeSharedInto(
+    acc: SharedFields,
+    node: SvgGradient,
+): String? {
+    acc.units = acc.units ?: node.gradientUnits
+    acc.gradientTransform = acc.gradientTransform ?: node.gradientTransform
+    acc.spread = acc.spread ?: node.spreadMethod
+    if (acc.stops == null && node.stops.isNotEmpty()) acc.stops = node.stops
+    return node.href
+}
+
+/**
+ * Walk [start]'s `href` chain accumulating unset attributes. Common
+ * attributes (units, transform, spread, stops) inherit across gradient
+ * TYPES — read through [SvgGradient] via [mergeSharedInto] regardless of
+ * the visited node's concrete type; geometry attributes inherit only
+ * from same-type ancestors and are set in the per-type arms. A repeated
+ * id terminates the walk with whatever was gathered (lenient — the cycle
+ * is the author's error, the gathered prefix still paints). Each hop
+ * resolves through [SvgDocument.gradientById], so an `href` to a missing
+ * or non-gradient id also ends the walk (a dead end) with whatever was
+ * gathered.
  */
 private fun mergeChain(
     doc: SvgDocument,
-    start: SvgGradientNode,
+    start: SvgGradient,
 ): GradientTemplate {
     var x1: Length? = null
     var y1: Length? = null
@@ -275,14 +308,11 @@ private fun mergeChain(
     var fx: Length? = null
     var fy: Length? = null
     var fr: Length? = null
-    var units: GradientUnits? = null
-    var gradientTransform: Affine? = null
-    var spread: SpreadMethod? = null
-    var stops: ImmutableList<SvgStop>? = null
+    val shared = SharedFields()
     val seen = mutableSetOf<String>()
 
     var startIsLinear = false
-    var node: SvgGradientNode? = start
+    var node: SvgGradient? = start
     var first = true
     while (node != null) {
         val nextHref: String?
@@ -293,11 +323,7 @@ private fun mergeChain(
                 y1 = y1 ?: node.y1
                 x2 = x2 ?: node.x2
                 y2 = y2 ?: node.y2
-                units = units ?: node.gradientUnits
-                gradientTransform = gradientTransform ?: node.gradientTransform
-                spread = spread ?: node.spreadMethod
-                if (stops == null && node.stops.isNotEmpty()) stops = node.stops
-                nextHref = node.href
+                nextHref = mergeSharedInto(shared, node)
             }
 
             is SvgRadialGradient -> {
@@ -307,11 +333,7 @@ private fun mergeChain(
                 fx = fx ?: node.fx
                 fy = fy ?: node.fy
                 fr = fr ?: node.fr
-                units = units ?: node.gradientUnits
-                gradientTransform = gradientTransform ?: node.gradientTransform
-                spread = spread ?: node.spreadMethod
-                if (stops == null && node.stops.isNotEmpty()) stops = node.stops
-                nextHref = node.href
+                nextHref = mergeSharedInto(shared, node)
             }
         }
         first = false
@@ -321,10 +343,10 @@ private fun mergeChain(
                 ?.let { doc.gradientById(it) }
     }
 
-    val mergedStops = stops ?: kotlinx.collections.immutable.persistentListOf()
+    val mergedStops = shared.stops ?: kotlinx.collections.immutable.persistentListOf()
     return if (startIsLinear) {
-        GradientTemplate.Linear(x1, y1, x2, y2, units, gradientTransform, spread, mergedStops)
+        GradientTemplate.Linear(x1, y1, x2, y2, shared.units, shared.gradientTransform, shared.spread, mergedStops)
     } else {
-        GradientTemplate.Radial(cx, cy, r, fx, fy, fr, units, gradientTransform, spread, mergedStops)
+        GradientTemplate.Radial(cx, cy, r, fx, fy, fr, shared.units, shared.gradientTransform, shared.spread, mergedStops)
     }
 }

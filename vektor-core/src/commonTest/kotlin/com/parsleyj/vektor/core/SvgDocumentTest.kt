@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -212,5 +213,182 @@ class SvgDocumentTest {
         val updated = afterRemove.set(c.nodeId, SvgCircle.Cx, 30f)
         assertEquals(30f, updated.get(c.nodeId, SvgCircle.Cx))
         assertTrue(updated.findById(a.nodeId) is SvgCircle)
+    }
+
+    // --- Characterization tests for issue #23 (exhaustive-`when` refactor) ---
+    // These pin the CURRENT behaviour of every call site the refactor touches
+    // so the behaviour-preserving rewrite (replacing `as?`/`as` sealed casts
+    // with exhaustive `when`s) cannot change it. They are expected to PASS
+    // against the current code — their value is as a regression guard for the
+    // GREEN refactor.
+
+    @Test
+    fun `rebuildRoot preserves SvgSvg root type and identity-shape through set`() {
+        // Pins that the root-narrowing surface (today `as SvgSvg`, after the
+        // refactor `rebuildRoot(): SvgSvg`) keeps the same SvgSvg root by
+        // identity, and that the targeted attribute is actually written.
+        // (`root` is statically SvgSvg, so the NodeId-preservation check is the
+        // meaningful regression guard, not a tautological `is SvgSvg`.)
+        val target = circle(cx = 1f, cy = 2f, r = 3f)
+        val doc = SvgDocument.wrap(svgRoot(target))
+        val newDoc = doc.set(target.nodeId, SvgCircle.R, 42f)
+        assertEquals(doc.root.nodeId, newDoc.root.nodeId)
+        assertEquals(42f, newDoc.get(target.nodeId, SvgCircle.R))
+    }
+
+    @Test
+    fun `append through a nested g container rebuilds an SvgSvg root`() {
+        // Exercises container narrowing on the SvgG arm + the root rebuild
+        // through depth 1: append into a `g` and confirm the SvgSvg root is
+        // preserved, the group gained a child, and the new node is findable.
+        lateinit var group: SvgG
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    group =
+                        g {
+                            circle(cx = 0f, cy = 0f, r = 1f)
+                        }
+                }
+            }
+        val added = circle(cx = 9f) // member helper: a fresh detached node to append
+        val newDoc = doc.append(group.nodeId, added)
+        assertEquals(doc.root.nodeId, newDoc.root.nodeId)
+        val newGroup = newDoc.findById(group.nodeId).let(::assertNotNull)
+        assertTrue(newGroup is SvgG)
+        assertEquals(2, newGroup.children.size)
+        assertSame(added, newDoc.findById(added.nodeId))
+    }
+
+    @Test
+    fun `append into a non-container leaf throws (current contract)`() {
+        // Pins the current `?: throw IllegalArgumentException(...)` behaviour
+        // for the parent-not-a-container case — the contract the refactor's
+        // container-narrowing `when` must keep for the append entry point.
+        val leaf = circle(cx = 1f)
+        val doc = SvgDocument.wrap(svgRoot(leaf))
+        val other = circle(cx = 2f)
+        assertFailsWith<IllegalArgumentException> {
+            doc.append(leaf.nodeId, other)
+        }
+    }
+
+    @Test
+    fun `remove through a nested container preserves siblings and rebuilds SvgSvg root`() {
+        // Exercises pathFromRoot + container narrowing + root rebuild on the
+        // remove path: drop one child of a nested `g`, keep its sibling by
+        // reference, and confirm the removed node is no longer findable.
+        lateinit var group: SvgG
+        lateinit var a: SvgCircle
+        lateinit var b: SvgCircle
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    group =
+                        g {
+                            a = circle(cx = 1f, cy = 0f, r = 1f)
+                            b = circle(cx = 2f, cy = 0f, r = 1f)
+                        }
+                }
+            }
+        val newDoc = doc.remove(a.nodeId)
+        assertEquals(doc.root.nodeId, newDoc.root.nodeId)
+        val newGroup = newDoc.findById(group.nodeId).let(::assertNotNull)
+        assertTrue(newGroup is SvgG)
+        assertEquals(1, newGroup.children.size)
+        assertSame(b, newGroup.children[0])
+        assertNull(newDoc.findById(a.nodeId))
+    }
+
+    @Test
+    fun `replace through a nested container swaps identity and rebuilds SvgSvg root`() {
+        // Exercises the replace path's container narrowing + root rebuild:
+        // swap one child of a nested `g`, keep its sibling by reference, and
+        // confirm the old node is gone while the new node sits in its slot.
+        lateinit var group: SvgG
+        lateinit var original: SvgCircle
+        lateinit var sibling: SvgCircle
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    group =
+                        g {
+                            original = circle(cx = 1f, cy = 0f, r = 1f)
+                            sibling = circle(cx = 2f, cy = 0f, r = 1f)
+                        }
+                }
+            }
+        val replacement = circle(cx = 99f)
+        val newDoc = doc.replace(original.nodeId, replacement)
+        assertEquals(doc.root.nodeId, newDoc.root.nodeId)
+        val newGroup = newDoc.findById(group.nodeId).let(::assertNotNull)
+        assertTrue(newGroup is SvgG)
+        assertSame(replacement, newGroup.children[0])
+        assertSame(sibling, newGroup.children[1])
+        assertNull(newDoc.findById(original.nodeId))
+    }
+
+    @Test
+    fun `findById walks through a non-SvgSvg container subtype`() {
+        // Guards that the container-narrowing `when` accepts ALL container
+        // subtypes, not just SvgSvg/SvgG: walk through SvgDefs -> SvgClipPath
+        // down to a nested leaf and confirm findById still reaches it.
+        lateinit var leaf: SvgRect
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        clipPath(id = "c") {
+                            leaf = rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                        }
+                    }
+                }
+            }
+        assertSame(leaf, doc.findById(leaf.nodeId))
+    }
+
+    @Test
+    fun `set on a target nested under defs+clipPath preserves structural sharing`() {
+        // Exercises rebuildPathToRoot's descent `when` across
+        // SvgDefs -> SvgClipPath and the leaf->root rebuild returning SvgSvg:
+        // the mutated node is a fresh instance while an off-path sibling
+        // subtree is reused by reference.
+        lateinit var target: SvgCircle
+        lateinit var offPathSibling: SvgCircle
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    offPathSibling = circle(cx = 7f, cy = 0f, r = 3f)
+                    defs {
+                        clipPath(id = "c") {
+                            target = circle(cx = 0f, cy = 0f, r = 1f)
+                        }
+                    }
+                }
+            }
+        val newDoc = doc.set(target.nodeId, SvgCircle.R, 42f)
+        assertEquals(42f, newDoc.get(target.nodeId, SvgCircle.R))
+        // The mutated node is rebuilt fresh...
+        assertNotSame(target, newDoc.findById(target.nodeId))
+        // ...while the off-path sibling subtree is reused by reference.
+        assertSame(offPathSibling, newDoc.findById(offPathSibling.nodeId))
+    }
+
+    @Test
+    fun `pathFromRoot returns null for an unknown NodeId in a deep tree`() {
+        // Pins findById's null-on-miss contract on a deep tree, so the
+        // dedup'd pathFromRoot's broken-chain `?: return null` path is hit
+        // (the shallow case is covered by `findById returns null ...`).
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        clipPath(id = "c") {
+                            circle(cx = 0f, cy = 0f, r = 1f)
+                        }
+                    }
+                }
+            }
+        assertNull(doc.findById(NodeId.mint()))
     }
 }

@@ -56,6 +56,8 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutinesTest)
+            // Shared cross-module test helpers (Koin override, TestColors).
+            implementation(projects.vektorTestSupport)
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
             implementation(compose.uiTest)
         }

@@ -45,19 +45,47 @@ data class SvgStop(
 )
 
 /**
- * The internal 2-member union of the gradient paint-server nodes
- * ([SvgLinearGradient] / [SvgRadialGradient]). A bounded stand-in for
- * issue #19's public `SvgGradient`, expected to be superseded by it
- * (rename + visibility change). Lets [SvgDocument.gradientById] return
- * a single typed surface and lets `mergeChain` narrow with a 2-arm
- * exhaustive `when`.
+ * The sealed marker shared by the two gradient paint servers
+ * ([SvgLinearGradient] and [SvgRadialGradient]).
+ *
+ * It exposes the inheritance-bearing fields common to both gradient
+ * types — every attribute that the `href` template chain can borrow —
+ * so a pass that merges them ([resolvePaintServer]'s chain merge) reads
+ * them through a single [SvgGradient]-typed code path instead of
+ * duplicating identical reads per concrete leaf. Geometry stays
+ * per-type: the linear vector (`x1/y1/x2/y2`) and the radial circles
+ * (`cx/cy/r/fx/fy/fr`) are NOT on this interface, so a pass that needs
+ * geometry still narrows to the concrete type. [id] (and
+ * [nodeId]/[transform]) are inherited from [SvgNode]; [id] is already
+ * nullable there.
+ *
+ * Mirrors the [SvgGraphic]/[SvgContainer] marker pattern in
+ * `SvgNode.kt`: an exhaustive `when` over the closed set of gradient
+ * leaves still breaks at compile time when a new gradient type is
+ * introduced.
+ *
+ * @property gradientUnits coordinate system for the geometry (default objectBoundingBox).
+ * @property gradientTransform extra affine applied to gradient space.
+ * @property spreadMethod how the gradient paints beyond its vector (default pad).
+ * @property href id of another gradient to inherit unset attributes/stops from.
+ * @property stops the color stops; empty means "inherit via [href]".
+ * @property color the element's `color`, feeding `stop-color="currentColor"`.
  */
-internal sealed interface SvgGradientNode : SvgNode
+sealed interface SvgGradient : SvgNode {
+    val gradientUnits: GradientUnits?
+    val gradientTransform: Affine?
+    val spreadMethod: SpreadMethod?
+    val href: String?
+    val stops: ImmutableList<SvgStop>
+    val color: Color?
+}
 
 /**
  * The `<linearGradient>` paint server: a definitional leaf node
  * referenced via `fill="url(#id)"` / `stroke="url(#id)"` and lowered
  * by [resolvePaintServer] at projection time. Never rendered directly.
+ * Implements [SvgGradient], carrying the seven inheritance-bearing
+ * fields shared with [SvgRadialGradient].
  *
  * Every attribute is NULLABLE so `href` template inheritance can
  * distinguish authored values from defaults — unset attributes borrow
@@ -92,20 +120,21 @@ data class SvgLinearGradient internal constructor(
     val y1: Length? = null,
     val x2: Length? = null,
     val y2: Length? = null,
-    val gradientUnits: GradientUnits? = null,
-    val gradientTransform: Affine? = null,
-    val spreadMethod: SpreadMethod? = null,
-    val href: String? = null,
-    val stops: ImmutableList<SvgStop> = persistentListOf(),
-    val color: Color? = null,
+    override val gradientUnits: GradientUnits? = null,
+    override val gradientTransform: Affine? = null,
+    override val spreadMethod: SpreadMethod? = null,
+    override val href: String? = null,
+    override val stops: ImmutableList<SvgStop> = persistentListOf(),
+    override val color: Color? = null,
     override val transform: Affine = Affine.identity(),
-) : SvgGradientNode
+) : SvgGradient
 
 /**
  * The `<radialGradient>` paint server — see [SvgLinearGradient] for
- * the nullable-attribute / `href` inheritance contract. Defaults at
- * resolution: `cx=cy=r=50%`, focal point at the center, [fr] (the
- * SVG2 focal radius) `0%`.
+ * the nullable-attribute / `href` inheritance contract. Implements
+ * [SvgGradient], carrying the seven inheritance-bearing fields shared
+ * with [SvgLinearGradient]. Defaults at resolution: `cx=cy=r=50%`,
+ * focal point at the center, [fr] (the SVG2 focal radius) `0%`.
  *
  * The primary constructor is `internal`; mint via
  * [Build.radialGradient] or the `radialGradient(id) { stop(...) }`
@@ -134,11 +163,11 @@ data class SvgRadialGradient internal constructor(
     val fx: Length? = null,
     val fy: Length? = null,
     val fr: Length? = null,
-    val gradientUnits: GradientUnits? = null,
-    val gradientTransform: Affine? = null,
-    val spreadMethod: SpreadMethod? = null,
-    val href: String? = null,
-    val stops: ImmutableList<SvgStop> = persistentListOf(),
-    val color: Color? = null,
+    override val gradientUnits: GradientUnits? = null,
+    override val gradientTransform: Affine? = null,
+    override val spreadMethod: SpreadMethod? = null,
+    override val href: String? = null,
+    override val stops: ImmutableList<SvgStop> = persistentListOf(),
+    override val color: Color? = null,
     override val transform: Affine = Affine.identity(),
-) : SvgGradientNode
+) : SvgGradient

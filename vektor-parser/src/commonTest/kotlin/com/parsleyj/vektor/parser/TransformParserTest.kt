@@ -194,4 +194,40 @@ class TransformParserTest {
         assertNull(parseSvgTransform("Translate(10)"))
         assertNull(parseSvgTransform("skewx(45)"))
     }
+
+    // ---- CharCursor-base characterization pins (issue #38) ----------------------
+    //
+    // These lock the shared-cursor primitives (skipWsp / atEnd / consume) and
+    // the transform-side forks (longest-run readNumber, doubled-comma error)
+    // across the behaviour-preserving extraction of CharCursor. They must stay
+    // green and mirror the path-side pins where the policies deliberately fork.
+
+    @Test
+    fun `leading whitespace before the first function is skipped`() {
+        // skipWsp at scan start, isolated from the trailing/inter-function cases.
+        assertEquals(Affine.translate(10f, 0f), parseSvgTransform("   \t\n translate(10)"))
+    }
+
+    @Test
+    fun `trailing whitespace after the last function stays valid`() {
+        // skipWsp -> atEnd after the final call must accept, not treat the wsp
+        // as a missing trailing call.
+        assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)   \t\n "))
+    }
+
+    @Test
+    fun `a packed signed token inside args is one invalid token`() {
+        // The transform readNumber takes the LONGEST charset run, so "10-20"
+        // scans as a single token that fails toFloatOrNull — the whole
+        // attribute is invalid. This is the grammar FORK from the path parser,
+        // where "10-20" splits into two numbers.
+        assertNull(parseSvgTransform("translate(10-20)"))
+    }
+
+    @Test
+    fun `a doubled-dot packed token inside args is one invalid token`() {
+        // Same longest-run rule: "1.5.5" is one token (not 1.5 then .5 as the
+        // path parser splits it) and fails validation.
+        assertNull(parseSvgTransform("translate(1.5.5)"))
+    }
 }

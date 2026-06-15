@@ -9,7 +9,6 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.Color as VektorColor
@@ -33,20 +32,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
  *
  */
 class StrokeRenderTest {
-    // ---- helpers -------------------------------------------------------
-
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        message: String,
-        epsilon: Float = 0.15f,
-    ) {
-        assertTrue(
-            abs(expected - actual) <= epsilon,
-            "$message: expected $expected ± $epsilon but got $actual",
-        )
-    }
-
     // ---- fixtures ------------------------------------------------------
 
     /**
@@ -165,18 +150,32 @@ class StrokeRenderTest {
      */
     @Test
     fun `stroke at 50 percent opacity composites correctly over white background`() {
-        val bitmap =
-            runBlocking {
-                rasterize(redStrokeHalfOpacityDoc(), IntSize(64, 64), background = Color.White)
-            }
-        val pixels = bitmap.toPixelMap()
+        // Consumes the shared jvmTest home (RenderTestSupport) as the #52
+        // proof-of-wiring: pixels() (real) + assertClose() (TODO until #52
+        // green) instead of this file's former local copies.
+        val pixels = RenderTestSupport.pixels(redStrokeHalfOpacityDoc())
         // Sample the top-edge midpoint — same center of the stroke band.
         val px = pixels[32, 16]
         // Red channel: near 1.0 (full red contribution).
-        assertClose(1.0f, px.red, "red channel at half-opacity stroke midpoint (32,16)")
+        RenderTestSupport.assertClose(
+            1.0f,
+            px.red,
+            tolerance = 0.15f,
+            message = "red channel at half-opacity stroke midpoint (32,16)",
+        )
         // Green channel: near 0.5 (white background bleeds through).
-        assertClose(0.5f, px.green, "green channel at half-opacity stroke midpoint (32,16)")
+        RenderTestSupport.assertClose(
+            0.5f,
+            px.green,
+            tolerance = 0.15f,
+            message = "green channel at half-opacity stroke midpoint (32,16)",
+        )
         // Blue channel: near 0.5 (white background bleeds through).
-        assertClose(0.5f, px.blue, "blue channel at half-opacity stroke midpoint (32,16)")
+        RenderTestSupport.assertClose(
+            0.5f,
+            px.blue,
+            tolerance = 0.15f,
+            message = "blue channel at half-opacity stroke midpoint (32,16)",
+        )
     }
 }
