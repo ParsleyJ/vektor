@@ -58,6 +58,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            // Shared cross-module test helpers (Koin override, TestColors).
+            implementation(projects.vektorTestSupport)
         }
         // Intermediate source set shared by every Skiko-backed target
         // (JVM, iOS, JS, WASM). Houses the Skiko PNG encoder `actual`
