@@ -9,9 +9,9 @@ import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.close
 import com.parsleyj.vektor.core.lineTo
 import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for `<clipPath>` rendering. Every doc is a
@@ -20,7 +20,7 @@ import com.parsleyj.vektor.core.Color as VektorColor
  * any edge, away from antialiasing).
  */
 class ClipRenderTest {
-    private val blue = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 0f, 1f, 1f)))
+    private val blue = Style(fill = Paint.Solid(TestColors.BLUE))
 
     private fun assertBlue(
         px: androidx.compose.ui.graphics.Color,
@@ -113,7 +113,7 @@ class ClipRenderTest {
 
     @Test
     fun `clipped group clips all children`() {
-        val red = Style(fill = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)))
+        val red = Style(fill = Paint.Solid(TestColors.RED))
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {

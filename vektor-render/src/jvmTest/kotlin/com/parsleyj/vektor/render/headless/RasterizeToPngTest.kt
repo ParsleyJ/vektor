@@ -12,12 +12,12 @@ import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.ssim.ssim
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Exercises the round trip from `rasterize` → `rasterizeToPng` → decode
@@ -74,7 +74,7 @@ private fun greenCircleDocForPng(): SvgDocument =
                 cx = 50f,
                 cy = 50f,
                 r = 30f,
-                style = Style(fill = Paint.Solid(VektorColor.Resolved(0f, 1f, 0f, 1f))),
+                style = Style(fill = Paint.Solid(TestColors.GREEN)),
             )
         }
     }

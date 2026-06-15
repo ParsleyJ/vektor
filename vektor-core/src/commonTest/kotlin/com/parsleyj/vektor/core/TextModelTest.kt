@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -14,7 +15,6 @@ import kotlin.test.assertTrue
 class TextModelTest {
     private val cascade = InheritingCascadeStyle()
     private val pg = BasicShapesProjectGeometry()
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
     private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
 
     // ---- DSL -------------------------------------------------------------------
@@ -86,7 +86,7 @@ class TextModelTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    text(x = 5f, y = 9f, style = Style(fontSize = 20f, fill = Paint.Solid(red))) {
+                    text(x = 5f, y = 9f, style = Style(fontSize = 20f, fill = Paint.Solid(TestColors.RED))) {
                         +"a"
                         tspan(style = Style(fontStyle = FontStyle.ITALIC, fill = Paint.Solid(green))) {
                             +"b"
@@ -101,7 +101,7 @@ class TextModelTest {
         assertEquals(listOf("a", "b", "c", "d"), t.runs.map { it.content })
         // "a": element style only.
         assertEquals(20f, t.runs[0].style.fontSize)
-        assertEquals(red, t.runs[0].style.fill)
+        assertEquals(TestColors.RED, t.runs[0].style.fill)
         assertEquals(FontStyle.NORMAL, t.runs[0].style.fontStyle)
         // "b": italic + green from the tspan; size still 20.
         assertEquals(FontStyle.ITALIC, t.runs[1].style.fontStyle)
@@ -112,7 +112,7 @@ class TextModelTest {
         assertEquals(FontStyle.ITALIC, t.runs[2].style.fontStyle)
         assertEquals(green, t.runs[2].style.fill)
         // "d": back to the element style.
-        assertEquals(red, t.runs[3].style.fill)
+        assertEquals(TestColors.RED, t.runs[3].style.fill)
         assertEquals(400, t.runs[3].style.fontWeight)
     }
 

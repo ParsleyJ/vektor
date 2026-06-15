@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -15,8 +16,6 @@ import kotlin.test.fail
 class GContainerTest {
     private val pg = BasicShapesProjectGeometry()
     private val cascade = InheritingCascadeStyle()
-
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
 
     /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
     private fun stylable(node: SvgNode): SvgStylable =
@@ -39,7 +38,7 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(transform = t, style = Style(fill = Paint.Solid(red))) {
+                    g(transform = t, style = Style(fill = Paint.Solid(TestColors.RED))) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                         rect(x = 0f, y = 0f, width = 1f, height = 1f)
                     }
@@ -47,7 +46,7 @@ class GContainerTest {
             }
         val g = assertIs<SvgG>(doc.root.children.single())
         assertEquals(t, g.transform)
-        assertEquals(Paint.Solid(red), g.style.fill)
+        assertEquals(Paint.Solid(TestColors.RED), g.style.fill)
         assertEquals(2, g.children.size)
         assertIs<SvgCircle>(g.children[0])
         assertIs<SvgRect>(g.children[1])
@@ -129,7 +128,7 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(fill = Paint.Solid(red))) {
+                    g(style = Style(fill = Paint.Solid(TestColors.RED))) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                     }
                 }
@@ -137,7 +136,7 @@ class GContainerTest {
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
-        assertEquals(Paint.Solid(red), child.style.fill)
+        assertEquals(Paint.Solid(TestColors.RED), child.style.fill)
     }
 
     @Test
@@ -145,7 +144,7 @@ class GContainerTest {
         // color set on svg; fill=currentColor on a circle inside a g.
         val doc =
             Build.document {
-                svg(viewBox = null, style = Style(color = red)) {
+                svg(viewBox = null, style = Style(color = TestColors.RED)) {
                     g {
                         circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                     }
@@ -154,7 +153,7 @@ class GContainerTest {
         val out = cascade(doc)
         val g = assertIs<SvgG>(out.root.children.single())
         val child = stylable(g.children.single())
-        assertEquals(Paint.Solid(red), child.style.fill)
+        assertEquals(Paint.Solid(TestColors.RED), child.style.fill)
     }
 
     // ---- Mutation API -------------------------------------------------------

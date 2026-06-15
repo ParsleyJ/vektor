@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,9 +23,7 @@ class ResolvePaintTest {
     private val pg = BasicShapesProjectGeometry()
 
     // Convenience colours
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
     private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
-    private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
     /** Project a single rect with [style] and return the [PathLike]. */
     private fun projectRect(style: Style): PathLike {
@@ -210,7 +209,7 @@ class ResolvePaintTest {
         val leaf = projectCircle(style)
         val fill = solidOf(leaf.fill)
         assertEquals(
-            black,
+            TestColors.BLACK,
             fill.color,
             "fill=CurrentColor with no color must resolve to INITIAL black",
         )
@@ -264,7 +263,7 @@ class ResolvePaintTest {
     @Test
     fun `Solid stroke with no other stroke props produces ResolvedStroke with INITIAL defaults`() {
         // stroke=Solid(red), width unset → ResolvedStroke(width=1, Butt, Miter, 4, empty, 0)
-        val style = Style(stroke = Paint.Solid(red))
+        val style = Style(stroke = Paint.Solid(TestColors.RED))
         val leaf = projectCircle(style)
         val stroke = leaf.stroke ?: fail("expected a ResolvedStroke but got null")
         assertCloseTo(1f, stroke.width, message = "unset strokeWidth must default to 1 (INITIAL)")
@@ -289,7 +288,7 @@ class ResolvePaintTest {
     fun `Solid stroke alpha excludes element opacity when fill also paints`() {
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeOpacity = 0.5f,
                 opacity = 0.5f,
             )
@@ -313,7 +312,7 @@ class ResolvePaintTest {
         val style =
             Style(
                 fill = Paint.None,
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeOpacity = 0.5f,
                 opacity = 0.5f,
             )
@@ -337,14 +336,14 @@ class ResolvePaintTest {
 
     @Test
     fun `strokeWidth zero resolves to null stroke`() {
-        val style = Style(stroke = Paint.Solid(red), strokeWidth = 0f)
+        val style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = 0f)
         val leaf = projectCircle(style)
         assertNull(leaf.stroke, "strokeWidth=0 must resolve to null (no stroke rendered)")
     }
 
     @Test
     fun `strokeWidth negative resolves to null stroke`() {
-        val style = Style(stroke = Paint.Solid(red), strokeWidth = -2f)
+        val style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = -2f)
         val leaf = projectCircle(style)
         assertNull(leaf.stroke, "strokeWidth=-2 must resolve to null (non-positive = no stroke)")
     }
@@ -354,7 +353,7 @@ class ResolvePaintTest {
         // [4, 2] is already even → preserved as-is
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeDashArray = persistentListOf(4f, 2f),
             )
         val leaf = projectCircle(style)
@@ -371,7 +370,7 @@ class ResolvePaintTest {
         // [4] → [4, 4] (SVG spec: odd-count is repeated)
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeDashArray = persistentListOf(4f),
             )
         val leaf = projectCircle(style)
@@ -388,7 +387,7 @@ class ResolvePaintTest {
         // [4, -1] → empty (any negative collapses to solid stroke)
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeDashArray = persistentListOf(4f, -1f),
             )
         val leaf = projectCircle(style)
@@ -405,7 +404,7 @@ class ResolvePaintTest {
         // [0, 0] → empty
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeDashArray = persistentListOf(0f, 0f),
             )
         val leaf = projectCircle(style)
@@ -421,7 +420,7 @@ class ResolvePaintTest {
     fun `dashOffset is carried through to ResolvedStroke`() {
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeDashArray = persistentListOf(4f, 2f),
                 strokeDashOffset = 3f,
             )
@@ -465,7 +464,7 @@ class ResolvePaintTest {
         // geometry bounds: Rect(10, 10, 30, 20) → outset by 4/2=2 on each side
         val style =
             Style(
-                stroke = Paint.Solid(red),
+                stroke = Paint.Solid(TestColors.RED),
                 strokeWidth = 4f,
             )
         val leaf = projectRect(style)
@@ -479,7 +478,7 @@ class ResolvePaintTest {
     @Test
     fun `bounds without stroke are unchanged`() {
         // Same rect without stroke: Rect(10, 10, 30, 20)
-        val leaf = projectRect(Style(fill = Paint.Solid(red)))
+        val leaf = projectRect(Style(fill = Paint.Solid(TestColors.RED)))
         assertEquals(
             Rect(10f, 10f, 30f, 20f),
             leaf.bounds,
@@ -497,7 +496,7 @@ class ResolvePaintTest {
             Build.document {
                 svg(
                     viewBox = null,
-                    style = Style(fill = Paint.Solid(red)),
+                    style = Style(fill = Paint.Solid(TestColors.RED)),
                 ) {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }

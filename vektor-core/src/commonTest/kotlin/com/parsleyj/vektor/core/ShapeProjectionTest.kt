@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -281,7 +282,7 @@ class ShapeProjectionTest {
 
     @Test
     fun `explicit fill values pass through unchanged`() {
-        val red = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
+        val red = Paint.Solid(TestColors.RED)
         assertEquals(
             ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
             projectSingle {

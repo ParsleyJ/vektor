@@ -4,9 +4,9 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Slot dispatch is a Compose-runtime feature, so the headless path
@@ -19,7 +19,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
 class SlotRasterizeTest {
     @Test
     fun `rasterize ignores slot eligibility and draws the underlying shape`() {
-        val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
@@ -28,7 +27,7 @@ class SlotRasterizeTest {
                         y = 0f,
                         width = 64f,
                         height = 64f,
-                        style = Style(fill = Paint.Solid(red)),
+                        style = Style(fill = Paint.Solid(TestColors.RED)),
                         id = "would-be-slot",
                     )
                 }

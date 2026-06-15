@@ -4,9 +4,9 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel-evidence tests for stroke rendering in [ComposeCanvasRenderer].
@@ -44,7 +44,7 @@ class StrokeRenderTest {
                     style =
                         Style(
                             fill = Paint.None,
-                            stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
+                            stroke = Paint.Solid(TestColors.RED),
                             strokeWidth = 8f,
                         ),
                 )
@@ -67,7 +67,7 @@ class StrokeRenderTest {
                     style =
                         Style(
                             fill = Paint.None,
-                            stroke = Paint.Solid(VektorColor.Resolved(1f, 0f, 0f, 1f)),
+                            stroke = Paint.Solid(TestColors.RED),
                             strokeWidth = 8f,
                             strokeOpacity = 0.5f,
                         ),
