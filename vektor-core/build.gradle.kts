@@ -56,6 +56,9 @@ kotlin {
             implementation(libs.kotlin.test)
             // runTest for the suspend asset-loading surface.
             implementation(libs.kotlinx.coroutinesTest)
+            // Shared cross-module test helpers (Koin override, TestColors).
+            // No cycle: core's *test* set → support → core's *main*.
+            implementation(projects.vektorTestSupport)
         }
         jvmTest.dependencies {
             // module.verify() — reflection-based graph check, JVM-only.

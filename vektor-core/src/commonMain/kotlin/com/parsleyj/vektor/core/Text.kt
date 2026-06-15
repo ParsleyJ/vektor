@@ -77,19 +77,5 @@ data class SvgText internal constructor(
                 get = { it.runs },
                 set = { node, value -> node.copy(runs = value) },
             )
-
-        /** The presentation-attribute bundle. */
-        val Style: Attribute<SvgText, Style> =
-            attribute(
-                get = { it.style },
-                set = { node, value -> node.copy(style = value) },
-            )
-
-        /** Node-local affine (`transform`). */
-        val Transform: Attribute<SvgText, Affine> =
-            attribute(
-                get = { it.transform },
-                set = { node, value -> node.copy(transform = value) },
-            )
     }
 }
