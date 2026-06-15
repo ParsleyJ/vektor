@@ -6,10 +6,12 @@ import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.ResolvedStroke
+import com.parsleyj.vektor.core.ResolvedStyle
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgInitialValues
 import com.parsleyj.vektor.core.resolvePaintServer
+import com.parsleyj.vektor.core.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
@@ -37,7 +39,10 @@ internal object PaintProjection {
         doc: SvgDocument,
         bounds: Rect,
         onIssue: IssueSink,
-    ): ResolvedPaint = resolvePaint(style.fill ?: SvgInitialValues.FILL, style, resolvedFillAlpha(style), doc, bounds, onIssue)
+    ): ResolvedPaint {
+        val resolved = style.resolved()
+        return resolvePaint(resolved.fill, resolved, resolvedFillAlpha(resolved), doc, bounds, onIssue)
+    }
 
     /**
      * Returns the [ResolvedStroke] for this element, or `null` when the
@@ -56,7 +61,8 @@ internal object PaintProjection {
         bounds: Rect,
         onIssue: IssueSink,
     ): ResolvedStroke? {
-        val strokePaint = style.stroke ?: SvgInitialValues.STROKE
+        val resolved = style.resolved()
+        val strokePaint = resolved.stroke
         when (strokePaint) {
             Paint.None -> return null
 
@@ -65,14 +71,14 @@ internal object PaintProjection {
             Paint.CurrentColor,
             -> Unit
         }
-        val width = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
+        val width = resolved.strokeWidth
         if (width <= 0f) return null
-        val alpha = resolvedStrokeAlpha(style)
-        val resolvedPaint = resolvePaint(strokePaint, style, alpha, doc, bounds, onIssue)
+        val alpha = resolvedStrokeAlpha(resolved)
+        val resolvedPaint = resolvePaint(strokePaint, resolved, alpha, doc, bounds, onIssue)
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
         if (resolvedPaint == ResolvedPaint.None) return null
-        val rawDash = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
+        val rawDash = resolved.strokeDashArray
         // Odd-length → doubled (SVG spec); then any negative → empty; all-zero → empty.
         val evenDash = if (rawDash.size % 2 == 1) (rawDash + rawDash).toPersistentList() else rawDash
         val normalizedDash =
@@ -84,11 +90,11 @@ internal object PaintProjection {
         return ResolvedStroke(
             paint = resolvedPaint,
             width = width,
-            lineCap = style.strokeLineCap ?: SvgInitialValues.STROKE_LINE_CAP,
-            lineJoin = style.strokeLineJoin ?: SvgInitialValues.STROKE_LINE_JOIN,
-            miterLimit = style.strokeMiterLimit ?: SvgInitialValues.STROKE_MITER_LIMIT,
+            lineCap = resolved.strokeLineCap,
+            lineJoin = resolved.strokeLineJoin,
+            miterLimit = resolved.strokeMiterLimit,
             dashArray = normalizedDash,
-            dashOffset = style.strokeDashOffset ?: SvgInitialValues.STROKE_DASH_OFFSET,
+            dashOffset = resolved.strokeDashOffset,
         )
     }
 
@@ -122,11 +128,11 @@ internal object PaintProjection {
      * Resolves a [Paint] to a [ResolvedPaint], folding [alpha] into the color
      * channel or ref. [Paint.CurrentColor] is treated as a defensive fallback:
      * it should have been rewritten by the cascade, but if encountered here it
-     * resolves using [style.color] (or INITIAL black).
+     * resolves using [resolved]'s `color` (defaulted to INITIAL black).
      */
     private fun resolvePaint(
         paint: Paint,
-        style: Style,
+        resolved: ResolvedStyle,
         alpha: Float,
         doc: SvgDocument,
         bounds: Rect,
@@ -141,7 +147,7 @@ internal object PaintProjection {
                 val base: Color.Resolved =
                     when (val c = paint.color) {
                         is Color.Resolved -> c
-                        Color.CurrentColor -> resolveColorForCurrentColor(style)
+                        Color.CurrentColor -> resolveColorForCurrentColor(resolved)
                     }
                 ResolvedPaint.Solid(base.copy(a = base.a * alpha))
             }
@@ -152,13 +158,13 @@ internal object PaintProjection {
                     refId = paint.id,
                     bounds = bounds,
                     alpha = alpha,
-                    currentColor = resolveColorForCurrentColor(style),
+                    currentColor = resolveColorForCurrentColor(resolved),
                     onIssue = onIssue,
                 )
             }
 
             Paint.CurrentColor -> {
-                val base = resolveColorForCurrentColor(style)
+                val base = resolveColorForCurrentColor(resolved)
                 ResolvedPaint.Solid(base.copy(a = base.a * alpha))
             }
         }
@@ -166,13 +172,14 @@ internal object PaintProjection {
     /**
      * Resolve [Paint.CurrentColor] / [Color.CurrentColor] sentinels encountered
      * during projection (defensive path — the cascade should have resolved these).
-     * Falls back to INITIAL black when [style.color] is null or still a sentinel.
+     * Reads the [ResolvedStyle.color] view, which is already defaulted to INITIAL
+     * black when unset; a still-`CurrentColor` sentinel collapses to the same black.
      *
      * The single owner of this sentinel-resolution rule; [TextFlattening] reuses
      * it for text-fill resolution rather than duplicating the logic.
      */
-    internal fun resolveColorForCurrentColor(style: Style): Color.Resolved =
-        when (val c = style.color ?: SvgInitialValues.COLOR) {
+    internal fun resolveColorForCurrentColor(resolved: ResolvedStyle): Color.Resolved =
+        when (val c = resolved.color) {
             is Color.Resolved -> c
             Color.CurrentColor -> SvgInitialValues.COLOR
         }
@@ -183,11 +190,11 @@ internal object PaintProjection {
      * in afterwards, or routes it to [com.parsleyj.vektor.core.PathLike.opacity]
      * per the hybrid rule.
      */
-    private fun resolvedFillAlpha(style: Style): Float = style.fillOpacity ?: 1f
+    private fun resolvedFillAlpha(resolved: ResolvedStyle): Float = resolved.fillOpacity
 
     /**
      * Stroke paint alpha: `stroke-opacity` only (defaults to 1 when
      * unset). Element `opacity` is handled by the caller, same as for fill.
      */
-    private fun resolvedStrokeAlpha(style: Style): Float = style.strokeOpacity ?: 1f
+    private fun resolvedStrokeAlpha(resolved: ResolvedStyle): Float = resolved.strokeOpacity
 }

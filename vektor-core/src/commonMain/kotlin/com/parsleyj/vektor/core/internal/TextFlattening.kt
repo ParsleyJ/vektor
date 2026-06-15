@@ -6,9 +6,9 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgInitialValues
 import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.resolved
 
 /**
  * Tspan-tree flattening and the glyph-less bounds estimate. A stateless
@@ -126,8 +126,9 @@ internal object TextFlattening {
      * [Paint.Ref] run is not painted (null fill).
      */
     private fun resolvedTextStyle(style: Style): ResolvedTextStyle {
+        val resolved = style.resolved()
         val base: Color.Resolved? =
-            when (val p = style.fill ?: SvgInitialValues.FILL) {
+            when (val p = resolved.fill) {
                 Paint.None -> {
                     null
                 }
@@ -135,12 +136,12 @@ internal object TextFlattening {
                 is Paint.Solid -> {
                     when (val c = p.color) {
                         is Color.Resolved -> c
-                        Color.CurrentColor -> PaintProjection.resolveColorForCurrentColor(style)
+                        Color.CurrentColor -> PaintProjection.resolveColorForCurrentColor(resolved)
                     }
                 }
 
                 Paint.CurrentColor -> {
-                    PaintProjection.resolveColorForCurrentColor(style)
+                    PaintProjection.resolveColorForCurrentColor(resolved)
                 }
 
                 is Paint.Ref -> {
@@ -148,12 +149,12 @@ internal object TextFlattening {
                 }
             }
         return ResolvedTextStyle(
-            fontFamily = style.fontFamily,
-            fontSize = style.fontSize ?: SvgInitialValues.FONT_SIZE,
-            fontWeight = style.fontWeight ?: SvgInitialValues.FONT_WEIGHT,
-            fontStyle = style.fontStyle ?: SvgInitialValues.FONT_STYLE,
-            textAnchor = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR,
-            fill = base?.let { it.copy(a = it.a * (style.fillOpacity ?: 1f)) },
+            fontFamily = resolved.fontFamily,
+            fontSize = resolved.fontSize,
+            fontWeight = resolved.fontWeight,
+            fontStyle = resolved.fontStyle,
+            textAnchor = resolved.textAnchor,
+            fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
         )
     }
 }

@@ -179,9 +179,12 @@ data class Style(
  * constant — the single source of truth behind [Style.INITIAL].
  *
  * Use these (not literals) wherever a nullable [Style] field needs a
- * guaranteed fallback: `style.fill ?: SvgInitialValues.FILL`. Keeping
- * one definition prevents fallback literals from silently diverging
- * from the seeded cascade values.
+ * guaranteed fallback. For projection reads the canonical path is the
+ * [ResolvedStyle] view (`style.resolved().fill`), which defaults every
+ * field through these constants; reference them directly only when
+ * seeding [Style.INITIAL] or merging in the cascade. Keeping one
+ * definition prevents fallback literals from silently diverging from
+ * the seeded cascade values.
  */
 internal object SvgInitialValues {
     /** Initial `color`: opaque black — also what `currentColor` resolves to at the root. */

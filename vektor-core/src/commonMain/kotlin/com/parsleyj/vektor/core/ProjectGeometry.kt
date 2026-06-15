@@ -49,11 +49,13 @@ internal fun interface ProjectGeometry {
  * `null` (no [Renderable] emitted). Lines are *not* degenerate: they
  * have zero fillable area but carry geometry for stroking.
  *
- * Fill resolution: a leaf's effective fill is `style.fill` or, when
- * unset, the corresponding field on [Style.INITIAL] (solid black per
- * the SVG spec). Once [InheritingCascadeStyle] runs upstream, every
- * leaf's `style.fill` will already be set and the fallback is a
- * safety net only.
+ * Style resolution: every leaf reads presentation attributes through
+ * a [ResolvedStyle] view built once per node, which substitutes the
+ * SVG initial value ([SvgInitialValues]) for any unset field — so a
+ * leaf's effective fill is solid black when `style.fill` is unset.
+ * Once [InheritingCascadeStyle] runs upstream, every leaf's fields are
+ * already set and the view's defaulting is a stage-isolation safety
+ * net only.
  *
  * Each [Renderable]'s `ctm` carries the *node-local* transform; the
  * renderer composes them onto its own draw-scope stack during draw.
@@ -241,7 +243,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             ctm = node.transform,
             children = children.toPersistentList(),
             bounds = bounds,
-            opacity = node.style.opacity ?: 1f,
+            opacity = node.style.resolved().opacity,
             clip = clip,
         )
 
@@ -406,7 +408,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             source = node.href,
             dst = dst,
             fit = node.preserveAspectRatio,
-            opacity = node.style.opacity ?: 1f,
+            opacity = node.style.resolved().opacity,
             clip = clipDefinition,
         )
     }
@@ -428,7 +430,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         val runs = TextFlattening.flatten(node.runs, node.style)
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
-        val textAnchor = node.style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
+        val textAnchor = node.style.resolved().textAnchor
         val provisional = buildTextLike(node, anchor, runs, textAnchor, null)
         val clip =
             ClipProjection.resolve(
@@ -459,7 +461,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             anchor = anchor,
             runs = runs.toPersistentList(),
             textAnchor = textAnchor,
-            opacity = node.style.opacity ?: 1f,
+            opacity = node.style.resolved().opacity,
             clip = clip,
         )
 
@@ -559,7 +561,8 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
-        val elementOpacity = style.opacity ?: 1f
+        val resolved = style.resolved()
+        val elementOpacity = resolved.opacity
         val fill = PaintProjection.resolveFill(style, ctx.doc, bounds, ctx.onIssue)
         val stroke = PaintProjection.resolveStroke(style, ctx.doc, bounds, ctx.onIssue)
         val fillPaints =
@@ -577,7 +580,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             ctm = node.transform,
             path = path,
             fill = if (composite) fill else PaintProjection.scaleAlpha(fill, elementOpacity),
-            fillRule = style.fillRule ?: SvgInitialValues.FILL_RULE,
+            fillRule = resolved.fillRule,
             stroke = if (composite) stroke else stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) },
             bounds = if (stroke != null) ShapeGeometry.outset(bounds, stroke.width / 2f) else bounds,
             opacity = if (composite) elementOpacity else 1f,

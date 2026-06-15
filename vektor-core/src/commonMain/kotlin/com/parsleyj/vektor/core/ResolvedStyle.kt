@@ -1,0 +1,85 @@
+package com.parsleyj.vektor.core
+
+import kotlinx.collections.immutable.ImmutableList
+import kotlin.jvm.JvmInline
+
+/**
+ * A read-only view over a [Style] that exposes every presentation attribute as a
+ * resolved, NON-null value: the underlying field when set, otherwise the SVG
+ * initial value ([SvgInitialValues]).
+ *
+ * This is the single defaulting point for projection. The projector cannot assume
+ * the cascade ran (stage isolation), so it must default defensively; this view is
+ * the one place that defaulting lives. Every accessor defaults unconditionally,
+ * regardless of whether the cascade ran.
+ *
+ * Two fields stay nullable BY DESIGN, mirroring [Style]: [fontFamily] (UA default
+ * face) and [clipPath] (no clip) — neither has a non-null initial encoding.
+ */
+@JvmInline
+value class ResolvedStyle(
+    private val style: Style,
+) {
+    /** Resolved `fill` (initial: solid black). */
+    val fill: Paint get() = style.fill ?: SvgInitialValues.FILL
+
+    /** Resolved `stroke` (initial: none). */
+    val stroke: Paint get() = style.stroke ?: SvgInitialValues.STROKE
+
+    /** Resolved `stroke-width` (initial: 1). */
+    val strokeWidth: Float get() = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
+
+    /** Resolved `stroke-linecap` (initial: Butt). */
+    val strokeLineCap: StrokeLineCap get() = style.strokeLineCap ?: SvgInitialValues.STROKE_LINE_CAP
+
+    /** Resolved `stroke-linejoin` (initial: Miter). */
+    val strokeLineJoin: StrokeLineJoin get() = style.strokeLineJoin ?: SvgInitialValues.STROKE_LINE_JOIN
+
+    /** Resolved `stroke-miterlimit` (initial: 4). */
+    val strokeMiterLimit: Float get() = style.strokeMiterLimit ?: SvgInitialValues.STROKE_MITER_LIMIT
+
+    /** Resolved `stroke-dasharray` (initial: empty). */
+    val strokeDashArray: ImmutableList<Float> get() = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
+
+    /** Resolved `stroke-dashoffset` (initial: 0). */
+    val strokeDashOffset: Float get() = style.strokeDashOffset ?: SvgInitialValues.STROKE_DASH_OFFSET
+
+    /** Resolved `fill-opacity` (initial: 1). */
+    val fillOpacity: Float get() = style.fillOpacity ?: SvgInitialValues.FILL_OPACITY
+
+    /** Resolved `stroke-opacity` (initial: 1). */
+    val strokeOpacity: Float get() = style.strokeOpacity ?: SvgInitialValues.STROKE_OPACITY
+
+    /** Resolved `opacity` (initial: 1). */
+    val opacity: Float get() = style.opacity ?: SvgInitialValues.OPACITY
+
+    /** Resolved `fill-rule` (initial: NonZero). */
+    val fillRule: FillRule get() = style.fillRule ?: SvgInitialValues.FILL_RULE
+
+    /** Resolved `color` (initial: black). */
+    val color: Color get() = style.color ?: SvgInitialValues.COLOR
+
+    /** Resolved `clip-rule` (initial: NonZero). */
+    val clipRule: FillRule get() = style.clipRule ?: SvgInitialValues.CLIP_RULE
+
+    /** Resolved `font-size` (initial: 16). */
+    val fontSize: Float get() = style.fontSize ?: SvgInitialValues.FONT_SIZE
+
+    /** Resolved `font-weight` (initial: 400). */
+    val fontWeight: Int get() = style.fontWeight ?: SvgInitialValues.FONT_WEIGHT
+
+    /** Resolved `font-style` (initial: NORMAL). */
+    val fontStyle: FontStyle get() = style.fontStyle ?: SvgInitialValues.FONT_STYLE
+
+    /** Resolved `text-anchor` (initial: START). */
+    val textAnchor: TextAnchor get() = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
+
+    /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
+    val fontFamily: String? get() = style.fontFamily
+
+    /** Nullable BY DESIGN (no clip); passes [Style.clipPath] through unchanged. */
+    val clipPath: String? get() = style.clipPath
+}
+
+/** Wrap this [Style] in a defaulting [ResolvedStyle] view. */
+internal fun Style.resolved(): ResolvedStyle = ResolvedStyle(this)

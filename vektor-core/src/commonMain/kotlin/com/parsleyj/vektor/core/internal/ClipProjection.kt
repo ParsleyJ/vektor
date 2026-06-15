@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.SvgRadialGradient
 import com.parsleyj.vektor.core.SvgStylable
 import com.parsleyj.vektor.core.SvgTitle
 import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.resolved
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -166,7 +167,7 @@ internal object ClipProjection {
     /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
     private fun clipRuleOf(node: SvgNode): FillRule =
         when (node) {
-            is SvgStylable -> node.style.clipRule ?: SvgInitialValues.CLIP_RULE
+            is SvgStylable -> node.style.resolved().clipRule
 
             is SvgLinearGradient,
             is SvgRadialGradient,
