@@ -43,10 +43,27 @@ kotlin {
         }
         val iosMainSet = iosMain.get()
         iosMainSet.dependsOn(skikoMain)
-        // Wire the per-arch iOS source sets into iosMain so the
-        // skikoMain `actual` reaches them. The default KMP hierarchy
-        // template stops at appleMain in this Compose-MP setup,
-        // leaving iosMain orphaned without these explicit edges.
+        // LOAD-BEARING, VERSION-SENSITIVE iOS hand-wiring (see ADR below).
+        //
+        // Wire the per-arch iOS source sets into iosMain so the skikoMain
+        // `actual` reaches them. Under Compose-Multiplatform 1.11.1 +
+        // Kotlin 2.4.0 (pinned in gradle/libs.versions.toml as
+        // `composeMultiplatform` / `kotlin`), applying the Compose-MP
+        // Gradle plugin replaces the default KMP hierarchy template with one
+        // that stops at appleMain and does NOT connect the per-arch
+        // iosArm64Main / iosSimulatorArm64Main sets to iosMain. That leaves
+        // iosMain orphaned: without these two explicit `dependsOn` edges the
+        // iOS targets never see iosMain (nor, transitively, skikoMain's
+        // `actual`s) and the iOS build fails to resolve the expect/actuals.
+        //
+        // This is the in-tree ADR for the wrinkle (issue #63): the design is
+        // correct; only its discoverability was weak. REVISIT TRIGGER — on any
+        // Kotlin or Compose-Multiplatform version bump, re-check whether the
+        // default hierarchy template now connects iosMain on its own; if so,
+        // these explicit edges (and possibly the whole hand-rolled skikoMain
+        // group) can be removed. Kept module-local on purpose: it is specific
+        // to :vektor-render's Skiko/Compose-MP coupling, so it stays out of
+        // the shared `convention.kmp-library` plugin (issue #62).
         iosArm64Main.get().dependsOn(iosMainSet)
         iosSimulatorArm64Main.get().dependsOn(iosMainSet)
         jvmMain.get().dependsOn(skikoMain)
