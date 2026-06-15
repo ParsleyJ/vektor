@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import com.parsleyj.vektor.core.Renderable
-import org.koin.core.module.Module
+import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,32 +32,13 @@ class TreeRendererBindingTest {
                 calls++
                 seenTree = tree
             }
-        withRenderOverride(module { single<TreeRenderer> { recording } }) {
+        withModuleOverride(RenderKoin.koin, renderModule, module { single<TreeRenderer> { recording } }) {
             // Distinct list instance so assertSame is meaningful
             // (emptyList() is a shared singleton).
             val tree: List<Renderable> = ArrayList()
             SvgRenderer.draw(CanvasDrawScope(), tree)
             assertEquals(1, calls)
             assertSame(tree, seenTree)
-        }
-    }
-
-    /**
-     * Load [override] into the isolated render container for the
-     * duration of [block], then restore the default bindings by
-     * re-loading [renderModule] (unload drops shared definition keys
-     * entirely).
-     */
-    private fun withRenderOverride(
-        override: Module,
-        block: () -> Unit,
-    ) {
-        RenderKoin.koin.loadModules(listOf(override))
-        try {
-            block()
-        } finally {
-            RenderKoin.koin.unloadModules(listOf(override))
-            RenderKoin.koin.loadModules(listOf(renderModule))
         }
     }
 }
