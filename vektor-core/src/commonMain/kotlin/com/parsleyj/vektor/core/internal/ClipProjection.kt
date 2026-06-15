@@ -11,30 +11,15 @@ import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.SvgCircle
-import com.parsleyj.vektor.core.SvgClipPath
-import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgDesc
 import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.core.SvgEllipse
-import com.parsleyj.vektor.core.SvgG
-import com.parsleyj.vektor.core.SvgImage
 import com.parsleyj.vektor.core.SvgInitialValues
-import com.parsleyj.vektor.core.SvgLine
 import com.parsleyj.vektor.core.SvgLinearGradient
 import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
-import com.parsleyj.vektor.core.SvgPath
-import com.parsleyj.vektor.core.SvgPolygon
-import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRadialGradient
-import com.parsleyj.vektor.core.SvgRect
 import com.parsleyj.vektor.core.SvgStylable
-import com.parsleyj.vektor.core.SvgSvg
-import com.parsleyj.vektor.core.SvgSymbol
-import com.parsleyj.vektor.core.SvgText
 import com.parsleyj.vektor.core.SvgTitle
-import com.parsleyj.vektor.core.SvgUse
 import com.parsleyj.vektor.core.TextLike
 import kotlinx.collections.immutable.toPersistentList
 
@@ -108,35 +93,10 @@ internal object ClipProjection {
         // absent), matching resvg's masking/clipPath/recursive* oracle —
         // NOT the spec's render-nothing error semantics.
         if (refId in visited) return ClipResolution.None
-        // Resolve through the document-wide id index; a reference to a
-        // node that is not a <clipPath> is lenient-ignored like a
-        // missing id.
-        val clipNode =
-            when (val target = doc.elementsById[refId]) {
-                is SvgClipPath -> target
-
-                null,
-                is SvgSvg,
-                is SvgG,
-                is SvgDefs,
-                is SvgSymbol,
-                is SvgUse,
-                is SvgCircle,
-                is SvgRect,
-                is SvgEllipse,
-                is SvgLine,
-                is SvgPolygon,
-                is SvgPolyline,
-                is SvgPath,
-                is SvgImage,
-                is SvgText,
-                is SvgTitle,
-                is SvgDesc,
-                is SvgMetadata,
-                is SvgLinearGradient,
-                is SvgRadialGradient,
-                -> return ClipResolution.None
-            }
+        // Resolve through the typed clipPath accessor; a reference to a
+        // node that is not a <clipPath> (or a missing id) is
+        // lenient-ignored as ClipResolution.None.
+        val clipNode = doc.clipPathById(refId) ?: return ClipResolution.None
         val nextVisited = visited + refId
         val unitsCtm =
             when (clipNode.clipPathUnits) {
