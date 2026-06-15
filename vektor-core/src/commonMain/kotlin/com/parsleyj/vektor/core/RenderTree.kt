@@ -32,6 +32,6 @@ fun SvgDocument.renderTree(
     val koin = CoreKoin.koin
     val sink = IssueSink(onIssue)
     val expanded = koin.get<ExpandUses>()(this, sink)
-    val cascaded = koin.get<CascadeStyle>()(expanded)
+    val cascaded = koin.get<CascadeStyle>()(expanded, sink)
     return koin.get<ProjectGeometry>()(cascaded, isSlot, sink)
 }

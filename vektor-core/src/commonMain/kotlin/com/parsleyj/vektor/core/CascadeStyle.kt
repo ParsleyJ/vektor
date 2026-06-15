@@ -10,14 +10,27 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * The real walker is [InheritingCascadeStyle]; [IdentityCascadeStyle]
  * is the pass-through stub kept for stage-isolation tests.
+ *
+ * **Uniform stage-shape contract:** every issue-emitting [SvgDocument]
+ * stage is `(input, IssueSink) -> output` — [ExpandUses], this stage,
+ * and [ProjectGeometry] all end in an [IssueSink] so [renderTree] can
+ * thread one shared sink through each. CascadeStyle accepts the sink to
+ * match its peers but currently reports nothing; it may begin emitting
+ * cascade diagnostics later without a signature change.
  */
 internal fun interface CascadeStyle {
-    operator fun invoke(doc: SvgDocument): SvgDocument
+    operator fun invoke(
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): SvgDocument
 }
 
 /** Pass-through stub; resolves nothing. Retained for stage-isolation tests. */
 internal class IdentityCascadeStyle : CascadeStyle {
-    override fun invoke(doc: SvgDocument): SvgDocument = doc
+    override fun invoke(
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): SvgDocument = doc
 }
 
 /**
@@ -52,7 +65,12 @@ internal class IdentityCascadeStyle : CascadeStyle {
  * through untouched.
  */
 internal class InheritingCascadeStyle : CascadeStyle {
-    override fun invoke(doc: SvgDocument): SvgDocument {
+    // onIssue is accepted for the uniform stage shape (see [CascadeStyle]);
+    // CascadeStyle emits no issues yet, so it is intentionally not reported to.
+    override fun invoke(
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): SvgDocument {
         val newRoot = cascadeNode(doc.root, Style.INITIAL) as SvgSvg
         return if (newRoot === doc.root) doc else SvgDocument.wrap(newRoot)
     }
