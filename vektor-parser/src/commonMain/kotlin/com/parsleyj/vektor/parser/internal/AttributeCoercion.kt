@@ -3,14 +3,21 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FillRule
+import com.parsleyj.vektor.core.FontStyle
+import com.parsleyj.vektor.core.GradientUnits
+import com.parsleyj.vektor.core.Length
+import com.parsleyj.vektor.core.LengthContext
+import com.parsleyj.vektor.core.LengthUnit
 import com.parsleyj.vektor.core.MeetOrSlice
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.ParAlignment
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.StrokeLineJoin
+import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.resolve
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -387,51 +394,62 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
 }
 
 /**
+ * SVG `<length>` unit suffixes paired with their [LengthUnit], in
+ * match order. Iterated by [parseSvgLength]; the first suffix that the
+ * trimmed value ends with wins. A bare number (no suffix) is
+ * [LengthUnit.USER].
+ *
+ * The order is load-bearing: matching is a first-`endsWith`-wins scan,
+ * so do not reorder the entries or convert this to a `Map`. A `Map`
+ * cannot express suffix matching (lookup is by key equality, not
+ * suffix), and reordering changes which suffix wins for any value whose
+ * tail matches more than one entry.
+ */
+private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
+    listOf(
+        "%" to LengthUnit.PERCENT,
+        "px" to LengthUnit.PX,
+        "pt" to LengthUnit.PT,
+        "pc" to LengthUnit.PC,
+        "mm" to LengthUnit.MM,
+        "cm" to LengthUnit.CM,
+        "in" to LengthUnit.IN,
+        "em" to LengthUnit.EM,
+        "ex" to LengthUnit.EX,
+    )
+
+/**
  * Parse an SVG `<length>` value: a number with an optional unit
  * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
  * number is a user-space coordinate. Returns `null` on anything else.
  */
-internal fun parseSvgLength(raw: String): com.parsleyj.vektor.core.Length? {
+internal fun parseSvgLength(raw: String): Length? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
-    val units =
-        listOf(
-            "%" to com.parsleyj.vektor.core.LengthUnit.PERCENT,
-            "px" to com.parsleyj.vektor.core.LengthUnit.PX,
-            "pt" to com.parsleyj.vektor.core.LengthUnit.PT,
-            "pc" to com.parsleyj.vektor.core.LengthUnit.PC,
-            "mm" to com.parsleyj.vektor.core.LengthUnit.MM,
-            "cm" to com.parsleyj.vektor.core.LengthUnit.CM,
-            "in" to com.parsleyj.vektor.core.LengthUnit.IN,
-            "em" to com.parsleyj.vektor.core.LengthUnit.EM,
-            "ex" to com.parsleyj.vektor.core.LengthUnit.EX,
-        )
-    for ((suffix, unit) in units) {
+    for ((suffix, unit) in LENGTH_UNITS) {
         if (trimmed.endsWith(suffix)) {
             val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
-            return com.parsleyj.vektor.core
-                .Length(num, unit)
+            return Length(num, unit)
         }
     }
     val num = trimmed.toFloatOrNull() ?: return null
-    return com.parsleyj.vektor.core
-        .Length(num, com.parsleyj.vektor.core.LengthUnit.USER)
+    return Length(num, LengthUnit.USER)
 }
 
 /** Parse `gradientUnits`: the two spec keywords, else `null`. */
-internal fun parseSvgGradientUnits(raw: String): com.parsleyj.vektor.core.GradientUnits? =
+internal fun parseSvgGradientUnits(raw: String): GradientUnits? =
     when (raw.trim()) {
-        "userSpaceOnUse" -> com.parsleyj.vektor.core.GradientUnits.USER_SPACE_ON_USE
-        "objectBoundingBox" -> com.parsleyj.vektor.core.GradientUnits.OBJECT_BOUNDING_BOX
+        "userSpaceOnUse" -> GradientUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> GradientUnits.OBJECT_BOUNDING_BOX
         else -> null
     }
 
 /** Parse `spreadMethod`: the three spec keywords, else `null`. */
-internal fun parseSvgSpreadMethod(raw: String): com.parsleyj.vektor.core.SpreadMethod? =
+internal fun parseSvgSpreadMethod(raw: String): SpreadMethod? =
     when (raw.trim()) {
-        "pad" -> com.parsleyj.vektor.core.SpreadMethod.PAD
-        "reflect" -> com.parsleyj.vektor.core.SpreadMethod.REFLECT
-        "repeat" -> com.parsleyj.vektor.core.SpreadMethod.REPEAT
+        "pad" -> SpreadMethod.PAD
+        "reflect" -> SpreadMethod.REFLECT
+        "repeat" -> SpreadMethod.REPEAT
         else -> null
     }
 
@@ -480,8 +498,7 @@ internal fun parseSvgFontSize(raw: String): Float? {
     val length = parseSvgLength(raw) ?: return null
     return length
         .resolve(
-            com.parsleyj.vektor.core
-                .LengthContext(viewportRefLength = 16f, fontSize = 16f),
+            LengthContext(viewportRefLength = 16f, fontSize = 16f),
         ).takeIf { it > 0f }
 }
 
@@ -501,19 +518,19 @@ internal fun parseSvgFontWeight(raw: String): Int? =
     }
 
 /** Parse `font-style`: `oblique` lowers to italic; else null. */
-internal fun parseSvgFontStyle(raw: String): com.parsleyj.vektor.core.FontStyle? =
+internal fun parseSvgFontStyle(raw: String): FontStyle? =
     when (raw.trim().substringBefore(' ')) {
-        "normal" -> com.parsleyj.vektor.core.FontStyle.NORMAL
-        "italic", "oblique" -> com.parsleyj.vektor.core.FontStyle.ITALIC
+        "normal" -> FontStyle.NORMAL
+        "italic", "oblique" -> FontStyle.ITALIC
         else -> null
     }
 
 /** Parse `text-anchor`: the three spec keywords, else null. */
-internal fun parseSvgTextAnchor(raw: String): com.parsleyj.vektor.core.TextAnchor? =
+internal fun parseSvgTextAnchor(raw: String): TextAnchor? =
     when (raw.trim()) {
-        "start" -> com.parsleyj.vektor.core.TextAnchor.START
-        "middle" -> com.parsleyj.vektor.core.TextAnchor.MIDDLE
-        "end" -> com.parsleyj.vektor.core.TextAnchor.END
+        "start" -> TextAnchor.START
+        "middle" -> TextAnchor.MIDDLE
+        "end" -> TextAnchor.END
         else -> null
     }
 

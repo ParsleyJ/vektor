@@ -423,4 +423,65 @@ class PathDataParserTest {
             parsed.data.commands,
         )
     }
+
+    // ---- CharCursor-base characterization pins (issue #38) -----------------------
+    //
+    // These lock the shared-cursor primitives (skipWsp / atEnd / single-comma
+    // skipCommaWsp) and the path-side fork of the comma policy across the
+    // behaviour-preserving extraction of CharCursor. They must stay green.
+
+    @Test
+    fun `leading whitespace before the first command is skipped`() {
+        // skipWsp at scan start (distinct from the empty/blank atEnd case):
+        // the cursor must advance past leading wsp before the first-moveto check.
+        assertEquals(
+            listOf<PathCommand>(PathCommand.MoveTo(10f, 20f)),
+            commands("   \t\n M 10 20"),
+        )
+    }
+
+    @Test
+    fun `trailing whitespace after the last command stays complete`() {
+        // skipCommaWsp -> skipWsp -> atEnd at the top of the loop must consume
+        // trailing wsp and report a complete parse, not a dangling error.
+        val parsed = parseSvgPathData("M 0 0 L 10 0   \t\n ")
+        assertTrue(parsed.complete, "trailing whitespace must not break the parse")
+        assertEquals(
+            listOf<PathCommand>(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 0f)),
+            parsed.data.commands,
+        )
+    }
+
+    @Test
+    fun `a single comma is accepted as a coordinate separator everywhere`() {
+        // The path skipCommaWsp swallows AT MOST one comma; a single comma
+        // between every coordinate (and surrounded by wsp) is tolerated.
+        assertEquals(
+            listOf<PathCommand>(
+                PathCommand.MoveTo(0f, 0f),
+                PathCommand.LineTo(10f, 0f),
+            ),
+            commands("M 0 , 0 L 10 , 0"),
+        )
+    }
+
+    @Test
+    fun `a leading comma before the first coordinate stops the parse`() {
+        // After the M letter, skipWsp does NOT eat a comma, so readNumber sees
+        // ',' and fails — valid-prefix recovery with nothing emitted yet.
+        val parsed = parseSvgPathData("M , 0 0")
+        assertFalse(parsed.complete)
+        assertEquals(0, parsed.data.commands.size)
+    }
+
+    @Test
+    fun `a doubled comma between coordinates stops the parse at the valid prefix`() {
+        // The path fork swallows only ONE comma; the second comma is left for
+        // readNumber, which fails the y read. Unlike the transform fork (which
+        // signals a distinct doubled-comma error), the path side falls into the
+        // ordinary valid-prefix path — here the MoveTo never completes.
+        val parsed = parseSvgPathData("M 0 ,, 0")
+        assertFalse(parsed.complete)
+        assertEquals(0, parsed.data.commands.size)
+    }
 }

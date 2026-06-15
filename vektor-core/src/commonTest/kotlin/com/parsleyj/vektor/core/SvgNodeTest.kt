@@ -89,18 +89,11 @@ class SvgNodeTest {
     @Test
     fun `SvgCircle every attribute round-trips through get and set`() {
         val c = makeCircle(cx = 1f, cy = 2f, r = 3f)
-        val fill2 = Paint.Solid(Color.Resolved(0.5f, 0.5f, 0.5f, 1f))
         val xform2 = Affine.translate(10f, 20f)
 
         assertEquals(99f, SvgCircle.Cx.set(c, 99f).cx)
         assertEquals(99f, SvgCircle.Cy.set(c, 99f).cy)
         assertEquals(99f, SvgCircle.R.set(c, 99f).r)
-        assertEquals<Paint?>(
-            fill2,
-            SvgCircle.Fill
-                .set(c, fill2)
-                .style.fill,
-        )
         assertEquals(xform2, Attributes.Transform.set(c, xform2).transform)
     }
 

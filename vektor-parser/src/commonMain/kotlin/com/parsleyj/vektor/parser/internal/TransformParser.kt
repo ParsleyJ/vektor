@@ -114,19 +114,8 @@ private fun degreesToRadians(degrees: Float): Float = degrees / 180f * PI.toFloa
  * propagate the whole-attribute failure.
  */
 private class TransformScanner(
-    private val s: String,
-) {
-    private var i = 0
-
-    val atEnd: Boolean get() = i >= s.length
-
-    /** XML whitespace per the SVG `wsp` production. */
-    private fun Char.isWsp(): Boolean = this == ' ' || this == '\t' || this == '\n' || this == '\r'
-
-    fun skipWsp() {
-        while (!atEnd && s[i].isWsp()) i++
-    }
-
+    s: String,
+) : CharCursor(s) {
     /**
      * Consume `wsp* [","] wsp*` — the separator between arguments.
      * Returns `false` when MORE than one comma is found (`"10,,20"` is
@@ -139,12 +128,6 @@ private class TransformScanner(
             skipWsp()
             if (!atEnd && s[i] == ',') return false
         }
-        return true
-    }
-
-    fun consume(c: Char): Boolean {
-        if (atEnd || s[i] != c) return false
-        i++
         return true
     }
 

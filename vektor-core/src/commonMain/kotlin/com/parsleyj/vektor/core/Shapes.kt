@@ -69,13 +69,6 @@ data class SvgRect internal constructor(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },
             )
-
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgRect, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-            )
     }
 }
 
@@ -123,13 +116,6 @@ data class SvgEllipse internal constructor(
             attribute(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },
-            )
-
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgEllipse, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
             )
     }
 }
@@ -183,13 +169,6 @@ data class SvgLine internal constructor(
                 get = { it.y2 },
                 set = { node, value -> node.copy(y2 = value) },
             )
-
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgLine, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
-            )
     }
 }
 
@@ -215,13 +194,6 @@ data class SvgPolygon internal constructor(
             attribute(
                 get = { it.points },
                 set = { node, value -> node.copy(points = value) },
-            )
-
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgPolygon, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
             )
     }
 }
@@ -250,13 +222,6 @@ data class SvgPolyline internal constructor(
             attribute(
                 get = { it.points },
                 set = { node, value -> node.copy(points = value) },
-            )
-
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgPolyline, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
             )
     }
 }
@@ -290,13 +255,6 @@ data class SvgPath internal constructor(
             attribute(
                 get = { it.d },
                 set = { node, value -> node.copy(d = value) },
-            )
-
-        /** Fill paint (`fill`); `null` = unset, inherits via the cascade. */
-        val Fill: Attribute<SvgPath, Paint?> =
-            attribute(
-                get = { it.style.fill },
-                set = { node, value -> node.copy(style = node.style.copy(fill = value)) },
             )
     }
 }
