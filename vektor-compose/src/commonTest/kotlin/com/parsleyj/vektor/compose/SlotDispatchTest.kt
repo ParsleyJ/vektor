@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
@@ -492,6 +493,83 @@ class SlotDispatchTest {
             assertTrue(
                 issues.any { it.severity == Severity.Warning && "slot matched" in it.message },
                 "projected-slot-but-null-content must surface a Warning; got $issues",
+            )
+        }
+
+    // ───────────────────────────────────────────────────────────────────
+    // Issue #48 — surface dropped skew on slot placement via onIssue.
+    //
+    // A slot is placed through Modifier.graphicsLayer, whose scope exposes
+    // only translate/scale/rotation — there is no skew/shear term. So when
+    // a placed slot's absolute CTM carries a non-trivial skew (an ancestor
+    // SVG transform shears it), the skew is structurally dropped: the slot
+    // is placed UNSHEARED. The change is purely ADDITIVE — it does not
+    // re-introduce the shear (impossible here) but emits a Warning SvgIssue
+    // so the dropped skew is diagnosable instead of silent. Non-skew slots
+    // are unchanged (epsilon-gated), so they must NOT produce a false
+    // positive. The two tests below pin both halves.
+    // ───────────────────────────────────────────────────────────────────
+
+    // 15 — RED-now → GREEN-after-fix (issue #48): a slot whose ancestor
+    // chain applies a non-trivial skew is still PLACED (graphicsLayer
+    // cannot shear, so the placement is unsheared and the slot exists), and
+    // the dropped skew is surfaced as a Warning SvgIssue via onIssue. RED
+    // today: the placement decompose's `skewX` is read by no one, so the
+    // skew is silently dropped and `issues` carries no skew warning.
+    @Test
+    fun slot_under_skew_emits_a_warning() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            val document =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                        g(transform = Affine.skewX(0.3f)) {
+                            rect(x = 20f, y = 30f, width = 40f, height = 40f, id = "target")
+                        }
+                    }
+                }
+            setContent {
+                Vektor(
+                    document = document,
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = remember { tagSlot("target", "slot") },
+                    onIssue = { issues += it },
+                )
+            }
+            waitForIdle()
+            // The slot is still placed (graphicsLayer cannot shear, so the
+            // placement is unsheared) — placement is unchanged.
+            onNodeWithTag("slot").assertExists()
+            // The dropped skew must be the diagnosable signal.
+            assertTrue(
+                issues.any { it.severity == Severity.Warning && "skew" in it.message },
+                "a slot under a skewed transform must surface a Warning naming the dropped skew; got $issues",
+            )
+        }
+
+    // 16 — CHARACTERIZATION (issue #48): a slot with NO skew on its ancestor
+    // chain (translate-only placement) must NOT emit a skew Warning — the
+    // epsilon gate has no false positive. Green both before and after the
+    // fix: pins that the additive warning is gated to genuinely skewed
+    // placements only and leaves the existing issue stream of ordinary
+    // slots untouched.
+    @Test
+    fun non_skew_slot_emits_no_skew_warning() =
+        runComposeUiTest {
+            val issues = mutableListOf<SvgIssue>()
+            setContent {
+                Vektor(
+                    document = oneShapeDoc("target"),
+                    modifier = Modifier.size(100.dp),
+                    slotResolver = remember { tagSlot("target", "slot") },
+                    onIssue = { issues += it },
+                )
+            }
+            waitForIdle()
+            onNodeWithTag("slot").assertExists()
+            assertTrue(
+                issues.none { it.severity == Severity.Warning && "skew" in it.message },
+                "a slot with no skew on its ancestor chain must not emit a skew Warning; got $issues",
             )
         }
 }
