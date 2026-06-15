@@ -54,6 +54,8 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutinesTest)
+            // Shared cross-module test helpers (Koin override, TestColors).
+            implementation(projects.vektorTestSupport)
         }
         jvmTest.dependencies {
             // module.verify() — reflection-based graph check, JVM-only.
