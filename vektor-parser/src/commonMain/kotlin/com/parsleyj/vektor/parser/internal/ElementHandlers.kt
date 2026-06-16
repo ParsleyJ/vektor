@@ -188,16 +188,7 @@ internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
 internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
     val id = ctx.readIdAttr()
     val units =
-        ctx.pull.attribute("clipPathUnits")?.let { raw ->
-            parseSvgClipPathUnits(raw) ?: run {
-                ctx.recordIssue(
-                    Severity.Warning,
-                    "could not parse clipPathUnits=\"$raw\"; using userSpaceOnUse",
-                    source = ctx.currentLoc(),
-                )
-                null
-            }
-        } ?: ClipPathUnits.USER_SPACE_ON_USE
+        ctx.readAttr("clipPathUnits", ::parseSvgClipPathUnits) ?: ClipPathUnits.USER_SPACE_ON_USE
     val style = ctx.readStyleAttrs()
     val transform = ctx.readTransformAttr()
     val isSelfClose = ctx.pull.selfClose
@@ -222,10 +213,10 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
  */
 internal fun parseUse(ctx: ParseContext): SvgUse? {
     val rawHref = ctx.readHrefAttr()
-    val x = ctx.readFloatAttr("x") ?: 0f
-    val y = ctx.readFloatAttr("y") ?: 0f
-    val width = ctx.readFloatAttr("width")
-    val height = ctx.readFloatAttr("height")
+    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
+    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
+    val width = ctx.readAttr("width", ::parseSvgFloat)
+    val height = ctx.readAttr("height", ::parseSvgFloat)
     val id = ctx.readIdAttr()
     val style = ctx.readStyleAttrs()
     val transform = ctx.readTransformAttr()
@@ -259,10 +250,10 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
  */
 internal fun parseImage(ctx: ParseContext): SvgImage? {
     val rawHref = ctx.readHrefAttr()
-    val x = ctx.readFloatAttr("x") ?: 0f
-    val y = ctx.readFloatAttr("y") ?: 0f
-    val width = ctx.readFloatAttr("width")
-    val height = ctx.readFloatAttr("height")
+    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
+    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
+    val width = ctx.readAttr("width", ::parseSvgFloat)
+    val height = ctx.readAttr("height", ::parseSvgFloat)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
     val id = ctx.readIdAttr()
     val style = ctx.readStyleAttrs()
@@ -353,17 +344,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
     GradientCommonAttrs(
         id = ctx.readIdAttr(),
         units = ctx.readAttr("gradientUnits", ::parseSvgGradientUnits),
-        transform =
-            ctx.pull.attribute("gradientTransform")?.let { raw ->
-                parseSvgTransform(raw) ?: run {
-                    ctx.recordIssue(
-                        Severity.Warning,
-                        "could not parse gradientTransform=\"$raw\"; ignoring the attribute",
-                        source = ctx.currentLoc(),
-                    )
-                    null
-                }
-            },
+        transform = ctx.readAttr("gradientTransform", ::parseSvgTransform),
         spread = ctx.readAttr("spreadMethod", ::parseSvgSpreadMethod),
         href = ctx.readHrefAttr()?.removePrefix("#"),
         // Feeds stop-color="currentColor" resolution at the
@@ -458,9 +439,9 @@ internal fun parsePath(ctx: ParseContext): SvgPath {
 }
 
 internal fun parseCircle(ctx: ParseContext): SvgCircle {
-    val cx = ctx.readFloatAttr("cx") ?: 0f
-    val cy = ctx.readFloatAttr("cy") ?: 0f
-    val r = ctx.readFloatAttr("r") ?: 0f
+    val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
+    val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
+    val r = ctx.readAttr("r", ::parseSvgFloat) ?: 0f
     val id = ctx.readIdAttr()
     val style = ctx.readStyleAttrs()
     val transform = ctx.readTransformAttr()
@@ -470,14 +451,14 @@ internal fun parseCircle(ctx: ParseContext): SvgCircle {
 }
 
 internal fun parseRect(ctx: ParseContext): SvgRect {
-    val x = ctx.readFloatAttr("x") ?: 0f
-    val y = ctx.readFloatAttr("y") ?: 0f
-    val width = ctx.readFloatAttr("width") ?: 0f
-    val height = ctx.readFloatAttr("height") ?: 0f
+    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
+    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
+    val width = ctx.readAttr("width", ::parseSvgFloat) ?: 0f
+    val height = ctx.readAttr("height", ::parseSvgFloat) ?: 0f
     ctx.warnIfNegative("width", width)
     ctx.warnIfNegative("height", height)
-    val rx = ctx.readFloatAttr("rx")
-    val ry = ctx.readFloatAttr("ry")
+    val rx = ctx.readAttr("rx", ::parseSvgFloat)
+    val ry = ctx.readAttr("ry", ::parseSvgFloat)
     val id = ctx.readIdAttr()
     val style = ctx.readStyleAttrs()
     val transform = ctx.readTransformAttr()
@@ -496,10 +477,10 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
 }
 
 internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
-    val cx = ctx.readFloatAttr("cx") ?: 0f
-    val cy = ctx.readFloatAttr("cy") ?: 0f
-    val rx = ctx.readFloatAttr("rx") ?: 0f
-    val ry = ctx.readFloatAttr("ry") ?: 0f
+    val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
+    val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
+    val rx = ctx.readAttr("rx", ::parseSvgFloat) ?: 0f
+    val ry = ctx.readAttr("ry", ::parseSvgFloat) ?: 0f
     ctx.warnIfNegative("rx", rx)
     ctx.warnIfNegative("ry", ry)
     val id = ctx.readIdAttr()
@@ -518,10 +499,10 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
 }
 
 internal fun parseLine(ctx: ParseContext): SvgLine {
-    val x1 = ctx.readFloatAttr("x1") ?: 0f
-    val y1 = ctx.readFloatAttr("y1") ?: 0f
-    val x2 = ctx.readFloatAttr("x2") ?: 0f
-    val y2 = ctx.readFloatAttr("y2") ?: 0f
+    val x1 = ctx.readAttr("x1", ::parseSvgFloat) ?: 0f
+    val y1 = ctx.readAttr("y1", ::parseSvgFloat) ?: 0f
+    val x2 = ctx.readAttr("x2", ::parseSvgFloat) ?: 0f
+    val y2 = ctx.readAttr("y2", ::parseSvgFloat) ?: 0f
     val id = ctx.readIdAttr()
     val style = ctx.readStyleAttrs()
     val transform = ctx.readTransformAttr()
@@ -792,34 +773,19 @@ internal fun parseMetadata(ctx: ParseContext): SvgMetadata {
 
 /**
  * Read the optional `viewBox` of the current viewport element
- * (`<svg>`/`<symbol>`). A malformed value is dropped with a Warning,
- * so the element falls back to no explicit view box.
+ * (`<svg>`/`<symbol>`). Routes through [ParseContext.readAttr]: a
+ * malformed value warns (canonical "treating as unset" phrasing) and
+ * `inherit` unsets without warning, so the element falls back to no
+ * explicit view box.
  */
-private fun readViewBoxAttr(ctx: ParseContext): Rect? =
-    ctx.pull.attribute("viewBox")?.let { raw ->
-        parseSvgViewBox(raw) ?: run {
-            ctx.recordIssue(
-                Severity.Warning,
-                "could not parse viewBox=\"$raw\"; dropped",
-                source = ctx.currentLoc(),
-            )
-            null
-        }
-    }
+private fun readViewBoxAttr(ctx: ParseContext): Rect? = ctx.readAttr("viewBox", ::parseSvgViewBox)
 
 /**
  * Read the `preserveAspectRatio` of the current viewport element
- * (`<svg>`/`<symbol>`/`<image>`). Absent or malformed values fall back
- * to [PreserveAspectRatio.DEFAULT] (a malformed value also warns).
+ * (`<svg>`/`<symbol>`/`<image>`). Routes through [ParseContext.readAttr]:
+ * a malformed value warns (canonical "treating as unset" phrasing) and
+ * `inherit` unsets without warning. Absent or unset values fall back to
+ * [PreserveAspectRatio.DEFAULT].
  */
 private fun readPreserveAspectRatioAttr(ctx: ParseContext): PreserveAspectRatio =
-    ctx.pull.attribute("preserveAspectRatio")?.let { raw ->
-        parseSvgPreserveAspectRatio(raw) ?: run {
-            ctx.recordIssue(
-                Severity.Warning,
-                "could not parse preserveAspectRatio=\"$raw\"; using default",
-                source = ctx.currentLoc(),
-            )
-            null
-        }
-    } ?: PreserveAspectRatio.DEFAULT
+    ctx.readAttr("preserveAspectRatio", ::parseSvgPreserveAspectRatio) ?: PreserveAspectRatio.DEFAULT

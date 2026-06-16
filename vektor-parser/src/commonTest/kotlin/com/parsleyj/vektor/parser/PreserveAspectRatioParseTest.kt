@@ -4,10 +4,13 @@ import com.parsleyj.vektor.core.MeetOrSlice
 import com.parsleyj.vektor.core.ParAlignment
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgImage
+import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
@@ -93,5 +96,84 @@ class PreserveAspectRatioParseTest {
         runTest {
             val result = parse("""<svg preserveAspectRatio="none"/>""")
             assertEquals(ParAlignment.NONE, result.doc.root.preserveAspectRatio.align)
+        }
+
+    // ---- Pin set A: each of the three copies (svg / symbol / image) still warns ----
+    // The reader is shared by parseSvg, parseSymbol, and parseImage; after they
+    // funnel through one readAttr it must still warn for each element.
+
+    @Test
+    fun `invalid preserveAspectRatio on symbol falls back to DEFAULT and warns`() =
+        runTest {
+            val result = parse("""<svg><symbol id="s" preserveAspectRatio="bogus"/></svg>""")
+            val symbol =
+                assertIs<SvgSymbol>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(
+                PreserveAspectRatio.DEFAULT,
+                symbol.preserveAspectRatio,
+                "invalid value on <symbol> must fall back to DEFAULT",
+            )
+            assertEquals(
+                1,
+                result.issues.count { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
+                "exactly one preserveAspectRatio warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `invalid preserveAspectRatio on image falls back to DEFAULT and warns`() =
+        runTest {
+            val result =
+                parse("""<svg><image href="icon.png" preserveAspectRatio="bogus"/></svg>""")
+            val img =
+                assertIs<SvgImage>(
+                    result.doc.root.children
+                        .single(),
+                )
+            assertEquals(
+                PreserveAspectRatio.DEFAULT,
+                img.preserveAspectRatio,
+                "invalid value on <image> must fall back to DEFAULT",
+            )
+            assertEquals(
+                1,
+                result.issues.count { it.severity == Severity.Warning && "preserveAspectRatio" in it.message },
+                "exactly one preserveAspectRatio warning expected; got ${result.issues}",
+            )
+        }
+
+    // ---- Pin set B: the new canonical phrasing (RED until funneled through readAttr) ----
+
+    @Test
+    fun `invalid preserveAspectRatio warning uses the canonical treating-as-unset phrasing`() =
+        runTest {
+            val result = parse("""<svg preserveAspectRatio="bogus"/>""")
+            assertTrue(
+                result.issues.any {
+                    it.severity == Severity.Warning &&
+                        it.message == """could not parse preserveAspectRatio="bogus"; treating as unset"""
+                },
+                "expected the canonical readAttr phrasing for preserveAspectRatio; got ${result.issues}",
+            )
+        }
+
+    // ---- Pin set C: inherit short-circuits to DEFAULT with no warning ----
+
+    @Test
+    fun `preserveAspectRatio inherit falls back to DEFAULT without warning`() =
+        runTest {
+            val result = parse("""<svg preserveAspectRatio="inherit"/>""")
+            assertEquals(
+                PreserveAspectRatio.DEFAULT,
+                result.doc.root.preserveAspectRatio,
+                "inherit unsets the read, so the caller-side DEFAULT applies",
+            )
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
         }
 }

@@ -74,6 +74,67 @@ class BasicShapesParseTest {
             assertNull(rect.ry)
         }
 
+    // ---- float-attr funnel (readFloatAttr → readAttr), issue #34 -------------
+    // cx/cy/x/y/r/rx/ry etc. are read through the folded float funnel. After
+    // folding they (a) keep the same unset/default fallback and one warning,
+    // (b) emit the canonical phrasing, and (c) honour `inherit` with no warning.
+
+    // Pin set A: malformed float attr falls back to its default and warns once.
+    @Test
+    fun `malformed circle cx falls back to zero and records exactly one warning naming cx`() =
+        runTest {
+            val result = parse("""<svg><circle cx="abc" r="1"/></svg>""")
+            val circle = assertIs<SvgCircle>(result.doc.root.children[0])
+            assertEquals(0f, circle.cx, "a malformed cx must fall back to the 0f default")
+            assertEquals(1f, circle.r, "the sibling valid attribute must still parse")
+            assertEquals(
+                1,
+                result.issues.count { it.severity == Severity.Warning && "cx" in it.message },
+                "exactly one cx warning expected; got ${result.issues}",
+            )
+        }
+
+    @Test
+    fun `malformed rect x falls back to zero and records exactly one warning naming x`() =
+        runTest {
+            val result = parse("""<svg><rect x="abc" width="10" height="10"/></svg>""")
+            val rect = assertIs<SvgRect>(result.doc.root.children[0])
+            assertEquals(0f, rect.x, "a malformed x must fall back to the 0f default")
+            assertEquals(
+                1,
+                result.issues.count { it.severity == Severity.Warning && "x" in it.message },
+                "exactly one x warning expected; got ${result.issues}",
+            )
+        }
+
+    // Pin set B: the new canonical phrasing (RED until readFloatAttr folds into readAttr).
+    @Test
+    fun `malformed float attr warning uses the canonical treating-as-unset phrasing`() =
+        runTest {
+            val result = parse("""<svg><circle cx="abc" r="1"/></svg>""")
+            assertTrue(
+                result.issues.any {
+                    it.severity == Severity.Warning &&
+                        it.message == """could not parse cx="abc"; treating as unset"""
+                },
+                "expected the canonical readAttr phrasing for cx; got ${result.issues}",
+            )
+        }
+
+    // Pin set C: inherit short-circuits to the caller default with no warning
+    // (RED until readFloatAttr folds into readAttr's inherit guard).
+    @Test
+    fun `circle cx inherit falls back to zero without warning`() =
+        runTest {
+            val result = parse("""<svg><circle cx="inherit" r="1"/></svg>""")
+            val circle = assertIs<SvgCircle>(result.doc.root.children[0])
+            assertEquals(0f, circle.cx, "inherit unsets the read, so the caller-side 0f default applies")
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
+        }
+
     @Test
     fun `rect with negative width parses as-is and records a warning`() =
         runTest {

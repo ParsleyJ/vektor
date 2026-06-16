@@ -64,6 +64,41 @@ class ClipPathParseTest {
             assertTrue(bad.issues.any { it.severity == Severity.Warning && "clipPathUnits" in it.message })
         }
 
+    // ---- Pin set B: the new canonical phrasing (RED until funneled through readAttr) ----
+
+    @Test
+    fun `invalid clipPathUnits warning uses the canonical treating-as-unset phrasing`() =
+        runTest {
+            val result = parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
+            assertTrue(
+                result.issues.any {
+                    it.severity == Severity.Warning &&
+                        it.message == """could not parse clipPathUnits="bogus"; treating as unset"""
+                },
+                "expected the canonical readAttr phrasing for clipPathUnits; got ${result.issues}",
+            )
+        }
+
+    // ---- Pin set C: inherit short-circuits to USER_SPACE_ON_USE with no warning ----
+
+    @Test
+    fun `clipPathUnits inherit falls back to userSpaceOnUse without warning`() =
+        runTest {
+            val result = parse("""<svg><clipPath clipPathUnits="inherit"/></svg>""")
+            assertEquals(
+                ClipPathUnits.USER_SPACE_ON_USE,
+                assertIs<SvgClipPath>(
+                    result.doc.root.children
+                        .single(),
+                ).clipPathUnits,
+                "inherit unsets the read, so the caller-side USER_SPACE_ON_USE default applies",
+            )
+            assertTrue(
+                result.issues.none { it.severity == Severity.Warning },
+                "inherit is legal and must not warn; got ${result.issues}",
+            )
+        }
+
     @Test
     fun `clip-path attribute parses url ref`() =
         runTest {

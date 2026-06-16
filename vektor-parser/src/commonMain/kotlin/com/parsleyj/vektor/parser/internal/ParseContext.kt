@@ -99,7 +99,19 @@ internal class ParseContext(
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.
      * Returns `null` when the attribute is absent, when the value is `inherit`, or
-     * when [parse] returns `null` (warning recorded in the last case).
+     * when [parse] returns `null` (the last case records a `Warning` with the
+     * canonical phrasing `could not parse $name="$raw"; treating as unset`).
+     *
+     * This is the single funnel for every NON-style attribute read — geometry/float,
+     * length, viewBox, preserveAspectRatio, clipPathUnits, gradientTransform,
+     * gradientUnits, spreadMethod, color, text coords, and stop offset/color/opacity
+     * all route through here. Callers keep their own `?: DEFAULT` fallback; the
+     * funnel never substitutes a default itself.
+     *
+     * Gotcha: `inherit` short-circuits BEFORE [parse] and unsets WITHOUT a warning;
+     * only a genuine parse failure warns. Style-declaration values are a separate
+     * funnel ([coerceDecl]); `transform` ([readTransformAttr]) and the valid-prefix
+     * readers ([readPathDataAttr]) deliberately do not use this contract.
      */
     fun <T> readAttr(
         name: String,
@@ -162,20 +174,6 @@ internal class ParseContext(
      * resolved at lookup (first occurrence wins).
      */
     fun readIdAttr(): String? = pull.attribute("id")
-
-    /** Read a float-valued presentation attribute [name]; warn on parse failure. */
-    fun readFloatAttr(name: String): Float? {
-        val raw = pull.attribute(name) ?: return null
-        val parsed = parseSvgFloat(raw)
-        if (parsed == null) {
-            recordIssue(
-                Severity.Warning,
-                "could not parse $name=\"$raw\"; using default",
-                source = currentLoc(),
-            )
-        }
-        return parsed
-    }
 
     /** Read a length-valued presentation attribute [name]. */
     fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
