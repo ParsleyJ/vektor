@@ -58,45 +58,43 @@ import kotlin.math.PI
 /**
  * The sample composable consumed by every demo app.
  *
- * Holds a multi-shape [SvgDocument] (every basic shape) in
- * `mutableStateOf` and drives the centre `<circle>`'s radius from a
- * Material slider. The constant sibling `Text` element below the
- * slider does *not* recompose during slider drags — proof that the
- * structural-sharing invariant from `SvgDocument.set` is preserved
- * end-to-end through the Compose adapter.
+ * Holds a multi-shape [SvgDocument] in `mutableStateOf` and drives the
+ * centre `<circle>`'s radius from a Material slider. The constant sibling
+ * `Text` element below the slider does *not* recompose during slider
+ * drags — proof that the structural-sharing invariant from
+ * [SvgDocument.set] is preserved end-to-end through the Compose adapter.
  *
  * A [ContentScaleSwitcher] above the canvas selects the [ContentScale]
  * passed to [Vektor]; the canvas itself is a wide, fixed-height frame
  * whose aspect ratio differs from the square 200x200 viewBox, so the
  * Fit / Crop / FillBounds / None fits are visibly distinct.
  *
- * The document also exercises styling: a dashed stroked
- * `<line>` and a `currentColor` fill inherited from the root `<svg>`.
- * It adds a rotated nested `<g>` cluster: children inherit the
- * group's fill through the cascade, an inner group's translate
- * composes onto the outer CTM, and the half-opacity GROUP composites
- * its overlapping children as one layer (no double-darkening).
- * It adds a `<path>` heart built with the context-parameter
- * command DSL, its lobes drawn as elliptical arcs (arc-to-cubic at
- * render time). It adds a `<clipPath>`-masked rect: an amber
- * square visible only through a circular window. It adds one
- * `<symbol>` star placed three times via `<use>` at different
- * positions, sizes, and tilts — one definition, three renders.
- * It adds gradient paints referenced from `<defs>` by id: a
- * `<linearGradient>`-filled circle and a rect under a focal
- * `<radialGradient>` (exact two-point conical on Skiko targets).
- * It adds an `<image>` with an embedded base64 `data:` URI —
- * the default [com.parsleyj.vektor.core.DataUriAssetResolver] decodes
- * it asynchronously inside [Vektor].
- * It adds `<text>`: a middle-anchored caption, a label whose
- * `<tspan>` switches to italic crimson mid-text, and a tilted label
- * inside a rotated `<g>` (text CTM composition).
- * Issues 14/15 add SLOT DISPATCH: an `id="slotButton"` `<rect>` is
- * replaced by a real Compose [Button] via [Vektor]'s `slotResolver`,
- * sized and clipped to the rect's place; clicking it increments the
- * counter below the canvas — proof that pointer input flows through the
- * slot. Future slices add the remaining SVG features; the App body grows
- * accordingly.
+ * The document exercises a broad slice of the rendering pipeline:
+ *  - the basic shapes, plus a dashed-stroked `<line>` and a
+ *    `currentColor` fill inherited from the root `<svg>`;
+ *  - a rotated nested `<g>` whose children inherit the group's fill
+ *    through the cascade, whose inner group's translate composes onto
+ *    the outer CTM, and whose half-opacity group composites its
+ *    overlapping children as one layer (no double-darkening);
+ *  - a `<path>` heart whose lobes are elliptical arcs (arc-to-cubic at
+ *    render time);
+ *  - a `<clipPath>`-masked rect — an amber square visible only through a
+ *    circular window;
+ *  - one `<symbol>` star placed three times via `<use>` at different
+ *    positions, sizes, and tilts;
+ *  - gradient paints referenced from `<defs>` by id: a
+ *    `<linearGradient>`-filled circle and a rect under a focal
+ *    `<radialGradient>` (exact two-point conical on Skiko targets);
+ *  - an `<image>` with an embedded base64 `data:` URI, decoded
+ *    asynchronously inside [Vektor] by the default
+ *    [com.parsleyj.vektor.core.DataUriAssetResolver];
+ *  - `<text>`: a middle-anchored caption, a label whose `<tspan>`
+ *    switches to italic crimson mid-text, and a tilted label inside a
+ *    rotated `<g>` (text CTM composition);
+ *  - a slot-dispatched control: an `id="slotButton"` `<rect>` replaced by
+ *    a real Compose [Button] via [Vektor]'s `slotResolver`, sized and
+ *    clipped to the rect's place — clicking it increments the counter
+ *    below the canvas, so pointer input is shown flowing through the slot.
  */
 @Composable
 fun App() {
@@ -182,10 +180,9 @@ fun App() {
 
 /**
  * The Compose [Button] that slot dispatch overlays onto the
- * `id="slotButton"` `<rect>` (issues 14/15): the rect itself never
- * paints — [Vektor] replaces it with this real Material button, sized
- * and clipped to the rect's bounds, and forwards pointer input so
- * [onClick] fires.
+ * `id="slotButton"` `<rect>`: the rect itself never paints — [Vektor]
+ * replaces it with this real Material button, sized and clipped to the
+ * rect's bounds, and forwards pointer input so [onClick] fires.
  */
 @Composable
 private fun SlotDemoButton(onClick: () -> Unit) {
