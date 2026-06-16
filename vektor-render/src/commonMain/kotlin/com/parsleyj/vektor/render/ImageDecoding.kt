@@ -6,13 +6,14 @@ import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.ImageRef
 
 /**
- * The opaque [ImageRef.Key] minted by [DefaultImageDecoder] (D18):
- * the decoded bitmap rides inside it, and [ComposeCanvasRenderer]
- * pulls it back out at draw time. Core never sees the type.
+ * The built-in renderer's own [ImageRef.CustomKey], minted by
+ * [DefaultImageDecoder] (D18): the decoded bitmap rides inside it, and
+ * [ComposeCanvasRenderer] pulls it back out at draw time — it is the one
+ * `CustomKey` the renderer recognises and draws. Core never sees the type.
  */
 internal class BitmapKey(
     val bitmap: ImageBitmap,
-) : ImageRef.Key
+) : ImageRef.CustomKey
 
 /**
  * The built-in platform [ImageDecoder] used by `rasterize(...)` and
