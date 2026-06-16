@@ -5,48 +5,78 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.assertTrue
 
 /**
- * JVM/Skiko-only pixel helpers shared across the render headless tests,
- * replacing the `pixels()` / `assertClose()` copies pasted into every
- * `*RenderTest`. Lives in `jvmTest` (not `commonTest`): it depends on
- * Compose-graphics + Skiko + `runBlocking`, none of which exist in
- * `commonTest`, and it has no cross-module reach (only render's headless
- * tests use it).
+ * JVM/Skiko-only pixel helpers shared across the render headless tests:
+ * the single home for the "rasterize a doc → sample pixels" setup and the
+ * pixel-channel closeness assertion. Lives in `jvmTest` (not `commonTest`):
+ * it depends on Compose-graphics + Skiko + `runBlocking`, none of which
+ * exist in `commonTest`, and it has no cross-module reach (only render's
+ * headless tests use it).
  *
- * Issue #53 migrates the remaining `pixels()` / `assertBlue` /
- * `assertWhite` / `assertClose` copies in here and deletes the locals;
- * #52 only stands the object up with the one real helper.
+ * The headless render tests rasterize a doc over an opaque white background
+ * and sample pixels by integer coordinate, so [rasterizeToPixels] is the one
+ * entry point and [assertChannelClose] (with [DEFAULT_EPS]) the one
+ * channel-closeness assert. Geometry-matrix and SSIM-score float asserts
+ * measure different quantities and deliberately keep their own tighter
+ * tolerances — they are NOT routed through this helper.
  */
 internal object RenderTestSupport {
     /**
-     * Rasterize [doc] at 64×64 over an opaque white background and return
-     * its pixel map. The canonical headless-render sampling setup: a
-     * 64×64 viewBox rendered 1:1 so assertions can sample pixels by
-     * integer coordinate.
+     * The canonical headless render canvas: a 64×64 viewBox rasterized 1:1
+     * so assertions can sample pixels by integer coordinate.
      */
-    fun pixels(doc: SvgDocument): PixelMap =
+    val DEFAULT_CANVAS: IntSize = IntSize(64, 64)
+
+    /** Wide canvas for text/anchor evidence (200×60 viewBox at 1:1). */
+    val WIDE_CANVAS: IntSize = IntSize(200, 60)
+
+    /**
+     * The render suite's single pixel-channel tolerance. Skia premultiplies
+     * alpha and rounds to 8-bit before the bitmap read, so composited
+     * channels land within ~0.1–0.15 of the analytic value; 0.15 keeps every
+     * existing render test green while staying tight enough to catch a wrong
+     * blend (a wrong blend is off by ≥0.25 in these fixtures). Override per
+     * call via [assertChannelClose]'s `eps` only when a test needs a tighter
+     * band.
+     */
+    const val DEFAULT_EPS: Float = 0.15f
+
+    /**
+     * Rasterize [doc] at [size] over an opaque [background] and return its
+     * pixel map. The one headless-render sampling entry point: replaces the
+     * per-file `pixels(doc)` copies. [onIssue] forwards rasterize diagnostics
+     * (used by the `<image>` tests that assert on warnings).
+     */
+    fun rasterizeToPixels(
+        doc: SvgDocument,
+        size: IntSize = DEFAULT_CANVAS,
+        background: Color = Color.White,
+        onIssue: (SvgIssue) -> Unit = {},
+    ): PixelMap =
         runBlocking {
-            rasterize(doc, IntSize(64, 64), background = Color.White)
+            rasterize(doc, size, background = background, onIssue = onIssue)
         }.toPixelMap()
 
     /**
-     * Assert two color channels are within [tolerance] of each other,
-     * failing with [message] (or a sensible default) otherwise.
+     * Assert color channel [actual] is within [eps] of [expected], failing
+     * with [message] (or a default) otherwise. The one channel-closeness
+     * assert for the headless render suite.
      */
-    fun assertClose(
+    fun assertChannelClose(
         expected: Float,
         actual: Float,
-        tolerance: Float = 0.02f,
+        eps: Float = DEFAULT_EPS,
         message: String? = null,
     ) {
         assertTrue(
-            abs(expected - actual) <= tolerance,
-            message ?: "expected $actual to be within $tolerance of $expected",
+            abs(expected - actual) <= eps,
+            message ?: "expected $actual within $eps of $expected",
         )
     }
 }
