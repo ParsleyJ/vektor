@@ -18,7 +18,9 @@ import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SlotMarker
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.TextLike
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -173,14 +175,20 @@ internal fun List<Renderable>.anySlot(): Boolean =
  * seed is identity. Only [Container]s recurse — a slot prunes its own
  * subtree during projection, so no slot nests inside another.
  *
- * Each marker's content is resolved here via [resolver] — the SINGLE
- * resolution point — and carried on its [PlacedSlot], so the overlay loop
- * never consults the resolver again. A marker whose [resolver] result is
- * null emits no slot (the no-match contract); there is no null to guard.
+ * Each marker's content is resolved here via [resolver]`.content` — the
+ * SINGLE resolution point — and carried on its [PlacedSlot], so the
+ * overlay loop never consults the resolver again. A marker whose content
+ * resolves null (matched during projection, no content at overlay time —
+ * a [resolver] `matches`/`content` disagreement) emits no slot and reports
+ * a Warning to [onIssue], so the blank slot is diagnosable rather than
+ * silently dropped.
  */
-internal fun List<Renderable>.collectSlots(resolver: SlotResolver): List<PlacedSlot> {
+internal fun List<Renderable>.collectSlots(
+    resolver: SlotResolver,
+    onIssue: (SvgIssue) -> Unit,
+): List<PlacedSlot> {
     val out = ArrayList<PlacedSlot>()
-    accumulateSlots(this, Affine.identity(), resolver, out)
+    accumulateSlots(this, Affine.identity(), resolver, onIssue, out)
     return out
 }
 
@@ -188,19 +196,34 @@ private fun accumulateSlots(
     tree: List<Renderable>,
     parent: Affine,
     resolver: SlotResolver,
+    onIssue: (SvgIssue) -> Unit,
     out: MutableList<PlacedSlot>,
 ) {
     for (node in tree) {
         val abs = parent * node.ctm
         when (node) {
             is SlotMarker -> {
-                resolver(node.node)?.let { content ->
+                // Single resolution point: call content once per matched
+                // node. Non-null → place the slot; null → the matcher and
+                // content factory disagree, so report a Warning rather than
+                // dropping the slot silently.
+                val content = resolver.content(node.node)
+                if (content != null) {
                     out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node), content)
+                } else {
+                    onIssue(
+                        SvgIssue(
+                            Severity.Warning,
+                            "slot matched during projection but the resolver returned no content " +
+                                "at overlay time (nodeId=${node.nodeId.raw}); rendering nothing for it",
+                            null,
+                        ),
+                    )
                 }
             }
 
             is Container -> {
-                accumulateSlots(node.children, abs, resolver, out)
+                accumulateSlots(node.children, abs, resolver, onIssue, out)
             }
 
             is PathLike,

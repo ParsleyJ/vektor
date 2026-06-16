@@ -7,22 +7,58 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SvgNode
 
 /**
- * Maps a (post-expansion) source [SvgNode] to the composable that
- * REPLACES it in the rendered document, or `null` to render the node
- * normally onto the canvas.
+ * Maps source nodes to slot composables via a SINGLE match decision
+ * ([matches]) shared by both resolver consultations, so they cannot
+ * disagree about which nodes are slots.
  *
- * The resolver runs during projection (on the expanded, cascaded tree),
- * so a node it accepts projects to a slot marker — its whole subtree is
- * pruned from the canvas — and [Vektor] overlays the returned composable
- * at the node's place, sized and clipped to its bounds and transformed
- * by its absolute CTM. The composable receives a [SlotInfo] each
- * composition.
+ * [matches] is the one match decision: projection consults it to emit a
+ * `SlotMarker` (pruning the node's subtree from the canvas), and the
+ * overlay walk consults the same pair on the same post-expansion node to
+ * resolve content. [content] produces the composable that REPLACES a
+ * matched node, sized and clipped to its bounds and transformed by its
+ * absolute CTM; it receives a [SlotInfo] each composition and may return
+ * `null` (see the contract note below). [keys] is the projection re-key:
+ * change it (the `LaunchedEffect` / `remember` `key` idiom) when [matches]
+ * would decide differently, so projection re-runs; a stable [keys] never
+ * re-projects (e.g. on resize). The bare lambda-identity contract this
+ * type replaces was undocumented and load-bearing — [keys] makes it
+ * typed and explicit.
  *
  * Matching is by node, not id: the marker carries the post-expansion
  * source node directly, so a `<use>`-cloned slot (fresh node identity,
  * no resolvable id) still resolves.
+ *
+ * Contract: [content] must be non-null for every node where [matches] is
+ * true. A violation (matched during projection, no content at overlay
+ * time) renders nothing for that node and surfaces an `SvgIssue` Warning
+ * through the overlay walk's `onIssue` sink, so the blank slot is
+ * diagnosable rather than silent.
  */
-typealias SlotResolver = (SvgNode) -> (@Composable (SlotInfo) -> Unit)?
+@Immutable
+class SlotResolver(
+    val keys: Any?,
+    val matches: (SvgNode) -> Boolean,
+    val content: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
+)
+
+/**
+ * Terse factory for the common slot case: one [resolve] lambda that
+ * returns the slot composable for a matched node or `null` to leave the
+ * node on the canvas. [matches] is derived as `resolve(node) != null`
+ * and [content] is [resolve] directly, so the same decision drives both
+ * legs. [keys] defaults to [Unit] (a stable matcher that never
+ * re-projects on resize); pass a value that changes whenever [resolve]
+ * would decide differently to drive re-projection.
+ */
+fun slotResolver(
+    keys: Any? = Unit,
+    resolve: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
+): SlotResolver =
+    SlotResolver(
+        keys = keys,
+        matches = { node -> resolve(node) != null },
+        content = resolve,
+    )
 
 /**
  * Placement and identity handed to a slot composable.

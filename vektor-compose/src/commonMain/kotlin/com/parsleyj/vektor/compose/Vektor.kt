@@ -18,7 +18,6 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
@@ -84,13 +83,19 @@ fun Vektor(
     alignment: Alignment = Alignment.Center,
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
-    slotResolver: SlotResolver = { null },
+    slotResolver: SlotResolver = slotResolver { null },
 ) {
     val resolved by produceState(initialValue = document, document, assetResolver) {
         value = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
     }
-    val isSlot = remember(slotResolver) { { node: SvgNode -> slotResolver(node) != null } }
-    val tree = remember(resolved, isSlot) { resolved.renderTree(isSlot, onIssue) }
+    // Site A: the projection predicate IS the resolver's single match
+    // decision, so projection and the overlay walk cannot disagree about
+    // which nodes are slots. The tree memo re-keys on slotResolver.keys
+    // (not just isSlot's lambda identity) so a behaviour-changing matcher
+    // paired with a changed keys re-projects; a stable keys never
+    // re-projects on resize.
+    val isSlot = remember(slotResolver) { slotResolver.matches }
+    val tree = remember(resolved, slotResolver.keys, isSlot) { resolved.renderTree(isSlot, onIssue) }
     val viewBox = resolved.root.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
@@ -132,8 +137,10 @@ fun Vektor(
             // (carried on PlacedSlot), so the overlay loop only places it. The
             // memo keys on slotResolver too — the walk now depends on it — so a
             // stable canvasTree/resolver returns the same PlacedSlot (and the
-            // same content lambda identity), keeping SlotBox skippable.
-            for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver) }) {
+            // same content lambda identity), keeping SlotBox skippable. onIssue
+            // is threaded so a projected-slot-but-null-content node surfaces an
+            // SvgIssue Warning instead of being dropped silently.
+            for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, onIssue) }) {
                 key(slot.nodeId) {
                     SlotBox(slot.info, slot.content)
                 }
