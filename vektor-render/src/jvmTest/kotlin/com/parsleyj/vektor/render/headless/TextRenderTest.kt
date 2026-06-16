@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
@@ -19,22 +20,33 @@ import kotlin.test.assertTrue
  * same reason). 200×60 viewBox at 1:1 pixels.
  */
 class TextRenderTest {
+    /** Count pixels inside the box whose colour satisfies [predicate]. */
+    private fun PixelMap.countWhere(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+        predicate: (Color) -> Boolean,
+    ): Int {
+        var matches = 0
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                if (predicate(this[x, y])) matches++
+            }
+        }
+        return matches
+    }
+
     /** Count pixels darker than 0.5 luma inside the box. */
     private fun PixelMap.inkIn(
         x0: Int,
         y0: Int,
         x1: Int,
         y1: Int,
-    ): Int {
-        var ink = 0
-        for (y in y0 until y1) {
-            for (x in x0 until x1) {
-                val c = this[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) ink++
-            }
+    ): Int =
+        countWhere(x0, y0, x1, y1) { c ->
+            0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f
         }
-        return ink
-    }
 
     @Test
     fun `text draws ink at the anchored baseline`() {
@@ -90,15 +102,14 @@ class TextRenderTest {
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
-        var redInk = 0
-        var blackInk = 0
-        for (y in 0 until 60) {
-            for (x in 0 until 200) {
-                val c = px[x, y]
-                if (c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f) redInk++
-                if (c.red < 0.3f && c.green < 0.3f && c.blue < 0.3f) blackInk++
+        val redInk =
+            px.countWhere(0, 0, 200, 60) { c ->
+                c.red > 0.8f && c.green < 0.3f && c.blue < 0.3f
             }
-        }
+        val blackInk =
+            px.countWhere(0, 0, 200, 60) { c ->
+                c.red < 0.3f && c.green < 0.3f && c.blue < 0.3f
+            }
         assertTrue(blackInk > 10, "the leading run paints black; got $blackInk")
         assertTrue(redInk > 10, "the tspan paints red; got $redInk")
     }
