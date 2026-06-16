@@ -302,7 +302,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         if (clip == null) {
             block()
         } else {
-            clipPath(buildClipRegion(paths::translate, clip), ClipOp.Intersect) { block() }
+            clipPath(paths.buildClipRegion(clip), ClipOp.Intersect) { block() }
         }
     }
 
