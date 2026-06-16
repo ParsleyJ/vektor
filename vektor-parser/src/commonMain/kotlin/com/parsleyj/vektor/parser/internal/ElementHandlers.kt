@@ -119,45 +119,32 @@ internal fun handleNestedSvg(ctx: ParseContext): List<SvgNode> {
  * via the dispatch table (the `"svg"` table key is [handleNestedSvg]).
  */
 internal fun parseSvg(ctx: ParseContext): SvgSvg {
-    // pull.event = START, pull.name = "svg"
+    // pull.event = START, pull.name = "svg".
+    // Element-specific reads run BEFORE the common triple (parseContainer)
+    // to keep warning ordering unchanged.
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    // Read presentation attributes while the START event is still current;
-    // parseContainerChildren advances the cursor past this element.
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
-    val isSelfClose = ctx.pull.selfClose
-    val children: List<SvgNode> = if (isSelfClose) emptyList() else ctx.parseContainerChildren("svg")
-    return Build.svg(
-        viewBox,
-        children.toPersistentList(),
-        preserveAspectRatio,
-        style = style,
-        transform = transform,
-        id = id,
-    )
+    return ctx.parseContainer("svg") { children, common ->
+        Build.svg(
+            viewBox,
+            children,
+            preserveAspectRatio,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    }
 }
 
-internal fun parseG(ctx: ParseContext): SvgG {
-    // Read attributes while the START event is current; recursing
-    // into children advances the cursor past this element.
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
-    val isSelfClose = ctx.pull.selfClose
-    val children: List<SvgNode> = if (isSelfClose) emptyList() else ctx.parseContainerChildren("g")
-    return Build.g(children.toPersistentList(), style, transform, id)
-}
+internal fun parseG(ctx: ParseContext): SvgG =
+    ctx.parseContainer("g") { children, common ->
+        Build.g(children, common.style, common.transform, common.id)
+    }
 
-internal fun parseDefs(ctx: ParseContext): SvgDefs {
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
-    val isSelfClose = ctx.pull.selfClose
-    val children: List<SvgNode> = if (isSelfClose) emptyList() else ctx.parseContainerChildren("defs")
-    return Build.defs(children.toPersistentList(), style, transform, id)
-}
+internal fun parseDefs(ctx: ParseContext): SvgDefs =
+    ctx.parseContainer("defs") { children, common ->
+        Build.defs(children, common.style, common.transform, common.id)
+    }
 
 internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
     val viewBox = readViewBoxAttr(ctx)
@@ -168,39 +155,34 @@ internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
             "visible", "auto" -> true
             else -> false
         }
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
-    val isSelfClose = ctx.pull.selfClose
-    val children: List<SvgNode> =
-        if (isSelfClose) emptyList() else ctx.parseContainerChildren("symbol")
-    return Build.symbol(
-        children = children.toPersistentList(),
-        viewBox = viewBox,
-        preserveAspectRatio = preserveAspectRatio,
-        overflowVisible = overflowVisible,
-        style = style,
-        transform = transform,
-        id = id,
-    )
+    return ctx.parseContainer("symbol") { children, common ->
+        Build.symbol(
+            children = children,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            overflowVisible = overflowVisible,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    }
 }
 
 internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
-    val id = ctx.readIdAttr()
+    // clipPathUnits is warn-capable and MUST stay before the common triple
+    // (parseContainer) to keep the [clipPathUnits, transform] warn ordering;
+    // the now-later (warn-free) id read is unobservable.
     val units =
         ctx.readAttr("clipPathUnits", ::parseSvgClipPathUnits) ?: ClipPathUnits.USER_SPACE_ON_USE
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
-    val isSelfClose = ctx.pull.selfClose
-    val children: List<SvgNode> =
-        if (isSelfClose) emptyList() else ctx.parseContainerChildren("clipPath")
-    return Build.clipPath(
-        children = children.toPersistentList(),
-        id = id,
-        units = units,
-        style = style,
-        transform = transform,
-    )
+    return ctx.parseContainer("clipPath") { children, common ->
+        Build.clipPath(
+            children = children,
+            id = common.id,
+            units = units,
+            style = common.style,
+            transform = common.transform,
+        )
+    }
 }
 
 // --- references (<use> / <image>) ------------------------------------------
@@ -217,9 +199,7 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
     val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
     val width = ctx.readAttr("width", ::parseSvgFloat)
     val height = ctx.readAttr("height", ::parseSvgFloat)
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("use")
     if (rawHref == null) {
         ctx.recordIssue(
@@ -235,9 +215,9 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
         y = y,
         width = width,
         height = height,
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
@@ -255,9 +235,7 @@ internal fun parseImage(ctx: ParseContext): SvgImage? {
     val width = ctx.readAttr("width", ::parseSvgFloat)
     val height = ctx.readAttr("height", ::parseSvgFloat)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("image")
     if (rawHref == null) {
         ctx.recordIssue(
@@ -274,9 +252,9 @@ internal fun parseImage(ctx: ParseContext): SvgImage? {
         width = width,
         height = height,
         preserveAspectRatio = preserveAspectRatio,
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
@@ -474,23 +452,18 @@ private class StopStyleAccumulator(
 
 internal fun parsePath(ctx: ParseContext): SvgPath {
     val d = ctx.readPathDataAttr()
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("path")
-    return Build.path(d = d, style = style, transform = transform, id = id)
+    return Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
 }
 
 internal fun parseCircle(ctx: ParseContext): SvgCircle {
     val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
     val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
     val r = ctx.readAttr("r", ::parseSvgFloat) ?: 0f
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
-    val isSelfClose = ctx.pull.selfClose
-    if (!isSelfClose) ctx.skipToMatchingEnd("circle")
-    return Build.circle(cx = cx, cy = cy, r = r, style = style, transform = transform, id = id)
+    val common = ctx.readCommonStylable()
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("circle")
+    return Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
 }
 
 internal fun parseRect(ctx: ParseContext): SvgRect {
@@ -502,9 +475,7 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
     ctx.warnIfNegative("height", height)
     val rx = ctx.readAttr("rx", ::parseSvgFloat)
     val ry = ctx.readAttr("ry", ::parseSvgFloat)
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("rect")
     return Build.rect(
         x = x,
@@ -513,9 +484,9 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
         height = height,
         rx = rx,
         ry = ry,
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
@@ -526,18 +497,16 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
     val ry = ctx.readAttr("ry", ::parseSvgFloat) ?: 0f
     ctx.warnIfNegative("rx", rx)
     ctx.warnIfNegative("ry", ry)
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("ellipse")
     return Build.ellipse(
         cx = cx,
         cy = cy,
         rx = rx,
         ry = ry,
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
@@ -546,46 +515,40 @@ internal fun parseLine(ctx: ParseContext): SvgLine {
     val y1 = ctx.readAttr("y1", ::parseSvgFloat) ?: 0f
     val x2 = ctx.readAttr("x2", ::parseSvgFloat) ?: 0f
     val y2 = ctx.readAttr("y2", ::parseSvgFloat) ?: 0f
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("line")
     return Build.line(
         x1 = x1,
         y1 = y1,
         x2 = x2,
         y2 = y2,
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
 internal fun parsePolygon(ctx: ParseContext): SvgPolygon {
     val points = readPointsAttr(ctx)
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("polygon")
     return Build.polygon(
         points = points.toPersistentList(),
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
 internal fun parsePolyline(ctx: ParseContext): SvgPolyline {
     val points = readPointsAttr(ctx)
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("polyline")
     return Build.polyline(
         points = points.toPersistentList(),
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
@@ -613,17 +576,15 @@ private fun readPointsAttr(ctx: ParseContext): List<Point> {
 internal fun parseText(ctx: ParseContext): SvgText {
     val x = ctx.readAttr("x", ::parseSvgFirstNumber) ?: 0f
     val y = ctx.readAttr("y", ::parseSvgFirstNumber) ?: 0f
-    val id = ctx.readIdAttr()
-    val style = ctx.readStyleAttrs()
-    val transform = ctx.readTransformAttr()
+    val common = ctx.readCommonStylable()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "text")
     return Build.text(
         x = x,
         y = y,
         runs = trimRunEdges(runs).toPersistentList(),
-        style = style,
-        transform = transform,
-        id = id,
+        style = common.style,
+        transform = common.transform,
+        id = common.id,
     )
 }
 
