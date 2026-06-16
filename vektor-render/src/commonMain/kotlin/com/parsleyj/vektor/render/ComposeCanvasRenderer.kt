@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
@@ -53,31 +54,38 @@ import com.parsleyj.vektor.core.Size as CoreSize
  *
  * Each [Renderable.ctm] is the node-local transform; nested groups
  * accumulate transforms naturally without an explicit CTM stack.
+ *
+ * Path translation is confined to a single [draw] pass: each call
+ * allocates its own [PathTranslator] (threaded explicitly to the draw
+ * methods that translate), so nothing path-related is shared across
+ * concurrent renders. Two coroutines/threads each calling [draw] on
+ * distinct trees touch disjoint caches — no shared mutable state, no
+ * data race (issue #39).
  */
-internal class ComposeCanvasRenderer(
-    private val paths: PathTranslator,
-) : TreeRenderer {
+internal class ComposeCanvasRenderer : TreeRenderer {
     override fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,
     ) {
-        for (node in tree) drawNode(scope, node, textMeasurer)
+        val paths = PathTranslator()
+        for (node in tree) drawNode(scope, node, textMeasurer, paths)
     }
 
     private fun drawNode(
         scope: DrawScope,
         node: Renderable,
         textMeasurer: TextMeasurer?,
+        paths: PathTranslator,
     ) {
         when (node) {
-            is PathLike -> drawPath(scope, node)
+            is PathLike -> drawPath(scope, node, paths)
 
-            is Container -> drawContainer(scope, node, textMeasurer)
+            is Container -> drawContainer(scope, node, textMeasurer, paths)
 
-            is ImageLike -> drawImage(scope, node)
+            is ImageLike -> drawImage(scope, node, paths)
 
-            is TextLike -> drawTextNode(scope, node, textMeasurer)
+            is TextLike -> drawTextNode(scope, node, textMeasurer, paths)
 
             // A slot is drawn by the Compose adapter's overlay, not the
             // canvas walk; the headless path draws nothing for it.
@@ -97,6 +105,7 @@ internal class ComposeCanvasRenderer(
     private fun drawImage(
         scope: DrawScope,
         node: ImageLike,
+        paths: PathTranslator,
     ) {
         val bitmap =
             when (val source = node.source) {
@@ -120,7 +129,7 @@ internal class ComposeCanvasRenderer(
                     node.fit,
                 )
         scope.applyCtm(node.ctm) {
-            withClip(node.clip) {
+            withClip(node.clip, paths) {
                 clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
                     applyCtm(fit) {
                         drawImage(bitmap, alpha = node.opacity)
@@ -134,11 +143,12 @@ internal class ComposeCanvasRenderer(
         scope: DrawScope,
         container: Container,
         textMeasurer: TextMeasurer?,
+        paths: PathTranslator,
     ) {
         scope.applyCtm(container.ctm) {
-            withClip(container.clip) {
+            withClip(container.clip, paths) {
                 withGroupAlpha(container.opacity, container.bounds) {
-                    for (child in container.children) drawNode(this, child, textMeasurer)
+                    for (child in container.children) drawNode(this, child, textMeasurer, paths)
                 }
             }
         }
@@ -167,6 +177,7 @@ internal class ComposeCanvasRenderer(
         scope: DrawScope,
         node: TextLike,
         textMeasurer: TextMeasurer?,
+        paths: PathTranslator,
     ) {
         if (textMeasurer == null) return
 
@@ -199,7 +210,7 @@ internal class ComposeCanvasRenderer(
             penX += layout.size.width.toFloat()
         }
         scope.applyCtm(node.ctm) {
-            withClip(node.clip) {
+            withClip(node.clip, paths) {
                 for (chunk in chunks) {
                     val first = chunk.first()
                     val width =
@@ -247,16 +258,23 @@ internal class ComposeCanvasRenderer(
     private fun drawPath(
         scope: DrawScope,
         node: PathLike,
+        paths: PathTranslator,
     ) {
         val stroke = node.stroke
         if (node.fill == ResolvedPaint.None && stroke == null) return
 
+        // Apply the per-node winding rule to a defensive COPY of the
+        // translated path: structurally-equal PathData shares one cached
+        // instance within the draw pass, so mutating it in place would let
+        // one node's fillType clobber another's (issue #39, plan §1/§3).
+        // Mirrors buildClipRegion's copy-before-mutate pattern.
         val composePath =
-            paths.translate(node.path).apply {
+            Path().apply {
+                addPath(paths.translate(node.path))
                 fillType = node.fillRule.toPathFillType()
             }
         scope.applyCtm(node.ctm) {
-            withClip(node.clip) {
+            withClip(node.clip, paths) {
                 withGroupAlpha(node.opacity, node.bounds) {
                     drawShape(composePath, node.fill, stroke)
                 }
@@ -266,7 +284,7 @@ internal class ComposeCanvasRenderer(
 
     /** Fill-then-stroke draw of one translated path (SVG paint order). */
     private fun DrawScope.drawShape(
-        composePath: androidx.compose.ui.graphics.Path,
+        composePath: Path,
         fill: ResolvedPaint,
         stroke: ResolvedStroke?,
     ) {
@@ -282,7 +300,7 @@ internal class ComposeCanvasRenderer(
      * the paint-level alpha applied as the draw's layer alpha.
      */
     private fun DrawScope.paintPath(
-        composePath: androidx.compose.ui.graphics.Path,
+        composePath: Path,
         paint: ResolvedPaint,
         style: androidx.compose.ui.graphics.drawscope.DrawStyle,
     ) {
@@ -317,6 +335,7 @@ internal class ComposeCanvasRenderer(
      */
     private inline fun DrawScope.withClip(
         clip: ClipDefinition?,
+        paths: PathTranslator,
         block: DrawScope.() -> Unit,
     ) {
         if (clip == null) {

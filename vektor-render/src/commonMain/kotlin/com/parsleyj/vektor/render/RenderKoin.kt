@@ -7,15 +7,15 @@ import org.koin.dsl.module
 
 /**
  * Default bindings for `:vektor-render`: the Compose-canvas
- * [TreeRenderer] and the container-owned [PathTranslator] cache it
- * draws through. Tests substitute the renderer by loading an
- * override module into [RenderKoin.koin] and restoring this module
- * afterwards.
+ * [TreeRenderer]. Path translation is per-`draw` — each [TreeRenderer.draw]
+ * pass allocates its own [PathTranslator] cache — so nothing path-related
+ * is container-owned or shared across concurrent renders (issue #39).
+ * Tests substitute the renderer by loading an override module into
+ * [RenderKoin.koin] and restoring this module afterwards.
  */
 internal val renderModule: Module =
     module {
-        single { PathTranslator() }
-        single<TreeRenderer> { ComposeCanvasRenderer(get()) }
+        single<TreeRenderer> { ComposeCanvasRenderer() }
     }
 
 /**
