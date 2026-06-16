@@ -36,10 +36,10 @@ import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.set
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Compose UI verification for slot dispatch. Each test mounts
@@ -57,12 +57,10 @@ import com.parsleyj.vektor.core.Color as VektorColor
  */
 @OptIn(ExperimentalTestApi::class)
 class SlotDispatchTest {
-    private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
-
     private fun oneShapeDoc(id: String): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(red)), id = id)
+                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(TestColors.RED)), id = id)
             }
         }
 

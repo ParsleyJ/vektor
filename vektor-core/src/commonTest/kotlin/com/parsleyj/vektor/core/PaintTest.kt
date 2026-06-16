@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -7,9 +8,8 @@ import kotlin.test.assertNotEquals
 class PaintTest {
     @Test
     fun `Paint Solid carries its color`() {
-        val red = Color.Resolved(1f, 0f, 0f, 1f)
-        val paint = Paint.Solid(red)
-        assertEquals(red, paint.color)
+        val paint = Paint.Solid(TestColors.RED)
+        assertEquals(TestColors.RED, paint.color)
     }
 
     @Test

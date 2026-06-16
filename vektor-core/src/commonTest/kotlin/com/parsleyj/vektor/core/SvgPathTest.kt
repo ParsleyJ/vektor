@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +17,6 @@ import kotlin.test.fail
 class SvgPathTest {
     private val pg = BasicShapesProjectGeometry()
     private val cascade = InheritingCascadeStyle()
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
 
     // ---- DSL ---------------------------------------------------------------
 
@@ -82,14 +82,14 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path(style = Style(fill = Paint.Solid(red)), transform = t) {
+                    path(style = Style(fill = Paint.Solid(TestColors.RED)), transform = t) {
                         moveTo(0f, 0f)
                         lineTo(1f, 1f)
                     }
                 }
             }
         val path = assertIs<SvgPath>(doc.root.children.single())
-        assertEquals(Paint.Solid(red), path.style.fill)
+        assertEquals(Paint.Solid(TestColors.RED), path.style.fill)
         assertEquals(t, path.transform)
     }
 
@@ -100,7 +100,7 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(fill = Paint.Solid(red))) {
+                    g(style = Style(fill = Paint.Solid(TestColors.RED))) {
                         path {
                             moveTo(0f, 0f)
                             lineTo(1f, 1f)
@@ -111,7 +111,7 @@ class SvgPathTest {
         val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
         val path = assertIs<SvgPath>(g.children.single())
-        assertEquals(Paint.Solid(red), path.style.fill)
+        assertEquals(Paint.Solid(TestColors.RED), path.style.fill)
     }
 
     // ---- projection ------------------------------------------------------------
@@ -224,7 +224,7 @@ class SvgPathTest {
             Build.document {
                 svg(viewBox = null) {
                     path(
-                        style = Style(stroke = Paint.Solid(red), strokeWidth = 4f),
+                        style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = 4f),
                     ) {
                         moveTo(0f, 0f)
                         lineTo(10f, 0f)

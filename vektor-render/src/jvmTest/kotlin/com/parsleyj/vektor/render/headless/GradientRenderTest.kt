@@ -9,9 +9,9 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pixel evidence for gradient painting: linear endpoint
@@ -21,11 +21,6 @@ import com.parsleyj.vektor.core.Color as VektorColor
  * viewBox at 64×64 px over white; samples stay ≥3px from edges.
  */
 class GradientRenderTest {
-    private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
-    private val blue = VektorColor.Resolved(0f, 0f, 1f, 1f)
-    private val white = VektorColor.Resolved(1f, 1f, 1f, 1f)
-    private val black = VektorColor.Resolved(0f, 0f, 0f, 1f)
-
     private fun user(value: Float) = Length(value, LengthUnit.USER)
 
     @Test
@@ -35,8 +30,8 @@ class GradientRenderTest {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, red)
-                            stop(1f, blue)
+                            stop(0f, TestColors.RED)
+                            stop(1f, TestColors.BLUE)
                         }
                     }
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
@@ -80,8 +75,8 @@ class GradientRenderTest {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, red)
-                            stop(1f, blue)
+                            stop(0f, TestColors.RED)
+                            stop(1f, TestColors.BLUE)
                         }
                     }
                     rect(
@@ -121,8 +116,8 @@ class GradientRenderTest {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     defs {
                         radialGradient(id = "g") {
-                            stop(0f, white)
-                            stop(1f, black)
+                            stop(0f, TestColors.WHITE)
+                            stop(1f, TestColors.BLACK)
                         }
                     }
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
@@ -152,8 +147,8 @@ class GradientRenderTest {
                         gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                         spreadMethod = spread,
                     ) {
-                        stop(0f, red)
-                        stop(1f, blue)
+                        stop(0f, TestColors.RED)
+                        stop(1f, TestColors.BLUE)
                     }
                 }
                 rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
@@ -183,8 +178,8 @@ class GradientRenderTest {
                                 com.parsleyj.vektor.core.Affine
                                     .rotate((kotlin.math.PI / 2).toFloat()),
                         ) {
-                            stop(0f, red)
-                            stop(1f, blue)
+                            stop(0f, TestColors.RED)
+                            stop(1f, TestColors.BLUE)
                         }
                     }
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
@@ -210,8 +205,8 @@ class GradientRenderTest {
                             fy = user(32f),
                             gradientUnits = GradientUnits.USER_SPACE_ON_USE,
                         ) {
-                            stop(0f, white)
-                            stop(1f, black)
+                            stop(0f, TestColors.WHITE)
+                            stop(1f, TestColors.BLACK)
                         }
                     }
                     rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
@@ -234,8 +229,8 @@ class GradientRenderTest {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     defs {
                         linearGradient(id = "g") {
-                            stop(0f, red)
-                            stop(1f, blue)
+                            stop(0f, TestColors.RED)
+                            stop(1f, TestColors.BLUE)
                         }
                     }
                     rect(

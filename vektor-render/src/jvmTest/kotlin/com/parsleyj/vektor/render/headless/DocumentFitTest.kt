@@ -12,11 +12,11 @@ import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import com.parsleyj.vektor.core.Color as VektorColor
 
 /**
  * Pins [documentFit] and the end-to-end scaling behaviour of [rasterize]
@@ -120,7 +120,7 @@ class DocumentFitTest {
     // Sample outside (right half):   pixel (90, 64) → should be background (white).
     @Test
     fun `rasterize scales viewBox content to the requested output size`() {
-        val fillColor = VektorColor.Resolved(1f, 0f, 0f, 1f) // opaque red
+        val fillColor = TestColors.RED // opaque red
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {

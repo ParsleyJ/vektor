@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -25,7 +26,7 @@ import kotlin.test.assertTrue
 class ExpandUsesTest {
     private val expand = InliningExpandUses()
 
-    private fun red() = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
+    private fun red() = Paint.Solid(TestColors.RED)
 
     private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()

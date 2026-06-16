@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -23,9 +24,6 @@ import kotlin.test.fail
 class OpacityCompositingTest {
     private val cascade = InheritingCascadeStyle()
     private val pg = BasicShapesProjectGeometry()
-
-    private val red = Color.Resolved(1f, 0f, 0f, 1f)
-    private val blue = Color.Resolved(0f, 0f, 1f, 1f)
 
     private fun stylable(node: SvgNode): SvgStylable =
         when (node) {
@@ -119,7 +117,7 @@ class OpacityCompositingTest {
         val leaf =
             projectLeaf(
                 Style(
-                    fill = Paint.Solid(red),
+                    fill = Paint.Solid(TestColors.RED),
                     stroke = Paint.None,
                     fillOpacity = 0.5f,
                     opacity = 0.5f,
@@ -136,7 +134,7 @@ class OpacityCompositingTest {
             projectLeaf(
                 Style(
                     fill = Paint.None,
-                    stroke = Paint.Solid(red),
+                    stroke = Paint.Solid(TestColors.RED),
                     strokeWidth = 1f,
                     strokeOpacity = 0.5f,
                     opacity = 0.5f,
@@ -153,8 +151,8 @@ class OpacityCompositingTest {
         val leaf =
             projectLeaf(
                 Style(
-                    fill = Paint.Solid(blue),
-                    stroke = Paint.Solid(red),
+                    fill = Paint.Solid(TestColors.BLUE),
+                    stroke = Paint.Solid(TestColors.RED),
                     strokeWidth = 1f,
                     fillOpacity = 0.5f,
                     strokeOpacity = 0.5f,
@@ -174,8 +172,8 @@ class OpacityCompositingTest {
         val leaf =
             projectLeaf(
                 Style(
-                    fill = Paint.Solid(blue),
-                    stroke = Paint.Solid(red),
+                    fill = Paint.Solid(TestColors.BLUE),
+                    stroke = Paint.Solid(TestColors.RED),
                     strokeWidth = 1f,
                     fillOpacity = 0.5f,
                     strokeOpacity = 0.25f,
@@ -209,7 +207,7 @@ class OpacityCompositingTest {
                         style =
                             Style(
                                 fill = Paint.Ref("grad"),
-                                stroke = Paint.Solid(red),
+                                stroke = Paint.Solid(TestColors.RED),
                                 strokeWidth = 1f,
                                 fillOpacity = 0.5f,
                                 opacity = 0.5f,
