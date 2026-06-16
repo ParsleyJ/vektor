@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -46,6 +47,28 @@ kotlin {
         }
     }
 
+    // `skikoMain` is a custom intermediate source set shared by every
+    // Skiko-backed target (JVM, iOS, JS, WASM). It houses the Skiko PNG
+    // encoder `actual` so it is not duplicated four times. Android is the
+    // only target outside this group — it has its own native-Bitmap
+    // `actual` under androidMain.
+    //
+    // Declaring it as a template group (rather than hand-wiring `dependsOn`
+    // edges) keeps Kotlin's default hierarchy template applied, which both
+    // silences the "Default Hierarchy Template not applied" warning and lets
+    // the template wire iosArm64Main/iosSimulatorArm64Main -> iosMain for us.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("skiko") {
+                withJvm()
+                withJs()
+                withWasmJs()
+                withIos()
+            }
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(projects.vektorCore)
@@ -61,25 +84,6 @@ kotlin {
             // Shared cross-module test helpers (Koin override, TestColors).
             implementation(projects.vektorTestSupport)
         }
-        // Intermediate source set shared by every Skiko-backed target
-        // (JVM, iOS, JS, WASM). Houses the Skiko PNG encoder `actual`
-        // so it is not duplicated four times. Android is the only
-        // target outside this group — it has its own native-Bitmap
-        // actual under androidMain.
-        val skikoMain by creating {
-            dependsOn(commonMain.get())
-        }
-        val iosMainSet = iosMain.get()
-        iosMainSet.dependsOn(skikoMain)
-        // Wire the per-arch iOS source sets into iosMain so the
-        // skikoMain `actual` reaches them. The default KMP hierarchy
-        // template stops at appleMain in this Compose-MP setup,
-        // leaving iosMain orphaned without these explicit edges.
-        iosArm64Main.get().dependsOn(iosMainSet)
-        iosSimulatorArm64Main.get().dependsOn(iosMainSet)
-        jvmMain.get().dependsOn(skikoMain)
-        jsMain.get().dependsOn(skikoMain)
-        wasmJsMain.get().dependsOn(skikoMain)
         jvmTest.dependencies {
             implementation(libs.ktoml.core)
             // Skiko native binaries for the current host. Required so JVM
