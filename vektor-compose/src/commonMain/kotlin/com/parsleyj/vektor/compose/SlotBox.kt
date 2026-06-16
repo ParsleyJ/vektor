@@ -26,6 +26,13 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /**
+ * Radian threshold above which a placed slot's dropped skew is reported as a
+ * Warning; below it, decompose round-trip noise on translate/scale/rotation
+ * slots is ignored so no false positive fires.
+ */
+private const val SLOT_SKEW_EPSILON = 1e-4f
+
+/**
  * Lay the slot [content] over the canvas at the place its source node
  * occupies. The box is a [Layout] sized to the node-local bounds (in
  * pixels), wrapped in a [graphicsLayer] that scales/rotates/translates
@@ -210,6 +217,23 @@ private fun accumulateSlots(
                 val content = resolver.content(node.node)
                 if (content != null) {
                     out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node), content)
+                    // The slot is placed via discrete graphicsLayer terms (see
+                    // slotPlacement), which carry no skew. When the absolute
+                    // placement has non-trivial skew, report it so the dropped
+                    // shear is diagnosable rather than silently lost.
+                    val placed = abs * Affine.translate(node.bounds.x, node.bounds.y)
+                    val skewX = placed.decompose().skewX
+                    if (kotlin.math.abs(skewX) > SLOT_SKEW_EPSILON) {
+                        onIssue(
+                            SvgIssue(
+                                Severity.Warning,
+                                "slot under a skewed transform: skewX=$skewX rad is dropped — " +
+                                    "slot placement supports translate/scale/rotation only " +
+                                    "(nodeId=${node.nodeId.raw}); the slot is placed without skew",
+                                null,
+                            ),
+                        )
+                    }
                 } else {
                     onIssue(
                         SvgIssue(
