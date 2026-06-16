@@ -18,28 +18,27 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.renderTree
-import com.parsleyj.vektor.core.toCanvas
-import com.parsleyj.vektor.render.DefaultImageDecoder
-import com.parsleyj.vektor.render.SvgRenderer
+import com.parsleyj.vektor.render.prepareSvg
+import com.parsleyj.vektor.render.prepareSvgUnloaded
 
 /**
  * Compose entry point — draw [document] into a [Canvas].
  *
- * `<image>` assets resolve asynchronously: the document renders
- * immediately (unresolved images reserve their bounds and paint
- * nothing), and a [produceState] keyed on [document] + [assetResolver]
- * swaps in the loaded document when [loadAssets] completes. Documents
- * without images resolve to the same instance and pay nothing.
+ * `<image>` assets resolve asynchronously through the [prepareSvg] seam
+ * (load + projection): the document renders immediately (seeded by
+ * [prepareSvgUnloaded] so unresolved images reserve their bounds and
+ * paint nothing), and a [produceState] keyed on [document] +
+ * [assetResolver] + the slot inputs swaps in the loaded, prepared
+ * document when its asset load completes. Documents without images
+ * resolve to the same instance and pay nothing.
  *
- * The projected `Renderable` tree is memoized on the resolved
- * document's reference: recompositions that supply the same [document]
- * instance pay no re-projection cost. When [document] changes identity
- * (e.g. after mutation via the document API), the tree is rebuilt from
- * the root.
+ * The prepared value (carrying the projected `Renderable` tree) is
+ * memoized on the same keys: recompositions that supply the same
+ * [document] instance (and unchanged slot inputs) pay no re-projection
+ * cost. When [document] changes identity (e.g. after mutation via the
+ * document API), it is re-prepared from the root.
  *
- * The tree memo holds **viewBox-space** renderables. The viewBox→canvas
+ * The prepared tree holds **viewBox-space** renderables. The viewBox→canvas
  * fit is computed per frame inside the draw lambda by [computeContentFit]
  * — pure O(roots) affine math that intentionally does not flow through
  * Compose state, so a resize repaints without recomposing. This is the
@@ -85,22 +84,34 @@ fun Vektor(
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = slotResolver { null },
 ) {
-    val resolved by produceState(initialValue = document, document, assetResolver) {
-        value = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
-    }
     // Site A: the projection predicate IS the resolver's single match
     // decision, so projection and the overlay walk cannot disagree about
-    // which nodes are slots. The tree memo re-keys on slotResolver.keys
+    // which nodes are slots. The prepared memo re-keys on slotResolver.keys
     // (not just isSlot's lambda identity) so a behaviour-changing matcher
     // paired with a changed keys re-projects; a stable keys never
     // re-projects on resize.
     val isSlot = remember(slotResolver) { slotResolver.matches }
-    val tree = remember(resolved, slotResolver.keys, isSlot) { resolved.renderTree(isSlot, onIssue) }
-    val viewBox = resolved.root.viewBox
+    // One seam: load + project, async. Seeded with the synchronous projection
+    // of the UNLOADED document so frame 0 draws the document immediately
+    // (unresolved images reserve their bounds), then prepareSvg swaps in the
+    // loaded version when its asset load completes. Keyed exactly as the old
+    // produceState (document, assetResolver) unioned with the old tree memo
+    // (slotResolver.keys, isSlot), so the recomposition/skip profile is
+    // unchanged.
+    val prepared by produceState(
+        initialValue = prepareSvgUnloaded(document, isSlot, onIssue),
+        document,
+        assetResolver,
+        slotResolver.keys,
+        isSlot,
+    ) {
+        value = prepareSvg(document, assetResolver, onIssue, isSlot)
+    }
+    val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
-    val hasSlots = remember(tree) { tree.anySlot() }
+    val hasSlots = remember(prepared) { prepared.tree.anySlot() }
     if (!hasSlots) {
         // Fast path (no slots): one Canvas, fit recomputed in the draw
         // lambda so a resize repaints without recomposing. Byte-for-byte
@@ -114,7 +125,7 @@ fun Vektor(
                     alignment = alignment,
                     layoutDirection = layoutDirection,
                 )
-            SvgRenderer.draw(this, tree.toCanvas(fit), textMeasurer)
+            prepared.draw(this, fit, textMeasurer)
         }
     } else {
         // Overlay path: the canvas draws the non-slot renderables and each
@@ -129,9 +140,9 @@ fun Vektor(
                     alignment = alignment,
                     layoutDirection = LocalLayoutDirection.current,
                 )
-            val canvasTree = remember(tree, fit) { tree.toCanvas(fit) }
+            val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
             Canvas(Modifier.fillMaxSize()) {
-                SvgRenderer.draw(this, canvasTree, textMeasurer)
+                prepared.drawCanvasTree(this, canvasTree, textMeasurer)
             }
             // collectSlots resolves each slot's content once during the walk
             // (carried on PlacedSlot), so the overlay loop only places it. The
