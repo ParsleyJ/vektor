@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.ParAlignment
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,6 +35,68 @@ class ImageRenderTest {
         val px = RenderTestSupport.rasterizeToPixels(doc)
         assertTrue(px[32, 16].red > 0.9f && px[32, 16].blue < 0.1f, "top half red; got ${px[32, 16]}")
         assertTrue(px[32, 48].blue > 0.9f && px[32, 48].red < 0.1f, "bottom half blue; got ${px[32, 48]}")
+    }
+
+    @Test
+    fun `image at half opacity composites as a 50 percent blend over white`() {
+        // Characterization pin (issue #41): the image carries its OWN
+        // element opacity, so this exercises the image-opacity route that
+        // is being unified onto `withGroupAlpha`. The top half is pure
+        // red, the bottom half pure blue; over a white background at
+        // opacity 0.5 each samples to a clean half-blend toward white —
+        // the minority/background channels land at ≈0.5. Equal pixels
+        // before and after the refactor prove the route through
+        // `withGroupAlpha(node.opacity, node.dst)` is output-neutral.
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(
+                        href = pngDataUri,
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = Style(opacity = 0.5f),
+                    )
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val top = px[32, 16]
+        RenderTestSupport.assertChannelClose(1.0f, top.red, message = "top half: red channel stays saturated; got $top")
+        RenderTestSupport.assertChannelClose(0.5f, top.green, message = "top half: green blends halfway to white; got $top")
+        RenderTestSupport.assertChannelClose(0.5f, top.blue, message = "top half: blue blends halfway to white; got $top")
+        val bottom = px[32, 48]
+        RenderTestSupport.assertChannelClose(1.0f, bottom.blue, message = "bottom half: blue channel stays saturated; got $bottom")
+        RenderTestSupport.assertChannelClose(0.5f, bottom.green, message = "bottom half: green blends halfway to white; got $bottom")
+        RenderTestSupport.assertChannelClose(0.5f, bottom.red, message = "bottom half: red blends halfway to white; got $bottom")
+    }
+
+    @Test
+    fun `image at zero opacity paints nothing and the background shows through`() {
+        // Characterization pin (issue #41): at opacity 0 the image
+        // contributes no pixels, so the destination rect stays pure
+        // white background. Pins the `withGroupAlpha(<=0)` short-circuit
+        // equivalence to the old `drawImage(alpha = 0)` (both paint
+        // nothing) so the refactor cannot silently leak the image in.
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(
+                        href = pngDataUri,
+                        x = 0f,
+                        y = 0f,
+                        width = 64f,
+                        height = 64f,
+                        style = Style(opacity = 0f),
+                    )
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val center = px[32, 32]
+        assertTrue(
+            center.red > 0.95f && center.green > 0.95f && center.blue > 0.95f,
+            "the dst area stays white background; got $center",
+        )
     }
 
     @Test
