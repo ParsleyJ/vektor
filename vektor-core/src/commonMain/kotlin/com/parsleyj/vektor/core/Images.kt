@@ -140,6 +140,13 @@ data class DecodedImage(
  * (structural-sharing contract). Projection does NOT call this —
  * `rasterize(...)` and the `Vektor` composable wrap it; manual
  * pipeline users call it before `renderTree`.
+ *
+ * The walk handles only the [SvgImage] leaf; every other node is a
+ * no-op. The [SvgContainer] / [SvgGradient] markers absorb their
+ * families, but the remaining graphic leaves stay enumerated (not
+ * `is SvgGraphic`, which also covers the already-handled [SvgImage]) so
+ * a new graphic leaf breaks the `when` at compile time rather than being
+ * silently skipped.
  */
 suspend fun loadAssets(
     doc: SvgDocument,
@@ -157,10 +164,18 @@ suspend fun loadAssets(
                 }
             }
 
-            is SvgSvg, is SvgG, is SvgDefs, is SvgSymbol, is SvgClipPath, is SvgUse,
+            is SvgContainer -> {
+                Unit
+            }
+
+            is SvgGradient -> {
+                Unit
+            }
+
+            is SvgUse,
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
             is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
-            is SvgMetadata, is SvgLinearGradient, is SvgRadialGradient,
+            is SvgMetadata,
             -> {
                 Unit
             }
