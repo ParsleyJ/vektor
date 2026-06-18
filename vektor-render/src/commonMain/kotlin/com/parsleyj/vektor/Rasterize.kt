@@ -33,6 +33,7 @@ import com.parsleyj.vektor.internal.encodeImage
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.platformTextMeasurer
+import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.Size as CoreSize
 
 /**
@@ -45,16 +46,16 @@ import com.parsleyj.vektor.core.Size as CoreSize
  *
  * @param document the parsed SVG model produced by [parse].
  * @param size the output bitmap dimensions in physical pixels.
- * @param density density used when resolving length units that
- *   depend on dp (defaults to 1.0). Forwarded into [CanvasDrawScope]
- *   but currently unobservable — viewBox-fit (where density would
- *   matter) is the identity stub.
+ * @param density scales the output bitmap: the physical pixel dimensions become
+ *   `round(size × density.density)`, and dp-based [padding] is converted to
+ *   pixels using the same factor.
  * @param background the color the output is filled with before
  *   drawing (defaults to fully transparent).
- * @param padding inset applied around the rendered content,
- *   expressed in dp (defaults to no padding). Signature-locked but
- *   currently a no-op — padding semantics are defined in concert
- *   with viewBox-fit and land in that slice.
+ * @param padding inset applied around the rendered content, expressed in dp
+ *   (defaults to no padding). Converted to physical pixels at [density], then
+ *   subtracted from each edge of the bitmap to yield the content fit rect.
+ *   When padding exceeds the canvas dimensions an [SvgIssue] warning is emitted
+ *   and no content is drawn.
  * @param assetResolver maps `<image>` hrefs to encoded bytes before
  *   rendering (via [loadAssets] + [DefaultImageDecoder]). The default
  *   handles `data:` URIs only; [chain] a custom resolver in front or
@@ -68,24 +69,35 @@ suspend fun rasterize(
     size: IntSize,
     density: Density = Density(1f),
     background: Color = Color.Transparent,
-    @Suppress("UNUSED_PARAMETER") padding: PaddingValues = PaddingValues(0.dp),
+    padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
 ): ImageBitmap {
+    val geo = computeOutputGeometry(size, density, padding, LayoutDirection.Ltr)
     val bitmap =
         ImageBitmap(
-            width = size.width,
-            height = size.height,
+            width = geo.pixelWidth,
+            height = geo.pixelHeight,
             config = ImageBitmapConfig.Argb8888,
         )
     val canvas = Canvas(bitmap)
     canvas.drawRect(
         left = 0f,
         top = 0f,
-        right = size.width.toFloat(),
-        bottom = size.height.toFloat(),
+        right = geo.pixelWidth.toFloat(),
+        bottom = geo.pixelHeight.toFloat(),
         paint = Paint().apply { color = background },
     )
+    if (geo.fitWidth <= 0f || geo.fitHeight <= 0f) {
+        onIssue(
+            SvgIssue(
+                Severity.Warning,
+                "padding exceeds canvas dimensions; no content drawn",
+                null,
+            ),
+        )
+        return bitmap
+    }
     val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
     val tree = loaded.renderTree(onIssue = onIssue)
     val measurer = platformTextMeasurer()
@@ -99,13 +111,12 @@ suspend fun rasterize(
             ),
         )
     }
-    val fit = documentFit(loaded, size.width, size.height)
-    val drawSize = Size(size.width.toFloat(), size.height.toFloat())
+    val fit = computeContentFit(loaded, geo, density)
     CanvasDrawScope().draw(
         density = density,
         layoutDirection = LayoutDirection.Ltr,
         canvas = canvas,
-        size = drawSize,
+        size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
     ) {
         SvgRenderer.draw(this, tree.toCanvas(fit), measurer)
     }
@@ -131,6 +142,94 @@ private fun List<Renderable>.containsText(): Boolean =
             -> false
         }
     }
+
+/**
+ * Physical layout of the output bitmap and content fit rect for a single
+ * [rasterize] call, after applying [density] scaling and [padding] insets.
+ *
+ * @property pixelWidth physical bitmap width in pixels.
+ * @property pixelHeight physical bitmap height in pixels.
+ * @property fitLeft left offset of the content fit rect (padding.left in px).
+ * @property fitTop top offset of the content fit rect (padding.top in px).
+ * @property fitWidth width of the content fit rect (bitmap width minus horizontal padding).
+ * @property fitHeight height of the content fit rect (bitmap height minus vertical padding).
+ */
+private data class OutputGeometry(
+    val pixelWidth: Int,
+    val pixelHeight: Int,
+    val fitLeft: Float,
+    val fitTop: Float,
+    val fitWidth: Float,
+    val fitHeight: Float,
+)
+
+/**
+ * Compute the [OutputGeometry] for a rasterize call given the logical [size],
+ * [density], [padding] (in dp), and [layoutDirection] (used for RTL-aware
+ * left/right padding resolution).
+ *
+ * Bitmap dimensions scale with density: `round(size * density.density)`.
+ * Padding is converted from dp to physical pixels via [Density.toPx] which
+ * multiplies by `density.density`, so padding specified in dp respects density.
+ */
+private fun computeOutputGeometry(
+    size: IntSize,
+    density: Density,
+    padding: PaddingValues,
+    layoutDirection: LayoutDirection,
+): OutputGeometry {
+    val d = density.density
+    val pixelWidth = (size.width * d).roundToInt()
+    val pixelHeight = (size.height * d).roundToInt()
+    val padLeft: Float
+    val padTop: Float
+    val padRight: Float
+    val padBottom: Float
+    with(density) {
+        padLeft = padding.calculateLeftPadding(layoutDirection).toPx()
+        padTop = padding.calculateTopPadding().toPx()
+        padRight = padding.calculateRightPadding(layoutDirection).toPx()
+        padBottom = padding.calculateBottomPadding().toPx()
+    }
+    return OutputGeometry(
+        pixelWidth = pixelWidth,
+        pixelHeight = pixelHeight,
+        fitLeft = padLeft,
+        fitTop = padTop,
+        fitWidth = pixelWidth - padLeft - padRight,
+        fitHeight = pixelHeight - padTop - padBottom,
+    )
+}
+
+/**
+ * Build the content-fit [Affine] for the given [document] and [geo].
+ *
+ * For documents with a viewBox: `translate(fitLeft, fitTop) * viewBoxFit(viewBox, Size(fitW, fitH), par)`.
+ * For documents without a viewBox: `translate(fitLeft, fitTop) * scale(D, D)` so that density
+ * is honoured on the no-viewBox path (where the enlarged canvas would otherwise not scale content).
+ *
+ * At `density=1, padding=0` both paths collapse to the same result as the pre-density code:
+ *  - viewBox path: `translate(0,0) * viewBoxFit(vb, Size(W,H), par)` == `viewBoxFit(...)`.
+ *  - no-viewBox path: `translate(0,0) * scale(1,1)` == `identity`.
+ */
+private fun computeContentFit(
+    document: SvgDocument,
+    geo: OutputGeometry,
+    density: Density,
+): Affine {
+    val origin = Affine.translate(geo.fitLeft, geo.fitTop)
+    val viewBox = document.root.viewBox
+    return if (viewBox != null) {
+        origin *
+            viewBoxFit(
+                viewBox,
+                CoreSize(geo.fitWidth, geo.fitHeight),
+                document.root.preserveAspectRatio,
+            )
+    } else {
+        origin * Affine.scale(density.density, density.density)
+    }
+}
 
 /**
  * Computes the viewBox-to-canvas fit affine for the headless rasterize path,
