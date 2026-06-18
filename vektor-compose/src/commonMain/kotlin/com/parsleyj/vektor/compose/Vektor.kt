@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -20,6 +21,9 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.parser.ParseResult
+import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.prepareSvg
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 
@@ -178,6 +182,93 @@ fun Vektor(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Render an SVG string directly — the shortest path from raw SVG markup to pixels,
+ * with no caller-side parse step or [SvgDocument] lifecycle to manage.
+ *
+ * Parses [svg] and delegates to the [Vektor] document overload. The parse result is
+ * memoized on [svg], [strict], and [unknown]: recompositions with the same string pay
+ * no re-parse cost. Parse issues are forwarded through [onIssue] together with any
+ * render-time issues, so [rememberSvgIssues] collects diagnostics from both phases
+ * in one channel.
+ *
+ * All layout, scaling, asset-resolution, and slot-dispatch parameters have the same
+ * semantics as [Vektor] (document overload). For use cases that hold a [SvgDocument]
+ * across recompositions — mutation via the document API, slot dispatch with structural
+ * sharing — prefer the document overload directly.
+ *
+ * **Gotchas:**
+ * - Renders an empty box on the first composition frame while the initial parse is
+ *   in flight; the document appears on the next frame after parsing completes.
+ * - With `strict = false` (the default), parse errors produce a best-effort partial
+ *   document; malformed markup renders partially rather than failing. Set
+ *   `strict = true` to throw [IllegalArgumentException] on the first parse error
+ *   (the exception is not caught by this composable and will propagate to the
+ *   nearest composition error boundary).
+ *
+ * @param svg the SVG source markup to parse and render.
+ * @param modifier applied to the outer container; see [Vektor] document overload.
+ * @param contentScale how the document's viewBox is scaled to fit the canvas; see
+ *   [Vektor] document overload.
+ * @param alignment where the scaled content is anchored within the canvas; see
+ *   [Vektor] document overload.
+ * @param assetResolver maps `<image>` hrefs to encoded bytes; see [Vektor] document
+ *   overload.
+ * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
+ *   rather than producing a partial document.
+ * @param unknown policy for elements outside the supported SVG subset
+ *   (default [UnknownPolicy.Drop]).
+ * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
+ *   Use [rememberSvgIssues] to collect into an observable list.
+ * @param slotResolver replaces matched source nodes with a Compose composable; see
+ *   [Vektor] document overload.
+ * @see Vektor
+ */
+@Composable
+fun Vektor(
+    svg: String,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
+    alignment: Alignment = Alignment.Center,
+    assetResolver: AssetResolver = DataUriAssetResolver(),
+    strict: Boolean = false,
+    unknown: UnknownPolicy = UnknownPolicy.Drop,
+    onIssue: (SvgIssue) -> Unit = {},
+    slotResolver: SlotResolver = slotResolver { null },
+) {
+    val currentOnIssue by rememberUpdatedState(onIssue)
+    // Memoize parse on the string AND the parse-shaping params. parse is
+    // suspend, so run it in a produceState keyed on (svg, strict, unknown).
+    // Initial value null => render nothing until the first parse completes.
+    val parsed by produceState<ParseResult?>(null, svg, strict, unknown) {
+        value = parse(svg, strict = strict, unknown = unknown)
+    }
+    val result = parsed
+    when (result) {
+        null -> {
+            Box(modifier) {}
+        }
+
+        else -> {
+            // Replay parse issues into the live onIssue exactly once per parse
+            // result, NOT every recomposition. LaunchedEffect keyed on the
+            // ParseResult identity (which is memoized on svg/strict/unknown).
+            LaunchedEffect(result) {
+                result.issues.forEach { currentOnIssue(it) }
+            }
+            Vektor(
+                document = result.doc,
+                modifier = modifier,
+                contentScale = contentScale,
+                alignment = alignment,
+                assetResolver = assetResolver,
+                onIssue = currentOnIssue,
+                slotResolver = slotResolver,
+            )
         }
     }
 }

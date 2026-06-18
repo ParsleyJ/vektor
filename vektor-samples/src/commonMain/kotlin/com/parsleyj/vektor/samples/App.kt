@@ -198,6 +198,39 @@ fun App() {
 }
 
 /**
+ * Minimal inline-SVG sample: render a static SVG string directly via
+ * the [Vektor] string overload, with no [SvgDocument] management.
+ * Demonstrates the zero-boilerplate path for static artwork.
+ */
+@Composable
+fun InlineSvgSample() {
+    MaterialTheme {
+        Surface {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .border(1.dp, MaterialTheme.colorScheme.outline),
+                contentAlignment = Alignment.Center,
+            ) {
+                Vektor(
+                    svg = INLINE_SVG_SAMPLE,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+/** A tiny inline SVG with a circle and a rect — used by [InlineSvgSample]. */
+private const val INLINE_SVG_SAMPLE: String =
+    """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">""" +
+        """<rect x="5" y="5" width="90" height="90" rx="8" fill="#4A90D9"/>""" +
+        """<circle cx="50" cy="50" r="28" fill="#F5A623"/>""" +
+        """</svg>"""
+
+/**
  * The Compose [Button] that slot dispatch overlays onto the
  * `id="slotButton"` `<rect>`: the rect itself never paints — [Vektor]
  * replaces it with this real Material button, sized and clipped to the
