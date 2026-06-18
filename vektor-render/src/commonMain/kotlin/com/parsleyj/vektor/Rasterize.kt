@@ -29,7 +29,7 @@ import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
 import com.parsleyj.vektor.core.viewBoxFit
-import com.parsleyj.vektor.internal.encodePng
+import com.parsleyj.vektor.internal.encodeImage
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.platformTextMeasurer
@@ -168,6 +168,62 @@ internal fun documentFit(
 }
 
 /**
+ * Encode this rasterized bitmap to [format] bytes. [quality] (0..100,
+ * default 100) applies to the lossy formats (WEBP, JPEG) and is ignored
+ * for PNG (lossless).
+ *
+ * The encode is platform-specific (Skiko targets and Android each have
+ * their own implementation) and fails loud if the platform cannot emit
+ * bytes for the requested format.
+ *
+ * @param format the output container ([ImageFormat.PNG] / [ImageFormat.WEBP]
+ *   / [ImageFormat.JPEG]).
+ * @param quality lossy-format quality in `0..100`; ignored for PNG.
+ * @return the encoded byte stream.
+ * @throws IllegalArgumentException if [quality] is outside `0..100`.
+ */
+fun ImageBitmap.encode(
+    format: ImageFormat,
+    quality: Int = 100,
+): ByteArray {
+    require(quality in 0..100) { "quality must be in 0..100, was $quality" }
+    return encodeImage(this, format, quality)
+}
+
+/**
+ * Rasterize [document] (see [rasterize] for parameter semantics) and
+ * encode the resulting bitmap to [format] bytes.
+ *
+ * Convenience for callers (CI, snapshot tests, file-emitting tools) that
+ * want bytes instead of an `ImageBitmap`, for any format. Equivalent to
+ * `rasterize(...).encode(format, quality)` and pays one render-pipeline
+ * pass plus one encode per call. [quality] (0..100, default 100) applies
+ * to the lossy formats (WEBP, JPEG) and is ignored for PNG.
+ *
+ * @throws IllegalArgumentException if [quality] is outside `0..100`.
+ */
+suspend fun rasterizeTo(
+    document: SvgDocument,
+    size: IntSize,
+    format: ImageFormat,
+    quality: Int = 100,
+    density: Density = Density(1f),
+    background: Color = Color.Transparent,
+    padding: PaddingValues = PaddingValues(0.dp),
+    assetResolver: AssetResolver = DataUriAssetResolver(),
+    onIssue: (SvgIssue) -> Unit = {},
+): ByteArray =
+    rasterize(
+        document = document,
+        size = size,
+        density = density,
+        background = background,
+        padding = padding,
+        assetResolver = assetResolver,
+        onIssue = onIssue,
+    ).encode(format, quality)
+
+/**
  * Rasterize [document] (see [rasterize] for parameter semantics) and
  * encode the resulting bitmap as a PNG byte stream.
  *
@@ -176,8 +232,8 @@ internal fun documentFit(
  *
  * Convenience for callers (CI, snapshot tests, file-emitting tools)
  * that want bytes instead of an `ImageBitmap`. Equivalent to
- * `encodePng(rasterize(...))` and pays one render-pipeline pass plus
- * one PNG encode per call.
+ * `rasterize(...).encode(ImageFormat.PNG)` and pays one render-pipeline
+ * pass plus one PNG encode per call.
  */
 suspend fun rasterizeToPng(
     document: SvgDocument,
@@ -188,14 +244,12 @@ suspend fun rasterizeToPng(
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
 ): ByteArray =
-    encodePng(
-        rasterize(
-            document = document,
-            size = size,
-            density = density,
-            background = background,
-            padding = padding,
-            assetResolver = assetResolver,
-            onIssue = onIssue,
-        ),
-    )
+    rasterize(
+        document = document,
+        size = size,
+        density = density,
+        background = background,
+        padding = padding,
+        assetResolver = assetResolver,
+        onIssue = onIssue,
+    ).encode(ImageFormat.PNG)
