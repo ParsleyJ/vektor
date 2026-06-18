@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
@@ -154,9 +154,15 @@ class SvgPathTest {
     }
 
     @Test
-    fun `curve bounds cover control points`() {
-        // Covering hull semantics: the control point (50, -40) is outside
-        // the curve but inside the bounds (documented loose-but-covering).
+    fun `curve bounds use curve extrema, not control points`() {
+        // Tight bounds (issue #76): <path> projects to the SVG-spec geometry
+        // bbox — the curve's true extrema, NOT the control-point hull.
+        // Quadratic P0=(0,0), P1=(50,-40), P2=(100,0):
+        //  X: denom P0x-2·P1x+P2x = 0-100+100 = 0 → X monotone, x∈[0,100].
+        //  Y: vertex t* = (P0y-P1y)/(P0y-2·P1y+P2y) = 40/80 = 0.5;
+        //     B_y(0.5) = 2·0.5·0.5·(-40) = -20, so y∈[-20,0].
+        // The control point y=-40 lies OUTSIDE the tight box; the old
+        // covering hull (Rect(0,-40,100,40)) over-reached to include it.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -167,16 +173,19 @@ class SvgPathTest {
                 }
             }
         val b = projectSingle(doc).bounds
-        assertEquals(Rect(0f, -40f, 100f, 40f), b)
+        assertEquals(Rect(0f, -20f, 100f, 20f), b)
     }
 
     @Test
-    fun `arc bounds cover the swept ellipse`() {
-        // Unit semicircle: M 0 0 A 10 10 0 0 1 20 0 sweeps through y=-10
-        // (center (10,0), sweep-positive in SVG's y-down frame draws the
-        // upper half). Bounds must cover x 0..20, y -10..0 at minimum;
-        // the documented covering box is the FULL ellipse box, i.e.
-        // y -10..10.
+    fun `arc bounds use the swept extent, not the full ellipse`() {
+        // Tight bounds (issue #76): <path> projects to the swept arc extent,
+        // NOT the full-ellipse box. Semicircle M 0 0 A 10 10 0 0 1 20 0:
+        // center (10,0), radius 10, point at θ is (10+10·cosθ, 10·sinθ).
+        // Endpoints map to θ₁=π and θ=2π; sweep=true forces Δθ=+π, so the
+        // swept interval is [π,2π]. The swept y-cardinal is at θ=3π/2 →
+        // y=-10; the unswept +10 cardinal (θ=π/2) is excluded. X-extrema are
+        // the endpoints (x=0,20). Tight box: Rect(0,-10,20,10) — only the
+        // swept (upper-in-y-down) half, not the full y∈[-10,10] ellipse.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -186,10 +195,14 @@ class SvgPathTest {
                     }
                 }
             }
+        // Tight box Rect(0,-10,20,10); the swept y-cardinal is computed via
+        // trig, so compare edges with a tolerance (e.g. y=-10 lands at
+        // -10.000002 from sin(3π/2)).
         val b = projectSingle(doc).bounds
-        assertTrue(b.x <= 0f && b.x + b.width >= 20f, "bounds must span the endpoints; got $b")
-        assertTrue(b.y <= -10f, "bounds must cover the arc apex at y=-10; got $b")
-        assertTrue(b.y + b.height >= 10f, "full-ellipse covering box; got $b")
+        assertCloseTo(0f, b.x, epsilon = 1e-3f, message = "left")
+        assertCloseTo(-10f, b.y, epsilon = 1e-3f, message = "top (swept y-cardinal at -10)")
+        assertCloseTo(20f, b.right, epsilon = 1e-3f, message = "right")
+        assertCloseTo(0f, b.bottom, epsilon = 1e-3f, message = "bottom (unswept y=+10 excluded)")
     }
 
     @Test

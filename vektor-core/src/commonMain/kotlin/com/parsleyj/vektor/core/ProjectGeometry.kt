@@ -320,7 +320,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     /**
      * Project a `<path>`: [SvgPath.d] passes through by REFERENCE (the
      * renderer's translation cache keys on it); bounds come from
-     * [pathBounds] (covering hull — see its contract). A path with no
+     * [pathTightBounds] (tight extrema — see its contract). A path with no
      * geometry projects to nothing.
      */
     private fun projectPath(
@@ -328,7 +328,7 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         ctx: Ctx,
         visited: Set<String>,
     ): PathLike? {
-        val bounds = pathBounds(node.d) ?: return null
+        val bounds = pathTightBounds(node.d) ?: return null
         return pathLike(
             node = node,
             style = node.style,
@@ -585,7 +585,12 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
             fill = if (composite) fill else PaintProjection.scaleAlpha(fill, elementOpacity),
             fillRule = resolved.fillRule,
             stroke = if (composite) stroke else stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) },
-            bounds = if (stroke != null) ShapeGeometry.outset(bounds, stroke.width / 2f) else bounds,
+            bounds =
+                if (stroke != null) {
+                    ShapeGeometry.strokeBounds(path, bounds, stroke.width, stroke.lineJoin, stroke.miterLimit)
+                } else {
+                    bounds
+                },
             opacity = if (composite) elementOpacity else 1f,
             clip = clipDefinition,
         )
