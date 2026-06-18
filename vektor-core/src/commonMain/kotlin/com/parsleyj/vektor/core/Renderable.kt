@@ -31,6 +31,19 @@ sealed interface Renderable {
      * [PathLike.bounds] and `PathBounds`.
      */
     val localBounds: Rect
+
+    /**
+     * A shallow copy of this node with [ctm] replaced by the given value;
+     * all other fields — including a [Container]'s [Container.children]
+     * reference — are preserved unchanged. The projection's canvas-fit
+     * stage uses it to post-multiply the fit onto each root's CTM without
+     * a per-subtype `when`.
+     *
+     * **Gotcha:** only this node's own [ctm] changes. Descendant nodes
+     * inside a [Container] are NOT updated — their [ctm] values remain
+     * as-projected.
+     */
+    fun withCtm(ctm: Affine): Renderable
 }
 
 /**
@@ -98,6 +111,8 @@ data class PathLike(
 ) : Renderable {
     /** The stroke-outset geometry AABB ([bounds]). */
     override val localBounds: Rect get() = bounds
+
+    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /**
@@ -134,6 +149,8 @@ data class Container(
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds
+
+    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /**
@@ -158,6 +175,8 @@ data class ImageLike(
 ) : Renderable {
     /** The destination rect the bitmap is fitted into ([dst]). */
     override val localBounds: Rect get() = dst
+
+    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /**
@@ -189,7 +208,9 @@ data class TextLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
-) : Renderable
+) : Renderable {
+    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
+}
 
 /**
  * One flattened text run: [content] plus the pen controls inherited
@@ -258,6 +279,8 @@ data class SlotMarker(
 ) : Renderable {
     /** The node-local placement AABB the slot sizes and clips to ([bounds]). */
     override val localBounds: Rect get() = bounds
+
+    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /** Coarse classification of the node a [SlotMarker] stands in for. */

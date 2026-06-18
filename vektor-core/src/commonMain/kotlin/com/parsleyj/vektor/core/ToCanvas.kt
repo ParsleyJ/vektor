@@ -32,16 +32,7 @@ internal class RootFitToCanvas : ToCanvas {
     override fun invoke(
         tree: List<Renderable>,
         fit: Affine,
-    ): List<Renderable> =
-        tree.map { root ->
-            when (root) {
-                is PathLike -> root.copy(ctm = fit * root.ctm)
-                is Container -> root.copy(ctm = fit * root.ctm)
-                is ImageLike -> root.copy(ctm = fit * root.ctm)
-                is TextLike -> root.copy(ctm = fit * root.ctm)
-                is SlotMarker -> root.copy(ctm = fit * root.ctm)
-            }
-        }
+    ): List<Renderable> = tree.map { it.withCtm(fit * it.ctm) }
 }
 
 /**
