@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.samples
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SlotResolver
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
@@ -154,6 +156,23 @@ fun App() {
                         modifier = Modifier.fillMaxSize(),
                         contentScale = contentScale,
                         slotResolver = slotResolver,
+                    )
+                }
+                // AC3 (issue #65): same document rendered via the Painter API —
+                // `Image` consumes `rememberSvgPainter` exactly like any other
+                // Compose Painter (no slot support; use `Vektor` for slots).
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.outline),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = rememberSvgPainter(doc, contentScale = contentScale),
+                        contentDescription = "VeKTor sample via SvgPainter",
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
                 Slider(
