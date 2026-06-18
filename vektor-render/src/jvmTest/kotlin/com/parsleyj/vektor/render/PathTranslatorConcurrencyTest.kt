@@ -66,7 +66,7 @@ class PathTranslatorConcurrencyTest {
 
         // Single-threaded reference: the correct, uncontended output.
         val reference =
-            runBlocking { rasterize(doc, size, background = Color.White) }.pixelInts(size)
+            runBlocking { rasterize(doc, size, background = Color.White) }.bitmap.pixelInts(size)
         assertTrue(reference.any { it != reference[0] }, "reference raster is unexpectedly uniform")
 
         val threadCount = 8
@@ -85,7 +85,7 @@ class PathTranslatorConcurrencyTest {
                             val pixels =
                                 runBlocking {
                                     rasterize(doc, size, background = Color.White)
-                                }.pixelInts(size)
+                                }.bitmap.pixelInts(size)
                             if (!pixels.contentEquals(reference)) {
                                 mismatches +=
                                     "thread $t iteration $i produced a raster differing from the " +
