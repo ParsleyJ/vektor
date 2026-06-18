@@ -17,11 +17,11 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/**
+/*
  * Android-backed pattern brush.
  *
- * Renders the resolved `pattern.tile` to an offscreen [ImageBitmap] and wraps
- * it in a [android.graphics.BitmapShader] with `TileMode.REPEAT` on both axes.
+ * Renders the resolved `pattern.tile` to an offscreen ImageBitmap and wraps
+ * it in an android.graphics.BitmapShader with `TileMode.REPEAT` on both axes.
  * `setLocalMatrix` applies the effective local matrix (tile-start offset +
  * OBB/patternTransform encoding) so the shader maps canvas positions to bitmap
  * coordinates correctly.
@@ -34,6 +34,7 @@ import kotlin.math.sqrt
  * Text nodes draw nothing in headless tile renders (v1 limitation;
  * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
  */
+
 /** Maximum tile-bitmap side length in pixels; guards against adversarial SVGs. */
 private const val MAX_TILE_PX = 8192
 

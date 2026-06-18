@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.RenderEffectSpec
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.ResolvedStroke
@@ -147,7 +148,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     ) {
         scope.applyCtm(container.ctm) {
             withClip(container.clip, paths) {
-                withGroupAlpha(container.opacity, container.bounds) {
+                withGroupLayer(container.opacity, container.bounds, container.effect) {
                     for (child in container.children) drawNode(this, child, textMeasurer, paths)
                 }
             }
@@ -362,6 +363,33 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     canvas.restore()
                 }
             }
+        }
+    }
+
+    /**
+     * Route [block]'s draws through an offscreen layer that composes them
+     * at [opacity] and, when [effect] is non-null, applies the filter.
+     *
+     * - `effect == null` → delegates to [withGroupAlpha] (the existing fast path;
+     *   no extra saveLayer when opacity is also ≥ 1).
+     * - `effect != null` → routes [block]'s draws through [renderWithEffect],
+     *   which fully wraps them: it opens an effect layer using [bounds] (already
+     *   outset by the effect's spread at projection time — see
+     *   [FilterProjection.outsetBounds]), runs the children, and composites the
+     *   layer back with the filter applied. Skiko attaches the native image-filter;
+     *   Android records into a `RenderNode` (or an offscreen-bitmap fallback).
+     *   This guarantees the blur halo has room to spread beyond the sharp edge.
+     */
+    private inline fun DrawScope.withGroupLayer(
+        opacity: Float,
+        bounds: Rect,
+        effect: RenderEffectSpec?,
+        noinline block: DrawScope.() -> Unit,
+    ) {
+        if (effect == null) {
+            withGroupAlpha(opacity, bounds, block)
+        } else {
+            renderWithEffect(this, bounds, effect, opacity, block)
         }
     }
 

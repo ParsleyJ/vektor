@@ -1365,3 +1365,61 @@
 # Deferred — text child in tile (textMeasurer=null in headless tile render).
 # TODO(#71 follow-up): supply textMeasurer for text-in-pattern.
 "paint-servers/pattern/text-child.svg" = "skip"
+
+# --- filters/feGaussianBlur -------------------------------------------
+# Probe sweep 2026-06-21 (issue #70). Skiko path applies real Gaussian
+# blur via Skia ImageFilter.makeBlur (σ straight-through).
+#
+# Tier-1 floor policy (shapes/painting convention):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1 → 98 (or 99 for ≈100)
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#   < 95  → floor = floor(live) − 2 with a one-line reason comment
+#
+# The anisotropic fixtures score low because the parser takes only the
+# FIRST value of a two-value stdDeviation (e.g. "20 2" → σ=20 both axes).
+# The per-axis model is not in scope for #70; graduated at live floor.
+
+# Simple Gaussian blur: 99.92 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"filters/feGaussianBlur/simple-case.svg" = 98
+# No-op cases (σ=0): both resvg and VeKTor render unfiltered → 100.0 → floor 99.
+"filters/feGaussianBlur/empty-stdDeviation.svg" = 99
+"filters/feGaussianBlur/negative-stdDeviation.svg" = 99
+"filters/feGaussianBlur/no-stdDeviation.svg" = 99
+# Very small σ, near-pixel-perfect: 99.996 → floor 99 (MARGIN 1, ≥ 99 bucket).
+"filters/feGaussianBlur/small-stdDeviation.svg" = 99
+# Tiny σ (≈pixel-exact, renders unfiltered visually): 100.0 → floor 99.
+"filters/feGaussianBlur/tiny-stdDeviation.svg" = 99
+# Two equal values ("5 5" = σ=5 both axes, identical to single "5"): 99.92 → floor 98.
+"filters/feGaussianBlur/stdDeviation-with-two-values.svg" = 98
+# Anisotropic σ ("20 2"): single-σ model, parser takes first value → wrong aspect → 57.14.
+# floor = floor(57) − 2 = 55; anisotropic blur is out of #70 scope.
+"filters/feGaussianBlur/stdDeviation-with-two-different-values.svg" = 55 # anisotropic σ: single-σ model uses first value only
+# Multiple values ("5 10 15 20"): per SVG spec only σX/σY from first two; we use only first → 81.31.
+# floor = floor(81) − 2 = 79.
+"filters/feGaussianBlur/stdDeviation-with-multiple-values.svg" = 79 # anisotropic σ: single-σ model uses first value only
+# Anisotropic "0 5" (σX=0 no blur, σY=5 vert blur): we skip filter (σ=0 path) → near match via frame → 93.17.
+# floor = floor(93) − 2 = 91.
+"filters/feGaussianBlur/stdDeviation=0-5.svg" = 91 # anisotropic σ: zero first axis → no-op; vertical blur not applied
+# Anisotropic "5 0" (σX=5 horiz blur, σY=0 no blur): we blur both → 92.65.
+# floor = floor(92) − 2 = 90.
+"filters/feGaussianBlur/stdDeviation=5-0.svg" = 90 # anisotropic σ: single-σ model applies horiz blur to both axes
+# Huge σ=1000: filter region / outset approximation diverges → 35.60.
+# floor = floor(35) − 2 = 33.
+"filters/feGaussianBlur/huge-stdDeviation.svg" = 33 # huge σ: filter-region clipping approximation diverges from spec
+# Complex transform ("12 0" + rotate): anisotropic + transform interaction → 82.36.
+# floor = floor(82) − 2 = 80.
+"filters/feGaussianBlur/complex-transform.svg" = 80 # anisotropic σ with transform: single-σ model + complex-transform region approx
+
+# --- filters/feDropShadow ---------------------------------------------
+# Probe sweep 2026-06-21 (issue #70). Skiko path uses Skia
+# ImageFilter.makeDropShadow (dx, dy, σ straight-through).
+# All 8 feDropShadow fixtures score ≥ 99.65; Tier-1 floor 98 (MARGIN 1).
+
+"filters/feDropShadow/only-stdDeviation.svg" = 98
+"filters/feDropShadow/stdDeviation=0.svg" = 98
+"filters/feDropShadow/with-flood-color.svg" = 98
+"filters/feDropShadow/with-flood-opacity.svg" = 98
+"filters/feDropShadow/with-offset.svg" = 98
+"filters/feDropShadow/with-offset-clipped.svg" = 98
+"filters/feDropShadow/with-percent-offset.svg" = 98
+"filters/feDropShadow/hsla-color.svg" = 98

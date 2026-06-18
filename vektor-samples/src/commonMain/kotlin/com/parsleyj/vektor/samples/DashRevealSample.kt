@@ -26,11 +26,11 @@ import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.PathData
-import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.length
 import com.parsleyj.vektor.core.StrokeLineCap
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.cubicTo
+import com.parsleyj.vektor.core.length
 import com.parsleyj.vektor.core.lineTo
 import com.parsleyj.vektor.core.moveTo
 import com.parsleyj.vektor.core.set
@@ -128,7 +128,11 @@ private fun buildDashRevealDocument(): DashRevealDocumentSnapshot {
 
     val doc =
         Build.document {
-            svg(viewBox = com.parsleyj.vektor.core.Rect(0f, 0f, 200f, 200f)) {
+            svg(
+                viewBox =
+                    com.parsleyj.vektor.core
+                        .Rect(0f, 0f, 200f, 200f),
+            ) {
                 val svgPath =
                     path(style = baseStyle) {
                         // A checkmark-like stroke with visible curvature.

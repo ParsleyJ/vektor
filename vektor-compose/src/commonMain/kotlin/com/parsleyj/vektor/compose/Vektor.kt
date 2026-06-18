@@ -16,20 +16,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.NodeId
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.Renderable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.NodeId
+import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
@@ -121,20 +121,27 @@ fun Vektor(
     slotResolver: SlotResolver = slotResolver { null },
     debug: DebugOverlay? = null,
 ) {
-    val eff: String? = when {
-        contentDescription == "" -> null
-        contentDescription != null -> contentDescription
-        else -> {
-            val t = document.title
-            val d = document.description
-            when {
-                t != null && d != null -> "$t. $d"
-                t != null -> t
-                d != null -> d
-                else -> null
+    val eff: String? =
+        when {
+            contentDescription == "" -> {
+                null
+            }
+
+            contentDescription != null -> {
+                contentDescription
+            }
+
+            else -> {
+                val t = document.title
+                val d = document.description
+                when {
+                    t != null && d != null -> "$t. $d"
+                    t != null -> t
+                    d != null -> d
+                    else -> null
+                }
             }
         }
-    }
     // Site A: the projection predicate IS the resolver's single match
     // decision, so projection and the overlay walk cannot disagree about
     // which nodes are slots. The prepared memo re-keys on slotResolver.keys
@@ -257,10 +264,11 @@ fun Vektor(
                         // Hoist the snapshot once per draw frame (not once per flash entry)
                         // so the rect lookup is O(tree) total, not O(tree * flashCount).
                         val snap = overlaySnapshot(canvasTree)
-                        val flashRects = flashStarts.mapNotNull { (id, start) ->
-                            val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
-                            if (a <= 0f) null else snap[id]?.let { it to a }
-                        }
+                        val flashRects =
+                            flashStarts.mapNotNull { (id, start) ->
+                                val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
+                                if (a <= 0f) null else snap[id]?.let { it to a }
+                            }
                         drawFlash(this, flashRects, debug.flash.color)
                     }
                 }
@@ -325,10 +333,11 @@ fun Vektor(
                             // Hoist the snapshot once per draw frame (not once per flash entry)
                             // so the rect lookup is O(tree) total, not O(tree * flashCount).
                             val snap = overlaySnapshot(canvasTree)
-                            val flashRects = flashStarts.mapNotNull { (id, start) ->
-                                val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
-                                if (a <= 0f) null else snap[id]?.let { it to a }
-                            }
+                            val flashRects =
+                                flashStarts.mapNotNull { (id, start) ->
+                                    val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
+                                    if (a <= 0f) null else snap[id]?.let { it to a }
+                                }
                             drawFlash(this, flashRects, debug.flash.color)
                         }
                     }

@@ -203,6 +203,29 @@ object Build {
     ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
 
     /**
+     * Mint a fresh [SvgFilter] with a new [NodeId].
+     *
+     * The produced node is definitional — it projects to nothing and is
+     * resolved only when an element references it via
+     * `Style(filter = id)`. Typical usage: place the node inside a
+     * `<defs>` block and reference its [id] from one or more element
+     * styles. The imperative form — used by the parser and by test
+     * fixtures; DSL consumers use [ContainerScope.filter] instead.
+     *
+     * @param id The SVG `id=` string by which elements reference this
+     *   filter (`url(#id)`). `null` means the filter is unreachable by
+     *   reference — valid but useless.
+     * @param primitives The issue #70 filter primitives ([FilterPrimitive.GaussianBlur]
+     *   or [FilterPrimitive.DropShadow]). An empty list produces a
+     *   no-op filter (no effect applied).
+     */
+    fun filter(
+        id: String? = null,
+        primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
+        transform: Affine = Affine.identity(),
+    ): SvgFilter = SvgFilter(NodeId.mint(), id, primitives, transform)
+
+    /**
      * Mint a fresh [SvgUse] with a new [NodeId]. [href] accepts both
      * the authored `"#star"` form and the bare id; the model stores
      * the bare id.
@@ -585,6 +608,20 @@ class ContainerScope internal constructor() {
             .clipPath(inner.children.toPersistentList(), id, units, style, transform)
             .also(children::add)
     }
+
+    /**
+     * Append a freshly minted [SvgFilter] to this container — the DSL
+     * form of [Build.filter].
+     *
+     * The node is definitional and projects to nothing; reference it from
+     * elements via `Style(filter = id)`. Typically placed inside a
+     * `defs { ... }` block. See [Build.filter] for parameter semantics.
+     */
+    fun filter(
+        id: String? = null,
+        primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
+        transform: Affine = Affine.identity(),
+    ): SvgFilter = Build.filter(id, primitives, transform).also(children::add)
 
     /**
      * Append a freshly minted [SvgLinearGradient] whose stops come from

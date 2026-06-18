@@ -115,18 +115,20 @@ suspend fun rasterize(
         return RasterizeResult(bitmap, collector.issues)
     }
     val cache = RenderKoin.koin.get<DocumentProjectionCache>()
-    val cacheKey = DocProjectionKey(
-        document = document,
-        resolverToken = assetResolver,
-        isSlotToken = SLOT_NONE,
-        viewport = null,
-    )
-    val tree = cache.get(cacheKey) ?: run {
-        val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, collector::report)
-        val computed = loaded.renderTree(onIssue = collector::report)
-        cache.put(cacheKey, computed)
-        computed
-    }
+    val cacheKey =
+        DocProjectionKey(
+            document = document,
+            resolverToken = assetResolver,
+            isSlotToken = SLOT_NONE,
+            viewport = null,
+        )
+    val tree =
+        cache.get(cacheKey) ?: run {
+            val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, collector::report)
+            val computed = loaded.renderTree(onIssue = collector::report)
+            cache.put(cacheKey, computed)
+            computed
+        }
     val measurer = platformTextMeasurer()
     if (measurer == null && tree.containsText()) {
         collector.report(

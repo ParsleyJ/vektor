@@ -32,7 +32,6 @@ import kotlin.test.assertTrue
  * on the JVM/Skiko tier — no Compose runtime required.
  */
 class DocumentProjectionCacheTest {
-
     // -------------------------------------------------------------------------
     // I1 — first-call miss
     //
@@ -242,12 +241,13 @@ class DocumentProjectionCacheTest {
             for (y in 0 until DEFAULT_SIZE.height step 8) {
                 val cached = cachedPixels[x, y]
                 val fresh = freshPixels[x, y]
-                maxDelta = maxOf(
-                    maxDelta,
-                    kotlin.math.abs(cached.red - fresh.red),
-                    kotlin.math.abs(cached.green - fresh.green),
-                    kotlin.math.abs(cached.blue - fresh.blue),
-                )
+                maxDelta =
+                    maxOf(
+                        maxDelta,
+                        kotlin.math.abs(cached.red - fresh.red),
+                        kotlin.math.abs(cached.green - fresh.green),
+                        kotlin.math.abs(cached.blue - fresh.blue),
+                    )
             }
         }
 
@@ -364,7 +364,9 @@ private fun simpleCircleDoc() =
  */
 private val RED_8X8_PNG: ByteArray by lazy {
     val b64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
-    java.util.Base64.getDecoder().decode(b64)
+    java.util.Base64
+        .getDecoder()
+        .decode(b64)
 }
 
 /**
@@ -375,7 +377,9 @@ private val RED_8X8_PNG: ByteArray by lazy {
  */
 private val BLUE_8X8_PNG: ByteArray by lazy {
     val b64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEElEQVR4nGNgYPiPAw0pCQCpcD/BFMrqcwAAAABJRU5ErkJggg=="
-    java.util.Base64.getDecoder().decode(b64)
+    java.util.Base64
+        .getDecoder()
+        .decode(b64)
 }
 
 /**

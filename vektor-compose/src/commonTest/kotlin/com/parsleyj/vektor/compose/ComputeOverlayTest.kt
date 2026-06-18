@@ -45,13 +45,14 @@ import kotlin.test.fail
  *              apply(Rect(50,50,40,40)) → Rect(50,50,40,40)
  */
 class ComputeOverlayTest {
-
     // ---- shared fixture construction ----------------------------------------
 
     private val emptyPath = PathData(persistentListOf())
-    private val anyFill: ResolvedPaint = ResolvedPaint.Solid(
-        com.parsleyj.vektor.core.Color.Resolved(0f, 0f, 0f, 1f),
-    )
+    private val anyFill: ResolvedPaint =
+        ResolvedPaint.Solid(
+            com.parsleyj.vektor.core.Color
+                .Resolved(0f, 0f, 0f, 1f),
+        )
 
     /**
      * Builds the shared fitted canvas tree used by most tests.
@@ -65,27 +66,29 @@ class ComputeOverlayTest {
         val containerId = NodeId.mint()
         val slotId = NodeId.mint()
 
-        val shapeA = PathLike(
-            nodeId = shapeAId,
-            ctm = Affine.identity(),
-            path = emptyPath,
-            fill = anyFill,
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = Rect(0f, 0f, 30f, 15f),
-        )
+        val shapeA =
+            PathLike(
+                nodeId = shapeAId,
+                ctm = Affine.identity(),
+                path = emptyPath,
+                fill = anyFill,
+                fillRule = FillRule.NonZero,
+                stroke = null,
+                bounds = Rect(0f, 0f, 30f, 15f),
+            )
 
         // shapeB has a local translate of (5,5) WITHIN the container — its absolute
         // position will be translate(10,20)*translate(5,5) = translate(15,25).
-        val shapeB = PathLike(
-            nodeId = shapeBId,
-            ctm = Affine.translate(5f, 5f),
-            path = emptyPath,
-            fill = anyFill,
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = Rect(0f, 0f, 20f, 10f),
-        )
+        val shapeB =
+            PathLike(
+                nodeId = shapeBId,
+                ctm = Affine.translate(5f, 5f),
+                path = emptyPath,
+                fill = anyFill,
+                fillRule = FillRule.NonZero,
+                stroke = null,
+                bounds = Rect(0f, 0f, 20f, 10f),
+            )
 
         // Container bounds: union of children in container-local space.
         // shapeA maps to (0,0,30,15); shapeB maps to (5,5,20,10) → right=25,bottom=15.
@@ -93,22 +96,24 @@ class ComputeOverlayTest {
         // container was authored with height=20 to give the parent a tall bounding box).
         val containerBounds = Rect(0f, 0f, 30f, 20f)
 
-        val container = Container(
-            nodeId = containerId,
-            ctm = Affine.translate(10f, 20f),
-            children = persistentListOf(shapeA, shapeB),
-            bounds = containerBounds,
-        )
+        val container =
+            Container(
+                nodeId = containerId,
+                ctm = Affine.translate(10f, 20f),
+                children = persistentListOf(shapeA, shapeB),
+                bounds = containerBounds,
+            )
 
         // slotMarker: source node is a circle with SVG id "slot1".
         val slotSourceNode = Build.circle(cx = 60f, cy = 70f, r = 10f, id = "slot1")
-        val slotMarker = SlotMarker(
-            nodeId = slotId,
-            ctm = Affine.identity(),
-            bounds = Rect(50f, 50f, 40f, 40f),
-            node = slotSourceNode,
-            underlyingKind = SlotUnderlyingKind.Geometry,
-        )
+        val slotMarker =
+            SlotMarker(
+                nodeId = slotId,
+                ctm = Affine.identity(),
+                bounds = Rect(50f, 50f, 40f, 40f),
+                node = slotSourceNode,
+                underlyingKind = SlotUnderlyingKind.Geometry,
+            )
 
         val tree: List<Renderable> = listOf(container, slotMarker)
         return CanvasTreeFixture(
@@ -186,11 +191,13 @@ class ComputeOverlayTest {
         // This is the CTM-accumulation pin — ancestor translate(10,20) must be composed in.
         val expectedShapeB = Rect(15f, 25f, 20f, 10f)
         val itemB = items.firstOrNull { rectClose(it.rect, expectedShapeB) }
-        assertNotNull(itemB, "no OverlayItem near expected shapeB rect $expectedShapeB in $items — " +
-            "this likely means ancestor CTM was not accumulated")
-            .let { b ->
-                assertEquals(OverlayKind.NodeBounds, b.kind, "shapeB must have kind NodeBounds")
-            }
+        assertNotNull(
+            itemB,
+            "no OverlayItem near expected shapeB rect $expectedShapeB in $items — " +
+                "this likely means ancestor CTM was not accumulated",
+        ).let { b ->
+            assertEquals(OverlayKind.NodeBounds, b.kind, "shapeB must have kind NodeBounds")
+        }
 
         // slotMarker: abs = identity; apply(50,50,40,40) → (50,50,40,40)
         // When bounds=true, the slot also appears (kind=SlotRegion because it is a SlotMarker).
@@ -230,7 +237,8 @@ class ComputeOverlayTest {
         val expectedShapeARect = Rect(10f, 20f, 30f, 15f)
         val itemA = requireItemNear(items, expectedShapeARect, "shapeA")
         assertEquals(
-            fixture.shapeA.nodeId.raw.toString(),
+            fixture.shapeA.nodeId.raw
+                .toString(),
             itemA.label,
             "shapeA.label must be nodeId.raw.toString()",
         )
@@ -239,7 +247,8 @@ class ComputeOverlayTest {
         val expectedShapeBRect = Rect(15f, 25f, 20f, 10f)
         val itemB = requireItemNear(items, expectedShapeBRect, "shapeB")
         assertEquals(
-            fixture.shapeB.nodeId.raw.toString(),
+            fixture.shapeB.nodeId.raw
+                .toString(),
             itemB.label,
             "shapeB.label must be nodeId.raw.toString()",
         )
@@ -354,7 +363,10 @@ class ComputeOverlayTest {
     // ---- private helpers ----------------------------------------------------
 
     /** True when [actual] is within [epsilon] of [expected] on all four components. */
-    private fun rectClose(actual: Rect, expected: Rect): Boolean =
+    private fun rectClose(
+        actual: Rect,
+        expected: Rect,
+    ): Boolean =
         abs(actual.x - expected.x) <= epsilon &&
             abs(actual.y - expected.y) <= epsilon &&
             abs(actual.width - expected.width) <= epsilon &&

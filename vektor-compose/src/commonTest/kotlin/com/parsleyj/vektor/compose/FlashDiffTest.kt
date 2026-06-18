@@ -41,13 +41,14 @@ import kotlin.test.assertTrue
  * No Compose; no timers. All tests are deterministic and isolated.
  */
 class FlashDiffTest {
-
     // ---- fixture helpers -----------------------------------------------------
 
     private val emptyPath = PathData(persistentListOf())
-    private val anyFill: ResolvedPaint = ResolvedPaint.Solid(
-        com.parsleyj.vektor.core.Color.Resolved(0f, 0f, 0f, 1f),
-    )
+    private val anyFill: ResolvedPaint =
+        ResolvedPaint.Solid(
+            com.parsleyj.vektor.core.Color
+                .Resolved(0f, 0f, 0f, 1f),
+        )
 
     /**
      * Builds the shared fitted canvas tree.
@@ -61,43 +62,47 @@ class FlashDiffTest {
         val containerId = NodeId.mint()
         val slotId = NodeId.mint()
 
-        val shapeA = PathLike(
-            nodeId = shapeAId,
-            ctm = Affine.identity(),
-            path = emptyPath,
-            fill = anyFill,
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = Rect(0f, 0f, 30f, 15f),
-        )
+        val shapeA =
+            PathLike(
+                nodeId = shapeAId,
+                ctm = Affine.identity(),
+                path = emptyPath,
+                fill = anyFill,
+                fillRule = FillRule.NonZero,
+                stroke = null,
+                bounds = Rect(0f, 0f, 30f, 15f),
+            )
 
         // shapeB has ctm=translate(5,5) inside container ctm=translate(10,20).
         // Composed absolute rect: translate(15,25) applied to (0,0,20,10) → Rect(15,25,20,10).
-        val shapeB = PathLike(
-            nodeId = shapeBId,
-            ctm = Affine.translate(5f, 5f),
-            path = emptyPath,
-            fill = anyFill,
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = Rect(0f, 0f, 20f, 10f),
-        )
+        val shapeB =
+            PathLike(
+                nodeId = shapeBId,
+                ctm = Affine.translate(5f, 5f),
+                path = emptyPath,
+                fill = anyFill,
+                fillRule = FillRule.NonZero,
+                stroke = null,
+                bounds = Rect(0f, 0f, 20f, 10f),
+            )
 
-        val container = Container(
-            nodeId = containerId,
-            ctm = Affine.translate(10f, 20f),
-            children = persistentListOf(shapeA, shapeB),
-            bounds = Rect(0f, 0f, 30f, 20f),
-        )
+        val container =
+            Container(
+                nodeId = containerId,
+                ctm = Affine.translate(10f, 20f),
+                children = persistentListOf(shapeA, shapeB),
+                bounds = Rect(0f, 0f, 30f, 20f),
+            )
 
         val slotSourceNode = Build.circle(cx = 60f, cy = 70f, r = 10f, id = "slot1")
-        val slotMarker = SlotMarker(
-            nodeId = slotId,
-            ctm = Affine.identity(),
-            bounds = Rect(50f, 50f, 40f, 40f),
-            node = slotSourceNode,
-            underlyingKind = SlotUnderlyingKind.Geometry,
-        )
+        val slotMarker =
+            SlotMarker(
+                nodeId = slotId,
+                ctm = Affine.identity(),
+                bounds = Rect(50f, 50f, 40f, 40f),
+                node = slotSourceNode,
+                underlyingKind = SlotUnderlyingKind.Geometry,
+            )
 
         val tree: List<Renderable> = listOf(container, slotMarker)
         return FlashFixture(
@@ -113,14 +118,22 @@ class FlashDiffTest {
 
     private val epsilon = 1e-4f
 
-    private fun assertRectClose(expected: Rect, actual: Rect, label: String) {
+    private fun assertRectClose(
+        expected: Rect,
+        actual: Rect,
+        label: String,
+    ) {
         assertFloatClose(expected.x, actual.x, "$label.x")
         assertFloatClose(expected.y, actual.y, "$label.y")
         assertFloatClose(expected.width, actual.width, "$label.width")
         assertFloatClose(expected.height, actual.height, "$label.height")
     }
 
-    private fun assertFloatClose(expected: Float, actual: Float, label: String) {
+    private fun assertFloatClose(
+        expected: Float,
+        actual: Float,
+        label: String,
+    ) {
         val diff = abs(expected - actual)
         assertTrue(
             diff <= epsilon,
@@ -231,10 +244,11 @@ class FlashDiffTest {
         val existingId = NodeId.mint()
         val newId = NodeId.mint()
         val prev = mapOf(existingId to Rect(0f, 0f, 10f, 10f))
-        val curr = mapOf(
-            existingId to Rect(0f, 0f, 10f, 10f),
-            newId to Rect(20f, 20f, 5f, 5f),
-        )
+        val curr =
+            mapOf(
+                existingId to Rect(0f, 0f, 10f, 10f),
+                newId to Rect(20f, 20f, 5f, 5f),
+            )
 
         val diff = flashDiff(prev, curr)
 
@@ -279,11 +293,12 @@ class FlashDiffTest {
         val idA = NodeId.mint()
         val idB = NodeId.mint()
         val idC = NodeId.mint()
-        val curr = mapOf(
-            idA to Rect(0f, 0f, 10f, 10f),
-            idB to Rect(20f, 0f, 10f, 10f),
-            idC to Rect(0f, 20f, 10f, 10f),
-        )
+        val curr =
+            mapOf(
+                idA to Rect(0f, 0f, 10f, 10f),
+                idB to Rect(20f, 0f, 10f, 10f),
+                idC to Rect(0f, 20f, 10f, 10f),
+            )
 
         val diff = flashDiff(emptyMap(), curr)
 
@@ -307,7 +322,7 @@ class FlashDiffTest {
     @Test
     fun `flashAlpha ramps from 1f at start to 0f at full fade and clamps at both ends`() {
         val fadeMillis = 450L
-        val startNanos = 1_000_000_000L  // arbitrary absolute start time
+        val startNanos = 1_000_000_000L // arbitrary absolute start time
 
         // At t=0 (now == start): alpha must be 1f
         val atStart = flashAlpha(start = startNanos, now = startNanos, fadeMillis = fadeMillis)
@@ -318,11 +333,12 @@ class FlashDiffTest {
         )
 
         // At full fade (now - start == fadeMillis * 1_000_000): alpha must be 0f
-        val atFull = flashAlpha(
-            start = startNanos,
-            now = startNanos + fadeMillis * 1_000_000L,
-            fadeMillis = fadeMillis,
-        )
+        val atFull =
+            flashAlpha(
+                start = startNanos,
+                now = startNanos + fadeMillis * 1_000_000L,
+                fadeMillis = fadeMillis,
+            )
         assertEquals(
             0f,
             atFull,
@@ -330,11 +346,12 @@ class FlashDiffTest {
         )
 
         // At midpoint: alpha must be approximately 0.5f
-        val atMid = flashAlpha(
-            start = startNanos,
-            now = startNanos + (fadeMillis * 1_000_000L) / 2L,
-            fadeMillis = fadeMillis,
-        )
+        val atMid =
+            flashAlpha(
+                start = startNanos,
+                now = startNanos + (fadeMillis * 1_000_000L) / 2L,
+                fadeMillis = fadeMillis,
+            )
         val midDiff = abs(0.5f - atMid)
         assertTrue(
             midDiff <= 0.01f,
@@ -342,11 +359,12 @@ class FlashDiffTest {
         )
 
         // Past full fade: clamps to 0f
-        val pastFull = flashAlpha(
-            start = startNanos,
-            now = startNanos + fadeMillis * 2_000_000L,
-            fadeMillis = fadeMillis,
-        )
+        val pastFull =
+            flashAlpha(
+                start = startNanos,
+                now = startNanos + fadeMillis * 2_000_000L,
+                fadeMillis = fadeMillis,
+            )
         assertEquals(
             0f,
             pastFull,
@@ -354,11 +372,12 @@ class FlashDiffTest {
         )
 
         // now < start (negative elapsed): clamps to 1f
-        val beforeStart = flashAlpha(
-            start = startNanos,
-            now = startNanos - 1L,
-            fadeMillis = fadeMillis,
-        )
+        val beforeStart =
+            flashAlpha(
+                start = startNanos,
+                now = startNanos - 1L,
+                fadeMillis = fadeMillis,
+            )
         assertEquals(
             1f,
             beforeStart,

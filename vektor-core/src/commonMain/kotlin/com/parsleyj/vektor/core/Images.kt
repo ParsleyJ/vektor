@@ -263,6 +263,7 @@ suspend fun loadAssets(
                 Unit
             }
 
+            is SvgFilter,
             is SvgUse,
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
             is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,

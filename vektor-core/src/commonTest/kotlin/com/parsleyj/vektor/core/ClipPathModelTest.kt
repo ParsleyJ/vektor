@@ -20,6 +20,7 @@ class ClipPathModelTest {
         when (node) {
             is SvgStylable -> node
 
+            is SvgFilter,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,

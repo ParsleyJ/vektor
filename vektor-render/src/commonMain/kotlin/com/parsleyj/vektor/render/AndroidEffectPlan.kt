@@ -1,0 +1,113 @@
+package com.parsleyj.vektor.render
+
+import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.RenderEffectSpec
+
+/**
+ * The platform-neutral decision of which Android layering strategy to use and
+ * the resolved effect geometry (blur radii / shadow offset) that strategy will
+ * apply. Pure: no Android runtime types in or out.
+ *
+ * Closed sum (`sealed interface`, no `else` at dispatch sites) over the two
+ * strategies the Android seam supports.
+ *
+ * **Gotcha:** blur radii are the SVG `stdDeviation` σ values passed straight
+ * through — no sigma-to-radius conversion factor is applied. The platform
+ * actual uses them directly as Gaussian σ.
+ */
+internal sealed interface AndroidEffectPlan {
+    /**
+     * Use a native `android.graphics.RenderEffect` on a `RenderNode`. Chosen
+     * when the canvas is hardware-accelerated AND API ≥ 31
+     * (`Build.VERSION_CODES.S`).
+     *
+     * @property blurRadiusX Gaussian σ on the X axis (= SVG `stdDeviation`).
+     * @property blurRadiusY Gaussian σ on the Y axis.
+     * @property shadow Non-null for a drop shadow (offset + flood colour); null
+     *   for a plain blur.
+     */
+    data class RenderNode(
+        val blurRadiusX: Float,
+        val blurRadiusY: Float,
+        val shadow: ShadowGeometry?,
+    ) : AndroidEffectPlan
+
+    /**
+     * Software / pre-API-31 path: render the children to an offscreen
+     * `Bitmap`, blur it with a stack-blur + `BlurMaskFilter` drop-shadow
+     * approximation, and composite back. Chosen when the canvas is NOT
+     * hardware-accelerated OR API < 31.
+     *
+     * Carries the same resolved geometry as [RenderNode] so the fallback
+     * blur uses identical radii.
+     */
+    data class OffscreenFallback(
+        val blurRadiusX: Float,
+        val blurRadiusY: Float,
+        val shadow: ShadowGeometry?,
+    ) : AndroidEffectPlan
+}
+
+/**
+ * The offset + flood colour of a drop shadow, carried by an
+ * [AndroidEffectPlan] so the platform actual has the shadow geometry without
+ * re-inspecting the source [RenderEffectSpec]. Absent (null) for a plain blur.
+ *
+ * [color] is the flood colour with `flood-opacity` already pre-multiplied into
+ * alpha (mirrors [RenderEffectSpec.DropShadow.color]); the actual must NOT
+ * apply additional opacity.
+ */
+internal data class ShadowGeometry(
+    val dx: Float,
+    val dy: Float,
+    val color: Color.Resolved,
+)
+
+/**
+ * Decide the Android layering strategy and resolve the effect geometry for
+ * [effect], given whether the target canvas is [hardwareAccelerated] and its
+ * [apiLevel] (`Build.VERSION.SDK_INT`).
+ *
+ * Returns [AndroidEffectPlan.RenderNode] iff
+ * `hardwareAccelerated && apiLevel >= 31`; otherwise
+ * [AndroidEffectPlan.OffscreenFallback]. Either way the returned plan carries
+ * the resolved blur radii and, for a drop shadow, the offset and flood colour
+ * that the platform actual will apply.
+ *
+ * Pure: no Android runtime types in or out.
+ */
+internal fun planAndroidEffect(
+    effect: RenderEffectSpec,
+    hardwareAccelerated: Boolean,
+    apiLevel: Int,
+): AndroidEffectPlan {
+    val blurRadiusX: Float
+    val blurRadiusY: Float
+    val shadow: ShadowGeometry?
+    when (effect) {
+        is RenderEffectSpec.Blur -> {
+            blurRadiusX = effect.radius
+            blurRadiusY = effect.radius
+            shadow = null
+        }
+
+        is RenderEffectSpec.DropShadow -> {
+            blurRadiusX = effect.radius
+            blurRadiusY = effect.radius
+            shadow = ShadowGeometry(dx = effect.dx, dy = effect.dy, color = effect.color)
+        }
+    }
+    return if (hardwareAccelerated && apiLevel >= 31) {
+        AndroidEffectPlan.RenderNode(
+            blurRadiusX = blurRadiusX,
+            blurRadiusY = blurRadiusY,
+            shadow = shadow,
+        )
+    } else {
+        AndroidEffectPlan.OffscreenFallback(
+            blurRadiusX = blurRadiusX,
+            blurRadiusY = blurRadiusY,
+            shadow = shadow,
+        )
+    }
+}
