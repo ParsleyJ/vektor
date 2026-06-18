@@ -4,6 +4,8 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -22,13 +24,15 @@ class SlotRasterizeTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    rect(
-                        x = 0f,
-                        y = 0f,
-                        width = 64f,
-                        height = 64f,
-                        style = Style(fill = Paint.Solid(TestColors.RED)),
-                        id = "would-be-slot",
+                    add(
+                        Build.rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 64f,
+                            height = 64f,
+                            style = Style(fill = Paint.Solid(TestColors.RED)),
+                            id = "would-be-slot",
+                        ),
                     )
                 }
             }

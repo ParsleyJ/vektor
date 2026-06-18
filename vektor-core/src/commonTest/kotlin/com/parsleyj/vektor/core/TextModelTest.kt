@@ -184,7 +184,7 @@ class TextModelTest {
             Build.document {
                 svg(viewBox = null) {
                     text(x = 0f, y = 0f)
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val root = assertIs<Container>(pg(cascade(doc, NoopIssueSink), { false }, NoopIssueSink).single())

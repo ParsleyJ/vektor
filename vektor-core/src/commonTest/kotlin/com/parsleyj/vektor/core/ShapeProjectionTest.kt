@@ -36,7 +36,7 @@ class ShapeProjectionTest {
 
     @Test
     fun `sharp rect projects to a 4-corner closed path`() {
-        val leaf = projectSingle { rect(x = 10f, y = 20f, width = 100f, height = 50f) }
+        val leaf = projectSingle { add(Build.rect(x = 10f, y = 20f, width = 100f, height = 50f)) }
         val c = leaf.path.commands
         assertEquals(5, c.size)
         assertEquals(PathCommand.MoveTo(10f, 20f), c[0])
@@ -51,7 +51,7 @@ class ShapeProjectionTest {
     fun `rounded rect projects to 4 lines and 4 corner cubics`() {
         val leaf =
             projectSingle {
-                rect(x = 0f, y = 0f, width = 100f, height = 60f, rx = 10f, ry = 20f)
+                add(Build.rect(x = 0f, y = 0f, width = 100f, height = 60f, rx = 10f, ry = 20f))
             }
         val c = leaf.path.commands
         assertEquals(10, c.size)
@@ -85,10 +85,10 @@ class ShapeProjectionTest {
 
     @Test
     fun `rect rx auto mirrors ry and vice versa`() {
-        val fromRy = projectSingle { rect(x = 0f, y = 0f, width = 100f, height = 100f, ry = 8f) }
+        val fromRy = projectSingle { add(Build.rect(x = 0f, y = 0f, width = 100f, height = 100f, ry = 8f)) }
         assertEquals(PathCommand.MoveTo(8f, 0f), fromRy.path.commands[0])
 
-        val fromRx = projectSingle { rect(x = 0f, y = 0f, width = 100f, height = 100f, rx = 8f) }
+        val fromRx = projectSingle { add(Build.rect(x = 0f, y = 0f, width = 100f, height = 100f, rx = 8f)) }
         assertEquals(PathCommand.MoveTo(8f, 0f), fromRx.path.commands[0])
         // Mirrored ry shows in the top-right arc end point (y = ry).
         val corner = assertIs<PathCommand.CubicTo>(fromRx.path.commands[2])
@@ -99,7 +99,7 @@ class ShapeProjectionTest {
     fun `rect corner radii clamp to half width and half height`() {
         val leaf =
             projectSingle {
-                rect(x = 0f, y = 0f, width = 100f, height = 40f, rx = 80f, ry = 30f)
+                add(Build.rect(x = 0f, y = 0f, width = 100f, height = 40f, rx = 80f, ry = 30f))
             }
         // rx clamps to 50, ry clamps to 20.
         assertEquals(PathCommand.MoveTo(50f, 0f), leaf.path.commands[0])
@@ -110,33 +110,33 @@ class ShapeProjectionTest {
 
     @Test
     fun `rect with zero or negative rx stays sharp, negative treated as auto`() {
-        val zero = projectSingle { rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = 0f) }
+        val zero = projectSingle { add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = 0f)) }
         assertEquals(5, zero.path.commands.size)
 
         // Negative radius is invalid → treated as auto; with the other
         // radius also absent, auto resolves to sharp corners.
-        val negative = projectSingle { rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f) }
+        val negative = projectSingle { add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f)) }
         assertEquals(5, negative.path.commands.size)
 
         // Negative rx with a valid ry mirrors ry like auto does.
         val mirrored =
             projectSingle {
-                rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f, ry = 2f)
+                add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = -5f, ry = 2f))
             }
         assertEquals(PathCommand.MoveTo(2f, 0f), mirrored.path.commands[0])
     }
 
     @Test
     fun `rect with non-positive width or height projects to nothing`() {
-        projectNothing { rect(x = 0f, y = 0f, width = 0f, height = 10f) }
-        projectNothing { rect(x = 0f, y = 0f, width = 10f, height = -1f) }
+        projectNothing { add(Build.rect(x = 0f, y = 0f, width = 0f, height = 10f)) }
+        projectNothing { add(Build.rect(x = 0f, y = 0f, width = 10f, height = -1f)) }
     }
 
     // ---- ellipse --------------------------------------------------------
 
     @Test
     fun `ellipse projects to the 4-cubic approximation`() {
-        val leaf = projectSingle { ellipse(cx = 50f, cy = 40f, rx = 20f, ry = 10f) }
+        val leaf = projectSingle { add(Build.ellipse(cx = 50f, cy = 40f, rx = 20f, ry = 10f)) }
         val c = leaf.path.commands
         assertEquals(6, c.size)
         assertEquals(PathCommand.MoveTo(70f, 40f), c[0])
@@ -165,8 +165,8 @@ class ShapeProjectionTest {
     @Test
     fun `ellipse with zero radius projects to nothing`() {
         // rx = 0 → no ellipse, per SVG2 (zero is invalid, not auto-mirrored).
-        projectNothing { ellipse(cx = 0f, cy = 0f, rx = 0f, ry = 10f) }
-        projectNothing { ellipse(cx = 0f, cy = 0f, rx = 10f, ry = 0f) }
+        projectNothing { add(Build.ellipse(cx = 0f, cy = 0f, rx = 0f, ry = 10f)) }
+        projectNothing { add(Build.ellipse(cx = 0f, cy = 0f, rx = 10f, ry = 0f)) }
     }
 
     // ---- ellipse SVG2 negative-radius auto-mirroring ----------------------
@@ -186,7 +186,7 @@ class ShapeProjectionTest {
     fun `ellipse with negative rx mirrors ry to produce a circle`() {
         // negative-rx-attribute.svg: cx=100 cy=100 rx=-80 ry=80
         // Expected: renders as circle with both radii = 80.
-        val leaf = projectSingle { ellipse(cx = 100f, cy = 100f, rx = -80f, ry = 80f) }
+        val leaf = projectSingle { add(Build.ellipse(cx = 100f, cy = 100f, rx = -80f, ry = 80f)) }
         val c = leaf.path.commands
         // A circle-equivalent ellipse: MoveTo at (cx+r, cy) = (180, 100).
         assertEquals(PathCommand.MoveTo(180f, 100f), c[0])
@@ -198,7 +198,7 @@ class ShapeProjectionTest {
     fun `ellipse with negative ry mirrors rx to produce a circle`() {
         // negative-ry-attribute.svg: cx=100 cy=100 rx=80 ry=-80
         // Expected: renders as circle with both radii = 80.
-        val leaf = projectSingle { ellipse(cx = 100f, cy = 100f, rx = 80f, ry = -80f) }
+        val leaf = projectSingle { add(Build.ellipse(cx = 100f, cy = 100f, rx = 80f, ry = -80f)) }
         val c = leaf.path.commands
         // A circle-equivalent ellipse: MoveTo at (cx+r, cy) = (180, 100).
         assertEquals(PathCommand.MoveTo(180f, 100f), c[0])
@@ -211,14 +211,14 @@ class ShapeProjectionTest {
         // negative-rx-and-ry-attributes.svg: rx=-80 ry=-60
         // Both invalid with no valid counterpart to mirror → no ellipse.
         // resvg score 100 (blank-vs-blank) confirms this.
-        projectNothing { ellipse(cx = 90f, cy = 100f, rx = -80f, ry = -60f) }
+        projectNothing { add(Build.ellipse(cx = 90f, cy = 100f, rx = -80f, ry = -60f)) }
     }
 
     // ---- line -----------------------------------------------------------
 
     @Test
     fun `line projects to MoveTo plus LineTo with endpoint AABB bounds`() {
-        val leaf = projectSingle { line(x1 = 30f, y1 = 10f, x2 = 10f, y2 = 50f) }
+        val leaf = projectSingle { add(Build.line(x1 = 30f, y1 = 10f, x2 = 10f, y2 = 50f)) }
         assertEquals(
             persistentListOf<PathCommand>(
                 PathCommand.MoveTo(30f, 10f),
@@ -235,7 +235,7 @@ class ShapeProjectionTest {
     fun `polygon projects to a closed point chain`() {
         val leaf =
             projectSingle {
-                polygon(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
+                add(Build.polygon(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f))))
             }
         assertEquals(
             persistentListOf<PathCommand>(
@@ -253,7 +253,7 @@ class ShapeProjectionTest {
     fun `polyline projects to an open point chain`() {
         val leaf =
             projectSingle {
-                polyline(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f)))
+                add(Build.polyline(points = persistentListOf(Point(0f, 0f), Point(10f, 0f), Point(5f, 8f))))
             }
         assertEquals(
             persistentListOf<PathCommand>(
@@ -267,15 +267,15 @@ class ShapeProjectionTest {
 
     @Test
     fun `points lists with fewer than two points project to nothing`() {
-        projectNothing { polygon(points = persistentListOf(Point(1f, 1f))) }
-        projectNothing { polyline(points = persistentListOf()) }
+        projectNothing { add(Build.polygon(points = persistentListOf(Point(1f, 1f)))) }
+        projectNothing { add(Build.polyline(points = persistentListOf())) }
     }
 
     // ---- paint resolution -------------------------------------------------
 
     @Test
     fun `unset fill resolves to the initial solid black`() {
-        val leaf = projectSingle { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
+        val leaf = projectSingle { add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)) }
         val initialBlack = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
         assertEquals(initialBlack, leaf.fill)
     }
@@ -286,13 +286,13 @@ class ShapeProjectionTest {
         assertEquals(
             ResolvedPaint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
             projectSingle {
-                rect(x = 0f, y = 0f, width = 1f, height = 1f, style = Style(fill = red))
+                add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, style = Style(fill = red)))
             }.fill,
         )
         assertEquals(
             ResolvedPaint.None,
             projectSingle {
-                ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None))
+                add(Build.ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f, style = Style(fill = Paint.None)))
             }.fill,
         )
         // SEMANTIC MIGRATION: currentColor is resolved by the
@@ -303,7 +303,7 @@ class ShapeProjectionTest {
         assertEquals(
             ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
             projectSingle {
-                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor)))
             }.fill,
         )
     }
@@ -313,9 +313,9 @@ class ShapeProjectionTest {
     @Test
     fun `a11y nodes project to no renderables`() {
         projectNothing {
-            title("A circle sample")
-            desc("Longer description")
-            metadata("<rdf/>")
+            add(Build.title("A circle sample"))
+            add(Build.desc("Longer description"))
+            add(Build.metadata("<rdf/>"))
         }
     }
 
@@ -325,8 +325,9 @@ class ShapeProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    t = title("hello")
-                    circle(cx = 0f, cy = 0f, r = 1f)
+                    t = Build.title("hello")
+                    add(t)
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                 }
             }
         val walked = mutableListOf<SvgNode>()

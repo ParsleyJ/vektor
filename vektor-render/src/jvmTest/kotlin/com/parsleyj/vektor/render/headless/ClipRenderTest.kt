@@ -6,9 +6,13 @@ import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.circle
 import com.parsleyj.vektor.core.close
+import com.parsleyj.vektor.core.document
 import com.parsleyj.vektor.core.lineTo
 import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.core.path
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -44,8 +48,8 @@ class ClipRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    clipPath(id = "c") { circle(cx = 32f, cy = 32f, r = 16f) }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
+                    clipPath(id = "c") { add(Build.circle(cx = 32f, cy = 32f, r = 16f)) }
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c")))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -62,9 +66,9 @@ class ClipRenderTest {
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
-                        circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
+                        add(Build.circle(cx = 0.5f, cy = 0.5f, r = 0.5f))
                     }
-                    rect(x = 16f, y = 16f, width = 32f, height = 32f, style = blue.copy(clipPath = "c"))
+                    add(Build.rect(x = 16f, y = 16f, width = 32f, height = 32f, style = blue.copy(clipPath = "c")))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -79,10 +83,10 @@ class ClipRenderTest {
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     clipPath(id = "c") {
-                        rect(x = 0f, y = 0f, width = 16f, height = 64f)
-                        rect(x = 48f, y = 0f, width = 16f, height = 64f)
+                        add(Build.rect(x = 0f, y = 0f, width = 16f, height = 64f))
+                        add(Build.rect(x = 48f, y = 0f, width = 16f, height = 64f))
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c")))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -98,11 +102,11 @@ class ClipRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    clipPath(id = "band") { rect(x = 0f, y = 24f, width = 64f, height = 16f) }
+                    clipPath(id = "band") { add(Build.rect(x = 0f, y = 24f, width = 64f, height = 16f)) }
                     clipPath(id = "c", style = Style(clipPath = "band")) {
-                        circle(cx = 32f, cy = 32f, r = 16f)
+                        add(Build.circle(cx = 32f, cy = 32f, r = 16f))
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "c")))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -117,10 +121,10 @@ class ClipRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    clipPath(id = "c") { circle(cx = 32f, cy = 32f, r = 16f) }
+                    clipPath(id = "c") { add(Build.circle(cx = 32f, cy = 32f, r = 16f)) }
                     g(style = Style(clipPath = "c")) {
-                        rect(x = 0f, y = 0f, width = 32f, height = 64f, style = blue)
-                        rect(x = 32f, y = 0f, width = 32f, height = 64f, style = red)
+                        add(Build.rect(x = 0f, y = 0f, width = 32f, height = 64f, style = blue))
+                        add(Build.rect(x = 32f, y = 0f, width = 32f, height = 64f, style = red))
                     }
                 }
             }
@@ -139,20 +143,22 @@ class ClipRenderTest {
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     clipPath(id = "ring") {
-                        path(style = Style(clipRule = FillRule.EvenOdd)) {
-                            moveTo(8f, 8f)
-                            lineTo(56f, 8f)
-                            lineTo(56f, 56f)
-                            lineTo(8f, 56f)
-                            close()
-                            moveTo(24f, 24f)
-                            lineTo(40f, 24f)
-                            lineTo(40f, 40f)
-                            lineTo(24f, 40f)
-                            close()
-                        }
+                        add(
+                            Build.path(style = Style(clipRule = FillRule.EvenOdd)) {
+                                moveTo(8f, 8f)
+                                lineTo(56f, 8f)
+                                lineTo(56f, 56f)
+                                lineTo(8f, 56f)
+                                close()
+                                moveTo(24f, 24f)
+                                lineTo(40f, 24f)
+                                lineTo(40f, 40f)
+                                lineTo(24f, 40f)
+                                close()
+                            },
+                        )
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "ring"))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = "ring")))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)

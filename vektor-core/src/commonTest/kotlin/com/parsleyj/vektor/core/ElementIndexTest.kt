@@ -18,9 +18,9 @@ class ElementIndexTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "r")
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "r"))
                     g(id = "grp") {
-                        circle(cx = 0f, cy = 0f, r = 1f, id = "c")
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f, id = "c"))
                     }
                 }
             }
@@ -35,8 +35,8 @@ class ElementIndexTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "dup")
-                    rect(x = 0f, y = 0f, width = 2f, height = 2f, id = "dup")
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "dup"))
+                    add(Build.rect(x = 0f, y = 0f, width = 2f, height = 2f, id = "dup"))
                 }
             }
         assertEquals(1f, assertIs<SvgRect>(doc.getElementById("dup")).width)
@@ -46,7 +46,7 @@ class ElementIndexTest {
     fun `id defaults to null on minted nodes`() {
         val doc =
             Build.document {
-                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
+                svg(viewBox = null) { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
             }
         assertNull(
             doc.root.children
@@ -60,7 +60,11 @@ class ElementIndexTest {
         var minted: SvgCircle? = null
         val doc =
             Build.document {
-                svg(viewBox = null) { minted = circle(cx = 0f, cy = 0f, r = 1f, id = "c") }
+                svg(viewBox = null) {
+                    val c = Build.circle(cx = 0f, cy = 0f, r = 1f, id = "c")
+                    add(c)
+                    minted = c
+                }
             }
         val target = minted.let(::assertNotNull)
         val updated = doc.set(target.nodeId, SvgCircle.R, 9f)

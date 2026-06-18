@@ -31,8 +31,8 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    clipPath(id = "c") { add(Build.circle(cx = 0f, cy = 0f, r = 5f)) }
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val children = roots(doc)
@@ -47,8 +47,8 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    clipPath(id = "c") { add(Build.circle(cx = 5f, cy = 5f, r = 5f)) }
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -72,9 +72,9 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c", transform = tClip) {
-                        circle(cx = 0f, cy = 0f, r = 5f, transform = tChild)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 5f, transform = tChild))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -87,8 +87,8 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(clipRule = FillRule.EvenOdd)) {
-                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    clipPath(id = "c") { add(Build.circle(cx = 0f, cy = 0f, r = 5f)) }
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         // The cascade must run for clip-rule to land on the clip child.
@@ -104,10 +104,10 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c") {
-                        circle(cx = 2f, cy = 2f, r = 2f)
-                        rect(x = 6f, y = 6f, width = 3f, height = 3f)
+                        add(Build.circle(cx = 2f, cy = 2f, r = 2f))
+                        add(Build.rect(x = 6f, y = 6f, width = 3f, height = 3f))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -122,9 +122,9 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
-                        circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
+                        add(Build.circle(cx = 0.5f, cy = 0.5f, r = 0.5f))
                     }
-                    rect(x = 10f, y = 20f, width = 40f, height = 30f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 10f, y = 20f, width = 40f, height = 30f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -138,19 +138,21 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
-                        rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                        add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                     }
-                    rect(
-                        x = 10f,
-                        y = 20f,
-                        width = 40f,
-                        height = 30f,
-                        style =
-                            Style(
-                                clipPath = "c",
-                                stroke = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
-                                strokeWidth = 8f,
-                            ),
+                    add(
+                        Build.rect(
+                            x = 10f,
+                            y = 20f,
+                            width = 40f,
+                            height = 30f,
+                            style =
+                                Style(
+                                    clipPath = "c",
+                                    stroke = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
+                                    strokeWidth = 8f,
+                                ),
+                        ),
                     )
                 }
             }
@@ -170,9 +172,9 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
+                    clipPath(id = "c") { add(Build.circle(cx = 0f, cy = 0f, r = 5f)) }
                     g(style = Style(clipPath = "c")) {
-                        rect(x = 0f, y = 0f, width = 10f, height = 10f)
+                        add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f))
                     }
                 }
             }
@@ -189,11 +191,11 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "outer") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
+                    clipPath(id = "outer") { add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f)) }
                     clipPath(id = "c", style = Style(clipPath = "outer")) {
-                        circle(cx = 5f, cy = 5f, r = 5f)
+                        add(Build.circle(cx = 5f, cy = 5f, r = 5f))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -207,11 +209,11 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "limit") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
+                    clipPath(id = "limit") { add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f)) }
                     clipPath(id = "c") {
-                        circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipPath = "limit"))
+                        add(Build.circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipPath = "limit")))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -230,12 +232,12 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "a", style = Style(clipPath = "b")) {
-                        rect(x = 0f, y = 0f, width = 4f, height = 4f)
+                        add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f))
                     }
                     clipPath(id = "b", style = Style(clipPath = "a")) {
-                        rect(x = 0f, y = 0f, width = 4f, height = 4f)
+                        add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -250,9 +252,9 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "a", style = Style(clipPath = "a")) {
-                        rect(x = 0f, y = 0f, width = 4f, height = 4f)
+                        add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -267,9 +269,9 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX, transform = t) {
-                        rect(x = 0.2f, y = 0.2f, width = 0.6f, height = 0.6f)
+                        add(Build.rect(x = 0.2f, y = 0.2f, width = 0.6f, height = 0.6f))
                     }
-                    rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -289,7 +291,7 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "empty") { }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "empty"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "empty")))
                 }
             }
         assertEquals(0, roots(doc).size, "an empty clip region clips everything away")
@@ -300,7 +302,7 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "nope"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "nope")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -313,10 +315,10 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c") {
-                        g { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
-                        circle(cx = 5f, cy = 5f, r = 5f)
+                        g { add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)) }
+                        add(Build.circle(cx = 5f, cy = 5f, r = 5f))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -343,9 +345,9 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c") {
-                        clipPathChild = path { } // placeholder, replaced below
+                        clipPathChild = add(Build.path { }) // placeholder, replaced below
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val withData =

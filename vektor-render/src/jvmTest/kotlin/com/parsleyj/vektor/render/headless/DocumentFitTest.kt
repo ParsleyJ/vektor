@@ -10,6 +10,8 @@ import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors
@@ -124,12 +126,14 @@ class DocumentFitTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    rect(
-                        x = 0f,
-                        y = 0f,
-                        width = 32f,
-                        height = 64f,
-                        style = Style(fill = Paint.Solid(fillColor)),
+                    add(
+                        Build.rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 32f,
+                            height = 64f,
+                            style = Style(fill = Paint.Solid(fillColor)),
+                        ),
                     )
                 }
             }

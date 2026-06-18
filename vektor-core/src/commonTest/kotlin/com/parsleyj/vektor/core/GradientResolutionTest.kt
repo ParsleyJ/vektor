@@ -349,7 +349,7 @@ class GradientResolutionTest {
 
     @Test
     fun `reference to a non-gradient resolves to None with a warning`() {
-        val d = doc { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g") }
+        val d = doc { add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g")) }
         val (paint, issues) = resolve(d)
         assertEquals(ResolvedPaint.None, paint)
         assertEquals(Severity.Warning, issues.single().severity)
@@ -574,12 +574,14 @@ class GradientResolutionTest {
                             stop(1f, TestColors.BLUE)
                         }
                     }
-                    rect(
-                        x = 0f,
-                        y = 0f,
-                        width = 100f,
-                        height = 50f,
-                        style = Style(fill = Paint.Ref("g")),
+                    add(
+                        Build.rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 100f,
+                            height = 50f,
+                            style = Style(fill = Paint.Ref("g")),
+                        ),
                     )
                 }
             }

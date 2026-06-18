@@ -25,14 +25,16 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(0f, 0f)
-                        lineTo(10f, 0f)
-                        cubicTo(11f, 1f, 12f, 2f, 13f, 3f)
-                        quadTo(14f, 4f, 15f, 5f)
-                        arcTo(rx = 5f, ry = 5f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 20f, y = 0f)
-                        close()
-                    }
+                    add(
+                        Build.path {
+                            moveTo(0f, 0f)
+                            lineTo(10f, 0f)
+                            cubicTo(11f, 1f, 12f, 2f, 13f, 3f)
+                            quadTo(14f, 4f, 15f, 5f)
+                            arcTo(rx = 5f, ry = 5f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 20f, y = 0f)
+                            close()
+                        },
+                    )
                 }
             }
         val path = assertIs<SvgPath>(doc.root.children.single())
@@ -57,11 +59,13 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(0f, 0f)
-                        notch(10f)
-                        close()
-                    }
+                    add(
+                        Build.path {
+                            moveTo(0f, 0f)
+                            notch(10f)
+                            close()
+                        },
+                    )
                 }
             }
         val path = assertIs<SvgPath>(doc.root.children.single())
@@ -82,10 +86,12 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path(style = Style(fill = Paint.Solid(TestColors.RED)), transform = t) {
-                        moveTo(0f, 0f)
-                        lineTo(1f, 1f)
-                    }
+                    add(
+                        Build.path(style = Style(fill = Paint.Solid(TestColors.RED)), transform = t) {
+                            moveTo(0f, 0f)
+                            lineTo(1f, 1f)
+                        },
+                    )
                 }
             }
         val path = assertIs<SvgPath>(doc.root.children.single())
@@ -101,10 +107,12 @@ class SvgPathTest {
             Build.document {
                 svg(viewBox = null) {
                     g(style = Style(fill = Paint.Solid(TestColors.RED))) {
-                        path {
-                            moveTo(0f, 0f)
-                            lineTo(1f, 1f)
-                        }
+                        add(
+                            Build.path {
+                                moveTo(0f, 0f)
+                                lineTo(1f, 1f)
+                            },
+                        )
                     }
                 }
             }
@@ -126,10 +134,12 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(0f, 0f)
-                        lineTo(10f, 20f)
-                    }
+                    add(
+                        Build.path {
+                            moveTo(0f, 0f)
+                            lineTo(10f, 20f)
+                        },
+                    )
                 }
             }
         val source = assertIs<SvgPath>(doc.root.children.single())
@@ -142,12 +152,14 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(5f, 10f)
-                        lineTo(25f, 2f)
-                        lineTo(15f, 30f)
-                        close()
-                    }
+                    add(
+                        Build.path {
+                            moveTo(5f, 10f)
+                            lineTo(25f, 2f)
+                            lineTo(15f, 30f)
+                            close()
+                        },
+                    )
                 }
             }
         assertEquals(Rect(5f, 2f, 20f, 28f), projectSingle(doc).bounds)
@@ -160,10 +172,12 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(0f, 0f)
-                        quadTo(50f, -40f, 100f, 0f)
-                    }
+                    add(
+                        Build.path {
+                            moveTo(0f, 0f)
+                            quadTo(50f, -40f, 100f, 0f)
+                        },
+                    )
                 }
             }
         val b = projectSingle(doc).bounds
@@ -180,10 +194,12 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(0f, 0f)
-                        arcTo(rx = 10f, ry = 10f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 20f, y = 0f)
-                    }
+                    add(
+                        Build.path {
+                            moveTo(0f, 0f)
+                            arcTo(rx = 10f, ry = 10f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 20f, y = 0f)
+                        },
+                    )
                 }
             }
         val b = projectSingle(doc).bounds
@@ -199,10 +215,12 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path {
-                        moveTo(0f, 0f)
-                        arcTo(rx = 0f, ry = 10f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 20f, y = 5f)
-                    }
+                    add(
+                        Build.path {
+                            moveTo(0f, 0f)
+                            arcTo(rx = 0f, ry = 10f, xAxisRotation = 0f, largeArc = false, sweep = true, x = 20f, y = 5f)
+                        },
+                    )
                 }
             }
         assertEquals(Rect(0f, 0f, 20f, 5f), projectSingle(doc).bounds)
@@ -212,7 +230,7 @@ class SvgPathTest {
     fun `empty path projects to nothing`() {
         val doc =
             Build.document {
-                svg(viewBox = null) { path { } }
+                svg(viewBox = null) { add(Build.path { }) }
             }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(0, root.children.size)
@@ -223,12 +241,14 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    path(
-                        style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = 4f),
-                    ) {
-                        moveTo(0f, 0f)
-                        lineTo(10f, 0f)
-                    }
+                    add(
+                        Build.path(
+                            style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = 4f),
+                        ) {
+                            moveTo(0f, 0f)
+                            lineTo(10f, 0f)
+                        },
+                    )
                 }
             }
         assertEquals(Rect(-2f, -2f, 14f, 4f), projectSingle(doc).bounds)
@@ -244,11 +264,13 @@ class SvgPathTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    pathId =
-                        path {
+                    val p =
+                        Build.path {
                             moveTo(0f, 0f)
                             lineTo(1f, 1f)
-                        }.nodeId
+                        }
+                    add(p)
+                    pathId = p.nodeId
                 }
             }
         val id = pathId ?: fail("path id not captured")

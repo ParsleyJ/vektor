@@ -220,7 +220,7 @@ class SvgNodeTest {
                 svg(viewBox = null) {
                     val group =
                         g {
-                            circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
+                            circleId = add(Build.circle(cx = 0f, cy = 0f, r = 1f)).nodeId
                         }
                     gId = group.nodeId
                 }

@@ -18,7 +18,7 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill))
+                    add(Build.circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill)))
                 }
             }
         val tree = pg(doc, { false }, NoopIssueSink)
@@ -35,7 +35,7 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 50f, cy = 60f, r = 10f)
+                    add(Build.circle(cx = 50f, cy = 60f, r = 10f))
                 }
             }
         val root = pg(doc, { false }, NoopIssueSink).single() as Container
@@ -50,7 +50,7 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    c = circle(cx = 0f, cy = 0f, r = 1f, transform = xform)
+                    c = add(Build.circle(cx = 0f, cy = 0f, r = 1f, transform = xform))
                 }
             }
         val root = pg(doc, { false }, NoopIssueSink).single() as Container
@@ -65,7 +65,7 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 10f, cy = 20f, r = 4f)
+                    add(Build.circle(cx = 10f, cy = 20f, r = 4f))
                 }
             }
         val leaf = (pg(doc, { false }, NoopIssueSink).single() as Container).children[0] as PathLike
@@ -88,8 +88,8 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 10f, cy = 10f, r = 5f)
-                    circle(cx = 50f, cy = 50f, r = 5f)
+                    add(Build.circle(cx = 10f, cy = 10f, r = 5f))
+                    add(Build.circle(cx = 50f, cy = 50f, r = 5f))
                 }
             }
         val root = pg(doc, { false }, NoopIssueSink).single() as Container
@@ -112,7 +112,7 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                 }
             }
         val tree = doc.renderTree()
@@ -172,7 +172,7 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    c = circle(cx = 50f, cy = 60f, r = 10f, transform = xform)
+                    c = add(Build.circle(cx = 50f, cy = 60f, r = 10f, transform = xform))
                 }
             }
         val root = pg(doc, { it === c }, NoopIssueSink).single() as Container
@@ -216,8 +216,8 @@ class ProjectGeometryTest {
                 svg(viewBox = null) {
                     grp =
                         g {
-                            circle(cx = 0f, cy = 0f, r = 5f)
-                            circle(cx = 20f, cy = 20f, r = 5f)
+                            add(Build.circle(cx = 0f, cy = 0f, r = 5f))
+                            add(Build.circle(cx = 20f, cy = 20f, r = 5f))
                         }
                 }
             }
@@ -237,8 +237,8 @@ class ProjectGeometryTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    slotted = circle(cx = 10f, cy = 10f, r = 5f)
-                    circle(cx = 50f, cy = 50f, r = 5f)
+                    slotted = add(Build.circle(cx = 10f, cy = 10f, r = 5f))
+                    add(Build.circle(cx = 50f, cy = 50f, r = 5f))
                 }
             }
         val root = pg(doc, { it === slotted }, NoopIssueSink).single() as Container

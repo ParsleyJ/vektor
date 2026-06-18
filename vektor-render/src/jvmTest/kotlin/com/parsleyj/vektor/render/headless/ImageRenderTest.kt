@@ -9,6 +9,8 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.image
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,7 +32,7 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 64f)
+                    add(Build.image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 64f))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -51,13 +53,15 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(
-                        href = pngDataUri,
-                        x = 0f,
-                        y = 0f,
-                        width = 64f,
-                        height = 64f,
-                        style = Style(opacity = 0.5f),
+                    add(
+                        Build.image(
+                            href = pngDataUri,
+                            x = 0f,
+                            y = 0f,
+                            width = 64f,
+                            height = 64f,
+                            style = Style(opacity = 0.5f),
+                        ),
                     )
                 }
             }
@@ -82,13 +86,15 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(
-                        href = pngDataUri,
-                        x = 0f,
-                        y = 0f,
-                        width = 64f,
-                        height = 64f,
-                        style = Style(opacity = 0f),
+                    add(
+                        Build.image(
+                            href = pngDataUri,
+                            x = 0f,
+                            y = 0f,
+                            width = 64f,
+                            height = 64f,
+                            style = Style(opacity = 0f),
+                        ),
                     )
                 }
             }
@@ -108,7 +114,7 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 32f)
+                    add(Build.image(href = pngDataUri, x = 0f, y = 0f, width = 64f, height = 32f))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -126,13 +132,15 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(
-                        href = pngDataUri,
-                        x = 0f,
-                        y = 0f,
-                        width = 64f,
-                        height = 32f,
-                        preserveAspectRatio = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE),
+                    add(
+                        Build.image(
+                            href = pngDataUri,
+                            x = 0f,
+                            y = 0f,
+                            width = 64f,
+                            height = 32f,
+                            preserveAspectRatio = PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.SLICE),
+                        ),
                     )
                 }
             }
@@ -147,7 +155,7 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(href = "file:nope.png", x = 0f, y = 0f, width = 64f, height = 64f)
+                    add(Build.image(href = "file:nope.png", x = 0f, y = 0f, width = 64f, height = 64f))
                 }
             }
         val issues = mutableListOf<SvgIssue>()
@@ -186,12 +194,14 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(
-                        href = ImageRef.Resolved(ForeignKey, width = 8, height = 8),
-                        x = 0f,
-                        y = 0f,
-                        width = 64f,
-                        height = 64f,
+                    add(
+                        Build.image(
+                            href = ImageRef.Resolved(ForeignKey, width = 8, height = 8),
+                            x = 0f,
+                            y = 0f,
+                            width = 64f,
+                            height = 64f,
+                        ),
                     )
                 }
             }
@@ -208,7 +218,7 @@ class ImageRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    image(href = "data:image/png;base64,AAAA", x = 0f, y = 0f, width = 64f, height = 64f)
+                    add(Build.image(href = "data:image/png;base64,AAAA", x = 0f, y = 0f, width = 64f, height = 64f))
                 }
             }
         val issues = mutableListOf<SvgIssue>()

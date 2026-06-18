@@ -9,6 +9,8 @@ import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.document
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
@@ -91,11 +93,13 @@ class HeadlessJvmRasterizeTest {
 private fun greenCircleDoc(): SvgDocument =
     Build.document {
         svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-            circle(
-                cx = 50f,
-                cy = 50f,
-                r = 30f,
-                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+            add(
+                Build.circle(
+                    cx = 50f,
+                    cy = 50f,
+                    r = 30f,
+                    style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                ),
             )
         }
     }

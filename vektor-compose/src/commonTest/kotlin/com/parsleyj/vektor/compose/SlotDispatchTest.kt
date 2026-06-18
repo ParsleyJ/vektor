@@ -35,6 +35,9 @@ import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.set
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
@@ -60,7 +63,7 @@ class SlotDispatchTest {
     private fun oneShapeDoc(id: String): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(TestColors.RED)), id = id)
+                add(Build.rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(TestColors.RED)), id = id))
             }
         }
 
@@ -143,8 +146,8 @@ class SlotDispatchTest {
             val doc =
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
-                        circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+                        add(Build.circle(cx = 25f, cy = 25f, r = 10f, id = "slot"))
+                        add(Build.circle(cx = 75f, cy = 75f, r = 10f, id = "other"))
                     }
                 }
             val otherId = doc.root.children[1].nodeId
@@ -176,8 +179,8 @@ class SlotDispatchTest {
             val doc =
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
-                        circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+                        add(Build.circle(cx = 25f, cy = 25f, r = 10f, id = "slot"))
+                        add(Build.circle(cx = 75f, cy = 75f, r = 10f, id = "other"))
                     }
                 }
             val slottedId = doc.root.children[0].nodeId
@@ -207,7 +210,7 @@ class SlotDispatchTest {
             val doc =
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        rect(x = 10f, y = 10f, width = 40f, height = 30f, id = "target")
+                        add(Build.rect(x = 10f, y = 10f, width = 40f, height = 30f, id = "target"))
                     }
                 }
             setContent {
@@ -297,8 +300,8 @@ class SlotDispatchTest {
             val doc =
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        circle(cx = 25f, cy = 25f, r = 10f, id = "slot")
-                        circle(cx = 75f, cy = 75f, r = 10f, id = "other")
+                        add(Build.circle(cx = 25f, cy = 25f, r = 10f, id = "slot"))
+                        add(Build.circle(cx = 75f, cy = 75f, r = 10f, id = "other"))
                     }
                 }
             val otherId = doc.root.children[1].nodeId
@@ -331,7 +334,7 @@ class SlotDispatchTest {
             val doc =
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        rect(x = 40f, y = 40f, width = 20f, height = 20f, id = "target")
+                        add(Build.rect(x = 40f, y = 40f, width = 20f, height = 20f, id = "target"))
                     }
                 }
             setContent {
@@ -522,7 +525,7 @@ class SlotDispatchTest {
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                         g(transform = Affine.skewX(0.3f)) {
-                            rect(x = 20f, y = 30f, width = 40f, height = 40f, id = "target")
+                            add(Build.rect(x = 20f, y = 30f, width = 40f, height = 40f, id = "target"))
                         }
                     }
                 }

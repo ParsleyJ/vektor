@@ -127,9 +127,9 @@ class SvgDocumentTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                     g {
-                        target = circle(cx = 0f, cy = 0f, r = 1f)
+                        target = add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -247,7 +247,7 @@ class SvgDocumentTest {
                 svg(viewBox = null) {
                     group =
                         g {
-                            circle(cx = 0f, cy = 0f, r = 1f)
+                            add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                         }
                 }
             }
@@ -286,8 +286,8 @@ class SvgDocumentTest {
                 svg(viewBox = null) {
                     group =
                         g {
-                            a = circle(cx = 1f, cy = 0f, r = 1f)
-                            b = circle(cx = 2f, cy = 0f, r = 1f)
+                            a = add(Build.circle(cx = 1f, cy = 0f, r = 1f))
+                            b = add(Build.circle(cx = 2f, cy = 0f, r = 1f))
                         }
                 }
             }
@@ -313,8 +313,8 @@ class SvgDocumentTest {
                 svg(viewBox = null) {
                     group =
                         g {
-                            original = circle(cx = 1f, cy = 0f, r = 1f)
-                            sibling = circle(cx = 2f, cy = 0f, r = 1f)
+                            original = add(Build.circle(cx = 1f, cy = 0f, r = 1f))
+                            sibling = add(Build.circle(cx = 2f, cy = 0f, r = 1f))
                         }
                 }
             }
@@ -339,7 +339,7 @@ class SvgDocumentTest {
                 svg(viewBox = null) {
                     defs {
                         clipPath(id = "c") {
-                            leaf = rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                            leaf = add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                         }
                     }
                 }
@@ -358,10 +358,10 @@ class SvgDocumentTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    offPathSibling = circle(cx = 7f, cy = 0f, r = 3f)
+                    offPathSibling = add(Build.circle(cx = 7f, cy = 0f, r = 3f))
                     defs {
                         clipPath(id = "c") {
-                            target = circle(cx = 0f, cy = 0f, r = 1f)
+                            target = add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                         }
                     }
                 }
@@ -384,7 +384,7 @@ class SvgDocumentTest {
                 svg(viewBox = null) {
                     defs {
                         clipPath(id = "c") {
-                            circle(cx = 0f, cy = 0f, r = 1f)
+                            add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                         }
                     }
                 }

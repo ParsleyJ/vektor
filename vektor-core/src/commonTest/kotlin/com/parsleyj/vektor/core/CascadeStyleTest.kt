@@ -49,7 +49,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(fill = Paint.Solid(TestColors.RED)),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style()))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -70,7 +70,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(fill = Paint.Solid(TestColors.RED)),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(TestColors.BLUE)))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(TestColors.BLUE))))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -91,7 +91,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(fillOpacity = 0.5f),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style()))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -112,7 +112,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(fillOpacity = 0.5f),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f)))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -142,7 +142,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(opacity = 0.5f),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style()))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -163,7 +163,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(opacity = 0.5f),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f)))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -184,7 +184,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(opacity = 0.5f),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f)))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -203,7 +203,7 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(color = TestColors.RED),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor)))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -224,11 +224,13 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(color = TestColors.RED),
                 ) {
-                    circle(
-                        cx = 0f,
-                        cy = 0f,
-                        r = 1f,
-                        style = Style(color = TestColors.BLUE, fill = Paint.CurrentColor),
+                    add(
+                        Build.circle(
+                            cx = 0f,
+                            cy = 0f,
+                            r = 1f,
+                            style = Style(color = TestColors.BLUE, fill = Paint.CurrentColor),
+                        ),
                     )
                 }
             }
@@ -247,7 +249,7 @@ class CascadeStyleTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor)))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -319,7 +321,7 @@ class CascadeStyleTest {
         val doc =
             Build.document {
                 svg(viewBox = null, style = fullStyle) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle)
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -370,8 +372,8 @@ class CascadeStyleTest {
                     viewBox = null,
                     style = Style(fill = Paint.Solid(TestColors.RED)),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style()) // needs inheritance
-                    circle(cx = 1f, cy = 0f, r = 1f, style = fullStyle) // already fully set
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style())) // needs inheritance
+                    add(Build.circle(cx = 1f, cy = 0f, r = 1f, style = fullStyle)) // already fully set
                 }
             }
         val needyId = doc.root.children[0].nodeId
@@ -405,8 +407,8 @@ class CascadeStyleTest {
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(fill = Paint.Solid(TestColors.RED))) {
-                    title("Accessibility title")
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    add(Build.title("Accessibility title"))
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style()))
                 }
             }
         val originalTitle = doc.root.children[0]
@@ -500,7 +502,7 @@ class CascadeStyleTest {
             Build.document {
                 svg(viewBox = null, style = Style(color = TestColors.RED)) {
                     g(style = Style(fill = Paint.Solid(TestColors.BLUE))) {
-                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor)))
                     }
                 }
             }
@@ -523,7 +525,8 @@ class CascadeStyleTest {
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(fill = Paint.Solid(TestColors.RED))) {
-                    circleNode = circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    circleNode = Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    add(circleNode)
                 }
             }
         val circleId = circleNode.nodeId

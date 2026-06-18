@@ -33,14 +33,14 @@ class ShapesBuildTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    title("sample")
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
-                    ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f)
-                    line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f)
-                    polygon(points = persistentListOf(Point(0f, 0f)))
-                    polyline(points = persistentListOf(Point(0f, 0f)))
-                    desc("described")
-                    metadata("<rdf/>")
+                    add(Build.title("sample"))
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
+                    add(Build.ellipse(cx = 0f, cy = 0f, rx = 1f, ry = 1f))
+                    add(Build.line(x1 = 0f, y1 = 0f, x2 = 1f, y2 = 1f))
+                    add(Build.polygon(points = persistentListOf(Point(0f, 0f))))
+                    add(Build.polyline(points = persistentListOf(Point(0f, 0f))))
+                    add(Build.desc("described"))
+                    add(Build.metadata("<rdf/>"))
                 }
             }
         val kinds = doc.root.children.map { it::class.simpleName }
@@ -101,7 +101,7 @@ class ShapesBuildTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect = rect(x = 0f, y = 0f, width = 10f, height = 10f)
+                    rect = add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f))
                 }
             }
         val updated = doc.set(rect.nodeId, SvgRect.Width, 99f)

@@ -102,7 +102,7 @@ class MarkerWalkContractTest {
         val d =
             doc {
                 g(id = "g") {
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val (paint, issues) = resolve(d)
@@ -120,7 +120,7 @@ class MarkerWalkContractTest {
         // Pins the explicit graphic-leaf residual tail: a url(#id) pointing
         // at a <rect> (a non-image SvgGraphic leaf, NOT covered by any
         // marker) still warns and paints None.
-        val d = doc { rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g") }
+        val d = doc { add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "g")) }
         val (paint, issues) = resolve(d)
         assertEquals(ResolvedPaint.None, paint)
         val issue = issues.single()
@@ -200,7 +200,7 @@ class MarkerWalkContractTest {
         // crash).
         val d =
             doc {
-                rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "box")
+                add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "box"))
                 linearGradient(id = "g", href = "box")
             }
         val (paint, _) = resolve(d)
@@ -238,9 +238,10 @@ class MarkerWalkContractTest {
             lateinit var gradient: SvgLinearGradient
             val d =
                 doc {
-                    circle = circle(cx = 5f, cy = 5f, r = 3f)
-                    image = image(href = pngDataUri, x = 1f, y = 2f, width = 10f, height = 10f)
-                    group = g { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
+                    circle = Build.circle(cx = 5f, cy = 5f, r = 3f)
+                    add(circle)
+                    image = add(Build.image(href = pngDataUri, x = 1f, y = 2f, width = 10f, height = 10f))
+                    group = g { add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f)) }
                     gradient =
                         linearGradient(id = "lg") {
                             stop(0f, red)
@@ -278,10 +279,10 @@ class MarkerWalkContractTest {
             val d =
                 doc {
                     g {
-                        rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "box")
-                        circle(cx = 1f, cy = 1f, r = 1f)
+                        add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "box"))
+                        add(Build.circle(cx = 1f, cy = 1f, r = 1f))
                     }
-                    use(href = "box", x = 10f, y = 10f)
+                    add(Build.use(href = "box", x = 10f, y = 10f))
                     linearGradient(id = "lg") {
                         stop(0f, red)
                         stop(1f, blue)

@@ -18,7 +18,7 @@ class DefsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
+                    defs { add(Build.circle(cx = 0f, cy = 0f, r = 5f, id = "dot")) }
                 }
             }
         val defs = assertIs<SvgDefs>(doc.root.children.single())
@@ -31,8 +31,8 @@ class DefsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    defs { circle(cx = 0f, cy = 0f, r = 5f) }
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    defs { add(Build.circle(cx = 0f, cy = 0f, r = 5f)) }
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
@@ -49,7 +49,7 @@ class DefsTest {
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(fillRule = FillRule.EvenOdd)) {
-                    defs { circle(cx = 0f, cy = 0f, r = 1f) }
+                    defs { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
                 }
             }
         val out = cascade(doc, NoopIssueSink)

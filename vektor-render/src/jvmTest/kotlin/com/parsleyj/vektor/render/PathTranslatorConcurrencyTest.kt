@@ -11,9 +11,13 @@ import com.parsleyj.vektor.core.PathScope
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.circle
 import com.parsleyj.vektor.core.close
+import com.parsleyj.vektor.core.document
 import com.parsleyj.vektor.core.lineTo
 import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.core.path
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Callable
@@ -151,24 +155,28 @@ private fun cachePressureDoc(): SvgDocument {
     return Build.document {
         svg(viewBox = Rect(0f, 0f, 96f, 96f)) {
             clipPath(id = "halfClip") {
-                rect(x = 0f, y = 0f, width = 96f, height = 60f)
+                add(Build.rect(x = 0f, y = 0f, width = 96f, height = 60f))
             }
             // Repeated, structurally-equal stars at different positions:
             // each draw caches the first and hits the cache for the rest.
             for (cx in listOf(20f, 48f, 76f)) {
-                path(
-                    style = Style(fill = blue),
-                    transform = Affine.translate(cx, 24f),
-                ) { star() }
+                add(
+                    Build.path(
+                        style = Style(fill = blue),
+                        transform = Affine.translate(cx, 24f),
+                    ) { star() },
+                )
             }
             // A couple of distinct shapes so the tree is non-trivial.
-            circle(cx = 30f, cy = 70f, r = 14f, style = Style(fill = red))
-            rect(
-                x = 55f,
-                y = 56f,
-                width = 28f,
-                height = 28f,
-                style = Style(fill = green, clipPath = "halfClip"),
+            add(Build.circle(cx = 30f, cy = 70f, r = 14f, style = Style(fill = red)))
+            add(
+                Build.rect(
+                    x = 55f,
+                    y = 56f,
+                    width = 28f,
+                    height = 28f,
+                    style = Style(fill = green, clipPath = "halfClip"),
+                ),
             )
         }
     }

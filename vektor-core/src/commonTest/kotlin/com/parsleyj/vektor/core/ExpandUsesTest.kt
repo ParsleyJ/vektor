@@ -42,8 +42,8 @@ class ExpandUsesTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
-                    useNode = use(href = "#dot", x = 10f, y = 5f)
+                    defs { add(Build.circle(cx = 1f, cy = 2f, r = 3f, id = "dot")) }
+                    useNode = add(Build.use(href = "#dot", x = 10f, y = 5f))
                 }
             }
         val u = useNode.let(::assertNotNull)
@@ -63,9 +63,9 @@ class ExpandUsesTest {
             Build.document {
                 svg(viewBox = null) {
                     defs {
-                        circle(cx = 0f, cy = 0f, r = 1f, id = "dot", style = Style(strokeWidth = 2f))
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f, id = "dot", style = Style(strokeWidth = 2f)))
                     }
-                    use(href = "#dot", style = Style(fill = red(), strokeWidth = 9f))
+                    add(Build.use(href = "#dot", style = Style(fill = red(), strokeWidth = 9f)))
                 }
             }
         val (out, _) = expandCollecting(doc)
@@ -80,9 +80,9 @@ class ExpandUsesTest {
             Build.document {
                 svg(viewBox = null) {
                     defs {
-                        rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "r", style = Style(opacity = 0.5f))
+                        add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "r", style = Style(opacity = 0.5f)))
                     }
-                    use(href = "#r", style = Style(opacity = 0.5f))
+                    add(Build.use(href = "#r", style = Style(opacity = 0.5f)))
                 }
             }
         val (out, _) = expandCollecting(doc)
@@ -96,16 +96,18 @@ class ExpandUsesTest {
             Build.document {
                 svg(viewBox = null) {
                     defs {
-                        rect(
-                            x = 0f,
-                            y = 0f,
-                            width = 1f,
-                            height = 1f,
-                            id = "r",
-                            transform = Affine.scale(2f, 2f),
+                        add(
+                            Build.rect(
+                                x = 0f,
+                                y = 0f,
+                                width = 1f,
+                                height = 1f,
+                                id = "r",
+                                transform = Affine.scale(2f, 2f),
+                            ),
                         )
                     }
-                    use(href = "#r", x = 10f, y = 0f, transform = Affine.rotate(90f))
+                    add(Build.use(href = "#r", x = 10f, y = 0f, transform = Affine.rotate(90f)))
                 }
             }
         val (out, _) = expandCollecting(doc)
@@ -129,10 +131,10 @@ class ExpandUsesTest {
                 svg(viewBox = null) {
                     defs {
                         g(id = "grp") {
-                            targetChild = circle(cx = 0f, cy = 0f, r = 1f)
+                            targetChild = add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                         }
                     }
-                    useNode = use(href = "#grp", x = 4f, y = 0f, style = Style(fill = red()))
+                    useNode = add(Build.use(href = "#grp", x = 4f, y = 0f, style = Style(fill = red())))
                 }
             }
         val u = useNode.let(::assertNotNull)
@@ -153,10 +155,10 @@ class ExpandUsesTest {
             Build.document {
                 svg(viewBox = null) {
                     defs {
-                        circle(cx = 0f, cy = 0f, r = 1f, id = "leaf")
-                        use(href = "#leaf", x = 1f, y = 0f, id = "mid")
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f, id = "leaf"))
+                        add(Build.use(href = "#leaf", x = 1f, y = 0f, id = "mid"))
                     }
-                    use(href = "#mid", x = 10f, y = 0f)
+                    add(Build.use(href = "#mid", x = 10f, y = 0f))
                 }
             }
         val (out, issues) = expandCollecting(doc)
@@ -174,9 +176,9 @@ class ExpandUsesTest {
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                     symbol(id = "sym", viewBox = Rect(0f, 0f, 10f, 10f)) {
-                        circle(cx = 5f, cy = 5f, r = 5f)
+                        add(Build.circle(cx = 5f, cy = 5f, r = 5f))
                     }
-                    use(href = "#sym", x = 30f, y = 30f, width = 20f, height = 20f)
+                    add(Build.use(href = "#sym", x = 30f, y = 30f, width = 20f, height = 20f))
                 }
             }
         val (out, issues) = expandCollecting(doc)
@@ -206,8 +208,8 @@ class ExpandUsesTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    symbol(id = "sym") { circle(cx = 0f, cy = 0f, r = 1f) }
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    symbol(id = "sym") { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val pg = BasicShapesProjectGeometry()
@@ -222,8 +224,8 @@ class ExpandUsesTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    use(href = "#nope")
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    add(Build.use(href = "#nope"))
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val (out, issues) = expandCollecting(doc)
@@ -241,10 +243,10 @@ class ExpandUsesTest {
             Build.document {
                 svg(viewBox = null) {
                     defs {
-                        g(id = "a") { use(href = "#b") }
-                        g(id = "b") { use(href = "#a") }
+                        g(id = "a") { add(Build.use(href = "#b")) }
+                        g(id = "b") { add(Build.use(href = "#a")) }
                     }
-                    use(href = "#a")
+                    add(Build.use(href = "#a"))
                 }
             }
         val (out, issues) = expandCollecting(doc)
@@ -262,8 +264,8 @@ class ExpandUsesTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
-                    use(href = "#c")
+                    clipPath(id = "c") { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
+                    add(Build.use(href = "#c"))
                 }
             }
         val (out, issues) = expandCollecting(doc)
@@ -278,9 +280,9 @@ class ExpandUsesTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
-                    use(href = "#dot")
-                    use(href = "#missing")
+                    defs { add(Build.circle(cx = 0f, cy = 0f, r = 5f, id = "dot")) }
+                    add(Build.use(href = "#dot"))
+                    add(Build.use(href = "#missing"))
                 }
             }
         val issues = mutableListOf<SvgIssue>()
@@ -296,9 +298,9 @@ class ExpandUsesTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    defs { rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "r") }
-                    clipPath(id = "c") { use(href = "#r") }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    defs { add(Build.rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "r")) }
+                    clipPath(id = "c") { add(Build.use(href = "#r")) }
+                    add(Build.rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c")))
                 }
             }
         val tree = doc.renderTree()

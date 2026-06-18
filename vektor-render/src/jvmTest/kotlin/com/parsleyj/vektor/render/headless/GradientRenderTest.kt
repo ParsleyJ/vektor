@@ -9,6 +9,8 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -34,7 +36,7 @@ class GradientRenderTest {
                             stop(1f, TestColors.BLUE)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g"))))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -79,12 +81,14 @@ class GradientRenderTest {
                             stop(1f, TestColors.BLUE)
                         }
                     }
-                    rect(
-                        x = 0f,
-                        y = 0f,
-                        width = 64f,
-                        height = 64f,
-                        style = Style(fill = Paint.Ref("g"), fillOpacity = 0.5f),
+                    add(
+                        Build.rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 64f,
+                            height = 64f,
+                            style = Style(fill = Paint.Ref("g"), fillOpacity = 0.5f),
+                        ),
                     )
                 }
             }
@@ -120,7 +124,7 @@ class GradientRenderTest {
                             stop(1f, TestColors.BLACK)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g"))))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -151,7 +155,7 @@ class GradientRenderTest {
                         stop(1f, TestColors.BLUE)
                     }
                 }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g"))))
             }
         }
 
@@ -182,7 +186,7 @@ class GradientRenderTest {
                             stop(1f, TestColors.BLUE)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g"))))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -209,7 +213,7 @@ class GradientRenderTest {
                             stop(1f, TestColors.BLACK)
                         }
                     }
-                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+                    add(Build.rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g"))))
                 }
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
@@ -233,17 +237,19 @@ class GradientRenderTest {
                             stop(1f, TestColors.BLUE)
                         }
                     }
-                    rect(
-                        x = 8f,
-                        y = 8f,
-                        width = 48f,
-                        height = 48f,
-                        style =
-                            Style(
-                                fill = Paint.None,
-                                stroke = Paint.Ref("g"),
-                                strokeWidth = 8f,
-                            ),
+                    add(
+                        Build.rect(
+                            x = 8f,
+                            y = 8f,
+                            width = 48f,
+                            height = 48f,
+                            style =
+                                Style(
+                                    fill = Paint.None,
+                                    stroke = Paint.Ref("g"),
+                                    strokeWidth = 8f,
+                                ),
+                        ),
                     )
                 }
             }

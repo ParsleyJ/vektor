@@ -4,6 +4,9 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -32,8 +35,8 @@ class OpacityCompositingRenderTest {
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     g(style = Style(opacity = 0.5f)) {
-                        circle(cx = 22f, cy = 32f, r = 16f, style = Style(fill = green))
-                        circle(cx = 42f, cy = 32f, r = 16f, style = Style(fill = green))
+                        add(Build.circle(cx = 22f, cy = 32f, r = 16f, style = Style(fill = green)))
+                        add(Build.circle(cx = 42f, cy = 32f, r = 16f, style = Style(fill = green)))
                     }
                 }
             }
@@ -65,18 +68,20 @@ class OpacityCompositingRenderTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                    rect(
-                        x = 16f,
-                        y = 16f,
-                        width = 32f,
-                        height = 32f,
-                        style =
-                            Style(
-                                fill = Paint.Solid(TestColors.BLUE),
-                                stroke = Paint.Solid(TestColors.RED),
-                                strokeWidth = 8f,
-                                opacity = 0.5f,
-                            ),
+                    add(
+                        Build.rect(
+                            x = 16f,
+                            y = 16f,
+                            width = 32f,
+                            height = 32f,
+                            style =
+                                Style(
+                                    fill = Paint.Solid(TestColors.BLUE),
+                                    stroke = Paint.Solid(TestColors.RED),
+                                    strokeWidth = 8f,
+                                    opacity = 0.5f,
+                                ),
+                        ),
                     )
                 }
             }
@@ -109,11 +114,13 @@ class OpacityCompositingRenderTest {
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     g(style = Style(opacity = 0f)) {
-                        circle(
-                            cx = 32f,
-                            cy = 32f,
-                            r = 16f,
-                            style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                        add(
+                            Build.circle(
+                                cx = 32f,
+                                cy = 32f,
+                                r = 16f,
+                                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                            ),
                         )
                     }
                 }
@@ -138,11 +145,13 @@ class OpacityCompositingRenderTest {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
                     g(style = Style(opacity = 0.5f)) {
                         g(style = Style(opacity = 0.5f)) {
-                            circle(
-                                cx = 32f,
-                                cy = 32f,
-                                r = 16f,
-                                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                            add(
+                                Build.circle(
+                                    cx = 32f,
+                                    cy = 32f,
+                                    r = 16f,
+                                    style = Style(fill = Paint.Solid(TestColors.GREEN)),
+                                ),
                             )
                         }
                     }

@@ -32,6 +32,26 @@ import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.core.SvgText
 import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.SvgUse
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.clipPath
+import com.parsleyj.vektor.core.defs
+import com.parsleyj.vektor.core.desc
+import com.parsleyj.vektor.core.ellipse
+import com.parsleyj.vektor.core.g
+import com.parsleyj.vektor.core.image
+import com.parsleyj.vektor.core.line
+import com.parsleyj.vektor.core.linearGradient
+import com.parsleyj.vektor.core.metadata
+import com.parsleyj.vektor.core.path
+import com.parsleyj.vektor.core.polygon
+import com.parsleyj.vektor.core.polyline
+import com.parsleyj.vektor.core.radialGradient
+import com.parsleyj.vektor.core.rect
+import com.parsleyj.vektor.core.svg
+import com.parsleyj.vektor.core.symbol
+import com.parsleyj.vektor.core.text
+import com.parsleyj.vektor.core.title
+import com.parsleyj.vektor.core.use
 import kotlinx.collections.immutable.toPersistentList
 
 /**

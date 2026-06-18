@@ -15,6 +15,8 @@ import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.image
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -71,7 +73,7 @@ class OnIssueLivenessTest {
     private fun oneImageDoc(href: String): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img")
+                add(Build.image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img"))
             }
         }
 

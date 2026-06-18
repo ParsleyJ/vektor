@@ -53,7 +53,7 @@ class BuildTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
-                    circleNode = circle(cx = 100f, cy = 100f, r = 25f)
+                    circleNode = add(Build.circle(cx = 100f, cy = 100f, r = 25f))
                 }
             }
         assertEquals(Rect(0f, 0f, 200f, 200f), doc.root.viewBox)
@@ -69,9 +69,9 @@ class BuildTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    a = circle(cx = 1f, cy = 0f, r = 1f)
-                    b = circle(cx = 2f, cy = 0f, r = 1f)
-                    c = circle(cx = 3f, cy = 0f, r = 1f)
+                    a = add(Build.circle(cx = 1f, cy = 0f, r = 1f))
+                    b = add(Build.circle(cx = 2f, cy = 0f, r = 1f))
+                    c = add(Build.circle(cx = 3f, cy = 0f, r = 1f))
                 }
             }
         assertEquals(listOf(a.nodeId, b.nodeId, c.nodeId), doc.root.children.map { it.nodeId })
@@ -102,7 +102,7 @@ class BuildTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    captured = circle(cx = 5f, cy = 6f, r = 7f)
+                    captured = add(Build.circle(cx = 5f, cy = 6f, r = 7f))
                 }
             }
         val c = captured
@@ -117,7 +117,7 @@ class BuildTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                 }
             }
         assertNull(doc.findById(NodeId.mint()))

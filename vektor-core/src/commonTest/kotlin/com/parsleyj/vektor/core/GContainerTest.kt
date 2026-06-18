@@ -39,8 +39,8 @@ class GContainerTest {
             Build.document {
                 svg(viewBox = null) {
                     g(transform = t, style = Style(fill = Paint.Solid(TestColors.RED))) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
-                        rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
+                        add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                     }
                 }
             }
@@ -58,7 +58,7 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    captured = g { circle(cx = 0f, cy = 0f, r = 1f) }
+                    captured = g { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
                 }
             }
         val g = assertIs<SvgG>(doc.root.children.single())
@@ -76,7 +76,7 @@ class GContainerTest {
                 svg(viewBox = null) {
                     g(transform = t10) {
                         g(transform = t20) {
-                            circle(cx = 0f, cy = 0f, r = 1f)
+                            add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                         }
                     }
                 }
@@ -100,7 +100,7 @@ class GContainerTest {
             Build.document {
                 svg(viewBox = null) {
                     g(transform = Affine.translate(10f, 0f)) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -129,7 +129,7 @@ class GContainerTest {
             Build.document {
                 svg(viewBox = null) {
                     g(style = Style(fill = Paint.Solid(TestColors.RED))) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -146,7 +146,7 @@ class GContainerTest {
             Build.document {
                 svg(viewBox = null, style = Style(color = TestColors.RED)) {
                     g {
-                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor)))
                     }
                 }
             }
@@ -166,7 +166,7 @@ class GContainerTest {
                 svg(viewBox = null) {
                     g(transform = Affine.translate(10f, 0f)) {
                         g {
-                            circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
+                            circleId = add(Build.circle(cx = 0f, cy = 0f, r = 1f)).nodeId
                         }
                     }
                 }
@@ -191,7 +191,7 @@ class GContainerTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    gId = g { circle(cx = 0f, cy = 0f, r = 1f) }.nodeId
+                    gId = g { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }.nodeId
                 }
             }
         val id = gId ?: fail("g id not captured")

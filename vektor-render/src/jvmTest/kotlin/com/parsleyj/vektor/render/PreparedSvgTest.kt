@@ -24,6 +24,8 @@ import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.document
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
@@ -62,12 +64,14 @@ class PreparedSvgTest {
     private fun greenCircleDoc(circleId: String? = null): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(
-                    cx = 50f,
-                    cy = 50f,
-                    r = 30f,
-                    style = Style(fill = Paint.Solid(green)),
-                    id = circleId,
+                add(
+                    Build.circle(
+                        cx = 50f,
+                        cy = 50f,
+                        r = 30f,
+                        style = Style(fill = Paint.Solid(green)),
+                        id = circleId,
+                    ),
                 )
             }
         }

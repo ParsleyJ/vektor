@@ -36,7 +36,7 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "circleClip", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
-                        circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
+                        add(Build.circle(cx = 0.5f, cy = 0.5f, r = 0.5f))
                     }
                 }
             }
@@ -63,7 +63,7 @@ class ClipPathModelTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    minted = clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
+                    minted = clipPath(id = "c") { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
                 }
             }
         val found = assertIs<SvgClipPath>(doc.getElementById("c"))
@@ -78,7 +78,7 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c") {
-                        circleId = circle(cx = 0f, cy = 0f, r = 1f).nodeId
+                        circleId = add(Build.circle(cx = 0f, cy = 0f, r = 1f)).nodeId
                     }
                 }
             }
@@ -98,7 +98,7 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null) {
                     g(style = Style(clipPath = "c")) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -115,7 +115,7 @@ class ClipPathModelTest {
             Build.document {
                 svg(viewBox = null, style = Style(clipRule = FillRule.EvenOdd)) {
                     clipPath(id = "c") {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -129,7 +129,7 @@ class ClipPathModelTest {
     fun `clip-rule resolves to nonzero at the root`() {
         val doc =
             Build.document {
-                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
+                svg(viewBox = null) { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())

@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.document
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 

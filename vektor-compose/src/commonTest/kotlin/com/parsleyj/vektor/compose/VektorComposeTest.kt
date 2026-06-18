@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SvgCircle
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.document
 import com.parsleyj.vektor.core.set
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +47,7 @@ class VektorComposeTest {
             val doc =
                 Build.document {
                     svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        circle(cx = 50f, cy = 50f, r = 20f)
+                        add(Build.circle(cx = 50f, cy = 50f, r = 20f))
                     }
                 }
             val circleId = doc.root.children[0].nodeId

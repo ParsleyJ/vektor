@@ -45,7 +45,7 @@ class OpacityCompositingTest {
             Build.document {
                 svg(viewBox = null, style = Style(opacity = 0.5f)) {
                     g(style = Style(opacity = 0.5f)) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -62,7 +62,7 @@ class OpacityCompositingTest {
             Build.document {
                 svg(viewBox = null) {
                     g(style = Style(opacity = 0.5f)) {
-                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.25f))
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.25f)))
                     }
                 }
             }
@@ -80,7 +80,7 @@ class OpacityCompositingTest {
             Build.document {
                 svg(viewBox = null, style = Style(opacity = 0.8f)) {
                     g(style = Style(opacity = 0.5f)) {
-                        circle(cx = 0f, cy = 0f, r = 1f)
+                        add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                     }
                 }
             }
@@ -94,7 +94,7 @@ class OpacityCompositingTest {
     fun `container with unset opacity carries 1`() {
         val doc =
             Build.document {
-                svg(viewBox = null) { g { circle(cx = 0f, cy = 0f, r = 1f) } }
+                svg(viewBox = null) { g { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) } }
             }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         assertEquals(1f, root.opacity)
@@ -106,7 +106,7 @@ class OpacityCompositingTest {
     private fun projectLeaf(style: Style): PathLike {
         val doc =
             Build.document {
-                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
+                svg(viewBox = null) { add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = style)) }
             }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         return assertIs<PathLike>(root.children.single())
@@ -200,18 +200,20 @@ class OpacityCompositingTest {
                             stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
                         }
                     }
-                    circle(
-                        cx = 0f,
-                        cy = 0f,
-                        r = 1f,
-                        style =
-                            Style(
-                                fill = Paint.Ref("grad"),
-                                stroke = Paint.Solid(TestColors.RED),
-                                strokeWidth = 1f,
-                                fillOpacity = 0.5f,
-                                opacity = 0.5f,
-                            ),
+                    add(
+                        Build.circle(
+                            cx = 0f,
+                            cy = 0f,
+                            r = 1f,
+                            style =
+                                Style(
+                                    fill = Paint.Ref("grad"),
+                                    stroke = Paint.Solid(TestColors.RED),
+                                    strokeWidth = 1f,
+                                    fillOpacity = 0.5f,
+                                    opacity = 0.5f,
+                                ),
+                        ),
                     )
                 }
             }
@@ -229,7 +231,7 @@ class OpacityCompositingTest {
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(opacity = 0.5f)) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f))
                 }
             }
         val tree = pg(doc, { false }, NoopIssueSink)

@@ -33,7 +33,7 @@ class TypedByIdAccessorsTest {
         val d =
             doc {
                 clipPath(id = "c") {
-                    circle(cx = 5f, cy = 5f, r = 5f)
+                    add(Build.circle(cx = 5f, cy = 5f, r = 5f))
                 }
             }
         val clip = assertIs<SvgClipPath>(d.clipPathById("c"))
@@ -45,7 +45,7 @@ class TypedByIdAccessorsTest {
         val d =
             doc {
                 clipPath(id = "c") {
-                    circle(cx = 5f, cy = 5f, r = 5f)
+                    add(Build.circle(cx = 5f, cy = 5f, r = 5f))
                 }
             }
         assertNull(d.clipPathById("nope"))
@@ -55,7 +55,7 @@ class TypedByIdAccessorsTest {
     fun `clipPathById returns null for a non-clipPath id`() {
         val d =
             doc {
-                circle(cx = 5f, cy = 5f, r = 5f, id = "c")
+                add(Build.circle(cx = 5f, cy = 5f, r = 5f, id = "c"))
                 linearGradient(id = "g") {
                     stop(0f, red)
                     stop(1f, blue)
@@ -110,9 +110,9 @@ class TypedByIdAccessorsTest {
         val d =
             doc {
                 clipPath(id = "c") {
-                    circle(cx = 5f, cy = 5f, r = 5f)
+                    add(Build.circle(cx = 5f, cy = 5f, r = 5f))
                 }
-                circle(cx = 5f, cy = 5f, r = 5f, id = "shape")
+                add(Build.circle(cx = 5f, cy = 5f, r = 5f, id = "shape"))
             }
         assertNull(d.gradientById("c"))
         assertNull(d.gradientById("shape"))

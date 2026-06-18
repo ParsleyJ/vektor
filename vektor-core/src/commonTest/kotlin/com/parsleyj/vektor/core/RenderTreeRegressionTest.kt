@@ -44,7 +44,7 @@ class RenderTreeRegressionTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
-                    circle(cx = 100f, cy = 100f, r = 80f)
+                    add(Build.circle(cx = 100f, cy = 100f, r = 80f))
                 }
             }
 
@@ -76,7 +76,7 @@ class RenderTreeRegressionTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
-                    circle(cx = 100f, cy = 100f, r = 80f)
+                    add(Build.circle(cx = 100f, cy = 100f, r = 80f))
                 }
             }
 
@@ -104,7 +104,7 @@ class RenderTreeRegressionTest {
         val doc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 1000f, 1000f)) {
-                    circle(cx = 500f, cy = 500f, r = 100f)
+                    add(Build.circle(cx = 500f, cy = 500f, r = 100f))
                 }
             }
         val tree = doc.renderTree()

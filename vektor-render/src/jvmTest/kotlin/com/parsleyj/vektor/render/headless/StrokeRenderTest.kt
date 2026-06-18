@@ -4,6 +4,8 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.document
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -36,17 +38,19 @@ class StrokeRenderTest {
     private fun redStrokeNoFillDoc() =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                rect(
-                    x = 16f,
-                    y = 16f,
-                    width = 32f,
-                    height = 32f,
-                    style =
-                        Style(
-                            fill = Paint.None,
-                            stroke = Paint.Solid(TestColors.RED),
-                            strokeWidth = 8f,
-                        ),
+                add(
+                    Build.rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style =
+                            Style(
+                                fill = Paint.None,
+                                stroke = Paint.Solid(TestColors.RED),
+                                strokeWidth = 8f,
+                            ),
+                    ),
                 )
             }
         }
@@ -59,18 +63,20 @@ class StrokeRenderTest {
     private fun redStrokeHalfOpacityDoc() =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                rect(
-                    x = 16f,
-                    y = 16f,
-                    width = 32f,
-                    height = 32f,
-                    style =
-                        Style(
-                            fill = Paint.None,
-                            stroke = Paint.Solid(TestColors.RED),
-                            strokeWidth = 8f,
-                            strokeOpacity = 0.5f,
-                        ),
+                add(
+                    Build.rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style =
+                            Style(
+                                fill = Paint.None,
+                                stroke = Paint.Solid(TestColors.RED),
+                                strokeWidth = 8f,
+                                strokeOpacity = 0.5f,
+                            ),
+                    ),
                 )
             }
         }

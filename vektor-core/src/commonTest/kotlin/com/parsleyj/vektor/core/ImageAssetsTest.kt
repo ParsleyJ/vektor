@@ -99,7 +99,7 @@ class ImageAssetsTest {
             val doc =
                 Build.document {
                     svg(viewBox = null) {
-                        image(href = pngDataUri, x = 1f, y = 2f, width = 10f, height = 10f)
+                        add(Build.image(href = pngDataUri, x = 1f, y = 2f, width = 10f, height = 10f))
                     }
                 }
             val decoder = stubDecoder()
@@ -120,7 +120,7 @@ class ImageAssetsTest {
             val doc =
                 Build.document {
                     svg(viewBox = null) {
-                        image(href = "file:missing.png", x = 0f, y = 0f, width = 4f, height = 4f)
+                        add(Build.image(href = "file:missing.png", x = 0f, y = 0f, width = 4f, height = 4f))
                     }
                 }
             val issues = mutableListOf<SvgIssue>()
@@ -138,7 +138,7 @@ class ImageAssetsTest {
             val doc =
                 Build.document {
                     svg(viewBox = null) {
-                        image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f)
+                        add(Build.image(href = pngDataUri, x = 0f, y = 0f, width = 4f, height = 4f))
                     }
                 }
             val failing =
@@ -156,7 +156,7 @@ class ImageAssetsTest {
         runTest {
             val doc =
                 Build.document {
-                    svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f) }
+                    svg(viewBox = null) { add(Build.circle(cx = 0f, cy = 0f, r = 1f)) }
                 }
             assertSame(doc, loadAssets(doc, DataUriAssetResolver(), stubDecoder()))
         }
@@ -177,13 +177,15 @@ class ImageAssetsTest {
             Build.document {
                 svg(viewBox = null) {
                     node =
-                        image(
-                            href = resolvedImage(),
-                            x = 5f,
-                            y = 6f,
-                            width = 20f,
-                            height = 10f,
-                            transform = Affine.translate(1f, 0f),
+                        add(
+                            Build.image(
+                                href = resolvedImage(),
+                                x = 5f,
+                                y = 6f,
+                                width = 20f,
+                                height = 10f,
+                                transform = Affine.translate(1f, 0f),
+                            ),
                         )
                 }
             }
@@ -200,7 +202,7 @@ class ImageAssetsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f)
+                    add(Build.image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f))
                 }
             }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
@@ -215,8 +217,8 @@ class ImageAssetsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, width = 8f)
-                    image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, height = 8f)
+                    add(Build.image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, width = 8f))
+                    add(Build.image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, height = 8f))
                 }
             }
         val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
@@ -229,7 +231,7 @@ class ImageAssetsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    image(href = "data:x", x = 0f, y = 0f, width = 10f, height = 10f)
+                    add(Build.image(href = "data:x", x = 0f, y = 0f, width = 10f, height = 10f))
                 }
             }
         val issues = mutableListOf<SvgIssue>()
@@ -246,8 +248,8 @@ class ImageAssetsTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    image(href = "data:x", x = 0f, y = 0f)
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
+                    add(Build.image(href = "data:x", x = 0f, y = 0f))
+                    add(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f))
                 }
             }
         val issues = mutableListOf<SvgIssue>()

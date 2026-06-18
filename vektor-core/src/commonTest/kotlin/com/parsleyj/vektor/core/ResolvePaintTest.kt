@@ -30,7 +30,7 @@ class ResolvePaintTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+                    add(Build.rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style))
                 }
             }
         val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
@@ -42,7 +42,7 @@ class ResolvePaintTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = style)
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = style))
                 }
             }
         val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
@@ -109,7 +109,7 @@ class ResolvePaintTest {
                             stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
                         }
                     }
-                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+                    add(Build.rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style))
                 }
             }
         val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
@@ -498,7 +498,7 @@ class ResolvePaintTest {
                     viewBox = null,
                     style = Style(fill = Paint.Solid(TestColors.RED)),
                 ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                    add(Build.circle(cx = 0f, cy = 0f, r = 1f, style = Style()))
                 }
             }
         val tree = doc.renderTree()
