@@ -148,7 +148,7 @@ private fun evaluateFixture(
                             runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
                         },
                     ),
-            )
+            ).bitmap
         }
     if (actual.width != expected.width || actual.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(

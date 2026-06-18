@@ -380,7 +380,7 @@ private fun rasterizeWithDensityPadding(
             padding = padding,
             onIssue = onIssue,
         )
-    }
+    }.bitmap
 
 /**
  * Rasterize [doc] at [size] using the default density and padding params,
@@ -397,7 +397,7 @@ private fun rasterizeWithBackground(
             size = size,
             background = background,
         )
-    }
+    }.bitmap
 
 /**
  * Decode a PNG byte stream into a [ImageBitmap] via Java [ImageIO].

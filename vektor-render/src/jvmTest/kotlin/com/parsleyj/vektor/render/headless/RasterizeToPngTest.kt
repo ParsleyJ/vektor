@@ -35,7 +35,7 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val (bitmap, pngBytes) =
             runBlocking {
-                val bmp = rasterize(doc, IntSize(100, 100), background = Color.White)
+                val bmp = rasterize(doc, IntSize(100, 100), background = Color.White).bitmap
                 val bytes = rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
                 bmp to bytes
             }

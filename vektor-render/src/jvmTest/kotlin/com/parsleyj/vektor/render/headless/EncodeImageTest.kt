@@ -215,7 +215,7 @@ class EncodeImageTest {
 private fun rasterizeSmallDoc(): ImageBitmap =
     runBlocking {
         rasterize(smallCircleDoc(), IntSize(32, 32), background = Color.White)
-    }
+    }.bitmap
 
 /**
  * Larger 96×96 fixture for the quality/size assertion: a green circle on
@@ -226,7 +226,7 @@ private fun rasterizeSmallDoc(): ImageBitmap =
 private fun rasterizeLargerDoc(): ImageBitmap =
     runBlocking {
         rasterize(smallCircleDoc(), IntSize(96, 96), background = Color.White)
-    }
+    }.bitmap
 
 private fun smallCircleDoc(): SvgDocument =
     Build.document {
