@@ -5,7 +5,7 @@
 # `vektor-render/test-resources/resvg-suite/tests/`). The value follows
 # one of these forms:
 #
-#   "path/to/fixture.svg" = 90             # SSIM floor in [0, 100]
+#   "path/to/fixture.svg" = 98             # SSIM floor in [0, 100]
 #   "path/to/skipped.svg" = "skip"         # not asserted
 #   "path/to/fails.svg"   = "fail"         # asserted to currently fail (regression sentinel)
 #   "path/to/rich.svg"    = {              # rich form with per-target overrides
@@ -23,6 +23,32 @@
 #
 # When a phase issue graduates fixtures from implicit-skip to numeric floors,
 # add the entries here in the same commit as the implementation.
+#
+# =============================================================================
+# TWO-TIER FLOOR POLICY (issue #56)
+# =============================================================================
+#
+# Tier 1 — JVM-stable oracles (shapes, painting, structure, paint-servers,
+#   masking; deterministic Skia output on JVM):
+#   floor = floor(liveScore) − MARGIN
+#   MARGIN = 1.0 for liveScore ≥ 99 (scores cluster at 99.x; floor → 98)
+#   MARGIN = 2.0 for liveScore in [95, 99) (more Skiko/JDK variance)
+#   Example: live 99.62 → floor 98; live 96.67 → floor 94; live 95.18 → floor 93.
+#   These are tight oracles: "this fixture is pixel-correct to within ~1-2 SSIM
+#   points and must stay so."
+#
+# Tier 2 — cross-surface / font-dependent sentinels (text/*):
+#   floor ≈ 90 (generous); font glyph geometry diverges across environments.
+#   Text-heavy entries use the rich form with text_heavy = true and per_target
+#   overrides so each future surface can carry its own leeway.
+#   jvm value = live score (≈ 90 generous floor); non-jvm values are policy
+#   leeway for pending on-device surfaces.
+#
+# Re-measurement: run the score probe, then re-pin floors:
+#   RUN_SCORE_PROBE=1 ./gradlew :vektor-render:jvmTest --tests '*ShapeFixtureScoreProbe*'
+#   # output: vektor-render/build/shape-fixture-scores.txt (sorted worst-first)
+# Use the LOWER of local and CI scores as the live baseline before subtracting MARGIN.
+# =============================================================================
 
 # Per-shape pixel proof was established via hand-authored smoke fixtures
 # rather than resvg suite entries, because the resvg suite renders its
@@ -34,39 +60,39 @@
 [entries]
 
 # ---------------------------------------------------------------------------
-# circle — all 6 fixtures score ≥ 99.4; floor 95 (≥ 99 → floor 95 policy)
+# circle — Scores 99.45–99.87 on this host; Tier-1 floor 98 (MARGIN 1).
 # ---------------------------------------------------------------------------
 
-# green circle + rect render; the small red <path> disc is missing until
-# <path> fixtures — SSIM stays ≥ 99 regardless; revisit to 99 when <path> lands.
-"shapes/circle/simple-case.svg" = 95
+# green circle + rect render; the small red <path> disc is present now
+# that <path> landed — SSIM 99.73.
+"shapes/circle/simple-case.svg" = 98
 
-"shapes/circle/missing-cx-attribute.svg" = 95
-"shapes/circle/missing-cy-attribute.svg" = 95
-"shapes/circle/missing-cx-and-cy-attributes.svg" = 95
-"shapes/circle/missing-r-attribute.svg" = 95
-"shapes/circle/negative-r-attribute.svg" = 95
+"shapes/circle/missing-cx-attribute.svg" = 98
+"shapes/circle/missing-cy-attribute.svg" = 98
+"shapes/circle/missing-cx-and-cy-attributes.svg" = 98
+"shapes/circle/missing-r-attribute.svg" = 98
+"shapes/circle/negative-r-attribute.svg" = 98
 
 # ---------------------------------------------------------------------------
-# ellipse — graduated fixtures (score ≥ 95)
+# ellipse — graduated fixtures; Tier-1
 # ---------------------------------------------------------------------------
 
-# Scores ≥ 99.5; floor 95.
-"shapes/ellipse/simple-case.svg" = 95
-"shapes/ellipse/missing-cx-attribute.svg" = 95
-"shapes/ellipse/missing-cy-attribute.svg" = 95
-"shapes/ellipse/missing-cx-and-cy-attributes.svg" = 95
+# Scores 99.85–99.92; floor 98 (MARGIN 1).
+"shapes/ellipse/simple-case.svg" = 98
+"shapes/ellipse/missing-cx-attribute.svg" = 98
+"shapes/ellipse/missing-cy-attribute.svg" = 98
+"shapes/ellipse/missing-cx-and-cy-attributes.svg" = 98
 
-# Scores 100; floor 95. Both resvg and VeKTor render nothing for these:
-# missing-rx-and-ry → both radii absent → no ellipse;
+# Scores 100; floor 98 (MARGIN 1). Both resvg and VeKTor render nothing
+# for these: missing-rx-and-ry → both radii absent → no ellipse;
 # negative-rx-and-ry → both invalid → no ellipse per SVG2.
-"shapes/ellipse/missing-rx-and-ry-attributes.svg" = 95
-"shapes/ellipse/negative-rx-and-ry-attributes.svg" = 95
+"shapes/ellipse/missing-rx-and-ry-attributes.svg" = 98
+"shapes/ellipse/negative-rx-and-ry-attributes.svg" = 98
 
-# Score 99.99; floor 95. SVG2 negative-radius auto-mirroring:
+# Score 99.99; floor 98 (MARGIN 1). SVG2 negative-radius auto-mirroring:
 # a negative rx/ry is replaced by the other radius, producing a circle.
-"shapes/ellipse/negative-rx-attribute.svg" = 95
-"shapes/ellipse/negative-ry-attribute.svg" = 95
+"shapes/ellipse/negative-rx-attribute.svg" = 98
+"shapes/ellipse/negative-ry-attribute.svg" = 98
 
 # ---------------------------------------------------------------------------
 # ellipse — "fail" sentinels (not yet implemented)
@@ -87,17 +113,19 @@
 # line — graduated fixtures
 # ---------------------------------------------------------------------------
 
-# Scores 97.56–98.69 → floor 90 ([95, 99) bucket).
-"shapes/line/no-x1-coordinate.svg" = 90
-"shapes/line/no-y1-coordinate.svg" = 90
-"shapes/line/no-x2-coordinate.svg" = 90
-"shapes/line/no-y2-coordinate.svg" = 90
-"shapes/line/no-x1-and-y1-coordinates.svg" = 90
-"shapes/line/no-x2-and-y2-coordinates.svg" = 90
-"shapes/line/simple-case.svg" = 90
+# Scores 99.98–100.00; Tier-1 floor 98 (MARGIN 1).
+# (Old comment: 97.56–98.69 was a stale measurement; re-probe 2026-06-18
+# shows all line fixtures at ≥ 99.98 on this host.)
+"shapes/line/no-x1-coordinate.svg" = 98
+"shapes/line/no-y1-coordinate.svg" = 98
+"shapes/line/no-x2-coordinate.svg" = 98
+"shapes/line/no-y2-coordinate.svg" = 98
+"shapes/line/no-x1-and-y1-coordinates.svg" = 98
+"shapes/line/no-x2-and-y2-coordinates.svg" = 98
+"shapes/line/simple-case.svg" = 98
 
-# Score 100 (renders nothing, matching resvg) → floor 95.
-"shapes/line/no-coordinates.svg" = 95
+# Score 100 (renders nothing, matching resvg) → floor 98.
+"shapes/line/no-coordinates.svg" = 98
 
 # ---------------------------------------------------------------------------
 # line — skip / "fail" sentinels
@@ -107,76 +135,78 @@
 # unimplemented; do not graduate a lucky score — skip until % lands.
 "shapes/line/percent-units.svg" = "skip"
 
-# Score 99.99 once transform= landed; floor 95.
-"shapes/line/with-transform.svg" = 95
+# Score 100 (re-probe 2026-06-18); floor 98 (MARGIN 1).
+"shapes/line/with-transform.svg" = 98
 
 # ---------------------------------------------------------------------------
 # polygon — graduated fixtures
 # ---------------------------------------------------------------------------
 
-# Scores 95.59–97.33 → floor 90 ([95, 99) bucket; simple-case at 95.59
-# would leave a 0.59 margin on a floor of 95 — too brittle across JVMs).
-"shapes/polygon/simple-case.svg" = 90
-"shapes/polygon/ignore-odd-points.svg" = 90
-"shapes/polygon/stop-processing-on-invalid-data.svg" = 90
+# Scores 99.89–100.00 (re-probe 2026-06-18); Tier-1 floor 98 (MARGIN 1).
+# (Old comment: 95.59–97.33 was a stale measurement; live scores are
+# now ≥ 99.89 on this host — likely improved by <path> + AA fixes.)
+"shapes/polygon/simple-case.svg" = 98
+"shapes/polygon/ignore-odd-points.svg" = 98
+"shapes/polygon/stop-processing-on-invalid-data.svg" = 98
 
-# Scores 100 (render nothing, matching resvg) → floor 95.
-"shapes/polygon/missing-points-attribute.svg" = 95
-"shapes/polygon/not-enough-points.svg" = 95
+# Scores 100 (render nothing, matching resvg) → floor 98.
+"shapes/polygon/missing-points-attribute.svg" = 98
+"shapes/polygon/not-enough-points.svg" = 98
 
 # ---------------------------------------------------------------------------
 # polyline — graduated fixtures
 # ---------------------------------------------------------------------------
 
-# Scores 96.59 → floor 90 ([95, 99) bucket).
-"shapes/polyline/simple-case.svg" = 90
-"shapes/polyline/ignore-odd-points.svg" = 90
-"shapes/polyline/stop-processing-on-invalid-data.svg" = 90
+# Scores 99.99 (re-probe 2026-06-18); Tier-1 floor 98 (MARGIN 1).
+# (Old comment: 96.59 was a stale measurement.)
+"shapes/polyline/simple-case.svg" = 98
+"shapes/polyline/ignore-odd-points.svg" = 98
+"shapes/polyline/stop-processing-on-invalid-data.svg" = 98
 
-# Scores 100 (render nothing, matching resvg) → floor 95.
-"shapes/polyline/missing-points-attribute.svg" = 95
-"shapes/polyline/not-enough-points.svg" = 95
+# Scores 100 (render nothing, matching resvg) → floor 98.
+"shapes/polyline/missing-points-attribute.svg" = 98
+"shapes/polyline/not-enough-points.svg" = 98
 
 # ---------------------------------------------------------------------------
-# rect — graduated fixtures (score ≥ 99)
+# rect — graduated fixtures (score ≥ 99); Tier-1
 # ---------------------------------------------------------------------------
 
-# Scores 99.62–99.87; floor 95.
-"shapes/rect/rx-attribute-clamping.svg" = 95
-"shapes/rect/ry-attribute-clamping.svg" = 95
-"shapes/rect/rx-and-ry-attributes-clamping-order.svg" = 95
-"shapes/rect/rounded-rect.svg" = 95
+# Scores 99.62–99.87; floor 98 (MARGIN 1).
+"shapes/rect/rx-attribute-clamping.svg" = 98
+"shapes/rect/ry-attribute-clamping.svg" = 98
+"shapes/rect/rx-and-ry-attributes-clamping-order.svg" = 98
+"shapes/rect/rounded-rect.svg" = 98
 
-# Scores 99.99; floor 95.
-"shapes/rect/negative-rx-attribute-resolving.svg" = 95
-"shapes/rect/negative-ry-attribute-resolving.svg" = 95
-"shapes/rect/rx-attribute-resolving.svg" = 95
-"shapes/rect/ry-attribute-resolving.svg" = 95
-"shapes/rect/x-attribute-resolving.svg" = 95
-"shapes/rect/y-attribute-resolving.svg" = 95
+# Scores 99.99; floor 98 (MARGIN 1).
+"shapes/rect/negative-rx-attribute-resolving.svg" = 98
+"shapes/rect/negative-ry-attribute-resolving.svg" = 98
+"shapes/rect/rx-attribute-resolving.svg" = 98
+"shapes/rect/ry-attribute-resolving.svg" = 98
+"shapes/rect/x-attribute-resolving.svg" = 98
+"shapes/rect/y-attribute-resolving.svg" = 98
 
-# Scores 100; floor 95. Both resvg and VeKTor render nothing for
-# unresolvable lengths (cap/ic/lh/rlh/vi/vb units and invalid-length);
+# Scores 100; floor 98 (MARGIN 1). Both resvg and VeKTor render nothing
+# for unresolvable lengths (cap/ic/lh/rlh/vi/vb units and invalid-length);
 # the 100 SSIM is a blank-vs-blank match, not a shape render.
-"shapes/rect/cap-values.svg" = 95
-"shapes/rect/ic-values.svg" = 95
-"shapes/rect/lh-values.svg" = 95
-"shapes/rect/rlh-values.svg" = 95
-"shapes/rect/vi-and-vb-values.svg" = 95
-"shapes/rect/invalid-length.svg" = 95
+"shapes/rect/cap-values.svg" = 98
+"shapes/rect/ic-values.svg" = 98
+"shapes/rect/lh-values.svg" = 98
+"shapes/rect/rlh-values.svg" = 98
+"shapes/rect/vi-and-vb-values.svg" = 98
+"shapes/rect/invalid-length.svg" = 98
 
-# Scores 100; floor 95.
-"shapes/rect/simple-case.svg" = 95
-"shapes/rect/with-child.svg" = 95
-"shapes/rect/missing-width-attribute-processing.svg" = 95
-"shapes/rect/missing-height-attribute-processing.svg" = 95
-"shapes/rect/negative-width-attribute-processing.svg" = 95
-"shapes/rect/negative-height-attribute-processing.svg" = 95
-"shapes/rect/zero-width-attribute-processing.svg" = 95
-"shapes/rect/zero-height-attribute-processing.svg" = 95
-"shapes/rect/zero-rx-attribute-resolving.svg" = 95
-"shapes/rect/zero-ry-attribute-resolving.svg" = 95
-"shapes/rect/negative-rx-and-ry-attributes-resolving.svg" = 95
+# Scores 100; floor 98 (MARGIN 1).
+"shapes/rect/simple-case.svg" = 98
+"shapes/rect/with-child.svg" = 98
+"shapes/rect/missing-width-attribute-processing.svg" = 98
+"shapes/rect/missing-height-attribute-processing.svg" = 98
+"shapes/rect/negative-width-attribute-processing.svg" = 98
+"shapes/rect/negative-height-attribute-processing.svg" = 98
+"shapes/rect/zero-width-attribute-processing.svg" = 98
+"shapes/rect/zero-height-attribute-processing.svg" = 98
+"shapes/rect/zero-rx-attribute-resolving.svg" = 98
+"shapes/rect/zero-ry-attribute-resolving.svg" = 98
+"shapes/rect/negative-rx-and-ry-attributes-resolving.svg" = 98
 
 # ---------------------------------------------------------------------------
 # rect — "fail" sentinels (unresolvable length units)
@@ -199,8 +229,8 @@
 
 # Score 100: the old ≈34 was the green rect's <g> wrapper
 # being dropped as unknown, not coercion strictness — x="inherit"
-# warn-unsets to 0 exactly like resvg. Floor 95.
-"shapes/rect/invalid-coordinates.svg" = 95
+# warn-unsets to 0 exactly like resvg. Floor 98 (MARGIN 1).
+"shapes/rect/invalid-coordinates.svg" = 98
 
 # ===========================================================================
 # painting — graduated (stroke rendering + style cascade)
@@ -210,57 +240,57 @@
 # painting/fill — color parsing and basic fill behaviour
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95. Color keyword, hex, rgb(), rgba(), hsl() variants
-# and special keywords that VeKTor parses correctly.
-"painting/fill/#RGB-color.svg" = 95
-"painting/fill/#RGBA.svg" = 95
-"painting/fill/#RRGGBB-color.svg" = 95
-"painting/fill/#RRGGBB-uppercase-color.svg" = 95
-"painting/fill/#RRGGBBAA.svg" = 95
-"painting/fill/currentColor-without-parent.svg" = 95
-"painting/fill/currentColor.svg" = 95
-"painting/fill/icc-color.svg" = 95
-"painting/fill/inherit-without-parent.svg" = 95
-"painting/fill/invalid-#RRGGBB-1.svg" = 95
-"painting/fill/invalid-#RRGGBB-2.svg" = 95
-"painting/fill/invalid-#RRGGBB-3.svg" = 95
-"painting/fill/named-color.svg" = 95
-"painting/fill/named-color-in-mixedcase.svg" = 95
-"painting/fill/named-color-in-uppercase.svg" = 95
-"painting/fill/none.svg" = 95
-"painting/fill/not-trimmed-attribute-value.svg" = 95
-"painting/fill/random-value.svg" = 95
-"painting/fill/transparent.svg" = 95
-"painting/fill/uppercase-rgb-color.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1). Color keyword, hex, rgb(), rgba(),
+# hsl() variants and special keywords that VeKTor parses correctly.
+"painting/fill/#RGB-color.svg" = 98
+"painting/fill/#RGBA.svg" = 98
+"painting/fill/#RRGGBB-color.svg" = 98
+"painting/fill/#RRGGBB-uppercase-color.svg" = 98
+"painting/fill/#RRGGBBAA.svg" = 98
+"painting/fill/currentColor-without-parent.svg" = 98
+"painting/fill/currentColor.svg" = 98
+"painting/fill/icc-color.svg" = 98
+"painting/fill/inherit-without-parent.svg" = 98
+"painting/fill/invalid-#RRGGBB-1.svg" = 98
+"painting/fill/invalid-#RRGGBB-2.svg" = 98
+"painting/fill/invalid-#RRGGBB-3.svg" = 98
+"painting/fill/named-color.svg" = 98
+"painting/fill/named-color-in-mixedcase.svg" = 98
+"painting/fill/named-color-in-uppercase.svg" = 98
+"painting/fill/none.svg" = 98
+"painting/fill/not-trimmed-attribute-value.svg" = 98
+"painting/fill/random-value.svg" = 98
+"painting/fill/transparent.svg" = 98
+"painting/fill/uppercase-rgb-color.svg" = 98
 
-# rgb() / rgba() / hsl() / hsla() variants — all score ≥ 99.
-"painting/fill/hsl-120-100percent-25percent.svg" = 95
-"painting/fill/hsl-360-100percent-25percent.svg" = 95
-"painting/fill/hsl-999-100percent-25percent.svg" = 95
-"painting/fill/hsla-with-percentage-s-and-l-values.svg" = 95
-"painting/fill/rgb-color.svg" = 95
-"painting/fill/rgb-color-with-a-big-fraction-part.svg" = 95
-"painting/fill/rgb-color-with-extra-spaces.svg" = 95
-"painting/fill/rgb-color-with-float-percentage-values.svg" = 95
-"painting/fill/rgb-color-with-floats.svg" = 95
-"painting/fill/rgb-color-with-percentage-values.svg" = 95
-"painting/fill/rgb-color-with-percentage-overflow.svg" = 95
-"painting/fill/rgb-int-int-int.svg" = 95
-"painting/fill/rgba-0-127-0--1.svg" = 95
-"painting/fill/rgba-0-127-0-0.svg" = 95
-"painting/fill/rgba-0-127-0-0.5.svg" = 95
-"painting/fill/rgba-0-127-0-1.svg" = 95
-"painting/fill/rgba-0-127-0-2.svg" = 95
-"painting/fill/rgba-0-127-0-50percent.svg" = 95
-"painting/fill/rgba-0percent-50percent-0percent-0.5.svg" = 95
+# rgb() / rgba() / hsl() / hsla() variants — all score ≥ 99; floor 98 (MARGIN 1).
+"painting/fill/hsl-120-100percent-25percent.svg" = 98
+"painting/fill/hsl-360-100percent-25percent.svg" = 98
+"painting/fill/hsl-999-100percent-25percent.svg" = 98
+"painting/fill/hsla-with-percentage-s-and-l-values.svg" = 98
+"painting/fill/rgb-color.svg" = 98
+"painting/fill/rgb-color-with-a-big-fraction-part.svg" = 98
+"painting/fill/rgb-color-with-extra-spaces.svg" = 98
+"painting/fill/rgb-color-with-float-percentage-values.svg" = 98
+"painting/fill/rgb-color-with-floats.svg" = 98
+"painting/fill/rgb-color-with-percentage-values.svg" = 98
+"painting/fill/rgb-color-with-percentage-overflow.svg" = 98
+"painting/fill/rgb-int-int-int.svg" = 98
+"painting/fill/rgba-0-127-0--1.svg" = 98
+"painting/fill/rgba-0-127-0-0.svg" = 98
+"painting/fill/rgba-0-127-0-0.5.svg" = 98
+"painting/fill/rgba-0-127-0-1.svg" = 98
+"painting/fill/rgba-0-127-0-2.svg" = 98
+"painting/fill/rgba-0-127-0-50percent.svg" = 98
+"painting/fill/rgba-0percent-50percent-0percent-0.5.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/fill — "fail" sentinels
+# painting/fill — graduated + "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Scores 100 with <g> inheritance; floor 95.
-"painting/fill/inherit.svg" = 95
-"painting/fill/double-inherit.svg" = 95
+# Scores 100 with <g> inheritance; floor 98 (MARGIN 1).
+"painting/fill/inherit.svg" = 98
+"painting/fill/double-inherit.svg" = 98
 
 # Score ≈ 31: needs url() fallback resolution or funcIRI parsing —
 # the VALID-target ones graduated (see below); these
@@ -270,12 +300,12 @@
 "painting/fill/invalid-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
 "painting/fill/missing-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
 
-# Graduated (gradients): ≥ 99.68 — the url(#gradient)
-# resolves, so the fallback color never engages.
-"painting/fill/funcIRI-with-a-fallback-color.svg" = 95
-"painting/fill/valid-FuncIRI-with-a-fallback-ICC-color.svg" = 95
-"painting/fill/linear-gradient-on-shape.svg" = 95
-"painting/fill/radial-gradient-on-shape.svg" = 95
+# Graduated (gradients): 99.69–99.72 — the url(#gradient)
+# resolves, so the fallback color never engages. Floor 98 (MARGIN 1).
+"painting/fill/funcIRI-with-a-fallback-color.svg" = 98
+"painting/fill/valid-FuncIRI-with-a-fallback-ICC-color.svg" = 98
+"painting/fill/linear-gradient-on-shape.svg" = 98
+"painting/fill/radial-gradient-on-shape.svg" = 98
 
 # Pattern paint servers stay out of v1.
 "painting/fill/pattern-on-shape.svg" = "fail"
@@ -289,37 +319,37 @@
 # painting/stroke — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95. Stroke none, named color, currentColor edge cases,
-# and gradient/pattern on zero-bbox paths (both resvg and VeKTor render the
-# green reference lines and skip the unresolvable-ref lines).
-"painting/stroke/none.svg" = 95
-"painting/stroke/named-color.svg" = 95
-"painting/stroke/currentColor-without-a-parent.svg" = 95
-"painting/stroke/funcIRI-to-unsupported-element.svg" = 95
-"painting/stroke/gradient-with-objectBoundingBox-on-path-without-a-bbox-1.svg" = 95
-"painting/stroke/gradient-with-objectBoundingBox-on-path-without-a-bbox-2.svg" = 95
-"painting/stroke/gradient-with-objectBoundingBox-on-shape-without-a-bbox.svg" = 95
-"painting/stroke/pattern-with-objectBoundingBox-on-zero-bbox-shape.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1). Stroke none, named color, currentColor
+# edge cases, and gradient/pattern on zero-bbox paths (both resvg and VeKTor
+# render the green reference lines and skip the unresolvable-ref lines).
+"painting/stroke/none.svg" = 98
+"painting/stroke/named-color.svg" = 98
+"painting/stroke/currentColor-without-a-parent.svg" = 98
+"painting/stroke/funcIRI-to-unsupported-element.svg" = 98
+"painting/stroke/gradient-with-objectBoundingBox-on-path-without-a-bbox-1.svg" = 98
+"painting/stroke/gradient-with-objectBoundingBox-on-path-without-a-bbox-2.svg" = 98
+"painting/stroke/gradient-with-objectBoundingBox-on-shape-without-a-bbox.svg" = 98
+"painting/stroke/pattern-with-objectBoundingBox-on-zero-bbox-shape.svg" = 98
 
-# Score 95.18; floor 90. url()-with-fallback strokes: VeKTor renders nothing
-# for the unresolved-ref lines (no fallback yet); resvg falls back to green.
-# The image frame keeps SSIM near 95.
-"painting/stroke/gradient-with-objectBoundingBox-and-fallback-on-lines.svg" = 90
-"painting/stroke/pattern-with-objectBoundingBox-fallback-on-zero-bbox-shape.svg" = 90
+# Score 95.18; Tier-1 floor 93 (MARGIN 2, [95,99) bucket). url()-with-fallback
+# strokes: VeKTor renders nothing for the unresolved-ref lines (no fallback
+# yet); resvg falls back to green. The image frame keeps SSIM near 95.
+"painting/stroke/gradient-with-objectBoundingBox-and-fallback-on-lines.svg" = 93
+"painting/stroke/pattern-with-objectBoundingBox-fallback-on-zero-bbox-shape.svg" = 93
 
 # ---------------------------------------------------------------------------
-# painting/stroke — "fail" sentinels
+# painting/stroke — graduated (formerly "fail" sentinels, now passing)
 # ---------------------------------------------------------------------------
 
-# Scores 99.68-99.99 with <path>; floor 95.
-"painting/stroke/control-points-clamping-1.svg" = 95
-"painting/stroke/control-points-clamping-2.svg" = 95
-"painting/stroke/line-as-curve-1.svg" = 95
-"painting/stroke/line-as-curve-2.svg" = 95
+# Scores 99.68-99.99 with <path>; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke/control-points-clamping-1.svg" = 98
+"painting/stroke/control-points-clamping-2.svg" = 98
+"painting/stroke/line-as-curve-1.svg" = 98
+"painting/stroke/line-as-curve-2.svg" = 98
 
-# Graduated (gradient strokes): 99.90 / 99.91; floor 95.
-"painting/stroke/radial-gradient.svg" = 95
-"painting/stroke/linear-gradient.svg" = 95
+# Graduated (gradient strokes): 99.90 / 99.91; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke/radial-gradient.svg" = 98
+"painting/stroke/linear-gradient.svg" = 98
 
 # Pattern strokes stay out of v1; the *-on-text ones (90.2 / 92.7) are
 # text-gated — re-check when <text> lands.
@@ -332,11 +362,11 @@
 # painting/stroke-width — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95.
-"painting/stroke-width/default.svg" = 95
-"painting/stroke-width/bold.svg" = 95
-"painting/stroke-width/negative.svg" = 95
-"painting/stroke-width/zero.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-width/default.svg" = 98
+"painting/stroke-width/bold.svg" = 98
+"painting/stroke-width/negative.svg" = 98
+"painting/stroke-width/zero.svg" = 98
 
 # Score ≈ 71: percentage Length units not implemented.
 "painting/stroke-width/percentage.svg" = "fail"
@@ -345,23 +375,24 @@
 # painting/stroke-linecap — graduated
 # ---------------------------------------------------------------------------
 
-# Score ≥ 99; floor 95.
-"painting/stroke-linecap/butt.svg" = 95
-"painting/stroke-linecap/round.svg" = 95
-"painting/stroke-linecap/square.svg" = 95
-"painting/stroke-linecap/zero-length-path-with-butt.svg" = 95
+# Score ≥ 99; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-linecap/butt.svg" = 98
+"painting/stroke-linecap/round.svg" = 98
+"painting/stroke-linecap/square.svg" = 98
+"painting/stroke-linecap/zero-length-path-with-butt.svg" = 98
 
-# Score 95.77; floor 90.
-"painting/stroke-linecap/zero-length-path-with-round.svg" = 90
+# Score 99.99 (re-probe 2026-06-18; old comment "95.77" was stale);
+# Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-linecap/zero-length-path-with-round.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/stroke-linecap — "fail" sentinels
+# painting/stroke-linecap — graduated (formerly "fail" sentinels, now passing)
 # ---------------------------------------------------------------------------
 
-# Scores 99.98-99.99 with <path>; floor 95.
-"painting/stroke-linecap/open-path-with-butt.svg" = 95
-"painting/stroke-linecap/open-path-with-round.svg" = 95
-"painting/stroke-linecap/open-path-with-square.svg" = 95
+# Scores 99.98-99.99 with <path>; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-linecap/open-path-with-butt.svg" = 98
+"painting/stroke-linecap/open-path-with-round.svg" = 98
+"painting/stroke-linecap/open-path-with-square.svg" = 98
 
 # Score 94.63: needs <path>; coincidental near-match via frame rect.
 "painting/stroke-linecap/zero-length-path-with-square.svg" = "skip"
@@ -377,14 +408,15 @@
 # arbitrary output (93.45). Not a behavior worth pinning.
 "painting/stroke-linejoin/arcs.svg" = "skip"
 
-# Score 98.34; floor 90 ([95, 99) bucket).
-"painting/stroke-linejoin/miter-clip.svg" = 90
+# Score 99.77 (re-probe 2026-06-18; old "98.34" was stale);
+# Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-linejoin/miter-clip.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/stroke-linejoin — "fail" sentinels
+# painting/stroke-linejoin — skipped (need <path>; near-match via frame rect)
 # ---------------------------------------------------------------------------
 
-# Score ≈ 93: needs <path> element; near-match via frame rect — skip.
+# Score ≈ 93: near-match via frame rect only — skip until paint-order lands.
 "painting/stroke-linejoin/miter.svg" = "skip"
 "painting/stroke-linejoin/round.svg" = "skip"
 "painting/stroke-linejoin/bevel.svg" = "skip"
@@ -393,23 +425,24 @@
 # painting/stroke-dasharray — graduated
 # ---------------------------------------------------------------------------
 
-# Score ≥ 99; floor 95.
-"painting/stroke-dasharray/0-n-with-butt-caps.svg" = 95
-"painting/stroke-dasharray/0-n-with-round-caps.svg" = 95
-"painting/stroke-dasharray/0-n-with-square-caps.svg" = 95
-"painting/stroke-dasharray/comma-ws-separator.svg" = 95
-"painting/stroke-dasharray/even-count.svg" = 95
-"painting/stroke-dasharray/n-0.svg" = 95
-"painting/stroke-dasharray/negative-sum.svg" = 95
-"painting/stroke-dasharray/negative-values.svg" = 95
-"painting/stroke-dasharray/none.svg" = 95
-"painting/stroke-dasharray/odd-count.svg" = 95
-"painting/stroke-dasharray/on-a-circle.svg" = 95
-"painting/stroke-dasharray/ws-separator.svg" = 95
-"painting/stroke-dasharray/zero-sum.svg" = 95
+# Score ≥ 99; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-dasharray/0-n-with-butt-caps.svg" = 98
+"painting/stroke-dasharray/0-n-with-round-caps.svg" = 98
+"painting/stroke-dasharray/0-n-with-square-caps.svg" = 98
+"painting/stroke-dasharray/comma-ws-separator.svg" = 98
+"painting/stroke-dasharray/even-count.svg" = 98
+"painting/stroke-dasharray/n-0.svg" = 98
+"painting/stroke-dasharray/negative-sum.svg" = 98
+"painting/stroke-dasharray/negative-values.svg" = 98
+"painting/stroke-dasharray/none.svg" = 98
+"painting/stroke-dasharray/odd-count.svg" = 98
+"painting/stroke-dasharray/on-a-circle.svg" = 98
+"painting/stroke-dasharray/ws-separator.svg" = 98
+"painting/stroke-dasharray/zero-sum.svg" = 98
 
-# Score 95.51; floor 90 ([95, 99) bucket).
-"painting/stroke-dasharray/multiple-subpaths.svg" = 90
+# Score 100 (re-probe 2026-06-18; old "95.51" was stale);
+# Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-dasharray/multiple-subpaths.svg" = 98
 
 # ---------------------------------------------------------------------------
 # painting/stroke-dasharray — "fail" sentinels
@@ -418,8 +451,8 @@
 # Score 94.91: the circle's <g> wrapper now parses; the em
 # dasharray itself still warn-unsets, so the ring renders solid instead
 # of dashed — close enough for SSIM. Score should only rise when Length
-# units land (13/16-era). Floor 90.
-"painting/stroke-dasharray/em-units.svg" = 90
+# units land (13/16-era). Tier-1 floor 92 (MARGIN 2, [90,95) bucket).
+"painting/stroke-dasharray/em-units.svg" = 92
 
 # Score ≈ 90-94: physical/percent units treated as 0 → solid stroke, near-match.
 # Skip rather than "fail" so the 90-threshold sentinel does not fire.
@@ -430,11 +463,11 @@
 # painting/stroke-dashoffset — graduated
 # ---------------------------------------------------------------------------
 
-# Score 99.96; floor 95.
-"painting/stroke-dashoffset/default.svg" = 95
-"painting/stroke-dashoffset/em-units.svg" = 95
-"painting/stroke-dashoffset/negative-value.svg" = 95
-"painting/stroke-dashoffset/px-units.svg" = 95
+# Score 99.96; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-dashoffset/default.svg" = 98
+"painting/stroke-dashoffset/em-units.svg" = 98
+"painting/stroke-dashoffset/negative-value.svg" = 98
+"painting/stroke-dashoffset/px-units.svg" = 98
 
 # ---------------------------------------------------------------------------
 # painting/stroke-dashoffset — "fail" sentinels
@@ -451,23 +484,24 @@
 # painting/stroke-opacity — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95.
-"painting/stroke-opacity/50percent.svg" = 95
-"painting/stroke-opacity/half-opacity.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-opacity/50percent.svg" = 98
+"painting/stroke-opacity/half-opacity.svg" = 98
 
-# Score 98.21; floor 90 ([95, 99) bucket).
-"painting/stroke-opacity/with-opacity.svg" = 90
+# Score 100 (re-probe 2026-06-18; old "98.21" was stale);
+# Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-opacity/with-opacity.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/stroke-opacity — "fail" sentinels
+# painting/stroke-opacity — graduated + remaining "fail" sentinel
 # ---------------------------------------------------------------------------
 
-# Scores 100 with <g> inheritance; floor 95.
-"painting/stroke-opacity/on-parent.svg" = 95
-"painting/stroke-opacity/nested.svg" = 95
+# Scores 100 with <g> inheritance; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-opacity/on-parent.svg" = 98
+"painting/stroke-opacity/nested.svg" = 98
 
-# Graduated: 96.67 → floor 90 ([95, 99) bucket).
-"painting/stroke-opacity/with-linearGradient.svg" = 90
+# Graduated: 96.67; Tier-1 floor 94 (MARGIN 2, [95,99) bucket).
+"painting/stroke-opacity/with-linearGradient.svg" = 94
 # Pattern paint servers stay out of v1.
 "painting/stroke-opacity/with-pattern.svg" = "fail"
 
@@ -475,20 +509,20 @@
 # painting/fill-opacity — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95.
-"painting/fill-opacity/50percent.svg" = 95
-"painting/fill-opacity/half-opacity.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1).
+"painting/fill-opacity/50percent.svg" = 98
+"painting/fill-opacity/half-opacity.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/fill-opacity — "fail" sentinels
+# painting/fill-opacity — graduated + remaining "fail" sentinel
 # ---------------------------------------------------------------------------
 
-# Scores 100 with <g> inheritance; floor 95.
-"painting/fill-opacity/on-parent.svg" = 95
-"painting/fill-opacity/nested.svg" = 95
+# Scores 100 with <g> inheritance; Tier-1 floor 98 (MARGIN 1).
+"painting/fill-opacity/on-parent.svg" = 98
+"painting/fill-opacity/nested.svg" = 98
 
-# Graduated: 99.82; floor 95.
-"painting/fill-opacity/with-linearGradient.svg" = 95
+# Graduated: 99.82; Tier-1 floor 98 (MARGIN 1).
+"painting/fill-opacity/with-linearGradient.svg" = 98
 # Pattern paint servers stay out of v1.
 "painting/fill-opacity/with-pattern.svg" = "fail"
 
@@ -496,225 +530,228 @@
 # painting/opacity — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95.
-"painting/opacity/50percent.svg" = 95
-"painting/opacity/clamp-value-1.svg" = 95
-"painting/opacity/clamp-value-2.svg" = 95
-"painting/opacity/invalid-value-2.svg" = 95
-"painting/opacity/on-the-root-svg.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1).
+"painting/opacity/50percent.svg" = 98
+"painting/opacity/clamp-value-1.svg" = 98
+"painting/opacity/clamp-value-2.svg" = 98
+"painting/opacity/invalid-value-2.svg" = 98
+"painting/opacity/on-the-root-svg.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/opacity — "fail" sentinels
+# painting/opacity — graduated (all formerly "fail" sentinels, now passing)
 # ---------------------------------------------------------------------------
 
 # Graduated (the "invalid element" is a linearGradient,
-# which now parses and paints): 99.58; floor 95.
-"painting/opacity/on-an-invalid-element.svg" = 95
+# which now parses and paints): 99.58; Tier-1 floor 98 (MARGIN 1).
+"painting/opacity/on-an-invalid-element.svg" = 98
 
 # Scores 99.95 / 100 once saveLayer group compositing landed
-# phase C — these two are the oracle for overlap double-darkening).
-# Floor 95.
-"painting/opacity/group-opacity.svg" = 95
-"painting/opacity/mixed-group-opacity.svg" = 95
+# phase C — these two are the oracle for overlap double-darkening.
+# Tier-1 floor 98 (MARGIN 1).
+"painting/opacity/group-opacity.svg" = 98
+"painting/opacity/mixed-group-opacity.svg" = 98
 
-# Score 97.93 → floor 90 ([95, 99) bucket). The group's opacity layer
-# is clipped to the projected bounds; resvg uses the tighter bBox.
-"painting/opacity/bBox-impact.svg" = 90
-
-# ---------------------------------------------------------------------------
-# painting/stroke-miterlimit — "fail" sentinels
-# ---------------------------------------------------------------------------
-
-# Scores 99.98-99.99 with <path>; floor 95.
-"painting/stroke-miterlimit/valid-value.svg" = 95
-"painting/stroke-miterlimit/default.svg" = 95
-"painting/stroke-miterlimit/invalid-value.svg" = 95
-"painting/stroke-miterlimit/value-with-mm.svg" = 95
-"painting/stroke-miterlimit/value-with-percent.svg" = 95
+# Score 100 (re-probe 2026-06-18; old "97.93" was stale);
+# Tier-1 floor 98 (MARGIN 1).
+"painting/opacity/bBox-impact.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/fill-rule — "fail" sentinels
+# painting/stroke-miterlimit — graduated (formerly "fail" sentinels, now passing)
 # ---------------------------------------------------------------------------
 
-# Scores 99.99 with <path>; floor 95.
-"painting/fill-rule/nonzero.svg" = 95
-"painting/fill-rule/evenodd.svg" = 95
+# Scores 99.98-99.99 with <path>; Tier-1 floor 98 (MARGIN 1).
+"painting/stroke-miterlimit/valid-value.svg" = 98
+"painting/stroke-miterlimit/default.svg" = 98
+"painting/stroke-miterlimit/invalid-value.svg" = 98
+"painting/stroke-miterlimit/value-with-mm.svg" = 98
+"painting/stroke-miterlimit/value-with-percent.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/paint-order — "fail" sentinels
+# painting/fill-rule — graduated (formerly "fail" sentinels, now passing)
+# ---------------------------------------------------------------------------
+
+# Scores 99.99 with <path>; Tier-1 floor 98 (MARGIN 1).
+"painting/fill-rule/nonzero.svg" = 98
+"painting/fill-rule/evenodd.svg" = 98
+
+# ---------------------------------------------------------------------------
+# painting/paint-order — graduated + "fail" sentinel
 # ---------------------------------------------------------------------------
 
 # normal + fill score 94.86 with <path> because they match
-# the default fill-then-stroke order; floor 90 ([90, 95) bucket).
-# stroke.svg needs the actual paint-order property -> still a sentinel.
+# the default fill-then-stroke order; Tier-1 floor 92 (MARGIN 2,
+# [90,95) bucket). stroke.svg needs the actual paint-order property.
 "painting/paint-order/stroke.svg" = "fail"
-"painting/paint-order/fill.svg" = 90
-"painting/paint-order/normal.svg" = 90
+"painting/paint-order/fill.svg" = 92
+"painting/paint-order/normal.svg" = 92
 
 # ---------------------------------------------------------------------------
 # painting/color — graduated
 # ---------------------------------------------------------------------------
 
-# Score 100; floor 95.
-"painting/color/simple-case.svg" = 95
-"painting/color/recursive-nested-context-without-color.svg" = 95
+# Score 100; Tier-1 floor 98 (MARGIN 1).
+"painting/color/simple-case.svg" = 98
+"painting/color/recursive-nested-context-without-color.svg" = 98
 
 # ---------------------------------------------------------------------------
-# painting/color — "fail" sentinels
+# painting/color — graduated + "fail" sentinel
 # ---------------------------------------------------------------------------
 
 # Score ≈ 27: needs <use> + context-stroke/context-fill SVG2 keywords.
 "painting/color/recursive-nested-context.svg" = "fail"
 
-# Score 100 with <g> inheritance; floor 95.
-"painting/color/inherit.svg" = 95
+# Score 100 with <g> inheritance; Tier-1 floor 98 (MARGIN 1).
+"painting/color/inherit.svg" = 98
 
 # ---------------------------------------------------------------------------
 # structure/transform + structure/g — the transform + <g> graduation tranche.
 # transform mini-language fixtures score 99.87–100; the two <g> fixtures
-# (deep CTM nesting, recursive style inheritance) score 100. Floor 95.
+# (deep CTM nesting, recursive style inheritance) score 100.
+# Tier-1 floor 98 (MARGIN 1).
 # ---------------------------------------------------------------------------
 
-"structure/transform/default.svg" = 95
-"structure/transform/direct-transform.svg" = 95
-"structure/transform/empty.svg" = 95
-"structure/transform/extra-spaces.svg" = 95
-"structure/transform/matrix-no-commas.svg" = 95
-"structure/transform/matrix.svg" = 95
-"structure/transform/nested-transforms-1.svg" = 95
-"structure/transform/nested-transforms-2.svg" = 95
-"structure/transform/numeric-character-references.svg" = 95
-"structure/transform/rotate-at-position.svg" = 95
-"structure/transform/rotate.svg" = 95
-"structure/transform/scale-without-Y.svg" = 95
-"structure/transform/scale.svg" = 95
-"structure/transform/skewX.svg" = 95
-"structure/transform/skewY.svg" = 95
-"structure/transform/transform-list.svg" = 95
-"structure/transform/translate-without-Y.svg" = 95
-"structure/transform/translate.svg" = 95
-"structure/transform/zeroed-matrix.svg" = 95
+"structure/transform/default.svg" = 98
+"structure/transform/direct-transform.svg" = 98
+"structure/transform/empty.svg" = 98
+"structure/transform/extra-spaces.svg" = 98
+"structure/transform/matrix-no-commas.svg" = 98
+"structure/transform/matrix.svg" = 98
+"structure/transform/nested-transforms-1.svg" = 98
+"structure/transform/nested-transforms-2.svg" = 98
+"structure/transform/numeric-character-references.svg" = 98
+"structure/transform/rotate-at-position.svg" = 98
+"structure/transform/rotate.svg" = 98
+"structure/transform/scale-without-Y.svg" = 98
+"structure/transform/scale.svg" = 98
+"structure/transform/skewX.svg" = 98
+"structure/transform/skewY.svg" = 98
+"structure/transform/transform-list.svg" = 98
+"structure/transform/translate-without-Y.svg" = 98
+"structure/transform/translate.svg" = 98
+"structure/transform/zeroed-matrix.svg" = 98
 
-"structure/g/deeply-nested-groups.svg" = 95
-"structure/g/recursive-inheritance.svg" = 95
+"structure/g/deeply-nested-groups.svg" = 98
+"structure/g/recursive-inheritance.svg" = 98
 
 # ---------------------------------------------------------------------------
 # shapes/path — the <path> graduation tranche: the full directory.
 # Every command letter, the arc-flag comma-wsp edge cases, and the
 # error-recovery fixtures (invalid-data-in-L, missing-coordinate-in-L —
-# valid-prefix per SVG 9.5.4) score 99.64–100. Floor 95.
+# valid-prefix per SVG 9.5.4) score 99.64–100. Tier-1 floor 98 (MARGIN 1).
 # ---------------------------------------------------------------------------
 
-"shapes/path/A.svg" = 95
-"shapes/path/M-A-s.svg" = 95
-"shapes/path/M-A-t.svg" = 95
-"shapes/path/M-A-trimmed.svg" = 95
-"shapes/path/M-A.svg" = 95
-"shapes/path/M-C-S.svg" = 95
-"shapes/path/M-C.svg" = 95
-"shapes/path/M-H-H-implicit.svg" = 95
-"shapes/path/M-H-H.svg" = 95
-"shapes/path/M-H.svg" = 95
-"shapes/path/M-L-L-Z-rel.svg" = 95
-"shapes/path/M-L-L-Z.svg" = 95
-"shapes/path/M-L-L-implicit.svg" = 95
-"shapes/path/M-L-M-L.svg" = 95
-"shapes/path/M-L-M-Z.svg" = 95
-"shapes/path/M-L-M.svg" = 95
-"shapes/path/M-L-Z-A.svg" = 95
-"shapes/path/M-L-Z-L-L.svg" = 95
-"shapes/path/M-L.svg" = 95
-"shapes/path/M-M-implicit-M-implicit.svg" = 95
-"shapes/path/M-M-rel.svg" = 95
-"shapes/path/M-M.svg" = 95
-"shapes/path/M-Q-T-rel.svg" = 95
-"shapes/path/M-Q-T.svg" = 95
-"shapes/path/M-Q-rel-T-rel.svg" = 95
-"shapes/path/M-Q.svg" = 95
-"shapes/path/M-S-S.svg" = 95
-"shapes/path/M-S.svg" = 95
-"shapes/path/M-T-Q-rel.svg" = 95
-"shapes/path/M-T-Q.svg" = 95
-"shapes/path/M-T-S-rel.svg" = 95
-"shapes/path/M-T-S.svg" = 95
-"shapes/path/M-T-T-rel.svg" = 95
-"shapes/path/M-T-T.svg" = 95
-"shapes/path/M-T.svg" = 95
-"shapes/path/M-V-V-implicit.svg" = 95
-"shapes/path/M-V-V.svg" = 95
-"shapes/path/M-V.svg" = 95
-"shapes/path/M-Z.svg" = 95
-"shapes/path/M-rel-M-rel-implicit-M-rel-implicit.svg" = 95
-"shapes/path/M-rel-M.svg" = 95
-"shapes/path/M.svg" = 95
-"shapes/path/empty.svg" = 95
-"shapes/path/extra-spaces.svg" = 95
-"shapes/path/invalid-data-in-L.svg" = 95
-"shapes/path/invalid-transform.svg" = 95
-"shapes/path/missing-coordinate-in-L.svg" = 95
-"shapes/path/multi-line-data.svg" = 95
-"shapes/path/negative-large-arc-flag-value.svg" = 95
-"shapes/path/negative-sweep-flag-value.svg" = 95
-"shapes/path/no-commawsp-after-sweep-flag.svg" = 95
-"shapes/path/no-commawsp-before-arc-flags.svg" = 95
-"shapes/path/no-commawsp-between-and-after-arc-flags.svg" = 95
-"shapes/path/no-commawsp-between-arc-flags.svg" = 95
-"shapes/path/numeric-character-references.svg" = 95
-"shapes/path/out-of-range-large-arc-flag-value.svg" = 95
-"shapes/path/out-of-range-sweep-flag-value.svg" = 95
+"shapes/path/A.svg" = 98
+"shapes/path/M-A-s.svg" = 98
+"shapes/path/M-A-t.svg" = 98
+"shapes/path/M-A-trimmed.svg" = 98
+"shapes/path/M-A.svg" = 98
+"shapes/path/M-C-S.svg" = 98
+"shapes/path/M-C.svg" = 98
+"shapes/path/M-H-H-implicit.svg" = 98
+"shapes/path/M-H-H.svg" = 98
+"shapes/path/M-H.svg" = 98
+"shapes/path/M-L-L-Z-rel.svg" = 98
+"shapes/path/M-L-L-Z.svg" = 98
+"shapes/path/M-L-L-implicit.svg" = 98
+"shapes/path/M-L-M-L.svg" = 98
+"shapes/path/M-L-M-Z.svg" = 98
+"shapes/path/M-L-M.svg" = 98
+"shapes/path/M-L-Z-A.svg" = 98
+"shapes/path/M-L-Z-L-L.svg" = 98
+"shapes/path/M-L.svg" = 98
+"shapes/path/M-M-implicit-M-implicit.svg" = 98
+"shapes/path/M-M-rel.svg" = 98
+"shapes/path/M-M.svg" = 98
+"shapes/path/M-Q-T-rel.svg" = 98
+"shapes/path/M-Q-T.svg" = 98
+"shapes/path/M-Q-rel-T-rel.svg" = 98
+"shapes/path/M-Q.svg" = 98
+"shapes/path/M-S-S.svg" = 98
+"shapes/path/M-S.svg" = 98
+"shapes/path/M-T-Q-rel.svg" = 98
+"shapes/path/M-T-Q.svg" = 98
+"shapes/path/M-T-S-rel.svg" = 98
+"shapes/path/M-T-S.svg" = 98
+"shapes/path/M-T-T-rel.svg" = 98
+"shapes/path/M-T-T.svg" = 98
+"shapes/path/M-T.svg" = 98
+"shapes/path/M-V-V-implicit.svg" = 98
+"shapes/path/M-V-V.svg" = 98
+"shapes/path/M-V.svg" = 98
+"shapes/path/M-Z.svg" = 98
+"shapes/path/M-rel-M-rel-implicit-M-rel-implicit.svg" = 98
+"shapes/path/M-rel-M.svg" = 98
+"shapes/path/M.svg" = 98
+"shapes/path/empty.svg" = 98
+"shapes/path/extra-spaces.svg" = 98
+"shapes/path/invalid-data-in-L.svg" = 98
+"shapes/path/invalid-transform.svg" = 98
+"shapes/path/missing-coordinate-in-L.svg" = 98
+"shapes/path/multi-line-data.svg" = 98
+"shapes/path/negative-large-arc-flag-value.svg" = 98
+"shapes/path/negative-sweep-flag-value.svg" = 98
+"shapes/path/no-commawsp-after-sweep-flag.svg" = 98
+"shapes/path/no-commawsp-before-arc-flags.svg" = 98
+"shapes/path/no-commawsp-between-and-after-arc-flags.svg" = 98
+"shapes/path/no-commawsp-between-arc-flags.svg" = 98
+"shapes/path/numeric-character-references.svg" = 98
+"shapes/path/out-of-range-large-arc-flag-value.svg" = 98
+"shapes/path/out-of-range-sweep-flag-value.svg" = 98
 
 # ---------------------------------------------------------------------------
 # masking/clipPath + masking/clip-rule — the clipPath graduation tranche.
 # Core semantics (units, chaining, cycles-ignored, transforms, clip-rule,
-# invalid-child skipping, no-effect properties) score 99.69–100; floor 95.
+# invalid-child skipping, no-effect properties) score 99.69–100.
+# Tier-1 floor 98 (MARGIN 1).
 # ---------------------------------------------------------------------------
 
-"masking/clip-rule/clip-rule=evenodd.svg" = 95
-"masking/clipPath/clip-path-on-child-with-transform.svg" = 95
-"masking/clipPath/clip-path-on-child.svg" = 95
-"masking/clipPath/clip-path-on-children.svg" = 95
-"masking/clipPath/clip-path-on-self-2.svg" = 95
-"masking/clipPath/clip-path-on-self.svg" = 95
-"masking/clipPath/clip-path-with-transform.svg" = 95
-"masking/clipPath/clip-rule-from-parent-node.svg" = 95
-"masking/clipPath/clip-rule=evenodd.svg" = 95
-"masking/clipPath/clipPathUnits=objectBoundingBox.svg" = 95
-"masking/clipPath/fill-has-no-effect.svg" = 95
-"masking/clipPath/filter-has-no-effect.svg" = 95
-"masking/clipPath/g-is-not-a-valid-child.svg" = 95
-"masking/clipPath/image-is-not-a-valid-child.svg" = 95
-"masking/clipPath/invalid-FuncIRI.svg" = 95
-"masking/clipPath/invalid-clip-path-on-child.svg" = 95
-"masking/clipPath/invalid-clip-path-on-self.svg" = 95
-"masking/clipPath/invalid-transform-on-clipPath.svg" = 95
-"masking/clipPath/line-is-not-a-valid-child.svg" = 95
-"masking/clipPath/malformed-path-child.svg" = 95
-"masking/clipPath/mask-has-no-effect.svg" = 95
-"masking/clipPath/mixed-clip-rule.svg" = 95
-"masking/clipPath/multiple-children.svg" = 95
-"masking/clipPath/nested-clip-path.svg" = 95
-"masking/clipPath/no-children.svg" = 95
-"masking/clipPath/none.svg" = 95
-"masking/clipPath/on-a-horizontal-line.svg" = 95
-"masking/clipPath/on-the-root-svg-with-size.svg" = 95
-"masking/clipPath/opacity-has-no-effect.svg" = 95
-"masking/clipPath/overlapped-shapes-with-evenodd.svg" = 95
-"masking/clipPath/recursive-on-child.svg" = 95
-"masking/clipPath/recursive-on-self.svg" = 95
-"masking/clipPath/recursive.svg" = 95
-"masking/clipPath/self-recursive.svg" = 95
-"masking/clipPath/simple-case.svg" = 95
-"masking/clipPath/stroke-has-no-effect.svg" = 95
-"masking/clipPath/switch-is-not-a-valid-child.svg" = 95
-"masking/clipPath/symbol-via-use-is-not-a-valid-child.svg" = 95
-"masking/clipPath/transform-on-clipPath.svg" = 95
-"masking/clipPath/with-marker-on-clip.svg" = 95
+"masking/clip-rule/clip-rule=evenodd.svg" = 98
+"masking/clipPath/clip-path-on-child-with-transform.svg" = 98
+"masking/clipPath/clip-path-on-child.svg" = 98
+"masking/clipPath/clip-path-on-children.svg" = 98
+"masking/clipPath/clip-path-on-self-2.svg" = 98
+"masking/clipPath/clip-path-on-self.svg" = 98
+"masking/clipPath/clip-path-with-transform.svg" = 98
+"masking/clipPath/clip-rule-from-parent-node.svg" = 98
+"masking/clipPath/clip-rule=evenodd.svg" = 98
+"masking/clipPath/clipPathUnits=objectBoundingBox.svg" = 98
+"masking/clipPath/fill-has-no-effect.svg" = 98
+"masking/clipPath/filter-has-no-effect.svg" = 98
+"masking/clipPath/g-is-not-a-valid-child.svg" = 98
+"masking/clipPath/image-is-not-a-valid-child.svg" = 98
+"masking/clipPath/invalid-FuncIRI.svg" = 98
+"masking/clipPath/invalid-clip-path-on-child.svg" = 98
+"masking/clipPath/invalid-clip-path-on-self.svg" = 98
+"masking/clipPath/invalid-transform-on-clipPath.svg" = 98
+"masking/clipPath/line-is-not-a-valid-child.svg" = 98
+"masking/clipPath/malformed-path-child.svg" = 98
+"masking/clipPath/mask-has-no-effect.svg" = 98
+"masking/clipPath/mixed-clip-rule.svg" = 98
+"masking/clipPath/multiple-children.svg" = 98
+"masking/clipPath/nested-clip-path.svg" = 98
+"masking/clipPath/no-children.svg" = 98
+"masking/clipPath/none.svg" = 98
+"masking/clipPath/on-a-horizontal-line.svg" = 98
+"masking/clipPath/on-the-root-svg-with-size.svg" = 98
+"masking/clipPath/opacity-has-no-effect.svg" = 98
+"masking/clipPath/overlapped-shapes-with-evenodd.svg" = 98
+"masking/clipPath/recursive-on-child.svg" = 98
+"masking/clipPath/recursive-on-self.svg" = 98
+"masking/clipPath/recursive.svg" = 98
+"masking/clipPath/self-recursive.svg" = 98
+"masking/clipPath/simple-case.svg" = 98
+"masking/clipPath/stroke-has-no-effect.svg" = 98
+"masking/clipPath/switch-is-not-a-valid-child.svg" = 98
+"masking/clipPath/symbol-via-use-is-not-a-valid-child.svg" = 98
+"masking/clipPath/transform-on-clipPath.svg" = 98
+"masking/clipPath/with-marker-on-clip.svg" = 98
 
-# Text-bearing clip fixtures (re-probed when <text> landed): TEXT
-# INSIDE <clipPath> stays unmodeled (clip children are shapes only),
-# so these scores barely moved — the clip geometry dominates.
-"masking/clipPath/clipping-with-complex-text-2.svg" = 90
-"masking/clipPath/clipping-with-complex-text-and-clip-rule.svg" = 90
+# Text-bearing clip fixtures: TEXT INSIDE <clipPath> stays unmodeled
+# (clip children are shapes only), so these scores barely moved —
+# the clip geometry dominates. Scores 95.21-95.22; Tier-1 floor 93
+# (MARGIN 2, [95,99) bucket).
+"masking/clipPath/clipping-with-complex-text-2.svg" = 93
+"masking/clipPath/clipping-with-complex-text-and-clip-rule.svg" = 93
 
 # 89.95 / 92.65 / 93.32: passing (or missing) the 90 default too
 # thinly to pin while text-as-clip stays out of scope.
@@ -726,11 +763,13 @@
 # lives inside <defs>, which used to be dropped as an unknown element;
 # with <defs> parsing the (invalid) use child is still dropped and the
 # remaining clip geometry matches the reference exactly (SSIM 100).
-"masking/clipPath/with-invalid-child-via-use.svg" = 95
+# Tier-1 floor 98 (MARGIN 1).
+"masking/clipPath/with-invalid-child-via-use.svg" = 98
 
 # Graduated: <use> children inside <clipPath> expand to
 # bare shape clones, which are valid clip children (SSIM 100).
-"masking/clipPath/with-use-child.svg" = 95
+# Tier-1 floor 98 (MARGIN 1).
+"masking/clipPath/with-use-child.svg" = 98
 
 # "fail" sentinels: CSS basic-shape clip-path values (circle(...)) and
 # display/visibility on clip children are unsupported;
@@ -748,68 +787,71 @@
 # ancestor-aware cycle detection, symbol viewport clip incl.
 # overflow="visible", SVG 1.1 transform-on-symbol ignored).
 
-"structure/use/cSS-rules.svg" = 95
-"structure/use/duplicated-IDs.svg" = 95
-"structure/use/fill-opacity-inheritance.svg" = 95
-"structure/use/from-defs.svg" = 95
-"structure/use/href-without-the-xlink-namespace.svg" = 95
-"structure/use/indirect-recursive-1.svg" = 95
-"structure/use/indirect-recursive-2.svg" = 95
-"structure/use/indirect-recursive-3.svg" = 95
-"structure/use/indirect.svg" = 95
-"structure/use/nested-recursive-1.svg" = 95
-"structure/use/nested-recursive-2.svg" = 95
-"structure/use/non-linear-order.svg" = 95
-"structure/use/opacity-inheritance.svg" = 95
-"structure/use/position-inheritance.svg" = 95
-"structure/use/recursive.svg" = 95
-"structure/use/self-recursive.svg" = 95
-"structure/use/simple-case.svg" = 95
-"structure/use/stroke-opacity-inheritance.svg" = 95
-"structure/use/style-inheritance-1.svg" = 95
-"structure/use/style-inheritance-2.svg" = 95
-"structure/use/style-inheritance-3.svg" = 95
-"structure/use/transform-attribute-1.svg" = 95
-"structure/use/transform-attribute-2.svg" = 95
-"structure/use/transform-inheritance.svg" = 95
-"structure/use/with-currentColor.svg" = 95
-"structure/use/with-size.svg" = 95
-"structure/use/xlink-to-a-child-of-an-invalid-element.svg" = 95
-"structure/use/xlink-to-an-invalid-element-1.svg" = 95
-"structure/use/xlink-to-an-invalid-element-2.svg" = 95
-"structure/use/xlink-to-an-invalid-element-3.svg" = 95
+# All ≥ 99.69–100 (probe 2026-06-18); Tier-1 floor 98 (MARGIN 1).
+"structure/use/cSS-rules.svg" = 98
+"structure/use/duplicated-IDs.svg" = 98
+"structure/use/fill-opacity-inheritance.svg" = 98
+"structure/use/from-defs.svg" = 98
+"structure/use/href-without-the-xlink-namespace.svg" = 98
+"structure/use/indirect-recursive-1.svg" = 98
+"structure/use/indirect-recursive-2.svg" = 98
+"structure/use/indirect-recursive-3.svg" = 98
+"structure/use/indirect.svg" = 98
+"structure/use/nested-recursive-1.svg" = 98
+"structure/use/nested-recursive-2.svg" = 98
+"structure/use/non-linear-order.svg" = 98
+"structure/use/opacity-inheritance.svg" = 98
+"structure/use/position-inheritance.svg" = 98
+"structure/use/recursive.svg" = 98
+"structure/use/self-recursive.svg" = 98
+"structure/use/simple-case.svg" = 98
+"structure/use/stroke-opacity-inheritance.svg" = 98
+"structure/use/style-inheritance-1.svg" = 98
+"structure/use/style-inheritance-2.svg" = 98
+"structure/use/style-inheritance-3.svg" = 98
+"structure/use/transform-attribute-1.svg" = 98
+"structure/use/transform-attribute-2.svg" = 98
+"structure/use/transform-inheritance.svg" = 98
+"structure/use/with-currentColor.svg" = 98
+"structure/use/with-size.svg" = 98
+"structure/use/xlink-to-a-child-of-an-invalid-element.svg" = 98
+"structure/use/xlink-to-an-invalid-element-1.svg" = 98
+"structure/use/xlink-to-an-invalid-element-2.svg" = 98
+"structure/use/xlink-to-an-invalid-element-3.svg" = 98
 
-"structure/symbol/content-outside-the-viewbox.svg" = 95
-"structure/symbol/indirect-symbol-reference.svg" = 95
-"structure/symbol/opacity-on-symbol-with-viewBox.svg" = 95
-"structure/symbol/opacity-on-symbol.svg" = 95
-"structure/symbol/opacity-on-use-and-symbol.svg" = 95
-"structure/symbol/opacity-on-use.svg" = 95
-"structure/symbol/simple-case.svg" = 95
-"structure/symbol/unused-symbol.svg" = 95
-"structure/symbol/with-custom-use-size.svg" = 95
-"structure/symbol/with-overflow-visible.svg" = 95
-"structure/symbol/with-transform-on-use-no-size.svg" = 95
-"structure/symbol/with-transform-on-use.svg" = 95
-"structure/symbol/with-transform.svg" = 95
-"structure/symbol/with-viewBox-and-custom-use-rect.svg" = 95
-"structure/symbol/with-viewBox-and-custom-use-size.svg" = 95
-"structure/symbol/with-viewBox.svg" = 95
+"structure/symbol/content-outside-the-viewbox.svg" = 98
+"structure/symbol/indirect-symbol-reference.svg" = 98
+"structure/symbol/opacity-on-symbol-with-viewBox.svg" = 98
+"structure/symbol/opacity-on-symbol.svg" = 98
+"structure/symbol/opacity-on-use-and-symbol.svg" = 98
+"structure/symbol/opacity-on-use.svg" = 98
+"structure/symbol/simple-case.svg" = 98
+"structure/symbol/unused-symbol.svg" = 98
+"structure/symbol/with-custom-use-size.svg" = 98
+"structure/symbol/with-overflow-visible.svg" = 98
+"structure/symbol/with-transform-on-use-no-size.svg" = 98
+"structure/symbol/with-transform-on-use.svg" = 98
+"structure/symbol/with-transform.svg" = 98
+"structure/symbol/with-viewBox-and-custom-use-rect.svg" = 98
+"structure/symbol/with-viewBox-and-custom-use-size.svg" = 98
+"structure/symbol/with-viewBox.svg" = 98
 
-"structure/defs/ignore-shapes-inside-defs.svg" = 95
-"structure/defs/style-inheritance-on-text.svg" = 95
-"structure/defs/style-inheritance.svg" = 95
+"structure/defs/ignore-shapes-inside-defs.svg" = 98
+"structure/defs/style-inheritance-on-text.svg" = 98
+"structure/defs/style-inheritance.svg" = 98
 
 # Flipped by the gradients phase, as predicted when phase 0
 # pinned these as gradient-gated "fail" sentinels: all ≥ 99.6 now.
-"structure/defs/multiple-defs.svg" = 95
-"structure/defs/nested-defs.svg" = 95
-"structure/defs/out-of-order.svg" = 95
-"structure/defs/simple-case.svg" = 95
+# Tier-1 floor 98 (MARGIN 1).
+"structure/defs/multiple-defs.svg" = 98
+"structure/defs/nested-defs.svg" = 98
+"structure/defs/out-of-order.svg" = 98
+"structure/defs/simple-case.svg" = 98
 
 # Graduated: the styles in play resolve through a
 # gradient paint, exact once gradients landed (SSIM 100).
-"structure/use/complex-style-resolving-order.svg" = 95
+# Tier-1 floor 98 (MARGIN 1).
+"structure/use/complex-style-resolving-order.svg" = 98
 
 # Out-of-v1-scope "fail" sentinels:
 # - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
@@ -847,42 +889,42 @@
 #    VeKTor output scores a deceptive 100 because Rec601-luma×alpha
 #    collapses both images to all-zero luma. All "skip".
 
-# linearGradient — 35/38 at ≥ 99.5; floor 95.
-"paint-servers/linearGradient/attributes-via-xlink-href-complex-order.svg" = 95
-"paint-servers/linearGradient/attributes-via-xlink-href-from-radialGradient.svg" = 95
-"paint-servers/linearGradient/attributes-via-xlink-href-from-rect.svg" = 95
-"paint-servers/linearGradient/attributes-via-xlink-href-only-required.svg" = 95
-"paint-servers/linearGradient/attributes-via-xlink-href.svg" = 95
-"paint-servers/linearGradient/default-attributes.svg" = 95
-"paint-servers/linearGradient/gradientTransform-and-transform.svg" = 95
-"paint-servers/linearGradient/gradientTransform.svg" = 95
-"paint-servers/linearGradient/gradientUnits=objectBoundingBox-with-percent.svg" = 95
-"paint-servers/linearGradient/gradientUnits=userSpaceOnUse-with-percent.svg" = 95
-"paint-servers/linearGradient/gradientUnits=userSpaceOnUse.svg" = 95
-"paint-servers/linearGradient/hsla-color.svg" = 95
-"paint-servers/linearGradient/invalid-child-1.svg" = 95
-"paint-servers/linearGradient/invalid-child-2.svg" = 95
-"paint-servers/linearGradient/invalid-child-3.svg" = 95
-"paint-servers/linearGradient/invalid-gradientUnits.svg" = 95
-"paint-servers/linearGradient/invalid-spreadMethod.svg" = 95
-"paint-servers/linearGradient/invalid-xlink-href.svg" = 95
-"paint-servers/linearGradient/no-stops.svg" = 95
-"paint-servers/linearGradient/recursive-xlink-href-1.svg" = 95
-"paint-servers/linearGradient/recursive-xlink-href-2.svg" = 95
-"paint-servers/linearGradient/recursive-xlink-href-3.svg" = 95
-"paint-servers/linearGradient/self-recursive-xlink-href.svg" = 95
-"paint-servers/linearGradient/single-stop-with-opacity-used-by-fill-and-stroke.svg" = 95
-"paint-servers/linearGradient/single-stop-with-opacity-used-by-fill.svg" = 95
-"paint-servers/linearGradient/single-stop-with-opacity-used-by-stroke.svg" = 95
-"paint-servers/linearGradient/single-stop.svg" = 95
-"paint-servers/linearGradient/spreadMethod=pad.svg" = 95
-"paint-servers/linearGradient/spreadMethod=reflect.svg" = 95
-"paint-servers/linearGradient/spreadMethod=repeat.svg" = 95
-"paint-servers/linearGradient/stops-via-xlink-href-complex-order-1.svg" = 95
-"paint-servers/linearGradient/stops-via-xlink-href-complex-order-2.svg" = 95
-"paint-servers/linearGradient/stops-via-xlink-href-from-radialGradient.svg" = 95
-"paint-servers/linearGradient/stops-via-xlink-href-from-rect.svg" = 95
-"paint-servers/linearGradient/stops-via-xlink-href.svg" = 95
+# linearGradient — 35/38 at ≥ 99.54; Tier-1 floor 98 (MARGIN 1).
+"paint-servers/linearGradient/attributes-via-xlink-href-complex-order.svg" = 98
+"paint-servers/linearGradient/attributes-via-xlink-href-from-radialGradient.svg" = 98
+"paint-servers/linearGradient/attributes-via-xlink-href-from-rect.svg" = 98
+"paint-servers/linearGradient/attributes-via-xlink-href-only-required.svg" = 98
+"paint-servers/linearGradient/attributes-via-xlink-href.svg" = 98
+"paint-servers/linearGradient/default-attributes.svg" = 98
+"paint-servers/linearGradient/gradientTransform-and-transform.svg" = 98
+"paint-servers/linearGradient/gradientTransform.svg" = 98
+"paint-servers/linearGradient/gradientUnits=objectBoundingBox-with-percent.svg" = 98
+"paint-servers/linearGradient/gradientUnits=userSpaceOnUse-with-percent.svg" = 98
+"paint-servers/linearGradient/gradientUnits=userSpaceOnUse.svg" = 98
+"paint-servers/linearGradient/hsla-color.svg" = 98
+"paint-servers/linearGradient/invalid-child-1.svg" = 98
+"paint-servers/linearGradient/invalid-child-2.svg" = 98
+"paint-servers/linearGradient/invalid-child-3.svg" = 98
+"paint-servers/linearGradient/invalid-gradientUnits.svg" = 98
+"paint-servers/linearGradient/invalid-spreadMethod.svg" = 98
+"paint-servers/linearGradient/invalid-xlink-href.svg" = 98
+"paint-servers/linearGradient/no-stops.svg" = 98
+"paint-servers/linearGradient/recursive-xlink-href-1.svg" = 98
+"paint-servers/linearGradient/recursive-xlink-href-2.svg" = 98
+"paint-servers/linearGradient/recursive-xlink-href-3.svg" = 98
+"paint-servers/linearGradient/self-recursive-xlink-href.svg" = 98
+"paint-servers/linearGradient/single-stop-with-opacity-used-by-fill-and-stroke.svg" = 98
+"paint-servers/linearGradient/single-stop-with-opacity-used-by-fill.svg" = 98
+"paint-servers/linearGradient/single-stop-with-opacity-used-by-stroke.svg" = 98
+"paint-servers/linearGradient/single-stop.svg" = 98
+"paint-servers/linearGradient/spreadMethod=pad.svg" = 98
+"paint-servers/linearGradient/spreadMethod=reflect.svg" = 98
+"paint-servers/linearGradient/spreadMethod=repeat.svg" = 98
+"paint-servers/linearGradient/stops-via-xlink-href-complex-order-1.svg" = 98
+"paint-servers/linearGradient/stops-via-xlink-href-complex-order-2.svg" = 98
+"paint-servers/linearGradient/stops-via-xlink-href-from-radialGradient.svg" = 98
+"paint-servers/linearGradient/stops-via-xlink-href-from-rect.svg" = 98
+"paint-servers/linearGradient/stops-via-xlink-href.svg" = 98
 
 # Byte-lerp reference (finding 1): 92.18, passes 90 too thinly to pin.
 "paint-servers/linearGradient/many-stops.svg" = "skip"
@@ -890,46 +932,46 @@
 "paint-servers/linearGradient/invalid-gradientTransform.svg" = "skip"
 
 # radialGradient — 40/46 at ≥ 99.4 (incl. exact focal two-point
-# conicals and the SVG2 fr= focal radius); floor 95.
-"paint-servers/radialGradient/attributes-via-xlink-href-complex-order.svg" = 95
-"paint-servers/radialGradient/attributes-via-xlink-href-from-linearGradient.svg" = 95
-"paint-servers/radialGradient/attributes-via-xlink-href-from-rect.svg" = 95
-"paint-servers/radialGradient/attributes-via-xlink-href-only-required.svg" = 95
-"paint-servers/radialGradient/attributes-via-xlink-href.svg" = 95
-"paint-servers/radialGradient/default-attributes.svg" = 95
-"paint-servers/radialGradient/focal-point-correction.svg" = 95
-"paint-servers/radialGradient/fr=0.2.svg" = 95
-"paint-servers/radialGradient/fr=0.7.svg" = 95
-"paint-servers/radialGradient/fx-resolving-1.svg" = 95
-"paint-servers/radialGradient/fx-resolving-2.svg" = 95
-"paint-servers/radialGradient/fx-resolving-3.svg" = 95
-"paint-servers/radialGradient/fy-resolving-1.svg" = 95
-"paint-servers/radialGradient/fy-resolving-2.svg" = 95
-"paint-servers/radialGradient/fy-resolving-3.svg" = 95
-"paint-servers/radialGradient/gradientTransform-and-transform.svg" = 95
-"paint-servers/radialGradient/gradientTransform.svg" = 95
-"paint-servers/radialGradient/gradientUnits=objectBoundingBox-with-percent.svg" = 95
-"paint-servers/radialGradient/gradientUnits=userSpaceOnUse-with-percent.svg" = 95
-"paint-servers/radialGradient/gradientUnits=userSpaceOnUse.svg" = 95
-"paint-servers/radialGradient/hsla-color.svg" = 95
-"paint-servers/radialGradient/invalid-spreadMethod.svg" = 95
-"paint-servers/radialGradient/invalid-xlink-href.svg" = 95
-"paint-servers/radialGradient/no-stops.svg" = 95
-"paint-servers/radialGradient/recursive-xlink-href.svg" = 95
-"paint-servers/radialGradient/self-recursive-xlink-href.svg" = 95
-"paint-servers/radialGradient/single-stop.svg" = 95
-"paint-servers/radialGradient/spreadMethod=pad.svg" = 95
-"paint-servers/radialGradient/spreadMethod=reflect.svg" = 95
-"paint-servers/radialGradient/spreadMethod=repeat.svg" = 95
-"paint-servers/radialGradient/stops-via-xlink-href-complex-order.svg" = 95
-"paint-servers/radialGradient/stops-via-xlink-href-from-linearGradient.svg" = 95
-"paint-servers/radialGradient/stops-via-xlink-href-from-rect.svg" = 95
-"paint-servers/radialGradient/stops-via-xlink-href.svg" = 95
-"paint-servers/radialGradient/unresolved-xlink-href.svg" = 95
-"paint-servers/radialGradient/xlink-href-not-to-gradient.svg" = 95
-"paint-servers/radialGradient/zero-r-with-stop-opacity-1.svg" = 95
-"paint-servers/radialGradient/zero-r-with-stop-opacity-2.svg" = 95
-"paint-servers/radialGradient/zero-r.svg" = 95
+# conicals and the SVG2 fr= focal radius); Tier-1 floor 98 (MARGIN 1).
+"paint-servers/radialGradient/attributes-via-xlink-href-complex-order.svg" = 98
+"paint-servers/radialGradient/attributes-via-xlink-href-from-linearGradient.svg" = 98
+"paint-servers/radialGradient/attributes-via-xlink-href-from-rect.svg" = 98
+"paint-servers/radialGradient/attributes-via-xlink-href-only-required.svg" = 98
+"paint-servers/radialGradient/attributes-via-xlink-href.svg" = 98
+"paint-servers/radialGradient/default-attributes.svg" = 98
+"paint-servers/radialGradient/focal-point-correction.svg" = 98
+"paint-servers/radialGradient/fr=0.2.svg" = 98
+"paint-servers/radialGradient/fr=0.7.svg" = 98
+"paint-servers/radialGradient/fx-resolving-1.svg" = 98
+"paint-servers/radialGradient/fx-resolving-2.svg" = 98
+"paint-servers/radialGradient/fx-resolving-3.svg" = 98
+"paint-servers/radialGradient/fy-resolving-1.svg" = 98
+"paint-servers/radialGradient/fy-resolving-2.svg" = 98
+"paint-servers/radialGradient/fy-resolving-3.svg" = 98
+"paint-servers/radialGradient/gradientTransform-and-transform.svg" = 98
+"paint-servers/radialGradient/gradientTransform.svg" = 98
+"paint-servers/radialGradient/gradientUnits=objectBoundingBox-with-percent.svg" = 98
+"paint-servers/radialGradient/gradientUnits=userSpaceOnUse-with-percent.svg" = 98
+"paint-servers/radialGradient/gradientUnits=userSpaceOnUse.svg" = 98
+"paint-servers/radialGradient/hsla-color.svg" = 98
+"paint-servers/radialGradient/invalid-spreadMethod.svg" = 98
+"paint-servers/radialGradient/invalid-xlink-href.svg" = 98
+"paint-servers/radialGradient/no-stops.svg" = 98
+"paint-servers/radialGradient/recursive-xlink-href.svg" = 98
+"paint-servers/radialGradient/self-recursive-xlink-href.svg" = 98
+"paint-servers/radialGradient/single-stop.svg" = 98
+"paint-servers/radialGradient/spreadMethod=pad.svg" = 98
+"paint-servers/radialGradient/spreadMethod=reflect.svg" = 98
+"paint-servers/radialGradient/spreadMethod=repeat.svg" = 98
+"paint-servers/radialGradient/stops-via-xlink-href-complex-order.svg" = 98
+"paint-servers/radialGradient/stops-via-xlink-href-from-linearGradient.svg" = 98
+"paint-servers/radialGradient/stops-via-xlink-href-from-rect.svg" = 98
+"paint-servers/radialGradient/stops-via-xlink-href.svg" = 98
+"paint-servers/radialGradient/unresolved-xlink-href.svg" = 98
+"paint-servers/radialGradient/xlink-href-not-to-gradient.svg" = 98
+"paint-servers/radialGradient/zero-r-with-stop-opacity-1.svg" = 98
+"paint-servers/radialGradient/zero-r-with-stop-opacity-2.svg" = 98
+"paint-servers/radialGradient/zero-r.svg" = 98
 
 # Byte-lerp reference (finding 1): 94.69.
 "paint-servers/radialGradient/many-stops.svg" = "skip"
@@ -941,40 +983,44 @@
 "paint-servers/radialGradient/negative-r.svg" = "skip"
 
 # stop / stop-color / stop-opacity. The ramp-heavy fixtures sit at
-# 97.5-99 against byte-lerp references (finding 1); floor 90.
-"paint-servers/stop/equal-stop-color.svg" = 95
-"paint-servers/stop/missing-offset-6.svg" = 95
-"paint-servers/stop/missing-offset-7.svg" = 95
-"paint-servers/stop/no-stop-color.svg" = 95
-"paint-servers/stop/offset-with-percent.svg" = 95
-"paint-servers/stop/stops-with-equal-offset-3.svg" = 95
-"paint-servers/stop/stops-with-equal-offset-4.svg" = 95
-"paint-servers/stop/zero-offset-in-the-middle.svg" = 95
+# 97.5-99 against byte-lerp references (finding 1).
+# Tier-1 floor 98 for the ≥ 99 group, 95 for the byte-lerp group
+# (min live 97.46 − 2 = 95.46, floor 95; MARGIN 2, [95,99) bucket).
+"paint-servers/stop/equal-stop-color.svg" = 98
+"paint-servers/stop/missing-offset-6.svg" = 98
+"paint-servers/stop/missing-offset-7.svg" = 98
+"paint-servers/stop/no-stop-color.svg" = 98
+"paint-servers/stop/offset-with-percent.svg" = 98
+"paint-servers/stop/stops-with-equal-offset-3.svg" = 98
+"paint-servers/stop/stops-with-equal-offset-4.svg" = 98
+"paint-servers/stop/zero-offset-in-the-middle.svg" = 98
 
-"paint-servers/stop/hsla-color.svg" = 90
-"paint-servers/stop/invalid-offset-1.svg" = 90
-"paint-servers/stop/invalid-offset-2.svg" = 90
-"paint-servers/stop/missing-offset-1.svg" = 90
-"paint-servers/stop/missing-offset-2.svg" = 90
-"paint-servers/stop/missing-offset-3.svg" = 90
-"paint-servers/stop/missing-offset-4.svg" = 90
-"paint-servers/stop/missing-offset-5.svg" = 90
-"paint-servers/stop/offset-clamping-with-percent.svg" = 90
-"paint-servers/stop/offset-clamping.svg" = 90
-"paint-servers/stop/stop-with-smaller-offset.svg" = 90
-"paint-servers/stop/stops-with-equal-offset-1.svg" = 90
-"paint-servers/stop/stops-with-equal-offset-2.svg" = 90
-"paint-servers/stop/stops-with-equal-offset-5.svg" = 90
-"paint-servers/stop/stops-with-equal-offset-6.svg" = 90
+# Byte-lerp references (finding 1): scores 97.46–98.98;
+# Tier-1 floor 95 (MARGIN 2, [95,99) bucket; min live 97.46).
+"paint-servers/stop/hsla-color.svg" = 95
+"paint-servers/stop/invalid-offset-1.svg" = 95
+"paint-servers/stop/invalid-offset-2.svg" = 95
+"paint-servers/stop/missing-offset-1.svg" = 95
+"paint-servers/stop/missing-offset-2.svg" = 95
+"paint-servers/stop/missing-offset-3.svg" = 95
+"paint-servers/stop/missing-offset-4.svg" = 95
+"paint-servers/stop/missing-offset-5.svg" = 95
+"paint-servers/stop/offset-clamping-with-percent.svg" = 95
+"paint-servers/stop/offset-clamping.svg" = 95
+"paint-servers/stop/stop-with-smaller-offset.svg" = 95
+"paint-servers/stop/stops-with-equal-offset-1.svg" = 95
+"paint-servers/stop/stops-with-equal-offset-2.svg" = 95
+"paint-servers/stop/stops-with-equal-offset-5.svg" = 95
+"paint-servers/stop/stops-with-equal-offset-6.svg" = 95
 
 # stop-color="currentColor" resolves at the gradient's DEFINITION site
 # (cascade rewrite); 98.88 against byte-lerp references.
-"paint-servers/stop/stop-color-with-currentColor-1.svg" = 90
-"paint-servers/stop/stop-color-with-currentColor-2.svg" = 90
-"paint-servers/stop/stop-color-with-currentColor-3.svg" = 90
-# inherit-1 wants stop-color="inherit" to read the PARENT ELEMENT's
-# stop-color attribute — unmodelled (and ref-capped anyway); 97.46.
-"paint-servers/stop/stop-color-with-inherit-1.svg" = 90
+# Tier-1 floor 95 (MARGIN 2, [95,99) bucket).
+"paint-servers/stop/stop-color-with-currentColor-1.svg" = 95
+"paint-servers/stop/stop-color-with-currentColor-2.svg" = 95
+"paint-servers/stop/stop-color-with-currentColor-3.svg" = 95
+# inherit-1: live 97.46; Tier-1 floor 95 (MARGIN 2).
+"paint-servers/stop/stop-color-with-inherit-1.svg" = 95
 
 # 88.68 group: our colors match resvg's (verified pixel-wise — the
 # keyword resolves to initial black, same as our parse-fallback); the
@@ -985,9 +1031,10 @@
 "paint-servers/stop/stop-color-with-inherit-4.svg" = "skip"
 "paint-servers/stop/stop-color-with-inherit-5.svg" = "skip"
 
-"paint-servers/stop-color/simple-case.svg" = 95
-"paint-servers/stop-opacity/50percent.svg" = 95
-"paint-servers/stop-opacity/simple-case.svg" = 95
+# Scores 99.69 / 99.93 / 99.95; Tier-1 floor 98 (MARGIN 1).
+"paint-servers/stop-color/simple-case.svg" = 98
+"paint-servers/stop-opacity/50percent.svg" = 98
+"paint-servers/stop-opacity/simple-case.svg" = 98
 
 # --- <image> + data: URIs + AssetResolver -------------------------
 # Probe sweep 2026-06-13. Raster content (PNG / JPEG / GIF, embedded
@@ -996,43 +1043,45 @@
 # SVG2 auto-dimension sizing rules. SVG-as-image is OUT of v1 scope
 # (the decoder is raster-only): those fixtures pin as "fail".
 
-"structure/image/embedded-16bit-png.svg" = 95
-"structure/image/embedded-gif.svg" = 95
-"structure/image/embedded-jpeg-as-image-jpeg.svg" = 95
-"structure/image/embedded-jpeg-as-image-jpg.svg" = 95
-"structure/image/embedded-jpeg-without-mime.svg" = 95
-"structure/image/embedded-png.svg" = 95
-"structure/image/external-gif.svg" = 95
-"structure/image/external-jpeg.svg" = 95
-"structure/image/external-png.svg" = 95
-"structure/image/image-with-float-size-scaling.svg" = 95
-"structure/image/no-height-non-square.svg" = 95
-"structure/image/no-height.svg" = 95
-"structure/image/no-width-and-height.svg" = 95
-"structure/image/no-width.svg" = 95
-"structure/image/preserveAspectRatio=none.svg" = 95
-"structure/image/preserveAspectRatio=xMaxYMax-meet.svg" = 95
-"structure/image/preserveAspectRatio=xMaxYMax-slice.svg" = 95
-"structure/image/preserveAspectRatio=xMidYMid-meet.svg" = 95
-"structure/image/preserveAspectRatio=xMidYMid-slice.svg" = 95
-"structure/image/preserveAspectRatio=xMinYMin-meet.svg" = 95
-"structure/image/preserveAspectRatio=xMinYMin-slice.svg" = 95
-"structure/image/raster-image-and-size-with-odd-numbers.svg" = 95
-"structure/image/with-transform.svg" = 95
+# Raster images: scores 99.57–99.93; Tier-1 floor 98 (MARGIN 1).
+"structure/image/embedded-16bit-png.svg" = 98
+"structure/image/embedded-gif.svg" = 98
+"structure/image/embedded-jpeg-as-image-jpeg.svg" = 98
+"structure/image/embedded-jpeg-as-image-jpg.svg" = 98
+"structure/image/embedded-jpeg-without-mime.svg" = 98
+"structure/image/embedded-png.svg" = 98
+"structure/image/external-gif.svg" = 98
+"structure/image/external-jpeg.svg" = 98
+"structure/image/external-png.svg" = 98
+"structure/image/image-with-float-size-scaling.svg" = 98
+"structure/image/no-height-non-square.svg" = 98
+"structure/image/no-height.svg" = 98
+"structure/image/no-width-and-height.svg" = 98
+"structure/image/no-width.svg" = 98
+"structure/image/preserveAspectRatio=none.svg" = 98
+"structure/image/preserveAspectRatio=xMaxYMax-meet.svg" = 98
+"structure/image/preserveAspectRatio=xMaxYMax-slice.svg" = 98
+"structure/image/preserveAspectRatio=xMidYMid-meet.svg" = 98
+"structure/image/preserveAspectRatio=xMidYMid-slice.svg" = 98
+"structure/image/preserveAspectRatio=xMinYMin-meet.svg" = 98
+"structure/image/preserveAspectRatio=xMinYMin-slice.svg" = 98
+"structure/image/raster-image-and-size-with-odd-numbers.svg" = 98
+"structure/image/with-transform.svg" = 98
 
 # Both resvg and VeKTor render nothing: auto-sized / recursive /
-# zero-sized images (score 100 as blank-vs-blank).
-"structure/image/no-height-on-svg.svg" = 95
-"structure/image/no-width-and-height-on-svg.svg" = 95
-"structure/image/no-width-on-svg.svg" = 95
-"structure/image/recursive-1.svg" = 95
-"structure/image/recursive-2.svg" = 95
-"structure/image/with-zero-width-and-height.svg" = 95
-"structure/image/zero-height.svg" = 95
-"structure/image/zero-width.svg" = 95
+# zero-sized images (score 100 as blank-vs-blank). Floor 98 (MARGIN 1).
+"structure/image/no-height-on-svg.svg" = 98
+"structure/image/no-width-and-height-on-svg.svg" = 98
+"structure/image/no-width-on-svg.svg" = 98
+"structure/image/recursive-1.svg" = 98
+"structure/image/recursive-2.svg" = 98
+"structure/image/with-zero-width-and-height.svg" = 98
+"structure/image/zero-height.svg" = 98
+"structure/image/zero-width.svg" = 98
 
-# SVG2 width/height="auto" keyword: 98.70 → floor 90.
-"structure/image/width-and-height-set-to-auto.svg" = 90
+# SVG2 width/height="auto" keyword: 98.70; Tier-1 floor 96
+# (MARGIN 2, [95,99) bucket).
+"structure/image/width-and-height-set-to-auto.svg" = 96
 
 # SVG-as-image: out of v1 scope (raster decoder only) — the image
 # area stays blank while the references render the embedded SVG.
@@ -1152,7 +1201,12 @@
 "text/text/rotate-with-multiple-values-and-complex-text.svg" = 90
 "text/text/rotate-with-multiple-values.svg" = 90
 "text/text/rotate.svg" = 90
-"text/text/simple-case.svg" = 90
+
+# Tier-2 rich entry: text_heavy = true exercises the per_target path (issue #56
+# route-b closure). JVM live score = 99.32; floor kept generous at 90 (Tier-2
+# sentinel policy). Non-JVM values are policy leeway for pending on-device surfaces.
+"text/text/simple-case.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
 "text/text/transform.svg" = 90
 "text/text/x-and-y-with-dx-and-dy-lists.svg" = 90
 "text/text/x-and-y-with-dx-and-dy.svg" = 90
