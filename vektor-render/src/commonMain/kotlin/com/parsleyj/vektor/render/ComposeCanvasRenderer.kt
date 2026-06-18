@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.RenderEffectSpec
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.ResolvedStroke
@@ -147,7 +148,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     ) {
         scope.applyCtm(container.ctm) {
             withClip(container.clip, paths) {
-                withGroupAlpha(container.opacity, container.bounds) {
+                withGroupLayer(container.opacity, container.bounds, container.effect) {
                     for (child in container.children) drawNode(this, child, textMeasurer, paths)
                 }
             }
@@ -349,6 +350,38 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 } finally {
                     canvas.restore()
                 }
+            }
+        }
+    }
+
+    /**
+     * Route [block]'s draws through an offscreen layer that composes them
+     * at [opacity] and, when [effect] is non-null, applies the filter.
+     *
+     * - `effect == null` → delegates to [withGroupAlpha] (the existing fast path;
+     *   no extra saveLayer when opacity is also ≥ 1).
+     * - `effect != null` → always opens a `saveLayer` using [bounds] (already
+     *   outset by the effect's spread at projection time — see
+     *   [FilterProjection.outsetBounds]) via [filterSaveLayer], which attaches
+     *   the platform image-filter using the native canvas on Skiko and a
+     *   documented approximation on Android.
+     *   This guarantees the blur halo has room to spread beyond the sharp edge.
+     */
+    private inline fun DrawScope.withGroupLayer(
+        opacity: Float,
+        bounds: Rect,
+        effect: RenderEffectSpec?,
+        block: DrawScope.() -> Unit,
+    ) {
+        if (effect == null) {
+            withGroupAlpha(opacity, bounds, block)
+        } else {
+            val canvas = drawContext.canvas
+            filterSaveLayer(canvas, bounds, effect, opacity)
+            try {
+                block()
+            } finally {
+                canvas.restore()
             }
         }
     }

@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.FilterPrimitive
 import com.parsleyj.vektor.core.GradientUnits
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Point
@@ -15,6 +16,7 @@ import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgClipPath
 import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgEllipse
+import com.parsleyj.vektor.core.SvgFilter
 import com.parsleyj.vektor.core.SvgG
 import com.parsleyj.vektor.core.SvgImage
 import com.parsleyj.vektor.core.SvgLine
@@ -73,6 +75,7 @@ internal val elementHandlersList: List<ElementHandler> =
         ElementHandler("linearGradient") { ctx -> listOf(parseLinearGradient(ctx)) },
         ElementHandler("radialGradient") { ctx -> listOf(parseRadialGradient(ctx)) },
         ElementHandler("clipPath") { ctx -> listOf(parseClipPath(ctx)) },
+        ElementHandler("filter") { ctx -> listOf(parseFilter(ctx)) },
         ElementHandler("path") { ctx -> listOf(parsePath(ctx)) },
         ElementHandler("circle") { ctx -> listOf(parseCircle(ctx)) },
         ElementHandler("rect") { ctx -> listOf(parseRect(ctx)) },
@@ -184,6 +187,137 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
         )
     }
 }
+
+/**
+ * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
+ * via `filter="url(#id)"`; only `feGaussianBlur` and `feDropShadow` are
+ * modeled, every other `fe*` is dropped with one Info issue (see
+ * [parseFilterPrimitives]).
+ *
+ * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
+ * `primitiveUnits`) are silently ignored — approximation documented in
+ * [RenderEffectSpec].
+ */
+internal fun parseFilter(ctx: ParseContext): SvgFilter {
+    val id = ctx.readIdAttr()
+    // Silently drop filter-region attrs — x/y/width/height/filterUnits/
+    // primitiveUnits are not modelled in this subset (approximation: layer
+    // rect is outset by 3σ at render time; see RenderEffectSpec).
+    val primitives = if (ctx.pull.selfClose) emptyList() else parseFilterPrimitives(ctx, "filter")
+    return Build.filter(id, primitives.toPersistentList())
+}
+
+/**
+ * Read the supported `<filter>` primitive children until the filter's
+ * end tag, modeled on [parseGradientStops] (typed values, NOT the
+ * generic container-children dispatch).
+ *
+ * Only `feGaussianBlur` and `feDropShadow` are modelled; any other
+ * `fe*` element produces exactly one [Severity.Info] issue and is
+ * skipped. The defaults come from the plan §2.2:
+ * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
+ */
+private fun parseFilterPrimitives(
+    ctx: ParseContext,
+    parentName: String,
+): List<FilterPrimitive> {
+    val primitives = mutableListOf<FilterPrimitive>()
+    while (ctx.pull.next() != XmlEvent.EOF) {
+        when (ctx.pull.event) {
+            XmlEvent.START -> {
+                when (ctx.pull.name) {
+                    "feGaussianBlur" -> {
+                        primitives += parseFeGaussianBlur(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feGaussianBlur")
+                    }
+
+                    "feDropShadow" -> {
+                        primitives += parseFeDropShadow(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDropShadow")
+                    }
+
+                    else -> {
+                        ctx.recordIssue(
+                            Severity.Info,
+                            "skipping unsupported filter primitive <${ctx.pull.name}> inside <$parentName>",
+                            source = ctx.currentLoc(),
+                        )
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(ctx.pull.name)
+                    }
+                }
+            }
+
+            XmlEvent.END -> {
+                return primitives
+            }
+
+            XmlEvent.TEXT -> {
+                Unit
+            }
+
+            XmlEvent.EOF -> {
+                break
+            }
+        }
+    }
+    ctx.recordIssue(
+        Severity.Warning,
+        "reached end of input without closing <$parentName>",
+        source = ctx.currentLoc(),
+    )
+    return primitives
+}
+
+/**
+ * Parse an `<feGaussianBlur>` primitive. Reads `stdDeviation` (first
+ * number when two are present; SVG allows "sx sy" — the optional second
+ * y-σ is ignored in this subset). Defaults to 0 when absent or
+ * unparseable.
+ */
+private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
+    val rawStdDev = ctx.pull.attribute("stdDeviation")
+    val stdDeviation =
+        rawStdDev
+            ?.trim()
+            ?.split(Regex("[ ,]+"))
+            ?.firstOrNull()
+            ?.toFloatOrNull() ?: 0f
+    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation)
+}
+
+/**
+ * Parse an `<feDropShadow>` primitive.
+ * Defaults: dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
+ *
+ * If `flood-color` is `currentColor` or unparseable, falls back to black
+ * (currentColor is unsupported at filter-primitive scope in this subset).
+ */
+private fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
+    val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 2f
+    val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 2f
+    val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFloat) ?: 2f
+    val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
+    val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    return FilterPrimitive.DropShadow(
+        dx = dx,
+        dy = dy,
+        stdDeviation = stdDeviation,
+        floodColor = floodColor,
+        floodOpacity = floodOpacity,
+    )
+}
+
+/**
+ * Resolve a parsed [Color] to a [Color.Resolved] for use in a
+ * [FilterPrimitive.DropShadow]. `currentColor` and `null` both fall
+ * back to opaque black — `currentColor` is unsupported at the
+ * filter-primitive scope in this subset.
+ */
+private fun resolveFloodColor(color: Color?): Color.Resolved =
+    when (color) {
+        is Color.Resolved -> color
+        Color.CurrentColor, null -> Color.Resolved(0f, 0f, 0f, 1f)
+    }
 
 // --- references (<use> / <image>) ------------------------------------------
 

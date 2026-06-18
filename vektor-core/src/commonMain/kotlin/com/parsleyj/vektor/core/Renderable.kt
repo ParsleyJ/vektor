@@ -73,6 +73,59 @@ data class ClipChild(
 )
 
 /**
+ * A projected post-effect applied to a [Container]'s rendered output —
+ * the platform-neutral, Compose-free spec the render module maps to a
+ * Compose `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam.
+ * Core stays Compose-free; this type is the boundary.
+ *
+ * Issue #70 subset: only [Blur] and [DropShadow]. Sealed → callers branch
+ * with an exhaustive `when` (no `else`).
+ *
+ * **Filter-region approximation:** SVG's filter-region attributes
+ * (`x`, `y`, `width`, `height`, `filterUnits`, `primitiveUnits`) are
+ * ignored. Spread is approximated as the source-content bounds outset by
+ * `3σ` for blur, plus the absolute shadow offset for [DropShadow]. The
+ * projected [Container.bounds] is pre-outset by that amount so parent
+ * layers do not clip the effect halo. Results differ from a
+ * spec-compliant renderer when the authored filter region is non-default.
+ */
+sealed interface RenderEffectSpec {
+    /**
+     * A symmetric Gaussian blur of σ = [radius] user units.
+     *
+     * [radius] is the source `stdDeviation` value carried unchanged from
+     * [FilterPrimitive.GaussianBlur.stdDeviation]; the render seam passes
+     * it directly to the platform blur as sigma.
+     */
+    data class Blur(
+        /** Gaussian σ in user units (= SVG `stdDeviation`). */
+        val radius: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * A drop shadow: a [color]-tinted, [radius]-blurred copy of the
+     * source graphic rendered behind it, offset by ([dx], [dy]) in user
+     * units.
+     *
+     * [color] is the flood colour with `flood-opacity` already
+     * pre-multiplied in (the projection folds [FilterPrimitive.DropShadow.floodOpacity]
+     * into the alpha channel before populating this field — renderers must
+     * NOT apply any additional opacity). [radius] is σ in user units; see
+     * [Blur.radius].
+     */
+    data class DropShadow(
+        /** Shadow X offset in user units. */
+        val dx: Float,
+        /** Shadow Y offset in user units. */
+        val dy: Float,
+        /** Blur σ in user units — see [Blur.radius]. */
+        val radius: Float,
+        /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
+        val color: Color.Resolved,
+    ) : RenderEffectSpec
+}
+
+/**
  * A drawable shape projected from a single source node.
  *
  * [path] holds the geometry in node-local coordinates. [bounds] is the
@@ -146,6 +199,24 @@ data class Container(
      * inherit into children.
      */
     val clip: ClipDefinition? = null,
+    /**
+     * Resolved `filter` post-effect applied to this group's rendered
+     * output; `null` = no filter (the common fast path).
+     *
+     * A `<g>`/`<svg>` with `filter=` carries the spec directly on its own
+     * [Container]. A filtered LEAF (rect/circle/path/text/image) is wrapped
+     * by projection in a synthetic single-child [Container] that carries
+     * the effect — the leaf itself is unmodified.
+     *
+     * When non-null, [bounds] is already outset by the effect's spread
+     * (per the [RenderEffectSpec] approximation) so parent layers and the
+     * canvas-fit pass do not clip the halo.
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. `effect == null` is the renderer's fast path — no offscreen
+     * layer is required.
+     */
+    val effect: RenderEffectSpec? = null,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds

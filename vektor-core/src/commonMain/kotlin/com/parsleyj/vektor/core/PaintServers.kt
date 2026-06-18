@@ -78,6 +78,7 @@ internal fun resolvePaintServer(
                 return unsupportedPaintTarget(refId, onIssue)
             }
 
+            is SvgFilter,
             is SvgUse,
             is SvgCircle,
             is SvgRect,

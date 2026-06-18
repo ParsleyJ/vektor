@@ -1,0 +1,241 @@
+package com.parsleyj.vektor.core
+
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Projection contracts for `<filter>` / `filter="url(#id)"` (issue #70
+ * subset: feGaussianBlur / feDropShadow).
+ *
+ * AC5 — container and leaf elements referencing a defined filter
+ * project to a [Renderable.Container] whose [Container.effect] is the
+ * expected [RenderEffectSpec.Blur] or [RenderEffectSpec.DropShadow].
+ *
+ * Fixtures use the [Build.document] DSL with [ContainerScope.filter] —
+ * the same idiom as [ClipResolutionTest]. Projection runs via
+ * [BasicShapesProjectGeometry] (headless, no Koin).
+ */
+class FilterProjectionTest {
+    private val pg = BasicShapesProjectGeometry()
+
+    /** Project [doc] and return the single root [Container]'s direct children. */
+    private fun children(doc: SvgDocument): List<Renderable> {
+        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        return root.children
+    }
+
+    // ---- definitional skip ---------------------------------------------------
+
+    @Test
+    fun `filter element emits no direct renderables`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "f",
+                        primitives =
+                            persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
+                    )
+                    circle(cx = 10f, cy = 10f, r = 5f)
+                }
+            }
+        val kids = children(doc)
+        assertEquals(1, kids.size, "the filter is definitional; only the circle renders")
+        assertIs<PathLike>(kids.single())
+    }
+
+    // ---- AC5: container carries the blur effect ------------------------------
+
+    @Test
+    fun `g with blur filter projects to a Container with a Blur effect`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "f",
+                        primitives =
+                            persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
+                    )
+                    g(style = Style(filter = "f")) {
+                        circle(cx = 10f, cy = 10f, r = 5f)
+                    }
+                }
+            }
+        val kids = children(doc)
+        assertEquals(1, kids.size, "one filtered group renders")
+        val group = assertIs<Container>(kids.single())
+        val effect =
+            assertNotNull(group.effect, "effect must be non-null for a filtered <g>")
+        val blur = assertIs<RenderEffectSpec.Blur>(effect)
+        // sigma is passed through unchanged (stdDeviation == radius per the plan §4)
+        assertEquals(3f, blur.radius, "blur radius must equal stdDeviation")
+    }
+
+    @Test
+    fun `g without filter has null effect`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g {
+                        circle(cx = 10f, cy = 10f, r = 5f)
+                    }
+                }
+            }
+        val kids = children(doc)
+        val group = assertIs<Container>(kids.single())
+        assertNull(group.effect, "no filter on the <g> means effect must be null")
+    }
+
+    // ---- AC5: container carries the drop-shadow effect ----------------------
+
+    @Test
+    fun `g with drop-shadow filter projects to a Container with a DropShadow effect`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "shadow",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.DropShadow(
+                                    dx = 4f,
+                                    dy = 4f,
+                                    stdDeviation = 2f,
+                                    floodColor = Color.Resolved(0f, 0f, 0f, 1f),
+                                    floodOpacity = 0.8f,
+                                ),
+                            ),
+                    )
+                    g(style = Style(filter = "shadow")) {
+                        rect(x = 0f, y = 0f, width = 20f, height = 20f)
+                    }
+                }
+            }
+        val group = assertIs<Container>(children(doc).single())
+        val effect =
+            assertNotNull(group.effect, "effect must be non-null for a filtered <g>")
+        val shadow = assertIs<RenderEffectSpec.DropShadow>(effect)
+        assertEquals(4f, shadow.dx)
+        assertEquals(4f, shadow.dy)
+        assertEquals(2f, shadow.radius, "radius == stdDeviation")
+        // floodColor pre-multiplied by floodOpacity: alpha = 1f * 0.8f = 0.8f
+        assertEquals(0.8f, shadow.color.a, absoluteTolerance = 0.01f)
+    }
+
+    // ---- AC5b: filtered leaf wraps in a Container ---------------------------
+
+    @Test
+    fun `filtered leaf rect wraps in a Container carrying the Blur effect`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "f",
+                        primitives =
+                            persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 5f)),
+                    )
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 10f,
+                        height = 10f,
+                        style = Style(filter = "f"),
+                    )
+                }
+            }
+        // The root svg projects to a Container; its child must be
+        // a wrapping Container (not a PathLike) carrying the effect.
+        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val wrapperOrLeaf = rootContainer.children.single()
+        val wrapper =
+            assertIs<Container>(
+                wrapperOrLeaf,
+                "a filtered leaf must project to a wrapping Container",
+            )
+        val effect = assertNotNull(wrapper.effect, "wrapper Container must carry the Blur effect")
+        assertIs<RenderEffectSpec.Blur>(effect)
+        // The wrapper encloses exactly one PathLike.
+        assertEquals(
+            1,
+            wrapper.children.size,
+            "the wrapper Container must hold exactly one child (the PathLike)",
+        )
+        assertIs<PathLike>(wrapper.children.single())
+    }
+
+    // ---- Lenient runtime: unresolvable filter ref ---------------------------
+
+    @Test
+    fun `unresolvable filter ref leaves effect null and reports an issue`() {
+        val issues = mutableListOf<SvgIssue>()
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(filter = "missing")) {
+                        circle(cx = 5f, cy = 5f, r = 3f)
+                    }
+                }
+            }
+        val root =
+            assertIs<Container>(
+                pg(doc, { false }) { issues += it }.single(),
+            )
+        val group = assertIs<Container>(root.children.single())
+        assertNull(
+            group.effect,
+            "unresolvable filter ref must leave effect null (lenient runtime)",
+        )
+        assertTrue(
+            issues.isNotEmpty(),
+            "an unresolvable filter ref must record at least one issue",
+        )
+    }
+
+    // ---- filter does not inherit --------------------------------------------
+
+    @Test
+    fun `child element does not inherit parent filter`() {
+        val cascade = InheritingCascadeStyle()
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(filter = "f")) {
+                        circle(cx = 5f, cy = 5f, r = 3f)
+                    }
+                }
+            }
+        val cascaded = cascade(doc, NoopIssueSink)
+        val gNode = assertIs<SvgG>(cascaded.root.children.single())
+        assertEquals("f", gNode.style.filter, "the g's own filter is preserved")
+        val child = assertIs<SvgCircle>(gNode.children.single())
+        assertNull(
+            child.style.filter,
+            "filter is non-inherited; the child circle must have null filter after cascade",
+        )
+    }
+}
+
+/** Convenience: run [pg] while collecting issues. */
+private fun BasicShapesProjectGeometry.invoke(
+    doc: SvgDocument,
+    isSlot: (SvgNode) -> Boolean,
+    onIssue: (SvgIssue) -> Unit,
+): List<Renderable> = this(doc, isSlot, IssueSink { onIssue(it) })
+
+private fun assertEquals(
+    expected: Float,
+    actual: Float,
+    absoluteTolerance: Float,
+    message: String? = null,
+) {
+    val diff = kotlin.math.abs(expected - actual)
+    assertTrue(
+        diff <= absoluteTolerance,
+        message ?: "expected $actual to be within $absoluteTolerance of $expected (diff=$diff)",
+    )
+}

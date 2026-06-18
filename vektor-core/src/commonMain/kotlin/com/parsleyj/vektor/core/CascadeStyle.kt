@@ -179,6 +179,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 }
             }
 
+            // <filter> is definitional and not stylable — pass through.
+            is SvgFilter -> {
+                node
+            }
+
             // A11y nodes are not stylable — pass through.
             is SvgTitle -> {
                 node
@@ -317,6 +322,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             color = resolvedColor,
             // clip-path is NOT inherited: own value only (null = none).
             clipPath = own.clipPath,
+            // filter is NOT inherited: own value only (null = none).
+            filter = own.filter,
             clipRule = own.clipRule ?: inherited.clipRule,
             fontFamily = own.fontFamily ?: inherited.fontFamily,
             fontSize = own.fontSize ?: inherited.fontSize,

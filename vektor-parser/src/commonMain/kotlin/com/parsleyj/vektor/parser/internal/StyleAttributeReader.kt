@@ -112,10 +112,13 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * The `clip-path` handler: `url(#id)` keeps the bare id, `none` (and
-     * `inherit`) unsets without warning, anything else warns and unsets.
+     * Shared handler for `url(#ref)` properties (`clip-path`, `filter`):
+     * `url(#id)` keeps the bare id, `none`/`inherit` unset without warning,
+     * anything else warns and unsets. Both [clipProp] and [filterProp] use
+     * [parseSvgClipRef] because the two properties share the same `url(#ref)`
+     * syntax surface.
      */
-    private fun clipProp(
+    private fun urlRefProp(
         cssName: String,
         set: (Style, String?) -> Style,
     ) = StyleDeclHandler(cssName) { acc, value, described ->
@@ -138,6 +141,18 @@ internal class StyleAttributeReader(
             }
         }
     }
+
+    /** The `clip-path` handler — delegates to [urlRefProp]. */
+    private fun clipProp(
+        cssName: String,
+        set: (Style, String?) -> Style,
+    ) = urlRefProp(cssName, set)
+
+    /** The `filter` handler (issue #70 subset) — delegates to [urlRefProp]. */
+    private fun filterProp(
+        cssName: String,
+        set: (Style, String?) -> Style,
+    ) = urlRefProp(cssName, set)
 
     private fun warnUnparseable(described: String) {
         warn("could not parse $described; treating as unset")
@@ -167,6 +182,7 @@ internal class StyleAttributeReader(
             // `currentColor` is valid.
             styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
             clipProp("clip-path") { s, v -> s.copy(clipPath = v) },
+            filterProp("filter") { s, v -> s.copy(filter = v) },
             styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
             styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
             styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
