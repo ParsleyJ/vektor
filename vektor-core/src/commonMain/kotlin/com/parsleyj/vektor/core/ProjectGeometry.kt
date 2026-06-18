@@ -7,6 +7,9 @@ import com.parsleyj.vektor.core.internal.ShapeGeometry
 import com.parsleyj.vektor.core.internal.TextFlattening
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Pipeline stage 3: lower the (post-cascade, post-expand) [SvgDocument]
@@ -22,6 +25,7 @@ internal fun interface ProjectGeometry {
     operator fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
+        viewport: Rect?,
         onIssue: IssueSink,
     ): List<Renderable>
 }
@@ -76,6 +80,7 @@ internal class BasicShapesProjectGeometry(
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
+        viewport: Rect?,
         onIssue: IssueSink,
     ): List<Renderable> =
         listOfNotNull(
@@ -87,7 +92,18 @@ internal class BasicShapesProjectGeometry(
                     onIssue = onIssue,
                     defsEpoch = computeDefsEpochForDoc(doc),
                     isSlotToken = isSlot,
+                    // Quantise ONCE here so the bucket is the same operand used
+                    // BOTH as the cache-key axis AND as the cull intersect rect
+                    // (plan §2.4): null viewport → the stable None sentinel; a
+                    // viewport → an outward-rounded Cell (bucket ⊇ viewport,
+                    // so the bucket never wrongly culls a node in-viewport).
+                    viewportBucket = viewport?.let { ViewportBucket.Cell(quantiseViewport(it)) } ?: ViewportBucket.None,
                 ),
+                // The accumulated parent CTM for the root is identity; each
+                // container multiplies in its child's node-local transform
+                // (plan §2.2). Used ONLY for the cull test — never stored on a
+                // Renderable, so the toCanvas/render contract is untouched.
+                Affine.identity(),
                 emptySet(),
             ),
         )
@@ -95,9 +111,9 @@ internal class BasicShapesProjectGeometry(
     /**
      * Per-invocation context threaded down the walk: the document (for
      * clip-path and paint-server id lookups), the slot predicate, the
-     * runtime-issue sink, and the two per-walk cache-key constants
-     * ([defsEpoch], [isSlotToken]) computed ONCE in [invoke] before the
-     * walk — never per node.
+     * runtime-issue sink, and the three per-walk cache-key constants
+     * ([defsEpoch], [isSlotToken], [viewportBucket]) computed ONCE in
+     * [invoke] before the walk — never per node.
      */
     private class Ctx(
         val doc: SvgDocument,
@@ -107,14 +123,30 @@ internal class BasicShapesProjectGeometry(
         val defsEpoch: Int,
         /** The slot-predicate identity token for this walk (cache key, plan §2.2). */
         val isSlotToken: Any,
+        /**
+         * The viewport-cull bucket for this walk (cache key + cull operand,
+         * plan §2.4). [ViewportBucket.None] on the no-cull path; a
+         * [ViewportBucket.Cell] carrying the outward-rounded bucket rect when a
+         * viewport is active. Same value used as the [ProjectionKey] 4th axis
+         * AND as the intersect operand inside the cull gate.
+         */
+        val viewportBucket: ViewportBucket,
     )
 
     /**
      * The injected clip-child back-edge for [ctx]: lowers a clipPath child
      * through this dispatcher's normal [project] walk so [ClipProjection]
      * never depends on this class. A member (not a local fun) per house rules.
+     *
+     * [parentCtm] is the accumulated CTM at the node whose clip is being
+     * resolved; it is forwarded so clip children share the same cull-space
+     * basis as their host (plan §2.2 — CTM is for the cull test only, never
+     * stored on a Renderable).
      */
-    private fun lowering(ctx: Ctx): ClipChildLowering = ClipChildLowering { n, v -> project(n, ctx, v) }
+    private fun lowering(
+        ctx: Ctx,
+        parentCtm: Affine,
+    ): ClipChildLowering = ClipChildLowering { n, v -> project(n, ctx, parentCtm, v) }
 
     /**
      * The recursion entry consulted at EVERY node. [visited] is the set of
@@ -132,17 +164,23 @@ internal class BasicShapesProjectGeometry(
     private fun project(
         node: SvgNode,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): Renderable? =
         when {
             visited.isNotEmpty() -> {
-                projectUncached(node, ctx, visited)
+                projectUncached(node, ctx, parentCtm, visited)
             }
 
             else -> {
+                // The viewport bucket is the 4th key axis (plan §2.4): a node
+                // culled to null against one bucket recomputes under a different
+                // bucket, so scroll-back projects correctly instead of serving a
+                // stale culled null. None on the no-cull path keeps the key
+                // pre-#78 shaped.
                 cache.getOrComputeNullable(
-                    ProjectionKey(node, ctx.defsEpoch, ctx.isSlotToken),
-                ) { projectUncached(node, ctx, emptySet()) }
+                    ProjectionKey(node, ctx.defsEpoch, ctx.isSlotToken, ctx.viewportBucket),
+                ) { projectUncached(node, ctx, parentCtm, emptySet()) }
             }
         }
 
@@ -150,12 +188,77 @@ internal class BasicShapesProjectGeometry(
      * Today's projection body, lifted out of [project] so the memo can wrap
      * it: route a slot-matched node to a [SlotMarker], everything else to
      * its normal [projectNode] lowering.
+     *
+     * Issue #78: when a viewport is active, a pre-projection cull gate
+     * ([isCulled]) runs FIRST — a node whose mapped bounds fall entirely
+     * outside the bucket returns `null` before the expensive projection body.
+     * On the no-cull path ([ViewportBucket.None]) the gate is skipped and
+     * behaviour is byte-for-byte today's.
      */
     private fun projectUncached(
         node: SvgNode,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
-    ): Renderable? = if (ctx.isSlot(node)) slotMarker(node, ctx, visited) else projectNode(node, ctx, visited)
+    ): Renderable? =
+        when (val bucket = ctx.viewportBucket) {
+            // No viewport supplied: no cull gate, exactly today's behaviour.
+            ViewportBucket.None -> {
+                projectBody(node, ctx, parentCtm, visited)
+            }
+
+            // Viewport active: gate on the bucket before the expensive body.
+            is ViewportBucket.Cell -> {
+                if (isCulled(node, parentCtm, bucket)) {
+                    null
+                } else {
+                    projectBody(node, ctx, parentCtm, visited)
+                }
+            }
+        }
+
+    /**
+     * The un-gated projection body: route a slot-matched node to a
+     * [SlotMarker], everything else to its normal [projectNode] lowering.
+     * Kept separate from [projectUncached] so the cull gate wraps it without
+     * duplicating the slot dispatch.
+     */
+    private fun projectBody(
+        node: SvgNode,
+        ctx: Ctx,
+        parentCtm: Affine,
+        visited: Set<String>,
+    ): Renderable? = if (ctx.isSlot(node)) slotMarker(node, ctx, parentCtm, visited) else projectNode(node, ctx, parentCtm, visited)
+
+    /**
+     * The viewport-cull decision (issue #78, plan §2.3): `true` when [node]'s
+     * mapped bounds fall ENTIRELY outside [bucket] and the node may therefore
+     * be skipped before its expensive projection body runs.
+     *
+     * Maps the node's geometry bound (stroke outset included — plan §2.5) by
+     * [parentCtm] into bucket space and tests `mapped.intersect(bucket.rect)`;
+     * a partial overlap is NOT a cull (the node straddles the edge and stays
+     * visible). The intersect operand is the SAME bucket rect that keys the
+     * cache entry, so the key ⟺ cull-decision mapping is a function.
+     *
+     * Containers always return `false` here — they have no cheap pre-projection
+     * bound; their children self-cull individually. Empty containers under an
+     * active viewport are pruned in [projectNode]'s [SvgContainer] arm instead.
+     *
+     * Nodes for which no cheap geometry bound is available (text, images with
+     * auto-dimensions, definitional/a11y nodes) also return `false` (conserv-
+     * ative: prefer to project a node that might be off-screen over incorrectly
+     * dropping a visible node).
+     */
+    private fun isCulled(
+        node: SvgNode,
+        parentCtm: Affine,
+        bucket: ViewportBucket.Cell,
+    ): Boolean {
+        val localBound = nodeCullBound(node) ?: return false
+        val mappedBound = parentCtm.apply(localBound)
+        return mappedBound.intersect(bucket.rect) == null
+    }
 
     /**
      * Project [node] as a [SlotMarker]: the Compose adapter replaces
@@ -173,9 +276,10 @@ internal class BasicShapesProjectGeometry(
     private fun slotMarker(
         node: SvgNode,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): SlotMarker? {
-        val underlying = projectNode(node, ctx, visited) ?: return null
+        val underlying = projectNode(node, ctx, parentCtm, visited) ?: return null
         return SlotMarker(
             nodeId = node.nodeId,
             ctm = underlying.ctm,
@@ -202,6 +306,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectNode(
         node: SvgNode,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): Renderable? =
         when (node) {
@@ -222,9 +327,24 @@ internal class BasicShapesProjectGeometry(
             }
 
             is SvgContainer -> {
-                val projectedChildren = node.children.mapNotNull { project(it, ctx, visited) }
+                // Accumulate the CTM down the spine for the cull test only
+                // (plan §2.2): each child's cull basis is parentCtm composed
+                // with the child's node-local transform, in child-to-root order
+                // (Affine.times applies the right operand first). The stored
+                // Renderable.ctm stays node-local — this product is never stored.
+                val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * it.transform, visited) }
+                // Prune empty containers under an active viewport (plan §2.3):
+                // all children culled → the subtree has nothing to render.
+                // On the no-cull path (None) keep today's behaviour of emitting
+                // the empty container (no behaviour change on the default path).
+                if (projectedChildren.isEmpty()) {
+                    when (ctx.viewportBucket) {
+                        ViewportBucket.None -> Unit
+                        is ViewportBucket.Cell -> return null
+                    }
+                }
                 val bounds = unionMappedBounds(projectedChildren)
-                when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, bounds, visited, lowering(ctx))) {
+                when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, bounds, visited, lowering(ctx, parentCtm))) {
                     ClipProjection.ClipResolution.Hidden -> null
                     ClipProjection.ClipResolution.None -> buildContainer(node, projectedChildren, bounds, null)
                     is ClipProjection.ClipResolution.Clipped -> buildContainer(node, projectedChildren, bounds, clip.definition)
@@ -232,39 +352,39 @@ internal class BasicShapesProjectGeometry(
             }
 
             is SvgCircle -> {
-                projectCircle(node, ctx, visited)
+                projectCircle(node, ctx, parentCtm, visited)
             }
 
             is SvgRect -> {
-                projectRect(node, ctx, visited)
+                projectRect(node, ctx, parentCtm, visited)
             }
 
             is SvgEllipse -> {
-                projectEllipse(node, ctx, visited)
+                projectEllipse(node, ctx, parentCtm, visited)
             }
 
             is SvgLine -> {
-                projectLine(node, ctx, visited)
+                projectLine(node, ctx, parentCtm, visited)
             }
 
             is SvgPolygon -> {
-                projectPointChain(node, node.points, node.style, closed = true, ctx, visited)
+                projectPointChain(node, node.points, node.style, closed = true, ctx, parentCtm, visited)
             }
 
             is SvgPolyline -> {
-                projectPointChain(node, node.points, node.style, closed = false, ctx, visited)
+                projectPointChain(node, node.points, node.style, closed = false, ctx, parentCtm, visited)
             }
 
             is SvgPath -> {
-                projectPath(node, ctx, visited)
+                projectPath(node, ctx, parentCtm, visited)
             }
 
             is SvgImage -> {
-                projectImage(node, ctx, visited)
+                projectImage(node, ctx, parentCtm, visited)
             }
 
             is SvgText -> {
-                projectText(node, ctx, visited)
+                projectText(node, ctx, parentCtm, visited)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -304,6 +424,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectCircle(
         node: SvgCircle,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
         if (node.r <= 0f) return null
@@ -313,6 +434,7 @@ internal class BasicShapesProjectGeometry(
             path = ShapeGeometry.ellipsePath(node.cx, node.cy, node.r, node.r),
             bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
             ctx = ctx,
+            parentCtm = parentCtm,
             visited = visited,
         )
     }
@@ -320,6 +442,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectRect(
         node: SvgRect,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
         if (node.width <= 0f || node.height <= 0f) return null
@@ -342,6 +465,7 @@ internal class BasicShapesProjectGeometry(
             path = path,
             bounds = Rect(node.x, node.y, node.width, node.height),
             ctx = ctx,
+            parentCtm = parentCtm,
             visited = visited,
         )
     }
@@ -356,6 +480,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectEllipse(
         node: SvgEllipse,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
         val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
@@ -367,6 +492,7 @@ internal class BasicShapesProjectGeometry(
             path = ShapeGeometry.ellipsePath(node.cx, node.cy, rx, ry),
             bounds = Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
             ctx = ctx,
+            parentCtm = parentCtm,
             visited = visited,
         )
     }
@@ -380,6 +506,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectPath(
         node: SvgPath,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
         val bounds = pathTightBounds(node.d) ?: return null
@@ -389,6 +516,7 @@ internal class BasicShapesProjectGeometry(
             path = node.d,
             bounds = bounds,
             ctx = ctx,
+            parentCtm = parentCtm,
             visited = visited,
         )
     }
@@ -409,6 +537,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectImage(
         node: SvgImage,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): ImageLike? {
         val intrinsic: Pair<Float, Float>? =
@@ -440,7 +569,7 @@ internal class BasicShapesProjectGeometry(
         if (width <= 0f || height <= 0f) return null
         val dst = Rect(node.x, node.y, width, height)
         val clipDefinition =
-            when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, dst, visited, lowering(ctx))) {
+            when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, dst, visited, lowering(ctx, parentCtm))) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
@@ -479,6 +608,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectText(
         node: SvgText,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): TextLike? {
         val runs = TextFlattening.flatten(node.runs, node.style)
@@ -493,7 +623,7 @@ internal class BasicShapesProjectGeometry(
                 node.style.clipPath,
                 estimate,
                 visited,
-                lowering(ctx),
+                lowering(ctx, parentCtm),
             )
         return when (clip) {
             ClipProjection.ClipResolution.Hidden -> null
@@ -525,6 +655,7 @@ internal class BasicShapesProjectGeometry(
     private fun projectLine(
         node: SvgLine,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? =
         pathLike(
@@ -541,10 +672,11 @@ internal class BasicShapesProjectGeometry(
                 Rect(
                     minOf(node.x1, node.x2),
                     minOf(node.y1, node.y2),
-                    kotlin.math.abs(node.x2 - node.x1),
-                    kotlin.math.abs(node.y2 - node.y1),
+                    abs(node.x2 - node.x1),
+                    abs(node.y2 - node.y1),
                 ),
             ctx = ctx,
+            parentCtm = parentCtm,
             visited = visited,
         )
 
@@ -554,6 +686,7 @@ internal class BasicShapesProjectGeometry(
         style: Style,
         closed: Boolean,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
         if (points.size < 2) return null
@@ -563,22 +696,15 @@ internal class BasicShapesProjectGeometry(
                 for (i in 1 until points.size) add(PathCommand.LineTo(points[i].x, points[i].y))
                 if (closed) add(PathCommand.Close)
             }
-        var minX = points[0].x
-        var minY = points[0].y
-        var maxX = minX
-        var maxY = minY
-        for (p in points) {
-            minX = minOf(minX, p.x)
-            maxX = maxOf(maxX, p.x)
-            minY = minOf(minY, p.y)
-            maxY = maxOf(maxY, p.y)
-        }
+        // pointsGeometryBound is non-null here: points.size ≥ 2 ensures the list is non-empty.
+        val bounds = checkNotNull(pointsGeometryBound(points)) { "pointsGeometryBound returned null for non-empty list" }
         return pathLike(
             node = node,
             style = style,
             path = PathData(commands.toPersistentList()),
-            bounds = Rect(minX, minY, maxX - minX, maxY - minY),
+            bounds = bounds,
             ctx = ctx,
+            parentCtm = parentCtm,
             visited = visited,
         )
     }
@@ -608,12 +734,13 @@ internal class BasicShapesProjectGeometry(
         path: PathData,
         bounds: Rect,
         ctx: Ctx,
+        parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
         // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
         // the object bounding box per spec excludes stroke width.
         val clipDefinition =
-            when (val clip = ClipProjection.resolve(ctx.doc, style.clipPath, bounds, visited, lowering(ctx))) {
+            when (val clip = ClipProjection.resolve(ctx.doc, style.clipPath, bounds, visited, lowering(ctx, parentCtm))) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
@@ -666,6 +793,206 @@ internal class BasicShapesProjectGeometry(
          */
         const val KAPPA: Float = ShapeGeometry.KAPPA
     }
+}
+
+/**
+ * The coarse grid cell size used by [quantiseViewport] to snap viewports
+ * outward into bucket rects. Chosen so a typical document fits in a small
+ * handful of buckets (e.g. a 1000-unit-wide viewBox → ≤10 column buckets
+ * at cell=100) while still giving fine enough resolution that a large pan
+ * (> one cell width) produces a new bucket and recomputes culled nodes.
+ * Tunable: override by passing a different value to [quantiseViewport].
+ */
+private const val VIEWPORT_CELL_SIZE: Float = 100f
+
+/**
+ * Quantise a user/viewBox-space [viewport] rect to the coarse, outward-rounded
+ * cull bucket that keys the projection cache and operands the cull test
+ * (issue #78, plan §2.4). The result is a CONSERVATIVE superset of [viewport]:
+ * min edges floored, max edges ceiled to [cell]-sized grid, so small pans land
+ * in the same bucket (preserving #75's incremental win) and a node visible for
+ * the real viewport is never wrongly culled (the bucket can only over-include).
+ *
+ * Outward rounding: floor x/y (expand left/top), ceil right/bottom (expand
+ * right/bottom). Result rect always contains the original viewport.
+ *
+ * A file-level `private fun` (not a local fun, no closed-over mutable state) per
+ * house rules.
+ */
+private fun quantiseViewport(
+    viewport: Rect,
+    cell: Float = VIEWPORT_CELL_SIZE,
+): Rect {
+    val x = floor(viewport.x / cell) * cell
+    val y = floor(viewport.y / cell) * cell
+    val right = ceil(viewport.right / cell) * cell
+    val bottom = ceil(viewport.bottom / cell) * cell
+    return Rect(x, y, right - x, bottom - y)
+}
+
+/**
+ * Compute the local (node-space) cull bound for [node]: the geometry
+ * bounding rect outset by stroke-width/2 when the node is stroked.
+ * Returns `null` when no conservative bound can be computed cheaply
+ * (text, images with auto-dimensions, containers, definitional/a11y
+ * nodes) — the caller must NOT cull when `null` is returned.
+ *
+ * This is the same bound that [BasicShapesProjectGeometry]'s `projectX`
+ * builders compute, so the cull decision is consistent with the
+ * eventual [PathLike.bounds]: a node deemed intersecting the viewport
+ * here will produce a [PathLike] whose bounds also intersect it.
+ *
+ * A file-level `private fun` (not a local fun) per house rules.
+ */
+private fun nodeCullBound(node: SvgNode): Rect? =
+    when (node) {
+        is SvgCircle -> {
+            if (node.r <= 0f) {
+                null
+            } else {
+                outsetBoundForStroke(
+                    Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
+                    node.style,
+                )
+            }
+        }
+
+        is SvgRect -> {
+            if (node.width <= 0f || node.height <= 0f) {
+                null
+            } else {
+                outsetBoundForStroke(Rect(node.x, node.y, node.width, node.height), node.style)
+            }
+        }
+
+        is SvgEllipse -> {
+            val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry)
+            val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx)
+            if (rx == null || ry == null || rx <= 0f || ry <= 0f) {
+                null
+            } else {
+                outsetBoundForStroke(
+                    Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
+                    node.style,
+                )
+            }
+        }
+
+        is SvgLine -> {
+            outsetBoundForStroke(
+                Rect(
+                    minOf(node.x1, node.x2),
+                    minOf(node.y1, node.y2),
+                    abs(node.x2 - node.x1),
+                    abs(node.y2 - node.y1),
+                ),
+                node.style,
+            )
+        }
+
+        is SvgPolygon -> {
+            pointsGeometryBound(node.points)?.let { outsetBoundForStroke(it, node.style) }
+        }
+
+        is SvgPolyline -> {
+            pointsGeometryBound(node.points)?.let { outsetBoundForStroke(it, node.style) }
+        }
+
+        is SvgPath -> {
+            pathBounds(node.d)?.let { outsetBoundForStroke(it, node.style) }
+        }
+
+        is SvgImage -> {
+            // Only cull when both dimensions are declared; auto-sized images
+            // have unknown bounds — conservative: don't cull.
+            val w = node.width ?: return null
+            val h = node.height ?: return null
+            Rect(node.x, node.y, w, h)
+        }
+
+        // Text: no cheap pre-layout bound — conservative: don't cull.
+        is SvgText -> {
+            null
+        }
+
+        // Containers: children self-cull individually (plan §2.3).
+        is SvgSvg,
+        is SvgG,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgClipPath,
+        -> {
+            null
+        }
+
+        // SvgUse is expanded before projection — projection returns null; skip.
+        is SvgUse -> {
+            null
+        }
+
+        // Definitional nodes: projection emits nothing; cull guard irrelevant.
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        -> {
+            null
+        }
+
+        // A11y nodes: projection emits nothing; cull guard irrelevant.
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        -> {
+            null
+        }
+    }
+
+/**
+ * Apply stroke-width outset to [bound] if [style] has a visible stroke,
+ * replicating the outset logic in [BasicShapesProjectGeometry.pathLike]
+ * so the cull bound is consistent with the final [PathLike.bounds].
+ *
+ * No stroke ([Paint.None]) → [bound] unchanged.
+ * A file-level `private fun` per house rules.
+ */
+private fun outsetBoundForStroke(
+    bound: Rect,
+    style: Style,
+): Rect {
+    val stroke = style.stroke ?: SvgInitialValues.STROKE
+    return when (stroke) {
+        Paint.None -> {
+            bound
+        }
+
+        is Paint.Solid,
+        Paint.CurrentColor,
+        is Paint.Ref,
+        -> {
+            val halfWidth = (style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH) / 2f
+            if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
+        }
+    }
+}
+
+/**
+ * Compute the axis-aligned bounding rect of a [Point] list (for polygon /
+ * polyline cull bounds). Returns `null` when [points] is empty.
+ *
+ * A file-level `private fun` per house rules; no closure over mutable vars.
+ */
+private fun pointsGeometryBound(points: List<Point>): Rect? {
+    if (points.isEmpty()) return null
+    var minX = points[0].x
+    var minY = points[0].y
+    var maxX = minX
+    var maxY = minY
+    for (p in points) {
+        if (p.x < minX) minX = p.x
+        if (p.x > maxX) maxX = p.x
+        if (p.y < minY) minY = p.y
+        if (p.y > maxY) maxY = p.y
+    }
+    return Rect(minX, minY, maxX - minX, maxY - minY)
 }
 
 /**

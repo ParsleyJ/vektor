@@ -35,7 +35,7 @@ class DefsTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         assertEquals(1, root.children.size, "only the rect renders; defs is definitional")
         assertIs<PathLike>(root.children.single())
     }

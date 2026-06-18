@@ -290,7 +290,7 @@ class ImageAssetsTest {
                         )
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         val img = assertIs<ImageLike>(root.children.single())
         assertEquals(node.nodeId, img.nodeId)
         assertEquals(Rect(5f, 6f, 20f, 10f), img.dst)
@@ -306,7 +306,7 @@ class ImageAssetsTest {
                     image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         val img = assertIs<ImageLike>(root.children.single())
         assertEquals(Rect(0f, 0f, 16f, 4f), img.dst)
     }
@@ -322,7 +322,7 @@ class ImageAssetsTest {
                     image(href = resolvedImage(width = 16, height = 4), x = 0f, y = 0f, height = 8f)
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         assertEquals(Rect(0f, 0f, 8f, 2f), assertIs<ImageLike>(root.children[0]).dst)
         assertEquals(Rect(0f, 0f, 32f, 8f), assertIs<ImageLike>(root.children[1]).dst)
     }
@@ -336,7 +336,7 @@ class ImageAssetsTest {
                 }
             }
         val issues = mutableListOf<SvgIssue>()
-        val root = assertIs<Container>(pg(doc, { false }) { issues += it }.single())
+        val root = assertIs<Container>(pg(doc, { false }, null) { issues += it }.single())
         val img = assertIs<ImageLike>(root.children.single())
         assertIs<ImageRef.Unresolved>(img.source)
         assertEquals(Rect(0f, 0f, 10f, 10f), img.dst, "bounds preserved per the lenient contract")
@@ -354,7 +354,7 @@ class ImageAssetsTest {
                 }
             }
         val issues = mutableListOf<SvgIssue>()
-        val root = assertIs<Container>(pg(doc, { false }) { issues += it }.single())
+        val root = assertIs<Container>(pg(doc, { false }, null) { issues += it }.single())
         assertEquals(1, root.children.size, "only the rect renders")
         assertTrue(issues.isNotEmpty())
     }
