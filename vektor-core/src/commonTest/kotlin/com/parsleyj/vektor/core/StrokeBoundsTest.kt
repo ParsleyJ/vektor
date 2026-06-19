@@ -65,7 +65,7 @@ class StrokeBoundsTest {
      * This test is the primary RED discriminator for AC-b.
      */
     @Test
-    fun `strokeBounds miter join within limit - top edge at miter tip (y = -sqrt2)`() {
+    fun `strokeBounds miter join within limit - top edge at miter tip y = -sqrt2`() {
         val bounds =
             ShapeGeometry.strokeBounds(
                 path = chevronPath,

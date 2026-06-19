@@ -118,7 +118,7 @@ class SvgGradientTest {
     }
 
     @Test
-    fun `mergeChain reads shared fields through the interface (cross-type href)`() {
+    fun `mergeChain reads shared fields through the interface cross-type href`() {
         // Regression guard for the GREEN mergeChain rewrite: a radial
         // gradient inherits units, spread, transform, and stops from a
         // linear base across the href edge. A wrong interface read in

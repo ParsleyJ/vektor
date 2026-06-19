@@ -27,7 +27,7 @@ class SvgDocumentBoundsTest {
      * Uses [SvgDocument.placeholder] which has `viewBox = null` and no children.
      */
     @Test
-    fun `intrinsicBounds - empty document returns Rect(0,0,0,0)`() {
+    fun `intrinsicBounds - empty document returns Rect 0 0 0 0`() {
         val doc = SvgDocument.placeholder()
         assertEquals(Rect(0f, 0f, 0f, 0f), doc.intrinsicBounds())
     }
