@@ -305,7 +305,7 @@ class BasicShapesParseTest {
         }
 
     @Test
-    fun `title inside a shape is skipped, not attached`() =
+    fun `title inside a shape is skipped not attached`() =
         runTest {
             // Shapes are not containers in the model; their <title> children
             // stay out of the tree until/unless that changes.

@@ -269,7 +269,7 @@ class PresentationAttributesParseTest {
     // =========================================================================
 
     @Test
-    fun `fill red (named color) still parses correctly`() =
+    fun `fill red named color still parses correctly`() =
         runTest {
             val style = parseCircleStyle("""<circle r="1" fill="red"/>""")
             val fill = style.fill.let(::assertNotNull)

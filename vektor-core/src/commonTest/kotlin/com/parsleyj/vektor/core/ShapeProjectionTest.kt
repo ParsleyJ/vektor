@@ -109,7 +109,7 @@ class ShapeProjectionTest {
     }
 
     @Test
-    fun `rect with zero or negative rx stays sharp, negative treated as auto`() {
+    fun `rect with zero or negative rx stays sharp negative treated as auto`() {
         val zero = projectSingle { rect(x = 0f, y = 0f, width = 10f, height = 10f, rx = 0f) }
         assertEquals(5, zero.path.commands.size)
 

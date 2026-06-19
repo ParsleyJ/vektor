@@ -261,7 +261,7 @@ class SvgDocumentTest {
     }
 
     @Test
-    fun `append into a non-container leaf throws (current contract)`() {
+    fun `append into a non-container leaf throws current contract`() {
         // Pins the current `?: throw IllegalArgumentException(...)` behaviour
         // for the parent-not-a-container case — the contract the refactor's
         // container-narrowing `when` must keep for the append entry point.

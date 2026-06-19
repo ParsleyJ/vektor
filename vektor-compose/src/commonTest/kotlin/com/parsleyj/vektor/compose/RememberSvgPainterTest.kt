@@ -39,7 +39,7 @@ class IntrinsicSizeOfTest {
 
     // AC2 — non-zero origin: x/y origin must NOT appear in the size
     @Test
-    fun `non-zero-origin viewBox yields extent only, origin must not leak in`() {
+    fun `non-zero-origin viewBox yields extent only origin must not leak in`() {
         val result = intrinsicSizeOf(Rect(x = 10f, y = 20f, width = 120f, height = 80f))
 
         assertEquals(

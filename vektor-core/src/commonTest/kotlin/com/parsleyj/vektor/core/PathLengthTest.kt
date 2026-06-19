@@ -111,7 +111,7 @@ class PathLengthTest {
     // L8  MoveTo-less path — cursor defaults to (0,0) (same as pathBounds)
     // ─────────────────────────────────────────────────────────────────────────
     @Test
-    fun `length of MoveTo-less LineTo uses 0,0 as default cursor`() {
+    fun `length of MoveTo-less LineTo uses 0 0 as default cursor`() {
         val path = pd(PathCommand.LineTo(3f, 4f))
         assertCloseTo(5f, path.length(), epsilon = 1e-4f)
     }
@@ -404,7 +404,7 @@ class PathLengthTest {
     // P9  Empty path degenerate sentinel: pointAtLength returns (0,0)
     // ─────────────────────────────────────────────────────────────────────────
     @Test
-    fun `pointAtLength on empty path returns 0,0 sentinel`() {
+    fun `pointAtLength on empty path returns 0 0 sentinel`() {
         val pt = pd().pointAtLength(0.5f)
         assertEquals(0f, pt.x, "x sentinel on empty path")
         assertEquals(0f, pt.y, "y sentinel on empty path")
