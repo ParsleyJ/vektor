@@ -1,0 +1,14 @@
+package com.parsleyj.vektor
+
+/**
+ * Output container for [encode] and the rasterize-to-bytes entries
+ * ([rasterizeTo], [rasterizeToPng]).
+ *
+ * - [PNG] is lossless; the `quality` parameter is ignored.
+ * - [WEBP] and [JPEG] are lossy; `quality` (0..100, default 100) trades
+ *   output size for fidelity.
+ *
+ * Branched only by an exhaustive `when` in the per-platform `encodeImage`
+ * `actual`s — adding a format breaks both branch sites at compile time.
+ */
+enum class ImageFormat { PNG, WEBP, JPEG }
