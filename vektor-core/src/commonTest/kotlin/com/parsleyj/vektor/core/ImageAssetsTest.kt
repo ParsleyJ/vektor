@@ -57,6 +57,42 @@ class ImageAssetsTest {
         }
 
     @Test
+    fun `charset parameter is ignored for text payloads`() =
+        runTest {
+            val bytes =
+                DataUriAssetResolver()
+                    .resolve("data:text/plain;charset=utf-8,Hi")
+                    .let { checkNotNull(it) }
+            assertEquals("Hi", bytes.decodeToString())
+        }
+
+    @Test
+    fun `bare utf8 token parameter is ignored`() =
+        runTest {
+            val bytes =
+                DataUriAssetResolver()
+                    .resolve("data:text/plain;utf8,Hi")
+                    .let { checkNotNull(it) }
+            assertEquals("Hi", bytes.decodeToString())
+        }
+
+    @Test
+    fun `base64 detected even with an intervening parameter`() =
+        runTest {
+            // ;charset before ;base64 must NOT defeat base64 detection.
+            // Today meta.endsWith(";base64") is false for this URI so the payload
+            // is percent-decoded into garbage instead of base64-decoded. This test
+            // specifies the correct fix: any token in the parameter list equal to
+            // "base64" should trigger base64 decoding.
+            val bytes =
+                DataUriAssetResolver()
+                    .resolve("data:image/png;charset=x;base64,$pngBase64")
+                    .let { checkNotNull(it) }
+            assertEquals(80, bytes.size)
+            assertEquals(0x89.toByte(), bytes[0]) // PNG magic byte survives
+        }
+
+    @Test
     fun `chain returns the first non-null resolution`() =
         runTest {
             val never = AssetResolver { null }
@@ -149,6 +185,73 @@ class ImageAssetsTest {
             val out = loadAssets(doc, DataUriAssetResolver(), failing) { issues += it }
             assertIs<ImageRef.Unresolved>(assertIs<SvgImage>(out.root.children.single()).href)
             assertEquals(Severity.Warning, issues.single().severity)
+        }
+
+    @Test
+    fun `nested svg-in-image emits an actionable issue and stays unresolved`() =
+        runTest {
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(
+                            href = "data:image/svg+xml,%3Csvg%3E",
+                            x = 0f,
+                            y = 0f,
+                            width = 4f,
+                            height = 4f,
+                        )
+                    }
+                }
+            val issues = mutableListOf<SvgIssue>()
+            // stubDecoder() happily decodes any bytes — so a generic decode-failure
+            // warning cannot be what fires. The issue must be emitted by mediatype
+            // detection before resolve/decode; until that code exists the node ends
+            // up Resolved and no issue is emitted, failing both assertions below.
+            val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
+            assertIs<ImageRef.Unresolved>(
+                assertIs<SvgImage>(out.root.children.single()).href,
+            )
+            val issue = issues.single()
+            assertEquals(Severity.Warning, issue.severity)
+            assertNull(issue.source)
+            assertTrue(
+                "svg+xml" in issue.message,
+                "issue message must name the mediatype; got: ${issue.message}",
+            )
+            assertTrue(
+                "<use>" in issue.message && "inline" in issue.message,
+                "issue message must state the remedy (<use> / inline); got: ${issue.message}",
+            )
+        }
+
+    @Test
+    fun `base64 nested svg-in-image is also detected before decode`() =
+        runTest {
+            // data:image/svg+xml;base64,PHN2Zz4= — base64 mediatype is also svg+xml.
+            // Today this resolves (base64-decode succeeds) and stubDecoder returns
+            // DecodedImage, so the node ends up Resolved with no issue. After the fix,
+            // loadAssets must detect the svg+xml mediatype first and emit the warning.
+            val doc =
+                Build.document {
+                    svg(viewBox = null) {
+                        image(
+                            href = "data:image/svg+xml;base64,PHN2Zz4=",
+                            x = 0f,
+                            y = 0f,
+                            width = 4f,
+                            height = 4f,
+                        )
+                    }
+                }
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
+            assertIs<ImageRef.Unresolved>(
+                assertIs<SvgImage>(out.root.children.single()).href,
+            )
+            assertTrue(
+                "svg+xml" in issues.single().message,
+                "issue message must name the mediatype; got: ${issues.single().message}",
+            )
         }
 
     @Test

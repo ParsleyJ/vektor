@@ -69,21 +69,73 @@ fun interface AssetResolver {
 /** First non-null resolution wins: `this`, then [other]. */
 fun AssetResolver.chain(other: AssetResolver): AssetResolver = AssetResolver { href -> this.resolve(href) ?: other.resolve(href) }
 
+/** Parsed `data:` metadata: the mediatype and whether `;base64` was present. */
+private data class DataUriMeta(
+    val mediaType: String,
+    val isBase64: Boolean,
+)
+
 /**
- * The built-in `data:` URI resolver (RFC 2397): handles
- * `data:<mediatype>;base64,<data>` and the percent-encoded plain
- * variant `data:<mediatype>,<data>`. Pure parsing, no platform IO —
- * lives in core and works on every target. Anything that is not a
- * well-formed `data:` URI resolves to `null`.
+ * Splits [meta] (the substring between `data:` and `,`) on `;`. The
+ * first segment is the mediatype (trimmed, lowercased); the rest are
+ * parameter tokens. Base64 is flagged when any parameter token equals
+ * `"base64"` (trimmed, lowercased) — so `;charset=utf-8;base64` and
+ * `;base64;charset=utf-8` are both correctly detected, and a bare
+ * charset token never defeats base64 detection.
+ */
+private fun parseMeta(meta: String): DataUriMeta {
+    val parts = meta.split(';')
+    val mediaType =
+        parts
+            .firstOrNull()
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+    val isBase64 = parts.drop(1).any { it.trim().lowercase() == "base64" }
+    return DataUriMeta(mediaType, isBase64)
+}
+
+private const val SVG_XML_MEDIATYPE = "image/svg+xml"
+
+/**
+ * Returns `true` when [href] is a `data:` URI whose mediatype is
+ * `image/svg+xml`. Reuses [parseMeta] so the detection is consistent
+ * with the resolver's own base64 flag.
+ */
+private fun isNestedSvgDataUri(href: String): Boolean {
+    if (!href.startsWith("data:")) return false
+    val comma = href.indexOf(',')
+    if (comma < 0) return false
+    return parseMeta(href.substring("data:".length, comma)).mediaType == SVG_XML_MEDIATYPE
+}
+
+/**
+ * Resolves `data:` URIs (RFC 2397) to their raw bytes. Pure parsing,
+ * no platform IO — works on every KMP target.
+ *
+ * **Behaviour**
+ * - Accepts both the base64 variant (`data:<type>;base64,<data>`) and
+ *   the percent-encoded plain-text variant (`data:<type>,<data>`).
+ * - Returns `null` for any href that is not a well-formed `data:` URI
+ *   (wrong scheme, missing `,`, invalid base64 payload).
+ * - Does not throw for malformed input.
+ *
+ * **Gotchas**
+ * - RFC 2397 parameters such as `charset=utf-8` or bare tokens like
+ *   `utf8` are tolerated but have no effect on the returned bytes.
+ * - `;base64` is recognised as a token *anywhere* in the parameter
+ *   list, not only as the final segment, so
+ *   `data:image/png;charset=utf-8;base64,...` and
+ *   `data:image/png;base64;charset=utf-8,...` both decode correctly.
  */
 class DataUriAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
         if (!href.startsWith("data:")) return null
         val comma = href.indexOf(',')
         if (comma < 0) return null
-        val meta = href.substring("data:".length, comma)
+        val parsed = parseMeta(href.substring("data:".length, comma))
         val payload = href.substring(comma + 1)
-        return if (meta.endsWith(";base64")) {
+        return if (parsed.isBase64) {
             try {
                 // MIME variant tolerates the line wraps data URIs in
                 // the wild often carry.
@@ -146,24 +198,39 @@ data class DecodedImage(
 )
 
 /**
- * Resolve every [ImageRef.Unresolved] `<image>` in [doc] through
- * [resolver] + [decoder], returning a document whose images carry
- * [ImageRef.Resolved] refs. Lenient: hrefs the resolver cannot supply
- * and payloads the decoder rejects stay [ImageRef.Unresolved] and
- * report a Warning through [onIssue] — the call never throws for
- * asset problems.
+ * Resolves every [ImageRef.Unresolved] `<image>` in [doc] through
+ * [resolver] and [decoder], returning a document in which successfully
+ * decoded images carry [ImageRef.Resolved] refs.
  *
- * Documents with nothing to resolve return reference-equal
- * (structural-sharing contract). Projection does NOT call this —
- * `rasterize(...)` and the `Vektor` composable wrap it; manual
- * pipeline users call it before `renderTree`.
+ * **Behaviour**
+ * - Each unresolved href is passed to [resolver]; the resulting bytes
+ *   are passed to [decoder].
+ * - On any failure (resolver returns `null`, decoder returns `null`, or
+ *   the href is a nested-SVG data URI — see Gotchas), the node stays
+ *   [ImageRef.Unresolved] and a [Severity.Warning] [SvgIssue] is
+ *   emitted via [onIssue].
+ * - The function never throws for asset-resolution problems.
+ * - A document with nothing to resolve is returned reference-equal
+ *   (structural-sharing contract).
  *
- * The walk handles only the [SvgImage] leaf; every other node is a
- * no-op. The [SvgContainer] / [SvgGradient] markers absorb their
- * families, but the remaining graphic leaves stay enumerated (not
- * `is SvgGraphic`, which also covers the already-handled [SvgImage]) so
- * a new graphic leaf breaks the `when` at compile time rather than being
- * silently skipped.
+ * **Usage**
+ * Projection does not call this. `rasterize(...)` and the `Vektor`
+ * composable wrap it automatically; call it explicitly only when
+ * driving the pipeline manually (before `renderTree`).
+ *
+ * @param doc the document to process.
+ * @param resolver supplies encoded bytes for an href, or `null` when
+ *   the href is not handled by this resolver.
+ * @param decoder decodes encoded bytes into a [DecodedImage], or `null`
+ *   when the payload is not a supported image format.
+ * @param onIssue receives a [Severity.Warning] [SvgIssue] for every
+ *   href that could not be fully resolved and decoded.
+ *
+ * **Gotchas**
+ * - `data:image/svg+xml,...` hrefs are intentionally **not** resolved.
+ *   Nested SVG-in-`<image>` is unsupported; the node is left
+ *   [ImageRef.Unresolved] and a Warning [SvgIssue] is emitted. Use
+ *   `<use>` or inline the SVG markup instead.
  */
 suspend fun loadAssets(
     doc: SvgDocument,
@@ -200,6 +267,18 @@ suspend fun loadAssets(
     }
     var out = doc
     for ((nodeId, href) in pending) {
+        if (isNestedSvgDataUri(href)) {
+            onIssue(
+                SvgIssue(
+                    Severity.Warning,
+                    "image href '$href' is a nested SVG (image/svg+xml); " +
+                        "nested SVG-in-<image> is not supported — reference it with <use> " +
+                        "or inline the SVG markup; leaving unresolved",
+                    null,
+                ),
+            )
+            continue
+        }
         val bytes = resolver.resolve(href)
         if (bytes == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
