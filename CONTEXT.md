@@ -42,3 +42,39 @@ and builds it through the Gradle task
 > (`VektorCore`, `VektorParser`, `VektorRender`, `VektorCompose`,
 > `VektorTestSupport`); the **demo-hosting** framework consumed by Xcode is
 > `:vektor-samples`'s, baseName **`Vektor`** (not `VektorRender`).
+
+### `:vektor-render` hand-wires the `skikoMain` source set
+
+`:vektor-render` is the one module that customizes its KMP source-set
+hierarchy. It declares a custom intermediate source set, **`skikoMain`**, that
+groups every **Skiko-backed** target so the Skiko-based `actual`s are written
+once instead of four times:
+
+- **In the `skikoMain` group:** **JVM**, **JS**, **WasmJs**, and **iOS** — all
+  share the Skiko PNG-encoder `actual` (`encodePng`, going through Skiko's
+  `Image.makeFromBitmap(...).encodeToData(PNG)`).
+- **Outside it:** **Android** is the lone target with its own `actual` under
+  `androidMain`, using the native `Bitmap.compress(PNG, …)` path (it avoids the
+  Bitmap → Skia round-trip Compose MP itself warns against).
+
+`skikoMain` is declared as a **template group** inside
+`applyDefaultHierarchyTemplate { … }` rather than as hand-wired `dependsOn`
+edges. This is load-bearing: under **Compose-MP 1.11.1** (with **Kotlin
+2.4.0**), customizing the source-set graph otherwise causes Kotlin's **default
+hierarchy template to not be applied**, which orphans the intermediate
+`iosMain` parent — `iosArm64Main`/`iosSimulatorArm64Main` would lose their
+shared `iosMain`. Re-declaring the template (with the skiko group inside it)
+keeps it active, which both silences the "Default Hierarchy Template not
+applied" warning **and** restores the
+`iosArm64Main`/`iosSimulatorArm64Main → iosMain` edges.
+
+**Revisit on a Kotlin / Compose-MP bump.** The orphaning is a behaviour of the
+hierarchy template under the current toolchain versions; a Kotlin or Compose-MP
+upgrade may make the explicit `applyDefaultHierarchyTemplate { … }` redundant
+(or change its shape). Re-check this block whenever those versions move.
+
+This wrinkle is deliberately **module-local** to `:vektor-render` (the only
+module needing a shared Skiko `actual`). The shared
+`convention.kmp-library` plugin declares the common target set but **not** this
+skiko group; keep the `skikoMain` block in `:vektor-render`'s own build file
+rather than promoting it into the convention plugin.
