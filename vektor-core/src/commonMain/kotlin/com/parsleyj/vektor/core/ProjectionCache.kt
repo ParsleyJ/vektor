@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+
 /**
  * Memoizes per-subtree projection results across [BasicShapesProjectGeometry]
  * calls, so unchanged subtrees — those structurally shared after a `doc.set` —
@@ -42,16 +45,22 @@ internal class ProjectionCache(
         val result: Renderable?,
     )
 
-    /** Backing access-ordered map; `removeEldestEntry` enforces the LRU bound. */
-    private val map: LinkedHashMap<ProjectionKey, CacheEntry> =
-        object : LinkedHashMap<ProjectionKey, CacheEntry>(
-            if (maxEntries > 0) maxEntries else 1,
-            0.75f,
-            // accessOrder =
-            true,
-        ) {
-            override fun removeEldestEntry(eldest: Map.Entry<ProjectionKey, CacheEntry>): Boolean = size > maxEntries
-        }
+    /**
+     * Backing insertion-ordered map. Access-order LRU is emulated manually
+     * (the JVM-only access-ordered `LinkedHashMap` constructor is unavailable
+     * in the common stdlib): a HIT re-inserts the entry to make it the most
+     * recently used (last in iteration order), and an INSERT evicts the
+     * eldest — `map.keys.first()`, the least recently used — until the size is
+     * back within [maxEntries].
+     */
+    private val map: LinkedHashMap<ProjectionKey, CacheEntry> = LinkedHashMap()
+
+    /**
+     * Monitor guarding [map] and [missCount]. A real OS monitor on JVM and
+     * Native; a no-op on single-threaded JS/Wasm — exactly the semantics the
+     * "thread-safe" contract needs on each target.
+     */
+    private val lock = SynchronizedObject()
 
     /** Backing counter incremented on every real cache miss. */
     private var missCount: Int = 0
@@ -63,7 +72,7 @@ internal class ProjectionCache(
      * length — unchanged siblings produce hits, not misses.
      */
     val misses: Int
-        get() = synchronized(this) { missCount }
+        get() = synchronized(lock) { missCount }
 
     /**
      * Reset [misses] to zero. Call after the warm-up projection and before
@@ -71,7 +80,7 @@ internal class ProjectionCache(
      * incremental pass.
      */
     fun resetMisses() {
-        synchronized(this) { missCount = 0 }
+        synchronized(lock) { missCount = 0 }
     }
 
     /**
@@ -85,19 +94,42 @@ internal class ProjectionCache(
         compute: () -> Renderable?,
     ): Renderable? {
         if (maxEntries == 0) {
-            synchronized(this) { missCount++ }
+            synchronized(lock) { missCount++ }
             return compute()
         }
-        val existing = synchronized(this) { map[key] }
+        val existing = synchronized(lock) { touch(key) }
         if (existing != null) return existing.result
         val result = compute()
-        synchronized(this) {
+        synchronized(lock) {
             if (!map.containsKey(key)) {
                 missCount++
                 map[key] = CacheEntry(result)
+                evictEldest()
             }
         }
         return result
+    }
+
+    /**
+     * Look [key] up and, on a hit, mark it most-recently-used by re-inserting
+     * it at the tail of the insertion order — emulating the access-order move
+     * the JVM-only access-ordered map did on read. Must be called under [lock].
+     */
+    private fun touch(key: ProjectionKey): CacheEntry? {
+        val entry = map.remove(key) ?: return null
+        map[key] = entry
+        return entry
+    }
+
+    /**
+     * Evict the least-recently-used entries — the head of the insertion order
+     * — until the size is within [maxEntries]. Must be called under [lock].
+     */
+    private fun evictEldest() {
+        while (map.size > maxEntries) {
+            val eldest = map.keys.firstOrNull() ?: break
+            map.remove(eldest)
+        }
     }
 
     companion object {

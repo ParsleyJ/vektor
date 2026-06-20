@@ -19,6 +19,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutinesCore)
+            // Multiplatform monitor lock (SynchronizedObject) for the
+            // thread-safe ProjectionCache: real on JVM/Native, no-op on
+            // single-threaded JS/Wasm.
+            implementation(libs.atomicfu)
             api(libs.kotlinx.collectionsImmutable)
             // Internal DI only — Koin types must never leak into the
             // public API surface, hence implementation not api.
