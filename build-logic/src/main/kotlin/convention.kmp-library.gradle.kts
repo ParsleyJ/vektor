@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -38,6 +39,21 @@ kotlin {
 
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
+        }
+    }
+}
+
+// Compose composition tests (those in any `.composition.*` package) block on
+// Skiko's `waitForIdle`, which never settles on a headless JVM host (e.g. local
+// `macos_x64`): the default `jvmTest`/`check` would hang forever. Exclude them
+// by default so `check` always terminates; opt back in with `-Pcomposition`
+// (CI sets it, behind `xvfb`) to run them where a framebuffer is available.
+tasks.withType<Test>().configureEach {
+    val composition = providers.gradleProperty("composition").isPresent
+    if (!composition) {
+        filter {
+            isFailOnNoMatchingTests = false
+            excludeTestsMatching("*.composition.*")
         }
     }
 }

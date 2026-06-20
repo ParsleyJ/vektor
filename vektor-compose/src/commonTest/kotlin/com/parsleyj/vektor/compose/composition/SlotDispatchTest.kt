@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.composition
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +26,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.compose.SlotInfo
+import com.parsleyj.vektor.compose.SlotResolver
+import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint

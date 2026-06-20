@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.compose
+package com.parsleyj.vektor.compose.composition
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Rect
