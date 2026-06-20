@@ -44,6 +44,15 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.vektorCore)
+            // Issue #64: rasterizeSvg folds parse + rasterize into one call, so
+            // the render tier needs parse / ParseResult / UnknownPolicy on its
+            // surface. `api` (not implementation) because those types appear in
+            // the new public functions' signatures and transitively reach
+            // :vektor-compose and :vektor-samples through the existing
+            // api(vektorRender) chain. Clean DAG: render -> parser -> core (the
+            // parser depends only on core + koin, no compose.runtime.*, so the
+            // HeadlessJvmRasterizeTest tier-boundary sentinel still holds).
+            api(projects.vektorParser)
             api(libs.compose.uiGraphics)
             implementation(libs.compose.uiText)
             implementation(libs.compose.foundation)

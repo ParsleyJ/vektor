@@ -1,0 +1,411 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.rasterizeSvg
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Tests for Issue #64 — `rasterizeSvg(xml, size, …)` one-call parse + rasterize.
+ *
+ * All tests run headlessly via Skiko `runBlocking`; no Compose runtime.
+ * Mirrors [RasterizeResultTest] style: `runBlocking`, file-level private
+ * fixtures, no local functions, no `!!`.
+ *
+ * ## What is under test
+ *
+ * `rasterizeSvg` folds `parse(xml, …)` + `rasterize(doc, …)` into a single
+ * call. The contract being tested:
+ *  - parse issues PREPEND render issues in `result.issues` (causal order)
+ *  - `onIssue` co-fires for BOTH parse and render issues, in causal order
+ *  - the bitmap is correctly rendered (same quality as the doc-based path)
+ *  - clean SVG → empty issues (no false positives from the prepend)
+ *
+ * ## Flags for GREEN
+ *
+ * R1/R2 pixel thresholds: use the same eps=0.15 as [RenderTestSupport.DEFAULT_EPS].
+ * The centre-pixel green assertion (`green > 0.5f`) and corner-white assertion
+ * (`> 0.95f`) match [RasterizeResultTest.T2] — confirm empirically during GREEN
+ * if the Skia premultiple lands outside these thresholds.
+ */
+class RasterizeSvgTest {
+    // ------------------------------------------------------------------
+    // R1 — valid SVG string → correct pixels
+    // ------------------------------------------------------------------
+
+    /**
+     * A green-circle SVG string parsed and rasterized via [rasterizeSvg]
+     * produces a correctly-sized bitmap with the expected pixel content.
+     *
+     * Proves that the parse + rasterize fold is end-to-end wired: the
+     * XML is parsed, the resulting doc is rendered, and the bitmap is the
+     * same as if the caller had called `parse` then `rasterize` manually.
+     *
+     * FLAG FOR GREEN: centre pixel green threshold `green > 0.5f` and corner
+     * white threshold `> 0.95f` match [RasterizeResultTest] T2; adjust if
+     * Skia premultiplied rounding lands outside these bounds.
+     */
+    @Test
+    fun `rasterizeSvg valid svg string produces correctly sized bitmap with expected pixels`() {
+        val result =
+            runBlocking {
+                rasterizeSvg(
+                    xml = GREEN_CIRCLE_SVG,
+                    size = IntSize(100, 100),
+                    background = Color.White,
+                )
+            }
+
+        assertEquals(100, result.bitmap.width, "bitmap width mismatch")
+        assertEquals(100, result.bitmap.height, "bitmap height mismatch")
+
+        val pixels = result.bitmap.toPixelMap()
+        val centre = pixels[50, 50]
+        assertTrue(
+            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            "expected green at circle centre (50, 50), got $centre",
+        )
+        val corner = pixels[5, 5]
+        assertTrue(
+            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            "expected white background at corner (5, 5), got $corner",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // R2 — clean SVG → empty issues (no false positives from prepend)
+    // ------------------------------------------------------------------
+
+    /**
+     * A clean green-circle SVG string (no unknown elements, no unresolvable
+     * references) produces an empty `result.issues`.
+     *
+     * Pins the no-false-positives contract: the parse-issue prepend in
+     * `rasterizeSvg` must NOT invent issues when both parse and render are
+     * clean.
+     */
+    @Test
+    fun `rasterizeSvg clean svg string yields empty issues`() {
+        val result =
+            runBlocking {
+                rasterizeSvg(
+                    xml = GREEN_CIRCLE_SVG,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                )
+            }
+        assertTrue(
+            result.issues.isEmpty(),
+            "expected no issues for a clean SVG string; got ${result.issues}",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // R3 — SVG with unknown element → parse Info issue surfaces in result
+    // ------------------------------------------------------------------
+
+    /**
+     * An SVG string containing an unsupported/unknown element under the
+     * default [UnknownPolicy.Drop] policy produces an `Info`-severity issue
+     * (mentioning the unknown element name) in `result.issues`.
+     *
+     * Mirrors the parser's own contract tested in `ParseTest`: `<marker>` is
+     * the canonical element outside the v1 supported set (the parser table's
+     * `"marker"` key is absent), so it is silently dropped with an `Info`
+     * issue whose message contains `"marker"`.
+     *
+     * The parse issue must appear BEFORE any render issue in `result.issues`
+     * (causal order: parse happens first). Because the SVG here is otherwise
+     * clean for rendering, any issue present is a parse issue.
+     */
+    @Test
+    fun `rasterizeSvg svg with unknown element produces parse Info issue in result`() {
+        val result =
+            runBlocking {
+                rasterizeSvg(
+                    xml = SVG_WITH_UNKNOWN_MARKER,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                )
+            }
+        val parseInfoIssue =
+            result.issues.firstOrNull {
+                it.severity == Severity.Info && "marker" in it.message
+            }
+        assertTrue(
+            parseInfoIssue != null,
+            "expected an Info issue mentioning 'marker' in result.issues; got ${result.issues}",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // R3b — parse-before-render causal order: parse issue is FIRST
+    // ------------------------------------------------------------------
+
+    /**
+     * When both a parse issue AND a render issue are present (an SVG with an
+     * unknown element AND an unresolvable `<image>` href), the parse issue
+     * appears BEFORE the render issue in `result.issues`.
+     *
+     * This is the causal-order contract of `rasterizeSvg`: parse issues are
+     * prepended to render issues — `parsed.issues + rendered.issues`.
+     *
+     * Uses [SvgWithUnknownElementAndUnresolvableImage] and [NullResolverForSvgTest]
+     * to reliably produce both issue types. The exact indices being compared are
+     * not pinned (there may be more than one issue of each type), but the FIRST
+     * parse issue must appear at an index less than the FIRST render issue.
+     *
+     * FLAG FOR GREEN: confirm via [NullResolverForSvgTest] that the render path
+     * actually produces a "did not resolve" Warning for an unresolvable image in
+     * the non-null background path.
+     */
+    @Test
+    fun `rasterizeSvg parse issues appear before render issues in causal order`() {
+        val result =
+            runBlocking {
+                rasterizeSvg(
+                    xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                    assetResolver = NullResolverForSvgTest,
+                )
+            }
+
+        val firstParseIssueIndex =
+            result.issues.indexOfFirst {
+                it.severity == Severity.Info && "marker" in it.message
+            }
+        val firstRenderIssueIndex =
+            result.issues.indexOfFirst {
+                it.severity == Severity.Warning && "did not resolve" in it.message
+            }
+
+        assertTrue(
+            firstParseIssueIndex >= 0,
+            "expected a parse Info issue for unknown <marker>; got ${result.issues}",
+        )
+        assertTrue(
+            firstRenderIssueIndex >= 0,
+            "expected a render Warning for unresolved image href; got ${result.issues}",
+        )
+        assertTrue(
+            firstParseIssueIndex < firstRenderIssueIndex,
+            "parse issue (index $firstParseIssueIndex) must appear BEFORE render issue " +
+                "(index $firstRenderIssueIndex) in causal order; got ${result.issues}",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // R4 — onIssue co-fires for parse issues (same count, parse-first)
+    // ------------------------------------------------------------------
+
+    /**
+     * When a parse issue is emitted (an SVG with an unknown element), the
+     * caller-supplied `onIssue` callback AND `result.issues` BOTH receive
+     * the parse Info issue, and they agree on count.
+     *
+     * Verifies that `rasterizeSvg` replays parse issues into `onIssue`
+     * BEFORE calling `rasterize` (so the callback sees them in causal order),
+     * and that the parse issues land in BOTH channels without double-counting.
+     *
+     * The callback list and the result issues list must contain the same number
+     * of Info-severity issues mentioning `"marker"`.
+     */
+    @Test
+    fun `rasterizeSvg onIssue co-fires for parse issues alongside result issues`() {
+        val callbackIssues = mutableListOf<SvgIssue>()
+        val result =
+            runBlocking {
+                rasterizeSvg(
+                    xml = SVG_WITH_UNKNOWN_MARKER,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                    onIssue = { callbackIssues += it },
+                )
+            }
+
+        // Both channels must have the parse Info issue
+        assertTrue(
+            callbackIssues.any { it.severity == Severity.Info && "marker" in it.message },
+            "onIssue callback must receive the parse Info issue; got $callbackIssues",
+        )
+        assertTrue(
+            result.issues.any { it.severity == Severity.Info && "marker" in it.message },
+            "result.issues must contain the parse Info issue; got ${result.issues}",
+        )
+
+        // Same count — no double-reporting
+        val callbackMarkerIssues = callbackIssues.filter { it.severity == Severity.Info && "marker" in it.message }
+        val resultMarkerIssues = result.issues.filter { it.severity == Severity.Info && "marker" in it.message }
+        assertEquals(
+            callbackMarkerIssues.size,
+            resultMarkerIssues.size,
+            "onIssue and result.issues must see the same number of 'marker' Info issues; " +
+                "callback=$callbackMarkerIssues result=$resultMarkerIssues",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // R4b — onIssue fires for parse issues BEFORE render issues (causal)
+    // ------------------------------------------------------------------
+
+    /**
+     * The callback receives parse issues BEFORE render issues in the sequence
+     * of `onIssue` calls — causal order is preserved in the callback stream too,
+     * not just in `result.issues`.
+     *
+     * Uses the same combined SVG + [NullResolverForSvgTest] as R3b. The first
+     * `onIssue` call whose message mentions `"marker"` must appear at a lower
+     * callback-list index than the first call whose message contains
+     * `"did not resolve"`.
+     */
+    @Test
+    fun `rasterizeSvg onIssue receives parse issues before render issues in causal order`() {
+        val callbackIssues = mutableListOf<SvgIssue>()
+        runBlocking {
+            rasterizeSvg(
+                xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
+                size = IntSize(64, 64),
+                background = Color.White,
+                assetResolver = NullResolverForSvgTest,
+                onIssue = { callbackIssues += it },
+            )
+        }
+
+        val firstParseCallbackIndex =
+            callbackIssues.indexOfFirst {
+                it.severity == Severity.Info && "marker" in it.message
+            }
+        val firstRenderCallbackIndex =
+            callbackIssues.indexOfFirst {
+                it.severity == Severity.Warning && "did not resolve" in it.message
+            }
+
+        assertTrue(
+            firstParseCallbackIndex >= 0,
+            "onIssue must receive a parse Info issue mentioning 'marker'; got $callbackIssues",
+        )
+        assertTrue(
+            firstRenderCallbackIndex >= 0,
+            "onIssue must receive a render Warning mentioning 'did not resolve'; got $callbackIssues",
+        )
+        assertTrue(
+            firstParseCallbackIndex < firstRenderCallbackIndex,
+            "parse issue (callback index $firstParseCallbackIndex) must fire BEFORE render issue " +
+                "(callback index $firstRenderCallbackIndex); got $callbackIssues",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // R5 — pure parse determinism (precondition for memoization in AC2)
+    // ------------------------------------------------------------------
+
+    /**
+     * Parsing the same SVG string twice (non-strict, default policy) produces
+     * structurally identical documents: same root viewBox, same children count,
+     * and same issues count.
+     *
+     * This is the precondition that the `Vektor(svg)` memoization relies on:
+     * `produceState` re-keys on string identity, and two calls with the same
+     * string must yield equivalent `ParseResult`s so the memoized doc is
+     * semantically correct. The memoization itself is asserted in the
+     * composition test (M1/M2); this test pins the parser's determinism.
+     *
+     * Uses the public `rasterizeSvg` as the parse vehicle (two calls with the
+     * same string) and compares `result.issues` size as a proxy for parse
+     * determinism — if the parser were non-deterministic, issue counts would
+     * diverge. Pixel dimensions are compared as a structural proxy for the doc.
+     */
+    @Test
+    fun `rasterizeSvg same svg string produces structurally identical results on repeated calls`() {
+        val result1 =
+            runBlocking {
+                rasterizeSvg(
+                    xml = GREEN_CIRCLE_SVG,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                )
+            }
+        val result2 =
+            runBlocking {
+                rasterizeSvg(
+                    xml = GREEN_CIRCLE_SVG,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                )
+            }
+
+        assertEquals(
+            result1.bitmap.width,
+            result2.bitmap.width,
+            "repeated rasterizeSvg calls must produce bitmaps of the same width",
+        )
+        assertEquals(
+            result1.bitmap.height,
+            result2.bitmap.height,
+            "repeated rasterizeSvg calls must produce bitmaps of the same height",
+        )
+        assertEquals(
+            result1.issues.size,
+            result2.issues.size,
+            "repeated rasterizeSvg calls on the same string must produce the same issue count " +
+                "(parse determinism); got ${result1.issues} vs ${result2.issues}",
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Fixtures — file-level private vals/objects (house rules: no local functions)
+// ---------------------------------------------------------------------------
+
+/**
+ * A green-circle SVG string: viewBox 0 0 100 100, circle cx=50 cy=50 r=30
+ * (fill #00ff00). Used by R1, R2, and R5. Matches the pixel assertion thresholds
+ * in [RasterizeResultTest.T2].
+ */
+private val GREEN_CIRCLE_SVG: String =
+    """<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#00ff00"/></svg>"""
+
+/**
+ * An SVG string containing a `<marker>` element — the canonical unknown element
+ * outside the v1 supported set. Under [UnknownPolicy.Drop] (the default), the
+ * parser emits an Info issue mentioning `"marker"`. The outer circle is valid
+ * and renders normally. Used by R3 and R4.
+ */
+private val SVG_WITH_UNKNOWN_MARKER: String =
+    """<svg viewBox="0 0 100 100">""" +
+        """<marker id="m"><circle cx="9" cy="9" r="1"/></marker>""" +
+        """<circle cx="50" cy="50" r="30" fill="#00ff00"/>""" +
+        """</svg>"""
+
+/**
+ * An SVG string combining both an unknown `<marker>` element AND an `<image>`
+ * element with a `test://` href that [NullResolverForSvgTest] cannot resolve.
+ * Produces an Info parse issue AND a Warning render issue, so R3b and R4b can
+ * assert causal (parse-before-render) ordering in both `result.issues` and the
+ * `onIssue` callback stream.
+ */
+private val SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE: String =
+    """<svg viewBox="0 0 100 100">""" +
+        """<marker id="m"><circle cx="9" cy="9" r="1"/></marker>""" +
+        """<image href="test://unresolved" x="0" y="0" width="50" height="50"/>""" +
+        """<circle cx="70" cy="70" r="20" fill="#00ff00"/>""" +
+        """</svg>"""
+
+/**
+ * An [AssetResolver] that always returns `null` — every href is unresolved.
+ * Causes `loadAssets` to emit a "did not resolve" Warning via `onIssue`.
+ * Named to avoid a clash with [NullResolver] in [RasterizeResultTest] (which is
+ * `private` to that file). A singleton object, per house rules.
+ */
+private object NullResolverForSvgTest : AssetResolver {
+    override suspend fun resolve(href: String): ByteArray? = null
+}
