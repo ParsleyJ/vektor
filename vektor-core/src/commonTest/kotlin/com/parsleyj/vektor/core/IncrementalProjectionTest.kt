@@ -234,7 +234,7 @@ class IncrementalProjectionTest {
     private val expectedMissesAfterSingleLeafMutation = 3
 
     @Test
-    fun `SKIP - single leaf mutation causes only spine-depth misses, not O(N)`() {
+    fun `SKIP - single leaf mutation causes only spine-depth misses not O N`() {
         val cache = ProjectionCache()
         lateinit var mutatedLeaf: SvgCircle
         val siblingIds = mutableListOf<SvgCircle>()
@@ -275,7 +275,7 @@ class IncrementalProjectionTest {
     }
 
     @Test
-    fun `SKIP - miss count is independent of sibling count (parameterised N=100 vs N=10)`() {
+    fun `SKIP - miss count is independent of sibling count parameterised N=100 vs N=10`() {
         // N=10 (same fixture as above)
         val cacheSmall = ProjectionCache()
         lateinit var mutatedSmall: SvgCircle
