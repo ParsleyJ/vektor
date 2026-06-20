@@ -84,7 +84,7 @@ class OpacityCompositingTest {
                     }
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         assertCloseTo(0.8f, root.opacity, message = "root svg opacity rides the root Container")
         val g = assertIs<Container>(root.children.single())
         assertCloseTo(0.5f, g.opacity, message = "g opacity rides its Container")
@@ -96,7 +96,7 @@ class OpacityCompositingTest {
             Build.document {
                 svg(viewBox = null) { g { circle(cx = 0f, cy = 0f, r = 1f) } }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         assertEquals(1f, root.opacity)
         assertEquals(1f, assertIs<Container>(root.children.single()).opacity)
     }
@@ -108,7 +108,7 @@ class OpacityCompositingTest {
             Build.document {
                 svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         return assertIs<PathLike>(root.children.single())
     }
 
@@ -215,7 +215,7 @@ class OpacityCompositingTest {
                     )
                 }
             }
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         val leaf = assertIs<PathLike>(root.children.single())
         assertCloseTo(0.5f, leaf.opacity)
         val fill = assertIs<ResolvedPaint.Linear>(leaf.fill)
@@ -232,7 +232,7 @@ class OpacityCompositingTest {
                     circle(cx = 0f, cy = 0f, r = 1f)
                 }
             }
-        val tree = pg(doc, { false }, NoopIssueSink)
+        val tree = pg(doc, { false }, null, NoopIssueSink)
         val fitted = RootFitToCanvas()(tree, Affine.scale(2f, 2f))
         val root = assertIs<Container>(fitted.single())
         assertCloseTo(0.5f, root.opacity, message = "fit must not disturb compositing alpha")

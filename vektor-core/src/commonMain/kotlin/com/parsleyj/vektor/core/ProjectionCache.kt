@@ -4,15 +4,14 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
 /**
- * Memoizes per-subtree projection results across [BasicShapesProjectGeometry]
- * calls, so unchanged subtrees — those structurally shared after a `doc.set` —
- * skip re-projection entirely.
+ * Memoizes per-subtree projection results so unchanged subtrees — those
+ * structurally shared after a `doc.set` — skip re-projection entirely.
  *
- * Maps a [ProjectionKey] (post-cascade subtree value + definition epoch +
- * slot-predicate token) to the `Renderable?` that subtree produces.
- * A single instance survives across `renderTree()` calls; different
- * `SvgDocument` instances that share subtrees reuse each other's entries —
- * the structural-sharing win the immutable model depends on.
+ * Keys on [ProjectionKey] (post-cascade subtree value + definition epoch +
+ * slot-predicate token + viewport-cull bucket) → the `Renderable?` that
+ * subtree produces. A single instance survives across `renderTree()` calls;
+ * different `SvgDocument` instances sharing subtrees reuse each other's
+ * entries — the structural-sharing win the immutable model depends on.
  *
  * **Behaviour:**
  * - Bounded LRU: evicts the least-recently-used entry once capacity
@@ -145,26 +144,32 @@ internal class ProjectionCache(
 /**
  * Cache key for one `project(node, ∅)` call in [ProjectionCache].
  *
- * Three axes together determine whether a cached result is valid:
+ * Four axes together determine whether a cached result is valid:
  *
  * - [subtree] — the post-cascade node, compared by VALUE equality.
- *   Because every [SvgNode] carries a globally-unique [NodeId], two nodes
- *   are value-equal only when they are the same value at the same structural
- *   position. A `doc.set` produces a new field value → different key → miss.
- *   The deterministic cascade means an unmodified node always produces the
- *   same post-cascade value → hit across document instances that share it.
+ *   A `doc.set` produces a new field value → different key → miss.
+ *   An unmodified node always produces the same post-cascade value → hit
+ *   across document instances that share it.
  *
  * - [defsEpoch] — a document-wide integer that changes whenever any
  *   `<clipPath>`, `<linearGradient>`, or `<radialGradient>` definition
- *   changes (see [computeDefsEpochForDoc]). Guards cross-subtree
- *   dependencies: a referencing subtree stays value-equal when only its
- *   referenced definition changes, so this axis forces a miss in that case.
- *   Over-invalidation (epoch bumps when unrelated defs change) is safe.
+ *   changes (see [computeDefsEpochForDoc]). Ensures a referencing subtree
+ *   that stays value-equal misses when only its referenced definition
+ *   changed. Over-invalidation (epoch bumps for unrelated defs) is safe.
  *
  * - [isSlotToken] — the slot-predicate identity, compared by REFERENCE.
  *   Prevents entries being shared across `renderTree()` calls that use
- *   different `isSlot` predicates, which would project the same subtree
- *   into different trees.
+ *   different `isSlot` predicates.
+ *
+ * - [viewportBucket] — the viewport-cull bucket, compared by VALUE
+ *   (issue #78). [ViewportBucket.None] for the no-cull path (a stable
+ *   constant, so the key shape is identical to pre-#78 and #75's tests
+ *   are unaffected); a value-equal [ViewportBucket.Cell] for the cull
+ *   path, so a subtree culled to `null` against one bucket is recomputed
+ *   under a different bucket — never served a stale culled `null`.
+ *   The bucket is a coarse, outward-rounded superset of the raw viewport
+ *   (`bucket ⊇ viewport`): small pans preserve the #75 incremental win;
+ *   a node visible in the real viewport is never wrongly culled.
  *
  * **Gotcha:** hashing [subtree] is O(subtree size). The cache win
  * materialises only when projection work (clip resolution, gradient lookup,
@@ -173,9 +178,56 @@ internal class ProjectionCache(
  * @property subtree post-cascade node being projected (value-equality axis).
  * @property defsEpoch document-wide definition version (value axis).
  * @property isSlotToken slot-predicate identity token (reference axis).
+ * @property viewportBucket viewport-cull bucket (value axis, issue #78);
+ *   defaults to [ViewportBucket.None] so construction sites predating the
+ *   cull stay on the no-cull path unchanged.
  */
 internal data class ProjectionKey(
     val subtree: SvgNode,
     val defsEpoch: Int,
     val isSlotToken: Any,
+    val viewportBucket: ViewportBucket = ViewportBucket.None,
 )
+
+/**
+ * The viewport-cull axis of [ProjectionKey] (issue #78).
+ *
+ * A closed sum of two cull states:
+ * - [None] — no viewport supplied; culling is off. A stable constant, so a
+ *   no-cull key is value-identical to a pre-#78 key and the per-subtree memo
+ *   behaves exactly as it did before this axis existed.
+ * - [Cell] — a viewport is active; carries the coarse, outward-rounded
+ *   bucket rectangle (a superset of the raw viewport) that the cull test
+ *   runs against. Two raw viewports that quantise to the same [Cell] share
+ *   cache entries; a meaningfully different viewport produces a different
+ *   [Cell] → different key → recompute.
+ *
+ * **Invariant:** a [Cell]'s [Cell.rect] always contains the raw viewport it
+ * was derived from (`bucket.rect ⊇ viewport`). This ensures the cull can
+ * only over-include, never wrongly drop a node that is visible in the real
+ * viewport.
+ *
+ * Modelled as a `sealed interface` so the cull dispatch is an exhaustive
+ * `when` with no `else`: a future bucket variant breaks every branch site at
+ * compile time rather than silently falling through.
+ */
+internal sealed interface ViewportBucket {
+    /** No-cull sentinel: culling is off; this walk's cache key is pre-#78 shaped. */
+    data object None : ViewportBucket
+
+    /**
+     * Active cull bucket: [rect] is the coarse, outward-rounded superset of
+     * the raw viewport in user/viewBox space. It is BOTH the [ProjectionKey]
+     * axis value AND the operand the cull intersect test must use — the
+     * key ⟺ cull-decision mapping is a function (no two raw viewports in the
+     * same bucket can produce different cull outcomes under the same key).
+     *
+     * **Contract:** `rect ⊇ raw viewport` — the bucket can only over-include,
+     * never exclude a node that is actually visible.
+     *
+     * @property rect bucket rectangle (outward-rounded superset of the raw viewport).
+     */
+    data class Cell(
+        val rect: Rect,
+    ) : ViewportBucket
+}

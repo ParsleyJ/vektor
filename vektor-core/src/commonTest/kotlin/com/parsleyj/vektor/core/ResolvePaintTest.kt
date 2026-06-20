@@ -33,7 +33,7 @@ class ResolvePaintTest {
                     rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
                 }
             }
-        val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
+        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 
@@ -45,7 +45,7 @@ class ResolvePaintTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = style)
                 }
             }
-        val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
+        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 
@@ -112,7 +112,7 @@ class ResolvePaintTest {
                     rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
                 }
             }
-        val root = containerOf(pg(doc, { false }, NoopIssueSink).single())
+        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
         return pathLikeOf(root.children.single())
     }
 

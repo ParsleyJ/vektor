@@ -94,7 +94,7 @@ suspend fun prepareSvg(
     isSlot: (SvgNode) -> Boolean = { false },
 ): PreparedSvg {
     val loaded = loadAssets(document, resolver, DefaultImageDecoder, onIssue)
-    val tree = loaded.renderTree(isSlot, onIssue)
+    val tree = loaded.renderTree(isSlot, onIssue = onIssue)
     return PreparedSvg(loaded.root.viewBox, tree, loaded)
 }
 
@@ -112,6 +112,6 @@ fun prepareSvgUnloaded(
     isSlot: (SvgNode) -> Boolean = { false },
     onIssue: (SvgIssue) -> Unit = {},
 ): PreparedSvg {
-    val tree = document.renderTree(isSlot, onIssue)
+    val tree = document.renderTree(isSlot, onIssue = onIssue)
     return PreparedSvg(document.root.viewBox, tree, document)
 }
