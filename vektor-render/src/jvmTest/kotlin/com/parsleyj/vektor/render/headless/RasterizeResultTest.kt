@@ -1,0 +1,251 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.testsupport.TestColors
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Tests for Issue #82 — render-side `RasterizeResult.issues`.
+ *
+ * All tests run headlessly via Skiko `runBlocking`; no Compose runtime.
+ */
+class RasterizeResultTest {
+    // ------------------------------------------------------------------
+    // T1 — an unresolved image href surfaces a "did not resolve" Warning
+    // ------------------------------------------------------------------
+
+    /**
+     * A document with one `<image>` element whose href no resolver handles
+     * (a custom-scheme URL with a null-returning resolver) causes `loadAssets`
+     * to emit a "did not resolve" [Severity.Warning] issue. That warning must
+     * appear in `RasterizeResult.issues`.
+     *
+     * The exact message text contains "did not resolve" (a substring match,
+     * matching the existing [OnIssueLivenessTest] pattern and Images.kt:205 wording).
+     */
+    @Test
+    fun `rasterize returns issues for an unresolved image href`() {
+        val doc = oneImageDoc("test://unresolved")
+        val result =
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                    assetResolver = NullResolver,
+                )
+            }
+        assertTrue(
+            result.issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+            "expected a 'did not resolve' Warning in result.issues for an unresolved href; " +
+                "got issues=${result.issues}",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // T2 — the bitmap is still correctly rendered when issues are present
+    // ------------------------------------------------------------------
+
+    /**
+     * The issue channel does not corrupt the raster: a green-circle document
+     * (no images, no issues expected) produces a correctly-sized bitmap with
+     * the expected pixel content.
+     *
+     * Regression guard: if this ever fails it means the `IssueCollector` wiring
+     * touched the draw path. Also verifies that `result.bitmap` is correctly
+     * accessible after the `RasterizeResult` wrapping.
+     */
+    @Test
+    fun `rasterize bitmap is correctly rendered when issues are present`() {
+        val doc = greenCircleDoc()
+        val result =
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = IntSize(100, 100),
+                    background = Color.White,
+                )
+            }
+        val pixels = result.bitmap.toPixelMap()
+
+        assertEquals(100, result.bitmap.width, "bitmap width mismatch")
+        assertEquals(100, result.bitmap.height, "bitmap height mismatch")
+
+        val centre = pixels[50, 50]
+        assertTrue(
+            centre.green > 0.5f && centre.red < 0.2f && centre.blue < 0.2f,
+            "expected green at circle centre (50, 50), got $centre",
+        )
+        val corner = pixels[5, 5]
+        assertTrue(
+            corner.red > 0.95f && corner.green > 0.95f && corner.blue > 0.95f,
+            "expected white background at corner (5, 5), got $corner",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // T3 — a clean document yields no issues (no false positives)
+    // ------------------------------------------------------------------
+
+    /**
+     * A green-circle document with no images and no text produces an empty
+     * `result.issues`. Pins the no-false-positives contract: the
+     * `IssueCollector` must NOT invent issues.
+     */
+    @Test
+    fun `rasterize with no problems yields empty issues`() {
+        val doc = greenCircleDoc()
+        val result =
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                )
+            }
+        assertTrue(
+            result.issues.isEmpty(),
+            "expected no issues for a clean document; got ${result.issues}",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // T4 — onIssue callback co-fires with collection (AC4)
+    // ------------------------------------------------------------------
+
+    /**
+     * The `onIssue` callback AND `result.issues` both receive the same issue
+     * for an unresolved `<image>` href. They must agree on count and message.
+     *
+     * Verifies that `IssueCollector` forwards every issue to the user's
+     * callback (not swallowing it) AND collects it in the result
+     * simultaneously (no double-counting).
+     */
+    @Test
+    fun `onIssue callback co-fires alongside result issues collection`() {
+        val doc = oneImageDoc("test://unresolved")
+        val callbackIssues = mutableListOf<SvgIssue>()
+        val result =
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                    assetResolver = NullResolver,
+                    onIssue = { callbackIssues += it },
+                )
+            }
+
+        // Both channels must have the same warning
+        assertTrue(
+            callbackIssues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+            "onIssue callback must receive the 'did not resolve' Warning; got $callbackIssues",
+        )
+        assertTrue(
+            result.issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
+            "result.issues must contain the 'did not resolve' Warning; got ${result.issues}",
+        )
+
+        // Same count and same order — collector must forward without duplication
+        val callbackDidNotResolve = callbackIssues.filter { "did not resolve" in it.message }
+        val resultDidNotResolve = result.issues.filter { "did not resolve" in it.message }
+        assertEquals(
+            callbackDidNotResolve.size,
+            resultDidNotResolve.size,
+            "onIssue and result.issues must see the same number of 'did not resolve' warnings; " +
+                "callback=$callbackDidNotResolve result=$resultDidNotResolve",
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // T5 — over-padding early-return path carries the padding Warning
+    // ------------------------------------------------------------------
+
+    /**
+     * When `padding` exceeds the canvas dimensions, `rasterize` emits a
+     * "padding exceeds canvas dimensions" [Severity.Warning] via `onIssue`
+     * and returns early. That warning must appear in `result.issues` even
+     * though it is emitted on the early-return path (not the normal
+     * end-of-function path).
+     *
+     * [DensityPaddingRasterizeTest] verifies `onIssue` fires; this test
+     * verifies the same warning appears in `result.issues`.
+     */
+    @Test
+    fun `over-padding warning appears in result issues on the early-return path`() {
+        val doc = greenCircleDoc()
+        val result =
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = IntSize(100, 100),
+                    background = Color.White,
+                    padding = PaddingValues(200.dp),
+                )
+            }
+        assertTrue(
+            result.issues.any {
+                it.severity == Severity.Warning && "padding exceeds" in it.message
+            },
+            "expected a 'padding exceeds' Warning in result.issues for over-padded rasterize; " +
+                "got ${result.issues}",
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Fixtures — file-level private funs (house rules: no local functions)
+// ---------------------------------------------------------------------------
+
+/**
+ * One-`<image>` document with the given [href], sized 100×100. Used by
+ * T1 and T4 to produce a doc that emits a "did not resolve" Warning when
+ * rendered with [NullResolver].
+ */
+private fun oneImageDoc(href: String): SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img")
+        }
+    }
+
+/**
+ * Green-circle doc: viewBox 0 0 100 100, circle cx=50 cy=50 r=30 (green fill).
+ * Mirrors the fixture in [HeadlessJvmRasterizeTest].
+ */
+private fun greenCircleDoc(): SvgDocument =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+            circle(
+                cx = 50f,
+                cy = 50f,
+                r = 30f,
+                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+            )
+        }
+    }
+
+/**
+ * An [AssetResolver] that always returns `null` — every href is unresolved.
+ * Causes `loadAssets` to emit a "did not resolve" Warning via `onIssue`.
+ * A singleton object, not a local function, per house rules.
+ */
+private object NullResolver : AssetResolver {
+    override suspend fun resolve(href: String): ByteArray? = null
+}

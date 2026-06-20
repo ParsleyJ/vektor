@@ -80,7 +80,7 @@ class ShapeFixtureScoreProbe {
                         parse(svg.readText()).doc,
                         IntSize(expected.width, expected.height),
                         assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
-                    )
+                    ).bitmap
                 }
             Triple(rel, ssim(actual, expected), null)
         } catch (e: Exception) {

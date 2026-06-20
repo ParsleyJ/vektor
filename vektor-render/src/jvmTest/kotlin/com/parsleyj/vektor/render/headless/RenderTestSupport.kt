@@ -61,7 +61,7 @@ internal object RenderTestSupport {
     ): PixelMap =
         runBlocking {
             rasterize(doc, size, background = background, onIssue = onIssue)
-        }.toPixelMap()
+        }.bitmap.toPixelMap()
 
     /**
      * Assert color channel [actual] is within [eps] of [expected], failing

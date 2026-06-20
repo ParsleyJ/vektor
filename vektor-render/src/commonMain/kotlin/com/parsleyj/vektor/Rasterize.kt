@@ -61,8 +61,12 @@ import com.parsleyj.vektor.core.Size as CoreSize
  *   handles `data:` URIs only; [chain] a custom resolver in front or
  *   behind for files/network.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved
- *   references, undecodable images, …). Defaults to dropping them.
- * @return an [ImageBitmap] of `size.width × size.height` pixels.
+ *   references, undecodable images, …). Defaults to dropping them. Still fires
+ *   live as each issue is emitted; the same issues are also collected into the
+ *   returned [RasterizeResult.issues]. For an observable channel see
+ *   [com.parsleyj.vektor.compose.rememberSvgIssues].
+ * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
+ *   bitmap and the issues emitted during the render.
  */
 suspend fun rasterize(
     document: SvgDocument,
@@ -72,7 +76,8 @@ suspend fun rasterize(
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
-): ImageBitmap {
+): RasterizeResult {
+    val collector = IssueCollector(onIssue)
     val geo = computeOutputGeometry(size, density, padding, LayoutDirection.Ltr)
     val bitmap =
         ImageBitmap(
@@ -89,20 +94,20 @@ suspend fun rasterize(
         paint = Paint().apply { color = background },
     )
     if (geo.fitWidth <= 0f || geo.fitHeight <= 0f) {
-        onIssue(
+        collector.report(
             SvgIssue(
                 Severity.Warning,
                 "padding exceeds canvas dimensions; no content drawn",
                 null,
             ),
         )
-        return bitmap
+        return RasterizeResult(bitmap, collector.issues)
     }
-    val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, onIssue)
-    val tree = loaded.renderTree(onIssue = onIssue)
+    val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, collector::report)
+    val tree = loaded.renderTree(onIssue = collector::report)
     val measurer = platformTextMeasurer()
     if (measurer == null && tree.containsText()) {
-        onIssue(
+        collector.report(
             SvgIssue(
                 Severity.Warning,
                 "no headless TextMeasurer on this platform; text elements are skipped " +
@@ -120,7 +125,7 @@ suspend fun rasterize(
     ) {
         SvgRenderer.draw(this, tree.toCanvas(fit), measurer)
     }
-    return bitmap
+    return RasterizeResult(bitmap, collector.issues)
 }
 
 // Intentionally a separate, cheap pre-pass from the draw walk: it
@@ -267,6 +272,24 @@ internal fun documentFit(
 }
 
 /**
+ * Accumulates [SvgIssue]s emitted during a [rasterize] call while simultaneously
+ * forwarding each to the caller's [forward] callback (co-fire, AC4).
+ *
+ * Holds the mutable list as instance state — no closure over a mutable `var`.
+ */
+private class IssueCollector(
+    private val forward: (SvgIssue) -> Unit,
+) {
+    private val collected = mutableListOf<SvgIssue>()
+    val issues: List<SvgIssue> get() = collected.toList()
+
+    fun report(issue: SvgIssue) {
+        collected += issue
+        forward(issue)
+    }
+}
+
+/**
  * Encode this rasterized bitmap to [format] bytes. [quality] (0..100,
  * default 100) applies to the lossy formats (WEBP, JPEG) and is ignored
  * for PNG (lossless).
@@ -320,7 +343,7 @@ suspend fun rasterizeTo(
         padding = padding,
         assetResolver = assetResolver,
         onIssue = onIssue,
-    ).encode(format, quality)
+    ).bitmap.encode(format, quality)
 
 /**
  * Rasterize [document] (see [rasterize] for parameter semantics) and
@@ -351,4 +374,4 @@ suspend fun rasterizeToPng(
         padding = padding,
         assetResolver = assetResolver,
         onIssue = onIssue,
-    ).encode(ImageFormat.PNG)
+    ).bitmap.encode(ImageFormat.PNG)

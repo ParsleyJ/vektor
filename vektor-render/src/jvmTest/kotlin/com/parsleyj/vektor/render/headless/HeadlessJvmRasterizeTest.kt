@@ -35,7 +35,7 @@ class HeadlessJvmRasterizeTest {
         val bitmap =
             runBlocking {
                 rasterize(SvgDocument.placeholder(), IntSize(64, 64))
-            }
+            }.bitmap
         assertNotNull(bitmap, "rasterize returned null")
         assertEquals(64, bitmap.width, "bitmap width mismatch")
         assertEquals(64, bitmap.height, "bitmap height mismatch")
@@ -47,7 +47,7 @@ class HeadlessJvmRasterizeTest {
         val bitmap =
             runBlocking {
                 rasterize(doc, IntSize(100, 100), background = Color.White)
-            }
+            }.bitmap
         val pixels = bitmap.toPixelMap()
 
         // Inside the circle (centre): should be solidly green (channel-wise,
