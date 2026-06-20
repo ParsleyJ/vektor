@@ -20,7 +20,12 @@ internal val corePipelineModule: Module =
     module {
         single<ExpandUses> { InliningExpandUses() }
         single<CascadeStyle> { InheritingCascadeStyle() }
-        single<ProjectGeometry> { BasicShapesProjectGeometry() }
+        // The per-subtree projection memo (issue #75): a process-lifetime
+        // single so its cache survives across renderTree() calls on
+        // different SvgDocument instances that share subtrees. Tests
+        // substitute a counting/disabled cache by overriding this binding.
+        single { ProjectionCache() }
+        single<ProjectGeometry> { BasicShapesProjectGeometry(get()) }
     }
 
 /**

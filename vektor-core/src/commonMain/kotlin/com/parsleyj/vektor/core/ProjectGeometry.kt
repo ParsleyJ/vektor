@@ -61,23 +61,52 @@ internal fun interface ProjectGeometry {
  * renderer composes them onto its own draw-scope stack during draw.
  * Each [Renderable]'s `bounds` is in *node-local* space; container
  * bounds union the mapped child bounds (`child.ctm * child.bounds`).
+ *
+ * Per-subtree memo (issue #75): a [ProjectionCache] (the injected
+ * [cache], a process-lifetime Koin `single`) memoizes
+ * `project(node, ∅)` so subtrees reference-equal to a previously-
+ * projected version are reused instead of re-walked — O(depth)
+ * re-projection on a single-knob `doc.set` instead of O(N). This is the
+ * *subtree memo*, the intra-tree level beneath `ToCanvas`'s *canvas memo*.
+ * The clip-internal recursion (non-empty `visited`) is NOT memoized.
  */
-internal class BasicShapesProjectGeometry : ProjectGeometry {
+internal class BasicShapesProjectGeometry(
+    private val cache: ProjectionCache = ProjectionCache(),
+) : ProjectGeometry {
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
         onIssue: IssueSink,
-    ): List<Renderable> = listOfNotNull(project(doc.root, Ctx(doc, isSlot, onIssue), emptySet()))
+    ): List<Renderable> =
+        listOfNotNull(
+            project(
+                doc.root,
+                Ctx(
+                    doc = doc,
+                    isSlot = isSlot,
+                    onIssue = onIssue,
+                    defsEpoch = computeDefsEpochForDoc(doc),
+                    isSlotToken = isSlot,
+                ),
+                emptySet(),
+            ),
+        )
 
     /**
      * Per-invocation context threaded down the walk: the document (for
-     * clip-path and paint-server id lookups), the slot predicate, and
-     * the runtime-issue sink.
+     * clip-path and paint-server id lookups), the slot predicate, the
+     * runtime-issue sink, and the two per-walk cache-key constants
+     * ([defsEpoch], [isSlotToken]) computed ONCE in [invoke] before the
+     * walk — never per node.
      */
     private class Ctx(
         val doc: SvgDocument,
         val isSlot: (SvgNode) -> Boolean,
         val onIssue: IssueSink,
+        /** The document-wide definition version for this walk (cache key, plan §2.2). */
+        val defsEpoch: Int,
+        /** The slot-predicate identity token for this walk (cache key, plan §2.2). */
+        val isSlotToken: Any,
     )
 
     /**
@@ -88,11 +117,41 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
     private fun lowering(ctx: Ctx): ClipChildLowering = ClipChildLowering { n, v -> project(n, ctx, v) }
 
     /**
-     * [visited] is the set of clipPath ids on the CURRENT clip-reference
-     * resolution chain — empty everywhere except inside [ClipProjection]'s
-     * child lowering, where it guards against reference cycles.
+     * The recursion entry consulted at EVERY node. [visited] is the set of
+     * clipPath ids on the CURRENT clip-reference resolution chain — empty
+     * everywhere except inside [ClipProjection]'s child lowering, where it
+     * guards against reference cycles.
+     *
+     * The `visited == ∅` walk routes through the per-subtree memo ([cache],
+     * issue #75): an unchanged container subtree short-circuits at its top
+     * without descending — the O(depth) win. The clip-internal recursion
+     * (non-empty [visited]) bypasses the cache and always recomputes (rare,
+     * shallow, and its key would need [visited] in it — out of scope, plan
+     * §0.4).
      */
     private fun project(
+        node: SvgNode,
+        ctx: Ctx,
+        visited: Set<String>,
+    ): Renderable? =
+        when {
+            visited.isNotEmpty() -> {
+                projectUncached(node, ctx, visited)
+            }
+
+            else -> {
+                cache.getOrComputeNullable(
+                    ProjectionKey(node, ctx.defsEpoch, ctx.isSlotToken),
+                ) { projectUncached(node, ctx, emptySet()) }
+            }
+        }
+
+    /**
+     * Today's projection body, lifted out of [project] so the memo can wrap
+     * it: route a slot-matched node to a [SlotMarker], everything else to
+     * its normal [projectNode] lowering.
+     */
+    private fun projectUncached(
         node: SvgNode,
         ctx: Ctx,
         visited: Set<String>,
@@ -146,23 +205,18 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         visited: Set<String>,
     ): Renderable? =
         when (node) {
-            // Definitional containers: their children are never rendered
-            // directly; they are reached only through reference resolution
-            // (clip-path, href). Must precede the generic SvgContainer arm.
-            is SvgClipPath -> {
+            // Definitional containers: children are never rendered directly;
+            // each is reached only through its own reference-resolution path.
+            // Must precede the generic SvgContainer arm.
+            is SvgClipPath, // resolved via ClipProjection.resolve(clipPath=…)
+            is SvgDefs, // children referenced by id (clip, gradient, symbol)
+            is SvgSymbol, // expanded by ExpandUses before projection
+            -> {
                 null
             }
 
-            is SvgDefs -> {
-                null
-            }
-
-            is SvgSymbol -> {
-                null
-            }
-
-            // An unexpanded <use> renders nothing (expansion precedes
-            // projection in the pipeline; direct stage calls skip it).
+            // An unexpanded <use> renders nothing: expansion precedes
+            // projection in the pipeline; direct stage calls skip it.
             is SvgUse -> {
                 null
             }
@@ -613,3 +667,79 @@ internal class BasicShapesProjectGeometry : ProjectGeometry {
         const val KAPPA: Float = ShapeGeometry.KAPPA
     }
 }
+
+/**
+ * Derive a document-wide definition epoch — a coarse integer that changes
+ * whenever any `<clipPath>`, `<linearGradient>`, or `<radialGradient>`
+ * definition in [doc] changes. Used as the [ProjectionKey.defsEpoch] axis.
+ *
+ * Walks the document once, hashing every definition node encountered via
+ * [combineDefHashes]. A mutated definition produces a new node value with
+ * a different hash → different epoch → cache miss on any referencing subtree,
+ * even when that subtree's own value is stable.
+ *
+ * Over-invalidation (epoch bumps when an unrelated definition changes) is
+ * safe: it produces unnecessary recomputation, never stale results.
+ *
+ * Called once per [BasicShapesProjectGeometry.invoke], not per node.
+ */
+private fun computeDefsEpochForDoc(doc: SvgDocument): Int {
+    val acc = DefsEpochAccumulator()
+    doc.walk { node -> acc.visit(node) }
+    return acc.result()
+}
+
+/**
+ * Accumulates a polynomial hash of definition nodes encountered during a
+ * [SvgDocument.walk], producing a combined epoch integer via [result].
+ *
+ * Feed every node via [visit]; call [result] once when the walk is done.
+ * Not reusable across walks.
+ */
+private class DefsEpochAccumulator {
+    private var combined: Int = 0
+
+    /**
+     * Fold [node] into the epoch if it is a definition node (`<clipPath>`,
+     * `<linearGradient>`, `<radialGradient>`); silently ignore all others.
+     * The exhaustive `when` ensures a new definition type forces a compile-time
+     * decision about whether it should affect the epoch.
+     */
+    fun visit(node: SvgNode) {
+        when (node) {
+            is SvgClipPath -> combined = combineDefHashes(combined, node.hashCode())
+
+            is SvgLinearGradient -> combined = combineDefHashes(combined, node.hashCode())
+
+            is SvgRadialGradient -> combined = combineDefHashes(combined, node.hashCode())
+
+            // Non-definition nodes: their identity does not affect the epoch.
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgGraphic,
+            is SvgUse,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> Unit
+        }
+    }
+
+    /** Return the combined epoch for all visited definition nodes. */
+    fun result(): Int = combined
+}
+
+/** Multiplier for [combineDefHashes]' polynomial rolling hash. */
+private const val DEFS_HASH_PRIME: Int = 31
+
+/**
+ * Fold [hash] into the running epoch [acc] via a polynomial rolling step.
+ * Sensitive to both the set and the document-order of definition nodes,
+ * so distinct definition sets do not accidentally produce the same epoch.
+ */
+private fun combineDefHashes(
+    acc: Int,
+    hash: Int,
+): Int = DEFS_HASH_PRIME * acc + hash
