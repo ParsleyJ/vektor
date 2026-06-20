@@ -2,12 +2,14 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Length
+import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SourceLoc
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.SvgNode
+import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -28,6 +30,20 @@ internal data class StylableAttrs(
 )
 
 /**
+ * The CSS-cascade ingredients captured for a stylable element while its
+ * START event is current. Held transiently in [ParseContext.pendingMatchInfo]
+ * between [ParseContext.readCommonStylable] (which fills it) and
+ * [ParseContext.recordMatchKeyFor] (which consumes it once the element's
+ * [com.parsleyj.vektor.core.NodeId] is known).
+ */
+private class PendingMatchInfo(
+    val svgId: String?,
+    val classes: List<String>,
+    val presentationStyle: Style,
+    val inlineDeclarations: List<StyleDeclaration>,
+)
+
+/**
  * Carries the shared, mutable parser state across the table-driven
  * element handlers: the [XmlPull] cursor, the accumulated [SvgIssue]
  * sink, the [StyleAttributeReader], the parse config, and the raw
@@ -45,6 +61,9 @@ internal class ParseContext(
     val xml: String,
     val strict: Boolean,
     val unknown: UnknownPolicy,
+    // Trailing defaulted (= today's behavior) so existing three-arg call sites
+    // compile unchanged.
+    val css: CssPolicy = CssPolicy.None,
 ) {
     val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
@@ -52,6 +71,86 @@ internal class ParseContext(
         StyleAttributeReader(pull::attribute) { message ->
             recordIssue(Severity.Warning, message, currentLoc())
         }
+
+    // --- author-CSS accumulators ---
+    //
+    // Populated only under [CssPolicy.Inline]; the [CssPolicy.None] path never
+    // touches them, so they stay empty and the cascade is a no-op (see
+    // [com.parsleyj.vektor.parser.internal.applyCssCascade]).
+
+    /** Rules captured from inline `<style>` blocks, in source order. */
+    val cssRules: MutableList<CssRule> = mutableListOf()
+
+    /** Per-node match facts, captured while each element's START is current. */
+    val matchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
+
+    /**
+     * Accumulated across all `<style>` blocks — the next [CssRule.sourceOrder]
+     * to assign. Advanced by [handleStyle] callers via [advanceCssSourceOrder].
+     */
+    private var cssSourceOrder: Int = 0
+
+    /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
+    fun peekCssSourceOrder(): Int = cssSourceOrder
+
+    /** Advance the global CSS source-order counter by [n] (one per emitted rule). */
+    fun advanceCssSourceOrder(n: Int) {
+        cssSourceOrder += n
+    }
+
+    /**
+     * Pending [ElementMatchKey] ingredients captured by [readCommonStylable]
+     * while a stylable element's START event is current. Consumed by
+     * [recordMatchKeyFor] immediately after the element is built (so
+     * [NodeId] is known). Reset to `null` after each consume.
+     *
+     * Only populated when [css] is [CssPolicy.Inline].
+     */
+    private var pendingMatchInfo: PendingMatchInfo? = null
+
+    /**
+     * Record the match ingredients for the current element while its START
+     * event is still current. Called from [readCommonStylable] when CSS
+     * processing is active. Consumed by [recordMatchKeyFor].
+     */
+    private fun capturePendingMatchInfo(
+        svgId: String?,
+        classes: List<String>,
+        presentationStyle: Style,
+        inlineDeclarations: List<StyleDeclaration>,
+    ) {
+        pendingMatchInfo =
+            PendingMatchInfo(
+                svgId = svgId,
+                classes = classes,
+                presentationStyle = presentationStyle,
+                inlineDeclarations = inlineDeclarations,
+            )
+    }
+
+    /**
+     * Associate the [pendingMatchInfo] captured by [readCommonStylable] with
+     * the built node's [nodeId] and [tag], writing into [matchKeys].
+     * No-op when [css] is [CssPolicy.None] or no pending info is available.
+     * Must be called immediately after the element is built (while [pendingMatchInfo]
+     * is still fresh for this element).
+     */
+    fun recordMatchKeyFor(
+        nodeId: NodeId,
+        tag: String,
+    ) {
+        val info = pendingMatchInfo ?: return
+        pendingMatchInfo = null
+        if (css == CssPolicy.None) return
+        matchKeys[nodeId] =
+            ElementMatchKey(
+                tag = tag,
+                svgId = info.svgId,
+                classes = info.classes,
+                presentationStyle = info.presentationStyle,
+                inlineDeclarations = info.inlineDeclarations,
+            )
+    }
 
     // --- issue sink ---
 
@@ -192,6 +291,18 @@ internal class ParseContext(
     fun readIdAttr(): String? = pull.attribute("id")
 
     /**
+     * Read the current element's `class` attribute as its whitespace-separated
+     * tokens, in source order. Returns an empty list when the attribute is
+     * absent or blank. Used to build an [ElementMatchKey] for author-CSS matching.
+     */
+    fun readClassAttr(): List<String> =
+        pull
+            .attribute("class")
+            ?.split(Regex("\\s+"))
+            ?.filter { it.isNotEmpty() }
+            ?: emptyList()
+
+    /**
      * Read the common id/style/transform of the current element's START.
      * The single funnel for the "read presentation attrs while START is
      * current" ordering invariant — call it at the TOP of a stylable
@@ -201,13 +312,24 @@ internal class ParseContext(
      * presentation + `style=""` surface via [StyleAttributeReader]), then
      * transform — so the relative ordering of any warnings these reads
      * emit is unchanged.
+     *
+     * Under [CssPolicy.Inline], also captures the split presentation /
+     * inline style and the `class` tokens into [pendingMatchInfo] so
+     * [recordMatchKeyFor] can record the [ElementMatchKey] once the
+     * element's [NodeId] is known (after the [Build] call).
      */
-    fun readCommonStylable(): StylableAttrs =
-        StylableAttrs(
-            id = readIdAttr(),
-            style = readStyleAttrs(),
-            transform = readTransformAttr(),
-        )
+    fun readCommonStylable(): StylableAttrs {
+        val id = readIdAttr()
+        val style = readStyleAttrs()
+        val transform = readTransformAttr()
+        if (css == CssPolicy.Inline) {
+            val classes = readClassAttr()
+            val presentationStyle = styleReader.readPresentationOnly()
+            val inlineDeclarations = styleReader.readInlineDeclarations()
+            capturePendingMatchInfo(id, classes, presentationStyle, inlineDeclarations)
+        }
+        return StylableAttrs(id = id, style = style, transform = transform)
+    }
 
     /** Read a length-valued presentation attribute [name]. */
     fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
@@ -273,7 +395,9 @@ internal class ParseContext(
         val common = readCommonStylable()
         val children: List<SvgNode> =
             if (pull.selfClose) emptyList() else parseContainerChildren(name)
-        return build(children.toPersistentList(), common)
+        val node = build(children.toPersistentList(), common)
+        recordMatchKeyFor(node.nodeId, name)
+        return node
     }
 
     /** Recurse the container [parentName]'s children, dispatching each START. */
@@ -344,8 +468,15 @@ internal class ParseContext(
      * not in the table falls through to [handleUnknownStart] (the former
      * `else` arm; `pull.name` is a String, so a `Map.get ?: …` default is
      * the correct shape — not a sealed-`when` else).
+     *
+     * `<style>` is NOT in the dispatch table (keeping the table at its
+     * stable 20-entry count that [ParseDispatchTest] pins), but is handled
+     * here explicitly before the table lookup so [handleStyle] can capture
+     * the block's text under [CssPolicy.Inline] without emitting an unknown-
+     * element Info issue on that path.
      */
     fun parseStartTag(): List<SvgNode> {
+        if (pull.name == "style") return handleStyle(this)
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
         return handler.handle(this)
     }

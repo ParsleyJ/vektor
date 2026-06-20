@@ -9,7 +9,7 @@ import org.koin.dsl.module
 /**
  * Default bindings for `:vektor-parser`: [SvgParser] as a factory —
  * one instance per `parse()` call, the call's arguments flowing in
- * as Koin parameters (`xml`, `strict`, `unknown`, resolved by type).
+ * as Koin parameters (`xml`, `strict`, `unknown`, `css`, resolved by type).
  * Tests substitute the parser by loading an override module into
  * [ParserKoin.koin] and restoring this module afterwards.
  */
@@ -20,6 +20,7 @@ internal val parserModule: Module =
                 xml = params.get(),
                 strict = params.get(),
                 unknown = params.get(),
+                css = params.get(),
             )
         }
     }

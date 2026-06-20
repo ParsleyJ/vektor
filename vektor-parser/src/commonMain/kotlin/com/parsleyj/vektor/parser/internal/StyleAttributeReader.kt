@@ -29,36 +29,35 @@ internal class StyleAttributeReader(
      * `style` attribute outranks a presentation attribute).
      */
     fun read(): Style {
+        val style = readPresentationOnly()
+        val styleRaw = attribute("style") ?: return style
+        return applyCssDeclarationsTo(style, parseStyleDeclarations(styleRaw), this, warn)
+    }
+
+    /**
+     * Read only the presentation-attribute surface of the current element
+     * into a [Style] — no `style=""` folding. Exposes the two style
+     * surfaces independently, for callers that need them separately
+     * (presentation attributes and `style=""` have distinct cascade priority).
+     */
+    fun readPresentationOnly(): Style {
         var style = Style()
         for (handler in styleHandlers) {
             val raw = attribute(handler.cssName) ?: continue
             style = handler.apply(style, raw, "${handler.cssName}=\"$raw\"")
         }
-        val styleRaw = attribute("style") ?: return style
-        return applyStyleDeclarations(style, styleRaw)
+        return style
     }
 
     /**
-     * Fold [styleRaw] declarations onto [base] via [styleHandlersByName],
-     * overriding each matching presentation property. Last duplicate
-     * declaration wins; an unknown property name warns and is skipped.
+     * Read the raw `style=""` declarations of the current element without
+     * applying them. Returns an empty list when the attribute is absent.
+     * Used by the CSS cascade to keep inline declarations separate from the
+     * presentation-attribute surface.
      */
-    private fun applyStyleDeclarations(
-        base: Style,
-        styleRaw: String,
-    ): Style {
-        var acc = base
-        for (decl in parseStyleDeclarations(styleRaw)) {
-            val handler = styleHandlersByName[decl.property]
-            acc =
-                if (handler != null) {
-                    handler.apply(acc, decl.value, "${decl.property}: ${decl.value}")
-                } else {
-                    warn("unknown style property '${decl.property}'; skipped")
-                    acc
-                }
-        }
-        return acc
+    fun readInlineDeclarations(): List<StyleDeclaration> {
+        val styleRaw = attribute("style") ?: return emptyList()
+        return parseStyleDeclarations(styleRaw)
     }
 
     /**
@@ -66,8 +65,12 @@ internal class StyleAttributeReader(
      * [Style]. [described] is the human-readable form used in warnings
      * (`fill="red"` for a presentation attribute, `fill: red` for a
      * style declaration), so one handler serves both surfaces.
+     *
+     * Package-internal (not private) so that the package-level
+     * [applyCssDeclarationsTo] can invoke handlers retrieved via
+     * [lookupStyleHandler] without going through a wrapper lambda.
      */
-    private class StyleDeclHandler(
+    internal class StyleDeclHandler(
         val cssName: String,
         val apply: (acc: Style, value: String, described: String) -> Style,
     )
@@ -146,8 +149,9 @@ internal class StyleAttributeReader(
     /**
      * Every stylable presentation property, described ONCE for both the
      * presentation-attribute and the `style=""` surfaces — the single
-     * source of truth that [read] and [applyStyleDeclarations] iterate.
-     * Adding a property is one new entry here.
+     * source of truth that [read], [readPresentationOnly], and the CSS
+     * cascade's [applyCssDeclarationsTo] iterate. Adding a property is
+     * one new entry here.
      */
     private val styleHandlers: List<StyleDeclHandler> =
         listOf(
@@ -175,9 +179,47 @@ internal class StyleAttributeReader(
             styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
         )
 
+    // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).
+    internal fun lookupStyleHandler(cssName: String): StyleDeclHandler? = styleHandlersByName[cssName]
+
     private val styleHandlersByName: Map<String, StyleDeclHandler> =
         styleHandlers.associateBy { it.cssName }
 }
 
 /** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
 internal fun isInherit(raw: String): Boolean = raw.trim() == "inherit"
+
+/**
+ * Fold [decls] onto [base], coercing each value through the [reader]'s
+ * handler table. Emits [warn] for any unknown property name; the
+ * accumulated style is left unchanged for that declaration. Last duplicate
+ * declaration wins.
+ *
+ * The single coercion funnel shared by the `style=""` attribute path and
+ * the CSS cascade — guaranteeing parity: a CSS property value is coerced
+ * exactly as the same value in a `style=""` attribute.
+ *
+ * @param base the starting [Style] to fold declarations on top of.
+ * @param decls the ordered declarations to apply.
+ * @param reader the [StyleAttributeReader] whose handler table is used.
+ * @param warn called for each unknown property name.
+ */
+internal fun applyCssDeclarationsTo(
+    base: Style,
+    decls: List<StyleDeclaration>,
+    reader: StyleAttributeReader,
+    warn: (message: String) -> Unit,
+): Style {
+    var acc = base
+    for (decl in decls) {
+        val handler = reader.lookupStyleHandler(decl.property)
+        acc =
+            if (handler != null) {
+                handler.apply(acc, decl.value, "${decl.property}: ${decl.value}")
+            } else {
+                warn("unknown style property '${decl.property}'; skipped")
+                acc
+            }
+    }
+    return acc
+}

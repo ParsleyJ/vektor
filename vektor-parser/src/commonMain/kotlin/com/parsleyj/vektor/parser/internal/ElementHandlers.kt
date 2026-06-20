@@ -32,6 +32,7 @@ import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.core.SvgText
 import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.SvgUse
+import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -209,16 +210,19 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
         )
         return null
     }
-    return Build.use(
-        href = rawHref.removePrefix("#"),
-        x = x,
-        y = y,
-        width = width,
-        height = height,
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.use(
+            href = rawHref.removePrefix("#"),
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "use")
+    return node
 }
 
 /**
@@ -245,17 +249,20 @@ internal fun parseImage(ctx: ParseContext): SvgImage? {
         )
         return null
     }
-    return Build.image(
-        href = ImageRef.Unresolved(rawHref),
-        x = x,
-        y = y,
-        width = width,
-        height = height,
-        preserveAspectRatio = preserveAspectRatio,
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.image(
+            href = ImageRef.Unresolved(rawHref),
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            preserveAspectRatio = preserveAspectRatio,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "image")
+    return node
 }
 
 // --- gradients -------------------------------------------------------------
@@ -454,7 +461,9 @@ internal fun parsePath(ctx: ParseContext): SvgPath {
     val d = ctx.readPathDataAttr()
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("path")
-    return Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
+    val node = Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
+    ctx.recordMatchKeyFor(node.nodeId, "path")
+    return node
 }
 
 internal fun parseCircle(ctx: ParseContext): SvgCircle {
@@ -463,7 +472,9 @@ internal fun parseCircle(ctx: ParseContext): SvgCircle {
     val r = ctx.readAttr("r", ::parseSvgFloat) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("circle")
-    return Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
+    val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
+    ctx.recordMatchKeyFor(node.nodeId, "circle")
+    return node
 }
 
 internal fun parseRect(ctx: ParseContext): SvgRect {
@@ -477,17 +488,20 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
     val ry = ctx.readAttr("ry", ::parseSvgFloat)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("rect")
-    return Build.rect(
-        x = x,
-        y = y,
-        width = width,
-        height = height,
-        rx = rx,
-        ry = ry,
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.rect(
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            rx = rx,
+            ry = ry,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "rect")
+    return node
 }
 
 internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
@@ -499,15 +513,18 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
     ctx.warnIfNegative("ry", ry)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("ellipse")
-    return Build.ellipse(
-        cx = cx,
-        cy = cy,
-        rx = rx,
-        ry = ry,
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.ellipse(
+            cx = cx,
+            cy = cy,
+            rx = rx,
+            ry = ry,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "ellipse")
+    return node
 }
 
 internal fun parseLine(ctx: ParseContext): SvgLine {
@@ -517,39 +534,48 @@ internal fun parseLine(ctx: ParseContext): SvgLine {
     val y2 = ctx.readAttr("y2", ::parseSvgFloat) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("line")
-    return Build.line(
-        x1 = x1,
-        y1 = y1,
-        x2 = x2,
-        y2 = y2,
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.line(
+            x1 = x1,
+            y1 = y1,
+            x2 = x2,
+            y2 = y2,
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "line")
+    return node
 }
 
 internal fun parsePolygon(ctx: ParseContext): SvgPolygon {
     val points = readPointsAttr(ctx)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("polygon")
-    return Build.polygon(
-        points = points.toPersistentList(),
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.polygon(
+            points = points.toPersistentList(),
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "polygon")
+    return node
 }
 
 internal fun parsePolyline(ctx: ParseContext): SvgPolyline {
     val points = readPointsAttr(ctx)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("polyline")
-    return Build.polyline(
-        points = points.toPersistentList(),
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.polyline(
+            points = points.toPersistentList(),
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "polyline")
+    return node
 }
 
 private fun readPointsAttr(ctx: ParseContext): List<Point> {
@@ -578,14 +604,17 @@ internal fun parseText(ctx: ParseContext): SvgText {
     val y = ctx.readAttr("y", ::parseSvgFirstNumber) ?: 0f
     val common = ctx.readCommonStylable()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "text")
-    return Build.text(
-        x = x,
-        y = y,
-        runs = trimRunEdges(runs).toPersistentList(),
-        style = common.style,
-        transform = common.transform,
-        id = common.id,
-    )
+    val node =
+        Build.text(
+            x = x,
+            y = y,
+            runs = trimRunEdges(runs).toPersistentList(),
+            style = common.style,
+            transform = common.transform,
+            id = common.id,
+        )
+    ctx.recordMatchKeyFor(node.nodeId, "text")
+    return node
 }
 
 /**
@@ -757,6 +786,38 @@ private fun parseTextContent(
     )
     return sb.toString().trim()
 }
+
+/**
+ * Handle a `<style>` block according to the active [com.parsleyj.vektor.parser.CssPolicy].
+ *
+ * Deliberately NOT in [elementHandlersList] — [ParseContext.parseStartTag]
+ * checks for `"style"` before the table lookup so [com.parsleyj.vektor.parser.CssPolicy.None]
+ * emits the standard "skipping unsupported element" Info issue (identical to
+ * the pre-CSS behaviour) without the table registering a separate entry.
+ *
+ * Under [com.parsleyj.vektor.parser.CssPolicy.Inline]: collects the block's
+ * text/CDATA content, parses it into [CssRule]s, and appends them to
+ * [ParseContext.cssRules] with source-order indices that are globally monotone
+ * across all `<style>` blocks in document order.
+ *
+ * Under [com.parsleyj.vektor.parser.CssPolicy.None]: records an Info issue
+ * and drops the block, producing output byte-identical to the pre-CSS parser.
+ */
+internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
+    when (ctx.css) {
+        CssPolicy.None -> {
+            ctx.handleUnknownStart()
+        }
+
+        CssPolicy.Inline -> {
+            val text = parseTextContent(ctx, "style")
+            val startOrder = ctx.peekCssSourceOrder()
+            val rules = parseStyleSheet(text, startOrder)
+            ctx.advanceCssSourceOrder(rules.size)
+            ctx.cssRules.addAll(rules)
+            emptyList()
+        }
+    }
 
 /**
  * Capture the inner XML of `<metadata>` verbatim: slice the raw
