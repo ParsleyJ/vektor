@@ -106,7 +106,7 @@ class ViewportCulledProjectionTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `in-view - null viewport and default call are equal (no-arg default is null)`() {
+    fun `in-view - null viewport and default call are equal no-arg default is null`() {
         // A doc with two circles in the viewBox.
         val doc =
             Build.document {
@@ -344,7 +344,7 @@ class ViewportCulledProjectionTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `scroll-back - node culled in viewport A is correctly projected in viewport B (same cache)`() {
+    fun `scroll-back - node culled in viewport A is correctly projected in viewport B same cache`() {
         lateinit var nodeX: SvgCircle
         lateinit var nodeY: SvgCircle // a stable "always visible" anchor
 
@@ -449,7 +449,7 @@ class ViewportCulledProjectionTest {
     }
 
     @Test
-    fun `count surrogate - projected leaf count is independent of N (N=1000 vs N=4000)`() {
+    fun `count surrogate - projected leaf count is independent of N N=1000 vs N=4000`() {
         val viewport = Rect(x = 0f, y = 0f, width = 100f, height = 20f)
 
         val doc1000 = buildFlatLeafDoc(1000)
