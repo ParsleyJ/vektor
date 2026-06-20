@@ -59,6 +59,10 @@ kotlin {
             // Internal DI only — Koin types must never leak into the
             // public API surface, hence implementation not api.
             implementation(libs.koin.core)
+            // Multiplatform monitor lock (SynchronizedObject) for the
+            // thread-safe DocumentProjectionCache: real on JVM/Native,
+            // no-op on single-threaded JS/Wasm. Mirrors vektor-core's usage.
+            implementation(libs.atomicfu)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

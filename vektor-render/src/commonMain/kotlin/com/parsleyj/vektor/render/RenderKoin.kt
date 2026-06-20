@@ -16,6 +16,7 @@ import org.koin.dsl.module
 internal val renderModule: Module =
     module {
         single<TreeRenderer> { ComposeCanvasRenderer() }
+        single { DocumentProjectionCache() }
     }
 
 /**

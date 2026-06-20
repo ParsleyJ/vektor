@@ -1,0 +1,395 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.render.DocProjectionKey
+import com.parsleyj.vektor.render.DocumentProjectionCache
+import com.parsleyj.vektor.render.RenderKoin
+import com.parsleyj.vektor.render.renderModule
+import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.withModuleOverride
+import kotlinx.coroutines.runBlocking
+import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Integration tests for the document-keyed projection cache.
+ *
+ * Exercises the cache through the public [rasterize] API by injecting a
+ * spy [DocumentProjectionCache] via [withModuleOverride]. Runs headlessly
+ * on the JVM/Skiko tier — no Compose runtime required.
+ */
+class DocumentProjectionCacheTest {
+
+    // -------------------------------------------------------------------------
+    // I1 — first-call miss
+    //
+    // Rasterize a document once with an explicitly-hoisted AssetResolver
+    // instance. The cache must record exactly 1 miss (the first projection
+    // computed from scratch).
+    //
+    // An explicit resolver is required: the default DataUriAssetResolver()
+    // is minted fresh on every call and would always be a miss even on a
+    // warm cache, because resolverToken is compared by reference.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I1 first rasterize call is a cache miss`() {
+        val spyCache = DocumentProjectionCache()
+        val doc = simpleCircleDoc()
+        // Hoist the resolver so it has a stable identity across calls.
+        val resolver: AssetResolver = DataUriAssetResolver()
+
+        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    background = Color.White,
+                    assetResolver = resolver,
+                )
+            }
+        }
+
+        assertEquals(
+            1,
+            spyCache.misses,
+            "first rasterize call must be a cache miss (misses == 1)",
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // I2 — same-instance hit after warm-up
+    //
+    // Rasterize doc with resolver R; reset misses; rasterize same doc with
+    // same resolver R → misses should be 0 (the second call hits the cache).
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I2 second rasterize of same doc and resolver is a cache hit`() {
+        val spyCache = DocumentProjectionCache()
+        val doc = simpleCircleDoc()
+        val resolver: AssetResolver = DataUriAssetResolver()
+
+        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            runBlocking {
+                // Warm up.
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    background = Color.White,
+                    assetResolver = resolver,
+                )
+            }
+            spyCache.resetMisses()
+
+            runBlocking {
+                // Second call — same doc instance, same resolver.
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    background = Color.White,
+                    assetResolver = resolver,
+                )
+            }
+        }
+
+        assertEquals(
+            0,
+            spyCache.misses,
+            "second rasterize of the same doc+resolver must be a cache hit (misses == 0)",
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // I3 — multi-density hit (headline)
+    //
+    // The projection tree lives in viewBox space (density-independent). After
+    // warm-up at density 1f, rasterize the SAME document instance at density
+    // 2f and then at density 3f → both should be cache hits (misses == 0 each).
+    //
+    // Only the density axis varies; doc, resolver, size, and background are
+    // identical across all three calls so that cache-key partitioning on
+    // density is the only possible explanation for a hit.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I3 rasterize at different densities reuses the cached projection`() {
+        val spyCache = DocumentProjectionCache()
+        val doc = simpleCircleDoc()
+        val resolver: AssetResolver = DataUriAssetResolver()
+
+        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            runBlocking {
+                // Warm up at density 1f.
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    density = Density(1f),
+                    background = Color.White,
+                    assetResolver = resolver,
+                )
+            }
+
+            spyCache.resetMisses()
+
+            runBlocking {
+                // Same document, same resolver — only density differs (2f).
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    density = Density(2f),
+                    background = Color.White,
+                    assetResolver = resolver,
+                )
+            }
+
+            val missesAt2f = spyCache.misses
+            spyCache.resetMisses()
+
+            runBlocking {
+                // Same document, same resolver — only density differs (3f).
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    density = Density(3f),
+                    background = Color.White,
+                    assetResolver = resolver,
+                )
+            }
+
+            val missesAt3f = spyCache.misses
+
+            assertEquals(
+                0,
+                missesAt2f,
+                "rasterize at density 2f should be a cache hit — tree is density-independent (viewBox space)",
+            )
+            assertEquals(
+                0,
+                missesAt3f,
+                "rasterize at density 3f should be a cache hit — tree is density-independent (viewBox space)",
+            )
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // I4 — output-equivalence on hit (correctness net)
+    //
+    // Pixels produced by a cached-path rasterize must equal pixels produced by
+    // a maxEntries=0 (always-compute) rasterize at the same size+density.
+    // Guards against returning a stale or corrupt tree from the cache.
+    //
+    // Both branches use separate module overrides so there is no
+    // cross-contamination between the spy and the disabled-cache run.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I4 cached rasterize produces pixel-identical output to always-compute rasterize`() {
+        val doc = simpleCircleDoc()
+        val resolver: AssetResolver = DataUriAssetResolver()
+
+        // Cached path: warm up once, then rasterize again — second call hits cache.
+        val spyCache = DocumentProjectionCache()
+        val cachedPixels =
+            withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+                runBlocking {
+                    rasterize(
+                        document = doc,
+                        size = DEFAULT_SIZE,
+                        background = Color.White,
+                        assetResolver = resolver,
+                    )
+                    // Second call: this is the "cached" rasterize in the green world.
+                    rasterize(
+                        document = doc,
+                        size = DEFAULT_SIZE,
+                        background = Color.White,
+                        assetResolver = resolver,
+                    )
+                }.bitmap.toPixelMap()
+            }
+
+        // Oracle path: maxEntries=0 always re-computes.
+        val disabledCache = DocumentProjectionCache(maxEntries = 0)
+        val freshPixels =
+            withModuleOverride(RenderKoin.koin, renderModule, module { single { disabledCache } }) {
+                runBlocking {
+                    rasterize(
+                        document = doc,
+                        size = DEFAULT_SIZE,
+                        background = Color.White,
+                        assetResolver = resolver,
+                    )
+                }.bitmap.toPixelMap()
+            }
+
+        // Sample a grid of pixels and assert they match within tolerance.
+        var maxDelta = 0f
+        for (x in 0 until DEFAULT_SIZE.width step 8) {
+            for (y in 0 until DEFAULT_SIZE.height step 8) {
+                val cached = cachedPixels[x, y]
+                val fresh = freshPixels[x, y]
+                maxDelta = maxOf(
+                    maxDelta,
+                    kotlin.math.abs(cached.red - fresh.red),
+                    kotlin.math.abs(cached.green - fresh.green),
+                    kotlin.math.abs(cached.blue - fresh.blue),
+                )
+            }
+        }
+
+        assertTrue(
+            maxDelta <= RenderTestSupport.DEFAULT_EPS,
+            "cached rasterize output differs from always-compute output by $maxDelta " +
+                "(tolerance ${RenderTestSupport.DEFAULT_EPS}); " +
+                "the cache must return a correct, non-stale projection tree",
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // I5 — stale-guard: different resolver produces different output
+    //
+    // Rasterize a doc containing an <image> element with resolver A (solid-red
+    // 8×8 PNG) then with resolver B (solid-blue 8×8 PNG). The second rasterize
+    // must reflect resolver B's output — the resolverToken axis keeps A and B
+    // in separate cache entries. The blue-pixel assertion also guards against
+    // the resolver being ignored entirely.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `I5 rasterize with a different resolver reflects the new resolver output`() {
+        // Document: one <image> element that fills the canvas.
+        // The href is a plain custom scheme — the fixture resolvers intercept it.
+        val imageHref = "fixture://color-block"
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    image(href = imageHref, x = 0f, y = 0f, width = 64f, height = 64f)
+                }
+            }
+
+        // Resolver A: returns a solid-red 8×8 PNG for any href.
+        val resolverA = RedBlockResolver
+        // Resolver B: returns a solid-blue 8×8 PNG for any href.
+        val resolverB = BlueBlockResolver
+
+        val spyCache = DocumentProjectionCache()
+
+        // Warm-up with resolver A.
+        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = DEFAULT_SIZE,
+                    background = Color.White,
+                    assetResolver = resolverA,
+                )
+            }
+        }
+
+        // Rasterize again with resolver B — must reflect B, not A.
+        val pixelsWithB =
+            withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+                runBlocking {
+                    rasterize(
+                        document = doc,
+                        size = DEFAULT_SIZE,
+                        background = Color.White,
+                        assetResolver = resolverB,
+                    )
+                }.bitmap.toPixelMap()
+            }
+
+        val center = pixelsWithB[DEFAULT_SIZE.width / 2, DEFAULT_SIZE.height / 2]
+        assertNotNull(center, "pixel at center must be readable")
+
+        // The output must reflect resolver B (blue), not resolver A (red).
+        assertTrue(
+            center.blue > 0.5f,
+            "center pixel must be predominantly blue (resolver B); " +
+                "got $center — stale projection from resolver A would be predominantly red. " +
+                "resolverToken distinguishes the two cache keys; " +
+                "if the implementation collapses them the wrong color shows",
+        )
+        assertTrue(
+            center.red < 0.5f,
+            "center pixel must NOT be predominantly red (that would be resolver A's stale output); " +
+                "got $center",
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// File-level private helpers (house rules: no local functions)
+// ---------------------------------------------------------------------------
+
+/** Default canvas size for integration tests: 64×64. */
+private val DEFAULT_SIZE = IntSize(64, 64)
+
+/**
+ * A simple green-circle document for miss/hit counter tests.
+ * No images, so the assetResolver content is irrelevant.
+ */
+private fun simpleCircleDoc() =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            circle(
+                cx = 32f,
+                cy = 32f,
+                r = 16f,
+                style = Style(fill = Paint.Solid(TestColors.GREEN)),
+            )
+        }
+    }
+
+/**
+ * Solid-red 8×8 PNG encoded as a byte array.
+ *
+ * PNG structure: 8×8 RGB, all pixels `(255, 0, 0)`.
+ * Generated with Python's `zlib`+`struct` offline and embedded literally
+ * so the test has no IO dependency. Verified decodable by Skiko on JVM.
+ */
+private val RED_8X8_PNG: ByteArray by lazy {
+    val b64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
+    java.util.Base64.getDecoder().decode(b64)
+}
+
+/**
+ * Solid-blue 8×8 PNG encoded as a byte array.
+ *
+ * PNG structure: 8×8 RGB, all pixels `(0, 0, 255)`.
+ * Generated with the same method as [RED_8X8_PNG].
+ */
+private val BLUE_8X8_PNG: ByteArray by lazy {
+    val b64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEElEQVR4nGNgYPiPAw0pCQCpcD/BFMrqcwAAAABJRU5ErkJggg=="
+    java.util.Base64.getDecoder().decode(b64)
+}
+
+/**
+ * [AssetResolver] that returns a solid-red 8×8 PNG for every href.
+ * Used as "resolver A" in the I5 stale-guard test.
+ */
+private object RedBlockResolver : AssetResolver {
+    override suspend fun resolve(href: String): ByteArray = RED_8X8_PNG
+}
+
+/**
+ * [AssetResolver] that returns a solid-blue 8×8 PNG for every href.
+ * Used as "resolver B" in the I5 stale-guard test.
+ */
+private object BlueBlockResolver : AssetResolver {
+    override suspend fun resolve(href: String): ByteArray = BLUE_8X8_PNG
+}

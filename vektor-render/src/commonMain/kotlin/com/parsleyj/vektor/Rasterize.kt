@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.loadAssets
@@ -31,10 +32,20 @@ import com.parsleyj.vektor.core.toCanvas
 import com.parsleyj.vektor.core.viewBoxFit
 import com.parsleyj.vektor.internal.encodeImage
 import com.parsleyj.vektor.render.DefaultImageDecoder
+import com.parsleyj.vektor.render.DocProjectionKey
+import com.parsleyj.vektor.render.DocumentProjectionCache
+import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.platformTextMeasurer
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.Size as CoreSize
+
+/**
+ * Sentinel [DocProjectionKey.isSlotToken] for the full-document (no-slot)
+ * render path. Its stable reference identity lets repeated [rasterize]
+ * calls on the same document share one cache entry.
+ */
+private val SLOT_NONE: (SvgNode) -> Boolean = { false }
 
 /**
  * Off-screen rasterization entry point.
@@ -103,8 +114,19 @@ suspend fun rasterize(
         )
         return RasterizeResult(bitmap, collector.issues)
     }
-    val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, collector::report)
-    val tree = loaded.renderTree(onIssue = collector::report)
+    val cache = RenderKoin.koin.get<DocumentProjectionCache>()
+    val cacheKey = DocProjectionKey(
+        document = document,
+        resolverToken = assetResolver,
+        isSlotToken = SLOT_NONE,
+        viewport = null,
+    )
+    val tree = cache.get(cacheKey) ?: run {
+        val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, collector::report)
+        val computed = loaded.renderTree(onIssue = collector::report)
+        cache.put(cacheKey, computed)
+        computed
+    }
     val measurer = platformTextMeasurer()
     if (measurer == null && tree.containsText()) {
         collector.report(
@@ -116,7 +138,7 @@ suspend fun rasterize(
             ),
         )
     }
-    val fit = computeContentFit(loaded, geo, density)
+    val fit = computeContentFit(document, geo, density)
     CanvasDrawScope().draw(
         density = density,
         layoutDirection = LayoutDirection.Ltr,
