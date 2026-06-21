@@ -300,6 +300,42 @@ fun <N : SvgNode, V> SvgDocument.get(
     return attr.get(node)
 }
 
+/** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
+private fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
+    (getElementById(svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
+
+/**
+ * Replace one attribute on the node whose SVG `id` attribute equals [svgId],
+ * returning a new document with the same structural-sharing and O(depth-of-node)
+ * guarantees as [set(NodeId, attr, value)][set].
+ *
+ * Duplicated ids resolve to the first occurrence in document order (same
+ * first-occurrence-wins index as [getElementById]).
+ *
+ * @throws IllegalArgumentException when no node carries [svgId], or when the
+ * matched node's type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.set(
+    svgId: String,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument = set(nodeIdForSvgId(svgId), attr, value)
+
+/**
+ * Read one attribute from the node whose SVG `id` attribute equals [svgId].
+ * Delegates to [get(NodeId, attr)][get] after resolving the id.
+ *
+ * Duplicated ids resolve to the first occurrence in document order (same
+ * first-occurrence-wins index as [getElementById]).
+ *
+ * @throws IllegalArgumentException when no node carries [svgId], or when the
+ * matched node's type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.get(
+    svgId: String,
+    attr: Attribute<N, V>,
+): V = get(nodeIdForSvgId(svgId), attr)
+
 /**
  * Append [child] to the container at [parentId]. [child]'s [NodeId]
  * (and every descendant's) must not already exist in this document.
