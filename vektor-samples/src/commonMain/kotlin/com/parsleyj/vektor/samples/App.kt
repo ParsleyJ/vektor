@@ -175,6 +175,13 @@ fun App() {
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+                // Dash-reveal animation: a stroked path self-draws by
+                // animating strokeDashOffset len → 0 each loop.
+                DashRevealSample()
+                Text(
+                    text = "Animated dash reveal — strokeDashOffset",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Slider(
                     modifier = Modifier.fillMaxWidth(),
                     value = doc.get(circleId, SvgCircle.R),

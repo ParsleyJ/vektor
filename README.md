@@ -130,6 +130,10 @@ Complete, runnable `AssetResolver` recipes per platform:
 - [Web (fetch)](docs/recipes/asset-loading-web-fetch.md)
 - [Headless JVM (URLConnection)](docs/recipes/asset-loading-headless-jvm-urlconnection.md)
 
+Animation recipes:
+
+- [Animated dash reveal — self-drawing path via `strokeDashOffset`](docs/recipes/animated-dash-reveal.md)
+
 ## SVG feature support
 
 **In scope for v1:**
