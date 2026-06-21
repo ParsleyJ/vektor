@@ -21,14 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color
-import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.cubicTo
 import com.parsleyj.vektor.core.path.length

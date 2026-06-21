@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.internal.ClipChildLowering
 import com.parsleyj.vektor.core.internal.ClipProjection
 import com.parsleyj.vektor.core.internal.FilterProjection
-import com.parsleyj.vektor.core.internal.PaintProjection
 import com.parsleyj.vektor.core.internal.TextFlattening
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -36,6 +35,9 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.replace
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry

@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

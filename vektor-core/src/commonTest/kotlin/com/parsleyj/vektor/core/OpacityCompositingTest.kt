@@ -11,6 +11,9 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test

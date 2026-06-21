@@ -34,9 +34,7 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.geometry.Affine
@@ -49,6 +47,8 @@ import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.arcTo
 import com.parsleyj.vektor.core.path.close
 import com.parsleyj.vektor.core.path.lineTo

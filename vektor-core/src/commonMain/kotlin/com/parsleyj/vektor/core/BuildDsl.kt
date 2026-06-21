@@ -39,6 +39,7 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.append
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.path.PathScope
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

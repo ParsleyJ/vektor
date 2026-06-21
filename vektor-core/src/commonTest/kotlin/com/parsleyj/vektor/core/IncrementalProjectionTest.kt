@@ -12,6 +12,8 @@ import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.replace
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.dsl.module

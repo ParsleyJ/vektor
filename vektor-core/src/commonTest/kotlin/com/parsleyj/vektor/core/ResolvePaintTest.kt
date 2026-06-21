@@ -3,6 +3,10 @@ package com.parsleyj.vektor.core
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf

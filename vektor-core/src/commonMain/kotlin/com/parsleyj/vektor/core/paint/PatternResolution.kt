@@ -1,12 +1,14 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.paint
 
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
-import com.parsleyj.vektor.core.internal.projectTileChildren
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.PatternUnits
@@ -15,6 +17,7 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.internal.projectTileChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

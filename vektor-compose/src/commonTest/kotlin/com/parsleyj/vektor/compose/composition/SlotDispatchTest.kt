@@ -31,7 +31,6 @@ import com.parsleyj.vektor.compose.SlotResolver
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
@@ -40,6 +39,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

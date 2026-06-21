@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.paint
 
 /**
  * A paint specification — what color or pattern fills (or strokes) a

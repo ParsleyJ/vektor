@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
@@ -35,6 +34,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.toPersistentList
 

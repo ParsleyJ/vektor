@@ -37,13 +37,13 @@ class PaintResolutionSourceGuardTest {
 }
 
 private const val GRADIENT_RESOLUTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/GradientResolution.kt"
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/GradientResolution.kt"
 
 private const val PATTERN_RESOLUTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/PatternResolution.kt"
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PatternResolution.kt"
 
 private const val PAINT_RESOLUTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/PaintResolution.kt"
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PaintResolution.kt"
 
 private fun assertBannedOperatorsAbsent(
     source: String,

@@ -5,6 +5,8 @@ import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.persistentListOf

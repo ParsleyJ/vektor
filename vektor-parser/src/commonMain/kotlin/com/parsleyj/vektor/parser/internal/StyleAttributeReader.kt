@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.paint.Paint
 
 /**
  * Reads an element's style surface — the presentation attributes plus

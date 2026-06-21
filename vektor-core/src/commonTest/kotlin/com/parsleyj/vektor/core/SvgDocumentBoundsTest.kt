@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test

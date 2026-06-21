@@ -1,5 +1,8 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.paint
 
+import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.StrokeLineCap
+import com.parsleyj.vektor.core.StrokeLineJoin
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect

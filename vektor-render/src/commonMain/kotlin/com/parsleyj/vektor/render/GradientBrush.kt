@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Brush
-import com.parsleyj.vektor.core.Color
-import com.parsleyj.vektor.core.ResolvedPaint
-import com.parsleyj.vektor.core.ResolvedStop
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStop
 import kotlin.math.pow
 
 /** Minimum stop-offset gap below which two adjacent gradient stops are

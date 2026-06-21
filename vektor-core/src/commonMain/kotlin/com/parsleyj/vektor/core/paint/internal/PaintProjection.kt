@@ -1,16 +1,16 @@
-package com.parsleyj.vektor.core.internal
+package com.parsleyj.vektor.core.paint.internal
 
-import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.ResolvedPaint
-import com.parsleyj.vektor.core.ResolvedStroke
 import com.parsleyj.vektor.core.ResolvedStyle
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgInitialValues
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.resolvePaintServer
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

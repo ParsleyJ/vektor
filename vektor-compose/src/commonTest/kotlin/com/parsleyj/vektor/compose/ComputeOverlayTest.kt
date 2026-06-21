@@ -5,12 +5,12 @@ import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.SlotUnderlyingKind
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -50,7 +50,7 @@ class ComputeOverlayTest {
     private val emptyPath = PathData(persistentListOf())
     private val anyFill: ResolvedPaint =
         ResolvedPaint.Solid(
-            com.parsleyj.vektor.core.Color
+            com.parsleyj.vektor.core.paint.Color
                 .Resolved(0f, 0f, 0f, 1f),
         )
 

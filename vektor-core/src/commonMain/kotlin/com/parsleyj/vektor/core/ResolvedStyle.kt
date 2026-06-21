@@ -3,6 +3,8 @@ package com.parsleyj.vektor.core
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.jvm.JvmInline
 

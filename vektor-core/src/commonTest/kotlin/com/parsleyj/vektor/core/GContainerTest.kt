@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

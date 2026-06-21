@@ -1,5 +1,8 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.paint
 
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext

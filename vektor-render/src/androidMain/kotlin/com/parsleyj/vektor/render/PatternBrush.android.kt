@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.sqrt

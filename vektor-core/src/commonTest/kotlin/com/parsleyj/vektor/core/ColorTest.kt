@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.internal.CssNamedColors
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.internal.CssNamedColors
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlin.test.Test
 import kotlin.test.assertEquals

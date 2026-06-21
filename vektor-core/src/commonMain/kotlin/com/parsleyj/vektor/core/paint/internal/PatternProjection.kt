@@ -1,10 +1,9 @@
-package com.parsleyj.vektor.core.internal
+package com.parsleyj.vektor.core.paint.internal
 
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
@@ -36,6 +35,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry

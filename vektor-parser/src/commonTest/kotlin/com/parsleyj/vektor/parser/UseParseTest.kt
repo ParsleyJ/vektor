@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

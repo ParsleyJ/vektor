@@ -1,6 +1,6 @@
-package com.parsleyj.vektor.core.internal
+package com.parsleyj.vektor.core.paint.internal
 
-import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.paint.Color
 
 internal object CssNamedColors {
     private fun rgb(

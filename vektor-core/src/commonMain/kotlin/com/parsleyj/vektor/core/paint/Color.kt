@@ -1,9 +1,9 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.paint
 
-import com.parsleyj.vektor.core.internal.CssNamedColors
-import com.parsleyj.vektor.core.internal.parseHex
-import com.parsleyj.vektor.core.internal.parseHsl
-import com.parsleyj.vektor.core.internal.parseRgb
+import com.parsleyj.vektor.core.paint.internal.CssNamedColors
+import com.parsleyj.vektor.core.paint.internal.parseHex
+import com.parsleyj.vektor.core.paint.internal.parseHsl
+import com.parsleyj.vektor.core.paint.internal.parseRgb
 
 /**
  * A paint color, either an explicit RGBA quadruple or a deferred

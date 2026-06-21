@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.parse
 import kotlinx.collections.immutable.persistentListOf
@@ -87,7 +88,7 @@ class PathParseTest {
                     result.doc.root.children
                         .single(),
                 )
-            assertEquals(com.parsleyj.vektor.core.Paint.None, path.style.fill)
+            assertEquals(com.parsleyj.vektor.core.paint.Paint.None, path.style.fill)
             assertEquals(Affine.translate(5f, 0f), path.transform)
         }
 

@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -10,6 +9,7 @@ import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStop
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

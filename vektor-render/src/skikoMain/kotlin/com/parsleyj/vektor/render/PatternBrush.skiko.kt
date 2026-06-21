@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Matrix33
