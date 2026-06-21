@@ -1,0 +1,398 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.FillRule
+import com.parsleyj.vektor.core.Paint
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgCircle
+import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.parse
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * RED-phase tests for CSS `<style>` block support (issue #69).
+ *
+ * All tests drive the public [parse] entry point. Tests exercising
+ * inline CSS processing pass `css = CssPolicy.Inline`; the opt-out
+ * regression (T10) uses the default `CssPolicy.None`.
+ *
+ * The cascade stubs — [parseStyleSheet] (returns empty) and
+ * [applyCssCascade] (returns root unchanged) — guarantee these tests
+ * fail while the GREEN phase is pending.
+ *
+ * Helper [parseSvgInlineRect] and [parseSvgInlineRectPair] are
+ * file-level private functions (house rule: no local functions).
+ */
+class CssStyleBlockParseTest {
+    // -------------------------------------------------------------------------
+    // T1 — tag selector: <style>rect{fill:red}</style> → rect fill red
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `tag selector applies fill to matching rect`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T2 — class selector: .a matches classed rect, second rect unaffected
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `class selector applies fill to classed rect only`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><style>.a{fill:red}</style>""" +
+                        """<rect class="a" width="1" height="1"/>""" +
+                        """<rect width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val first = result.doc.root.children[0] as SvgRect
+            val second = result.doc.root.children[1] as SvgRect
+            val fill = first.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+            assertNull(second.style.fill)
+        }
+
+    // -------------------------------------------------------------------------
+    // T3 — #id selector: #x matches the rect with id="x"
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `id selector applies fill to element with matching id`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><style>#x{fill:red}</style><rect id="x" width="1" height="1"/></svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T4 — specificity: id beats type regardless of declaration order
+    //      #x{fill:green} declared BEFORE rect{fill:red}
+    //      → the id rule (higher specificity) wins → fill green
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `id selector beats type selector regardless of source order`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>#x{fill:green} rect{fill:red}</style>""" +
+                        """<rect id="x" width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T5 — source-order tiebreak at equal specificity
+    //      .a{fill:red} BEFORE .b{fill:green}, rect has both classes
+    //      → later rule (.b) wins → fill green
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `later class rule wins at equal specificity`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>.a{fill:red} .b{fill:green}</style>""" +
+                        """<rect class="a b" width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            // green wins — later rule at equal class specificity
+            assertEquals(Color.Resolved(0f, 128f / 255f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T6 — !important overrides higher specificity AND inline style
+    //      rect{fill:red !important}  vs  #x{fill:orange}  vs  style="fill:blue"
+    //      vs  fill="green" (presentation)  → !important red wins
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `important CSS rule overrides id specificity and inline style and presentation`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>rect{fill:red !important} #x{fill:orange}</style>""" +
+                        """<rect id="x" style="fill:blue" fill="green" width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T7 — inline style="fill:blue" beats non-!important CSS .a{fill:red}
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `inline style attribute beats non-important CSS class rule`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>.a{fill:red}</style>""" +
+                        """<rect class="a" style="fill:blue" width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T8 — presentation attribute fill="green" loses to CSS .a{fill:red}
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `CSS class rule overrides presentation attribute fill`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>.a{fill:red}</style>""" +
+                        """<rect class="a" fill="green" width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T9 — selector list (comma): rect,.a{fill:red}
+    //      both a bare rect AND a circle with class="a" get fill red
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `comma selector list matches both type and class targets`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>rect,.a{fill:red}</style>""" +
+                        """<rect width="1" height="1"/>""" +
+                        """<circle class="a" r="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = result.doc.root.children[0] as SvgRect
+            val circle = result.doc.root.children[1] as SvgCircle
+            val rectFill = rect.style.fill.let(::assertNotNull)
+            val circleFill = circle.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(rectFill)
+            assertIs<Paint.Solid>(circleFill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), rectFill.color)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), circleFill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T10 — opt-out: default CssPolicy.None must NOT apply CSS
+    //       and must record an Info issue for the skipped <style> block
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `CssPolicy None leaves CSS unapplied and records Info issue for style element`() =
+        runTest {
+            // Same SVG as T1, but css defaults to CssPolicy.None.
+            val result =
+                parse(
+                    """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
+                )
+            // The <style> block must be treated as unknown and skipped.
+            assertTrue(
+                result.issues.any { it.severity == Severity.Info && "style" in it.message },
+                "expected an Info issue mentioning the skipped <style> element; " +
+                    "issues: ${result.issues}",
+            )
+            // The rect must not have had CSS applied.
+            val rect =
+                result.doc.root.children
+                    .firstOrNull { it is SvgRect } as? SvgRect
+            assertNotNull(rect, "expected a SvgRect child in the tree")
+            assertNull(
+                rect.style.fill,
+                "fill must be unset when CssPolicy.None is active; got ${rect.style.fill}",
+            )
+        }
+
+    // -------------------------------------------------------------------------
+    // T11 — malformed CSS is tolerated: no exception; valid rule still applied
+    //        rect{fill:red} .b { ; broken } @media screen {}
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `malformed CSS rules are silently ignored and valid rules still apply`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>rect{fill:red} .b { ; broken } @media screen {}</style>""" +
+                        """<rect width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            // Must not throw — we simply assert here; an exception would fail the test.
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T12 — CDATA-wrapped style block: <style><![CDATA[rect{fill:red}]]></style>
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `CDATA-wrapped style block is parsed and applied`() =
+        runTest {
+            val result =
+                parse(
+                    "<svg><style><![CDATA[rect{fill:red}]]></style><rect width=\"1\" height=\"1\"/></svg>",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T13 — forward reference: <style> appears AFTER the element it targets
+    //        Proves that the implementation does a two-pass approach.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `style block after the element it targets still applies (two-pass)`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<rect class="a" width="1" height="1"/>""" +
+                        """<style>.a{fill:red}</style>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect =
+                result.doc.root.children
+                    .firstOrNull { it is SvgRect } as? SvgRect
+            assertNotNull(rect, "expected a SvgRect child in the tree")
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+
+    // -------------------------------------------------------------------------
+    // T14 — multi-property: stroke, stroke-width, fill-rule all coerced
+    //        rect{stroke:blue;stroke-width:3;fill-rule:evenodd}
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `multiple CSS properties coerced via shared table stroke strokeWidth fillRule`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>rect{stroke:blue;stroke-width:3;fill-rule:evenodd}</style>""" +
+                        """<rect width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = parsedRect(result, childIndex = 0)
+            val stroke = rect.style.stroke.let(::assertNotNull)
+            assertIs<Paint.Solid>(stroke)
+            assertEquals(Color.Resolved(0f, 0f, 1f, 1f), stroke.color)
+            assertEquals(3f, rect.style.strokeWidth)
+            assertEquals(FillRule.EvenOdd, rect.style.fillRule)
+        }
+
+    // -------------------------------------------------------------------------
+    // T15 — unknown CSS property warns + valid property still applied
+    //        rect{frobnicate:7;fill:red} → fill red + Warning issue
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `unknown CSS property emits Warning and known property is still applied`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>rect{frobnicate:7;fill:red}</style>""" +
+                        """<rect width="1" height="1"/>""" +
+                        """</svg>""",
+                    css = CssPolicy.Inline,
+                )
+            assertTrue(
+                result.issues.any { it.severity == Severity.Warning },
+                "expected a Warning issue for unknown CSS property 'frobnicate'; " +
+                    "issues: ${result.issues}",
+            )
+            val rect = parsedRect(result, childIndex = 0)
+            val fill = rect.style.fill.let(::assertNotNull)
+            assertIs<Paint.Solid>(fill)
+            assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
+        }
+}
+
+// =============================================================================
+// File-level private helpers (house rule: no local functions inside @Test bodies)
+// =============================================================================
+
+/**
+ * Pull the [SvgRect] at [childIndex] from [result], failing with a clear
+ * message if the tree has a different child count.
+ */
+private fun parsedRect(
+    result: com.parsleyj.vektor.parser.ParseResult,
+    childIndex: Int,
+): SvgRect {
+    val children = result.doc.root.children
+    assertTrue(
+        children.size > childIndex,
+        "expected at least ${childIndex + 1} child(ren); got ${children.size}; " +
+            "issues: ${result.issues}",
+    )
+    return children[childIndex] as SvgRect
+}
