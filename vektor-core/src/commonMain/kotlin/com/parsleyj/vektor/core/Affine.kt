@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.internal.EPSILON_DETERMINANT
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -54,11 +55,11 @@ data class Affine(
      * (within floating-point tolerance).
      *
      * @throws ArithmeticException when the determinant is too close
-     *   to zero to invert reliably (`|det| < 1e-7`).
+     *   to zero to invert reliably (`|det| < EPSILON_DETERMINANT`).
      */
     fun inverse(): Affine {
         val det = a * d - b * c
-        if (kotlin.math.abs(det) < 1e-7f) {
+        if (kotlin.math.abs(det) < EPSILON_DETERMINANT) {
             throw ArithmeticException("Singular affine (det=$det)")
         }
         val invDet = 1f / det

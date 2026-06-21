@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.internal.EPSILON_ARC_ANGLE
+import com.parsleyj.vektor.core.internal.EPSILON_NEAR_ZERO
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -214,7 +216,7 @@ private fun quadAxisExtrema(
     p2: Float,
 ): FloatArray {
     val denom = p0 - 2f * p1 + p2
-    if (abs(denom) < 1e-10f) return floatArrayOf()
+    if (abs(denom) < EPSILON_NEAR_ZERO) return floatArrayOf()
     val t = (p0 - p1) / denom
     if (t <= 0f || t >= 1f) return floatArrayOf()
     return floatArrayOf(t)
@@ -229,10 +231,9 @@ private fun solveQuadratic(
     b: Float,
     c: Float,
 ): FloatArray {
-    val eps = 1e-10f
-    if (abs(a) < eps) {
+    if (abs(a) < EPSILON_NEAR_ZERO) {
         // Linear: b*t + c = 0
-        if (abs(b) < eps) return floatArrayOf()
+        if (abs(b) < EPSILON_NEAR_ZERO) return floatArrayOf()
         val t = -c / b
         if (t <= 0f || t >= 1f) return floatArrayOf()
         return floatArrayOf(t)
@@ -244,7 +245,7 @@ private fun solveQuadratic(
     val t2 = (-b + sqrtD) / (2f * a)
     val results = mutableListOf<Float>()
     if (t1 > 0f && t1 < 1f) results.add(t1)
-    if (t2 > 0f && t2 < 1f && abs(t2 - t1) > eps) results.add(t2)
+    if (t2 > 0f && t2 < 1f && abs(t2 - t1) > EPSILON_NEAR_ZERO) results.add(t2)
     return results.toFloatArray()
 }
 
@@ -331,9 +332,6 @@ private fun arcPoint(
     return x to y
 }
 
-/** Floating-point tolerance for arc-angle boundary comparisons (radians). */
-private const val ARC_ANGLE_EPS = 1e-7f
-
 /**
  * Returns true if [angle] lies within the swept interval from [theta1]
  * by [deltaTheta] (which may be positive or negative for CW/CCW sweep).
@@ -350,19 +348,19 @@ private fun angleInSweep(
     val twoPi = 2f * PI.toFloat()
     // Normalize candidate to be within one period of theta1
     var normalized = angle
-    while (normalized < theta1 - ARC_ANGLE_EPS) normalized += twoPi
+    while (normalized < theta1 - EPSILON_ARC_ANGLE) normalized += twoPi
     while (normalized > theta1 + abs(deltaTheta) + twoPi) normalized -= twoPi
     // Also try the other direction
     var normalized2 = angle
-    while (normalized2 > theta1 + ARC_ANGLE_EPS) normalized2 -= twoPi
+    while (normalized2 > theta1 + EPSILON_ARC_ANGLE) normalized2 -= twoPi
     while (normalized2 < theta1 - abs(deltaTheta) - twoPi) normalized2 += twoPi
 
     return if (deltaTheta >= 0f) {
-        (normalized >= theta1 - ARC_ANGLE_EPS && normalized <= theta1 + deltaTheta + ARC_ANGLE_EPS) ||
-            (normalized2 >= theta1 - ARC_ANGLE_EPS && normalized2 <= theta1 + deltaTheta + ARC_ANGLE_EPS)
+        (normalized >= theta1 - EPSILON_ARC_ANGLE && normalized <= theta1 + deltaTheta + EPSILON_ARC_ANGLE) ||
+            (normalized2 >= theta1 - EPSILON_ARC_ANGLE && normalized2 <= theta1 + deltaTheta + EPSILON_ARC_ANGLE)
     } else {
-        (normalized <= theta1 + ARC_ANGLE_EPS && normalized >= theta1 + deltaTheta - ARC_ANGLE_EPS) ||
-            (normalized2 <= theta1 + ARC_ANGLE_EPS && normalized2 >= theta1 + deltaTheta - ARC_ANGLE_EPS)
+        (normalized <= theta1 + EPSILON_ARC_ANGLE && normalized >= theta1 + deltaTheta - EPSILON_ARC_ANGLE) ||
+            (normalized2 <= theta1 + EPSILON_ARC_ANGLE && normalized2 >= theta1 + deltaTheta - EPSILON_ARC_ANGLE)
     }
 }
 

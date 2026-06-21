@@ -376,7 +376,7 @@ private fun processMiterJoin(
     val bisX = inTy + outTy
     val bisY = -(inTx + outTx)
     val bisLen = sqrt(bisX * bisX + bisY * bisY)
-    if (bisLen < 1e-7f) return // near-straight join — no miter spike
+    if (bisLen < EPSILON_JOIN_DEGENERATE) return // near-straight join — no miter spike
 
     // Half-angle α: the exterior half-angle at the join.
     // Each right-hand normal is a unit vector, so
@@ -385,7 +385,7 @@ private fun processMiterJoin(
     //   sinAlpha = bisLen / 2
     //   miterRatio = 1 / sinAlpha
     val sinAlpha = bisLen / 2f
-    if (sinAlpha < 1e-7f) return // degenerate (tangents anti-parallel)
+    if (sinAlpha < EPSILON_JOIN_DEGENERATE) return // degenerate (tangents anti-parallel)
 
     val miterRatio = 1f / sinAlpha
     if (miterRatio > miterLimit) return // join beveled, no extra extent
@@ -409,7 +409,7 @@ private fun lineEndTangent(
     val dx = x1 - x0
     val dy = y1 - y0
     val len = sqrt(dx * dx + dy * dy)
-    if (len < 1e-10f) return null
+    if (len < EPSILON_NEAR_ZERO) return null
     return (dx / len) to (dy / len)
 }
 
@@ -427,12 +427,12 @@ private fun cubicStartTangent(
 ): Pair<Float, Float>? {
     var dx = p1x - p0x
     var dy = p1y - p0y
-    if (dx * dx + dy * dy < 1e-20f) {
+    if (dx * dx + dy * dy < EPSILON_LENGTH_SQUARED) {
         dx = p3x - p0x
         dy = p3y - p0y
     }
     val len = sqrt(dx * dx + dy * dy)
-    if (len < 1e-10f) return null
+    if (len < EPSILON_NEAR_ZERO) return null
     return (dx / len) to (dy / len)
 }
 
@@ -452,16 +452,16 @@ private fun cubicEndTangent(
 ): Pair<Float, Float>? {
     var dx = p3x - p2x
     var dy = p3y - p2y
-    if (dx * dx + dy * dy < 1e-20f) {
+    if (dx * dx + dy * dy < EPSILON_LENGTH_SQUARED) {
         dx = p3x - p1x
         dy = p3y - p1y
     }
-    if (dx * dx + dy * dy < 1e-20f) {
+    if (dx * dx + dy * dy < EPSILON_LENGTH_SQUARED) {
         dx = p3x - p0x
         dy = p3y - p0y
     }
     val len = sqrt(dx * dx + dy * dy)
-    if (len < 1e-10f) return null
+    if (len < EPSILON_NEAR_ZERO) return null
     return (dx / len) to (dy / len)
 }
 
@@ -477,7 +477,7 @@ private fun quadStartTangent(
     val dx = p1x - p0x
     val dy = p1y - p0y
     val len = sqrt(dx * dx + dy * dy)
-    if (len < 1e-10f) return null
+    if (len < EPSILON_NEAR_ZERO) return null
     return (dx / len) to (dy / len)
 }
 
@@ -493,7 +493,7 @@ private fun quadEndTangent(
     val dx = p2x - p1x
     val dy = p2y - p1y
     val len = sqrt(dx * dx + dy * dy)
-    if (len < 1e-10f) return null
+    if (len < EPSILON_NEAR_ZERO) return null
     return (dx / len) to (dy / len)
 }
 
@@ -527,6 +527,6 @@ private fun arcTangentAt(
     val dx = sign * (-center.rx * sin(theta) * center.cosPhi - center.ry * cos(theta) * center.sinPhi)
     val dy = sign * (-center.rx * sin(theta) * center.sinPhi + center.ry * cos(theta) * center.cosPhi)
     val len = sqrt(dx * dx + dy * dy)
-    if (len < 1e-10f) return null
+    if (len < EPSILON_NEAR_ZERO) return null
     return (dx / len) to (dy / len)
 }
