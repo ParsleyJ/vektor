@@ -17,10 +17,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.description
+import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
@@ -70,6 +74,13 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  *   [contentScale] leaves empty space (e.g. the letterbox bars produced by
  *   [ContentScale.Fit]). Defaults to [Alignment.Center]. RTL is honoured for
  *   start/end-relative alignments via the ambient [androidx.compose.ui.unit.LayoutDirection].
+ * @param contentDescription the accessibility description attached to the rendered
+ *   SVG via additive [androidx.compose.ui.semantics.semantics]. Three modes:
+ *   - `null` (default): derive from the document's `<title>`/`<desc>` —
+ *     `"$title. $description"` when both present, title alone if no desc, desc
+ *     alone if no title, and no semantics when both absent.
+ *   - `""` (empty): decorative opt-out — attach NO contentDescription semantics.
+ *   - any other string: used verbatim, overriding the document's title/desc.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
@@ -90,10 +101,25 @@ fun Vektor(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
+    contentDescription: String? = null,
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = slotResolver { null },
 ) {
+    val eff: String? = when {
+        contentDescription == "" -> null
+        contentDescription != null -> contentDescription
+        else -> {
+            val t = document.title
+            val d = document.description
+            when {
+                t != null && d != null -> "$t. $d"
+                t != null -> t
+                d != null -> d
+                else -> null
+            }
+        }
+    }
     // Site A: the projection predicate IS the resolver's single match
     // decision, so projection and the overlay walk cannot disagree about
     // which nodes are slots. The prepared memo re-keys on slotResolver.keys
@@ -136,7 +162,7 @@ fun Vektor(
     // hasSlots, but that fork is below the modifier-attachment node and no
     // longer caller-observable. A plain Box does not subcompose on resize,
     // so it adds no recomposition to either path.
-    Box(modifier) {
+    Box(modifier.then(if (eff == null) Modifier else Modifier.semantics { this.contentDescription = eff })) {
         if (!hasSlots) {
             // Fast path (no slots): one fill-the-Box Canvas, fit recomputed
             // in the draw lambda from DrawScope.size so a resize repaints
@@ -216,6 +242,9 @@ fun Vektor(
  *   [Vektor] document overload.
  * @param alignment where the scaled content is anchored within the canvas; see
  *   [Vektor] document overload.
+ * @param contentDescription the accessibility description for the rendered SVG;
+ *   see [Vektor] document overload for the `null` / `""` / verbatim modes. Forwarded
+ *   to the document overload.
  * @param assetResolver maps `<image>` hrefs to encoded bytes; see [Vektor] document
  *   overload.
  * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
@@ -234,6 +263,7 @@ fun Vektor(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
+    contentDescription: String? = null,
     assetResolver: AssetResolver = DataUriAssetResolver(),
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
@@ -265,6 +295,7 @@ fun Vektor(
                 modifier = modifier,
                 contentScale = contentScale,
                 alignment = alignment,
+                contentDescription = contentDescription,
                 assetResolver = assetResolver,
                 onIssue = currentOnIssue,
                 slotResolver = slotResolver,
