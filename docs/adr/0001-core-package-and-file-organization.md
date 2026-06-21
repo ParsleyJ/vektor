@@ -34,7 +34,7 @@ root:
 
 ```
 core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio
-core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns
+core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns, A11yNodes (SvgTitle/SvgDesc/SvgMetadata)
 core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution, PaintResolution
 core.style         Style, CascadeStyle, ResolvedStyle
 core.projection    Renderable, RenderTree, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
@@ -47,7 +47,10 @@ nodes (`SvgLinearGradient`, `SvgRadialGradient`, `SvgPattern`) are `SvgNode`
 subtypes that *also* act as paint servers. They live with the rest of the sealed
 hierarchy in `model` — not in `paint` — so the closed sum and its exhaustive
 `when` sites stay together. `core.paint` holds paint *resolution* logic and
-`Color`, not the model nodes.
+`Color`, not the model nodes. For the same reason the accessibility nodes
+`SvgTitle`/`SvgDesc`/`SvgMetadata` (also `SvgNode` subtypes) live in `model`
+(`A11yNodes.kt`); only the `SvgDocument.title`/`description`/`metadata` accessor
+extensions remain flat in `A11y.kt`.
 
 **3. Internals mirror the public subpackages.** Implementation-only code lives in
 a per-area `internal` package next to the public code it backs
