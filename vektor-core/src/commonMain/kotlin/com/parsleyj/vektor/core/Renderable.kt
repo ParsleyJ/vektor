@@ -4,6 +4,12 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.ImmutableList
 

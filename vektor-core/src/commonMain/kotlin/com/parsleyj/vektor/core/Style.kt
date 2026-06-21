@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.attribute
+import com.parsleyj.vektor.core.model.set
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 

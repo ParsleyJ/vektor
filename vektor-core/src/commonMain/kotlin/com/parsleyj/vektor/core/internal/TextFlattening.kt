@@ -5,15 +5,15 @@ import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.resolved
 
 /**
  * Tspan-tree flattening and the glyph-less bounds estimate. A stateless
  * collaborator of `BasicShapesProjectGeometry` (the projection-stage contract
- * owner): pure of [com.parsleyj.vektor.core.SvgDocument] context and of clip
+ * owner): pure of [com.parsleyj.vektor.core.model.SvgDocument] context and of clip
  * (text *clip* stays in the dispatcher).
  */
 internal object TextFlattening {

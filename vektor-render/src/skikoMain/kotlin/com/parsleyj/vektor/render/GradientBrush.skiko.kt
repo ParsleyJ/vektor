@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
 import com.parsleyj.vektor.core.ResolvedPaint
-import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.SpreadMethod
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.GradientStyle
 import org.jetbrains.skia.Matrix33

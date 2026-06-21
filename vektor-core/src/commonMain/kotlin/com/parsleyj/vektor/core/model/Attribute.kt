@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.model
 
 /**
  * A typed handle to one mutable attribute of one SVG-node shape.

@@ -6,10 +6,10 @@ import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

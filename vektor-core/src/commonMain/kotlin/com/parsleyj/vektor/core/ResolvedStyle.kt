@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.attribute
+import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.model.set
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.jvm.JvmInline
 

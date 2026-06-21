@@ -1,6 +1,10 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

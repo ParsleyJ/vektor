@@ -2,6 +2,8 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.model.withTransform
 
 /**
  * Pipeline stage 4: maps a viewBox-space [Renderable] tree into canvas space

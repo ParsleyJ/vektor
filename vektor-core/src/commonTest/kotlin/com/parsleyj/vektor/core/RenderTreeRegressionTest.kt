@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail

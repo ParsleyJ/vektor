@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.SvgText
-import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.TextAnchor
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

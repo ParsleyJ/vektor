@@ -1,5 +1,12 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.attribute
+import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.model.set
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

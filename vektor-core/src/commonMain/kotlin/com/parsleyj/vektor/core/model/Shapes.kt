@@ -1,5 +1,6 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.model
 
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.path.PathCommand

@@ -4,6 +4,9 @@ import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.ParAlignment
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.model.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

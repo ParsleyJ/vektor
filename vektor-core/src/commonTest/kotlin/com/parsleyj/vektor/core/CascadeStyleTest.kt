@@ -1,5 +1,19 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.attribute
+import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

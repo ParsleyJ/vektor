@@ -433,7 +433,7 @@ class DocumentProjectionCacheUnitTest {
 // ---------------------------------------------------------------------------
 
 /**
- * Minimal [com.parsleyj.vektor.core.SvgDocument] for cache-key tests — one
+ * Minimal [com.parsleyj.vektor.core.model.SvgDocument] for cache-key tests — one
  * circle inside a 100×100 viewBox. Each call mints a new instance, so two
  * calls produce reference-distinct documents with identical structure.
  */

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgPath
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.parse
 import kotlinx.collections.immutable.persistentListOf
@@ -96,7 +96,7 @@ class PathParseTest {
         runTest {
             val result = parse("""<svg><g><path d="M 0 0 H 5"/></g></svg>""")
             val g =
-                assertIs<com.parsleyj.vektor.core.SvgG>(
+                assertIs<com.parsleyj.vektor.core.model.SvgG>(
                     result.doc.root.children
                         .single(),
                 )

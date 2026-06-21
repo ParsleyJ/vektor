@@ -2,6 +2,11 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module

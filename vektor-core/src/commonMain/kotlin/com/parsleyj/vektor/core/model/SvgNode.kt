@@ -1,5 +1,8 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.model
 
+import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect

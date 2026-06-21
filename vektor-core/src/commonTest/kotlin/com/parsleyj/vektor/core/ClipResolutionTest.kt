@@ -1,6 +1,10 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.persistentListOf

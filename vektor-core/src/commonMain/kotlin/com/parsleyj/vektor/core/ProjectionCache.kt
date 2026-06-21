@@ -1,6 +1,11 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.model.remove
+import com.parsleyj.vektor.core.model.set
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 

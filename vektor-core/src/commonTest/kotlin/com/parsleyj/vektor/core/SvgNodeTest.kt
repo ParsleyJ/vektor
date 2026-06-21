@@ -2,6 +2,21 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.attribute
+import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.model.replace
+import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.model.withStyle
+import com.parsleyj.vektor.core.model.withTransform
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

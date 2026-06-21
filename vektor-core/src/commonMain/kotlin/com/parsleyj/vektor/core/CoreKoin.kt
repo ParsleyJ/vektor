@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.get
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication

@@ -1,6 +1,10 @@
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgRadialGradient
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

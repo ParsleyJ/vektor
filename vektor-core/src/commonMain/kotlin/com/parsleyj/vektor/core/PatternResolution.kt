@@ -7,6 +7,14 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.internal.projectTileChildren
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.PatternContentUnits
+import com.parsleyj.vektor.core.model.PatternUnits
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.attribute
+import com.parsleyj.vektor.core.model.set
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

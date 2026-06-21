@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+
 /**
  * Per-invocation context threaded down the walk: the document (for
  * clip-path and paint-server id lookups), the slot predicate, the

@@ -20,14 +20,14 @@ import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
 import com.parsleyj.vektor.internal.encodeImage

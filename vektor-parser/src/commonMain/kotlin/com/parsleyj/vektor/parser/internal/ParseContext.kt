@@ -1,13 +1,13 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SourceLoc
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.UnknownPolicy
@@ -34,7 +34,7 @@ internal data class StylableAttrs(
  * START event is current. Held transiently in [ParseContext.pendingMatchInfo]
  * between [ParseContext.readCommonStylable] (which fills it) and
  * [ParseContext.recordMatchKeyFor] (which consumes it once the element's
- * [com.parsleyj.vektor.core.NodeId] is known).
+ * [com.parsleyj.vektor.core.model.NodeId] is known).
  */
 private class PendingMatchInfo(
     val svgId: String?,

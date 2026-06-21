@@ -2,6 +2,9 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors

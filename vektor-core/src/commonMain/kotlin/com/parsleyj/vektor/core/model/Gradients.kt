@@ -1,5 +1,6 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.model
 
+import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import kotlinx.collections.immutable.ImmutableList

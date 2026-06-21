@@ -26,13 +26,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.description
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.ParseResult

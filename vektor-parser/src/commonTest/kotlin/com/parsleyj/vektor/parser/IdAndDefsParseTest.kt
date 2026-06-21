@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.SvgCircle
-import com.parsleyj.vektor.core.SvgDefs
-import com.parsleyj.vektor.core.SvgG
-import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
