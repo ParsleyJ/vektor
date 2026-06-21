@@ -30,12 +30,12 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.projection.toCanvas
-import com.parsleyj.vektor.internal.encodeImage
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
 import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SvgRenderer
+import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.platformTextMeasurer
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize

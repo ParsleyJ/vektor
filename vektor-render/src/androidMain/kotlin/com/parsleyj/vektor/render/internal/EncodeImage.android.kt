@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.internal
+package com.parsleyj.vektor.render.internal
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
