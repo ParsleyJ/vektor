@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -130,8 +131,7 @@ private fun buildDashRevealDocument(): DashRevealDocumentSnapshot {
         Build.document {
             svg(
                 viewBox =
-                    com.parsleyj.vektor.core
-                        .Rect(0f, 0f, 200f, 200f),
+                    Rect(0f, 0f, 200f, 200f),
             ) {
                 val svgPath =
                     path(style = baseStyle) {

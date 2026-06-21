@@ -192,7 +192,7 @@ internal object PaintProjection {
     /**
      * Fill paint alpha: `fill-opacity` only (defaults to 1 when unset).
      * Element `opacity` is deliberately excluded — the caller folds it
-     * in afterwards, or routes it to [com.parsleyj.vektor.core.PathLike.opacity]
+     * in afterwards, or routes it to [com.parsleyj.vektor.core.projection.PathLike.opacity]
      * per the hybrid rule.
      */
     private fun resolvedFillAlpha(resolved: ResolvedStyle): Float = resolved.fillOpacity

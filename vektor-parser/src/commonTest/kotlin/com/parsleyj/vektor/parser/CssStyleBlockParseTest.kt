@@ -305,7 +305,7 @@ class CssStyleBlockParseTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `style block after the element it targets still applies (two-pass)`() =
+    fun `style block after the element it targets still applies two-pass`() =
         runTest {
             val result =
                 parse(

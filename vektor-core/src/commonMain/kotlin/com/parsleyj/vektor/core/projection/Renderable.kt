@@ -214,7 +214,7 @@ data class PathLike(
  * not per overlap.
  *
  * Lives as `Renderable.Container` (FQN
- * `com.parsleyj.vektor.core.Renderable.Container`) — distinct from
+ * `com.parsleyj.vektor.core.projection.Renderable.Container`) — distinct from
  * the top-level [SvgContainer] in the source-model hierarchy.
  */
 data class Container(
