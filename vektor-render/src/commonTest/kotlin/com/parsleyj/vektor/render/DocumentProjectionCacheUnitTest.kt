@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test

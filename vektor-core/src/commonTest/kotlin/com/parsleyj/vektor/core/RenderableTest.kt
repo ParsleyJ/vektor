@@ -6,6 +6,12 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

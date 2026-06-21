@@ -1,15 +1,17 @@
 package com.parsleyj.vektor.core.internal
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.internal.ClipProjection.ClipResolution
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
+import com.parsleyj.vektor.core.projection.internal.ClipProjection
+import com.parsleyj.vektor.core.projection.internal.ClipProjection.ClipResolution
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf

@@ -1,12 +1,12 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.internal.ClipChildLowering
-import com.parsleyj.vektor.core.internal.ClipProjection
-import com.parsleyj.vektor.core.internal.FilterProjection
-import com.parsleyj.vektor.core.internal.TextFlattening
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -43,6 +43,10 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
 import com.parsleyj.vektor.core.path.pathTightBounds
+import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
+import com.parsleyj.vektor.core.projection.internal.ClipProjection
+import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor

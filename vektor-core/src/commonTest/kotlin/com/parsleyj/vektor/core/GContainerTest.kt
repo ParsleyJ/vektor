@@ -18,6 +18,10 @@ import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors

@@ -14,6 +14,13 @@ import com.parsleyj.vektor.core.model.replace
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.resolvePaintServer
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf

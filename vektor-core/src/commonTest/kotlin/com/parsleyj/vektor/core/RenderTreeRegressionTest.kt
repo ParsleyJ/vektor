@@ -3,6 +3,14 @@ package com.parsleyj.vektor.core
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.projection.toCanvas
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail

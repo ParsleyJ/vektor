@@ -2,6 +2,13 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
+import com.parsleyj.vektor.core.projection.ExpandUses
+import com.parsleyj.vektor.core.projection.InliningExpandUses
+import com.parsleyj.vektor.core.projection.ProjectGeometry
+import com.parsleyj.vektor.core.projection.ProjectionCache
+import com.parsleyj.vektor.core.projection.RootFitToCanvas
+import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.style.CascadeStyle
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import org.koin.core.Koin

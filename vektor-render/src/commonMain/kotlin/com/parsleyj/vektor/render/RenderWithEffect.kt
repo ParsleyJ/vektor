@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.parsleyj.vektor.core.RenderEffectSpec
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.projection.RenderEffectSpec
 
 /**
  * Render [drawChildren] through an offscreen effect layer and composite the

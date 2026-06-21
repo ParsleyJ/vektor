@@ -1,13 +1,5 @@
-package com.parsleyj.vektor.core.internal
+package com.parsleyj.vektor.core.projection.internal
 
-import com.parsleyj.vektor.core.ClipChild
-import com.parsleyj.vektor.core.ClipDefinition
-import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.ImageLike
-import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ClipPathUnits
@@ -21,6 +13,14 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.projection.ClipChild
+import com.parsleyj.vektor.core.projection.ClipDefinition
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.resolved

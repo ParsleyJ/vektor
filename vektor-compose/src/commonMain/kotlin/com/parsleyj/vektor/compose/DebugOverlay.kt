@@ -10,15 +10,15 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.sp
-import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.ImageLike
-import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 
 private val NodeBoundsColor = Color(0xCCE91E63.toInt())
 private val SlotRegionStrokeColor = Color(0xFF00BCD4.toInt())

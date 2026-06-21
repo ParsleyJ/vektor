@@ -1,13 +1,13 @@
-package com.parsleyj.vektor.core.internal
+package com.parsleyj.vektor.core.projection.internal
 
-import com.parsleyj.vektor.core.ResolvedTextRun
-import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.projection.ResolvedTextRun
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.resolved
 

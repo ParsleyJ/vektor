@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Path
-import com.parsleyj.vektor.core.ClipChild
-import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.ClipChild
+import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs

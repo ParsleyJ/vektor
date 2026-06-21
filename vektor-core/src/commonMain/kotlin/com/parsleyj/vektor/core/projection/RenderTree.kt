@@ -1,5 +1,8 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.projection
 
+import com.parsleyj.vektor.core.CoreKoin
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument

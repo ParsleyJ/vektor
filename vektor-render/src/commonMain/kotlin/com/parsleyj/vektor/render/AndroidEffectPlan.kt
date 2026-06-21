@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.RenderEffectSpec
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.RenderEffectSpec
 
 /**
  * The platform-neutral decision of which Android layering strategy to use and
