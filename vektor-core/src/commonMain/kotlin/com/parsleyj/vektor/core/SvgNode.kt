@@ -431,6 +431,7 @@ internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
         is SvgMetadata -> copy(nodeId = nodeId)
         is SvgLinearGradient -> copy(nodeId = nodeId)
         is SvgRadialGradient -> copy(nodeId = nodeId)
+        is SvgPattern -> copy(nodeId = nodeId)
     }
 
 /**
@@ -490,6 +491,7 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
         is SvgMetadata -> copy(transform = transform)
         is SvgLinearGradient -> copy(transform = transform)
         is SvgRadialGradient -> copy(transform = transform)
+        is SvgPattern -> copy(transform = transform)
     }
 
 /**

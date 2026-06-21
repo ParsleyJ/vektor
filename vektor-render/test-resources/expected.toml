@@ -307,8 +307,8 @@
 "painting/fill/linear-gradient-on-shape.svg" = 98
 "painting/fill/radial-gradient-on-shape.svg" = 98
 
-# Pattern paint servers stay out of v1.
-"painting/fill/pattern-on-shape.svg" = "fail"
+# Graduated: pattern brush lands; live score 100.0; Tier-1 floor 99 (MARGIN 1).
+"painting/fill/pattern-on-shape.svg" = 99
 
 # Score ≈ 31: SVG2 4-arg rgb()/hsl() forms not implemented in color parser.
 "painting/fill/rgb-0-127-0-0.5.svg" = "fail"
@@ -502,8 +502,8 @@
 
 # Graduated: 96.67; Tier-1 floor 94 (MARGIN 2, [95,99) bucket).
 "painting/stroke-opacity/with-linearGradient.svg" = 94
-# Pattern paint servers stay out of v1.
-"painting/stroke-opacity/with-pattern.svg" = "fail"
+# Graduated: pattern brush lands; live score 100.0; Tier-1 floor 99 (MARGIN 1).
+"painting/stroke-opacity/with-pattern.svg" = 99
 
 # ---------------------------------------------------------------------------
 # painting/fill-opacity — graduated
@@ -523,8 +523,8 @@
 
 # Graduated: 99.82; Tier-1 floor 98 (MARGIN 1).
 "painting/fill-opacity/with-linearGradient.svg" = 98
-# Pattern paint servers stay out of v1.
-"painting/fill-opacity/with-pattern.svg" = "fail"
+# Graduated: pattern brush lands; live score 100.0; Tier-1 floor 99 (MARGIN 1).
+"painting/fill-opacity/with-pattern.svg" = 99
 
 # ---------------------------------------------------------------------------
 # painting/opacity — graduated
@@ -1274,3 +1274,94 @@
 # Per-glyph coordinate lists position every character; v1 keeps
 # the first value only and draws one run.
 "text/text-anchor/coordinates-list.svg" = "fail"
+
+# --- <pattern> paint server -------------------------------------------
+# Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
+# PatternBrush.skiko.kt / PatternBrush.android.kt.
+#
+# Deferred (inner viewBox / patternContentUnits+viewBox / preserveAspectRatio):
+#   viewBox on the <pattern> element is not yet parsed / applied.
+#   TODO(#71 follow-up) — graduate once viewBox support lands.
+#
+# Deferred (children-via-xlink-href):
+#   Tile children resolved via <use xlink:href> referencing external
+#   definitions. Requires <use> inside tile resolution; out of v1 scope.
+#   TODO(#71 follow-up).
+#
+# Deferred (display=none-on-child, pattern-on-text):
+#   display=none inside tile children and pattern-on-text both require
+#   features outside the v1 model. TODO(#71 follow-up).
+
+# Graduated (probe sweep 2026-06-21):
+#   ≥ 99   → Tier-1 MARGIN 1 → floor 98
+#   [95,99) → Tier-1 MARGIN 2 → floor = floor(live) - 2
+#   [90,95) → Tier-1 MARGIN 3 → floor = floor(live) - 3
+
+# simple-case: 99.99681 → floor 98.
+"paint-servers/pattern/simple-case.svg" = 98
+# patternUnits=objectBoundingBox: 99.43421 → floor 98.
+"paint-servers/pattern/patternUnits=objectBoundingBox.svg" = 98
+# with-patternTransform: 98.05613 → floor 96 (MARGIN 2, [95,99) bucket).
+"paint-servers/pattern/with-patternTransform.svg" = 96
+# with-x-and-y: 96.87971 → floor 94 (MARGIN 2, [95,99) bucket).
+"paint-servers/pattern/with-x-and-y.svg" = 94
+# missing-width / missing-height / no-children: 99.99684 → floor 98.
+"paint-servers/pattern/missing-width.svg" = 98
+"paint-servers/pattern/missing-height.svg" = 98
+"paint-servers/pattern/no-children.svg" = 98
+# attributes-via-xlink-href / everything-via-xlink-href: 99.99307 → floor 98.
+"paint-servers/pattern/attributes-via-xlink-href.svg" = 98
+"paint-servers/pattern/everything-via-xlink-href.svg" = 98
+# invalid-patternTransform: 96.232796 → floor 94 (MARGIN 2, [95,99) bucket).
+"paint-servers/pattern/invalid-patternTransform.svg" = 94
+# child-with-invalid-FuncIRI: 99.99998 → floor 98.
+"paint-servers/pattern/child-with-invalid-FuncIRI.svg" = 98
+# self-recursive / self-recursive-on-child: 91.224434 → floor 88 (MARGIN 3, [90,95) bucket).
+# VeKTor correctly renders nothing for cycles; SSIM vs the all-gray reference is ~91.
+"paint-servers/pattern/self-recursive.svg" = 88
+"paint-servers/pattern/self-recursive-on-child.svg" = 88
+# recursive-on-child: 91.68098 → floor 88 (MARGIN 3, [90,95) bucket).
+"paint-servers/pattern/recursive-on-child.svg" = 88
+# transform-and-patternTransform: 98.653336 → floor 96 (MARGIN 2, [95,99) bucket).
+"paint-servers/pattern/transform-and-patternTransform.svg" = 96
+# patternUnits=objectBoundingBox-with-percent: 99.43421 → floor 98.
+"paint-servers/pattern/patternUnits=objectBoundingBox-with-percent.svg" = 98
+
+# Graduated by fixing double-bbox-translate in projectTileChildren contentCtm.
+# patternContentUnits=objectBoundingBox: 98.99517 → floor 96 (MARGIN 2, [95,99) bucket).
+"paint-servers/pattern/patternContentUnits=objectBoundingBox.svg" = 96
+# nested-objectBoundingBox: 93.55869 → floor 90 (MARGIN 3, < 95 bucket).
+"paint-servers/pattern/nested-objectBoundingBox.svg" = 90
+# out-of-order-referencing: 93.14815 → floor 90 (MARGIN 3, < 95 bucket).
+"paint-servers/pattern/out-of-order-referencing.svg" = 90
+# pattern-on-child: 99.386406 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/pattern-on-child.svg" = 98
+
+# Remaining "fail" sentinels: scored < 90 — not yet passing.
+# invalid-patternUnits-and-patternContentUnits: error-recovery; scored < 90.
+"paint-servers/pattern/invalid-patternUnits-and-patternContentUnits.svg" = "fail"
+# tiny-pattern-upscaled: 1×1 tile scaled up; scored < 90.
+"paint-servers/pattern/tiny-pattern-upscaled.svg" = "fail"
+# patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.
+"paint-servers/pattern/patternUnits=userSpaceOnUse-with-percent.svg" = "fail"
+# overflow=visible: tile content bleeds outside tile bounds; scored < 90.
+"paint-servers/pattern/overflow=visible.svg" = "fail"
+
+# Deferred — inner viewBox not yet parsed/applied.
+# TODO(#71 follow-up): graduate when viewBox on <pattern> lands.
+"paint-servers/pattern/with-viewBox.svg" = "skip"
+"paint-servers/pattern/patternContentUnits-with-viewBox.svg" = "skip"
+"paint-servers/pattern/preserveAspectRatio.svg" = "skip"
+"paint-servers/pattern/viewBox-via-xlink-href.svg" = "skip"
+
+# Deferred — tile children via <use xlink:href> (out of v1 scope).
+# TODO(#71 follow-up): graduate when <use>-in-tile resolution lands.
+"paint-servers/pattern/children-via-xlink-href.svg" = "skip"
+
+# Deferred — display:none on tile child (display prop not in v1 model).
+# TODO(#71 follow-up).
+"paint-servers/pattern/display=none-on-child.svg" = "skip"
+
+# Deferred — text child in tile (textMeasurer=null in headless tile render).
+# TODO(#71 follow-up): supply textMeasurer for text-in-pattern.
+"paint-servers/pattern/text-child.svg" = "skip"

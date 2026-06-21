@@ -107,6 +107,10 @@ internal class InliningExpandUses : ExpandUses {
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
+            // <use> inside a pattern tile is NOT expanded in v1 (ruling C);
+            // the pattern (and its tile) passes through untouched.
+            // TODO(#71 follow-up): expand tile <use> if the limitation is lifted.
+            is SvgPattern,
             -> node
         }
 
@@ -232,6 +236,7 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgMetadata,
                     is SvgLinearGradient,
                     is SvgRadialGradient,
+                    is SvgPattern,
                     -> useWrapper(use, outerTransform, listOf(reident(expanded)))
                 }
             }
@@ -244,6 +249,7 @@ internal class InliningExpandUses : ExpandUses {
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
+            is SvgPattern,
             -> {
                 onIssue.report(
                     SvgIssue(
@@ -412,6 +418,10 @@ internal class InliningExpandUses : ExpandUses {
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
+            // A pattern re-idents to a fresh id; its tile is NOT re-idented
+            // in v1 (tile children are not id-indexed — ruling A2).
+            // TODO(#71 follow-up): re-ident the tile if tile ids ever matter.
+            is SvgPattern,
             -> fresh
         }
     }

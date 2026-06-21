@@ -81,6 +81,7 @@ class ResolvePaintTest {
             ResolvedPaint.None,
             is ResolvedPaint.Linear,
             is ResolvedPaint.Radial,
+            is ResolvedPaint.Pattern,
             -> fail("expected ResolvedPaint.Solid, got $paint")
         }
 
@@ -92,6 +93,7 @@ class ResolvePaintTest {
             ResolvedPaint.None,
             is ResolvedPaint.Radial,
             is ResolvedPaint.Solid,
+            is ResolvedPaint.Pattern,
             -> fail("expected ResolvedPaint.Linear, got $paint")
         }
 

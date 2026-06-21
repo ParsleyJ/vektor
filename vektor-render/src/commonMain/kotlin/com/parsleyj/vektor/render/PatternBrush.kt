@@ -1,0 +1,23 @@
+package com.parsleyj.vektor.render
+
+import androidx.compose.ui.graphics.Brush
+import com.parsleyj.vektor.core.ResolvedPaint
+
+/**
+ * Build a tiling [Brush] from a resolved `<pattern>`.
+ *
+ * Renders [ResolvedPaint.Pattern.tile] once to an offscreen bitmap sized to
+ * the tile cell, then wraps it in a repeating shader whose local matrix
+ * encodes the tile-start offset and [ResolvedPaint.Pattern.transform]
+ * (OBB units mapping ∘ patternTransform). The tile is rasterized at the
+ * resolved tile-cell pixel size; placement and transform are carried entirely
+ * by the shader's local matrix, not by the bitmap dimensions.
+ *
+ * The common Compose `Brush` API exposes neither a repeating image shader
+ * nor shader local matrices, so each platform provides its own actual:
+ *
+ * - **Skiko targets** (desktop/JVM, iOS, web): Skia `ImageShader` with
+ *   `FilterTileMode.REPEAT` on both axes.
+ * - **Android**: `BitmapShader` with `TileMode.REPEAT`.
+ */
+internal expect fun patternBrush(pattern: ResolvedPaint.Pattern): Brush

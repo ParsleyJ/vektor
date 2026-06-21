@@ -256,6 +256,13 @@ suspend fun loadAssets(
                 Unit
             }
 
+            // Tile <image> asset loading is deferred (tile children are not
+            // walked — ruling A2). TODO(#71 follow-up): load tile <image> assets
+            // when tile-image support lands.
+            is SvgPattern -> {
+                Unit
+            }
+
             is SvgUse,
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
             is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,

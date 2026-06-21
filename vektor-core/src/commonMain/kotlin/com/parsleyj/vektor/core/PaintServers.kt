@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.internal.projectTileChildren
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -51,13 +52,29 @@ internal fun resolvePaintServer(
     alpha: Float,
     currentColor: Color.Resolved,
     onIssue: IssueSink,
+    visited: Set<String>,
 ): ResolvedPaint {
+    // Cycle guard: a paint reference that re-enters an id already on the
+    // current resolution chain (a self-reference, or an #a↔#b loop) paints
+    // nothing. The [visited] set is the recursion bound (finite #ids).
+    if (refId in visited) {
+        onIssue.report(
+            SvgIssue(Severity.Warning, "cyclic paint reference url(#$refId); painting nothing", null),
+        )
+        return ResolvedPaint.None
+    }
     val template =
         when (val target = doc.elementsById[refId]) {
             // Branch on the SvgGradient marker: both gradient leaves
             // (linear, radial) take the same merge-chain path.
             is SvgGradient -> {
                 mergeChain(doc, target)
+            }
+
+            // A <pattern> resolves through the pattern path (Step 3), with [refId]
+            // added to the cycle guard before the tile is projected.
+            is SvgPattern -> {
+                return resolvePattern(doc, target, bounds, alpha, onIssue, visited + refId)
             }
 
             null -> {
@@ -154,6 +171,158 @@ internal fun resolvePaintServer(
 }
 
 /**
+ * Resolve a `<pattern>` paint reference into a renderer-ready
+ * [ResolvedPaint.Pattern] (or [ResolvedPaint.None] for a degenerate
+ * pattern). [visited] already contains the resolving pattern's own id, so
+ * a tile child that re-references it terminates at the cycle guard.
+ *
+ * Steps: href-chain merge (first-set-wins); empty/zero size guard;
+ * tileRect from effective patternUnits; transform = OBB-bbox-map(bounds) ∘
+ * patternTransform with singular guard; tile projected via [projectTileChildren]
+ * with [visited] forwarded for nested-pattern cycle detection;
+ * alpha folded into [ResolvedPaint.Pattern.alpha].
+ */
+private fun resolvePattern(
+    doc: SvgDocument,
+    target: SvgPattern,
+    bounds: Rect,
+    alpha: Float,
+    onIssue: IssueSink,
+    visited: Set<String>,
+): ResolvedPaint {
+    // -- 1. href-chain merge (first-set-wins) --
+    val merged = mergePatternChain(doc, target)
+
+    // -- 2. Size guard: null or zero width/height → empty pattern --
+    val rawWidth = merged.width
+    val rawHeight = merged.height
+    if (rawWidth == null || rawHeight == null) {
+        onIssue.report(
+            SvgIssue(Severity.Warning, "pattern has unresolved width or height; painting nothing", null),
+        )
+        return ResolvedPaint.None
+    }
+    val resolvedWidth =
+        rawWidth.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE))
+    val resolvedHeight =
+        rawHeight.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE))
+    if (resolvedWidth <= 0f || resolvedHeight <= 0f) {
+        onIssue.report(
+            SvgIssue(Severity.Warning, "pattern has zero or negative tile size; painting nothing", null),
+        )
+        return ResolvedPaint.None
+    }
+
+    // -- 3. tileRect from patternUnits --
+    val units = merged.patternUnits ?: PatternUnits.OBJECT_BOUNDING_BOX
+    val resolvedX =
+        merged.x?.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE)) ?: 0f
+    val resolvedY =
+        merged.y?.resolve(LengthContext(viewportRefLength = 1f, fontSize = DEFAULT_FONT_SIZE)) ?: 0f
+    // tileRect is always in the units' own coordinate frame; the OBB mapping
+    // is folded into [transform] below, not into the rect itself.
+    val tileRect = Rect(resolvedX, resolvedY, resolvedWidth, resolvedHeight)
+
+    // -- 4. transform = OBB-bbox-map(bounds) ∘ patternTransform --
+    val obbCtm =
+        when (units) {
+            PatternUnits.OBJECT_BOUNDING_BOX -> {
+                Affine.translate(bounds.x, bounds.y) * Affine.scale(bounds.width, bounds.height)
+            }
+
+            PatternUnits.USER_SPACE_ON_USE -> {
+                Affine.identity()
+            }
+        }
+    val patTransform = merged.patternTransform ?: Affine.identity()
+    val transform = obbCtm * patTransform
+
+    // Singular guard: if the 2×2 part has zero determinant, the pattern transform is non-invertible.
+    if (transform.a * transform.d - transform.c * transform.b == 0f) {
+        onIssue.report(
+            SvgIssue(Severity.Warning, "pattern has a non-invertible transform; painting nothing", null),
+        )
+        return ResolvedPaint.None
+    }
+
+    // -- 5. Project tile children --
+    val contentUnits = merged.patternContentUnits ?: PatternContentUnits.USER_SPACE_ON_USE
+    val tile =
+        projectTileChildren(
+            tile = merged.tile,
+            contentUnits = contentUnits,
+            hostBounds = bounds,
+            doc = doc,
+            onIssue = onIssue,
+            visited = visited,
+        )
+
+    // -- 6. Build Pattern --
+    return ResolvedPaint.Pattern(
+        tile = tile.toPersistentList(),
+        tileRect = tileRect,
+        transform = transform,
+        alpha = alpha,
+    )
+}
+
+/**
+ * First-set-wins merge of [start]'s attribute chain down its [SvgPattern.href]
+ * links. Mirrors the gradient [mergeChain] idiom.
+ */
+private fun mergePatternChain(
+    doc: SvgDocument,
+    start: SvgPattern,
+): SvgPattern {
+    val acc = PatternChainAccumulator()
+    val seen = mutableSetOf<String>()
+    var node: SvgPattern? = start
+    while (node != null) {
+        acc.merge(node)
+        val nextHref = node.href?.takeIf { seen.add(it) } ?: break
+        node = doc.patternById(nextHref)
+    }
+    return acc.toMerged()
+}
+
+/** First-set-wins accumulator for the [SvgPattern] href chain. */
+private class PatternChainAccumulator {
+    private var tile: ImmutableList<SvgNode>? = null
+    private var x: Length? = null
+    private var y: Length? = null
+    private var width: Length? = null
+    private var height: Length? = null
+    private var patternUnits: PatternUnits? = null
+    private var patternContentUnits: PatternContentUnits? = null
+    private var patternTransform: Affine? = null
+
+    fun merge(node: SvgPattern) {
+        if (tile == null && node.tile.isNotEmpty()) tile = node.tile
+        x = x ?: node.x
+        y = y ?: node.y
+        width = width ?: node.width
+        height = height ?: node.height
+        patternUnits = patternUnits ?: node.patternUnits
+        patternContentUnits = patternContentUnits ?: node.patternContentUnits
+        patternTransform = patternTransform ?: node.patternTransform
+    }
+
+    fun toMerged(): SvgPattern =
+        SvgPattern(
+            nodeId = NodeId.mint(),
+            id = null,
+            tile = tile ?: persistentListOf(),
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            patternUnits = patternUnits,
+            patternContentUnits = patternContentUnits,
+            patternTransform = patternTransform,
+        )
+}
+
+/**
  * Report the "url(#[refId]) is not a supported paint server" Warning and
  * return the transparent fallback ([ResolvedPaint.None]) — the lenient
  * outcome for a paint reference that resolves to a non-gradient element.
@@ -203,7 +372,7 @@ private class GradientResolveContext(
     val onIssue: IssueSink,
 )
 
-/** Default `font-size` for em/ex lengths in gradient coordinates. */
+/** Default `font-size` for em/ex lengths in gradient and pattern coordinates. */
 private const val DEFAULT_FONT_SIZE = 16f
 
 /**

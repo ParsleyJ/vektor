@@ -48,6 +48,7 @@ class SvgGradientTest {
                 alpha = alpha,
                 currentColor = black,
                 onIssue = { issues += it },
+                visited = emptySet(),
             )
         assertTrue(issues.isEmpty(), "unexpected issues: $issues")
         return paint

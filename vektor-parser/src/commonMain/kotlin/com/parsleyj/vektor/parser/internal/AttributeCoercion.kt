@@ -11,6 +11,8 @@ import com.parsleyj.vektor.core.LengthUnit
 import com.parsleyj.vektor.core.MeetOrSlice
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.ParAlignment
+import com.parsleyj.vektor.core.PatternContentUnits
+import com.parsleyj.vektor.core.PatternUnits
 import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.PreserveAspectRatio
 import com.parsleyj.vektor.core.Rect
@@ -441,6 +443,30 @@ internal fun parseSvgGradientUnits(raw: String): GradientUnits? =
     when (raw.trim()) {
         "userSpaceOnUse" -> GradientUnits.USER_SPACE_ON_USE
         "objectBoundingBox" -> GradientUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/**
+ * Parse `patternUnits`: the two spec keywords, else `null`. Mirrors
+ * [parseSvgGradientUnits] but yields the pattern-specific [PatternUnits]
+ * (the tile-box coordinate system; default objectBoundingBox).
+ */
+internal fun parseSvgPatternUnits(raw: String): PatternUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> PatternUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> PatternUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/**
+ * Parse `patternContentUnits`: the two spec keywords, else `null`. The
+ * tile-CONTENT coordinate system (default userSpaceOnUse) — a separate
+ * type from [PatternUnits] because their defaults differ.
+ */
+internal fun parseSvgPatternContentUnits(raw: String): PatternContentUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> PatternContentUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> PatternContentUnits.OBJECT_BOUNDING_BOX
         else -> null
     }
 
