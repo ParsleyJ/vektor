@@ -7,6 +7,11 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf

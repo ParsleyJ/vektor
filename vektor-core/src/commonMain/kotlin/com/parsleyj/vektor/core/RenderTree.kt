@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.get
+import com.parsleyj.vektor.core.style.CascadeStyle
 
 /**
  * Projects [this] document into a tree of [Renderable]s in **viewBox space**.

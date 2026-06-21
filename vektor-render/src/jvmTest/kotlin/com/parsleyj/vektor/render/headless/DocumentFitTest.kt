@@ -2,7 +2,6 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.ParAlignment
@@ -10,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors

@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
@@ -9,6 +8,7 @@ import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue

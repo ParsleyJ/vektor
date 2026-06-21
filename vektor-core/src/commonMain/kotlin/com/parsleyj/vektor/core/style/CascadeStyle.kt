@@ -1,5 +1,6 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer

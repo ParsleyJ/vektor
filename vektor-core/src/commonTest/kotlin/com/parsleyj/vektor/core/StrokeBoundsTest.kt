@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
+import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.sqrt

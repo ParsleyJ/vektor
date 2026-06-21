@@ -2,13 +2,13 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
@@ -82,7 +82,7 @@ internal class SvgParser(
  * `<title>`, `<desc>`, `<metadata>`) are skipped — they carry no style surface
  * and are never matched against author rules.
  *
- * For each matched stylable node the resolved [com.parsleyj.vektor.core.Style]
+ * For each matched stylable node the resolved [com.parsleyj.vektor.core.style.Style]
  * is applied via [com.parsleyj.vektor.core.model.SvgDocument.set], which preserves all
  * [com.parsleyj.vektor.core.model.NodeId]s. When the cascaded style is identical to
  * the node's existing style, the node instance is kept as-is (structural sharing).

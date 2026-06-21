@@ -1,9 +1,7 @@
 package com.parsleyj.vektor.core.internal
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.internal.ClipProjection.ClipResolution
@@ -12,6 +10,8 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

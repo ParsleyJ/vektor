@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.core.path.internal
 
-import com.parsleyj.vektor.core.StrokeLineJoin
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.internal.EPSILON_JOIN_DEGENERATE
 import com.parsleyj.vektor.core.geometry.internal.EPSILON_LENGTH_SQUARED
@@ -9,6 +8,7 @@ import com.parsleyj.vektor.core.path.ArcCenter
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.arcCenterParameterization
+import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.math.acos

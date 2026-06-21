@@ -17,6 +17,8 @@ import com.parsleyj.vektor.core.path.cubicTo
 import com.parsleyj.vektor.core.path.lineTo
 import com.parsleyj.vektor.core.path.moveTo
 import com.parsleyj.vektor.core.path.quadTo
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf

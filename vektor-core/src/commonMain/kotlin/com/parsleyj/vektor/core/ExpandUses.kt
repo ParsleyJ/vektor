@@ -34,6 +34,7 @@ import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf

@@ -43,6 +43,10 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
 import com.parsleyj.vektor.core.path.pathTightBounds
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.SvgInitialValues
+import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs

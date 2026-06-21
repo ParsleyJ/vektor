@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

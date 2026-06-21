@@ -11,6 +11,8 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.style.IdentityCascadeStyle
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test

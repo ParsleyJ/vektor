@@ -1,10 +1,5 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.FillRule
-import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.StrokeLineCap
-import com.parsleyj.vektor.core.StrokeLineJoin
-import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -21,6 +16,11 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.core.style.TextAnchor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

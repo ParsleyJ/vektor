@@ -2,14 +2,14 @@ package com.parsleyj.vektor.core.internal
 
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
-import com.parsleyj.vektor.core.resolved
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.resolved
 
 /**
  * Tspan-tree flattening and the glyph-less bounds estimate. A stateless

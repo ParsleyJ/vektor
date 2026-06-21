@@ -2,7 +2,6 @@ package com.parsleyj.vektor.compose
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.SlotMarker
@@ -12,6 +11,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test

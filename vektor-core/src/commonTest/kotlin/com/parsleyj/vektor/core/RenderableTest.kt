@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

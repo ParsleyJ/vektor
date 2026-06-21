@@ -21,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.StrokeLineCap
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -34,6 +32,8 @@ import com.parsleyj.vektor.core.path.cubicTo
 import com.parsleyj.vektor.core.path.length
 import com.parsleyj.vektor.core.path.lineTo
 import com.parsleyj.vektor.core.path.moveTo
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 
 /**

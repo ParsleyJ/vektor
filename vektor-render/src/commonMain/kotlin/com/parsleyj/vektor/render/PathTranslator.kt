@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PathOperation
 import com.parsleyj.vektor.core.ClipDefinition
-import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.FillRule
 
 /**
  * Convert VeKTor's [PathData] into a Compose [Path], memoizing the

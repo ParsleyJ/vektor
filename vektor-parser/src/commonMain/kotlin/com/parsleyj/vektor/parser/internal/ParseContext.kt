@@ -2,13 +2,13 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SourceLoc
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.PersistentList

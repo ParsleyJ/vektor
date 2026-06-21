@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.style.Style
 
 /**
  * One CSS simple selector — the atoms a compound selector is built from.

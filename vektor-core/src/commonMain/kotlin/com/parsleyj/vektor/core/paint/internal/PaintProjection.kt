@@ -1,9 +1,6 @@
 package com.parsleyj.vektor.core.paint.internal
 
 import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.ResolvedStyle
-import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgInitialValues
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
@@ -11,7 +8,10 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.resolvePaintServer
-import com.parsleyj.vektor.core.resolved
+import com.parsleyj.vektor.core.style.ResolvedStyle
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.SvgInitialValues
+import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
@@ -30,7 +30,7 @@ internal object PaintProjection {
      * [Paint.Solid] and [Paint.Ref] carry the composed fill alpha
      * ([resolvedFillAlpha]) premultiplied into [Color.Resolved.a] or
      * [ResolvedPaint.Ref.alpha] respectively. [Paint.CurrentColor] should
-     * have been rewritten by [com.parsleyj.vektor.core.InheritingCascadeStyle]
+     * have been rewritten by [com.parsleyj.vektor.core.style.InheritingCascadeStyle]
      * before projection; if encountered here it is resolved defensively via
      * [style.color] (or INITIAL black) — not surfaced as an error.
      */

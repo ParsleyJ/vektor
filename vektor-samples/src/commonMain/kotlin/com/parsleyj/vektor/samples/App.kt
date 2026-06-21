@@ -34,9 +34,6 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -53,6 +50,9 @@ import com.parsleyj.vektor.core.path.arcTo
 import com.parsleyj.vektor.core.path.close
 import com.parsleyj.vektor.core.path.lineTo
 import com.parsleyj.vektor.core.path.moveTo
+import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TextAnchor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI

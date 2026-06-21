@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.FillRule
-import com.parsleyj.vektor.core.StrokeLineCap
-import com.parsleyj.vektor.core.StrokeLineJoin
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.parser.internal.PaintParse
 import com.parsleyj.vektor.parser.internal.StyleDeclaration
 import com.parsleyj.vektor.parser.internal.parseStyleDeclarations

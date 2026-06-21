@@ -3,6 +3,15 @@ package com.parsleyj.vektor.core
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.ResolvedStyle
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.SvgInitialValues
+import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

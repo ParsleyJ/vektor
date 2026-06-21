@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.set

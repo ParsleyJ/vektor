@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.core.paint
 
 import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.StrokeLineCap
-import com.parsleyj.vektor.core.StrokeLineJoin
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SpreadMethod
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.ImmutableList
 
 /**

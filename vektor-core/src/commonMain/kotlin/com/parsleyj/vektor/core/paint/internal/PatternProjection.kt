@@ -4,7 +4,6 @@ import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -40,7 +39,8 @@ import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
-import com.parsleyj.vektor.core.resolved
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs
