@@ -10,8 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.DebugOverlay
-import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.SlotInfo
+import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
@@ -34,7 +34,6 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class DebugOverlayDrawTest {
-
     // ---- shared document builders -------------------------------------------
 
     /**
@@ -66,8 +65,7 @@ class DebugOverlayDrawTest {
      * whose SVG `id` equals "slot1" and provides an empty composable in its
      * place. File-level factory so its identity is stable once `remember`ed.
      */
-    private fun slot1Resolver() =
-        slotResolver { node -> if (node.id == "slot1") ({  _: SlotInfo -> }) else null }
+    private fun slot1Resolver() = slotResolver { node -> if (node.id == "slot1") ({ _: SlotInfo -> }) else null }
 
     // ---- T1: fast-path (no slots) overlay smoke -----------------------------
 

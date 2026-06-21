@@ -132,7 +132,10 @@ enum class OverlayKind {
  * @param overlay the set of flags controlling which items are emitted.
  * @return the overlay primitives to render, in tree-walk order (parent before children).
  */
-fun computeOverlay(canvasTree: List<Renderable>, overlay: DebugOverlay): List<OverlayItem> {
+fun computeOverlay(
+    canvasTree: List<Renderable>,
+    overlay: DebugOverlay,
+): List<OverlayItem> {
     val out = ArrayList<OverlayItem>()
     accumulateOverlay(canvasTree, Affine.identity(), overlay, out)
     return out
@@ -149,22 +152,24 @@ private fun accumulateOverlay(
         when (node) {
             is Container -> {
                 if (overlay.bounds) {
-                    out += OverlayItem(
-                        rect = abs.apply(node.localBounds),
-                        label = if (overlay.ids) node.nodeId.raw.toString() else null,
-                        kind = OverlayKind.NodeBounds,
-                    )
+                    out +=
+                        OverlayItem(
+                            rect = abs.apply(node.localBounds),
+                            label = if (overlay.ids) node.nodeId.raw.toString() else null,
+                            kind = OverlayKind.NodeBounds,
+                        )
                 }
                 accumulateOverlay(node.children, abs, overlay, out)
             }
 
             is SlotMarker -> {
                 if (overlay.bounds || overlay.slots) {
-                    out += OverlayItem(
-                        rect = abs.apply(node.localBounds),
-                        label = if (overlay.ids) node.node.id ?: node.nodeId.raw.toString() else null,
-                        kind = OverlayKind.SlotRegion,
-                    )
+                    out +=
+                        OverlayItem(
+                            rect = abs.apply(node.localBounds),
+                            label = if (overlay.ids) node.node.id ?: node.nodeId.raw.toString() else null,
+                            kind = OverlayKind.SlotRegion,
+                        )
                 }
             }
 
@@ -173,11 +178,12 @@ private fun accumulateOverlay(
             is TextLike,
             -> {
                 if (overlay.bounds) {
-                    out += OverlayItem(
-                        rect = abs.apply(node.localBounds),
-                        label = if (overlay.ids) node.nodeId.raw.toString() else null,
-                        kind = OverlayKind.NodeBounds,
-                    )
+                    out +=
+                        OverlayItem(
+                            rect = abs.apply(node.localBounds),
+                            label = if (overlay.ids) node.nodeId.raw.toString() else null,
+                            kind = OverlayKind.NodeBounds,
+                        )
                 }
             }
         }
@@ -220,7 +226,11 @@ private fun accumulateSnapshot(
  * Renders [items] (as produced by [computeOverlay]) into [scope].
  * Supplies a [textMeasurer] to enable id-label drawing; pass `null` to skip labels.
  */
-internal fun drawDebugOverlay(scope: DrawScope, items: List<OverlayItem>, textMeasurer: TextMeasurer?) {
+internal fun drawDebugOverlay(
+    scope: DrawScope,
+    items: List<OverlayItem>,
+    textMeasurer: TextMeasurer?,
+) {
     for (item in items) {
         val topLeft = Offset(item.rect.x, item.rect.y)
         val size = Size(item.rect.width, item.rect.height)
@@ -307,8 +317,10 @@ fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
  * @param curr the current snapshot.
  * @return the ids present in [curr] that are new or whose rect differs from [prev].
  */
-fun flashDiff(prev: Map<NodeId, Rect>, curr: Map<NodeId, Rect>): Set<NodeId> =
-    curr.keys.filter { it !in prev || prev[it] != curr[it] }.toSet()
+fun flashDiff(
+    prev: Map<NodeId, Rect>,
+    curr: Map<NodeId, Rect>,
+): Set<NodeId> = curr.keys.filter { it !in prev || prev[it] != curr[it] }.toSet()
 
 /**
  * Computes the fade alpha for a flash that started at [start], evaluated at [now],
@@ -322,8 +334,11 @@ fun flashDiff(prev: Map<NodeId, Rect>, curr: Map<NodeId, Rect>): Set<NodeId> =
  * @param fadeMillis the total fade duration, in milliseconds.
  * @return the alpha multiplier in `[0f, 1f]`.
  */
-fun flashAlpha(start: Long, now: Long, fadeMillis: Long): Float =
-    (1f - (now - start).toFloat() / (fadeMillis * 1_000_000f)).coerceIn(0f, 1f)
+fun flashAlpha(
+    start: Long,
+    now: Long,
+    fadeMillis: Long,
+): Float = (1f - (now - start).toFloat() / (fadeMillis * 1_000_000f)).coerceIn(0f, 1f)
 
 /**
  * Draws each flashed node's rect into [scope] as a FILLED highlight at its decaying
@@ -334,7 +349,11 @@ fun flashAlpha(start: Long, now: Long, fadeMillis: Long): Float =
  *   (as produced by [flashAlpha]); rects are in canvas (device) space.
  * @param color the flash fill colour; the per-rect alpha is multiplied into it.
  */
-internal fun drawFlash(scope: DrawScope, flashRects: List<Pair<Rect, Float>>, color: Color) {
+internal fun drawFlash(
+    scope: DrawScope,
+    flashRects: List<Pair<Rect, Float>>,
+    color: Color,
+) {
     for ((rect, alpha) in flashRects) {
         scope.drawRect(
             color = color.copy(alpha = color.alpha * alpha),

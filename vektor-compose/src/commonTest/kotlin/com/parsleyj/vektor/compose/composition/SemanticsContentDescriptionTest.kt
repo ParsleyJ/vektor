@@ -46,7 +46,6 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class SemanticsContentDescriptionTest {
-
     // -------------------------------------------------------------------------
     // Fixtures — file-level private helpers (house rules: no local functions)
     // -------------------------------------------------------------------------
@@ -242,8 +241,7 @@ class SemanticsContentDescriptionTest {
  * A [SemanticsMatcher] that asserts the [SemanticsProperties.ContentDescription]
  * key is NOT present on the node — i.e. no accessibility description was attached.
  */
-private fun noContentDescription(): SemanticsMatcher =
-    SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
+private fun noContentDescription(): SemanticsMatcher = SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
 
 // ---------------------------------------------------------------------------
 // Fixtures — file-level private vals

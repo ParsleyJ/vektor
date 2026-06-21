@@ -83,10 +83,10 @@ class SvgDocument internal constructor(
 
             // Every non-clipPath node (and a missing id) resolves to null.
             // Folded onto SvgGraphic / SvgGradient so the dead arms list
-            // intermediate sealed types, not every leaf; the four sibling
-            // containers stay explicit so a new SvgContainer subtype — which
-            // could itself be clip-like — still breaks this branch at compile
-            // time.
+            // intermediate sealed types, not every leaf; the five sibling
+            // non-clipPath nodes (SvgSvg, SvgG, SvgDefs, SvgSymbol, SvgFilter)
+            // stay explicit so a new SvgContainer subtype — which could itself
+            // be clip-like — still breaks this branch at compile time.
             null,
             is SvgGraphic,
             is SvgGradient,
@@ -96,6 +96,35 @@ class SvgDocument internal constructor(
             is SvgG,
             is SvgDefs,
             is SvgSymbol,
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * The `<filter>` carrying [svgId], or `null` when no node has that id
+     * OR the id maps to a non-filter node. The single typed resolution
+     * surface for `filter: url(#id)` — callers branch on the `null`,
+     * never on the node's runtime type. O(1) after the first reference
+     * resolution (shares the cached [getElementById] index). Mirrors
+     * [clipPathById] / [gradientById].
+     */
+    internal fun filterById(svgId: String): SvgFilter? =
+        when (val target = elementsById[svgId]) {
+            is SvgFilter -> target
+
+            // Every non-filter node (and a missing id) resolves to null.
+            // SvgFilter is not SvgStylable, so the whole stylable world
+            // (shapes, containers incl. clipPath, <use>) folds onto one
+            // arm; the non-stylable gradient/pattern/a11y nodes stay explicit
+            // so a new non-stylable SvgNode subtype still breaks this branch at
+            // compile time.
+            null,
+            is SvgStylable,
+            is SvgGradient,
+            is SvgPattern,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -125,10 +154,12 @@ class SvgDocument internal constructor(
             // Every non-gradient node (and a missing id) resolves to null.
             // No gradient is an SvgStylable, so the whole stylable world
             // (shapes, containers, <use>) folds onto one arm; the non-stylable
-            // a11y nodes and <pattern> (a non-gradient paint server) stay explicit.
+            // a11y nodes, <pattern> (a non-gradient paint server) and the
+            // definitional <filter> stay explicit.
             null,
             is SvgStylable,
             is SvgPattern,
+            is SvgFilter,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -149,6 +180,7 @@ class SvgDocument internal constructor(
             null,
             is SvgStylable,
             is SvgGradient,
+            is SvgFilter,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -434,6 +466,7 @@ private fun SvgNode.asContainerOrNull(): SvgContainer? =
 
         is SvgGraphic,
         is SvgUse,
+        is SvgFilter,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,
@@ -482,6 +515,7 @@ private fun SvgNode.asSvgOrError(where: String): SvgSvg =
         is SvgSymbol,
         is SvgGraphic,
         is SvgUse,
+        is SvgFilter,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,

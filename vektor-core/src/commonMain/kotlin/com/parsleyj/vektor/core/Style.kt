@@ -117,6 +117,16 @@ data class Style(
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
     val clipRule: FillRule? = null,
     /**
+     * Filter reference (`filter`): the bare id from `url(#id)`, or `null`
+     * for none/unset. NOT inherited — the cascade resolves it own-only
+     * (like [clipPath]); the referenced `<filter>`'s primitive projects
+     * to a post-effect on the element's `Renderable.Container`, not via
+     * style inheritance. Initial: `null` BY DESIGN (the third exception
+     * to the all-non-null INITIAL convention, alongside [clipPath] and
+     * [fontFamily]) — "no filter" has no non-null encoding.
+     */
+    val filter: String? = null,
+    /**
      * Font family name (`font-family`). Inherited. Initial: `null` BY
      * DESIGN (the user agent's default face) — the second exception to
      * the all-non-null INITIAL convention, like [clipPath]: there is no
@@ -164,7 +174,8 @@ data class Style(
                 // clipPath stays null BY DESIGN: null IS the concrete initial
                 // value ("none") — one exception to the all-non-null
                 // convention, because "no clip" has no non-null encoding.
-                // fontFamily is the other (UA default face).
+                // fontFamily is the second (UA default face); filter is the
+                // third (null = "no filter", which has no non-null encoding).
                 clipRule = SvgInitialValues.CLIP_RULE,
                 fontSize = SvgInitialValues.FONT_SIZE,
                 fontWeight = SvgInitialValues.FONT_WEIGHT,

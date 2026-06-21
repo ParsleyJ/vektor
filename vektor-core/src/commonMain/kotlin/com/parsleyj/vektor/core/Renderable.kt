@@ -73,6 +73,71 @@ data class ClipChild(
 )
 
 /**
+ * Platform-neutral, Compose-free spec of a post-effect applied to a
+ * [Container]'s rendered output. The render module maps it to a platform
+ * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
+ * stays Compose-free.
+ *
+ * Issue #70 subset: only [Blur] and [DropShadow]. Sealed → callers branch
+ * with an exhaustive `when` (no `else`).
+ *
+ * **v1 subset limitations (canonical list):**
+ * - Only `feGaussianBlur` and the `feDropShadow` shorthand are supported;
+ *   all other `fe*` primitives are dropped at parse time (the parser reports
+ *   each unsupported primitive).
+ * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
+ *   the first value only.
+ * - Blur is computed in **sRGB**, not the SVG-default linearRGB
+ *   `color-interpolation-filters`; colours near soft edges will differ
+ *   slightly from a spec-compliant or resvg reference.
+ * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
+ *   non-inherited.
+ * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
+ *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
+ *   source-content bounds outset by `3σ` plus the absolute shadow offset for
+ *   [DropShadow]; [Container.bounds] is pre-outset accordingly so the halo is
+ *   not clipped. Results diverge from spec when the authored filter region is
+ *   non-default.
+ * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
+ *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
+ */
+sealed interface RenderEffectSpec {
+    /**
+     * A symmetric Gaussian blur of σ = [radius] user units.
+     *
+     * [radius] is the source `stdDeviation` value carried unchanged from
+     * [FilterPrimitive.GaussianBlur.stdDeviation]; the render seam passes
+     * it directly to the platform blur as sigma.
+     */
+    data class Blur(
+        /** Gaussian σ in user units (= SVG `stdDeviation`). */
+        val radius: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * A drop shadow: a [color]-tinted, [radius]-blurred copy of the
+     * source graphic rendered behind it, offset by ([dx], [dy]) in user
+     * units.
+     *
+     * [color] is the flood colour with `flood-opacity` already
+     * pre-multiplied in (the projection folds [FilterPrimitive.DropShadow.floodOpacity]
+     * into the alpha channel before populating this field — renderers must
+     * NOT apply any additional opacity). [radius] is σ in user units; see
+     * [Blur.radius].
+     */
+    data class DropShadow(
+        /** Shadow X offset in user units. */
+        val dx: Float,
+        /** Shadow Y offset in user units. */
+        val dy: Float,
+        /** Blur σ in user units — see [Blur.radius]. */
+        val radius: Float,
+        /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
+        val color: Color.Resolved,
+    ) : RenderEffectSpec
+}
+
+/**
  * A drawable shape projected from a single source node.
  *
  * [path] holds the geometry in node-local coordinates. [bounds] is the
@@ -146,6 +211,24 @@ data class Container(
      * inherit into children.
      */
     val clip: ClipDefinition? = null,
+    /**
+     * Resolved `filter` post-effect applied to this group's rendered
+     * output; `null` = no filter (the common fast path).
+     *
+     * A `<g>`/`<svg>` with `filter=` carries the spec directly on its own
+     * [Container]. A filtered LEAF (rect/circle/path/text/image) is wrapped
+     * by projection in a synthetic single-child [Container] that carries
+     * the effect — the leaf itself is unmodified.
+     *
+     * When non-null, [bounds] is already outset by the effect's spread
+     * (per the [RenderEffectSpec] approximation) so parent layers and the
+     * canvas-fit pass do not clip the halo.
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. `effect == null` is the renderer's fast path — no offscreen
+     * layer is required.
+     */
+    val effect: RenderEffectSpec? = null,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds

@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgDesc
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgEllipse
+import com.parsleyj.vektor.core.SvgFilter
 import com.parsleyj.vektor.core.SvgG
 import com.parsleyj.vektor.core.SvgImage
 import com.parsleyj.vektor.core.SvgLine
@@ -141,10 +142,12 @@ private fun projectTileChild(
             buildTileContainer(node, children)
         }
 
-        // Definitional containers, use, gradients, patterns, images, a11y — emit nothing.
+        // Definitional containers, filters, use, gradients, patterns, images,
+        // a11y — emit nothing.
         is SvgClipPath,
         is SvgDefs,
         is SvgSymbol,
+        is SvgFilter,
         is SvgUse,
         is SvgImage,
         is SvgText,

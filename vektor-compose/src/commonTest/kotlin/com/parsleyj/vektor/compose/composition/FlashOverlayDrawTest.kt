@@ -44,7 +44,6 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalTestApi::class)
 class FlashOverlayDrawTest {
-
     // ---- shared document builders -------------------------------------------
 
     /**
@@ -76,8 +75,7 @@ class FlashOverlayDrawTest {
      * provides an empty composable in its place. Declared as a file-level factory
      * so its identity is stable once [remember]ed.
      */
-    private fun slot1Resolver() =
-        slotResolver { node -> if (node.id == "slot1") ({ _: SlotInfo -> }) else null }
+    private fun slot1Resolver() = slotResolver { node -> if (node.id == "slot1") ({ _: SlotInfo -> }) else null }
 
     // ---- T1: fast-path flash mounts without throwing ------------------------
 

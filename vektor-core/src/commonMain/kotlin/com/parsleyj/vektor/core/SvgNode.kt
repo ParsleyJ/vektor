@@ -302,6 +302,88 @@ data class SvgSymbol internal constructor(
 }
 
 /**
+ * The `<filter>` element: a DEFINITIONAL node carrying the supported
+ * filter [primitives]. It is *definitional* like [SvgClipPath] / [SvgDefs]
+ * — it projects to nothing and is reached only via `filter="url(#id)"`
+ * ([Style.filter]); the projection resolves the reference through
+ * [SvgDocument.getElementById] and attaches a [RenderEffectSpec] to the
+ * referencing element's [Renderable.Container].
+ *
+ * Modeled as a leaf-ish [SvgNode] (NOT an [SvgContainer]): its children
+ * are TYPED [FilterPrimitive] values, not general [SvgNode]s, so it does
+ * not participate in the container children machinery (`withChildren`,
+ * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
+ * a `<filter>` carries no rendered style.
+ *
+ * Issue #70 scope: only `feGaussianBlur` and the `feDropShadow` shorthand
+ * are modeled; every other `fe*` primitive is silently dropped at parse
+ * time (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
+ *
+ * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
+ * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
+ * are not parsed and have no effect. The rendered spread is approximated
+ * from the [primitives] alone — see [RenderEffectSpec] for the exact
+ * approximation.
+ *
+ * The primary constructor is `internal`; mint via [Build.filter].
+ */
+@ConsistentCopyVisibility
+data class SvgFilter internal constructor(
+    override val nodeId: NodeId,
+    override val id: String?,
+    val primitives: ImmutableList<FilterPrimitive>,
+    override val transform: Affine = Affine.identity(),
+) : SvgNode
+
+/**
+ * One supported `<filter>` primitive in the issue #70 subset.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`). Only the
+ * two members the subset supports exist; all other `fe*` elements are
+ * dropped at parse time (an Info [SvgIssue]) and never become a
+ * [FilterPrimitive].
+ */
+sealed interface FilterPrimitive {
+    /**
+     * `feGaussianBlur`: a symmetric Gaussian blur with standard deviation
+     * [stdDeviation] in user units (the SVG σ).
+     *
+     * **Gotcha:** the optional second (y-axis) σ value in `stdDeviation`
+     * is ignored — x and y always use the same value in this subset.
+     */
+    data class GaussianBlur(
+        /** Gaussian σ in user units — the blur radius as defined by SVG. */
+        val stdDeviation: Float,
+    ) : FilterPrimitive
+
+    /**
+     * `feDropShadow` shorthand: a blurred, offset, flood-coloured copy
+     * rendered behind the source graphic.
+     *
+     * [dx]/[dy] is the shadow offset in user units. [stdDeviation] is the
+     * blur σ (same unit, same single-axis simplification as [GaussianBlur]).
+     * [floodColor] is the resolved shadow colour; [floodOpacity] is the
+     * `flood-opacity` alpha multiplier (0..1). The projection pre-multiplies
+     * [floodOpacity] into the colour before storing it in
+     * [RenderEffectSpec.DropShadow.color], so renderers receive a single
+     * pre-multiplied [Color.Resolved] and need not apply [floodOpacity]
+     * separately.
+     */
+    data class DropShadow(
+        /** Shadow X offset in user units. */
+        val dx: Float,
+        /** Shadow Y offset in user units. */
+        val dy: Float,
+        /** Blur σ in user units — see [GaussianBlur.stdDeviation]. */
+        val stdDeviation: Float,
+        /** Resolved shadow colour (before opacity multiplication). */
+        val floodColor: Color.Resolved,
+        /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
+        val floodOpacity: Float,
+    ) : FilterPrimitive
+}
+
+/**
  * A `<circle>` shape with center ([cx], [cy]), radius [r], its
  * presentation attributes ([style]), and a node-local [transform].
  *
@@ -416,6 +498,7 @@ internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
         is SvgDefs -> copy(nodeId = nodeId)
         is SvgSymbol -> copy(nodeId = nodeId)
         is SvgClipPath -> copy(nodeId = nodeId)
+        is SvgFilter -> copy(nodeId = nodeId)
         is SvgUse -> copy(nodeId = nodeId)
         is SvgCircle -> copy(nodeId = nodeId)
         is SvgRect -> copy(nodeId = nodeId)
@@ -476,6 +559,7 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
         is SvgDefs -> copy(transform = transform)
         is SvgSymbol -> copy(transform = transform)
         is SvgClipPath -> copy(transform = transform)
+        is SvgFilter -> copy(transform = transform)
         is SvgUse -> copy(transform = transform)
         is SvgCircle -> copy(transform = transform)
         is SvgRect -> copy(transform = transform)

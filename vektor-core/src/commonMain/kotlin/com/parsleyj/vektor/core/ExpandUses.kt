@@ -102,6 +102,7 @@ internal class InliningExpandUses : ExpandUses {
             is SvgContainer -> expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
 
             is SvgGraphic,
+            is SvgFilter,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -230,6 +231,7 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgDefs,
                     is SvgSymbol,
                     is SvgClipPath,
+                    is SvgFilter,
                     is SvgUse,
                     is SvgTitle,
                     is SvgDesc,
@@ -244,6 +246,7 @@ internal class InliningExpandUses : ExpandUses {
             is SvgSvg,
             is SvgDefs,
             is SvgClipPath,
+            is SvgFilter,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -413,6 +416,7 @@ internal class InliningExpandUses : ExpandUses {
 
             is SvgGraphic,
             is SvgUse,
+            is SvgFilter,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,

@@ -21,10 +21,10 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/**
+/*
  * Skia-backed pattern brush.
  *
- * Renders the resolved `pattern.tile` once to an offscreen [ImageBitmap] sized
+ * Renders the resolved `pattern.tile` once to an offscreen ImageBitmap sized
  * to the tile cell, then wraps the result as a `ShaderBrush` over a Skia
  * `Image.makeShader` with `FilterTileMode.REPEAT` on both axes and
  * `localMatrix = effectiveLocalMatrix(pattern)`.
@@ -59,6 +59,7 @@ import kotlin.math.sqrt
  * Text nodes draw nothing in headless tile renders (v1 limitation;
  * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
  */
+
 /** Maximum tile-bitmap side length in pixels; guards against adversarial SVGs. */
 private const val MAX_TILE_PX = 8192
 

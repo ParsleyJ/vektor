@@ -90,7 +90,11 @@ data class SvgMetadata internal constructor(
  * whitespace at parse time, so no extra trim/collapse is applied here.
  */
 val SvgDocument.title: String?
-    get() = root.children.filterIsInstance<SvgTitle>().firstOrNull()?.text
+    get() =
+        root.children
+            .filterIsInstance<SvgTitle>()
+            .firstOrNull()
+            ?.text
 
 /**
  * The document's accessible description — the text of the FIRST direct
@@ -100,7 +104,11 @@ val SvgDocument.title: String?
  * verbatim (parser trims at parse time).
  */
 val SvgDocument.description: String?
-    get() = root.children.filterIsInstance<SvgDesc>().firstOrNull()?.text
+    get() =
+        root.children
+            .filterIsInstance<SvgDesc>()
+            .firstOrNull()
+            ?.text
 
 /**
  * The document's metadata — the verbatim inner XML ([SvgMetadata.rawXml])
@@ -109,4 +117,8 @@ val SvgDocument.description: String?
  * [title], only `root.children` is scanned one level deep.
  */
 val SvgDocument.metadata: String?
-    get() = root.children.filterIsInstance<SvgMetadata>().firstOrNull()?.rawXml
+    get() =
+        root.children
+            .filterIsInstance<SvgMetadata>()
+            .firstOrNull()
+            ?.rawXml
