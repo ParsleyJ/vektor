@@ -1,7 +1,8 @@
-package com.parsleyj.vektor.samples
+package com.parsleyj.vektor.samples.composition
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import com.parsleyj.vektor.samples.App
 import kotlin.test.Test
 
 /**

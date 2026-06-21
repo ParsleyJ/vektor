@@ -1,19 +1,21 @@
 package com.parsleyj.vektor.compose
 
-import androidx.compose.foundation.Image
 import androidx.compose.ui.geometry.Size
-import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Rect
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 // ---------------------------------------------------------------------------
-// CLASS A — pure headless tests (no composition, no Skiko, no waitForIdle)
+// Pure headless tests (no composition, no Skiko, no waitForIdle).
 //
 // These target `intrinsicSizeOf(viewBox: Rect?): Size` directly (the
 // `internal` pure helper in SvgPainter.kt).  They run on the local JVM host
-// without the Compose runtime.  All three MUST fail with NotImplementedError
-// ("issue #65") until the GREEN step implements the function body.
+// without the Compose runtime, so they stay in the default-checked package.
+//
+// The composition smoke test that used to live here
+// (RememberSvgPainterCompositionTest) has moved to the `.composition`
+// subpackage (RememberSvgPainterCompositionTest.kt) — it needs Skiko and
+// wedges on a headless host, so the default `jvmTest` filter excludes it.
 // ---------------------------------------------------------------------------
 
 /**
@@ -64,46 +66,4 @@ class IntrinsicSizeOfTest {
                     "(Size.Zero would collapse layout; must be Unspecified)",
         )
     }
-}
-
-// ---------------------------------------------------------------------------
-// CLASS B — composition smoke test (COMPILE-ONLY on this host)
-//
-// This class requires the Compose runtime and Skiko.  Running it locally
-// will WEDGE on waitForIdle (known host limitation, see plan §6 / §3c).
-//
-// DO NOT run this class locally:
-//   ./gradlew :vektor-compose:jvmTest --tests "*IntrinsicSizeOfTest*"
-//
-// CI executes it as the composition backstop for AC1.
-// ---------------------------------------------------------------------------
-
-/**
- * Smoke-tests that [rememberSvgPainter] returns a usable [Painter] and that
- * `Image(painter = rememberSvgPainter(doc))` draws without crashing.
- *
- * COMPOSITION-REQUIRED — needs Skiko + Compose runtime.
- * WEDGES on this host (waitForIdle).  CI-executed only.
- */
-@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-class RememberSvgPainterCompositionTest {
-    @Test
-    fun `rememberSvgPainter inside Image composable draws without crashing`() =
-        androidx.compose.ui.test.runComposeUiTest {
-            val doc =
-                Build.document {
-                    svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                        circle(cx = 50f, cy = 50f, r = 20f)
-                    }
-                }
-
-            setContent {
-                Image(
-                    painter = rememberSvgPainter(doc),
-                    contentDescription = null,
-                )
-            }
-            waitForIdle()
-            // If we reach here without an exception, the painter composed and drew.
-        }
 }
