@@ -42,9 +42,9 @@ internal fun interface ProjectGeometry {
  * work delegates to stateless `internal` collaborators in
  * `com.parsleyj.vektor.core.internal`: paint → [PaintProjection], clip →
  * [ClipProjection], shape geometry → [ShapeGeometry], text flattening →
- * [TextFlattening]. The projector↔clip recursion back-edge is broken by
- * injecting [ClipChildLowering] (see [lowering]) into [ClipProjection]
- * rather than letting it call back into this class.
+ * [TextFlattening]. The clip recursion back-edge is broken by injecting
+ * [ClipChildLowering] (see [lowering]) into [ClipProjection] rather than
+ * letting it call back into this class.
  *
  * Geometry guards live here, not in the parser: the spec treats
  * negative/zero dimensions as "error, element not rendered", and the
@@ -395,6 +395,7 @@ internal class BasicShapesProjectGeometry(
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
+            is SvgPattern,
             -> {
                 null
             }
@@ -747,8 +748,8 @@ internal class BasicShapesProjectGeometry(
             }
         val resolved = style.resolved()
         val elementOpacity = resolved.opacity
-        val fill = PaintProjection.resolveFill(style, ctx.doc, bounds, ctx.onIssue)
-        val stroke = PaintProjection.resolveStroke(style, ctx.doc, bounds, ctx.onIssue)
+        val fill = PaintProjection.resolveFill(style, ctx.doc, bounds, ctx.onIssue, visited)
+        val stroke = PaintProjection.resolveStroke(style, ctx.doc, bounds, ctx.onIssue, visited)
         val fillPaints =
             when (fill) {
                 ResolvedPaint.None -> false
@@ -756,6 +757,7 @@ internal class BasicShapesProjectGeometry(
                 is ResolvedPaint.Solid,
                 is ResolvedPaint.Linear,
                 is ResolvedPaint.Radial,
+                is ResolvedPaint.Pattern,
                 -> true
             }
         val composite = elementOpacity < 1f && fillPaints && stroke != null
@@ -933,6 +935,7 @@ private fun nodeCullBound(node: SvgNode): Rect? =
         // Definitional nodes: projection emits nothing; cull guard irrelevant.
         is SvgLinearGradient,
         is SvgRadialGradient,
+        is SvgPattern,
         -> {
             null
         }
@@ -1039,6 +1042,11 @@ private class DefsEpochAccumulator {
             is SvgLinearGradient -> combined = combineDefHashes(combined, node.hashCode())
 
             is SvgRadialGradient -> combined = combineDefHashes(combined, node.hashCode())
+
+            // A <pattern> is a definition node: a mutation to its tile or
+            // geometry must bump the epoch so a referencing subtree re-projects
+            // (cache correctness — pinned by the defs-epoch test).
+            is SvgPattern -> combined = combineDefHashes(combined, node.hashCode())
 
             // Non-definition nodes: their identity does not affect the epoch.
             is SvgSvg,

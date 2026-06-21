@@ -90,6 +90,7 @@ class SvgDocument internal constructor(
             null,
             is SvgGraphic,
             is SvgGradient,
+            is SvgPattern,
             is SvgUse,
             is SvgSvg,
             is SvgG,
@@ -123,10 +124,31 @@ class SvgDocument internal constructor(
 
             // Every non-gradient node (and a missing id) resolves to null.
             // No gradient is an SvgStylable, so the whole stylable world
-            // (shapes, containers, <use>) folds onto one arm; only the
-            // non-stylable a11y nodes stay explicit.
+            // (shapes, containers, <use>) folds onto one arm; the non-stylable
+            // a11y nodes and <pattern> (a non-gradient paint server) stay explicit.
             null,
             is SvgStylable,
+            is SvgPattern,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * The `<pattern>` paint server carrying [svgId], or `null` for a missing
+     * id or a non-pattern node. The typed resolution surface for
+     * `fill: url(#id)` / `stroke: url(#id)` when the target is a pattern —
+     * mirrors [gradientById]. O(1) after the first reference resolution.
+     */
+    internal fun patternById(svgId: String): SvgPattern? =
+        when (val target = elementsById[svgId]) {
+            is SvgPattern -> target
+
+            // Every non-pattern node (and a missing id) resolves to null.
+            null,
+            is SvgStylable,
+            is SvgGradient,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -417,6 +439,7 @@ private fun SvgNode.asContainerOrNull(): SvgContainer? =
         is SvgMetadata,
         is SvgLinearGradient,
         is SvgRadialGradient,
+        is SvgPattern,
         -> null
     }
 
@@ -464,6 +487,7 @@ private fun SvgNode.asSvgOrError(where: String): SvgSvg =
         is SvgMetadata,
         is SvgLinearGradient,
         is SvgRadialGradient,
+        is SvgPattern,
         -> error("$where: expected an svg root, got ${this::class.simpleName}")
     }
 

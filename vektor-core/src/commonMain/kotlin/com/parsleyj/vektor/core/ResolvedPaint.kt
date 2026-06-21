@@ -103,6 +103,30 @@ sealed interface ResolvedPaint {
         override val spread: SpreadMethod,
         override val alpha: Float,
     ) : Gradient
+
+    /**
+     * A fully-resolved `<pattern>` paint: the recursively-projected tile
+     * content plus the tiling geometry the renderer repeats.
+     *
+     * A leaf of [ResolvedPaint] directly — NOT a [Gradient] (it carries no
+     * stops / spread). [tile] is the tile content already lowered to
+     * [Renderable]s (a nested pattern fill on a tile child carries its own
+     * nested [Pattern]); [tileRect] is the tile box in the units chosen at
+     * resolution; [transform] is the shader's local matrix (units mapping ∘
+     * patternTransform); [alpha] is the composed paint opacity applied as a
+     * uniform layer alpha (per-paint, same contract as [Gradient.alpha]).
+     *
+     * @property tile the recursively-projected tile content.
+     * @property tileRect the tile box the renderer repeats.
+     * @property transform the shader's local matrix (units mapping ∘ patternTransform).
+     * @property alpha composed paint opacity applied as a uniform layer alpha.
+     */
+    data class Pattern(
+        val tile: ImmutableList<Renderable>,
+        val tileRect: Rect,
+        val transform: Affine,
+        val alpha: Float,
+    ) : ResolvedPaint
 }
 
 /**

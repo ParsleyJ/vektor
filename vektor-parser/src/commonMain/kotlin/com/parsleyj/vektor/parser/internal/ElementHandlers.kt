@@ -22,6 +22,7 @@ import com.parsleyj.vektor.core.SvgLinearGradient
 import com.parsleyj.vektor.core.SvgMetadata
 import com.parsleyj.vektor.core.SvgNode
 import com.parsleyj.vektor.core.SvgPath
+import com.parsleyj.vektor.core.SvgPattern
 import com.parsleyj.vektor.core.SvgPolygon
 import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRadialGradient
@@ -72,6 +73,7 @@ internal val elementHandlersList: List<ElementHandler> =
         ElementHandler("symbol") { ctx -> listOf(parseSymbol(ctx)) },
         ElementHandler("linearGradient") { ctx -> listOf(parseLinearGradient(ctx)) },
         ElementHandler("radialGradient") { ctx -> listOf(parseRadialGradient(ctx)) },
+        ElementHandler("pattern") { ctx -> listOf(parsePattern(ctx)) },
         ElementHandler("clipPath") { ctx -> listOf(parseClipPath(ctx)) },
         ElementHandler("path") { ctx -> listOf(parsePath(ctx)) },
         ElementHandler("circle") { ctx -> listOf(parseCircle(ctx)) },
@@ -305,6 +307,46 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
         href = common.href,
         stops = stops.toPersistentList(),
         color = common.color,
+    )
+}
+
+// --- patterns --------------------------------------------------------------
+
+/**
+ * Parse `<pattern>`. Reads the tile-box geometry (`x`/`y`/`width`/`height`),
+ * the two units attributes, `patternTransform`, `href`, and `id`, then
+ * collects the tile template children via [ParseContext.parseContainerChildren]
+ * (the children-only collector — a pattern is a bare [SvgPattern] leaf, NOT
+ * an [com.parsleyj.vektor.core.SvgContainer], so the children land in the
+ * [SvgPattern.tile] field rather than on a container surface).
+ *
+ * RED-phase note: the attrs ARE read now (preferred over deferring), so a
+ * red test can assert them off the produced node; only the GREEN resolution
+ * stays stubbed. Tile children are retained verbatim — tile `<image>` /
+ * `<use>` semantics are deferred (see [SvgPattern]).
+ */
+internal fun parsePattern(ctx: ParseContext): SvgPattern {
+    val x = ctx.readLengthAttr("x")
+    val y = ctx.readLengthAttr("y")
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
+    val patternUnits = ctx.readAttr("patternUnits", ::parseSvgPatternUnits)
+    val patternContentUnits = ctx.readAttr("patternContentUnits", ::parseSvgPatternContentUnits)
+    val patternTransform = ctx.readAttr("patternTransform", ::parseSvgTransform)
+    val href = ctx.readHrefAttr()?.removePrefix("#")
+    val id = ctx.readIdAttr()
+    val tile: List<SvgNode> = if (ctx.pull.selfClose) emptyList() else ctx.parseContainerChildren("pattern")
+    return Build.pattern(
+        id = id,
+        tile = tile.toPersistentList(),
+        x = x,
+        y = y,
+        width = width,
+        height = height,
+        patternUnits = patternUnits,
+        patternContentUnits = patternContentUnits,
+        patternTransform = patternTransform,
+        href = href,
     )
 }
 

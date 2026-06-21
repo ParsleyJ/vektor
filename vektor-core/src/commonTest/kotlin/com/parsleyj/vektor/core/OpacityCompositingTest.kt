@@ -34,6 +34,7 @@ class OpacityCompositingTest {
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
+            is SvgPattern,
             -> fail("expected a stylable node, got ${node::class.simpleName}")
         }
 

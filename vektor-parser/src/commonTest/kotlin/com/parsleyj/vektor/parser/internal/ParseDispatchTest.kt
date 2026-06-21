@@ -41,6 +41,7 @@ class ParseDispatchTest {
                 "symbol",
                 "linearGradient",
                 "radialGradient",
+                "pattern",
                 "clipPath",
                 "path",
                 "circle",
@@ -53,7 +54,7 @@ class ParseDispatchTest {
                 "desc",
                 "metadata",
             )
-        assertEquals(20, expected.size, "guard: the expected supported set has 20 names")
+        assertEquals(21, expected.size, "guard: the expected supported set has 21 names")
         assertEquals(
             expected,
             elementHandlers.keys,

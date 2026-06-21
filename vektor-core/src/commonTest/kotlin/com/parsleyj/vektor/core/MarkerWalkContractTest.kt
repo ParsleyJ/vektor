@@ -51,6 +51,7 @@ class MarkerWalkContractTest {
                 alpha = 1f,
                 currentColor = black,
                 onIssue = { issues += it },
+                visited = emptySet(),
             )
         return paint to issues
     }

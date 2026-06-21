@@ -300,6 +300,40 @@ object Build {
         )
 
     /**
+     * Mint a fresh [SvgPattern] with a new [NodeId]. Unset attributes stay
+     * `null` (the `href` template chain and the spec defaults resolve them
+     * at projection, mirroring [linearGradient]). [href] accepts both
+     * `"#base"` and the bare id.
+     */
+    fun pattern(
+        id: String? = null,
+        tile: ImmutableList<SvgNode> = persistentListOf(),
+        x: Length? = null,
+        y: Length? = null,
+        width: Length? = null,
+        height: Length? = null,
+        patternUnits: PatternUnits? = null,
+        patternContentUnits: PatternContentUnits? = null,
+        patternTransform: Affine? = null,
+        href: String? = null,
+        transform: Affine = Affine.identity(),
+    ): SvgPattern =
+        SvgPattern(
+            nodeId = NodeId.mint(),
+            id = id,
+            tile = tile,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            patternUnits = patternUnits,
+            patternContentUnits = patternContentUnits,
+            patternTransform = patternTransform,
+            href = href?.removePrefix("#"),
+            transform = transform,
+        )
+
+    /**
      * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */

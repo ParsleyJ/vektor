@@ -36,6 +36,7 @@ class GradientResolutionTest {
                 alpha = alpha,
                 currentColor = TestColors.BLACK,
                 onIssue = { issues += it },
+                visited = emptySet(),
             )
         return paint to issues
     }

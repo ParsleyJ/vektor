@@ -39,9 +39,10 @@ internal object PaintProjection {
         doc: SvgDocument,
         bounds: Rect,
         onIssue: IssueSink,
+        visited: Set<String>,
     ): ResolvedPaint {
         val resolved = style.resolved()
-        return resolvePaint(resolved.fill, resolved, resolvedFillAlpha(resolved), doc, bounds, onIssue)
+        return resolvePaint(resolved.fill, resolved, resolvedFillAlpha(resolved), doc, bounds, onIssue, visited)
     }
 
     /**
@@ -60,6 +61,7 @@ internal object PaintProjection {
         doc: SvgDocument,
         bounds: Rect,
         onIssue: IssueSink,
+        visited: Set<String>,
     ): ResolvedStroke? {
         val resolved = style.resolved()
         val strokePaint = resolved.stroke
@@ -74,7 +76,7 @@ internal object PaintProjection {
         val width = resolved.strokeWidth
         if (width <= 0f) return null
         val alpha = resolvedStrokeAlpha(resolved)
-        val resolvedPaint = resolvePaint(strokePaint, resolved, alpha, doc, bounds, onIssue)
+        val resolvedPaint = resolvePaint(strokePaint, resolved, alpha, doc, bounds, onIssue, visited)
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
         if (resolvedPaint == ResolvedPaint.None) return null
@@ -114,6 +116,7 @@ internal object PaintProjection {
                     is ResolvedPaint.Solid -> ResolvedPaint.Solid(paint.color.copy(a = paint.color.a * factor))
                     is ResolvedPaint.Linear -> paint.copy(alpha = paint.alpha * factor)
                     is ResolvedPaint.Radial -> paint.copy(alpha = paint.alpha * factor)
+                    is ResolvedPaint.Pattern -> paint.copy(alpha = paint.alpha * factor)
                 }
             }
         }
@@ -137,6 +140,7 @@ internal object PaintProjection {
         doc: SvgDocument,
         bounds: Rect,
         onIssue: IssueSink,
+        visited: Set<String>,
     ): ResolvedPaint =
         when (paint) {
             Paint.None -> {
@@ -160,6 +164,7 @@ internal object PaintProjection {
                     alpha = alpha,
                     currentColor = resolveColorForCurrentColor(resolved),
                     onIssue = onIssue,
+                    visited = visited,
                 )
             }
 

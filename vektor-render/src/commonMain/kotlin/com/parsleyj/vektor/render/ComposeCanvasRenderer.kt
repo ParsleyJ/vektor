@@ -290,6 +290,18 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     style = style,
                 )
             }
+
+            is ResolvedPaint.Pattern -> {
+                // Same Brush-alpha constraint as gradients: the pattern's
+                // composed opacity rides the draw's `alpha` (a Brush carries
+                // no alpha channel, so the group-alpha cannot be baked in).
+                drawPath(
+                    path = composePath,
+                    brush = patternBrush(paint),
+                    alpha = paint.alpha,
+                    style = style,
+                )
+            }
         }
     }
 
