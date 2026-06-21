@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.viewBoxFit
+
 /**
  * Pipeline stage 4: maps a viewBox-space [Renderable] tree into canvas space
  * by composing [fit] — the affine produced by [viewBoxFit] — onto each

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.geometry
 
 /**
  * A 2D extent (width × height) in user-space units.

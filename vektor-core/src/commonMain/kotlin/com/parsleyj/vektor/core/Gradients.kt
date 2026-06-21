@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Point
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

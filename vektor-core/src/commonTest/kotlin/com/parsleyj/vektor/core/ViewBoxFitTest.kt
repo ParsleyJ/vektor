@@ -1,5 +1,12 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.MeetOrSlice
+import com.parsleyj.vektor.core.geometry.ParAlignment
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.testutil.assertAffine
 import kotlin.test.Test
 

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 

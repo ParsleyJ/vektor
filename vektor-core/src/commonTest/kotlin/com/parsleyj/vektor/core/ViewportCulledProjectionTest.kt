@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test

@@ -1,15 +1,15 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FontStyle
 import com.parsleyj.vektor.core.NodeId
-import com.parsleyj.vektor.core.Point
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.ResolvedTextRun
 import com.parsleyj.vektor.core.ResolvedTextStyle
 import com.parsleyj.vektor.core.TextAnchor
 import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test

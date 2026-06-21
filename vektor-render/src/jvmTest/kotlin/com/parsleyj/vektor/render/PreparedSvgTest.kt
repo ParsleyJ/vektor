@@ -10,24 +10,24 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.PreserveAspectRatio
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.renderTree
 import com.parsleyj.vektor.core.toCanvas
-import com.parsleyj.vektor.core.viewBoxFit
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Paint as ComposePaint
 import com.parsleyj.vektor.core.Color as VektorColor
-import com.parsleyj.vektor.core.Size as CoreSize
+import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
 /**
  * RED-phase pins for the `#47` `PreparedSvg` seam. The seam bundles the

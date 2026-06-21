@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.geometry
 
 /**
  * The ten alignment keywords of the SVG `preserveAspectRatio` attribute.

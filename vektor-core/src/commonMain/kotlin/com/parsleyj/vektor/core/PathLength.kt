@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Point
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil

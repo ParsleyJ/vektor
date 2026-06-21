@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.MeetOrSlice
-import com.parsleyj.vektor.core.ParAlignment
-import com.parsleyj.vektor.core.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.MeetOrSlice
+import com.parsleyj.vektor.core.geometry.ParAlignment
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.parser.internal.parseSvgPreserveAspectRatio
 import kotlin.test.Test
 import kotlin.test.assertEquals

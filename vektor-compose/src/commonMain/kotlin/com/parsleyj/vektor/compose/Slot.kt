@@ -2,9 +2,9 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SvgNode
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 
 /**
  * Maps source nodes to slot composables via a SINGLE match decision

@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Affine
+
 /**
  * A `<title>` accessibility node. Parsed and kept in the document
  * tree (reachable via `SvgDocument.walk`) but never rendered —

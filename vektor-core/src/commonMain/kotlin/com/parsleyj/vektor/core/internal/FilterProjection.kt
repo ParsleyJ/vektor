@@ -3,11 +3,11 @@ package com.parsleyj.vektor.core.internal
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FilterPrimitive
 import com.parsleyj.vektor.core.IssueSink
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.RenderEffectSpec
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.math.abs
 
 /**

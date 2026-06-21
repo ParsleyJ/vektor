@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Length
-import com.parsleyj.vektor.core.LengthUnit
 import com.parsleyj.vektor.core.PatternContentUnits
 import com.parsleyj.vektor.core.PatternUnits
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgPattern
 import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlin.math.PI
 import kotlin.test.Test

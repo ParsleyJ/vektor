@@ -2,14 +2,14 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.GradientUnits
-import com.parsleyj.vektor.core.Length
-import com.parsleyj.vektor.core.LengthUnit
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.SvgDefs
 import com.parsleyj.vektor.core.SvgLinearGradient
 import com.parsleyj.vektor.core.SvgRadialGradient
 import com.parsleyj.vektor.core.SvgStop
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -30,15 +30,15 @@ import com.parsleyj.vektor.compose.SlotInfo
 import com.parsleyj.vektor.compose.SlotResolver
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.slotResolver
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.set
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test

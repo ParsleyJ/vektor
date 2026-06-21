@@ -1,15 +1,11 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.FilterPrimitive
 import com.parsleyj.vektor.core.GradientUnits
 import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Point
-import com.parsleyj.vektor.core.PreserveAspectRatio
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.SvgCircle
@@ -35,6 +31,10 @@ import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.core.SvgText
 import com.parsleyj.vektor.core.SvgTextRun
 import com.parsleyj.vektor.core.SvgUse
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.toPersistentList
 

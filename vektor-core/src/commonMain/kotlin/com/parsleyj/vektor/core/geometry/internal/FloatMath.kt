@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core.internal
+package com.parsleyj.vektor.core.geometry.internal
 
 /** Tolerance for testing whether an affine transform's determinant is too
  *  close to zero to invert reliably. Guards [Affine.inverse] against

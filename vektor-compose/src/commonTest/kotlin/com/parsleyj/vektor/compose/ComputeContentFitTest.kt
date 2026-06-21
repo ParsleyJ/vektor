@@ -4,8 +4,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.fail

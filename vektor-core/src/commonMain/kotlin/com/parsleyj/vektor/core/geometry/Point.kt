@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.geometry
 
 import kotlin.jvm.JvmInline
 

@@ -1,5 +1,8 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.viewBoxFit
+
 /**
  * Projects [this] document into a tree of [Renderable]s in **viewBox space**.
  *

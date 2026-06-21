@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Point
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.parser.internal.parseSvgTransform
 import kotlin.math.PI
 import kotlin.math.abs

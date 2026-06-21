@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.geometry
 
 /**
  * The unit a [Length] is expressed in.

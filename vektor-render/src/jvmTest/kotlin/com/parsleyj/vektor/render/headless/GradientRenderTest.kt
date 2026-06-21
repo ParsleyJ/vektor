@@ -2,13 +2,13 @@ package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.GradientUnits
-import com.parsleyj.vektor.core.Length
-import com.parsleyj.vektor.core.LengthUnit
 import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.SpreadMethod
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -175,7 +175,7 @@ class GradientRenderTest {
                         linearGradient(
                             id = "g",
                             gradientTransform =
-                                com.parsleyj.vektor.core.Affine
+                                com.parsleyj.vektor.core.geometry.Affine
                                     .rotate((kotlin.math.PI / 2).toFloat()),
                         ) {
                             stop(0f, TestColors.RED)

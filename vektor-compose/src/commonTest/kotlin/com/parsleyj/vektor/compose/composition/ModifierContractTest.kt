@@ -28,9 +28,9 @@ import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.slotResolver
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

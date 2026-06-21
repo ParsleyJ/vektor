@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.RenderEffectSpec
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.math.roundToInt
 
 /**

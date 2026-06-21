@@ -1,5 +1,9 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlin.test.Test
 

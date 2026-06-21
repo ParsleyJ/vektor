@@ -1,5 +1,9 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -111,13 +115,13 @@ data class SvgSvg internal constructor(
 
         /**
          * The `preserveAspectRatio` attribute lens — defaults to
-         * [com.parsleyj.vektor.core.PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
+         * [com.parsleyj.vektor.core.geometry.PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
          *
-         * The lens name shadows the [com.parsleyj.vektor.core.PreserveAspectRatio]
+         * The lens name shadows the [com.parsleyj.vektor.core.geometry.PreserveAspectRatio]
          * type name within this companion; reference the type by its full qualifier
          * when both are needed in the same scope.
          */
-        val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.PreserveAspectRatio> =
+        val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.geometry.PreserveAspectRatio> =
             attribute(
                 get = { it.preserveAspectRatio },
                 set = { node, value -> node.copy(preserveAspectRatio = value) },

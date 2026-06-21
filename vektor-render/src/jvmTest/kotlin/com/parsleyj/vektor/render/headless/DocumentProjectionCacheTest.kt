@@ -8,8 +8,8 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache

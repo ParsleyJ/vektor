@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.geometry.Affine
 import kotlin.math.PI
 
 /**

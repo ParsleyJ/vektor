@@ -1,7 +1,8 @@
 package com.parsleyj.vektor.core
 
-import com.parsleyj.vektor.core.internal.EPSILON_ARC_ANGLE
-import com.parsleyj.vektor.core.internal.EPSILON_NEAR_ZERO
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.internal.EPSILON_ARC_ANGLE
+import com.parsleyj.vektor.core.geometry.internal.EPSILON_NEAR_ZERO
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2

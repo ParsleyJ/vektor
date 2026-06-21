@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.core.internal
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.ClipChild
 import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.ClipPathUnits
@@ -8,7 +7,6 @@ import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.SvgDesc
@@ -23,6 +21,8 @@ import com.parsleyj.vektor.core.SvgRadialGradient
 import com.parsleyj.vektor.core.SvgStylable
 import com.parsleyj.vektor.core.SvgTitle
 import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.resolved
 import kotlinx.collections.immutable.toPersistentList
 

@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.geometry
 
 /**
  * An axis-aligned rectangle in user-space coordinates, stored as

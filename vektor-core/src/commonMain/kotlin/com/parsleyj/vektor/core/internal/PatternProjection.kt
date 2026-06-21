@@ -1,14 +1,11 @@
 package com.parsleyj.vektor.core.internal
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.PathCommand
 import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.PatternContentUnits
-import com.parsleyj.vektor.core.Point
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
 import com.parsleyj.vektor.core.Style
@@ -38,6 +35,9 @@ import com.parsleyj.vektor.core.SvgSymbol
 import com.parsleyj.vektor.core.SvgText
 import com.parsleyj.vektor.core.SvgTitle
 import com.parsleyj.vektor.core.SvgUse
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.pathBounds
 import com.parsleyj.vektor.core.resolved
 import kotlinx.collections.immutable.persistentListOf

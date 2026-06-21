@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.geometry.Offset
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Point
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue

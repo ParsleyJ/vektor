@@ -1,6 +1,6 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.geometry
 
-import com.parsleyj.vektor.core.internal.EPSILON_DETERMINANT
+import com.parsleyj.vektor.core.geometry.internal.EPSILON_DETERMINANT
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin

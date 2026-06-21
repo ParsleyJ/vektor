@@ -2,7 +2,6 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.Point
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgCircle
 import com.parsleyj.vektor.core.SvgDesc
@@ -14,6 +13,7 @@ import com.parsleyj.vektor.core.SvgPolygon
 import com.parsleyj.vektor.core.SvgPolyline
 import com.parsleyj.vektor.core.SvgRect
 import com.parsleyj.vektor.core.SvgTitle
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.parse
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest

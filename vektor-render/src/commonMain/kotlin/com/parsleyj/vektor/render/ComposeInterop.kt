@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Matrix
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
 import androidx.compose.ui.geometry.Rect as ComposeRect
 
 /**

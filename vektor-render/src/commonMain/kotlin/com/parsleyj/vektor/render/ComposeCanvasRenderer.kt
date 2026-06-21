@@ -15,14 +15,12 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.ClipDefinition
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.ImageLike
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.RenderEffectSpec
 import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.ResolvedPaint
@@ -31,10 +29,12 @@ import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.StrokeLineJoin
 import com.parsleyj.vektor.core.TextLike
-import com.parsleyj.vektor.core.viewBoxFit
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
-import com.parsleyj.vektor.core.Size as CoreSize
+import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
 /**
  * The default [TreeRenderer]: walks a projected [Renderable] tree and
