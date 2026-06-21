@@ -4,6 +4,18 @@ The project glossary and cross-cutting facts that the engineering skills should
 read before exploring the codebase. See `docs/agents/domain.md` for how this file
 is consumed. PRDs and issues live as GitHub issues in `ParsleyJ/vektor-svg`.
 
+## Code organization
+
+`vektor-core` is organized into subpackages — `geometry`, `model`, `paint`,
+`style`, `projection`, `path` — with cross-cutting entry/utility code (`Build`,
+`Issues`, `Images`, `A11y`, `CoreKoin`) flat at the module root, and
+implementation in per-area `.internal` packages. Each module puts its **public
+entry points** at the short root `com.parsleyj.vektor.*`, **implementation** in
+`com.parsleyj.vektor.<module>.*`, and **private** code in
+`com.parsleyj.vektor.<module>.internal`. The full layout rule, the file-naming
+rule, and the rationale are recorded in **ADR-0001**; the per-module Koin DI
+isolation in **ADR-0002** (`docs/adr/`).
+
 ## Platform / build topology
 
 VeKTor's premise is **zero platform-specific demo code**: a single Compose
