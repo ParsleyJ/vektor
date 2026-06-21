@@ -2,9 +2,11 @@ package com.parsleyj.vektor.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /**
  * The document-wide SVG string-id surface (batch foundation): every
@@ -65,5 +67,75 @@ class ElementIndexTest {
         val target = minted.let(::assertNotNull)
         val updated = doc.set(target.nodeId, SvgCircle.R, 9f)
         assertEquals(9f, assertIs<SvgCircle>(updated.getElementById("c")).r)
+    }
+
+    // --- string-id overloads (issue #80) ---
+
+    @Test
+    fun `set by string id updates the node and round-trips through get`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 5f, id = "c") }
+            }
+        val updated = doc.set("c", SvgCircle.R, 9f)
+        assertEquals(9f, updated.get("c", SvgCircle.R))
+        assertEquals(9f, assertIs<SvgCircle>(updated.getElementById("c")).r)
+    }
+
+    @Test
+    fun `get by string id reads the current attribute value`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 7f, id = "c") }
+            }
+        assertEquals(7f, doc.get("c", SvgCircle.R))
+    }
+
+    @Test
+    fun `set by string id preserves structural sharing of untouched siblings`() {
+        var sibling: SvgRect? = null
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    circle(cx = 0f, cy = 0f, r = 5f, id = "a")
+                    sibling = rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "b")
+                }
+            }
+        val originalSibling = sibling.let(::assertNotNull)
+        val updated = doc.set("a", SvgCircle.R, 9f)
+        val siblingAfter = assertIs<SvgRect>(updated.getElementById("b"))
+        assertSame(originalSibling, siblingAfter, "untouched sibling must be the same reference")
+    }
+
+    @Test
+    fun `set with a missing string id throws IllegalArgumentException`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, id = "c") }
+            }
+        assertFailsWith<IllegalArgumentException> { doc.set("nope", SvgCircle.R, 1f) }
+    }
+
+    @Test
+    fun `get with a missing string id throws IllegalArgumentException`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, id = "c") }
+            }
+        assertFailsWith<IllegalArgumentException> { doc.get("nope", SvgCircle.R) }
+    }
+
+    @Test
+    fun `set on a duplicated string id updates the first occurrence`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "dup")
+                    rect(x = 0f, y = 0f, width = 2f, height = 2f, id = "dup")
+                }
+            }
+        val updated = doc.set("dup", SvgRect.Width, 99f)
+        val firstWidth = assertIs<SvgRect>(updated.getElementById("dup")).width
+        assertEquals(99f, firstWidth)
     }
 }

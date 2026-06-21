@@ -54,10 +54,10 @@ with the old one — so a slider can drive an attribute at 60fps without re-pars
 ```kotlin
 import com.parsleyj.vektor.core.*
 
-// Resolve the SVG id="knob" to its node identity, then update its radius.
-val knobId = doc.getElementById("knob")?.nodeId
-val next = knobId?.let { doc.set(it, SvgCircle.R, sliderValue) } ?: doc
+// Update the radius of the node with id="knob" directly by its SVG id.
+val next = doc.set("knob", SvgCircle.R, sliderValue)
 // `next` is a new SvgDocument; hand it to Vektor(next) to re-render.
+// (throws IllegalArgumentException if no element with that id exists)
 ```
 
 Each node type exposes typed attribute lenses (`SvgCircle.R`, `SvgRect.X`,

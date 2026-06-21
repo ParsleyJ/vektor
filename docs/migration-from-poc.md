@@ -37,10 +37,9 @@ val document = parse(xml, strict = false).doc   // also: .issues
 // document.changes and recomposed.
 document.setAttribute(nodeId, "r", "42")
 
-// v1 — pure: resolve the id, produce a NEW document, and store it in state.
+// v1 — pure: produce a NEW document by SVG id and store it in state.
 var doc by remember { mutableStateOf(initialDoc) }
-val knobId = doc.getElementById("knob")?.nodeId
-if (knobId != null) doc = doc.set(knobId, SvgCircle.R, 42f)
+doc = doc.set("knob", SvgCircle.R, 42f)
 ```
 
 Attributes are now typed lenses (`SvgCircle.R`, `SvgRect.X`, …) instead of string
