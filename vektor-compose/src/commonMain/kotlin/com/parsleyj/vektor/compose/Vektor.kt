@@ -94,6 +94,11 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  *   place. The default matches nothing, leaving the canvas-only fast path
  *   (resize repaints without recomposing); the overlay path engages only
  *   when at least one node matches. See [SlotResolver] / [SlotInfo].
+ * @param debug when non-`null`, overlays a debug/inspector layer (node
+ *   bounds, ids, and/or slot regions per the toggled [DebugOverlay]
+ *   flags) drawn on top of the rendered content. `null` (the default)
+ *   leaves the existing draw paths byte-identical — zero overhead. See
+ *   [DebugOverlay] / [computeOverlay].
  */
 @Composable
 fun Vektor(
@@ -105,6 +110,7 @@ fun Vektor(
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = slotResolver { null },
+    debug: DebugOverlay? = null,
 ) {
     val eff: String? = when {
         contentDescription == "" -> null
@@ -178,6 +184,20 @@ fun Vektor(
                     )
                 prepared.draw(this, fit, textMeasurer)
             }
+            if (debug != null) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val fit =
+                        computeContentFit(
+                            viewBox = viewBox,
+                            canvasSize = size,
+                            contentScale = contentScale,
+                            alignment = alignment,
+                            layoutDirection = layoutDirection,
+                        )
+                    val canvasTree = prepared.canvasTree(fit)
+                    drawDebugOverlay(this, computeOverlay(canvasTree, debug), textMeasurer)
+                }
+            }
         } else {
             // Overlay path: the canvas draws the non-slot renderables and each
             // slot is laid over it in a keyed SlotBox. Fit is computed from the
@@ -205,6 +225,12 @@ fun Vektor(
                 for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, currentOnIssue) }) {
                     key(slot.nodeId) {
                         SlotBox(slot.info, slot.content)
+                    }
+                }
+                if (debug != null) {
+                    val overlayItems = remember(canvasTree, debug) { computeOverlay(canvasTree, debug) }
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawDebugOverlay(this, overlayItems, textMeasurer)
                     }
                 }
             }
@@ -255,6 +281,8 @@ fun Vektor(
  *   Use [rememberSvgIssues] to collect into an observable list.
  * @param slotResolver replaces matched source nodes with a Compose composable; see
  *   [Vektor] document overload.
+ * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
+ *   [Vektor] document overload, see there.
  * @see Vektor
  */
 @Composable
@@ -269,6 +297,7 @@ fun Vektor(
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = slotResolver { null },
+    debug: DebugOverlay? = null,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
     // Memoize parse on the string AND the parse-shaping params. parse is
@@ -299,6 +328,7 @@ fun Vektor(
                 assetResolver = assetResolver,
                 onIssue = currentOnIssue,
                 slotResolver = slotResolver,
+                debug = debug,
             )
         }
     }
