@@ -8,9 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import com.parsleyj.vektor.core.Affine
+import com.parsleyj.vektor.core.NodeId
+import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.Renderable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -95,10 +104,10 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  *   (resize repaints without recomposing); the overlay path engages only
  *   when at least one node matches. See [SlotResolver] / [SlotInfo].
  * @param debug when non-`null`, overlays a debug/inspector layer (node
- *   bounds, ids, and/or slot regions per the toggled [DebugOverlay]
- *   flags) drawn on top of the rendered content. `null` (the default)
- *   leaves the existing draw paths byte-identical — zero overhead. See
- *   [DebugOverlay] / [computeOverlay].
+ *   bounds, ids, slot regions, and/or recomposition-flash highlights per
+ *   the toggled [DebugOverlay] flags) drawn on top of the rendered
+ *   content. `null` (the default) leaves the existing draw paths
+ *   byte-identical — zero overhead. See [DebugOverlay] / [computeOverlay].
  */
 @Composable
 fun Vektor(
@@ -162,6 +171,34 @@ fun Vektor(
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
     val hasSlots = remember(prepared) { prepared.tree.anySlot() }
+
+    // Flash state — only allocated when debug?.flash != null.
+    // When flash is null these three remembers evaluate to null/emptyMap/0 but
+    // the results are never read (all usage sites are gated on debug?.flash != null),
+    // so the #72 paths remain byte-identical in behaviour.
+    val flashStarts = remember { mutableStateMapOf<NodeId, Long>() }
+    var prevSnapshot by remember { mutableStateOf<Map<NodeId, Rect>>(emptyMap()) }
+    val nowNanosState = remember { mutableLongStateOf(0L) }
+
+    // Frame clock — only pumps frames while flashStarts is non-empty.
+    // When flashStarts becomes empty the while-loop exits and the coroutine
+    // suspends inside LaunchedEffect, idling until a new flash start causes
+    // recomposition of the enclosing lambda (via the flashStarts.isEmpty() key).
+    // This guarantees waitForIdle terminates in the static-mount smoke test.
+    LaunchedEffect(debug?.flash, flashStarts.isEmpty()) {
+        if (debug?.flash != null) {
+            while (flashStarts.isNotEmpty()) {
+                withFrameNanos { frameNanos ->
+                    nowNanosState.longValue = frameNanos
+                }
+                val fadeNanos = debug.flash.fadeMillis * 1_000_000L
+                flashStarts.entries.removeAll { (_, start) ->
+                    nowNanosState.longValue - start >= fadeNanos
+                }
+            }
+        }
+    }
+
     // The caller modifier ALWAYS attaches to this outer Box, so the
     // layout/measurement contract is identical whether or not the document
     // has slots (issue #49). The inner content shape still forks on
@@ -185,6 +222,25 @@ fun Vektor(
                 prepared.draw(this, fit, textMeasurer)
             }
             if (debug != null) {
+                if (debug.flash != null) {
+                    // Fast-path change detection: key on `prepared` identity so a
+                    // re-projection (document mutation) triggers a new snapshot + diff,
+                    // but a pure resize (which doesn't change `prepared`) does NOT flash.
+                    // withFrameNanos gives us a live frame timestamp from the SAME
+                    // MonotonicFrameClock as the frame loop, so start and now share one
+                    // timebase and flashAlpha ramps correctly 1→0 instead of being
+                    // pruned immediately (the M1 fix).
+                    LaunchedEffect(prepared) {
+                        val curr = overlaySnapshot(prepared.canvasTree(Affine.identity()))
+                        val changed = flashDiff(prevSnapshot, curr)
+                        if (changed.isNotEmpty()) {
+                            val t = withFrameNanos { it }
+                            nowNanosState.longValue = t
+                            changed.forEach { id -> flashStarts[id] = t }
+                        }
+                        prevSnapshot = curr
+                    }
+                }
                 Canvas(Modifier.fillMaxSize()) {
                     val fit =
                         computeContentFit(
@@ -196,6 +252,17 @@ fun Vektor(
                         )
                     val canvasTree = prepared.canvasTree(fit)
                     drawDebugOverlay(this, computeOverlay(canvasTree, debug), textMeasurer)
+                    if (debug.flash != null) {
+                        val nowNanos = nowNanosState.longValue
+                        // Hoist the snapshot once per draw frame (not once per flash entry)
+                        // so the rect lookup is O(tree) total, not O(tree * flashCount).
+                        val snap = overlaySnapshot(canvasTree)
+                        val flashRects = flashStarts.mapNotNull { (id, start) ->
+                            val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
+                            if (a <= 0f) null else snap[id]?.let { it to a }
+                        }
+                        drawFlash(this, flashRects, debug.flash.color)
+                    }
                 }
             }
         } else {
@@ -228,9 +295,42 @@ fun Vektor(
                     }
                 }
                 if (debug != null) {
+                    if (debug.flash != null) {
+                        // Slot-path flash change detection: key on `canvasTree` identity
+                        // (which is remember(prepared, fit)), so any re-projection OR
+                        // re-fit (resize) triggers a new snapshot + diff.
+                        // NOTE: unlike the fast path (keyed on `prepared`), the slot path
+                        // re-snapshots on resize because `canvasTree` is remember(prepared, fit)
+                        // and fit changes with canvas size — so a resize CAN flash here.
+                        // withFrameNanos gives us a live frame timestamp from the SAME
+                        // MonotonicFrameClock as the frame loop, so start and now share one
+                        // timebase and flashAlpha ramps correctly 1→0 instead of being
+                        // pruned immediately (the M1 fix).
+                        LaunchedEffect(canvasTree) {
+                            val curr = overlaySnapshot(canvasTree)
+                            val changed = flashDiff(prevSnapshot, curr)
+                            if (changed.isNotEmpty()) {
+                                val t = withFrameNanos { it }
+                                nowNanosState.longValue = t
+                                changed.forEach { id -> flashStarts[id] = t }
+                            }
+                            prevSnapshot = curr
+                        }
+                    }
                     val overlayItems = remember(canvasTree, debug) { computeOverlay(canvasTree, debug) }
                     Canvas(Modifier.fillMaxSize()) {
                         drawDebugOverlay(this, overlayItems, textMeasurer)
+                        if (debug.flash != null) {
+                            val nowNanos = nowNanosState.longValue
+                            // Hoist the snapshot once per draw frame (not once per flash entry)
+                            // so the rect lookup is O(tree) total, not O(tree * flashCount).
+                            val snap = overlaySnapshot(canvasTree)
+                            val flashRects = flashStarts.mapNotNull { (id, start) ->
+                                val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
+                                if (a <= 0f) null else snap[id]?.let { it to a }
+                            }
+                            drawFlash(this, flashRects, debug.flash.color)
+                        }
                     }
                 }
             }

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.ImageLike
+import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.PathLike
 import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Renderable
@@ -23,6 +24,8 @@ private val NodeBoundsColor = Color(0xCCE91E63.toInt())
 private val SlotRegionStrokeColor = Color(0xFF00BCD4.toInt())
 private val SlotRegionFillColor = Color(0x1A00BCD4.toInt())
 private val LabelBackingColor = Color(0x66000000.toInt())
+
+private val FlashHighlightColor = Color(0xFFFFEB3B.toInt())
 
 /**
  * Opt-in toggle set for the debug/inspector overlay drawn on top of the rendered SVG.
@@ -44,6 +47,15 @@ private val LabelBackingColor = Color(0x66000000.toInt())
  *   [SlotMarker] in the canvas tree. Slot regions only appear for nodes that were
  *   actually matched by the active [SlotResolver] during tree preparation; if no
  *   resolver is wired (or the resolver matches nothing), no slot regions are emitted.
+ * @property flash when non-`null`, enables the recomposition-flash highlight: each
+ *   node whose projected canvas rect newly appears or changes is briefly filled with
+ *   the flash colour and fades out over [FlashConfig.fadeMillis]. Unlike [bounds],
+ *   [ids], and [slots] — which are STATIC per-frame flags — flash is TEMPORAL: it
+ *   needs frame advancement (a frame clock) to fade, so it is gated and driven
+ *   separately from the static overlay. `null` (default) leaves the static-overlay
+ *   paths byte-identical. **Gotcha:** on the no-slot (fast) path the change signal
+ *   is document re-projection (a new `prepared` identity), so a pure canvas resize
+ *   does NOT flash — by design.
  *
  * @see computeOverlay
  * @see Vektor
@@ -53,6 +65,27 @@ data class DebugOverlay(
     val bounds: Boolean = false,
     val ids: Boolean = false,
     val slots: Boolean = false,
+    val flash: FlashConfig? = null,
+)
+
+/**
+ * Configuration for the recomposition-flash highlight (see [DebugOverlay.flash]).
+ *
+ * When a node's projected canvas rect newly appears or changes between snapshots, it
+ * is filled with [color] at full alpha and fades to transparent over [fadeMillis].
+ * Each changed node fades from its own start time (per-node decay), so a burst of
+ * changes does not reset earlier flashes.
+ *
+ * @property fadeMillis how long a single flash takes to fade from full alpha to zero,
+ *   in milliseconds. Default: 450 ms.
+ * @property color the fill colour of the flash highlight. Default: amber
+ *   (`0xFFFFEB3B`), distinct from the bounds/slot overlay colours. Drawn as a FILLED
+ *   rect at decaying alpha.
+ */
+@Immutable
+data class FlashConfig(
+    val fadeMillis: Long = 450L,
+    val color: Color = FlashHighlightColor,
 )
 
 /**
@@ -151,6 +184,38 @@ private fun accumulateOverlay(
     }
 }
 
+private fun accumulateSnapshot(
+    tree: List<Renderable>,
+    parent: Affine,
+    out: MutableMap<NodeId, Rect>,
+) {
+    for (node in tree) {
+        val abs = parent * node.ctm
+        when (node) {
+            is Container -> {
+                out[node.nodeId] = abs.apply(node.localBounds)
+                accumulateSnapshot(node.children, abs, out)
+            }
+
+            is PathLike -> {
+                out[node.nodeId] = abs.apply(node.localBounds)
+            }
+
+            is ImageLike -> {
+                out[node.nodeId] = abs.apply(node.localBounds)
+            }
+
+            is TextLike -> {
+                out[node.nodeId] = abs.apply(node.localBounds)
+            }
+
+            is SlotMarker -> {
+                out[node.nodeId] = abs.apply(node.localBounds)
+            }
+        }
+    }
+}
+
 /**
  * Renders [items] (as produced by [computeOverlay]) into [scope].
  * Supplies a [textMeasurer] to enable id-label drawing; pass `null` to skip labels.
@@ -208,4 +273,73 @@ private fun drawOverlayLabel(
         textLayoutResult = measured,
         topLeft = labelTopLeft,
     )
+}
+
+/**
+ * Snapshots every node's projected canvas rect, keyed by [NodeId].
+ *
+ * Pure Compose-free counterpart to [computeOverlay] for the flash seam. Records
+ * every [Renderable] node (all five variants, including nested children) with
+ * ancestor CTMs accumulated. Diff two snapshots with [flashDiff] to find which
+ * nodes changed.
+ *
+ * @param canvasTree the renderable tree whose rects to snapshot. Both sides of a
+ *   [flashDiff] call must use the same coordinate space — either fitted canvas-space
+ *   or viewBox-space (for the resize-stable fast path); mixing spaces produces
+ *   spurious diffs.
+ * @return a map from every node's id to its composed rect in [canvasTree]'s space.
+ */
+fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
+    val out = mutableMapOf<NodeId, Rect>()
+    accumulateSnapshot(canvasTree, Affine.identity(), out)
+    return out
+}
+
+/**
+ * Returns the set of node ids whose rect newly appeared or changed between two
+ * [overlaySnapshot]s.
+ *
+ * An id flashes if it is NEW (`id !in prev`) or its rect changed
+ * (`prev[id] != curr[id]`, exact [Rect] equality). Nodes removed in [curr] are simply
+ * absent from the result (they cannot flash).
+ *
+ * @param prev the previous snapshot.
+ * @param curr the current snapshot.
+ * @return the ids present in [curr] that are new or whose rect differs from [prev].
+ */
+fun flashDiff(prev: Map<NodeId, Rect>, curr: Map<NodeId, Rect>): Set<NodeId> =
+    curr.keys.filter { it !in prev || prev[it] != curr[it] }.toSet()
+
+/**
+ * Computes the fade alpha for a flash that started at [start], evaluated at [now],
+ * fading linearly over [fadeMillis].
+ *
+ * Pure and headless-testable (no frame clock). Ramps from `1f` at `now == start`
+ * down to `0f` once `now - start >= fadeMillis`, clamped to `[0f, 1f]`.
+ *
+ * @param start the flash start time, in nanoseconds (the frame-clock timebase).
+ * @param now the current time, in nanoseconds (same timebase as [start]).
+ * @param fadeMillis the total fade duration, in milliseconds.
+ * @return the alpha multiplier in `[0f, 1f]`.
+ */
+fun flashAlpha(start: Long, now: Long, fadeMillis: Long): Float =
+    (1f - (now - start).toFloat() / (fadeMillis * 1_000_000f)).coerceIn(0f, 1f)
+
+/**
+ * Draws each flashed node's rect into [scope] as a FILLED highlight at its decaying
+ * alpha.
+ *
+ * @param scope the draw scope of the overlay Canvas.
+ * @param flashRects the rects to highlight, each paired with its current fade alpha
+ *   (as produced by [flashAlpha]); rects are in canvas (device) space.
+ * @param color the flash fill colour; the per-rect alpha is multiplied into it.
+ */
+internal fun drawFlash(scope: DrawScope, flashRects: List<Pair<Rect, Float>>, color: Color) {
+    for ((rect, alpha) in flashRects) {
+        scope.drawRect(
+            color = color.copy(alpha = color.alpha * alpha),
+            topLeft = Offset(rect.x, rect.y),
+            size = Size(rect.width, rect.height),
+        )
+    }
 }
