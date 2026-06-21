@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

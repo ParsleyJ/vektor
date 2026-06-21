@@ -2,6 +2,8 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.ImmutableList
 
 /**

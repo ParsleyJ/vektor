@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.path
 
 import com.parsleyj.vektor.core.geometry.Point
 import kotlin.math.PI

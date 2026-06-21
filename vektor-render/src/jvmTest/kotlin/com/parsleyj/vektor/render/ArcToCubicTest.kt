@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.PathCommand
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.arcCenterParameterization
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -170,8 +171,7 @@ class ArcToCubicTest {
         // Recover the center from the same parameterization the emitter
         // uses, then check the implicit ellipse equation at samples.
         val center =
-            com.parsleyj.vektor.core
-                .arcCenterParameterization(0f, 0f, arc)
+            arcCenterParameterization(0f, 0f, arc)
         assertTrue(center != null, "legal arc must parameterize")
         var px = 0f
         var py = 0f

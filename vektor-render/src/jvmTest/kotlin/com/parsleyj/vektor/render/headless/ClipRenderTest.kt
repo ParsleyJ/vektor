@@ -5,10 +5,10 @@ import com.parsleyj.vektor.core.ClipPathUnits
 import com.parsleyj.vektor.core.FillRule
 import com.parsleyj.vektor.core.Paint
 import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.close
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.lineTo
-import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.core.path.close
+import com.parsleyj.vektor.core.path.lineTo
+import com.parsleyj.vektor.core.path.moveTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue

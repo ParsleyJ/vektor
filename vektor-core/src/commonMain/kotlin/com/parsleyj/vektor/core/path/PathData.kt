@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.path
 
 import kotlinx.collections.immutable.ImmutableList
 

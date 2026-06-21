@@ -4,7 +4,9 @@
 // UndocumentedPublicFunction here. Suppress until detekt supports Kotlin 2.4+.
 @file:Suppress("UndocumentedPublicFunction")
 
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.path
+
+import com.parsleyj.vektor.core.VektorDsl
 
 /**
  * Mutable accumulator behind the `path { ... }` DSL block.

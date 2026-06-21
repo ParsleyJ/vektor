@@ -2,6 +2,10 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.length
+import com.parsleyj.vektor.core.path.pointAtLength
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI

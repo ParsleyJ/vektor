@@ -25,14 +25,14 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Color
 import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.PathData
 import com.parsleyj.vektor.core.StrokeLineCap
 import com.parsleyj.vektor.core.Style
 import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.core.cubicTo
-import com.parsleyj.vektor.core.length
-import com.parsleyj.vektor.core.lineTo
-import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.cubicTo
+import com.parsleyj.vektor.core.path.length
+import com.parsleyj.vektor.core.path.lineTo
+import com.parsleyj.vektor.core.path.moveTo
 import com.parsleyj.vektor.core.set
 import kotlinx.collections.immutable.persistentListOf
 

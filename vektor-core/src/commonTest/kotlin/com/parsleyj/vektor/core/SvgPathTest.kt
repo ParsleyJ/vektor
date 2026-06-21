@@ -2,6 +2,15 @@ package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.PathScope
+import com.parsleyj.vektor.core.path.arcTo
+import com.parsleyj.vektor.core.path.close
+import com.parsleyj.vektor.core.path.cubicTo
+import com.parsleyj.vektor.core.path.lineTo
+import com.parsleyj.vektor.core.path.moveTo
+import com.parsleyj.vektor.core.path.quadTo
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf

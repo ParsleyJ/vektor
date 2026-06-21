@@ -7,8 +7,12 @@ import com.parsleyj.vektor.core.internal.ClipChildLowering
 import com.parsleyj.vektor.core.internal.ClipProjection
 import com.parsleyj.vektor.core.internal.FilterProjection
 import com.parsleyj.vektor.core.internal.PaintProjection
-import com.parsleyj.vektor.core.internal.ShapeGeometry
 import com.parsleyj.vektor.core.internal.TextFlattening
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.internal.ShapeGeometry
+import com.parsleyj.vektor.core.path.pathBounds
+import com.parsleyj.vektor.core.path.pathTightBounds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs

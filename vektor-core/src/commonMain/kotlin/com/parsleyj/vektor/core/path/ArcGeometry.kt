@@ -1,4 +1,4 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.core.path
 
 import kotlin.math.PI
 import kotlin.math.abs
