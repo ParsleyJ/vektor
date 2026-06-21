@@ -87,7 +87,7 @@ internal class BasicShapesProjectGeometry(
         listOfNotNull(
             project(
                 doc.root,
-                Ctx(
+                ProjectionContext(
                     doc = doc,
                     isSlot = isSlot,
                     onIssue = onIssue,
@@ -110,31 +110,6 @@ internal class BasicShapesProjectGeometry(
         )
 
     /**
-     * Per-invocation context threaded down the walk: the document (for
-     * clip-path and paint-server id lookups), the slot predicate, the
-     * runtime-issue sink, and the three per-walk cache-key constants
-     * ([defsEpoch], [isSlotToken], [viewportBucket]) computed ONCE in
-     * [invoke] before the walk — never per node.
-     */
-    private class Ctx(
-        val doc: SvgDocument,
-        val isSlot: (SvgNode) -> Boolean,
-        val onIssue: IssueSink,
-        /** The document-wide definition version for this walk (cache key, plan §2.2). */
-        val defsEpoch: Int,
-        /** The slot-predicate identity token for this walk (cache key, plan §2.2). */
-        val isSlotToken: Any,
-        /**
-         * The viewport-cull bucket for this walk (cache key + cull operand,
-         * plan §2.4). [ViewportBucket.None] on the no-cull path; a
-         * [ViewportBucket.Cell] carrying the outward-rounded bucket rect when a
-         * viewport is active. Same value used as the [ProjectionKey] 4th axis
-         * AND as the intersect operand inside the cull gate.
-         */
-        val viewportBucket: ViewportBucket,
-    )
-
-    /**
      * The injected clip-child back-edge for [ctx]: lowers a `<clipPath>`
      * child through [projectNode] with `applyFilter = false`. Per the SVG
      * spec, `filter` (like `fill`/`stroke`/`opacity`) has NO effect on
@@ -153,7 +128,7 @@ internal class BasicShapesProjectGeometry(
      * A member (not a local fun) per house rules.
      */
     private fun clipChildLowering(
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
     ): ClipChildLowering = ClipChildLowering { n, v -> projectNode(n, ctx, parentCtm, v, applyFilter = false) }
 
@@ -172,7 +147,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun project(
         node: SvgNode,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): Renderable? =
@@ -206,7 +181,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectUncached(
         node: SvgNode,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): Renderable? =
@@ -234,7 +209,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectBody(
         node: SvgNode,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): Renderable? = if (ctx.isSlot(node)) slotMarker(node, ctx, parentCtm, visited) else projectNode(node, ctx, parentCtm, visited)
@@ -284,7 +259,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun slotMarker(
         node: SvgNode,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): SlotMarker? {
@@ -320,7 +295,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectNode(
         node: SvgNode,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
         applyFilter: Boolean = true,
@@ -465,7 +440,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun maybeWrapWithFilter(
         style: Style,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         child: Renderable?,
         applyFilter: Boolean = true,
     ): Renderable? {
@@ -512,7 +487,7 @@ internal class BasicShapesProjectGeometry(
 
     private fun projectCircle(
         node: SvgCircle,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
@@ -530,7 +505,7 @@ internal class BasicShapesProjectGeometry(
 
     private fun projectRect(
         node: SvgRect,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
@@ -568,7 +543,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectEllipse(
         node: SvgEllipse,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
@@ -594,7 +569,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectPath(
         node: SvgPath,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
@@ -625,7 +600,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectImage(
         node: SvgImage,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): ImageLike? {
@@ -696,7 +671,7 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectText(
         node: SvgText,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): TextLike? {
@@ -743,7 +718,7 @@ internal class BasicShapesProjectGeometry(
 
     private fun projectLine(
         node: SvgLine,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? =
@@ -774,7 +749,7 @@ internal class BasicShapesProjectGeometry(
         points: List<Point>,
         style: Style,
         closed: Boolean,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
@@ -822,7 +797,7 @@ internal class BasicShapesProjectGeometry(
         style: Style,
         path: PathData,
         bounds: Rect,
-        ctx: Ctx,
+        ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
     ): PathLike? {
