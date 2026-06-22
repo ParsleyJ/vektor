@@ -11,17 +11,17 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.ImageLike
-import com.parsleyj.vektor.core.NodeId
-import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SlotMarker
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import kotlin.math.PI
 import kotlin.math.roundToInt
 

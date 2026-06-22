@@ -3,7 +3,7 @@ package com.parsleyj.vektor.compose.composition
 import androidx.compose.foundation.Image
 import com.parsleyj.vektor.compose.rememberSvgPainter
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 
 // ---------------------------------------------------------------------------

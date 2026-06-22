@@ -1,17 +1,17 @@
 package com.parsleyj.vektor.compose
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.FillRule
-import com.parsleyj.vektor.core.NodeId
-import com.parsleyj.vektor.core.PathData
-import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.ResolvedPaint
-import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.SlotUnderlyingKind
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
+import com.parsleyj.vektor.core.style.FillRule
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test
@@ -50,7 +50,7 @@ class ComputeOverlayTest {
     private val emptyPath = PathData(persistentListOf())
     private val anyFill: ResolvedPaint =
         ResolvedPaint.Solid(
-            com.parsleyj.vektor.core.Color
+            com.parsleyj.vektor.core.paint.Color
                 .Resolved(0f, 0f, 0f, 1f),
         )
 

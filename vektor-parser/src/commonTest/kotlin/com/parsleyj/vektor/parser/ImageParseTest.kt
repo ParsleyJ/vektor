@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.MeetOrSlice
-import com.parsleyj.vektor.core.PreserveAspectRatio
-import com.parsleyj.vektor.core.SvgImage
+import com.parsleyj.vektor.core.geometry.MeetOrSlice
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

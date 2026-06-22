@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgCircle
+import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals

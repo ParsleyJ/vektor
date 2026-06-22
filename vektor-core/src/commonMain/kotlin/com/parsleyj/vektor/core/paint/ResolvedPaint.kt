@@ -1,0 +1,179 @@
+package com.parsleyj.vektor.core.paint
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SpreadMethod
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.StrokeLineJoin
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * A paint value after the style cascade has run, ready for a renderer to
+ * draw without any further resolution.
+ *
+ * **Post-cascade invariants:**
+ * - [Paint.CurrentColor] is unrepresentable here by construction — the
+ *   cascade rewrites every `currentColor` reference to a [Solid] of the
+ *   element's own cascaded `color` before projection.
+ * - Every opacity factor is already composed: no renderer should multiply
+ *   in additional opacity from the [Style].
+ *
+ * Distinct from [Paint] (the as-authored, pre-cascade form), which still
+ * carries [Paint.CurrentColor].
+ */
+sealed interface ResolvedPaint {
+    /** `fill="none"` / `stroke="none"` — the primitive is not painted. */
+    data object None : ResolvedPaint
+
+    /**
+     * A flat fill of [color].
+     *
+     * The composed alpha — the product of paint-opacity (fill-opacity or
+     * stroke-opacity) and the element's baked group opacity — is
+     * premultiplied into [Color.Resolved.a]. Renderers must not apply any
+     * further opacity multiplier.
+     */
+    data class Solid(
+        val color: Color.Resolved,
+    ) : ResolvedPaint
+
+    /**
+     * A fully-resolved gradient paint: everything the renderer needs,
+     * with no further document lookups. Geometry ([Linear.from],
+     * [Radial.center], ...) is in the units chosen at resolution —
+     * bounding-box FRACTIONS for objectBoundingBox gradients (the
+     * bbox mapping is folded into [transform]) or user-space values
+     * for userSpaceOnUse — and [transform] is the shader's local
+     * matrix (units mapping ∘ gradientTransform).
+     *
+     * [alpha] is the composed paint opacity (fill-opacity /
+     * stroke-opacity × any folded element opacity); renderers apply
+     * it as a uniform layer alpha over the gradient. Per-stop
+     * `stop-opacity` is already folded into each [ResolvedStop.color].
+     *
+     * @property stops the resolved color stops, in offset order.
+     * @property transform the shader's local matrix (units mapping ∘ gradientTransform).
+     * @property spread how the gradient paints beyond its defined vector.
+     * @property alpha composed paint opacity applied as a uniform layer alpha.
+     */
+    sealed interface Gradient : ResolvedPaint {
+        /** The resolved color stops, in offset order. */
+        val stops: ImmutableList<ResolvedStop>
+
+        /** The shader's local matrix (units mapping ∘ gradientTransform). */
+        val transform: Affine
+
+        /** How the gradient paints beyond its defined vector. */
+        val spread: SpreadMethod
+
+        /** Composed paint opacity applied as a uniform layer alpha. */
+        val alpha: Float
+    }
+
+    /**
+     * A linear gradient along [from] → [to].
+     *
+     * @property from the gradient-vector start point.
+     * @property to the gradient-vector end point.
+     */
+    data class Linear(
+        val from: Point,
+        val to: Point,
+        override val stops: ImmutableList<ResolvedStop>,
+        override val transform: Affine,
+        override val spread: SpreadMethod,
+        override val alpha: Float,
+    ) : Gradient
+
+    /**
+     * A radial gradient on the circle at [center] with [radius].
+     * [focal] is non-null only when it differs from [center];
+     * [focalRadius] (SVG2 `fr`) is the radius of the focal circle.
+     * Exact focal rendering is a two-point conical shader (Skiko
+     * targets) — the Android backend approximates with the plain
+     * center radial.
+     *
+     * @property center the gradient circle's center.
+     * @property radius the gradient circle's radius.
+     * @property focal the focal point, non-null only when it differs from [center].
+     * @property focalRadius the SVG2 focal-circle radius (`fr`).
+     */
+    data class Radial(
+        val center: Point,
+        val radius: Float,
+        val focal: Point?,
+        val focalRadius: Float = 0f,
+        override val stops: ImmutableList<ResolvedStop>,
+        override val transform: Affine,
+        override val spread: SpreadMethod,
+        override val alpha: Float,
+    ) : Gradient
+
+    /**
+     * A fully-resolved `<pattern>` paint: the recursively-projected tile
+     * content plus the tiling geometry the renderer repeats.
+     *
+     * A leaf of [ResolvedPaint] directly — NOT a [Gradient] (it carries no
+     * stops / spread). [tile] is the tile content already lowered to
+     * [Renderable]s (a nested pattern fill on a tile child carries its own
+     * nested [Pattern]); [tileRect] is the tile box in the units chosen at
+     * resolution; [transform] is the shader's local matrix (units mapping ∘
+     * patternTransform); [alpha] is the composed paint opacity applied as a
+     * uniform layer alpha (per-paint, same contract as [Gradient.alpha]).
+     *
+     * @property tile the recursively-projected tile content.
+     * @property tileRect the tile box the renderer repeats.
+     * @property transform the shader's local matrix (units mapping ∘ patternTransform).
+     * @property alpha composed paint opacity applied as a uniform layer alpha.
+     */
+    data class Pattern(
+        val tile: ImmutableList<Renderable>,
+        val tileRect: Rect,
+        val transform: Affine,
+        val alpha: Float,
+    ) : ResolvedPaint
+}
+
+/**
+ * One resolved gradient stop: `stop-opacity` is folded into [color].
+ *
+ * @property offset position along the gradient vector, in `0..1`.
+ * @property color the stop color with `stop-opacity` premultiplied in.
+ */
+data class ResolvedStop(
+    val offset: Float,
+    val color: Color.Resolved,
+)
+
+/**
+ * A fully-resolved stroke: paint plus the geometric stroke parameters,
+ * ready for the renderer.
+ *
+ * **Construction invariants (enforced before the instance reaches a renderer):**
+ * - Only built when the element is actually stroked — non-[ResolvedPaint.None]
+ *   paint *and* positive [width].
+ * - [dashArray] is already normalized: odd-length lists are doubled (per
+ *   SVG spec); any negative value collapses to no dash; all-zero collapses
+ *   to no dash. The list is therefore always even-length or empty, and
+ *   every element is non-negative. Pass it directly to the platform dash
+ *   effect without further validation.
+ *
+ * @property paint the resolved stroke paint (never [ResolvedPaint.None] here).
+ * @property width stroke width in user units (always positive here).
+ * @property lineCap endpoint shape.
+ * @property lineJoin corner shape.
+ * @property miterLimit miter-length cutoff.
+ * @property dashArray normalized dash pattern (even-length or empty, non-negative).
+ * @property dashOffset starting offset into the dash pattern.
+ */
+data class ResolvedStroke(
+    val paint: ResolvedPaint,
+    val width: Float,
+    val lineCap: StrokeLineCap,
+    val lineJoin: StrokeLineJoin,
+    val miterLimit: Float,
+    val dashArray: ImmutableList<Float>,
+    val dashOffset: Float,
+)

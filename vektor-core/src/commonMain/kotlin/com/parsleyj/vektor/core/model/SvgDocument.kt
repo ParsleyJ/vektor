@@ -1,0 +1,578 @@
+package com.parsleyj.vektor.core.model
+
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentList
+
+/**
+ * The parsed, in-memory model of an SVG document — the value type that
+ * flows from the parser into the projection pipeline.
+ *
+ * Holds the immutable [root] plus two internal indices keyed on
+ * [NodeId]: [parentOf] maps every non-root node to its parent's id;
+ * [childIndexOf] maps every non-root node to its zero-based position
+ * within its parent's `children` list. Together they give an O(depth)
+ * find-and-rebuild for the mutation API ([set], [append], [remove],
+ * [replace]) without having to walk the tree from the root.
+ *
+ * Instances live behind an `internal` constructor — consumers obtain
+ * an [SvgDocument] through `Build.document(...)` or by parsing.
+ */
+class SvgDocument internal constructor(
+    /** The single `<svg>` root of the document. */
+    val root: SvgSvg,
+    internal val parentOf: PersistentMap<NodeId, NodeId>,
+    internal val childIndexOf: PersistentMap<NodeId, Int>,
+) {
+    /**
+     * Every node with a non-null SVG string `id`, in document order;
+     * the FIRST occurrence of a duplicated id wins (SVG ids are
+     * unique by contract — duplicates are author error). Built lazily
+     * on first reference resolution and cached for the document's
+     * lifetime (documents are immutable; mutations mint new documents,
+     * each with its own index). This is the single resolution surface
+     * for every `url(#id)` / `href="#id"` reference form.
+     */
+    internal val elementsById: Map<String, SvgNode> by lazy {
+        buildMap {
+            walk { node ->
+                node.id?.let { id -> if (id !in this) put(id, node) }
+            }
+        }
+    }
+
+    /**
+     * Look up a node by its [NodeId]. O(depth-of-node) when present.
+     * Returns `null` when [id] is not in this document.
+     */
+    fun findById(id: NodeId): SvgNode? {
+        if (id == root.nodeId) return root
+        val chain = pathFromRoot(id) ?: return null
+        // Walk root→target using childIndexOf at each step.
+        var node: SvgNode = root
+        for (i in chain.size - 2 downTo 0) {
+            val container = node.asContainerOrNull() ?: return null
+            val idx = childIndexOf[chain[i]] ?: return null
+            if (idx !in 0 until container.children.size) return null
+            node = container.children[idx]
+        }
+        return node
+    }
+
+    /**
+     * Find a node by its SVG `id="..."` string attribute, or `null`
+     * when no node carries [svgId]. Duplicated ids resolve to the
+     * first occurrence in document order. O(1) after the first call
+     * (lazy index, cached per document instance).
+     */
+    fun getElementById(svgId: String): SvgNode? = elementsById[svgId]
+
+    /**
+     * The `<clipPath>` carrying [svgId], or `null` when no node has that id
+     * OR the id maps to a non-clipPath node. The single typed resolution
+     * surface for `clip-path: url(#id)` — callers branch on the `null`,
+     * never on the node's runtime type. O(1) after the first reference
+     * resolution (shares the cached [getElementById] index).
+     */
+    internal fun clipPathById(svgId: String): SvgClipPath? =
+        when (val target = elementsById[svgId]) {
+            is SvgClipPath -> target
+
+            // Every non-clipPath node (and a missing id) resolves to null.
+            // Folded onto SvgGraphic / SvgGradient so the dead arms list
+            // intermediate sealed types, not every leaf; the five sibling
+            // non-clipPath nodes (SvgSvg, SvgG, SvgDefs, SvgSymbol, SvgFilter)
+            // stay explicit so a new SvgContainer subtype — which could itself
+            // be clip-like — still breaks this branch at compile time.
+            null,
+            is SvgGraphic,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgUse,
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * The `<filter>` carrying [svgId], or `null` when no node has that id
+     * OR the id maps to a non-filter node. The single typed resolution
+     * surface for `filter: url(#id)` — callers branch on the `null`,
+     * never on the node's runtime type. O(1) after the first reference
+     * resolution (shares the cached [getElementById] index). Mirrors
+     * [clipPathById] / [gradientById].
+     */
+    internal fun filterById(svgId: String): SvgFilter? =
+        when (val target = elementsById[svgId]) {
+            is SvgFilter -> target
+
+            // Every non-filter node (and a missing id) resolves to null.
+            // SvgFilter is not SvgStylable, so the whole stylable world
+            // (shapes, containers incl. clipPath, <use>) folds onto one
+            // arm; the non-stylable gradient/pattern/a11y nodes stay explicit
+            // so a new non-stylable SvgNode subtype still breaks this branch at
+            // compile time.
+            null,
+            is SvgStylable,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * The gradient paint server (`<linearGradient>` / `<radialGradient>`)
+     * carrying [svgId], or `null` for a missing id or a non-gradient node.
+     * The single typed resolution surface for `fill: url(#id)` /
+     * `stroke: url(#id)` — callers branch on the `null`, never on the node's
+     * runtime type. O(1) after the first reference resolution (shares the
+     * cached [getElementById] index).
+     *
+     * Gotcha: a `null` return CONFLATES "no such id" with "id present but not
+     * a gradient". A caller that must tell the two apart (e.g. to emit
+     * distinct diagnostics) does so itself via a presence check against
+     * [getElementById] — this accessor deliberately does not surface the
+     * distinction.
+     */
+    internal fun gradientById(svgId: String): SvgGradient? =
+        when (val target = elementsById[svgId]) {
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            -> target
+
+            // Every non-gradient node (and a missing id) resolves to null.
+            // No gradient is an SvgStylable, so the whole stylable world
+            // (shapes, containers, <use>) folds onto one arm; the non-stylable
+            // a11y nodes, <pattern> (a non-gradient paint server) and the
+            // definitional <filter> stay explicit.
+            null,
+            is SvgStylable,
+            is SvgPattern,
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * The `<pattern>` paint server carrying [svgId], or `null` for a missing
+     * id or a non-pattern node. The typed resolution surface for
+     * `fill: url(#id)` / `stroke: url(#id)` when the target is a pattern —
+     * mirrors [gradientById]. O(1) after the first reference resolution.
+     */
+    internal fun patternById(svgId: String): SvgPattern? =
+        when (val target = elementsById[svgId]) {
+            is SvgPattern -> target
+
+            // Every non-pattern node (and a missing id) resolves to null.
+            null,
+            is SvgStylable,
+            is SvgGradient,
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /** Visit every node in document order (root, then children, depth-first). */
+    fun walk(visit: (SvgNode) -> Unit) {
+        walkNode(root, visit)
+    }
+
+    private fun walkNode(
+        node: SvgNode,
+        visit: (SvgNode) -> Unit,
+    ) {
+        visit(node)
+        if (node is SvgContainer) {
+            for (child in node.children) walkNode(child, visit)
+        }
+    }
+
+    /** Holds [EMPTY], the canonical empty document. */
+    companion object {
+        /**
+         * An empty document — a root `<svg>` with no `viewBox` and
+         * no children. Kept as the existing test-harness stand-in
+         * (`SuiteHarness`, `HeadlessJvmRasterizeTest`) until those
+         * grow real fixtures.
+         */
+        fun placeholder(): SvgDocument {
+            val root =
+                SvgSvg(
+                    nodeId = NodeId.mint(),
+                    viewBox = null,
+                    children = persistentListOf(),
+                )
+            return wrap(root)
+        }
+
+        /**
+         * Wrap [root] in an [SvgDocument], building the parent and
+         * child-index maps by walking the tree once.
+         */
+        internal fun wrap(root: SvgSvg): SvgDocument {
+            val (parent, childIndex) = indexSubtree(root)
+            return SvgDocument(root, parent, childIndex)
+        }
+
+        /**
+         * Build parent + childIndex maps for every node beneath [root]
+         * (excluding [root] itself, which has no parent).
+         */
+        private fun indexSubtree(root: SvgSvg): Pair<PersistentMap<NodeId, NodeId>, PersistentMap<NodeId, Int>> {
+            val parent = persistentMapOf<NodeId, NodeId>().builder()
+            val childIndex = persistentMapOf<NodeId, Int>().builder()
+            indexInto(root, parent, childIndex)
+            return parent.build() to childIndex.build()
+        }
+
+        private fun indexInto(
+            node: SvgNode,
+            parent: PersistentMap.Builder<NodeId, NodeId>,
+            childIndex: PersistentMap.Builder<NodeId, Int>,
+        ) {
+            if (node !is SvgContainer) return
+            node.children.forEachIndexed { i, child ->
+                parent[child.nodeId] = node.nodeId
+                childIndex[child.nodeId] = i
+                indexInto(child, parent, childIndex)
+            }
+        }
+    }
+}
+
+/**
+ * Replace one attribute on the node identified by [id] with [value],
+ * returning a new document. Unrelated subtrees (including sibling
+ * subtrees of the target) remain reference-equal to the input — the
+ * structural-sharing contract that makes per-slot recomposition
+ * cheap in the Compose adapter.
+ *
+ * O(depth-of-node) in time.
+ *
+ * @throws IllegalArgumentException when [id] is not in the document
+ * or its node type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.set(
+    id: NodeId,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument {
+    @Suppress("UNCHECKED_CAST")
+    val node =
+        findById(id) as? N
+            ?: throw IllegalArgumentException("node not found or wrong type: $id")
+    val updated = attr.set(node, value)
+    val newRoot = rebuildRoot(id, updated)
+    // doc.set preserves every NodeId and the tree shape, so parentOf
+    // and childIndexOf are reusable as-is — no reindex.
+    return SvgDocument(newRoot, parentOf, childIndexOf)
+}
+
+/**
+ * Read an attribute from the node identified by [id].
+ *
+ * @throws IllegalArgumentException when [id] is not in the document
+ * or its node type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.get(
+    id: NodeId,
+    attr: Attribute<N, V>,
+): V {
+    @Suppress("UNCHECKED_CAST")
+    val node =
+        findById(id) as? N
+            ?: throw IllegalArgumentException("node not found or wrong type: $id")
+    return attr.get(node)
+}
+
+/** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
+private fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
+    (getElementById(svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
+
+/**
+ * Replace one attribute on the node whose SVG `id` attribute equals [svgId],
+ * returning a new document with the same structural-sharing and O(depth-of-node)
+ * guarantees as [set(NodeId, attr, value)][set].
+ *
+ * Duplicated ids resolve to the first occurrence in document order (same
+ * first-occurrence-wins index as [getElementById]).
+ *
+ * @throws IllegalArgumentException when no node carries [svgId], or when the
+ * matched node's type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.set(
+    svgId: String,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument = set(nodeIdForSvgId(svgId), attr, value)
+
+/**
+ * Read one attribute from the node whose SVG `id` attribute equals [svgId].
+ * Delegates to [get(NodeId, attr)][get] after resolving the id.
+ *
+ * Duplicated ids resolve to the first occurrence in document order (same
+ * first-occurrence-wins index as [getElementById]).
+ *
+ * @throws IllegalArgumentException when no node carries [svgId], or when the
+ * matched node's type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.get(
+    svgId: String,
+    attr: Attribute<N, V>,
+): V = get(nodeIdForSvgId(svgId), attr)
+
+/**
+ * Append [child] to the container at [parentId]. [child]'s [NodeId]
+ * (and every descendant's) must not already exist in this document.
+ * Re-indexes the inserted subtree.
+ *
+ * @throws IllegalArgumentException when [parentId] is not in the
+ * document or does not identify a container.
+ */
+fun SvgDocument.append(
+    parentId: NodeId,
+    child: SvgNode,
+): SvgDocument {
+    val node =
+        findById(parentId)
+            ?: throw IllegalArgumentException("parent $parentId not a container or not in document")
+    val parent =
+        node.asContainerOrThrow {
+            IllegalArgumentException("parent $parentId not a container or not in document")
+        }
+    val newChildren = parent.children.asPersistent().add(child)
+    val newParent = parent.withChildren(newChildren)
+    val newRoot = rebuildRoot(parentId, newParent)
+    return SvgDocument.wrap(newRoot)
+}
+
+/**
+ * Remove the node at [nodeId] (and its subtree). Re-indexes; sibling
+ * indices after the removal shift down by one.
+ *
+ * @throws IllegalArgumentException when [nodeId] is the root or is not
+ * in the document (the root cannot be removed).
+ */
+fun SvgDocument.remove(nodeId: NodeId): SvgDocument {
+    val parentId =
+        parentOf[nodeId]
+            ?: throw IllegalArgumentException("cannot remove root or unknown node: $nodeId")
+    val parent =
+        (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
+            .asContainerOrError("parent of $nodeId is not a container: $parentId")
+    val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
+    val newChildren = parent.children.asPersistent().removeAt(idx)
+    val newParent = parent.withChildren(newChildren)
+    val newRoot = rebuildRoot(parentId, newParent)
+    return SvgDocument.wrap(newRoot)
+}
+
+/**
+ * Replace the node at [nodeId] with [new]. [new] adopts [nodeId]'s
+ * parent slot but contributes its own (different) [NodeId] — the
+ * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
+ *
+ * @throws IllegalArgumentException when [nodeId] is the root or is not
+ * in the document (the root cannot be replaced).
+ */
+fun SvgDocument.replace(
+    nodeId: NodeId,
+    new: SvgNode,
+): SvgDocument {
+    val parentId =
+        parentOf[nodeId]
+            ?: throw IllegalArgumentException("cannot replace root or unknown node: $nodeId")
+    val parent =
+        (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
+            .asContainerOrError("parent of $nodeId is not a container: $parentId")
+    val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
+    val newChildren = parent.children.asPersistent().set(idx, new)
+    val newParent = parent.withChildren(newChildren)
+    val newRoot = rebuildRoot(parentId, newParent)
+    return SvgDocument.wrap(newRoot)
+}
+
+/**
+ * Build the root→[targetId] ancestor chain, bottom-up, via [parentOf].
+ *
+ * Returns `chain[0] == targetId` … `chain.last() == root.nodeId`, or
+ * `null` when the chain is broken (i.e. [targetId] is unreachable from
+ * the root). The single source of the chain walk shared by [findById]
+ * (which honours the `null`) and [rebuildRoot] (where a broken chain is
+ * a programming error).
+ */
+private fun SvgDocument.pathFromRoot(targetId: NodeId): List<NodeId>? {
+    if (targetId == root.nodeId) return listOf(targetId)
+    val chain = mutableListOf(targetId)
+    while (chain.last() != root.nodeId) {
+        val next = parentOf[chain.last()] ?: return null
+        chain.add(next)
+    }
+    return chain
+}
+
+/**
+ * Replace one subtree at [targetId] with [replacement] (which must
+ * carry the same [NodeId] for the doc.set/replace path or a fresh
+ * one for the append/remove paths). Rebuilds every container on the
+ * path from [targetId] to the root; nodes off the path are reused
+ * by reference.
+ *
+ * Returns the new root as a statically-typed [SvgSvg] — the single
+ * root-narrowing surface for the mutation API, so no caller needs an
+ * unsafe root cast. A new `SvgContainer` subtype is still forced into a
+ * compile-time decision at the descent's [asContainerOrError] `when`.
+ */
+private fun SvgDocument.rebuildRoot(
+    targetId: NodeId,
+    replacement: SvgNode,
+): SvgSvg {
+    if (targetId == root.nodeId) return replacement.asSvgOrError("root replacement")
+    val chain = pathFromRoot(targetId) ?: error("broken parent chain to $targetId")
+    // chain[0] == targetId, chain[last] == root.nodeId.
+    // Resolve the container instance at each depth from root down.
+    val containers = mutableListOf<SvgContainer>(root)
+    for (i in chain.size - 2 downTo 1) {
+        val parent = containers.last()
+        val idx = childIndexOf[chain[i]] ?: error("no childIndex for ${chain[i]}")
+        val child =
+            parent.children[idx].asContainerOrError("expected container at depth ${chain.size - 1 - i}")
+        containers.add(child)
+    }
+    // Rebuild from leaf up. containers[i] sits at chain[chain.size-1-i],
+    // so the path child being replaced INSIDE it is the chain entry one
+    // step further down: chain[containers.size - 1 - i]. All containers
+    // above the root rebuild via withChildren; the root (containers[0],
+    // statically SvgSvg) rebuilds via copy so the return type is SvgSvg.
+    var current: SvgNode = replacement
+    for (i in containers.size - 1 downTo 1) {
+        val parent = containers[i]
+        val pathChild = chain[containers.size - 1 - i]
+        val idx = childIndexOf[pathChild] ?: error("no childIndex for $pathChild")
+        val newChildren = parent.children.asPersistent().set(idx, current)
+        current = parent.withChildren(newChildren)
+    }
+    val rootPathChild = chain[containers.size - 1]
+    val rootIdx = childIndexOf[rootPathChild] ?: error("no childIndex for $rootPathChild")
+    return root.copy(children = root.children.asPersistent().set(rootIdx, current))
+}
+
+/**
+ * Narrow [this] node to its [SvgContainer] type via an exhaustive
+ * `when` over the sealed [SvgNode] hierarchy (no `else`), returning
+ * `null` on any non-container node.
+ *
+ * This is the single container-narrowing surface for the mutation API:
+ * [asContainerOrError] and [asContainerOrThrow] are thin wrappers that
+ * turn the `null` into their respective failure, and [findById]'s walk
+ * consumes the `null` directly. Keeping one `when` means a new
+ * `SvgContainer` subtype forces a compile-time decision in exactly one
+ * place.
+ *
+ * The non-container side is folded onto the sealed sub-interfaces
+ * ([SvgGraphic] for the drawable leaves, [SvgUse]) plus the handful of
+ * direct [SvgNode] leaves, rather than re-listing every concrete type:
+ * a new graphics leaf is correctly a non-container and needs no edit
+ * here, while a new container (positive arm) or a new non-graphic
+ * direct [SvgNode] leaf (uncovered) still breaks compilation.
+ */
+private fun SvgNode.asContainerOrNull(): SvgContainer? =
+    when (this) {
+        is SvgSvg,
+        is SvgG,
+        is SvgClipPath,
+        is SvgDefs,
+        is SvgSymbol,
+        -> this
+
+        is SvgGraphic,
+        is SvgUse,
+        is SvgFilter,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        is SvgPattern,
+        -> null
+    }
+
+/**
+ * Narrow [this] node to its [SvgContainer] type, throwing
+ * [IllegalStateException] (via [error]) on any non-container node —
+ * the "can't happen" contract for the [remove]/[replace] entry points
+ * and the [rebuildRoot] descent. [where] describes the call context.
+ */
+private fun SvgNode.asContainerOrError(where: String): SvgContainer =
+    asContainerOrNull()
+        ?: error("$where: expected a container, got ${this::class.simpleName}")
+
+/**
+ * Narrow [this] node to its [SvgContainer] type, throwing the exception
+ * produced by [onLeaf] on any non-container node. Used by [append],
+ * whose public contract is [IllegalArgumentException] (not the
+ * [IllegalStateException] of [asContainerOrError]).
+ */
+private inline fun SvgNode.asContainerOrThrow(onLeaf: () -> Throwable): SvgContainer = asContainerOrNull() ?: throw onLeaf()
+
+/**
+ * Narrow [this] node to [SvgSvg] via an exhaustive `when` over the
+ * sealed [SvgNode] hierarchy (no `else`), throwing [IllegalStateException]
+ * (via [error]) on every non-`SvgSvg` subtype — the root-position
+ * narrowing for [rebuildRoot]'s `targetId == root` path (a "can't
+ * happen" case: that replacement is always the rebuilt [SvgSvg] root).
+ *
+ * The non-`SvgSvg` side folds onto the remaining containers plus the
+ * sealed leaf sub-interfaces; only [SvgSvg] is singled out, so a new
+ * container subtype still breaks compilation here.
+ */
+private fun SvgNode.asSvgOrError(where: String): SvgSvg =
+    when (this) {
+        is SvgSvg -> this
+
+        is SvgG,
+        is SvgClipPath,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgGraphic,
+        is SvgUse,
+        is SvgFilter,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        is SvgPattern,
+        -> error("$where: expected an svg root, got ${this::class.simpleName}")
+    }
+
+/**
+ * Return a copy of [this] container with its [SvgContainer.children]
+ * replaced. The exhaustive `when` flags every newly-added container
+ * subtype at compile time.
+ */
+internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): SvgContainer =
+    when (this) {
+        is SvgSvg -> this.copy(children = newChildren)
+        is SvgG -> this.copy(children = newChildren)
+        is SvgClipPath -> this.copy(children = newChildren)
+        is SvgDefs -> this.copy(children = newChildren)
+        is SvgSymbol -> this.copy(children = newChildren)
+    }
+
+private fun ImmutableList<SvgNode>.asPersistent(): PersistentList<SvgNode> = this as? PersistentList<SvgNode> ?: this.toPersistentList()

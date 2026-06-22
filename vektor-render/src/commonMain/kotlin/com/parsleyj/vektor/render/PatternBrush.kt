@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Brush
-import com.parsleyj.vektor.core.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
 
 /**
  * Build a tiling [Brush] from a resolved `<pattern>`.

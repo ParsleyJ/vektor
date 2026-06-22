@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.core.Color
-import com.parsleyj.vektor.core.FilterPrimitive
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SvgDefs
-import com.parsleyj.vektor.core.SvgFilter
-import com.parsleyj.vektor.core.SvgRect
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

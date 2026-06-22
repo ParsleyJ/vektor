@@ -1,14 +1,14 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Attributes
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.NodeId
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.core.SvgStylable
-import com.parsleyj.vektor.core.SvgSvg
-import com.parsleyj.vektor.core.set
+import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
@@ -78,13 +78,13 @@ internal class SvgParser(
  * Apply the author CSS rules accumulated in [ctx] to every stylable node
  * in [root], returning a rewritten tree.
  *
- * Non-[com.parsleyj.vektor.core.SvgStylable] nodes (accessibility nodes:
+ * Non-[com.parsleyj.vektor.core.model.SvgStylable] nodes (accessibility nodes:
  * `<title>`, `<desc>`, `<metadata>`) are skipped — they carry no style surface
  * and are never matched against author rules.
  *
- * For each matched stylable node the resolved [com.parsleyj.vektor.core.Style]
- * is applied via [com.parsleyj.vektor.core.SvgDocument.set], which preserves all
- * [com.parsleyj.vektor.core.NodeId]s. When the cascaded style is identical to
+ * For each matched stylable node the resolved [com.parsleyj.vektor.core.style.Style]
+ * is applied via [com.parsleyj.vektor.core.model.SvgDocument.set], which preserves all
+ * [com.parsleyj.vektor.core.model.NodeId]s. When the cascaded style is identical to
  * the node's existing style, the node instance is kept as-is (structural sharing).
  *
  * Returns [root] unchanged when both [ParseContext.cssRules] and

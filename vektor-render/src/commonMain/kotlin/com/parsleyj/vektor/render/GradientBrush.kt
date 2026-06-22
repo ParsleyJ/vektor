@@ -1,10 +1,14 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.Brush
-import com.parsleyj.vektor.core.Color
-import com.parsleyj.vektor.core.ResolvedPaint
-import com.parsleyj.vektor.core.ResolvedStop
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStop
 import kotlin.math.pow
+
+/** Minimum stop-offset gap below which two adjacent gradient stops are
+ *  considered identical and no interpolated spans are inserted between them. */
+private const val STOP_OFFSET_MERGE_EPSILON = 1e-4f
 
 /**
  * Materialize a resolved gradient as a Compose [Brush].
@@ -50,7 +54,7 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
         val a = stops[i]
         val b = stops[i + 1]
         out += a
-        if (a.color == b.color || b.offset - a.offset < 1e-4f) continue
+        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) continue
         for (k in 1 until SEGMENTS_PER_SPAN) {
             val t = k / SEGMENTS_PER_SPAN.toFloat()
             out +=

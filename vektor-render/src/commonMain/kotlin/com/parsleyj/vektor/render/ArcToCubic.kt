@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.PathCommand
-import com.parsleyj.vektor.core.arcCenterParameterization
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.arcCenterParameterization
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil

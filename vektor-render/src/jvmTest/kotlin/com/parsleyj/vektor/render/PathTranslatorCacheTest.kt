@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.render
 
-import com.parsleyj.vektor.core.PathCommand
-import com.parsleyj.vektor.core.PathData
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertNotSame

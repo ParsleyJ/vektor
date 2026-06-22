@@ -1,40 +1,40 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.ClipPathUnits
-import com.parsleyj.vektor.core.Color
-import com.parsleyj.vektor.core.FilterPrimitive
-import com.parsleyj.vektor.core.GradientUnits
 import com.parsleyj.vektor.core.ImageRef
-import com.parsleyj.vektor.core.Point
-import com.parsleyj.vektor.core.PreserveAspectRatio
-import com.parsleyj.vektor.core.Rect
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SpreadMethod
-import com.parsleyj.vektor.core.SvgCircle
-import com.parsleyj.vektor.core.SvgClipPath
-import com.parsleyj.vektor.core.SvgDefs
-import com.parsleyj.vektor.core.SvgEllipse
-import com.parsleyj.vektor.core.SvgFilter
-import com.parsleyj.vektor.core.SvgG
-import com.parsleyj.vektor.core.SvgImage
-import com.parsleyj.vektor.core.SvgLine
-import com.parsleyj.vektor.core.SvgLinearGradient
-import com.parsleyj.vektor.core.SvgMetadata
-import com.parsleyj.vektor.core.SvgNode
-import com.parsleyj.vektor.core.SvgPath
-import com.parsleyj.vektor.core.SvgPattern
-import com.parsleyj.vektor.core.SvgPolygon
-import com.parsleyj.vektor.core.SvgPolyline
-import com.parsleyj.vektor.core.SvgRadialGradient
-import com.parsleyj.vektor.core.SvgRect
-import com.parsleyj.vektor.core.SvgStop
-import com.parsleyj.vektor.core.SvgSvg
-import com.parsleyj.vektor.core.SvgSymbol
-import com.parsleyj.vektor.core.SvgText
-import com.parsleyj.vektor.core.SvgTextRun
-import com.parsleyj.vektor.core.SvgUse
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.SpreadMethod
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
+import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgStop
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.toPersistentList
 
@@ -458,7 +458,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
  * the two units attributes, `patternTransform`, `href`, and `id`, then
  * collects the tile template children via [ParseContext.parseContainerChildren]
  * (the children-only collector — a pattern is a bare [SvgPattern] leaf, NOT
- * an [com.parsleyj.vektor.core.SvgContainer], so the children land in the
+ * an [com.parsleyj.vektor.core.model.SvgContainer], so the children land in the
  * [SvgPattern.tile] field rather than on a container surface).
  *
  * RED-phase note: the attrs ARE read now (preferred over deferring), so a

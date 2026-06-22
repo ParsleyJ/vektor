@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.Style
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -433,7 +433,7 @@ class DocumentProjectionCacheUnitTest {
 // ---------------------------------------------------------------------------
 
 /**
- * Minimal [com.parsleyj.vektor.core.SvgDocument] for cache-key tests — one
+ * Minimal [com.parsleyj.vektor.core.model.SvgDocument] for cache-key tests — one
  * circle inside a 100×100 viewBox. Each call mints a new instance, so two
  * calls produce reference-distinct documents with identical structure.
  */

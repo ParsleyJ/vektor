@@ -4,16 +4,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.PathScope
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.core.close
-import com.parsleyj.vektor.core.lineTo
-import com.parsleyj.vektor.core.moveTo
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path.PathScope
+import com.parsleyj.vektor.core.path.close
+import com.parsleyj.vektor.core.path.lineTo
+import com.parsleyj.vektor.core.path.moveTo
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Callable
@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import com.parsleyj.vektor.core.Color as VektorColor
+import com.parsleyj.vektor.core.paint.Color as VektorColor
 
 /**
  * Concurrency regression guard for issue #39 — the real safety property

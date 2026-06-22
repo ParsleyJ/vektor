@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.testsupport
 
-import com.parsleyj.vektor.core.Color
+import com.parsleyj.vektor.core.paint.Color
 
 /**
  * Shared palette of fully-resolved test colors — the single source for the

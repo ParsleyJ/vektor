@@ -9,12 +9,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import com.parsleyj.vektor.core.FontStyle
-import com.parsleyj.vektor.core.Point
-import com.parsleyj.vektor.core.ResolvedTextRun
-import com.parsleyj.vektor.core.ResolvedTextStyle
-import com.parsleyj.vektor.core.TextAnchor
-import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.projection.ResolvedTextRun
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.TextAnchor
 import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
 
 /**

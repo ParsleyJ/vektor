@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.parsleyj.vektor.core.renderTree
-import com.parsleyj.vektor.core.toCanvas
+import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize

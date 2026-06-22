@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
-import com.parsleyj.vektor.core.Renderable
+import com.parsleyj.vektor.core.projection.Renderable
 
 /**
  * Strategy for emitting a projected [Renderable] tree onto a Compose

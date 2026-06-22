@@ -12,7 +12,7 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 
 /**
  * Fold parse and rasterize into a single call — the shortest path from raw SVG markup
- * to a rendered [RasterizeResult] without managing a [com.parsleyj.vektor.core.SvgDocument]
+ * to a rendered [RasterizeResult] without managing a [com.parsleyj.vektor.core.model.SvgDocument]
  * lifetime.
  *
  * Parses [xml] and immediately rasterizes the resulting document. All rasterization

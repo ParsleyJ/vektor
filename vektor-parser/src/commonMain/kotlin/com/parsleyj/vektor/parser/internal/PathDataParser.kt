@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.PathCommand
-import com.parsleyj.vektor.core.PathData
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI

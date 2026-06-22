@@ -20,20 +20,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.Attributes
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Color
-import com.parsleyj.vektor.core.NodeId
-import com.parsleyj.vektor.core.Paint
-import com.parsleyj.vektor.core.PathData
-import com.parsleyj.vektor.core.StrokeLineCap
-import com.parsleyj.vektor.core.Style
-import com.parsleyj.vektor.core.SvgDocument
-import com.parsleyj.vektor.core.cubicTo
-import com.parsleyj.vektor.core.length
-import com.parsleyj.vektor.core.lineTo
-import com.parsleyj.vektor.core.moveTo
-import com.parsleyj.vektor.core.set
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.cubicTo
+import com.parsleyj.vektor.core.path.length
+import com.parsleyj.vektor.core.path.lineTo
+import com.parsleyj.vektor.core.path.moveTo
+import com.parsleyj.vektor.core.style.StrokeLineCap
+import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -130,8 +131,7 @@ private fun buildDashRevealDocument(): DashRevealDocumentSnapshot {
         Build.document {
             svg(
                 viewBox =
-                    com.parsleyj.vektor.core
-                        .Rect(0f, 0f, 200f, 200f),
+                    Rect(0f, 0f, 200f, 200f),
             ) {
                 val svgPath =
                     path(style = baseStyle) {

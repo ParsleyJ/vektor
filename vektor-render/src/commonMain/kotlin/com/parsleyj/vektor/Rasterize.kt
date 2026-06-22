@@ -12,33 +12,33 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.parsleyj.vektor.core.Affine
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.Container
 import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.ImageLike
-import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Renderable
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.SvgDocument
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.SvgNode
-import com.parsleyj.vektor.core.TextLike
 import com.parsleyj.vektor.core.chain
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
-import com.parsleyj.vektor.core.renderTree
-import com.parsleyj.vektor.core.toCanvas
-import com.parsleyj.vektor.core.viewBoxFit
-import com.parsleyj.vektor.internal.encodeImage
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
 import com.parsleyj.vektor.render.RenderKoin
 import com.parsleyj.vektor.render.SvgRenderer
+import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.platformTextMeasurer
 import kotlin.math.roundToInt
-import com.parsleyj.vektor.core.Size as CoreSize
+import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
 /**
  * Sentinel [DocProjectionKey.isSlotToken] for the full-document (no-slot)

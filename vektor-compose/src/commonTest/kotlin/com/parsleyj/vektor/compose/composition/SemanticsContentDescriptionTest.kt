@@ -15,7 +15,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.Rect
+import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 
 /**
@@ -50,7 +50,7 @@ class SemanticsContentDescriptionTest {
     // Fixtures — file-level private helpers (house rules: no local functions)
     // -------------------------------------------------------------------------
 
-    private fun docWithTitle(title: String): com.parsleyj.vektor.core.SvgDocument =
+    private fun docWithTitle(title: String): com.parsleyj.vektor.core.model.SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 title(title)
@@ -60,7 +60,7 @@ class SemanticsContentDescriptionTest {
     private fun docWithTitleAndDesc(
         title: String,
         desc: String,
-    ): com.parsleyj.vektor.core.SvgDocument =
+    ): com.parsleyj.vektor.core.model.SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 title(title)
@@ -68,7 +68,7 @@ class SemanticsContentDescriptionTest {
             }
         }
 
-    private fun docWithoutTitle(): com.parsleyj.vektor.core.SvgDocument =
+    private fun docWithoutTitle(): com.parsleyj.vektor.core.model.SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 rect(x = 0f, y = 0f, width = 10f, height = 10f)

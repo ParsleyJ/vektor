@@ -2,8 +2,8 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.RenderEffectSpec
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Paint as SkiaPaint

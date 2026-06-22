@@ -10,15 +10,15 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.sp
-import com.parsleyj.vektor.core.Affine
-import com.parsleyj.vektor.core.Container
-import com.parsleyj.vektor.core.ImageLike
-import com.parsleyj.vektor.core.NodeId
-import com.parsleyj.vektor.core.PathLike
-import com.parsleyj.vektor.core.Rect
-import com.parsleyj.vektor.core.Renderable
-import com.parsleyj.vektor.core.SlotMarker
-import com.parsleyj.vektor.core.TextLike
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 
 private val NodeBoundsColor = Color(0xCCE91E63.toInt())
 private val SlotRegionStrokeColor = Color(0xFF00BCD4.toInt())
@@ -93,7 +93,7 @@ data class FlashConfig(
  *
  * @property rect the node's axis-aligned bounding box in canvas (device) coordinates,
  *   already accounting for all ancestor transforms. The rect is a core
- *   [com.parsleyj.vektor.core.Rect] — no Compose types — so [OverlayItem]s are
+ *   [com.parsleyj.vektor.core.geometry.Rect] — no Compose types — so [OverlayItem]s are
  *   usable in headless tests without a composition.
  * @property label the id text to render at the rect's top-left corner, or `null` when
  *   [DebugOverlay.ids] is `false` or the node carries no id.
