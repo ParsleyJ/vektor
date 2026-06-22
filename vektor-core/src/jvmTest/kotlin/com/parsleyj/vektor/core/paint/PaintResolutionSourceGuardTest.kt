@@ -1,0 +1,75 @@
+package com.parsleyj.vektor.core.paint
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+
+/**
+ * Structural guard for the paint-resolution split (issue #24): reads each of
+ * the three split files as text and asserts the house rules hold at the seam
+ * the refactor touches: no unsafe `!!`, no `as?` narrowing, and no `as` cast
+ * to the sealed gradient template or `Svg` node types (the refactor must
+ * dispatch via exhaustive `when`, not casts).
+ *
+ * Lives in `jvmTest` rather than `commonTest` because `commonTest` has no
+ * portable file reader and the plan forbids adding a platform dependency
+ * purely for this guard; `java.io.File` is JVM stdlib, no new dependency.
+ */
+class PaintResolutionSourceGuardTest {
+    @Test
+    fun `GradientResolution source has no banned operators`() {
+        val source = readSourceFile(GRADIENT_RESOLUTION_RELATIVE_PATH).let(::assertNotNull)
+        assertBannedOperatorsAbsent(source, "GradientResolution.kt")
+    }
+
+    @Test
+    fun `PatternResolution source has no banned operators`() {
+        val source = readSourceFile(PATTERN_RESOLUTION_RELATIVE_PATH).let(::assertNotNull)
+        assertBannedOperatorsAbsent(source, "PatternResolution.kt")
+    }
+
+    @Test
+    fun `PaintResolution source has no banned operators`() {
+        val source = readSourceFile(PAINT_RESOLUTION_RELATIVE_PATH).let(::assertNotNull)
+        assertBannedOperatorsAbsent(source, "PaintResolution.kt")
+    }
+}
+
+private const val GRADIENT_RESOLUTION_RELATIVE_PATH =
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/GradientResolution.kt"
+
+private const val PATTERN_RESOLUTION_RELATIVE_PATH =
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PatternResolution.kt"
+
+private const val PAINT_RESOLUTION_RELATIVE_PATH =
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PaintResolution.kt"
+
+private fun assertBannedOperatorsAbsent(
+    source: String,
+    fileName: String,
+) {
+    assertFalse(source.contains("!!"), "$fileName must not use the !! operator")
+    assertFalse(source.contains(" as? "), "$fileName must not narrow with as?")
+    assertFalse(source.contains("as GradientTemplate"), "$fileName must not cast to GradientTemplate")
+    assertFalse(source.contains("as Svg"), "$fileName must not cast to a sealed Svg node type")
+}
+
+/**
+ * Read the file at [relativePath] as text by walking up from the JVM test
+ * working directory until the module-relative path resolves, returning null if
+ * it is not found (so the test fails with an actionable assertion rather than
+ * an opaque IO error). Walking up tolerates Gradle running tests from either
+ * the module dir or the repo root.
+ */
+private fun readSourceFile(relativePath: String): String? {
+    var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+    while (dir != null) {
+        val candidate = File(dir, relativePath)
+        if (candidate.isFile) return candidate.readText()
+        val nested = File(dir, "vektor-core/$relativePath")
+        if (nested.isFile) return nested.readText()
+        dir = dir.parentFile
+    }
+    return null
+}
