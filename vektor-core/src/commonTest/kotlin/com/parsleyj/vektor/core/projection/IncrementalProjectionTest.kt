@@ -27,6 +27,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf

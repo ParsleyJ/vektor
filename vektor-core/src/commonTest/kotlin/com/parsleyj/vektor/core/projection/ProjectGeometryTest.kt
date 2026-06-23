@@ -28,8 +28,10 @@ import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.IdentityCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.unaryPlus
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test

@@ -22,6 +22,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.projection.toCanvas
+import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.testutil.assertCloseTo

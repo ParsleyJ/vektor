@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test

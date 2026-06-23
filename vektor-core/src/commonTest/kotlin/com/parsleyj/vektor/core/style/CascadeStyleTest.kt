@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.CascadeStyle
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle

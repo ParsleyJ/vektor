@@ -1,3 +1,8 @@
+// detekt 1.23.8's bundled Kotlin compiler predates context parameters and cannot
+// associate a preceding KDoc with a `context(...)` declaration — false-positives
+// on UndocumentedPublicFunction for `stop`, `tspan`, and `unaryPlus` below.
+@file:Suppress("UndocumentedPublicFunction")
+
 package com.parsleyj.vektor.core
 
 import com.parsleyj.vektor.core.geometry.Affine
@@ -241,9 +246,11 @@ class ContainerScope internal constructor() {
         spreadMethod: SpreadMethod? = null,
         href: String? = null,
         color: Color? = null,
-        block: GradientScope.() -> Unit = {},
-    ): SvgLinearGradient =
-        Build
+        block: context(GradientScope) () -> Unit = {},
+    ): SvgLinearGradient {
+        val gs = GradientScope()
+        with(gs) { block() }
+        return Build
             .linearGradient(
                 id = id,
                 x1 = x1,
@@ -254,9 +261,10 @@ class ContainerScope internal constructor() {
                 gradientTransform = gradientTransform,
                 spreadMethod = spreadMethod,
                 href = href,
-                stops = GradientScope().apply(block).stops.toPersistentList(),
+                stops = gs.stops.toPersistentList(),
                 color = color,
             ).also(children::add)
+    }
 
     /** Append a freshly minted [SvgRadialGradient] — see [linearGradient]. */
     fun radialGradient(
@@ -272,9 +280,11 @@ class ContainerScope internal constructor() {
         spreadMethod: SpreadMethod? = null,
         href: String? = null,
         color: Color? = null,
-        block: GradientScope.() -> Unit = {},
-    ): SvgRadialGradient =
-        Build
+        block: context(GradientScope) () -> Unit = {},
+    ): SvgRadialGradient {
+        val gs = GradientScope()
+        with(gs) { block() }
+        return Build
             .radialGradient(
                 id = id,
                 cx = cx,
@@ -287,13 +297,14 @@ class ContainerScope internal constructor() {
                 gradientTransform = gradientTransform,
                 spreadMethod = spreadMethod,
                 href = href,
-                stops = GradientScope().apply(block).stops.toPersistentList(),
+                stops = gs.stops.toPersistentList(),
                 color = color,
             ).also(children::add)
+    }
 
     /**
      * Append a freshly minted [SvgText]: literal content via unary
-     * plus, nested tspans via [TextScope.tspan] —
+     * plus, nested tspans via [tspan] —
      * `text(x = 10f, y = 20f) { +"Hello "; tspan(style = italic) { +"world" } }`.
      */
     fun text(
@@ -302,17 +313,20 @@ class ContainerScope internal constructor() {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-        block: TextScope.() -> Unit = {},
-    ): SvgText =
-        Build
+        block: context(TextScope) () -> Unit = {},
+    ): SvgText {
+        val ts = TextScope()
+        with(ts) { block() }
+        return Build
             .text(
                 x = x,
                 y = y,
-                runs = TextScope().apply(block).runs.toPersistentList(),
+                runs = ts.runs.toPersistentList(),
                 style = style,
                 transform = transform,
                 id = id,
             ).also(children::add)
+    }
 
     /** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
     fun image(
@@ -438,31 +452,35 @@ class ContainerScope internal constructor() {
 @VektorDsl
 class TextScope internal constructor() {
     internal val runs: MutableList<SvgTextRun> = mutableListOf()
+}
 
-    /** Append literal character data. */
-    operator fun String.unaryPlus() {
-        runs += SvgTextRun.Text(this)
-    }
+/** Append literal character data to a [TextScope]. */
+context(scope: TextScope)
+operator fun String.unaryPlus() {
+    scope.runs += SvgTextRun.Text(this)
+}
 
-    /** Append a `<tspan>` run with its own pen controls and style layer. */
-    fun tspan(
-        x: Float? = null,
-        y: Float? = null,
-        dx: Float = 0f,
-        dy: Float = 0f,
-        style: Style = Style(),
-        block: TextScope.() -> Unit = {},
-    ) {
-        runs +=
-            SvgTextRun.Tspan(
-                x = x,
-                y = y,
-                dx = dx,
-                dy = dy,
-                runs = TextScope().apply(block).runs.toPersistentList(),
-                style = style,
-            )
-    }
+/** Append a `<tspan>` run with its own pen controls and style layer. */
+context(scope: TextScope)
+fun tspan(
+    x: Float? = null,
+    y: Float? = null,
+    dx: Float = 0f,
+    dy: Float = 0f,
+    style: Style = Style(),
+    block: context(TextScope) () -> Unit = {},
+) {
+    val inner = TextScope()
+    with(inner) { block() }
+    scope.runs +=
+        SvgTextRun.Tspan(
+            x = x,
+            y = y,
+            dx = dx,
+            dy = dy,
+            runs = inner.runs.toPersistentList(),
+            style = style,
+        )
 }
 
 /**
@@ -474,19 +492,20 @@ class TextScope internal constructor() {
 @VektorDsl
 class GradientScope internal constructor() {
     internal val stops: MutableList<SvgStop> = mutableListOf()
+}
 
-    /** Append one gradient stop. */
-    fun stop(
-        offset: Float,
-        color: Color,
-        opacity: Float = 1f,
-    ) {
-        val floor = stops.lastOrNull()?.offset ?: 0f
-        stops +=
-            SvgStop(
-                offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
-                stopColor = color,
-                stopOpacity = opacity,
-            )
-    }
+/** Append one gradient stop to a [GradientScope]. */
+context(scope: GradientScope)
+fun stop(
+    offset: Float,
+    color: Color,
+    opacity: Float = 1f,
+) {
+    val floor = scope.stops.lastOrNull()?.offset ?: 0f
+    scope.stops +=
+        SvgStop(
+            offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+            stopColor = color,
+            stopOpacity = opacity,
+        )
 }
