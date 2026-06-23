@@ -1,6 +1,10 @@
 package com.parsleyj.vektor.core.model
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.defs
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDefs

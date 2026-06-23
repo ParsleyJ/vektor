@@ -1,7 +1,9 @@
 package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.ParAlignment

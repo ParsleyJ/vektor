@@ -17,7 +17,6 @@ import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.attribute
-import com.parsleyj.vektor.core.model.set
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList

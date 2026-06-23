@@ -4,9 +4,10 @@
 // UndocumentedPublicFunction here. Suppress until detekt supports Kotlin 2.4+.
 @file:Suppress("UndocumentedPublicFunction")
 
-package com.parsleyj.vektor.core.path
+package com.parsleyj.vektor.build
 
-import com.parsleyj.vektor.core.VektorDsl
+import com.parsleyj.vektor.build.VektorDsl
+import com.parsleyj.vektor.core.path.PathCommand
 
 /**
  * Mutable accumulator behind the `path { ... }` DSL block.
@@ -23,10 +24,10 @@ import com.parsleyj.vektor.core.VektorDsl
  *
  * — and call them inside any `path { ... }` block; the enclosing
  * scope satisfies the context parameter without extension-function
- * syntax. The block itself is a plain receiver lambda
- * (`PathScope.() -> Unit`): an implicit receiver is a valid context
- * argument, and receiver lambdas keep the call-site syntax identical
- * to the rest of the Build DSL.
+ * syntax. The block itself is a context lambda
+ * (`context(PathScope) () -> Unit`): the factory provides the
+ * `PathScope` context via `with(scope) { block() }`, keeping the
+ * call-site syntax identical to the rest of the Build DSL.
  *
  * All coordinates are absolute and in the path's local space —
  * matching the [PathCommand] contract. There are no relative

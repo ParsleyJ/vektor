@@ -1,6 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.clipPath
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -166,7 +170,7 @@ class ClipResolutionUnitTest {
 
 private fun docWithClip(
     id: String,
-    children: com.parsleyj.vektor.core.ContainerScope.() -> Unit,
+    children: context(com.parsleyj.vektor.build.ContainerScope) () -> Unit,
 ): SvgDocument =
     Build.document {
         svg(viewBox = null) {

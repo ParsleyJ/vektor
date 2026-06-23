@@ -33,8 +33,6 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.get
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
 import com.parsleyj.vektor.core.style.Style

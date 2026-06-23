@@ -1,6 +1,14 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.stop
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.text
+import com.parsleyj.vektor.build.unaryPlus
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.CoreKoin
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.corePipelineModule

@@ -4,8 +4,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint

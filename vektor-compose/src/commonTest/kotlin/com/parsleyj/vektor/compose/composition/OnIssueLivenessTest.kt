@@ -9,9 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect

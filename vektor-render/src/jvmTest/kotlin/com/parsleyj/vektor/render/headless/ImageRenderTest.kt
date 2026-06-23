@@ -1,6 +1,8 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue

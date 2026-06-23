@@ -3,7 +3,6 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.core.CoreKoin
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.withTransform
 
 /**

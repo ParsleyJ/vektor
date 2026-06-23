@@ -1,7 +1,11 @@
 package com.parsleyj.vektor.core.model
 
-import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.ContainerScope
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.ContainerScope
+import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.radialGradient
+import com.parsleyj.vektor.build.stop
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -46,7 +50,7 @@ class SvgGradientTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
     /** A 200×100 viewBox doc holding [block]'s nodes, for resolution tests. */
-    private fun doc(block: ContainerScope.() -> Unit): SvgDocument =
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
         }

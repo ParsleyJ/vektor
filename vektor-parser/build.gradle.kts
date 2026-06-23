@@ -19,6 +19,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.vektorCore)
+            implementation(projects.vektorBuild)
             // Internal DI only — Koin types must never leak into the
             // public API surface, hence implementation not api.
             implementation(libs.koin.core)

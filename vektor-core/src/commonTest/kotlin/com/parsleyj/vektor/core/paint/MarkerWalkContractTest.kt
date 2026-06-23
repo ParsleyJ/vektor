@@ -1,7 +1,16 @@
 package com.parsleyj.vektor.core.paint
 
-import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.ContainerScope
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.ContainerScope
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.radialGradient
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.stop
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
@@ -57,7 +66,7 @@ class MarkerWalkContractTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
     /** A 200x100 viewBox doc holding the declared [block]. */
-    private fun doc(block: ContainerScope.() -> Unit): SvgDocument =
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
         }

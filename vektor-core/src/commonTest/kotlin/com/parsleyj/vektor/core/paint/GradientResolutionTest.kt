@@ -1,7 +1,16 @@
 package com.parsleyj.vektor.core.paint
 
-import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.ContainerScope
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.ContainerScope
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.defs
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.radialGradient
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.stop
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
@@ -12,7 +21,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.resolvePaintServer
@@ -20,6 +28,7 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +45,7 @@ import kotlin.test.assertTrue
  */
 class GradientResolutionTest {
     /** A 200×100 viewBox doc holding [gradients], plus a probe rect. */
-    private fun doc(block: ContainerScope.() -> Unit): SvgDocument =
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
         }

@@ -1,6 +1,12 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.filter
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.SvgIssue

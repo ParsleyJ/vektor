@@ -1,7 +1,18 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.ContainerScope
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.ContainerScope
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.desc
+import com.parsleyj.vektor.build.ellipse
+import com.parsleyj.vektor.build.line
+import com.parsleyj.vektor.build.metadata
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.polygon
+import com.parsleyj.vektor.build.polyline
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.title
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
@@ -35,14 +46,14 @@ class ShapeProjectionTest {
     private val pg = BasicShapesProjectGeometry()
     private val k = BasicShapesProjectGeometry.KAPPA
 
-    private fun projectSingle(block: ContainerScope.() -> Unit): PathLike {
+    private fun projectSingle(block: context(ContainerScope) () -> Unit): PathLike {
         val doc = Build.document { svg(viewBox = null) { block() } }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         assertEquals(1, root.children.size, "expected exactly one projected leaf")
         return root.children[0] as? PathLike ?: fail("child should be a PathLike")
     }
 
-    private fun projectNothing(block: ContainerScope.() -> Unit) {
+    private fun projectNothing(block: context(ContainerScope) () -> Unit) {
         val doc = Build.document { svg(viewBox = null) { block() } }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         assertEquals(0, root.children.size, "expected no projected leaves")

@@ -26,7 +26,6 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.set
 import kotlin.math.sqrt
 
 /**

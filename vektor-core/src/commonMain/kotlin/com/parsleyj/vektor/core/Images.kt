@@ -19,9 +19,7 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.attribute
-import com.parsleyj.vektor.core.model.get
-import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.model.setAttrInternal
 import kotlin.io.encoding.Base64
 
 /**
@@ -319,7 +317,7 @@ suspend fun loadAssets(
             onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
             continue
         }
-        out = out.set(nodeId, SvgImage.Href, ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+        out = out.setAttrInternal(nodeId, SvgImage.Href, ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
     }
     return out
 }

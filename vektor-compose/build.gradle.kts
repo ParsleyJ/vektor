@@ -30,6 +30,7 @@ kotlin {
             implementation(libs.kotlinx.coroutinesTest)
             // Shared cross-module test helpers (Koin override, TestColors).
             implementation(projects.vektorTestSupport)
+            implementation(projects.vektorBuild)
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
             implementation(compose.uiTest)
         }

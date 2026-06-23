@@ -35,6 +35,7 @@ kotlin {
             // Shared cross-module test helpers (Koin override, TestColors).
             // No cycle: core's *test* set → support → core's *main*.
             implementation(projects.vektorTestSupport)
+            implementation(projects.vektorBuild)
         }
         jvmTest.dependencies {
             // module.verify() — reflection-based graph check, JVM-only.
