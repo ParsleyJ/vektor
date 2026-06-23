@@ -256,6 +256,33 @@ class SvgDocument internal constructor(
 }
 
 /**
+ * Single-attribute structural-sharing replace — the internal edit kernel
+ * for [set]. Finds the node at [id], applies [attr].set, rebuilds the
+ * ancestor chain, and returns a new [SvgDocument] reusing the unchanged
+ * [parentOf]/[childIndexOf] indices (the tree shape is preserved).
+ *
+ * O(depth-of-node) in time.
+ *
+ * @throws IllegalArgumentException when [id] is not in the document
+ * or its node type does not match [attr]'s receiver type.
+ */
+internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
+    id: NodeId,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument {
+    @Suppress("UNCHECKED_CAST")
+    val node =
+        findById(id) as? N
+            ?: throw IllegalArgumentException("node not found or wrong type: $id")
+    val updated = attr.set(node, value)
+    val newRoot = rebuildRoot(id, updated)
+    // set preserves every NodeId and the tree shape, so parentOf
+    // and childIndexOf are reusable as-is — no reindex.
+    return SvgDocument(newRoot, parentOf, childIndexOf)
+}
+
+/**
  * Replace one attribute on the node identified by [id] with [value],
  * returning a new document. Unrelated subtrees (including sibling
  * subtrees of the target) remain reference-equal to the input — the
@@ -271,17 +298,7 @@ fun <N : SvgNode, V> SvgDocument.set(
     id: NodeId,
     attr: Attribute<N, V>,
     value: V,
-): SvgDocument {
-    @Suppress("UNCHECKED_CAST")
-    val node =
-        findById(id) as? N
-            ?: throw IllegalArgumentException("node not found or wrong type: $id")
-    val updated = attr.set(node, value)
-    val newRoot = rebuildRoot(id, updated)
-    // doc.set preserves every NodeId and the tree shape, so parentOf
-    // and childIndexOf are reusable as-is — no reindex.
-    return SvgDocument(newRoot, parentOf, childIndexOf)
-}
+): SvgDocument = setAttrInternal(id, attr, value)
 
 /**
  * Read an attribute from the node identified by [id].
@@ -301,7 +318,7 @@ fun <N : SvgNode, V> SvgDocument.get(
 }
 
 /** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
-private fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
+internal fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
     (getElementById(svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
 
 /**
@@ -319,7 +336,7 @@ fun <N : SvgNode, V> SvgDocument.set(
     svgId: String,
     attr: Attribute<N, V>,
     value: V,
-): SvgDocument = set(nodeIdForSvgId(svgId), attr, value)
+): SvgDocument = setAttrInternal(nodeIdForSvgId(svgId), attr, value)
 
 /**
  * Read one attribute from the node whose SVG `id` attribute equals [svgId].
