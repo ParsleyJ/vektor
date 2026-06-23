@@ -129,3 +129,5 @@ and `:vektor-samples` `commonMain`; the test source sets of `:vektor-core`,
 
 **Gate-list wrinkle:** `vektor-build` is included in the detekt KDoc gate's
 hardcoded `kdocGateMainSourceDirs` list in the root `build.gradle.kts`.
+
+**Detached block twins:** every `context(ContainerScope)` DSL builder in `BuildDsl.kt` has a matching `Build.*` twin that runs the same block scope, collects its children/runs/stops, and returns the constructed node detached (not appended to any parent) — for use as `SvgDocument.append` / `replace` payloads.
