@@ -1,7 +1,10 @@
 package com.parsleyj.vektor
 
+import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.DocumentScope
+import com.parsleyj.vektor.build.GradientScope
 import com.parsleyj.vektor.build.PathScope
+import com.parsleyj.vektor.build.TextScope
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -483,4 +486,92 @@ object Build {
             }
         return SvgDocument.wrap(root)
     }
+
+    /** Detached `<g>` block twin. TODO("C3: detached twin"). */
+    fun g(
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        id: String? = null,
+        block: context(ContainerScope) () -> Unit,
+    ): SvgG = TODO("C3: detached twin")
+
+    /** Detached `<defs>` block twin. TODO("C3: detached twin"). */
+    fun defs(
+        id: String? = null,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgDefs = TODO("C3: detached twin")
+
+    /** Detached `<symbol>` block twin. TODO("C3: detached twin"). */
+    fun symbol(
+        id: String? = null,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        overflowVisible: Boolean = false,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgSymbol = TODO("C3: detached twin")
+
+    /** Detached `<clipPath>` block twin. TODO("C3: detached twin"). */
+    fun clipPath(
+        id: String? = null,
+        units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgClipPath = TODO("C3: detached twin")
+
+    /** Detached `<text>` block twin. TODO("C3: detached twin"). */
+    fun text(
+        x: Float = 0f,
+        y: Float = 0f,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+        block: context(TextScope) () -> Unit,
+    ): SvgText = TODO("C3: detached twin")
+
+    /** Detached `<linearGradient>` block twin. TODO("C3: detached twin"). */
+    fun linearGradient(
+        id: String? = null,
+        x1: Length? = null,
+        y1: Length? = null,
+        x2: Length? = null,
+        y2: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: context(GradientScope) () -> Unit,
+    ): SvgLinearGradient = TODO("C3: detached twin")
+
+    /** Detached `<radialGradient>` block twin. TODO("C3: detached twin"). */
+    fun radialGradient(
+        id: String? = null,
+        cx: Length? = null,
+        cy: Length? = null,
+        r: Length? = null,
+        fx: Length? = null,
+        fy: Length? = null,
+        fr: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: context(GradientScope) () -> Unit,
+    ): SvgRadialGradient = TODO("C3: detached twin")
+
+    /** Detached `<svg>` block twin. TODO("C3: detached twin"). */
+    fun svg(
+        viewBox: Rect?,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        id: String? = null,
+        block: context(ContainerScope) () -> Unit,
+    ): SvgSvg = TODO("C3: detached twin")
 }
