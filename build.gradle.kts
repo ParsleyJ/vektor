@@ -56,7 +56,7 @@ spotless {
 // excluded by selecting the `*Main` directories explicitly (a `*Main` include
 // glob on the Detekt task did not reliably exclude them).
 val kdocGateMainSourceDirs =
-    listOf("vektor-core", "vektor-parser", "vektor-render", "vektor-compose", "vektor-samples")
+    listOf("vektor-core", "vektor-build", "vektor-parser", "vektor-render", "vektor-compose", "vektor-samples")
         .flatMap { module ->
             file("$module/src")
                 .listFiles()
