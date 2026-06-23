@@ -3,7 +3,9 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.CoreKoin
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.circle
 import com.parsleyj.vektor.core.corePipelineModule
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -14,6 +16,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
@@ -31,7 +34,9 @@ import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.IdentityCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.text
 import com.parsleyj.vektor.core.unaryPlus
+import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test

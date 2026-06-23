@@ -4,11 +4,15 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ContainerScope
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.defs
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -16,9 +20,12 @@ import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.resolvePaintServer
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.radialGradient
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
@@ -37,7 +44,7 @@ import kotlin.test.assertTrue
  */
 class GradientResolutionTest {
     /** A 200×100 viewBox doc holding [gradients], plus a probe rect. */
-    private fun doc(block: ContainerScope.() -> Unit): SvgDocument =
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
         }

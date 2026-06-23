@@ -4,6 +4,10 @@ import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.clipPath
+import com.parsleyj.vektor.core.defs
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -25,7 +29,10 @@ import com.parsleyj.vektor.core.projection.ExpandUses
 import com.parsleyj.vektor.core.projection.InliningExpandUses
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.symbol
+import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

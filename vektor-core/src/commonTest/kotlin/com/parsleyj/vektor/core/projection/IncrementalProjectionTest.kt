@@ -2,8 +2,12 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.CoreKoin
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.clipPath
 import com.parsleyj.vektor.core.corePipelineModule
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -17,6 +21,7 @@ import com.parsleyj.vektor.core.model.replace
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
@@ -27,8 +32,10 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.dsl.module

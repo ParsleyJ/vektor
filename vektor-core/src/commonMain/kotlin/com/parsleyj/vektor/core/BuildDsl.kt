@@ -80,10 +80,11 @@ class DocumentScope internal constructor() {
         transform: Affine = Affine.identity(),
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
         id: String? = null,
-        block: ContainerScope.() -> Unit = {},
+        block: context(ContainerScope) () -> Unit = {},
     ) {
         check(root == null) { "document supports a single root <svg>" }
-        val inner = ContainerScope().apply(block)
+        val inner = ContainerScope()
+        with(inner) { block() }
         root =
             SvgSvg(
                 nodeId = NodeId.mint(),
@@ -109,341 +110,366 @@ class DocumentScope internal constructor() {
 @VektorDsl
 class ContainerScope internal constructor() {
     internal val children: MutableList<SvgNode> = mutableListOf()
+}
 
-    /** Append a freshly minted [SvgCircle] to this container. */
-    fun circle(
-        cx: Float,
-        cy: Float,
-        r: Float,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgCircle = Build.circle(cx, cy, r, style, transform, id).also(children::add)
+/** Append a freshly minted [SvgCircle] to this container. */
+context(scope: ContainerScope)
+fun circle(
+    cx: Float,
+    cy: Float,
+    r: Float,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgCircle = Build.circle(cx, cy, r, style, transform, id).also(scope.children::add)
 
-    /** Append a freshly minted [SvgRect] to this container. */
-    fun rect(
-        x: Float,
-        y: Float,
-        width: Float,
-        height: Float,
-        rx: Float? = null,
-        ry: Float? = null,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgRect = Build.rect(x, y, width, height, rx, ry, style, transform, id).also(children::add)
+/** Append a freshly minted [SvgRect] to this container. */
+context(scope: ContainerScope)
+fun rect(
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+    rx: Float? = null,
+    ry: Float? = null,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgRect = Build.rect(x, y, width, height, rx, ry, style, transform, id).also(scope.children::add)
 
-    /** Append a freshly minted [SvgEllipse] to this container. */
-    fun ellipse(
-        cx: Float,
-        cy: Float,
-        rx: Float,
-        ry: Float,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgEllipse = Build.ellipse(cx, cy, rx, ry, style, transform, id).also(children::add)
+/** Append a freshly minted [SvgEllipse] to this container. */
+context(scope: ContainerScope)
+fun ellipse(
+    cx: Float,
+    cy: Float,
+    rx: Float,
+    ry: Float,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgEllipse = Build.ellipse(cx, cy, rx, ry, style, transform, id).also(scope.children::add)
 
-    /** Append a freshly minted [SvgLine] to this container. */
-    fun line(
-        x1: Float,
-        y1: Float,
-        x2: Float,
-        y2: Float,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgLine = Build.line(x1, y1, x2, y2, style, transform, id).also(children::add)
+/** Append a freshly minted [SvgLine] to this container. */
+context(scope: ContainerScope)
+fun line(
+    x1: Float,
+    y1: Float,
+    x2: Float,
+    y2: Float,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgLine = Build.line(x1, y1, x2, y2, style, transform, id).also(scope.children::add)
 
-    /** Append a freshly minted [SvgPolygon] to this container. */
-    fun polygon(
-        points: ImmutableList<Point>,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgPolygon = Build.polygon(points, style, transform, id).also(children::add)
+/** Append a freshly minted [SvgPolygon] to this container. */
+context(scope: ContainerScope)
+fun polygon(
+    points: ImmutableList<Point>,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgPolygon = Build.polygon(points, style, transform, id).also(scope.children::add)
 
-    /** Append a freshly minted [SvgPolyline] to this container. */
-    fun polyline(
-        points: ImmutableList<Point>,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgPolyline = Build.polyline(points, style, transform, id).also(children::add)
+/** Append a freshly minted [SvgPolyline] to this container. */
+context(scope: ContainerScope)
+fun polyline(
+    points: ImmutableList<Point>,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgPolyline = Build.polyline(points, style, transform, id).also(scope.children::add)
 
-    /**
-     * Append a freshly minted [SvgPath] built via the [PathScope]
-     * command DSL. Top-level context-parameter helpers (and any
-     * user-defined `context(_: PathScope)` functions) resolve against
-     * the block's receiver.
-     */
-    fun path(
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-        block: context(PathScope) () -> Unit = {},
-    ): SvgPath = Build.path(style, transform, id, block).also(children::add)
+/**
+ * Append a freshly minted [SvgPath] built via the [PathScope]
+ * command DSL. Top-level context-parameter helpers (and any
+ * user-defined `context(_: PathScope)` functions) resolve against
+ * the block's receiver.
+ */
+context(scope: ContainerScope)
+fun path(
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+    block: context(PathScope) () -> Unit = {},
+): SvgPath = Build.path(style, transform, id, block).also(scope.children::add)
 
-    /**
-     * Append a freshly minted [SvgG] to this container. The [block]
-     * populates the group's children via a nested [ContainerScope] —
-     * groups nest arbitrarily.
-     */
-    fun g(
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        id: String? = null,
-        block: ContainerScope.() -> Unit = {},
-    ): SvgG {
-        val inner = ContainerScope().apply(block)
-        return Build.g(inner.children.toPersistentList(), style, transform, id).also(children::add)
-    }
+/**
+ * Append a freshly minted [SvgG] to this container. The [block]
+ * populates the group's children via a nested [ContainerScope] —
+ * groups nest arbitrarily.
+ */
+context(scope: ContainerScope)
+fun g(
+    transform: Affine = Affine.identity(),
+    style: Style = Style(),
+    id: String? = null,
+    block: context(ContainerScope) () -> Unit = {},
+): SvgG {
+    val inner = ContainerScope()
+    with(inner) { block() }
+    return Build.g(inner.children.toPersistentList(), style, transform, id).also(scope.children::add)
+}
 
-    /**
-     * Append a freshly minted [SvgClipPath] — a definitional clip
-     * container whose children are never rendered directly. Reference
-     * it from any element via `Style(clipPath = id)`.
-     */
-    fun clipPath(
-        id: String? = null,
-        units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: ContainerScope.() -> Unit = {},
-    ): SvgClipPath {
-        val inner = ContainerScope().apply(block)
-        return Build
-            .clipPath(inner.children.toPersistentList(), id, units, style, transform)
-            .also(children::add)
-    }
+/**
+ * Append a freshly minted [SvgClipPath] — a definitional clip
+ * container whose children are never rendered directly. Reference
+ * it from any element via `Style(clipPath = id)`.
+ */
+context(scope: ContainerScope)
+fun clipPath(
+    id: String? = null,
+    units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
+    transform: Affine = Affine.identity(),
+    style: Style = Style(),
+    block: context(ContainerScope) () -> Unit = {},
+): SvgClipPath {
+    val inner = ContainerScope()
+    with(inner) { block() }
+    return Build
+        .clipPath(inner.children.toPersistentList(), id, units, style, transform)
+        .also(scope.children::add)
+}
 
-    /**
-     * Append a freshly minted [SvgFilter] to this container — the DSL
-     * form of [Build.filter].
-     *
-     * The node is definitional and projects to nothing; reference it from
-     * elements via `Style(filter = id)`. Typically placed inside a
-     * `defs { ... }` block. See [Build.filter] for parameter semantics.
-     */
-    fun filter(
-        id: String? = null,
-        primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
-        transform: Affine = Affine.identity(),
-    ): SvgFilter = Build.filter(id, primitives, transform).also(children::add)
+/**
+ * Append a freshly minted [SvgFilter] to this container — the DSL
+ * form of [Build.filter].
+ *
+ * The node is definitional and projects to nothing; reference it from
+ * elements via `Style(filter = id)`. Typically placed inside a
+ * `defs { ... }` block. See [Build.filter] for parameter semantics.
+ */
+context(scope: ContainerScope)
+fun filter(
+    id: String? = null,
+    primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
+    transform: Affine = Affine.identity(),
+): SvgFilter = Build.filter(id, primitives, transform).also(scope.children::add)
 
-    /**
-     * Append a freshly minted [SvgLinearGradient] whose stops come from
-     * the [block]: `linearGradient(id = "g") { stop(0f, red); stop(1f, blue) }`.
-     */
-    fun linearGradient(
-        id: String? = null,
-        x1: Length? = null,
-        y1: Length? = null,
-        x2: Length? = null,
-        y2: Length? = null,
-        gradientUnits: GradientUnits? = null,
-        gradientTransform: Affine? = null,
-        spreadMethod: SpreadMethod? = null,
-        href: String? = null,
-        color: Color? = null,
-        block: context(GradientScope) () -> Unit = {},
-    ): SvgLinearGradient {
-        val gs = GradientScope()
-        with(gs) { block() }
-        return Build
-            .linearGradient(
-                id = id,
-                x1 = x1,
-                y1 = y1,
-                x2 = x2,
-                y2 = y2,
-                gradientUnits = gradientUnits,
-                gradientTransform = gradientTransform,
-                spreadMethod = spreadMethod,
-                href = href,
-                stops = gs.stops.toPersistentList(),
-                color = color,
-            ).also(children::add)
-    }
+/**
+ * Append a freshly minted [SvgLinearGradient] whose stops come from
+ * the [block]: `linearGradient(id = "g") { stop(0f, red); stop(1f, blue) }`.
+ */
+context(scope: ContainerScope)
+fun linearGradient(
+    id: String? = null,
+    x1: Length? = null,
+    y1: Length? = null,
+    x2: Length? = null,
+    y2: Length? = null,
+    gradientUnits: GradientUnits? = null,
+    gradientTransform: Affine? = null,
+    spreadMethod: SpreadMethod? = null,
+    href: String? = null,
+    color: Color? = null,
+    block: context(GradientScope) () -> Unit = {},
+): SvgLinearGradient {
+    val gs = GradientScope()
+    with(gs) { block() }
+    return Build
+        .linearGradient(
+            id = id,
+            x1 = x1,
+            y1 = y1,
+            x2 = x2,
+            y2 = y2,
+            gradientUnits = gradientUnits,
+            gradientTransform = gradientTransform,
+            spreadMethod = spreadMethod,
+            href = href,
+            stops = gs.stops.toPersistentList(),
+            color = color,
+        ).also(scope.children::add)
+}
 
-    /** Append a freshly minted [SvgRadialGradient] — see [linearGradient]. */
-    fun radialGradient(
-        id: String? = null,
-        cx: Length? = null,
-        cy: Length? = null,
-        r: Length? = null,
-        fx: Length? = null,
-        fy: Length? = null,
-        fr: Length? = null,
-        gradientUnits: GradientUnits? = null,
-        gradientTransform: Affine? = null,
-        spreadMethod: SpreadMethod? = null,
-        href: String? = null,
-        color: Color? = null,
-        block: context(GradientScope) () -> Unit = {},
-    ): SvgRadialGradient {
-        val gs = GradientScope()
-        with(gs) { block() }
-        return Build
-            .radialGradient(
-                id = id,
-                cx = cx,
-                cy = cy,
-                r = r,
-                fx = fx,
-                fy = fy,
-                fr = fr,
-                gradientUnits = gradientUnits,
-                gradientTransform = gradientTransform,
-                spreadMethod = spreadMethod,
-                href = href,
-                stops = gs.stops.toPersistentList(),
-                color = color,
-            ).also(children::add)
-    }
+/** Append a freshly minted [SvgRadialGradient] — see [linearGradient]. */
+context(scope: ContainerScope)
+fun radialGradient(
+    id: String? = null,
+    cx: Length? = null,
+    cy: Length? = null,
+    r: Length? = null,
+    fx: Length? = null,
+    fy: Length? = null,
+    fr: Length? = null,
+    gradientUnits: GradientUnits? = null,
+    gradientTransform: Affine? = null,
+    spreadMethod: SpreadMethod? = null,
+    href: String? = null,
+    color: Color? = null,
+    block: context(GradientScope) () -> Unit = {},
+): SvgRadialGradient {
+    val gs = GradientScope()
+    with(gs) { block() }
+    return Build
+        .radialGradient(
+            id = id,
+            cx = cx,
+            cy = cy,
+            r = r,
+            fx = fx,
+            fy = fy,
+            fr = fr,
+            gradientUnits = gradientUnits,
+            gradientTransform = gradientTransform,
+            spreadMethod = spreadMethod,
+            href = href,
+            stops = gs.stops.toPersistentList(),
+            color = color,
+        ).also(scope.children::add)
+}
 
-    /**
-     * Append a freshly minted [SvgText]: literal content via unary
-     * plus, nested tspans via [tspan] —
-     * `text(x = 10f, y = 20f) { +"Hello "; tspan(style = italic) { +"world" } }`.
-     */
-    fun text(
-        x: Float = 0f,
-        y: Float = 0f,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-        block: context(TextScope) () -> Unit = {},
-    ): SvgText {
-        val ts = TextScope()
-        with(ts) { block() }
-        return Build
-            .text(
-                x = x,
-                y = y,
-                runs = ts.runs.toPersistentList(),
-                style = style,
-                transform = transform,
-                id = id,
-            ).also(children::add)
-    }
+/**
+ * Append a freshly minted [SvgText]: literal content via unary
+ * plus, nested tspans via [tspan] —
+ * `text(x = 10f, y = 20f) { +"Hello "; tspan(style = italic) { +"world" } }`.
+ */
+context(scope: ContainerScope)
+fun text(
+    x: Float = 0f,
+    y: Float = 0f,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+    block: context(TextScope) () -> Unit = {},
+): SvgText {
+    val ts = TextScope()
+    with(ts) { block() }
+    return Build
+        .text(
+            x = x,
+            y = y,
+            runs = ts.runs.toPersistentList(),
+            style = style,
+            transform = transform,
+            id = id,
+        ).also(scope.children::add)
+}
 
-    /** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
-    fun image(
-        href: ImageRef,
-        x: Float = 0f,
-        y: Float = 0f,
-        width: Float? = null,
-        height: Float? = null,
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgImage =
-        Build
-            .image(href, x, y, width, height, preserveAspectRatio, style, transform, id)
-            .also(children::add)
+/** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
+context(scope: ContainerScope)
+fun image(
+    href: ImageRef,
+    x: Float = 0f,
+    y: Float = 0f,
+    width: Float? = null,
+    height: Float? = null,
+    preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgImage =
+    Build
+        .image(href, x, y, width, height, preserveAspectRatio, style, transform, id)
+        .also(scope.children::add)
 
-    /** Append a freshly minted [SvgImage] with an [ImageRef.Unresolved] href. */
-    fun image(
-        href: String,
-        x: Float = 0f,
-        y: Float = 0f,
-        width: Float? = null,
-        height: Float? = null,
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgImage =
-        image(
-            ImageRef.Unresolved(href),
-            x,
-            y,
-            width,
-            height,
+/** Append a freshly minted [SvgImage] with an [ImageRef.Unresolved] href. */
+context(scope: ContainerScope)
+fun image(
+    href: String,
+    x: Float = 0f,
+    y: Float = 0f,
+    width: Float? = null,
+    height: Float? = null,
+    preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgImage =
+    image(
+        ImageRef.Unresolved(href),
+        x,
+        y,
+        width,
+        height,
+        preserveAspectRatio,
+        style,
+        transform,
+        id,
+    )
+
+/**
+ * Append a freshly minted [SvgUse] referencing the node whose SVG
+ * id is [href] (no leading `#`).
+ */
+context(scope: ContainerScope)
+fun use(
+    href: String,
+    x: Float = 0f,
+    y: Float = 0f,
+    width: Float? = null,
+    height: Float? = null,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    id: String? = null,
+): SvgUse = Build.use(href, x, y, width, height, style, transform, id).also(scope.children::add)
+
+/**
+ * Append a freshly minted [SvgSymbol] — a definitional container
+ * rendered only when referenced via `use(href = ...)`.
+ */
+context(scope: ContainerScope)
+fun symbol(
+    id: String? = null,
+    viewBox: Rect? = null,
+    preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    overflowVisible: Boolean = false,
+    transform: Affine = Affine.identity(),
+    style: Style = Style(),
+    block: context(ContainerScope) () -> Unit = {},
+): SvgSymbol {
+    val inner = ContainerScope()
+    with(inner) { block() }
+    return Build
+        .symbol(
+            inner.children.toPersistentList(),
+            viewBox,
             preserveAspectRatio,
+            overflowVisible,
             style,
             transform,
             id,
-        )
-
-    /**
-     * Append a freshly minted [SvgUse] referencing the node whose SVG
-     * id is [href] (no leading `#`).
-     */
-    fun use(
-        href: String,
-        x: Float = 0f,
-        y: Float = 0f,
-        width: Float? = null,
-        height: Float? = null,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-    ): SvgUse = Build.use(href, x, y, width, height, style, transform, id).also(children::add)
-
-    /**
-     * Append a freshly minted [SvgSymbol] — a definitional container
-     * rendered only when referenced via `use(href = ...)`.
-     */
-    fun symbol(
-        id: String? = null,
-        viewBox: Rect? = null,
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        overflowVisible: Boolean = false,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: ContainerScope.() -> Unit = {},
-    ): SvgSymbol {
-        val inner = ContainerScope().apply(block)
-        return Build
-            .symbol(
-                inner.children.toPersistentList(),
-                viewBox,
-                preserveAspectRatio,
-                overflowVisible,
-                style,
-                transform,
-                id,
-            ).also(children::add)
-    }
-
-    /**
-     * Append a freshly minted [SvgDefs] — a definitional container
-     * whose children are never rendered directly; referenced content
-     * resolves out of it by SVG `id`.
-     */
-    fun defs(
-        id: String? = null,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: ContainerScope.() -> Unit = {},
-    ): SvgDefs {
-        val inner = ContainerScope().apply(block)
-        return Build
-            .defs(inner.children.toPersistentList(), style, transform, id)
-            .also(children::add)
-    }
-
-    /** Append a freshly minted [SvgTitle] to this container. */
-    fun title(
-        text: String,
-        id: String? = null,
-    ): SvgTitle = Build.title(text, id).also(children::add)
-
-    /** Append a freshly minted [SvgDesc] to this container. */
-    fun desc(
-        text: String,
-        id: String? = null,
-    ): SvgDesc = Build.desc(text, id).also(children::add)
-
-    /** Append a freshly minted [SvgMetadata] to this container. */
-    fun metadata(
-        rawXml: String,
-        id: String? = null,
-    ): SvgMetadata = Build.metadata(rawXml, id).also(children::add)
+        ).also(scope.children::add)
 }
+
+/**
+ * Append a freshly minted [SvgDefs] — a definitional container
+ * whose children are never rendered directly; referenced content
+ * resolves out of it by SVG `id`.
+ */
+context(scope: ContainerScope)
+fun defs(
+    id: String? = null,
+    transform: Affine = Affine.identity(),
+    style: Style = Style(),
+    block: context(ContainerScope) () -> Unit = {},
+): SvgDefs {
+    val inner = ContainerScope()
+    with(inner) { block() }
+    return Build
+        .defs(inner.children.toPersistentList(), style, transform, id)
+        .also(scope.children::add)
+}
+
+/** Append a freshly minted [SvgTitle] to this container. */
+context(scope: ContainerScope)
+fun title(
+    text: String,
+    id: String? = null,
+): SvgTitle = Build.title(text, id).also(scope.children::add)
+
+/** Append a freshly minted [SvgDesc] to this container. */
+context(scope: ContainerScope)
+fun desc(
+    text: String,
+    id: String? = null,
+): SvgDesc = Build.desc(text, id).also(scope.children::add)
+
+/** Append a freshly minted [SvgMetadata] to this container. */
+context(scope: ContainerScope)
+fun metadata(
+    rawXml: String,
+    id: String? = null,
+): SvgMetadata = Build.metadata(rawXml, id).also(scope.children::add)
 
 /**
  * Builder scope for [SvgText] runs: literal strings append via unary

@@ -2,12 +2,16 @@ package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ContainerScope
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.clipPath
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.radialGradient
 import com.parsleyj.vektor.core.stop
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,7 +34,7 @@ class TypedByIdAccessorsTest {
     private val blue = Color.Resolved(0f, 0f, 1f, 1f)
 
     /** A 200×100 viewBox doc whose children come from [block]. */
-    private fun doc(block: ContainerScope.() -> Unit): SvgDocument =
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
         }

@@ -28,6 +28,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.cubicTo
 import com.parsleyj.vektor.core.path.length

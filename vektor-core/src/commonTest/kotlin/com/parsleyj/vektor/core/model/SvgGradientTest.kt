@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -18,6 +19,7 @@ import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.resolvePaintServer
+import com.parsleyj.vektor.core.radialGradient
 import com.parsleyj.vektor.core.stop
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -47,7 +49,7 @@ class SvgGradientTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
     /** A 200×100 viewBox doc holding [block]'s nodes, for resolution tests. */
-    private fun doc(block: ContainerScope.() -> Unit): SvgDocument =
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
         }

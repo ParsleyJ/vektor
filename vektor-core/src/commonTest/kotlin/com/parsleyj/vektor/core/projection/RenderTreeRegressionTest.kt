@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.circle
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument

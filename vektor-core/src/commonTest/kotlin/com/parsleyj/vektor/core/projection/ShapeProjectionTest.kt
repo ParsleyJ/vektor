@@ -3,20 +3,30 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.ContainerScope
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.desc
+import com.parsleyj.vektor.core.ellipse
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.line
+import com.parsleyj.vektor.core.metadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.polygon
+import com.parsleyj.vektor.core.polyline
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -35,14 +45,14 @@ class ShapeProjectionTest {
     private val pg = BasicShapesProjectGeometry()
     private val k = BasicShapesProjectGeometry.KAPPA
 
-    private fun projectSingle(block: ContainerScope.() -> Unit): PathLike {
+    private fun projectSingle(block: context(ContainerScope) () -> Unit): PathLike {
         val doc = Build.document { svg(viewBox = null) { block() } }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         assertEquals(1, root.children.size, "expected exactly one projected leaf")
         return root.children[0] as? PathLike ?: fail("child should be a PathLike")
     }
 
-    private fun projectNothing(block: ContainerScope.() -> Unit) {
+    private fun projectNothing(block: context(ContainerScope) () -> Unit) {
         val doc = Build.document { svg(viewBox = null) { block() } }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         assertEquals(0, root.children.size, "expected no projected leaves")

@@ -2,7 +2,11 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.defs
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG

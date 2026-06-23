@@ -1,8 +1,12 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.desc
+import com.parsleyj.vektor.core.ellipse
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.line
+import com.parsleyj.vektor.core.metadata
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDesc
@@ -19,7 +23,11 @@ import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.polygon
+import com.parsleyj.vektor.core.polyline
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.title
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -117,18 +125,18 @@ class ShapesBuildTest {
 
     @Test
     fun `set through the document works for new shape types end-to-end`() {
-        lateinit var rect: SvgRect
+        lateinit var rectNode: SvgRect
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect = rect(x = 0f, y = 0f, width = 10f, height = 10f)
+                    rectNode = rect(x = 0f, y = 0f, width = 10f, height = 10f)
                 }
             }
-        val updated = doc.set(rect.nodeId, SvgRect.Width, 99f)
-        assertEquals(99f, updated.get(rect.nodeId, SvgRect.Width))
+        val updated = doc.set(rectNode.nodeId, SvgRect.Width, 99f)
+        assertEquals(99f, updated.get(rectNode.nodeId, SvgRect.Width))
         // Structural sharing: untouched siblings stay reference-equal —
         // here just confirm the doc changed and ids are stable.
         assertNotEquals(doc, updated)
-        assertEquals(rect.nodeId, (updated.findById(rect.nodeId) as SvgRect).nodeId)
+        assertEquals(rectNode.nodeId, (updated.findById(rectNode.nodeId) as SvgRect).nodeId)
     }
 }

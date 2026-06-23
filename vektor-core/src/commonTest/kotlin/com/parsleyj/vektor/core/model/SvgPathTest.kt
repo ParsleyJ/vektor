@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -10,6 +11,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.PathScope

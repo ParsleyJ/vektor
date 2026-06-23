@@ -1,6 +1,8 @@
 package com.parsleyj.vektor.core.projection.internal
 
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.clipPath
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -12,6 +14,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.ClipProjection.ClipResolution
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
@@ -166,7 +169,7 @@ class ClipResolutionUnitTest {
 
 private fun docWithClip(
     id: String,
-    children: com.parsleyj.vektor.core.ContainerScope.() -> Unit,
+    children: context(com.parsleyj.vektor.core.ContainerScope) () -> Unit,
 ): SvgDocument =
     Build.document {
         svg(viewBox = null) {

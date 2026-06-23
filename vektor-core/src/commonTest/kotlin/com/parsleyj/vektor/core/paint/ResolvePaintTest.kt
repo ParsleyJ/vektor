@@ -2,13 +2,18 @@ package com.parsleyj.vektor.core.paint
 
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.defs
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
@@ -17,6 +22,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
@@ -24,6 +30,7 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
