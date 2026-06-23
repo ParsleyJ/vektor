@@ -49,6 +49,12 @@ fun fill(paint: Paint) {
 /**
  * Sets `fill` to a solid [color] (`Paint.Solid(color)`). Auto-wraps the
  * [Color] into [Paint.Solid]; last write to `fill` wins.
+ *
+ * **Footgun:** `rgb`, `rgba`, `hex`, and `color` are helper functions that
+ * return a [Color] value — pass that value into this setter:
+ * `fill(rgb(255, 0, 0))`, `fill(hex("#3498db"))`.
+ * A bare `rgb(255, 0, 0)` without a wrapping call discards the returned
+ * [Color]; `fill` stays `null`.
  */
 context(scope: StyleScope)
 fun fill(color: Color) {
@@ -63,6 +69,10 @@ fun stroke(paint: Paint) {
 /**
  * Sets `stroke` to a solid [color] (`Paint.Solid(color)`). Auto-wraps the
  * [Color] into [Paint.Solid]; last write to `stroke` wins.
+ *
+ * **Footgun:** `rgb`, `rgba`, `hex`, and `color` helpers return a [Color]
+ * value — pass it into this setter: `stroke(rgb(0, 0, 0))`.
+ * A bare helper call without wrapping discards the value; `stroke` stays `null`.
  */
 context(scope: StyleScope)
 fun stroke(color: Color) {
@@ -123,6 +133,17 @@ fun fillRule(value: FillRule) {
     scope.current = scope.current.copy(fillRule = value)
 }
 
+/**
+ * Sets the CSS `color` property to [value]. Used for text/currentColor
+ * inheritance; last write wins.
+ *
+ * **Footgun:** `rgb`, `rgba`, `hex`, and the top-level `color(css: String)`
+ * helper all return a [Color] value — pass that value in here:
+ * `color(color("red"))`, `color(rgb(255, 0, 0))`.
+ * A bare `color("red")` call inside a `style { }` block binds the top-level
+ * string helper, not this setter; the returned [Color] is silently discarded
+ * and the `color` field stays `null`.
+ */
 context(scope: StyleScope)
 fun color(value: Color) {
     scope.current = scope.current.copy(color = value)

@@ -47,7 +47,7 @@ etc. `strokeDashArray` accepts a `vararg Float` for convenience.
 The block-returning function:
 
 ```kotlin
-style { fill = rgb(255, 0, 0); strokeWidth = 2f }  // : Style
+style { fill(rgb(255, 0, 0)); strokeWidth(2f) }  // : Style
 ```
 
 Implementation: a copy-accumulator (`var Style` updated by `copy(field = …)` per
