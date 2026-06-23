@@ -114,7 +114,9 @@ class DetachedFragmentBuildersTest {
             }
         assertEquals(2, gradient.stops.size)
         assertEquals(0f, gradient.stops[0].offset)
+        assertEquals(red, gradient.stops[0].stopColor)
         assertEquals(1f, gradient.stops[1].offset)
+        assertEquals(blue, gradient.stops[1].stopColor)
     }
 
     @Test
@@ -125,6 +127,10 @@ class DetachedFragmentBuildersTest {
                 stop(1f, blue)
             }
         assertEquals(2, gradient.stops.size)
+        assertEquals(0f, gradient.stops[0].offset)
+        assertEquals(red, gradient.stops[0].stopColor)
+        assertEquals(1f, gradient.stops[1].offset)
+        assertEquals(blue, gradient.stops[1].stopColor)
     }
 
     @Test
@@ -141,6 +147,30 @@ class DetachedFragmentBuildersTest {
     fun `Build g with an empty block yields empty children`() {
         val group = Build.g {}
         assertTrue(group.children.isEmpty())
+    }
+
+    @Test
+    fun `Build defs with an empty block yields empty children`() {
+        val defs = Build.defs {}
+        assertTrue(defs.children.isEmpty())
+    }
+
+    @Test
+    fun `Build symbol with an empty block yields empty children`() {
+        val symbol = Build.symbol {}
+        assertTrue(symbol.children.isEmpty())
+    }
+
+    @Test
+    fun `Build clipPath with an empty block yields empty children`() {
+        val clip = Build.clipPath {}
+        assertTrue(clip.children.isEmpty())
+    }
+
+    @Test
+    fun `Build svg with an empty block yields empty children`() {
+        val root = Build.svg(viewBox = Rect(0f, 0f, 50f, 50f)) {}
+        assertTrue(root.children.isEmpty())
     }
 
     @Test
