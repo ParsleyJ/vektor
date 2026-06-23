@@ -1,6 +1,7 @@
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 import org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
 import org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile
@@ -58,8 +59,36 @@ kotlin {
 //  • JS/WasmJs: the klib output directory (destinationDirectory of compileKotlinJs/WasmJs)
 //  • iOS Native: the klib output directory (destinationDirectory of compileKotlinIos*)
 //
+// Configuration-cache safety: all artifact paths are resolved to plain String
+// values inside afterEvaluate (configuration is complete by then), so no live
+// Task or Project reference is captured in the providers stored in task state.
+// A plain String added to freeCompilerArgs is trivially serializable by Gradle.
+//
 // evaluationDependsOn(":vektor-core") above ensures core tasks exist when the
 // afterEvaluate below resolves them.
+
+/**
+ * Wires a single friend-path compiler flag onto the named compilation task.
+ *
+ * [absolutePath] must already be resolved to a plain String before calling so
+ * that no Task or Project reference is retained in config-cache state —
+ * Gradle can only serialize primitive/file values in task fields.  Resolving
+ * eagerly inside [afterEvaluate] (where configuration is complete) satisfies
+ * this requirement for all targets.
+ */
+fun <T : KotlinCompilationTask<*>> configureFriendPath(
+    taskContainer: TaskContainer,
+    compilationTaskName: String,
+    taskType: kotlin.reflect.KClass<T>,
+    compilerFlag: String,
+    coreTask: TaskProvider<*>,
+    absolutePath: String,
+) {
+    taskContainer.named(compilationTaskName, taskType) {
+        dependsOn(coreTask)
+        compilerOptions.freeCompilerArgs.add("$compilerFlag=$absolutePath")
+    }
+}
 
 afterEvaluate {
     val coreProject = project(":vektor-core")
@@ -67,67 +96,96 @@ afterEvaluate {
     // JVM: friend-path must be the JAR that the classpath resolves.
     // -Xfriend-paths must match the classpath entry exactly.
     val coreJvmJar = coreProject.tasks.named("jvmJar", AbstractArchiveTask::class)
-    tasks.named("compileKotlinJvm", KotlinCompile::class) {
-        dependsOn(coreJvmJar)
-        compilerOptions.freeCompilerArgs.add(
-            coreJvmJar.flatMap { it.archiveFile }.map { "-Xfriend-paths=${it.asFile.absolutePath}" },
-        )
-    }
+    configureFriendPath(
+        tasks,
+        "compileKotlinJvm",
+        KotlinCompile::class,
+        "-Xfriend-paths",
+        coreJvmJar,
+        coreJvmJar
+            .get()
+            .archiveFile
+            .get()
+            .asFile.absolutePath,
+    )
 
     // Metadata (commonMain klib): the metadata compilation resolves the
     // allMetadataJar as its classpath, so friend it too.
     val coreMetaJar = coreProject.tasks.named("allMetadataJar", AbstractArchiveTask::class)
-    tasks.named("compileKotlinMetadata", KotlinCompileCommon::class) {
-        dependsOn(coreMetaJar)
-        compilerOptions.freeCompilerArgs.add(
-            coreMetaJar.flatMap { it.archiveFile }.map { "-Xfriend-paths=${it.asFile.absolutePath}" },
-        )
-    }
+    configureFriendPath(
+        tasks,
+        "compileKotlinMetadata",
+        KotlinCompileCommon::class,
+        "-Xfriend-paths",
+        coreMetaJar,
+        coreMetaJar
+            .get()
+            .archiveFile
+            .get()
+            .asFile.absolutePath,
+    )
 
     // JS: JS/IR compiler uses -Xfriend-modules (not -Xfriend-paths).
     // The classpath resolves the klib output directory, so friend that same dir.
     val coreCompileJs = coreProject.tasks.named("compileKotlinJs", Kotlin2JsCompile::class)
-    tasks.named("compileKotlinJs", Kotlin2JsCompile::class) {
-        dependsOn(coreCompileJs)
-        compilerOptions.freeCompilerArgs.add(
-            coreCompileJs
-                .flatMap { it.destinationDirectory }
-                .map { "-Xfriend-modules=${it.asFile.absolutePath}" },
-        )
-    }
+    configureFriendPath(
+        tasks,
+        "compileKotlinJs",
+        Kotlin2JsCompile::class,
+        "-Xfriend-modules",
+        coreCompileJs,
+        coreCompileJs
+            .get()
+            .destinationDirectory
+            .get()
+            .asFile.absolutePath,
+    )
 
     // WasmJs: same pattern as JS.
     val coreCompileWasmJs = coreProject.tasks.named("compileKotlinWasmJs", Kotlin2JsCompile::class)
-    tasks.named("compileKotlinWasmJs", Kotlin2JsCompile::class) {
-        dependsOn(coreCompileWasmJs)
-        compilerOptions.freeCompilerArgs.add(
-            coreCompileWasmJs
-                .flatMap { it.destinationDirectory }
-                .map { "-Xfriend-modules=${it.asFile.absolutePath}" },
-        )
-    }
+    configureFriendPath(
+        tasks,
+        "compileKotlinWasmJs",
+        Kotlin2JsCompile::class,
+        "-Xfriend-modules",
+        coreCompileWasmJs,
+        coreCompileWasmJs
+            .get()
+            .destinationDirectory
+            .get()
+            .asFile.absolutePath,
+    )
 
     // iOS Arm64: Kotlin/Native uses -friend-modules (no X prefix).
     val coreCompileIosArm64 = coreProject.tasks.named("compileKotlinIosArm64", KotlinNativeCompile::class)
-    tasks.named("compileKotlinIosArm64", KotlinNativeCompile::class) {
-        dependsOn(coreCompileIosArm64)
-        compilerOptions.freeCompilerArgs.add(
-            coreCompileIosArm64
-                .flatMap { it.destinationDirectory }
-                .map { "-friend-modules=${it.asFile.absolutePath}" },
-        )
-    }
+    configureFriendPath(
+        tasks,
+        "compileKotlinIosArm64",
+        KotlinNativeCompile::class,
+        "-friend-modules",
+        coreCompileIosArm64,
+        coreCompileIosArm64
+            .get()
+            .destinationDirectory
+            .get()
+            .asFile.absolutePath,
+    )
 
     // iOS Simulator Arm64: same pattern as Arm64.
-    val coreCompileIosSimArm64 = coreProject.tasks.named("compileKotlinIosSimulatorArm64", KotlinNativeCompile::class)
-    tasks.named("compileKotlinIosSimulatorArm64", KotlinNativeCompile::class) {
-        dependsOn(coreCompileIosSimArm64)
-        compilerOptions.freeCompilerArgs.add(
-            coreCompileIosSimArm64
-                .flatMap { it.destinationDirectory }
-                .map { "-friend-modules=${it.asFile.absolutePath}" },
-        )
-    }
+    val coreCompileIosSimArm64 =
+        coreProject.tasks.named("compileKotlinIosSimulatorArm64", KotlinNativeCompile::class)
+    configureFriendPath(
+        tasks,
+        "compileKotlinIosSimulatorArm64",
+        KotlinNativeCompile::class,
+        "-friend-modules",
+        coreCompileIosSimArm64,
+        coreCompileIosSimArm64
+            .get()
+            .destinationDirectory
+            .get()
+            .asFile.absolutePath,
+    )
 
     // Android: the Android KMP compile task (compileAndroidMain) resolves its
     // classpath from the bundleAndroidMainClassesToCompileJar output — a
@@ -138,18 +196,16 @@ afterEvaluate {
     // BundleLibraryClassesJar is an AGP task, not an AbstractArchiveTask, so we
     // locate its output via the task's single output file.
     val coreAndroidBundleTask = coreProject.tasks.named("bundleAndroidMainClassesToCompileJar")
-    tasks.named("compileAndroidMain", KotlinCompile::class) {
-        dependsOn(coreAndroidBundleTask)
-        val coreAndroidJarPath =
-            coreAndroidBundleTask.map { task ->
-                // BundleLibraryClassesJar's single output file lives in
-                // build/intermediates/compile_library_classes_jar/...
-                task.outputs.files
-                    .single { it.extension == "jar" }
-                    .absolutePath
-            }
-        compilerOptions.freeCompilerArgs.add(
-            coreAndroidJarPath.map { "-Xfriend-paths=$it" },
-        )
-    }
+    configureFriendPath(
+        tasks,
+        "compileAndroidMain",
+        KotlinCompile::class,
+        "-Xfriend-paths",
+        coreAndroidBundleTask,
+        coreAndroidBundleTask
+            .get()
+            .outputs.files
+            .single { it.extension == "jar" }
+            .absolutePath,
+    )
 }
