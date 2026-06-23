@@ -1,10 +1,12 @@
 package com.parsleyj.vektor.core.model
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.clipPath
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.circle
-import com.parsleyj.vektor.core.clipPath
-import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -20,11 +22,9 @@ import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.set
-import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

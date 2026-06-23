@@ -1,8 +1,13 @@
 package com.parsleyj.vektor.core.model
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.text
+import com.parsleyj.vektor.build.tspan
+import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgG
@@ -15,15 +20,10 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.svg
-import com.parsleyj.vektor.core.text
-import com.parsleyj.vektor.core.tspan
-import com.parsleyj.vektor.core.unaryPlus
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

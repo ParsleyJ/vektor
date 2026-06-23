@@ -1,12 +1,17 @@
 package com.parsleyj.vektor.core.model
 
-import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.desc
-import com.parsleyj.vektor.core.ellipse
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.desc
+import com.parsleyj.vektor.build.ellipse
+import com.parsleyj.vektor.build.line
+import com.parsleyj.vektor.build.metadata
+import com.parsleyj.vektor.build.polygon
+import com.parsleyj.vektor.build.polyline
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.title
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.line
-import com.parsleyj.vektor.core.metadata
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDesc
@@ -23,12 +28,7 @@ import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.polygon
-import com.parsleyj.vektor.core.polyline
-import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
-import com.parsleyj.vektor.core.title
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

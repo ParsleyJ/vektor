@@ -1,5 +1,10 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.image
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect

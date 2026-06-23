@@ -1,8 +1,10 @@
 package com.parsleyj.vektor.core.projection.internal
 
-import com.parsleyj.vektor.core.Build
-import com.parsleyj.vektor.core.circle
-import com.parsleyj.vektor.core.clipPath
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.clipPath
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -14,10 +16,8 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.ClipProjection.ClipResolution
-import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,7 +170,7 @@ class ClipResolutionUnitTest {
 
 private fun docWithClip(
     id: String,
-    children: context(com.parsleyj.vektor.core.ContainerScope) () -> Unit,
+    children: context(com.parsleyj.vektor.build.ContainerScope) () -> Unit,
 ): SvgDocument =
     Build.document {
         svg(viewBox = null) {

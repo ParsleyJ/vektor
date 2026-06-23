@@ -3,8 +3,10 @@
 // on UndocumentedPublicFunction for `stop`, `tspan`, and `unaryPlus` below.
 @file:Suppress("UndocumentedPublicFunction")
 
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor.build
 
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
@@ -41,15 +43,19 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.append
-import com.parsleyj.vektor.core.model.attribute
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.core.path.PathScope
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+
+/**
+ * DSL-scope marker for the [Build] receivers — keeps inner scopes
+ * from accidentally calling outer-scope receivers (e.g., calling
+ * `svg(...)` from inside a `ContainerScope`).
+ */
+@DslMarker
+annotation class VektorDsl
 
 /**
  * Receiver scope inside a [Build.document] block — the place where

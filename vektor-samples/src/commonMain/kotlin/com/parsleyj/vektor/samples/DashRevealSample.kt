@@ -19,8 +19,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.cubicTo
+import com.parsleyj.vektor.build.lineTo
+import com.parsleyj.vektor.build.moveTo
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
@@ -28,15 +33,10 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.cubicTo
 import com.parsleyj.vektor.core.path.length
-import com.parsleyj.vektor.core.path.lineTo
-import com.parsleyj.vektor.core.path.moveTo
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
 import kotlinx.collections.immutable.persistentListOf
 
 /**

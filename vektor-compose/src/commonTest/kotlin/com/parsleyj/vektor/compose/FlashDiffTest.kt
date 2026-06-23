@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.compose
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId

@@ -1,9 +1,11 @@
 package com.parsleyj.vektor.core.model
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.circle
-import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
@@ -26,10 +28,8 @@ import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser.internal
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId

@@ -1,8 +1,11 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.path
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.CoreKoin
-import com.parsleyj.vektor.core.circle
 import com.parsleyj.vektor.core.corePipelineModule
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -12,7 +15,6 @@ import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
@@ -24,8 +26,6 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
-import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test

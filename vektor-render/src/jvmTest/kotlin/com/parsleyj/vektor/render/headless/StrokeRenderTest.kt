@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.render.headless
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue

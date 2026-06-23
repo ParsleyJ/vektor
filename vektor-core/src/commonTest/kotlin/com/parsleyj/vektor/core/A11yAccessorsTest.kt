@@ -1,5 +1,12 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.desc
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.metadata
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.title
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals

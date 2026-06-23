@@ -1,5 +1,8 @@
-package com.parsleyj.vektor.core
+package com.parsleyj.vektor
 
+import com.parsleyj.vektor.build.DocumentScope
+import com.parsleyj.vektor.build.PathScope
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
@@ -39,23 +42,13 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
-import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
-import com.parsleyj.vektor.core.path.PathScope
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-
-/**
- * DSL-scope marker for the [Build] receivers — keeps inner scopes
- * from accidentally calling outer-scope receivers (e.g., calling
- * `svg(...)` from inside a `ContainerScope`).
- */
-@DslMarker
-annotation class VektorDsl
 
 /**
  * The single public mint point for SVG model values.

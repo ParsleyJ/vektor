@@ -1,14 +1,19 @@
 package com.parsleyj.vektor.core.style
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.clipPath
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.radialGradient
+import com.parsleyj.vektor.build.stop
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.title
+import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
-import com.parsleyj.vektor.core.circle
-import com.parsleyj.vektor.core.clipPath
-import com.parsleyj.vektor.core.g
-import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDesc
@@ -25,8 +30,6 @@ import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.radialGradient
-import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.CascadeStyle
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
@@ -35,9 +38,6 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.svg
-import com.parsleyj.vektor.core.title
-import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

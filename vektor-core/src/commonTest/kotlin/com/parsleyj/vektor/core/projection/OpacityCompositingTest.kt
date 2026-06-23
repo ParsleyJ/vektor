@@ -1,12 +1,14 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.defs
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.linearGradient
+import com.parsleyj.vektor.build.stop
+import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.circle
-import com.parsleyj.vektor.core.defs
-import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.linearGradient
 import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG
@@ -26,10 +28,8 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.projection.toCanvas
-import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
