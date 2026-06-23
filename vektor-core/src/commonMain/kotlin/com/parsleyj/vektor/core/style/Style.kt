@@ -45,6 +45,32 @@ enum class FillRule {
     EvenOdd,
 }
 
+/**
+ * Whether an element generates box-level rendered output (`display`).
+ *
+ * [None] removes the element and its entire subtree from layout, bounding-box
+ * computation, and rendering — as if the element were absent from the document.
+ * This differs from `visibility:hidden`, which keeps the element in layout
+ * (preserving its space and contributing to bounding boxes) while suppressing
+ * paint.
+ *
+ * **NOT inherited.** A `display:none` ancestor prunes its whole subtree at
+ * projection regardless of the `display` value on any descendant.
+ *
+ * Initial value: [Inline].
+ */
+enum class Display {
+    /** Element participates in layout and rendering. The initial value. */
+    Inline,
+
+    /**
+     * Element and its entire subtree are excluded from layout, bounding-box
+     * computation, and rendering. Distinct from `visibility:hidden`: the
+     * element occupies no space and contributes no geometry.
+     */
+    None,
+}
+
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
 enum class TextAnchor {
     /** Anchor the start edge of the text at x. */
@@ -79,9 +105,8 @@ enum class FontStyle {
  * "inherit whatever the parent has".
  *
  * The full v1 field surface is declared here so node classes never
- * change shape again, but the current slice parses and
- * renders only [fill]; the cascade that consumes the rest lands
- * in a later phase.
+ * change shape again. Many properties are now parsed and cascade-resolved;
+ * see [ResolvedStyle] for the defaulted projection view.
  */
 data class Style(
     /** Fill paint (`fill`). Initial: solid black. */
@@ -144,6 +169,8 @@ data class Style(
     val fontStyle: FontStyle? = null,
     /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
     val textAnchor: TextAnchor? = null,
+    /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
+    val display: Display? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -184,6 +211,7 @@ data class Style(
                 fontWeight = SvgInitialValues.FONT_WEIGHT,
                 fontStyle = SvgInitialValues.FONT_STYLE,
                 textAnchor = SvgInitialValues.TEXT_ANCHOR,
+                display = SvgInitialValues.DISPLAY,
             )
     }
 }
@@ -254,4 +282,7 @@ internal object SvgInitialValues {
 
     /** Initial `text-anchor`. */
     val TEXT_ANCHOR: TextAnchor = TextAnchor.START
+
+    /** Initial `display`. */
+    val DISPLAY: Display = Display.Inline
 }

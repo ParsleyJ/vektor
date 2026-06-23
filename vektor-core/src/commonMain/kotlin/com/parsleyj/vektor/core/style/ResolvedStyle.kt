@@ -77,6 +77,9 @@ value class ResolvedStyle(
     /** Resolved `text-anchor` (initial: START). */
     val textAnchor: TextAnchor get() = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
 
+    /** Resolved `display` (initial: Inline). */
+    val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
+
     /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
     val fontFamily: String? get() = style.fontFamily
 

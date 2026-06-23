@@ -1,0 +1,77 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.defs
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.Style
+import kotlin.test.Test
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/**
+ * `<use>` interaction with `display:none` (PAI-1).
+ *
+ * A `<use>` with `display:none` drops the inlined clone from the render
+ * tree just as any other element would be pruned. The expansion itself
+ * (ExpandUses) is unaffected — the prune happens at projection.
+ */
+class DisplayNoneExpandUsesTest {
+    private val pg = BasicShapesProjectGeometry()
+
+    @Test
+    fun `use with display none drops the inlined shape`() {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        circle(cx = 5f, cy = 5f, r = 5f, id = "dot")
+                    }
+                    use(href = "#dot", style = Style(display = Display.None))
+                }
+            }
+        // Expand uses first, then project.
+        val expanded = InliningExpandUses().invoke(doc, NoopIssueSink)
+        val root = assertIs<Container>(pg(expanded, { false }, null, NoopIssueSink).single())
+        // The defs container and the display:none use clone must both produce nothing.
+        // Expect zero rendered children (defs always project to null; use clone pruned).
+        assertTrue(
+            root.children.isEmpty(),
+            "display:none <use> must produce no rendered child; got ${root.children.size} children",
+        )
+    }
+
+    @Test
+    fun `use with display none drops a referenced shape that has its own explicit display inline`() {
+        // The target carries an explicit display="inline" — SVG spec says the <use>
+        // display:none removes the entire generated subtree regardless of the referenced
+        // element's own display value.
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        circle(
+                            cx = 5f,
+                            cy = 5f,
+                            r = 5f,
+                            id = "dot-inline",
+                            style = Style(display = Display.Inline),
+                        )
+                    }
+                    use(href = "#dot-inline", style = Style(display = Display.None))
+                }
+            }
+        val expanded = InliningExpandUses().invoke(doc, NoopIssueSink)
+        val root = assertIs<Container>(pg(expanded, { false }, null, NoopIssueSink).single())
+        // display:none on <use> must suppress the clone even when the target
+        // carries an explicit display:inline; root must have no rendered children.
+        assertTrue(
+            root.children.isEmpty(),
+            "display:none <use> referencing display:inline shape must produce no rendered child; " +
+                "got ${root.children.size} children",
+        )
+    }
+}

@@ -193,6 +193,7 @@ internal class StyleAttributeReader(
             styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
             styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
             styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
+            styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
         )
 
     // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).

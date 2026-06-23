@@ -772,13 +772,16 @@
 "masking/clipPath/with-use-child.svg" = 98
 
 # "fail" sentinels: CSS basic-shape clip-path values (circle(...)) and
-# display/visibility on clip children are unsupported;
-# root-svg-without-size needs intrinsic sizing semantics.
+# visibility on clip children and root-svg-without-size are unsupported.
 "masking/clipPath/circle-shorthand-with-stroke-box.svg" = "fail"
 "masking/clipPath/circle-shorthand-with-view-box.svg" = "fail"
 "masking/clipPath/circle-shorthand.svg" = "fail"
+# invisible-child-1 uses visibility="hidden" (not display:none) — still "fail".
 "masking/clipPath/invisible-child-1.svg" = "fail"
-"masking/clipPath/invisible-child-2.svg" = "fail"
+# invisible-child-2 uses display="none" on the path inside <clipPath>;
+# PAI-1 landed display:none so the path is invisible → empty clip → blank.
+# live 100.0; Tier-1 MARGIN 1 → floor 98.
+"masking/clipPath/invisible-child-2.svg" = 98
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
 
 # --- <use> + <symbol> + <defs> -----------------------------------
@@ -853,14 +856,16 @@
 # Tier-1 floor 98 (MARGIN 1).
 "structure/use/complex-style-resolving-order.svg" = 98
 
+# display-inheritance: <use display="none"> precedence fixed (PAI-1).
+# Live SSIM 100.00; Tier-1 floor 99 (margin 1).
+"structure/use/display-inheritance.svg" = 99
+
 # Out-of-v1-scope "fail" sentinels:
 # - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
 #   svg viewports are not in the v1 model; parser warns + drops).
-# - display-inheritance: the `display` property is unsupported.
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
-"structure/use/display-inheritance.svg" = "fail"
 "structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = "fail"
 "structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
 "structure/use/xlink-to-an-external-file.svg" = "fail"
@@ -1423,3 +1428,46 @@
 "filters/feDropShadow/with-offset-clipped.svg" = 98
 "filters/feDropShadow/with-percent-offset.svg" = 98
 "filters/feDropShadow/hsla-color.svg" = 98
+
+# ===========================================================================
+# painting/display — PAI-1 (display:none)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #171). display:none suppresses rendering of
+# the element and its subtree; display:inline is the default.
+#
+# Tier-1 shape fixtures (MARGIN policy):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#
+# Tier-2 text_heavy fixtures (tspan with display:none):
+#   jvm floor = 90 (generous sentinel per Tier-2 policy).
+#   Non-JVM values: policy leeway for pending on-device surfaces.
+
+# none-on-rect: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/none-on-rect.svg" = 98
+
+# bBox-impact: live 99.97 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/bBox-impact.svg" = 98
+
+# none-on-svg: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/none-on-svg.svg" = 98
+
+# none-on-defs: live 98.54 → Tier-1 MARGIN 2 ([95,99) bucket) → floor 96.
+"painting/display/none-on-defs.svg" = 96
+
+# none-on-linearGradient: live 98.54 → Tier-1 MARGIN 2 ([95,99) bucket) → floor 96.
+"painting/display/none-on-linearGradient.svg" = 96
+
+# none-on-clipPath: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/none-on-clipPath.svg" = 98
+
+# none-on-tspan-1: live jvm 92.50 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
+"painting/display/none-on-tspan-1.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# none-on-tspan-2: live jvm 100.00 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
+"painting/display/none-on-tspan-2.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# none-on-tref: live 93.32 but <tref> is deprecated and deferred to TXT-13;
+# coincidental near-match — leave implicit-skip until tref lands.
+
+# (implicit skip — no entry needed for none-on-tref.svg)

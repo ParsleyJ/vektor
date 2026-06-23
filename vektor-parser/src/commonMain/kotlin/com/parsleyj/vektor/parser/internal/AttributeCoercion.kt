@@ -16,6 +16,7 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
@@ -288,6 +289,23 @@ internal fun parseSvgFillRule(raw: String): FillRule? =
         "evenodd" -> FillRule.EvenOdd
         else -> null
     }
+
+/**
+ * Parse a `display` keyword to [Display].
+ *
+ * - `"none"` (case-insensitive) → [Display.None].
+ * - Any other non-blank keyword → [Display.Inline] (permissive: unknown
+ *   box-generating keywords render rather than disappear).
+ * - Blank input → `null`; the caller leaves the attribute unset.
+ */
+internal fun parseSvgDisplay(raw: String): Display? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "none" -> Display.None
+        else -> Display.Inline
+    }
+}
 
 /**
  * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).

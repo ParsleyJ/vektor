@@ -28,6 +28,7 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
@@ -45,6 +46,7 @@ import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -342,8 +344,14 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
         applyFilter: Boolean = true,
-    ): Renderable? =
-        when (node) {
+    ): Renderable? {
+        // display:none prunes this node AND its entire subtree.
+        // SvgStylable is a cross-cutting capability interface (not a sealed
+        // subtype narrowing), so `is SvgStylable` is the right idiom here —
+        // it gates on capability (has a style) rather than dispatching over
+        // the sealed SvgNode hierarchy.
+        if (node is SvgStylable && node.style.resolved().display == Display.None) return null
+        return when (node) {
             // Definitional nodes: their content is reached only through
             // reference resolution (clip-path, filter, href) and never
             // rendered directly. Must precede the generic SvgContainer arm
@@ -465,6 +473,7 @@ internal class BasicShapesProjectGeometry(
                 null
             }
         }
+    }
 
     /**
      * Wrap [child] in a synthetic 1-child [Container] carrying [effect]

@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
@@ -503,4 +504,8 @@ internal fun Style.foldUseLayer(use: Style): Style =
         color = color ?: use.color,
         clipPath = clipPath ?: use.clipPath,
         clipRule = clipRule ?: use.clipRule,
+        // display is NOT inherited; a display:none <use> suppresses the entire subtree
+        // unconditionally — the use's None beats the target's own non-null display.
+        // In all other cases the target's own value wins over the use's.
+        display = if (use.display == Display.None) Display.None else (display ?: use.display),
     )
