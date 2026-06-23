@@ -131,3 +131,5 @@ and `:vektor-samples` `commonMain`; the test source sets of `:vektor-core`,
 hardcoded `kdocGateMainSourceDirs` list in the root `build.gradle.kts`.
 
 **Detached block twins:** every `context(ContainerScope)` DSL builder in `BuildDsl.kt` has a matching `Build.*` twin that runs the same block scope, collects its children/runs/stops, and returns the constructed node detached (not appended to any parent) — for use as `SvgDocument.append` / `replace` payloads.
+
+**Attribute DSLs (`com.parsleyj.vektor.build`):** three groups of helpers drop cleanly into unchanged `style=` / `transform=` builder parameters. `style { }` (`StyleScope` in `StyleBuild.kt`) mirrors named `Style` setters; `Color` values auto-wrap to `Paint.Solid`. `transform { }` (`TransformScope` in `TransformBuild.kt`) mirrors `Affine` companion factories as context setters that post-multiply in declaration order (first setter = leftmost / outermost SVG transform). `rgb` / `rgba` / `hex` / `color` build `Color` values; `deg` / `rad` convert or tag angle units before passing to the radian-taking `rotate`, `skewX`, and `skewY` setters.
