@@ -6,10 +6,12 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.circle
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.ssim.ssim

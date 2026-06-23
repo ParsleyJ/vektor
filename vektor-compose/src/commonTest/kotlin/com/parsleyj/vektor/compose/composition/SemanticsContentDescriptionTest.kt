@@ -15,7 +15,11 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.desc
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.rect
+import com.parsleyj.vektor.core.svg
+import com.parsleyj.vektor.core.title
 import kotlin.test.Test
 
 /**

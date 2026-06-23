@@ -13,6 +13,8 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.image
+import com.parsleyj.vektor.core.svg
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertTrue

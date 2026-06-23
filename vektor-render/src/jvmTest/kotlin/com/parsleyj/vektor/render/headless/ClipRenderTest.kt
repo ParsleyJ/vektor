@@ -1,14 +1,20 @@
 package com.parsleyj.vektor.render.headless
 
 import com.parsleyj.vektor.core.Build
+import com.parsleyj.vektor.core.circle
+import com.parsleyj.vektor.core.clipPath
+import com.parsleyj.vektor.core.g
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.path.close
 import com.parsleyj.vektor.core.path.lineTo
 import com.parsleyj.vektor.core.path.moveTo
+import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
