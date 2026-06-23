@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Receiver scope of the `style { ... }` builder block: accumulates a
@@ -31,82 +32,138 @@ class StyleScope internal constructor() {
  * Every field the [block] does not set stays `null` (unset), matching
  * the `Style()` "nothing specified" baseline.
  *
- * TODO(C8): instantiate a [StyleScope], run [block] against it with
- *   `with(scope) { block() }` (the BuildDsl `XScope(); with(s) { block() }`
- *   idiom), and return `scope.current`. Empty block must yield `Style()`.
+ * Instantiates a [StyleScope], runs [block] against it, and returns
+ * `scope.current`. An empty block yields `Style()`.
  */
-fun style(block: context(StyleScope) () -> Unit): Style = TODO("C8: StyleScope")
-
-// TODO(C8): every setter below must `scope.current = scope.current.copy(<field> = <value>)`.
-//   fill/stroke's Color overloads auto-wrap into Paint.Solid(color); their Paint
-//   overloads assign the paint directly. strokeDashArray collects the vararg into a
-//   persistentList. All setters are last-write-wins per field.
-
-context(scope: StyleScope)
-fun fill(paint: Paint): Unit = TODO("C8: StyleScope")
+fun style(block: context(StyleScope) () -> Unit): Style {
+    val scope = StyleScope()
+    with(scope) { block() }
+    return scope.current
+}
 
 context(scope: StyleScope)
-fun fill(color: Color): Unit = TODO("C8: StyleScope")
+fun fill(paint: Paint) {
+    scope.current = scope.current.copy(fill = paint)
+}
+
+/**
+ * Sets `fill` to a solid [color] (`Paint.Solid(color)`). Auto-wraps the
+ * [Color] into [Paint.Solid]; last write to `fill` wins.
+ */
+context(scope: StyleScope)
+fun fill(color: Color) {
+    scope.current = scope.current.copy(fill = Paint.Solid(color))
+}
 
 context(scope: StyleScope)
-fun stroke(paint: Paint): Unit = TODO("C8: StyleScope")
+fun stroke(paint: Paint) {
+    scope.current = scope.current.copy(stroke = paint)
+}
+
+/**
+ * Sets `stroke` to a solid [color] (`Paint.Solid(color)`). Auto-wraps the
+ * [Color] into [Paint.Solid]; last write to `stroke` wins.
+ */
+context(scope: StyleScope)
+fun stroke(color: Color) {
+    scope.current = scope.current.copy(stroke = Paint.Solid(color))
+}
 
 context(scope: StyleScope)
-fun stroke(color: Color): Unit = TODO("C8: StyleScope")
+fun strokeWidth(value: Float) {
+    scope.current = scope.current.copy(strokeWidth = value)
+}
 
 context(scope: StyleScope)
-fun strokeWidth(value: Float): Unit = TODO("C8: StyleScope")
+fun strokeLineCap(value: StrokeLineCap) {
+    scope.current = scope.current.copy(strokeLineCap = value)
+}
 
 context(scope: StyleScope)
-fun strokeLineCap(value: StrokeLineCap): Unit = TODO("C8: StyleScope")
+fun strokeLineJoin(value: StrokeLineJoin) {
+    scope.current = scope.current.copy(strokeLineJoin = value)
+}
 
 context(scope: StyleScope)
-fun strokeLineJoin(value: StrokeLineJoin): Unit = TODO("C8: StyleScope")
+fun strokeMiterLimit(value: Float) {
+    scope.current = scope.current.copy(strokeMiterLimit = value)
+}
+
+/**
+ * Sets `strokeDashArray` from a vararg of floats, collecting them into an
+ * immutable persistent list. Last write wins.
+ */
+context(scope: StyleScope)
+fun strokeDashArray(vararg values: Float) {
+    scope.current = scope.current.copy(strokeDashArray = values.toList().toPersistentList())
+}
 
 context(scope: StyleScope)
-fun strokeMiterLimit(value: Float): Unit = TODO("C8: StyleScope")
+fun strokeDashOffset(value: Float) {
+    scope.current = scope.current.copy(strokeDashOffset = value)
+}
 
 context(scope: StyleScope)
-fun strokeDashArray(vararg values: Float): Unit = TODO("C8: StyleScope")
+fun fillOpacity(value: Float) {
+    scope.current = scope.current.copy(fillOpacity = value)
+}
 
 context(scope: StyleScope)
-fun strokeDashOffset(value: Float): Unit = TODO("C8: StyleScope")
+fun strokeOpacity(value: Float) {
+    scope.current = scope.current.copy(strokeOpacity = value)
+}
 
 context(scope: StyleScope)
-fun fillOpacity(value: Float): Unit = TODO("C8: StyleScope")
+fun opacity(value: Float) {
+    scope.current = scope.current.copy(opacity = value)
+}
 
 context(scope: StyleScope)
-fun strokeOpacity(value: Float): Unit = TODO("C8: StyleScope")
+fun fillRule(value: FillRule) {
+    scope.current = scope.current.copy(fillRule = value)
+}
 
 context(scope: StyleScope)
-fun opacity(value: Float): Unit = TODO("C8: StyleScope")
+fun color(value: Color) {
+    scope.current = scope.current.copy(color = value)
+}
 
 context(scope: StyleScope)
-fun fillRule(value: FillRule): Unit = TODO("C8: StyleScope")
+fun clipPath(value: String) {
+    scope.current = scope.current.copy(clipPath = value)
+}
 
 context(scope: StyleScope)
-fun color(value: Color): Unit = TODO("C8: StyleScope")
+fun clipRule(value: FillRule) {
+    scope.current = scope.current.copy(clipRule = value)
+}
 
 context(scope: StyleScope)
-fun clipPath(value: String): Unit = TODO("C8: StyleScope")
+fun filter(value: String) {
+    scope.current = scope.current.copy(filter = value)
+}
 
 context(scope: StyleScope)
-fun clipRule(value: FillRule): Unit = TODO("C8: StyleScope")
+fun fontFamily(value: String) {
+    scope.current = scope.current.copy(fontFamily = value)
+}
 
 context(scope: StyleScope)
-fun filter(value: String): Unit = TODO("C8: StyleScope")
+fun fontSize(value: Float) {
+    scope.current = scope.current.copy(fontSize = value)
+}
 
 context(scope: StyleScope)
-fun fontFamily(value: String): Unit = TODO("C8: StyleScope")
+fun fontWeight(value: Int) {
+    scope.current = scope.current.copy(fontWeight = value)
+}
 
 context(scope: StyleScope)
-fun fontSize(value: Float): Unit = TODO("C8: StyleScope")
+fun fontStyle(value: FontStyle) {
+    scope.current = scope.current.copy(fontStyle = value)
+}
 
 context(scope: StyleScope)
-fun fontWeight(value: Int): Unit = TODO("C8: StyleScope")
-
-context(scope: StyleScope)
-fun fontStyle(value: FontStyle): Unit = TODO("C8: StyleScope")
-
-context(scope: StyleScope)
-fun textAnchor(value: TextAnchor): Unit = TODO("C8: StyleScope")
+fun textAnchor(value: TextAnchor) {
+    scope.current = scope.current.copy(textAnchor = value)
+}
