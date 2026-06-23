@@ -169,14 +169,17 @@ object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-        block: PathScope.() -> Unit,
-    ): SvgPath =
-        path(
-            d = PathData(PathScope().apply(block).commands.toPersistentList()),
+        block: context(PathScope) () -> Unit,
+    ): SvgPath {
+        val scope = PathScope()
+        with(scope) { block() }
+        return path(
+            d = PathData(scope.commands.toPersistentList()),
             style = style,
             transform = transform,
             id = id,
         )
+    }
 
     /**
      * Mint a fresh [SvgImage] with a new [NodeId]. [href] is the

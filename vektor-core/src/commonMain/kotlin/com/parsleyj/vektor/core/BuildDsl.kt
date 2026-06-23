@@ -176,7 +176,7 @@ class ContainerScope internal constructor() {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-        block: PathScope.() -> Unit = {},
+        block: context(PathScope) () -> Unit = {},
     ): SvgPath = Build.path(style, transform, id, block).also(children::add)
 
     /**
