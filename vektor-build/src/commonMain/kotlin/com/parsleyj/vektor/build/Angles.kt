@@ -1,7 +1,21 @@
 package com.parsleyj.vektor.build
 
-/** Convert degrees to radians, for use with `Affine.rotate(radians)`. */
-fun deg(degrees: Float): Float = TODO("C6: angle helpers")
+import kotlin.math.PI
 
-/** Identity pass-through for radians, for symmetry with [deg] at call sites. */
-fun rad(radians: Float): Float = TODO("C6: angle helpers")
+/**
+ * Converts degrees to radians for use with `Affine.rotate(radians)`.
+ *
+ * `Affine.rotate` takes radians; this helper lets you write `deg(45f)` at
+ * call sites instead of spelling out the conversion each time.
+ * For an identity no-op see [rad].
+ */
+fun deg(degrees: Float): Float = (degrees * PI / 180.0).toFloat()
+
+/**
+ * Identity pass-through for a radian value, for read-clarity at call sites.
+ *
+ * `rad(x)` returns `x` unchanged. Its only purpose is symmetry with [deg]:
+ * both helpers make the unit explicit when mixing degree and radian sources
+ * in the same file.
+ */
+fun rad(radians: Float): Float = radians
