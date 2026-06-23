@@ -7,11 +7,11 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
+import com.parsleyj.vektor.set
 
 /**
  * Parses an SVG source string into a [SvgDocument], accumulating

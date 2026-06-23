@@ -13,7 +13,6 @@ import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
@@ -32,6 +31,7 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.append
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.defs
@@ -18,15 +19,14 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSvg
-import com.parsleyj.vektor.core.model.append
 import com.parsleyj.vektor.core.model.attribute
-import com.parsleyj.vektor.core.model.get
-import com.parsleyj.vektor.core.model.remove
-import com.parsleyj.vektor.core.model.replace
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.get
+import com.parsleyj.vektor.remove
+import com.parsleyj.vektor.replace
+import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

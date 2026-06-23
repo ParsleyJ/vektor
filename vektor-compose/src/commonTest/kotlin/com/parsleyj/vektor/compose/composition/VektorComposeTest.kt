@@ -17,7 +17,7 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
-import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.set
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

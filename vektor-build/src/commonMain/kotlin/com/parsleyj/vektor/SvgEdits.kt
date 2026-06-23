@@ -1,0 +1,108 @@
+package com.parsleyj.vektor
+
+import com.parsleyj.vektor.core.model.Attribute
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.appendInternal
+import com.parsleyj.vektor.core.model.getAttrInternal
+import com.parsleyj.vektor.core.model.nodeIdForSvgId
+import com.parsleyj.vektor.core.model.removeInternal
+import com.parsleyj.vektor.core.model.replaceInternal
+import com.parsleyj.vektor.core.model.setAttrInternal
+
+/**
+ * Replace one attribute on the node identified by [id] with [value],
+ * returning a new document. Unrelated subtrees (including sibling
+ * subtrees of the target) remain reference-equal to the input — the
+ * structural-sharing contract that makes per-slot recomposition
+ * cheap in the Compose adapter.
+ *
+ * O(depth-of-node) in time.
+ *
+ * @throws IllegalArgumentException when [id] is not in the document
+ * or its node type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.set(
+    id: NodeId,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument = setAttrInternal(id, attr, value)
+
+/**
+ * Read an attribute from the node identified by [id].
+ *
+ * @throws IllegalArgumentException when [id] is not in the document
+ * or its node type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.get(
+    id: NodeId,
+    attr: Attribute<N, V>,
+): V = getAttrInternal(id, attr)
+
+/**
+ * Replace one attribute on the node whose SVG `id` attribute equals [svgId],
+ * returning a new document with the same structural-sharing and O(depth-of-node)
+ * guarantees as [set(NodeId, attr, value)][set].
+ *
+ * Duplicated ids resolve to the first occurrence in document order (same
+ * first-occurrence-wins index as [SvgDocument.getElementById]).
+ *
+ * @throws IllegalArgumentException when no node carries [svgId], or when the
+ * matched node's type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.set(
+    svgId: String,
+    attr: Attribute<N, V>,
+    value: V,
+): SvgDocument = setAttrInternal(nodeIdForSvgId(svgId), attr, value)
+
+/**
+ * Read one attribute from the node whose SVG `id` attribute equals [svgId].
+ * Delegates to [get(NodeId, attr)][get] after resolving the id.
+ *
+ * Duplicated ids resolve to the first occurrence in document order (same
+ * first-occurrence-wins index as [SvgDocument.getElementById]).
+ *
+ * @throws IllegalArgumentException when no node carries [svgId], or when the
+ * matched node's type does not match [attr]'s receiver type.
+ */
+fun <N : SvgNode, V> SvgDocument.get(
+    svgId: String,
+    attr: Attribute<N, V>,
+): V = getAttrInternal(nodeIdForSvgId(svgId), attr)
+
+/**
+ * Append [child] to the container at [parentId]. [child]'s [NodeId]
+ * (and every descendant's) must not already exist in this document.
+ * Re-indexes the inserted subtree.
+ *
+ * @throws IllegalArgumentException when [parentId] is not in the
+ * document or does not identify a container.
+ */
+fun SvgDocument.append(
+    parentId: NodeId,
+    child: SvgNode,
+): SvgDocument = appendInternal(parentId, child)
+
+/**
+ * Remove the node at [nodeId] (and its subtree). Re-indexes; sibling
+ * indices after the removal shift down by one.
+ *
+ * @throws IllegalArgumentException when [nodeId] is the root or is not
+ * in the document (the root cannot be removed).
+ */
+fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(nodeId)
+
+/**
+ * Replace the node at [nodeId] with [new]. [new] adopts [nodeId]'s
+ * parent slot but contributes its own (different) [NodeId] — the
+ * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
+ *
+ * @throws IllegalArgumentException when [nodeId] is the root or is not
+ * in the document (the root cannot be replaced).
+ */
+fun SvgDocument.replace(
+    nodeId: NodeId,
+    new: SvgNode,
+): SvgDocument = replaceInternal(nodeId, new)

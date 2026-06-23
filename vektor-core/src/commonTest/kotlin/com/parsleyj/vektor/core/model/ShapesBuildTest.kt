@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.append
 import com.parsleyj.vektor.build.desc
 import com.parsleyj.vektor.build.ellipse
 import com.parsleyj.vektor.build.line
@@ -23,12 +24,11 @@ import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
-import com.parsleyj.vektor.core.model.append
 import com.parsleyj.vektor.core.model.attribute
-import com.parsleyj.vektor.core.model.get
-import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.get
+import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

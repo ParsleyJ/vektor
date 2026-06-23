@@ -282,86 +282,38 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
     return SvgDocument(newRoot, parentOf, childIndexOf)
 }
 
-/**
- * Replace one attribute on the node identified by [id] with [value],
- * returning a new document. Unrelated subtrees (including sibling
- * subtrees of the target) remain reference-equal to the input — the
- * structural-sharing contract that makes per-slot recomposition
- * cheap in the Compose adapter.
- *
- * O(depth-of-node) in time.
- *
- * @throws IllegalArgumentException when [id] is not in the document
- * or its node type does not match [attr]'s receiver type.
- */
-fun <N : SvgNode, V> SvgDocument.set(
-    id: NodeId,
-    attr: Attribute<N, V>,
-    value: V,
-): SvgDocument = setAttrInternal(id, attr, value)
+/** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
+internal fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
+    (getElementById(svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
 
 /**
- * Read an attribute from the node identified by [id].
+ * Read an attribute from the node identified by [id]. Internal kernel
+ * delegated to by the public [get] lens in `:vektor-build`.
  *
  * @throws IllegalArgumentException when [id] is not in the document
  * or its node type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.get(
+@Suppress("UNCHECKED_CAST")
+internal fun <N : SvgNode, V> SvgDocument.getAttrInternal(
     id: NodeId,
     attr: Attribute<N, V>,
 ): V {
-    @Suppress("UNCHECKED_CAST")
     val node =
         findById(id) as? N
             ?: throw IllegalArgumentException("node not found or wrong type: $id")
     return attr.get(node)
 }
 
-/** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
-internal fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
-    (getElementById(svgId) ?: throw IllegalArgumentException("no element with id: $svgId")).nodeId
-
-/**
- * Replace one attribute on the node whose SVG `id` attribute equals [svgId],
- * returning a new document with the same structural-sharing and O(depth-of-node)
- * guarantees as [set(NodeId, attr, value)][set].
- *
- * Duplicated ids resolve to the first occurrence in document order (same
- * first-occurrence-wins index as [getElementById]).
- *
- * @throws IllegalArgumentException when no node carries [svgId], or when the
- * matched node's type does not match [attr]'s receiver type.
- */
-fun <N : SvgNode, V> SvgDocument.set(
-    svgId: String,
-    attr: Attribute<N, V>,
-    value: V,
-): SvgDocument = setAttrInternal(nodeIdForSvgId(svgId), attr, value)
-
-/**
- * Read one attribute from the node whose SVG `id` attribute equals [svgId].
- * Delegates to [get(NodeId, attr)][get] after resolving the id.
- *
- * Duplicated ids resolve to the first occurrence in document order (same
- * first-occurrence-wins index as [getElementById]).
- *
- * @throws IllegalArgumentException when no node carries [svgId], or when the
- * matched node's type does not match [attr]'s receiver type.
- */
-fun <N : SvgNode, V> SvgDocument.get(
-    svgId: String,
-    attr: Attribute<N, V>,
-): V = get(nodeIdForSvgId(svgId), attr)
-
 /**
  * Append [child] to the container at [parentId]. [child]'s [NodeId]
  * (and every descendant's) must not already exist in this document.
- * Re-indexes the inserted subtree.
+ * Re-indexes the inserted subtree. Internal kernel delegated to by
+ * the public [append] lens in `:vektor-build`.
  *
  * @throws IllegalArgumentException when [parentId] is not in the
  * document or does not identify a container.
  */
-fun SvgDocument.append(
+internal fun SvgDocument.appendInternal(
     parentId: NodeId,
     child: SvgNode,
 ): SvgDocument {
@@ -380,12 +332,13 @@ fun SvgDocument.append(
 
 /**
  * Remove the node at [nodeId] (and its subtree). Re-indexes; sibling
- * indices after the removal shift down by one.
+ * indices after the removal shift down by one. Internal kernel
+ * delegated to by the public [remove] lens in `:vektor-build`.
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not
  * in the document (the root cannot be removed).
  */
-fun SvgDocument.remove(nodeId: NodeId): SvgDocument {
+internal fun SvgDocument.removeInternal(nodeId: NodeId): SvgDocument {
     val parentId =
         parentOf[nodeId]
             ?: throw IllegalArgumentException("cannot remove root or unknown node: $nodeId")
@@ -403,11 +356,13 @@ fun SvgDocument.remove(nodeId: NodeId): SvgDocument {
  * Replace the node at [nodeId] with [new]. [new] adopts [nodeId]'s
  * parent slot but contributes its own (different) [NodeId] — the
  * subtree under [nodeId] is dropped, and [new]'s subtree is indexed.
+ * Internal kernel delegated to by the public [replace] lens in
+ * `:vektor-build`.
  *
  * @throws IllegalArgumentException when [nodeId] is the root or is not
  * in the document (the root cannot be replaced).
  */
-fun SvgDocument.replace(
+internal fun SvgDocument.replaceInternal(
     nodeId: NodeId,
     new: SvgNode,
 ): SvgDocument {
