@@ -1,7 +1,10 @@
 package com.parsleyj.vektor
 
+import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.DocumentScope
+import com.parsleyj.vektor.build.GradientScope
 import com.parsleyj.vektor.build.PathScope
+import com.parsleyj.vektor.build.TextScope
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -70,6 +73,10 @@ import kotlinx.collections.immutable.toPersistentList
  * Shape factories take their presentation attributes as a single
  * `style: Style = Style()` parameter — unset fields inherit through
  * the cascade or fall back to SVG initial values.
+ *
+ * Every block-taking DSL builder (`context(ContainerScope)` overload in
+ * `BuildDsl.kt`) has a detached `Build.*` twin that returns the constructed
+ * node instead of appending it to a surrounding scope.
  */
 object Build {
     /**
@@ -482,5 +489,207 @@ object Build {
                 "Build.document { ... } block must declare a root <svg>"
             }
         return SvgDocument.wrap(root)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgG] by running [block] in a new
+     * [ContainerScope] and wrapping the collected children. Returns
+     * the node — it is NOT appended to any surrounding scope. Use
+     * the result as an [SvgDocument.append] or [SvgDocument.replace]
+     * payload. For scope-appending use the
+     * `context(ContainerScope) fun g(...)` builder in `BuildDsl.kt`.
+     */
+    fun g(
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        id: String? = null,
+        block: context(ContainerScope) () -> Unit,
+    ): SvgG {
+        val inner = ContainerScope()
+        with(inner) { block() }
+        return g(inner.children.toPersistentList(), style, transform, id)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgDefs] by running [block] in a new
+     * [ContainerScope] and wrapping the collected children. Returns
+     * the node — it is NOT appended to any surrounding scope. Use
+     * the result as an [SvgDocument.append] or [SvgDocument.replace]
+     * payload. For scope-appending use the
+     * `context(ContainerScope) fun defs(...)` builder in `BuildDsl.kt`.
+     */
+    fun defs(
+        id: String? = null,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgDefs {
+        val inner = ContainerScope()
+        with(inner) { block() }
+        return defs(inner.children.toPersistentList(), style, transform, id)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgSymbol] by running [block] in a new
+     * [ContainerScope] and wrapping the collected children. Returns
+     * the node — it is NOT appended to any surrounding scope. Use
+     * the result as an [SvgDocument.append] or [SvgDocument.replace]
+     * payload. For scope-appending use the
+     * `context(ContainerScope) fun symbol(...)` builder in `BuildDsl.kt`.
+     */
+    fun symbol(
+        id: String? = null,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        overflowVisible: Boolean = false,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgSymbol {
+        val inner = ContainerScope()
+        with(inner) { block() }
+        return symbol(inner.children.toPersistentList(), viewBox, preserveAspectRatio, overflowVisible, style, transform, id)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgClipPath] by running [block] in a new
+     * [ContainerScope] and wrapping the collected children. Returns
+     * the node — it is NOT appended to any surrounding scope. Use
+     * the result as an [SvgDocument.append] or [SvgDocument.replace]
+     * payload. For scope-appending use the
+     * `context(ContainerScope) fun clipPath(...)` builder in `BuildDsl.kt`.
+     */
+    fun clipPath(
+        id: String? = null,
+        units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgClipPath {
+        val inner = ContainerScope()
+        with(inner) { block() }
+        return clipPath(inner.children.toPersistentList(), id, units, style, transform)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgText] by running [block] in a new
+     * [TextScope] and assembling the collected runs. Returns the node —
+     * it is NOT appended to any surrounding scope. Use the result as
+     * an [SvgDocument.append] or [SvgDocument.replace] payload. For
+     * scope-appending use the
+     * `context(ContainerScope) fun text(...)` builder in `BuildDsl.kt`.
+     */
+    fun text(
+        x: Float = 0f,
+        y: Float = 0f,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        id: String? = null,
+        block: context(TextScope) () -> Unit,
+    ): SvgText {
+        val ts = TextScope()
+        with(ts) { block() }
+        return text(x, y, ts.runs.toPersistentList(), style, transform, id)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgLinearGradient] by running [block] in a
+     * new [GradientScope] and assembling the collected stops. Returns the
+     * node — it is NOT appended to any surrounding scope. Use the result
+     * as an [SvgDocument.append] or [SvgDocument.replace] payload. For
+     * scope-appending use the
+     * `context(ContainerScope) fun linearGradient(...)` builder in `BuildDsl.kt`.
+     */
+    fun linearGradient(
+        id: String? = null,
+        x1: Length? = null,
+        y1: Length? = null,
+        x2: Length? = null,
+        y2: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: context(GradientScope) () -> Unit,
+    ): SvgLinearGradient {
+        val gs = GradientScope()
+        with(gs) { block() }
+        return linearGradient(
+            id = id,
+            x1 = x1,
+            y1 = y1,
+            x2 = x2,
+            y2 = y2,
+            gradientUnits = gradientUnits,
+            gradientTransform = gradientTransform,
+            spreadMethod = spreadMethod,
+            href = href,
+            stops = gs.stops.toPersistentList(),
+            color = color,
+        )
+    }
+
+    /**
+     * Mint a fresh, detached [SvgRadialGradient] by running [block] in a
+     * new [GradientScope] and assembling the collected stops. Returns the
+     * node — it is NOT appended to any surrounding scope. Use the result
+     * as an [SvgDocument.append] or [SvgDocument.replace] payload. For
+     * scope-appending use the
+     * `context(ContainerScope) fun radialGradient(...)` builder in `BuildDsl.kt`.
+     */
+    fun radialGradient(
+        id: String? = null,
+        cx: Length? = null,
+        cy: Length? = null,
+        r: Length? = null,
+        fx: Length? = null,
+        fy: Length? = null,
+        fr: Length? = null,
+        gradientUnits: GradientUnits? = null,
+        gradientTransform: Affine? = null,
+        spreadMethod: SpreadMethod? = null,
+        href: String? = null,
+        color: Color? = null,
+        block: context(GradientScope) () -> Unit,
+    ): SvgRadialGradient {
+        val gs = GradientScope()
+        with(gs) { block() }
+        return radialGradient(
+            id = id,
+            cx = cx,
+            cy = cy,
+            r = r,
+            fx = fx,
+            fy = fy,
+            fr = fr,
+            gradientUnits = gradientUnits,
+            gradientTransform = gradientTransform,
+            spreadMethod = spreadMethod,
+            href = href,
+            stops = gs.stops.toPersistentList(),
+            color = color,
+        )
+    }
+
+    /**
+     * Mint a fresh, detached [SvgSvg] by running [block] in a new
+     * [ContainerScope] and wrapping the collected children. Returns
+     * the node — it is NOT appended to any surrounding scope. Use
+     * the result as an [SvgDocument.append] or [SvgDocument.replace]
+     * payload. For scope-appending, declare the root inside
+     * `Build.document { svg(viewBox) { ... } }` instead.
+     */
+    fun svg(
+        viewBox: Rect?,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        id: String? = null,
+        block: context(ContainerScope) () -> Unit,
+    ): SvgSvg {
+        val inner = ContainerScope()
+        with(inner) { block() }
+        return svg(viewBox, inner.children.toPersistentList(), preserveAspectRatio, style, transform, id)
     }
 }

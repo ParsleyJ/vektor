@@ -1,0 +1,56 @@
+package com.parsleyj.vektor.build
+
+import com.parsleyj.vektor.core.paint.Color
+
+/**
+ * Constructs an opaque [Color.Resolved] from 0..255 integer RGB channels.
+ *
+ * Channels are divided by 255 to normalise them to the `[0, 1]` range
+ * required by [Color.Resolved]. Alpha is always 1 (fully opaque).
+ * For a transparent variant see [rgba].
+ */
+fun rgb(
+    r: Int,
+    g: Int,
+    b: Int,
+): Color.Resolved = Color.Resolved(r / 255f, g / 255f, b / 255f, 1f)
+
+/**
+ * Constructs a [Color.Resolved] from 0..255 integer RGB channels and a 0..1 alpha.
+ *
+ * RGB channels are divided by 255; alpha is taken as-is in the `[0, 1]` range.
+ * For a fully opaque shorthand see [rgb].
+ */
+fun rgba(
+    r: Int,
+    g: Int,
+    b: Int,
+    a: Float,
+): Color.Resolved = Color.Resolved(r / 255f, g / 255f, b / 255f, a)
+
+/**
+ * Parses a hex color string, tolerating a missing leading `#`.
+ *
+ * Accepts `#rgb`, `#rrggbb` (and their `#rgba`/`#rrggbbaa` variants), as well
+ * as the bare forms without the leading `#` (e.g. `"f00"`, `"ff0000"`).
+ * Delegates to [Color.parse] after prepending `#` when absent.
+ *
+ * Throws [IllegalArgumentException] if the value cannot be parsed.
+ */
+fun hex(value: String): Color =
+    requireNotNull(Color.parse(if (value.startsWith("#")) value else "#$value")) {
+        "not a valid hex color: $value"
+    }
+
+/**
+ * Parses any CSS Level-3 color string via [Color.parse].
+ *
+ * Accepts named colors (`"red"`), `rgb()`/`rgba()`, `hsl()`/`hsla()`, hex
+ * strings, and the `"currentColor"` keyword (returns [Color.CurrentColor]).
+ * Keyword matching is case-insensitive; surrounding whitespace is ignored.
+ *
+ * Throws [IllegalArgumentException] on unparseable input — use [Color.parse]
+ * directly if you need a nullable result instead.
+ */
+fun color(css: String): Color =
+    requireNotNull(Color.parse(css)) { "not a valid CSS color: $css" }

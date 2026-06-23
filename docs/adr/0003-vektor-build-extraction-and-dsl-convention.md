@@ -102,3 +102,71 @@ Per the **façade rule** established in ADR-0001:
 - This ADR extends ADR-0001's façade rule to the new module; the module package-root
   convention (`com.parsleyj.vektor.<module>.*` for implementation) applies to
   `vektor-build` under `com.parsleyj.vektor.build.*`.
+
+---
+
+## Amendment (2026-06-23) — Detached fragment-builder twins
+
+### Context
+
+The structural-edit lenses `SvgDocument.append(parentId, child)` and `replace(nodeId,
+new)` accept a pre-built `SvgNode` as their payload. The block-taking DSL builders
+(`g { }`, `defs { }`, `symbol { }`, `clipPath { }`, `text { }`, `linearGradient { }`,
+`radialGradient { }`, `svg { }`, `path { }`) are declared
+`context(scope: ContainerScope) fun g(block: ...) { ... }` and **append into** the
+surrounding scope rather than returning a node. They cannot be used as lens payloads:
+`ContainerScope` requires an internally minted construction context, and the side-effect
+model (appending) is wrong at the call site.
+
+`path { }` already had a detached form (`Build.path { }`) for historical reasons.
+The twin pattern needs to be generalised and written down as a convention.
+
+### Decision
+
+#### 5 — Detached fragment-builder twins on `Build`
+
+Every block-taking DSL builder gains a **detached twin** on the `Build` object:
+
+```kotlin
+Build.g { /* ContainerScope */ }         // returns SvgNode.Group
+Build.defs { }                            // returns SvgNode.Defs
+Build.symbol { }                          // returns SvgNode.Symbol
+Build.clipPath { }                        // returns SvgNode.ClipPath
+Build.text { }                            // returns SvgNode.Text
+Build.linearGradient { }                  // returns SvgNode.LinearGradient
+Build.radialGradient { }                  // returns SvgNode.RadialGradient
+Build.svg { }                             // returns SvgNode.Svg
+Build.path { }                            // (pre-existing)
+```
+
+Each twin:
+
+1. Accepts the **same parameter list as its DSL builder counterpart** (same order,
+   same names, same defaults for non-block params), with the block appended last.
+2. Opens a fresh builder scope, collects the children/runs/stops produced by the block,
+   then delegates to the **existing value factory** (`Build.g(children, …)` etc.) and
+   returns the constructed node with a freshly minted `NodeId`.
+3. Is a **thin delegate** — no logic beyond scope management and the value-factory
+   call lives inside the twin.
+
+#### Design calls
+
+**Block is required (no `= {}` default).** The twin's block parameter is mandatory:
+`Build.g { }` compiles; `Build.g()` does not. Rationale: the value-factory overload
+(`Build.g(children = listOf(...), ...)`) already covers the no-lambda, explicit-children
+case; a silent empty-block default on the twin would produce an empty container with
+no diagnostic at the call site — a footgun with no benefit.
+
+**Parameter order mirrors the DSL builder.** Twin signatures are derived mechanically
+from the corresponding DSL builder, so IDE autocomplete and muscle memory transfer
+directly. The block is always last (standard Kotlin trailing-lambda convention).
+
+### Consequences
+
+- Lens payloads (`append`, `replace`) are now ergonomic: `document.append(id, Build.g { ... })`.
+- No new model capability: the twins are purely additive ergonomics over existing
+  value factories and `SvgNode` types.
+- The required-block rule is the only deliberate divergence from the DSL builder
+  counterpart; all other parameters mirror exactly.
+- `path`'s pre-existing `Build.path { }` twin is retroactively covered by this
+  convention — no change to its signature is needed.
