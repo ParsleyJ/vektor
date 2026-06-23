@@ -58,44 +58,45 @@ import kotlinx.collections.immutable.toPersistentList
 @VektorDsl
 class DocumentScope internal constructor() {
     internal var root: SvgSvg? = null
+}
 
-    /**
-     * Declare the document's root `<svg>` with the given [viewBox], [style],
-     * and node-local [transform]. The [block] populates the root's children
-     * via a [ContainerScope].
-     *
-     * @param viewBox The `viewBox` attribute; `null` means no viewBox is declared.
-     * @param style Presentation attributes for the `<svg>` element.
-     * @param transform Node-local affine applied before the canvas-fit transform.
-     * @param preserveAspectRatio Fit policy applied by [viewBoxFit] when [viewBox]
-     *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
-     * @param block DSL block that appends child nodes to this `<svg>`.
-     *
-     * @throws IllegalStateException if called more than once within the same
-     *   [DocumentScope] — SVG documents have a single root element.
-     */
-    fun svg(
-        viewBox: Rect?,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        id: String? = null,
-        block: context(ContainerScope) () -> Unit = {},
-    ) {
-        check(root == null) { "document supports a single root <svg>" }
-        val inner = ContainerScope()
-        with(inner) { block() }
-        root =
-            SvgSvg(
-                nodeId = NodeId.mint(),
-                viewBox = viewBox,
-                children = inner.children.toPersistentList(),
-                preserveAspectRatio = preserveAspectRatio,
-                style = style,
-                transform = transform,
-                id = id,
-            )
-    }
+/**
+ * Declare the document's root `<svg>` with the given [viewBox], [style],
+ * and node-local [transform]. The [block] populates the root's children
+ * via a [ContainerScope].
+ *
+ * @param viewBox The `viewBox` attribute; `null` means no viewBox is declared.
+ * @param style Presentation attributes for the `<svg>` element.
+ * @param transform Node-local affine applied before the canvas-fit transform.
+ * @param preserveAspectRatio Fit policy applied by [viewBoxFit] when [viewBox]
+ *   is non-null. Defaults to [PreserveAspectRatio.DEFAULT] (`xMidYMid meet`).
+ * @param block DSL block that appends child nodes to this `<svg>`.
+ *
+ * @throws IllegalStateException if called more than once within the same
+ *   [DocumentScope] — SVG documents have a single root element.
+ */
+context(doc: DocumentScope)
+fun svg(
+    viewBox: Rect?,
+    style: Style = Style(),
+    transform: Affine = Affine.identity(),
+    preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    id: String? = null,
+    block: context(ContainerScope) () -> Unit = {},
+) {
+    check(doc.root == null) { "document supports a single root <svg>" }
+    val inner = ContainerScope()
+    with(inner) { block() }
+    doc.root =
+        SvgSvg(
+            nodeId = NodeId.mint(),
+            viewBox = viewBox,
+            children = inner.children.toPersistentList(),
+            preserveAspectRatio = preserveAspectRatio,
+            style = style,
+            transform = transform,
+            id = id,
+        )
 }
 
 /**

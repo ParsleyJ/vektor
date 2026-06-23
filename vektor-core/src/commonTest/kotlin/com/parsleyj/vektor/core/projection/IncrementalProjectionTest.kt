@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf

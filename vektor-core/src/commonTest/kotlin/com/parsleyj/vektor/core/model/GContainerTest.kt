@@ -29,6 +29,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test
 import kotlin.test.assertEquals

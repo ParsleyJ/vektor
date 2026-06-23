@@ -471,7 +471,7 @@ object Build {
 
     /**
      * Build a document via a DSL block. The block must call exactly
-     * one [DocumentScope.svg] to declare the root.
+     * one [svg] to declare the root.
      *
      * ```
      * Build.document {
@@ -481,10 +481,11 @@ object Build {
      * }
      * ```
      */
-    fun document(block: DocumentScope.() -> Unit): SvgDocument {
-        val scope = DocumentScope().apply(block)
+    fun document(block: context(DocumentScope) () -> Unit): SvgDocument {
+        val ds = DocumentScope()
+        with(ds) { block() }
         val root =
-            requireNotNull(scope.root) {
+            requireNotNull(ds.root) {
                 "Build.document { ... } block must declare a root <svg>"
             }
         return SvgDocument.wrap(root)

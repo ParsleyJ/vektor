@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.intrinsicBounds
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.test.Test

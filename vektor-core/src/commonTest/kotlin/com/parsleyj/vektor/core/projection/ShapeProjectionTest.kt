@@ -25,6 +25,7 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.testsupport.TestColors

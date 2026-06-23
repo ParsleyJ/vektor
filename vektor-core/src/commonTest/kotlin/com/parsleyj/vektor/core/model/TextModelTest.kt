@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.text
 import com.parsleyj.vektor.core.tspan
 import com.parsleyj.vektor.core.unaryPlus

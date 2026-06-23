@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
+import com.parsleyj.vektor.core.svg
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

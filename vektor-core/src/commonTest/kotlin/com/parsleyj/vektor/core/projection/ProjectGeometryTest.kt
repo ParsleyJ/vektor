@@ -34,6 +34,7 @@ import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.IdentityCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.text
 import com.parsleyj.vektor.core.unaryPlus
 import com.parsleyj.vektor.core.use

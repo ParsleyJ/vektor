@@ -67,6 +67,7 @@ import com.parsleyj.vektor.core.stop
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.symbol
 import com.parsleyj.vektor.core.text
 import com.parsleyj.vektor.core.title

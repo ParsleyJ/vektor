@@ -24,6 +24,7 @@ import com.parsleyj.vektor.core.path
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

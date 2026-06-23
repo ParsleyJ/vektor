@@ -29,6 +29,7 @@ import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.TestColors

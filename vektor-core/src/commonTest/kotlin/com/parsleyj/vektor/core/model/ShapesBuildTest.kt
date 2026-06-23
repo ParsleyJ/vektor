@@ -27,6 +27,7 @@ import com.parsleyj.vektor.core.polygon
 import com.parsleyj.vektor.core.polyline
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.title
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test

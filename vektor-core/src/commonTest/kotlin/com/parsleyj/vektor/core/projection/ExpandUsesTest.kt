@@ -31,6 +31,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.symbol
 import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.TestColors

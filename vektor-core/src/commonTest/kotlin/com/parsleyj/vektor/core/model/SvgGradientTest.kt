@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.radialGradient
 import com.parsleyj.vektor.core.stop
+import com.parsleyj.vektor.core.svg
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

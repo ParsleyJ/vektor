@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.model.get
 import com.parsleyj.vektor.core.model.set
 import com.parsleyj.vektor.core.rect
+import com.parsleyj.vektor.core.svg
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

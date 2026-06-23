@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.core.use
 import com.parsleyj.vektor.testsupport.TestColors

@@ -36,6 +36,7 @@ import com.parsleyj.vektor.core.path.lineTo
 import com.parsleyj.vektor.core.path.moveTo
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.svg
 import kotlinx.collections.immutable.persistentListOf
 
 /**

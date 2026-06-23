@@ -32,6 +32,7 @@ import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.radialGradient
 import com.parsleyj.vektor.core.rect
 import com.parsleyj.vektor.core.stop
+import com.parsleyj.vektor.core.svg
 import com.parsleyj.vektor.core.use
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
