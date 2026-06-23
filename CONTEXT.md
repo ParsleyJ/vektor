@@ -90,3 +90,42 @@ module needing a shared Skiko `actual`). The shared
 `convention.kmp-library` plugin declares the common target set but **not** this
 skiko group; keep the `skikoMain` block in `:vektor-render`'s own build file
 rather than promoting it into the convention plugin.
+
+### `:vektor-build` — document construction and mutation API
+
+`:vektor-build` holds the **`Build` object + DSL scopes + edit lenses**
+(`set`, `get`, `append`, `remove`, `replace`), extracted from `vektor-core`
+for tidiness. Its only upstream dependency is `vektor-core`.
+
+**Package layout (ADR-0001 §5 façade):** the public entry points (`Build`,
+`document`, edit lenses) sit at the short root `com.parsleyj.vektor.*`;
+scope types, builder vocabulary, and `VektorDsl` live at
+`com.parsleyj.vektor.build.*`. The Gradle module name `vektor-build` does not
+match the short root package — intentional, consistent with the other façade
+modules.
+
+**Receiver-free DSL:** the build DSL uses Kotlin context parameters
+(`context(scope: XScope) fun …`, block params `context(XScope) () -> Unit`),
+not extension receivers. See **ADR-0003** for the rationale.
+
+**Friend-path seam (the wrinkle to record):** `vektor-build/build.gradle.kts`
+wires per-target Kotlin friend-path compiler flags so the module can call
+`vektor-core` `internal` symbols (node constructors, `SvgDocument` ctor, the
+`*Internal` edit kernels, `nodeIdForSvgId`) without widening any core symbol to
+`public`. The flags differ per target:
+
+- **JVM / Android:** `-Xfriend-paths=<jar-path>`
+- **JS / WasmJs:** `-Xfriend-modules=<klib-path>`
+- **Native:** `-friend-modules=<klib-path>`
+
+All paths are resolved to plain `String`s before being passed to the compiler
+so the Gradle **configuration cache** can serialize them cleanly. A benign
+`w: libraries in -friend-modules not included in -library` warning on Native
+targets is expected (KGP behavior, not an error).
+
+**Consumers** that need `implementation(projects.vektorBuild)`: `:vektor-parser`
+and `:vektor-samples` `commonMain`; the test source sets of `:vektor-core`,
+`:vektor-render`, and `:vektor-compose`.
+
+**Gate-list wrinkle:** `vektor-build` is included in the detekt KDoc gate's
+hardcoded `kdocGateMainSourceDirs` list in the root `build.gradle.kts`.

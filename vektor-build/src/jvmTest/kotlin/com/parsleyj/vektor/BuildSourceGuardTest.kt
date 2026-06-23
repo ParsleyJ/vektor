@@ -7,8 +7,8 @@ import kotlin.test.assertNotNull
 
 /**
  * Structural guard for the vektor-build module: reads each of the four
- * production source files and asserts the house rules hold — no unsafe `!!`,
- * no `as?` narrowing, and no `if (x is …)` sealed-type narrowing.
+ * production source files and asserts the house rules hold — no unsafe `!!`
+ * and no `as?` narrowing.
  *
  * Lives in `jvmTest` rather than `commonTest` because `commonTest` has no
  * portable file reader and adding a platform I/O dependency solely for this
