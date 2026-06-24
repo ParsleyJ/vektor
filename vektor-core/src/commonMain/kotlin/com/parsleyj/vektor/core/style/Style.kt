@@ -109,6 +109,23 @@ enum class Visibility {
     Hidden,
 }
 
+/**
+ * Resampling hint for scaled raster `<image>` content (`image-rendering`).
+ *
+ * **Inherited.** Initial value: [Smooth].
+ *
+ * The seven CSS/SVG keywords (`auto`, `optimizeQuality`, `smooth`,
+ * `high-quality`, `optimizeSpeed`, `crisp-edges`, `pixelated`) collapse to
+ * these two effective modes at parse time.
+ */
+enum class ImageRendering {
+    /** Smooth (bilinear/quality) resampling. The initial value. */
+    Smooth,
+
+    /** Nearest-neighbour resampling — preserve hard pixel edges. */
+    Pixelated,
+}
+
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
 enum class TextAnchor {
     /** Anchor the start edge of the text at x. */
@@ -211,6 +228,8 @@ data class Style(
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
     val visibility: Visibility? = null,
+    /** Raster resampling hint (`image-rendering`). Inherited. Initial: [ImageRendering.Smooth]. */
+    val imageRendering: ImageRendering? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -334,4 +353,7 @@ internal object SvgInitialValues {
 
     /** Initial `visibility`: [Visibility.Visible]. */
     val VISIBILITY: Visibility = Visibility.Visible
+
+    /** Initial `image-rendering`: [ImageRendering.Smooth]. */
+    val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth
 }

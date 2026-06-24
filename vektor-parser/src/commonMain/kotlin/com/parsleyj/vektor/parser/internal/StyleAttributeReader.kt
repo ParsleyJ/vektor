@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.Style
 
 /**
@@ -195,6 +196,7 @@ internal class StyleAttributeReader(
             styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
+            styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
         )
 
     // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).

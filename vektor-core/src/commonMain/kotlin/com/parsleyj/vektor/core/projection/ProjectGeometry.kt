@@ -712,6 +712,7 @@ internal class BasicShapesProjectGeometry(
             opacity = resolved.opacity,
             clip = clipDefinition,
             visible = resolved.visibility == Visibility.Visible,
+            imageRendering = resolved.imageRendering,
         )
     }
 

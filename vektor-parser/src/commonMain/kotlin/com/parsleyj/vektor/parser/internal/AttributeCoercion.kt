@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -331,6 +332,25 @@ internal fun parseSvgVisibility(raw: String): Visibility? {
     return when (trimmed) {
         "visible" -> Visibility.Visible
         "hidden", "collapse" -> Visibility.Hidden
+        else -> null
+    }
+}
+
+/**
+ * Parse an `image-rendering` keyword to [ImageRendering].
+ *
+ * Keyword mapping per SVG2 / CSS Image Rendering (case-insensitive):
+ * - `auto`, `optimizeQuality`, `smooth`, `high-quality` → [ImageRendering.Smooth]
+ * - `optimizeSpeed`, `crisp-edges`, `pixelated` → [ImageRendering.Pixelated]
+ * - blank or unrecognised → `null`; the caller leaves the attribute unset so
+ *   it inherits from the cascade.
+ */
+internal fun parseSvgImageRendering(raw: String): ImageRendering? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "auto", "optimizequality", "smooth", "high-quality" -> ImageRendering.Smooth
+        "optimizespeed", "crisp-edges", "pixelated" -> ImageRendering.Pixelated
         else -> null
     }
 }

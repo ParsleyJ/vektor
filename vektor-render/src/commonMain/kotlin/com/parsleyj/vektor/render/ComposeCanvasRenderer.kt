@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
@@ -30,6 +31,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -133,7 +135,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 withGroupAlpha(node.opacity, node.dst) {
                     clipRect(dst.x, dst.y, dst.x + dst.width, dst.y + dst.height) {
                         applyCtm(fit) {
-                            drawImage(bitmap, alpha = 1f)
+                            drawImage(
+                                bitmap,
+                                alpha = 1f,
+                                filterQuality = node.imageRendering.toFilterQuality(),
+                            )
                         }
                     }
                 }
@@ -448,6 +454,20 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         when (this) {
             FillRule.NonZero -> PathFillType.NonZero
             FillRule.EvenOdd -> PathFillType.EvenOdd
+        }
+
+    /**
+     * Map the image-rendering hint onto Compose's [FilterQuality].
+     *
+     * [ImageRendering.Smooth] maps to [FilterQuality.Low] — the Compose
+     * default for `drawImage` — so existing image fixtures render
+     * byte-identically after this change. [ImageRendering.Pixelated] maps
+     * to [FilterQuality.None] (nearest-neighbour), preserving hard pixel edges.
+     */
+    private fun ImageRendering.toFilterQuality(): FilterQuality =
+        when (this) {
+            ImageRendering.Smooth -> FilterQuality.Low
+            ImageRendering.Pixelated -> FilterQuality.None
         }
 
     /** Map the stroke endpoint shape onto Compose's [StrokeCap]. */

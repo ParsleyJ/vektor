@@ -1514,3 +1514,29 @@
 # collapse-on-tspan: live jvm 99.57 → Tier-2 text_heavy (visibility:collapse
 # on tspan; text rendered with system fonts); jvm floor 90 (generous sentinel).
 "painting/visibility/collapse-on-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ===========================================================================
+# painting/image-rendering — PAI-3 (image-rendering property)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #173). image-rendering hints the rasteriser's
+# resampling quality for <image> and feImage elements.
+#
+# Tier-1 Margin policy (shape fixtures):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#   < 95  → leave implicit-skip (Skiko sampler phase can diverge from resvg)
+
+# optimizeSpeed: live 92.36 — PAI-3 directly affects this raster <image>.
+# Skiko maps image-rendering="optimizeSpeed" (Pixelated) to FilterQuality.None
+# (nearest-neighbour; Low is bilinear), which can produce sub-pixel phase shifts
+# vs. resvg's sampler; SSIM lands at 92.36, below the 95 Tier-1 floor threshold.
+# Leave implicit-skip until the sampling delta closes.
+# (implicit skip — no entry for optimizeSpeed.svg)
+
+# optimizeSpeed-on-SVG: live 36.55 — href is a data:image/svg+xml nested SVG;
+# VeKTor does not resolve nested-SVG-in-<image> (different feature, not PAI-3).
+# (implicit skip — no entry for optimizeSpeed-on-SVG.svg)
+
+# on-feImage: live 50.71 — image-rendering on an feImage filter primitive;
+# depends on feImage filter support (not the <image> path, not PAI-3).
+# (implicit skip — no entry for on-feImage.svg)

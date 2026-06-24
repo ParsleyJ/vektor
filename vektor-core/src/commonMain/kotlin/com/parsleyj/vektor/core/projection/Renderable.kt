@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.TextAnchor
 import kotlinx.collections.immutable.ImmutableList
 
@@ -285,6 +286,12 @@ data class ImageLike(
      * bounding-box computation. Default `true` (painted).
      */
     val visible: Boolean = true,
+    /**
+     * Resolved `image-rendering` scaling hint for this raster image.
+     * Defaults to [ImageRendering.Smooth] so pre-existing `ImageLike(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     */
+    val imageRendering: ImageRendering = ImageRendering.Smooth,
 ) : Renderable {
     /** The destination rect the bitmap is fitted into ([dst]). */
     override val localBounds: Rect get() = dst

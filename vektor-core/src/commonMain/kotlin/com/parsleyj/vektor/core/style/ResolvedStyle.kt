@@ -83,6 +83,9 @@ value class ResolvedStyle(
     /** Resolved `visibility` (initial: Visible). */
     val visibility: Visibility get() = style.visibility ?: SvgInitialValues.VISIBILITY
 
+    /** Resolved `image-rendering` (initial: Smooth). */
+    val imageRendering: ImageRendering get() = style.imageRendering ?: SvgInitialValues.IMAGE_RENDERING
+
     /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
     val fontFamily: String? get() = style.fontFamily
 
