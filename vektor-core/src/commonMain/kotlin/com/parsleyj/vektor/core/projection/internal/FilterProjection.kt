@@ -71,6 +71,9 @@ internal object FilterProjection {
      * - [FilterPrimitive.GaussianBlur] → [RenderEffectSpec.Blur]: radius = stdDeviation (σ).
      * - [FilterPrimitive.DropShadow] → [RenderEffectSpec.DropShadow]: color is
      *   flood-color pre-multiplied by flood-opacity.
+     * - [FilterPrimitive.Flood] → [RenderEffectSpec.Flood]: color is flood-color
+     *   pre-multiplied by flood-opacity (mirrors DropShadow); a generator, so
+     *   [spreadPadding] contributes no outset.
      * - [FilterPrimitive.ColorMatrix] → [RenderEffectSpec.ColorMatrix]: the
      *   source `type` is lowered to a single expanded 20-float matrix (see
      *   [colorMatrixFor]).
@@ -101,6 +104,16 @@ internal object FilterProjection {
                     dy = primitive.dy,
                     radius = primitive.stdDeviation,
                     color = Color.Resolved(c.r, c.g, c.b, alpha),
+                )
+            }
+
+            is FilterPrimitive.Flood -> {
+                // Pre-multiply flood-color by flood-opacity into the alpha channel
+                // (mirror DropShadow) so the render seam receives a single
+                // pre-multiplied colour.
+                val c = primitive.floodColor
+                RenderEffectSpec.Flood(
+                    color = Color.Resolved(c.r, c.g, c.b, c.a * primitive.floodOpacity),
                 )
             }
 
@@ -146,20 +159,34 @@ internal object FilterProjection {
         }
 
     /**
-     * Outset [bounds] to give the blur/shadow room to spread without
-     * being clipped by the layer rect. Used both for [Container.bounds]
-     * (so parent layers and canvas-fit don't clip the halo) and for the
-     * `saveLayer` rect in the renderer.
+     * Expand [bounds] by the effect's spread so parent layers and the canvas-fit
+     * pass do not clip the rendered output. Used for both [Container.bounds] and
+     * the `saveLayer` rect in the renderer.
      *
-     * **Approximation:** 3σ covers >99% of a Gaussian kernel; shadow adds
-     * the absolute offset on top. The spec's filter-region attributes are
-     * ignored in this subset.
+     * For most effects the expansion is [spreadPadding] (a constant axis pad).
+     * `feFlood` is special-cased here: the SVG default filter region is
+     * **bbox-relative** (−10%/+10% of [bounds] width and height), so its outset
+     * must be computed against the actual bbox dimensions rather than as a
+     * content-unit constant. [spreadPadding]'s Flood arm returns `(0, 0)` and is
+     * never reached in practice.
+     *
+     * **Approximation:** 3σ covers >99% of a Gaussian kernel; shadow adds the
+     * absolute offset on top. All other filter-region attributes (`x`, `y`,
+     * `width`, `height`, `filterUnits`, `primitiveUnits`) are ignored in v1.
      */
     fun outsetBounds(
         bounds: Rect,
         spec: RenderEffectSpec,
     ): Rect {
-        val (padX, padY) = spreadPadding(spec)
+        // feFlood fills the SVG default filter region: bbox outset by 10% on
+        // every side (x=-10% y=-10% width=120% height=120%).  The outset is
+        // proportional to the bbox dimensions — available here but NOT in
+        // spreadPadding — so it is special-cased before the generic path.
+        val (padX, padY) =
+            when (spec) {
+                is RenderEffectSpec.Flood -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+                else -> spreadPadding(spec)
+            }
         return Rect(
             bounds.x - padX,
             bounds.y - padY,
@@ -176,6 +203,10 @@ internal object FilterProjection {
      * - [RenderEffectSpec.DropShadow]: `3σ + abs(dx)`/`abs(dy)` — the blur
      *   halo PLUS the absolute offset so the shadow centre is not clipped
      *   regardless of the sign of dx/dy.
+     * - [RenderEffectSpec.Flood]: `(0, 0)` — kept for exhaustiveness only; this arm
+     *   is NEVER reached for Flood in practice. The actual outset is the SVG default
+     *   filter region (10% of each bbox dimension), computed in [outsetBounds] where
+     *   the bbox is available.
      * - [RenderEffectSpec.ColorMatrix] / [RenderEffectSpec.ComponentTransfer]:
      *   `0` — per-pixel colour ops; source geometry is unchanged.
      * - [RenderEffectSpec.Offset]: `abs(dx)` × `abs(dy)` symmetric pad. A
@@ -201,6 +232,14 @@ internal object FilterProjection {
 
             is RenderEffectSpec.DropShadow -> {
                 Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+            }
+
+            // Generator (feFlood, issue #202): fills the SVG default filter
+            // region (-10%/+10% of the bbox). The outset is bbox-relative, so
+            // it is computed in outsetBounds (where the bbox is available);
+            // this (0,0) arm is kept for exhaustiveness but is never reached.
+            is RenderEffectSpec.Flood -> {
+                Pair(0f, 0f)
             }
 
             // Per-pixel colour ops: no geometric outset.

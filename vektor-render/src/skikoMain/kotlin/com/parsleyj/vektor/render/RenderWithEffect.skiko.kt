@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.skiaCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
@@ -19,6 +20,11 @@ import org.jetbrains.skia.Rect as SkiaRect
  * Skiko path: opens a `saveLayer` with the [effect] baked into an
  * `ImageFilter` and [opacity] set on the layer paint, draws children, then
  * restores — the filter is applied at composite time.
+ *
+ * **Gotcha:** most [RenderEffectSpec] variants filter the recorded children
+ * via a Skia `ImageFilter`. [RenderEffectSpec.Flood] is the exception: it is a
+ * GENERATOR that paints the [bounds] rect directly with the flood colour and
+ * returns, without opening a `saveLayer` and without calling [drawChildren].
  *
  * **Gotcha:** [RenderEffectSpec.Blur] with σ ≤ 0 disables the effect entirely
  * (the element renders without filtering), per SVG spec. For
@@ -46,21 +52,46 @@ internal actual fun renderWithEffect(
             }
         }
 
-        is RenderEffectSpec.DropShadow -> {}
+        is RenderEffectSpec.DropShadow -> {
+            // σ ≤ 0 clamped in skiaImageFilterFor; no early-out here.
+        }
 
-        // σ ≤ 0 clamped in skiaImageFilterFor; no early-out here
+        is RenderEffectSpec.Flood -> {
+            // GENERATOR (feFlood, issue #202): fill the bounds rect with the flood
+            // colour and DO NOT draw the source — feFlood ignores its input and
+            // produces a constant-colour rectangle. The element's group-compositing
+            // `opacity` folds into the final alpha (effect.color already carries
+            // flood-opacity pre-multiplied; multiply the element opacity on top).
+            // This branch does the full work and returns; it never reaches the
+            // saveLayer/imageFilter path below (so Flood never hits skiaImageFilterFor).
+            val skCanvas = scope.drawContext.canvas.skiaCanvas
+            val c = effect.color
+            val floodPaint =
+                SkiaPaint().apply {
+                    color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
+                }
+            val floodRect =
+                SkiaRect.makeLTRB(
+                    l = bounds.x,
+                    t = bounds.y,
+                    r = bounds.x + bounds.width,
+                    b = bounds.y + bounds.height,
+                )
+            skCanvas.drawRect(floodRect, floodPaint)
+            return
+        }
 
-        is RenderEffectSpec.ColorMatrix -> {}
+        is RenderEffectSpec.ColorMatrix -> {
+            // Per-pixel colour op; no σ, no disable case.
+        }
 
-        // per-pixel colour op; no σ, no disable case
+        is RenderEffectSpec.ComponentTransfer -> {
+            // Per-pixel, per-channel op; no σ, no disable case.
+        }
 
-        is RenderEffectSpec.ComponentTransfer -> {}
-
-        // per-pixel, per-channel op; no σ, no disable case
-
-        is RenderEffectSpec.Offset -> {}
-
-        // pure translation; no σ, no disable case
+        is RenderEffectSpec.Offset -> {
+            // Pure translation; no σ, no disable case.
+        }
 
         is RenderEffectSpec.Morphology -> {
             // SVG spec §15.21: a non-positive radius disables the filter — the
@@ -127,6 +158,15 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                 sigmaY = sigma,
                 color = spec.color.toArgb(),
             )
+        }
+
+        is RenderEffectSpec.Flood -> {
+            // Unreachable: feFlood is a GENERATOR that paints the bounds rect
+            // directly in renderWithEffect and returns before the saveLayer/
+            // imageFilter path. This arm exists only to keep the `when`
+            // exhaustive with no `else` — a new RenderEffectSpec subtype will
+            // break here at compile time.
+            error("feFlood is painted directly in renderWithEffect and never reaches skiaImageFilterFor")
         }
 
         is RenderEffectSpec.ColorMatrix -> {

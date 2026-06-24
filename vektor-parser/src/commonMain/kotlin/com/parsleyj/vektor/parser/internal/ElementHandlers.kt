@@ -220,7 +220,7 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
 
 /**
  * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
- * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`,
+ * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`, `feFlood`,
  * `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feMorphology`, and
  * `feConvolveMatrix` are modeled; every other `fe*` is dropped with one Info
  * issue (see [parseFilterPrimitives]).
@@ -243,9 +243,10 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * end tag, modeled on [parseGradientStops] (typed values, NOT the
  * generic container-children dispatch).
  *
- * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feColorMatrix`
- * (issue #197), `feComponentTransfer` (issue #198), `feOffset` (issue #199),
- * `feMorphology` (issue #203), and `feConvolveMatrix` (issue #204). Any other
+ * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feFlood`
+ * (issue #202), `feColorMatrix` (issue #197), `feComponentTransfer` (issue #198),
+ * `feOffset` (issue #199), `feMorphology` (issue #203), and `feConvolveMatrix`
+ * (issue #204). Any other
  * `fe*` element produces exactly one [Severity.Info] issue and is skipped.
  * The defaults come from the plan §2.2:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
@@ -267,6 +268,11 @@ private fun parseFilterPrimitives(
                     "feDropShadow" -> {
                         primitives += parseFeDropShadow(ctx)
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDropShadow")
+                    }
+
+                    "feFlood" -> {
+                        primitives += parseFeFlood(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feFlood")
                     }
 
                     "feColorMatrix" -> {
@@ -828,15 +834,36 @@ private fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
 
 /**
  * Resolve a parsed [Color] to a [Color.Resolved] for use in a
- * [FilterPrimitive.DropShadow]. `currentColor` and `null` both fall
- * back to opaque black — `currentColor` is unsupported at the
- * filter-primitive scope in this subset.
+ * [FilterPrimitive.DropShadow] or [FilterPrimitive.Flood]. `currentColor`
+ * and `null` both fall back to opaque black — `currentColor` is unsupported
+ * at the filter-primitive scope in this subset.
  */
 private fun resolveFloodColor(color: Color?): Color.Resolved =
     when (color) {
         is Color.Resolved -> color
         Color.CurrentColor, null -> Color.Resolved(0f, 0f, 0f, 1f)
     }
+
+/**
+ * Parse an `<feFlood>` primitive (issue #202): reads `flood-color` and
+ * `flood-opacity`, producing a [FilterPrimitive.Flood] with the resolved colour
+ * and opacity kept SEPARATE (the projection folds them together later).
+ *
+ * `flood-color`: parsed by [resolveFloodColor]; absent → opaque black
+ * (SVG default); `currentColor` or `inherit` → opaque black (v1 gap).
+ * `flood-opacity`: parsed by [parseSvgOpacity] (accepts decimal or `%`, clamps
+ * 0..1); absent → 1 (fully opaque, SVG default).
+ *
+ * Mirrors [parseFeDropShadow] in structure and defaults.
+ */
+private fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
+    val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
+    val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    return FilterPrimitive.Flood(
+        floodColor = floodColor,
+        floodOpacity = floodOpacity,
+    )
+}
 
 // --- references (<use> / <image>) ------------------------------------------
 

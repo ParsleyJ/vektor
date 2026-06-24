@@ -2112,3 +2112,110 @@
 # on the premultiplied path differs fundamentally from resvg.
 # TODO: investigate once the premultiplied-bias gap is resolved.
 # (implicit-skip — no entry)
+
+# --- filters/feFlood + flood-color + flood-opacity (FLT-5 #202) ---
+#
+# FLT-5 fix (feFlood filter-region): VeKTor now floods the default SVG filter region
+# (bbox outset −10%/+10%) instead of the raw content bbox.  Probe sweep 2026-06-24
+# (post-fix) shows the coloured-flood fixtures jumping from ~61–68 to 100.00.
+#
+# STILL DEFERRED (separate gaps — the region fix does not apply):
+#   Subregion fixtures (partial-subregion, subregion-with-primitiveUnits=
+#   objectBoundingBox, subregion-inheritance): v1 ignores explicit filter-primitive
+#   subregion (x/y/width/height on the primitive element); the 10% default-region
+#   fix only helps when NO explicit subregion is set.
+#   complex-transform: live 61.77 (<85); also carries explicit
+#   primitiveUnits="objectBoundingBox" subregion attributes → filter-primitive
+#   subregion + transform interaction, both unimplemented.
+#   inheritance-3: live 1.34 — currentColor/inherit resolves to black in v1.
+
+# default-values: live 100.00 — opaque black flood (feFlood default); content-bbox
+# equals filter-region visually (black == canvas bg in the frame area).
+# ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/default-values.svg" = 99
+
+# seagreen: live 100.00 (was 65.29 pre-fix). Simple seagreen flood; region gap now
+# closed by the FLT-5 fix. ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/seagreen.svg" = 99
+
+# with-opacity: live 100.00 (was 66.44 pre-fix). Seagreen flood at opacity 0.5;
+# region gap closed. ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/with-opacity.svg" = 99
+
+# with-opacity-on-target-element: live 86.88 (was 61.69 pre-fix). Element-level
+# opacity × flood-opacity interaction; partially recovered — the region is now correct
+# but the opacity-fold compositing leaves a residual gap vs resvg. [85,95) MARGIN 2
+# → floor 84.
+"filters/feFlood/with-opacity-on-target-element.svg" = 84
+
+# DEFERRED — complex-transform: live 61.77 (<85).
+# feFlood under a non-trivial CTM with primitiveUnits="objectBoundingBox" and
+# explicit height="0.5" width="0.5" subregion on the feFlood primitive — both the
+# objectBoundingBox subregion scaling and the filter-region/CTM interaction are
+# unimplemented in v1.
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# DEFERRED — partial-subregion: live 5.89 (<85).
+# feFlood with explicit x/y/width/height on the primitive (partial subregion clipping).
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# DEFERRED — subregion-with-primitiveUnits=objectBoundingBox: live 16.53 (<85).
+# feFlood primitive with primitiveUnits=objectBoundingBox subregion.
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# DEFERRED — subregion-inheritance: live 94.81 (jumped from 62.31 post-fix), but
+# this fixture carries an explicit x/y/width/height subregion on the first feFlood
+# primitive. The 10% default-region fix does not apply when an explicit subregion is
+# set; the 94.81 score is partially correct but the explicit subregion is still
+# ignored. Keep deferred until filter-primitive subregion lands.
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# --- flood-color ---
+
+# inheritance-1: live 100.00 — flood-color is NOT inheritable; feFlood on a filter
+# element with flood-color="green" in a parent → both VeKTor and resvg use default
+# (black) because the property is non-inheritable.  ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-1.svg" = 99
+
+# inheritance-2: live 100.00 — flood-color="green" on an ancestor <g>, feFlood has no
+# explicit flood-color → non-inheritable → both render black.  ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-2.svg" = 99
+
+# inheritance-4: live 100.00 — flood-color="inherit" on feFlood, ancestor <g> carries
+# flood-color="green" but flood-color is non-inheritable so both VeKTor and resvg
+# resolve inherit → black (nothing to inherit in filter scope).
+# ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-4.svg" = 99
+
+# inheritance-5: live 100.00 — flood-color="inherit" with no ancestor colour at all →
+# both render black.  ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-5.svg" = 99
+
+# simple-case: live 100.00 (was 65.81 pre-fix). Green flood; region gap closed by
+# FLT-5 fix. ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/simple-case.svg" = 99
+
+# hsla-color: live 100.00 (was 67.14 pre-fix). hsla() colour flood; region gap closed.
+# ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/hsla-color.svg" = 99
+
+# DEFERRED — inheritance-3: live 1.34 (<85).
+# flood-color="inherit" on feFlood, parent filter has flood-color="green" → resvg
+# resolves inherit within the filter element context and floods green; VeKTor resolves
+# inherit to black (no filter-scope inheritance chain).
+# v1: flood-color currentColor/inherit resolves to black.
+# (implicit-skip — no entry)
+
+# --- flood-opacity ---
+
+# simple-case: live 100.00 (was 67.14 pre-fix). 50% opacity green flood; region gap
+# closed by FLT-5 fix. ≥99 MARGIN 1 → floor 99.
+"filters/flood-opacity/simple-case.svg" = 99
+
+# 50percent: live 100.00 (was 67.14 pre-fix). flood-opacity="50%" (percentage syntax);
+# region gap closed. ≥99 MARGIN 1 → floor 99.
+"filters/flood-opacity/50percent.svg" = 99

@@ -324,9 +324,9 @@ data class SvgSymbol internal constructor(
  *
  * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
  * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`,
- * (issue #199) `feOffset`, (issue #203) `feMorphology`, and (issue #204)
- * `feConvolveMatrix` are modeled; every other `fe*` primitive is silently
- * dropped at parse time (an Info [SvgIssue]) and never becomes a
+ * (issue #199) `feOffset`, (issue #202) `feFlood`, (issue #203) `feMorphology`,
+ * and (issue #204) `feConvolveMatrix` are modeled; every other `fe*` primitive
+ * is silently dropped at parse time (an Info [SvgIssue]) and never becomes a
  * [FilterPrimitive] here.
  *
  * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
@@ -389,6 +389,42 @@ sealed interface FilterPrimitive {
         /** Resolved shadow colour (before opacity multiplication). */
         val floodColor: Color.Resolved,
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
+        val floodOpacity: Float,
+    ) : FilterPrimitive
+
+    /**
+     * `feFlood` (issue #202): fills the SVG default filter region with a single
+     * constant colour and REPLACES the source graphic — no source input is consumed.
+     *
+     * This is the FIRST GENERATOR primitive in this subset. Unlike every other
+     * modeled primitive (which transforms the source — a blur, colour op, offset,
+     * morphology, or convolution), `feFlood` produces its output independently;
+     * the source graphic is ignored and not drawn.
+     *
+     * [floodColor] is the resolved fill colour; [floodOpacity] is the
+     * `flood-opacity` alpha multiplier (0..1), stored SEPARATELY from [floodColor]
+     * as authored. The projection pre-multiplies [floodOpacity] into the colour's
+     * alpha before populating [com.parsleyj.vektor.core.projection.RenderEffectSpec.Flood.color],
+     * so renderers receive a single pre-multiplied [Color.Resolved] and need not
+     * apply [floodOpacity] again.
+     *
+     * The filter region flooded is the SVG default (bbox −10%/+10%), computed at
+     * projection time in `outsetBounds`. The region is a plain FILL with no Skia
+     * `ImageFilter` involved — the render seam paints the bounds directly and
+     * returns, never calling [drawChildren].
+     *
+     * **Gotcha:** `flood-color="currentColor"` and `flood-color="inherit"` are
+     * unsupported at filter-primitive scope in v1 — both resolve to opaque black.
+     * Mirrors [DropShadow].
+     *
+     * **Gotcha:** explicit filter-primitive subregion attributes (`x`, `y`,
+     * `width`, `height` on the `<feFlood>` element) are NOT honored in v1 —
+     * feFlood always fills the default filter region.
+     */
+    data class Flood(
+        /** Resolved flood colour (before opacity multiplication). */
+        val floodColor: Color.Resolved,
+        /** Flood alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
     ) : FilterPrimitive
 

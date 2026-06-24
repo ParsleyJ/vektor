@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import kotlin.math.roundToInt
 
@@ -42,6 +43,10 @@ internal actual fun renderWithEffect(
             renderViaOffscreenFallback(scope, bounds, plan, opacity, drawChildren)
         }
 
+        is AndroidEffectPlan.Flood -> {
+            renderViaFlood(scope, bounds, plan, opacity, drawChildren)
+        }
+
         is AndroidEffectPlan.ColorMatrix -> {
             renderViaColorMatrix(scope, bounds, plan, opacity, drawChildren)
         }
@@ -62,6 +67,36 @@ internal actual fun renderWithEffect(
             renderViaConvolveMatrix(scope, bounds, plan, opacity, drawChildren)
         }
     }
+}
+
+/**
+ * Solid-colour generator path (`feFlood`, issue #202).
+ *
+ * `feFlood` is a GENERATOR: it ignores its input and fills the filter region with
+ * a constant colour, so this path draws a filled rect over [bounds] and does NOT
+ * draw the source ([drawChildren] is intentionally unused). A trivial filled rect
+ * — no `RenderEffect` is needed on Android, so this is REAL (not a stub).
+ *
+ * The flood colour ([plan].color) already carries `flood-opacity` pre-multiplied
+ * into alpha; the element's group-compositing [opacity] is folded on top into the
+ * final alpha (mirroring the skiko Flood path).
+ */
+private fun renderViaFlood(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.Flood,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    val c = plan.color
+    val argb = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
+    scope.drawContext.canvas.nativeCanvas.drawRect(
+        bounds.x,
+        bounds.y,
+        bounds.x + bounds.width,
+        bounds.y + bounds.height,
+        android.graphics.Paint().apply { color = argb },
+    )
 }
 
 /**

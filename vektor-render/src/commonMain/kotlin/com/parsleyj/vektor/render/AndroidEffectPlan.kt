@@ -51,6 +51,26 @@ internal sealed interface AndroidEffectPlan {
     ) : AndroidEffectPlan
 
     /**
+     * Fill the filter region with the solid flood colour of an `feFlood`
+     * primitive (issue #202) — the first GENERATOR effect.
+     *
+     * Carries no blur radii and no source-dependent geometry: a generator
+     * ignores its input and paints a constant-colour rectangle over the bounds.
+     * The platform actual fills the bounds rect with [color] and does NOT draw
+     * the source (see [Flood]'s render path, which is a trivial filled rect — no
+     * `RenderEffect` is needed on Android).
+     *
+     * [color] is the flood colour with `flood-opacity` already pre-multiplied into
+     * alpha (mirrors [ShadowGeometry.color]); the actual must NOT apply additional
+     * opacity beyond the element's group-compositing `opacity`.
+     *
+     * @property color Flood colour with `flood-opacity` pre-multiplied into alpha.
+     */
+    data class Flood(
+        val color: Color.Resolved,
+    ) : AndroidEffectPlan
+
+    /**
      * Apply the expanded 5×4 RGBA colour matrix of an `feColorMatrix`
      * primitive (issue #197) as a per-pixel colour transform.
      *
@@ -200,6 +220,12 @@ internal fun planAndroidEffect(
             blurRadiusX = effect.radius
             blurRadiusY = effect.radius
             shadow = ShadowGeometry(dx = effect.dx, dy = effect.dy, color = effect.color)
+        }
+
+        is RenderEffectSpec.Flood -> {
+            // Generator: no blur radii / fallback tier — the actual fills the bounds
+            // rect with the flood colour (a trivial filled rect; no RenderEffect).
+            return AndroidEffectPlan.Flood(color = effect.color)
         }
 
         is RenderEffectSpec.ColorMatrix -> {

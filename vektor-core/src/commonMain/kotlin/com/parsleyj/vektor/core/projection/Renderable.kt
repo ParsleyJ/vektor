@@ -100,15 +100,16 @@ data class ClipChild(
  * stays Compose-free.
  *
  * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix],
- * (issue #198) [ComponentTransfer], (issue #199) [Offset], (issue #203)
- * [Morphology], and (issue #204) [ConvolveMatrix]. Sealed → callers branch
- * with an exhaustive `when` (no `else`).
+ * (issue #198) [ComponentTransfer], (issue #199) [Offset], (issue #202)
+ * [Flood], (issue #203) [Morphology], and (issue #204) [ConvolveMatrix].
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
  * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
- *   `feComponentTransfer`, `feOffset`, `feMorphology`, and `feConvolveMatrix`
- *   are supported; all other `fe*` primitives are dropped at parse time (the
- *   parser reports each unsupported primitive as an Info issue).
+ *   `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR — no input, fills
+ *   the default filter region), `feMorphology`, and `feConvolveMatrix` are
+ *   supported; all other `fe*` primitives are dropped at parse time (the parser
+ *   reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
  * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
@@ -140,9 +141,11 @@ data class ClipChild(
  *   source-content bounds outset by `3σ` plus the absolute offset for
  *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
  *   [ComponentTransfer] are per-pixel ops and cause no geometric outset;
- *   [Morphology] (`dilate`) outsets by the kernel radius — `erode` shrinks
- *   inward and needs no outset; [ConvolveMatrix] outsets by the kernel cell
- *   extent ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
+ *   [Flood] outsets by 10% of each bbox dimension (the SVG default filter region,
+ *   computed in `outsetBounds` where the bbox is available); [Morphology]
+ *   (`dilate`) outsets by the kernel radius — `erode` shrinks inward and needs
+ *   no outset; [ConvolveMatrix] outsets by the kernel cell extent
+ *   ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
  *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
  *   Results diverge from spec when the authored filter region is non-default.
  * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1 to
@@ -183,6 +186,32 @@ sealed interface RenderEffectSpec {
         val dy: Float,
         /** Blur σ in user units — see [Blur.radius]. */
         val radius: Float,
+        /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
+        val color: Color.Resolved,
+    ) : RenderEffectSpec
+
+    /**
+     * A solid-colour fill of the SVG default filter region (`feFlood`, issue #202):
+     * the render seam fills [Container.bounds] with [color] and DOES NOT draw
+     * the source graphic.
+     *
+     * The FIRST GENERATOR effect in this subset. Unlike every other variant
+     * (which transforms the rendered source), [Flood] ignores the source entirely
+     * and paints a constant-colour rectangle, then returns WITHOUT calling
+     * `drawChildren`. The bounds filled are the DEFAULT SVG filter region
+     * (bbox −10%/+10%), computed by `outsetBounds` in `FilterProjection` rather
+     * than `spreadPadding` — because the outset is proportional to the bbox
+     * dimensions, which are only available at projection time (not in the
+     * per-spec padding table). The `spreadPadding` Flood arm returns `(0, 0)` and
+     * is never reached in practice.
+     *
+     * [color] is the flood colour with `flood-opacity` already pre-multiplied into
+     * alpha — the projection folds [com.parsleyj.vektor.core.model.FilterPrimitive.Flood.floodOpacity]
+     * into the alpha channel before populating this field (mirrors [DropShadow.color]),
+     * so renderers must NOT apply any additional opacity beyond the element's own
+     * group-compositing `opacity`.
+     */
+    data class Flood(
         /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
         val color: Color.Resolved,
     ) : RenderEffectSpec
