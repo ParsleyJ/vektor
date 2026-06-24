@@ -159,6 +159,9 @@ internal sealed interface AndroidEffectPlan {
      * @property targetY Kernel anchor Y, in cells.
      * @property edgeMode Edge handling for out-of-bounds samples.
      * @property preserveAlpha Whether the alpha channel is left unconvolved.
+     * @property disabled `true` when the primitive is in-error (SVG §15.18):
+     *   the platform actual must render the element as fully transparent
+     *   (RGBA 0,0,0,0), NOT as a pass-through of the source.
      */
     data class ConvolveMatrix(
         val orderX: Int,
@@ -170,6 +173,7 @@ internal sealed interface AndroidEffectPlan {
         val targetY: Int,
         val edgeMode: ConvolveEdgeMode,
         val preserveAlpha: Boolean,
+        val disabled: Boolean,
     ) : AndroidEffectPlan
 }
 
@@ -274,6 +278,7 @@ internal fun planAndroidEffect(
                 targetY = effect.targetY,
                 edgeMode = effect.edgeMode,
                 preserveAlpha = effect.preserveAlpha,
+                disabled = effect.disabled,
             )
         }
     }

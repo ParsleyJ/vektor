@@ -116,6 +116,8 @@ private fun renderViaFlood(
  *   [plan].edgeMode, [plan].preserveAlpha) over an offscreen bitmap on the CPU —
  *   there is no hardware convolution RenderEffect on Android — then composite at
  *   [opacity].
+ *   Honor [plan].disabled: when `true`, render transparent (RGBA 0,0,0,0) and
+ *   skip convolution entirely, matching the skiko in-error path (SVG §15.18).
  */
 private fun renderViaConvolveMatrix(
     scope: DrawScope,
