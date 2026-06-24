@@ -131,6 +131,32 @@ class ClipResolutionTest {
     }
 
     @Test
+    fun `clip-rule evenodd on an ancestor g is inherited into the clipPath child fillRule`() {
+        // Mirrors the resvg clip-rule-from-parent-node fixture:
+        // <g clip-rule="evenodd"> <clipPath id="c"><path/></clipPath> </g>
+        // The cascade must flow the ancestor's clip-rule down to the shape child
+        // so the harvested ClipChild carries FillRule.EvenOdd.
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(clipRule = FillRule.EvenOdd)) {
+                        clipPath(id = "c") {
+                            // clip-rule intentionally absent on this child
+                            circle(cx = 5f, cy = 5f, r = 5f)
+                        }
+                        rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
+                    }
+                }
+            }
+        val cascaded = InheritingCascadeStyle()(doc, NoopIssueSink)
+        // roots() returns the <g> container; the rect leaf is inside it
+        val group = assertIs<Container>(roots(cascaded).single())
+        val leaf = assertIs<PathLike>(group.children.single())
+        val child = assertNotNull(leaf.clip).children.single()
+        assertEquals(FillRule.EvenOdd, child.fillRule)
+    }
+
+    @Test
     fun `a visibility hidden clip child still contributes its geometry to the silhouette`() {
         // The inverse of display:none (which prunes the child and shrinks the
         // clip region): visibility:hidden on a <clipPath> child must NOT remove
