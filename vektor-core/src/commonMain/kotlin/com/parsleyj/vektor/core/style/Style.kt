@@ -212,12 +212,14 @@ data class Style(
     /** The color `currentColor` resolves to (`color`). Initial: black. */
     val color: Color? = null,
     /**
-     * Clip reference (`clip-path`): the bare id from `url(#id)`, or
-     * `null` for none/unset. NOT inherited — the cascade resolves it
-     * own-only; clipping a group clips its rendered output via
+     * Clip region (`clip-path`): a [ClipPathValue] — either a
+     * `url(#id)` reference ([ClipPathValue.Ref]) or a CSS
+     * `<basic-shape>` ([ClipPathValue.Shape]) — or `null` for
+     * none/unset. NOT inherited — the cascade resolves it own-only;
+     * clipping a group clips its rendered output via
      * `Renderable.Container`, not via style inheritance.
      */
-    val clipPath: String? = null,
+    val clipPath: ClipPathValue? = null,
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
     val clipRule: FillRule? = null,
     /**

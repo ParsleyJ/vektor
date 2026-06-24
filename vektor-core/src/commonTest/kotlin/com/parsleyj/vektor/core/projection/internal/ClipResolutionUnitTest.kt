@@ -16,6 +16,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.ClipProjection.ClipResolution
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
@@ -49,21 +50,21 @@ class ClipResolutionUnitTest {
     @Test
     fun `a null refId resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val r = ClipProjection.resolve(doc, refId = null, bounds, visited = emptySet(), lower = neverLowered)
+        val r = ClipProjection.resolve(doc, clipPath = null, bounds, visited = emptySet(), lower = neverLowered)
         assertEquals(ClipResolution.None, r)
     }
 
     @Test
     fun `a cyclic refId already in visited resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val r = ClipProjection.resolve(doc, refId = "c", bounds, visited = setOf("c"), lower = neverLowered)
+        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("c"), bounds, visited = setOf("c"), lower = neverLowered)
         assertEquals(ClipResolution.None, r, "a reference cycle is leniently ignored, not Hidden")
     }
 
     @Test
     fun `a missing refId resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val r = ClipProjection.resolve(doc, refId = "absent", bounds, visited = emptySet(), lower = neverLowered)
+        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("absent"), bounds, visited = emptySet(), lower = neverLowered)
         assertEquals(ClipResolution.None, r)
     }
 
@@ -76,7 +77,7 @@ class ClipResolutionUnitTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "notClip")
                 }
             }
-        val r = ClipProjection.resolve(doc, refId = "notClip", bounds, visited = emptySet(), lower = neverLowered)
+        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("notClip"), bounds, visited = emptySet(), lower = neverLowered)
         assertEquals(ClipResolution.None, r)
     }
 
@@ -85,7 +86,7 @@ class ClipResolutionUnitTest {
     @Test
     fun `an empty clipPath resolves to Hidden`() {
         val doc = docWithClip(id = "c") { /* no children */ }
-        val r = ClipProjection.resolve(doc, refId = "c", bounds, visited = emptySet(), lower = neverLowered)
+        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("c"), bounds, visited = emptySet(), lower = neverLowered)
         assertEquals(ClipResolution.Hidden, r, "an empty clip region renders nothing")
     }
 
@@ -93,7 +94,7 @@ class ClipResolutionUnitTest {
     fun `a clipPath whose only child lowers to nothing resolves to Hidden`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
         val droppingLower = ClipChildLowering { _, _ -> null }
-        val r = ClipProjection.resolve(doc, refId = "c", bounds, visited = emptySet(), lower = droppingLower)
+        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("c"), bounds, visited = emptySet(), lower = droppingLower)
         assertEquals(ClipResolution.Hidden, r)
     }
 
@@ -106,7 +107,7 @@ class ClipResolutionUnitTest {
         val r =
             ClipProjection.resolve(
                 doc,
-                refId = "c",
+                clipPath = ClipPathValue.Ref("c"),
                 bounds,
                 visited = emptySet(),
                 lower = ClipChildLowering { _, _ -> lowered },
@@ -134,7 +135,7 @@ class ClipResolutionUnitTest {
         val r =
             ClipProjection.resolve(
                 doc,
-                refId = "c",
+                clipPath = ClipPathValue.Ref("c"),
                 bounds,
                 visited = emptySet(),
                 lower = ClipChildLowering { _, _ -> stubPathLike(square(2f)) },
@@ -154,7 +155,7 @@ class ClipResolutionUnitTest {
         val seenVisited = mutableListOf<Set<String>>()
         ClipProjection.resolve(
             doc,
-            refId = "c",
+            clipPath = ClipPathValue.Ref("c"),
             bounds,
             visited = emptySet(),
             lower =

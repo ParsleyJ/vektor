@@ -69,6 +69,7 @@ import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -484,7 +485,7 @@ private fun buildInitialDocument(): InitialDocument {
                     y = 140f,
                     width = 56f,
                     height = 56f,
-                    style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = "portholeClip"),
+                    style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = ClipPathValue.Ref("portholeClip")),
                 )
                 // A <path> heart via the context-parameter command DSL:
                 // two semicircular arc lobes, straight edges to

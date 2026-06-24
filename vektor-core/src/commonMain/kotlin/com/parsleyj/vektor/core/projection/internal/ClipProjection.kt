@@ -1,7 +1,11 @@
 package com.parsleyj.vektor.core.projection.internal
 
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -13,6 +17,9 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
@@ -21,10 +28,16 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.GeometryBox
+import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.resolved
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.sqrt
 
 /**
  * The injected back-edge that breaks the projector↔clip recursion: lowers a
@@ -68,17 +81,24 @@ internal object ClipProjection {
     }
 
     /**
-     * Resolve [refId] against [doc]'s clipPath index into a [ClipResolution]
+     * Resolve [clipPath] against [doc]'s clipPath index into a [ClipResolution]
      * relative to the clipped element's geometry-only [targetBounds] (used by
      * OBJECT_BOUNDING_BOX units).
      *
-     * Clip children are lowered through [lower] with [visited] extended by
-     * [refId] (added BEFORE the children are lowered, so it guards the cycle):
-     * a child's own `clip-path` lands on its PathLike.clip and becomes
-     * [ClipChild.intersect] (its OBJECT_BOUNDING_BOX, if any, resolves against
-     * the CHILD's bounds — the child is the referencing element). The
-     * `<clipPath>` element's own `clip-path` chains as [ClipDefinition.intersect]
-     * against [targetBounds].
+     * Dispatches on the [ClipPathValue] form:
+     * - `null` (none/unset) → [ClipResolution.None];
+     * - [ClipPathValue.Ref] → the `url(#id)` resolution, behaviour
+     *   byte-identical to the pre-MSK-2 `String?` path;
+     * - [ClipPathValue.Shape] → [resolveBasicShape] synthesises the clip
+     *   region from the CSS `<basic-shape>` geometry.
+     *
+     * For the [ClipPathValue.Ref] form: clip children are lowered through
+     * [lower] with [visited] extended by the ref id (added BEFORE the children
+     * are lowered, so it guards the cycle): a child's own `clip-path` lands on
+     * its PathLike.clip and becomes [ClipChild.intersect] (its
+     * OBJECT_BOUNDING_BOX, if any, resolves against the CHILD's bounds — the
+     * child is the referencing element). The `<clipPath>` element's own
+     * `clip-path` chains as [ClipDefinition.intersect] against [targetBounds].
      *
      * Lenient corners (both pinned by resvg's masking fixtures): a missing id
      * resolves to [ClipResolution.None], and a reference CYCLE is ignored at the
@@ -86,12 +106,26 @@ internal object ClipProjection {
      */
     fun resolve(
         doc: SvgDocument,
-        refId: String?,
+        clipPath: ClipPathValue?,
         targetBounds: Rect,
         visited: Set<String>,
         lower: ClipChildLowering,
+        strokeWidth: Float = 0f,
     ): ClipResolution {
-        if (refId == null) return ClipResolution.None
+        val refId =
+            when (clipPath) {
+                null -> {
+                    return ClipResolution.None
+                }
+
+                is ClipPathValue.Shape -> {
+                    return resolveBasicShape(clipPath, targetBounds, doc, strokeWidth)
+                }
+
+                is ClipPathValue.Ref -> {
+                    clipPath.id
+                }
+            }
         // A cyclic reference is IGNORED (as if this clip-path were
         // absent), matching resvg's masking/clipPath/recursive* oracle —
         // NOT the spec's render-nothing error semantics.
@@ -165,6 +199,231 @@ internal object ClipProjection {
             }
         return ClipResolution.Clipped(ClipDefinition(children.toPersistentList(), ownIntersect))
     }
+
+    /**
+     * Synthesise a [ClipResolution.Clipped] from a CSS `<basic-shape>` clip-path
+     * (the [ClipPathValue.Shape] arm of [resolve]).
+     *
+     * Resolution steps:
+     * 1. Determine the reference box from [clipPathValue.referenceBox]:
+     *    - BorderBox / FillBox → [targetBounds] (geometry-only, no stroke).
+     *    - StrokeBox → [targetBounds] outset by [strokeWidth]/2.
+     *    - ViewBox → the SVG root's `viewBox` (from [doc]), or [targetBounds] if unset.
+     * 2. Synthesise [PathData] from the [BasicShape]:
+     *    - Circle / Ellipse → [ShapeGeometry.ellipsePath] (% radius resolves
+     *      against `sqrt((w²+h²)/2)` for circle; % cx/cy against box w/h).
+     *    - Inset → [ShapeGeometry.roundedRectPath] when round > 0 else
+     *      [ShapeGeometry.sharpRectPath]; insets are edge-relative (% of w/h).
+     *    - Polygon → MoveTo + LineTo chain + Close (% of box w/h).
+     *    - Path → data verbatim.
+     * 3. Wrap the path in a single-child [ClipDefinition] with identity CTM and
+     *    [FillRule.NonZero] (or the shape's own rule for polygon/path).
+     */
+    private fun resolveBasicShape(
+        clipPathValue: ClipPathValue.Shape,
+        targetBounds: Rect,
+        doc: SvgDocument,
+        strokeWidth: Float,
+    ): ClipResolution {
+        val refBox = referenceBoxRect(clipPathValue.referenceBox, targetBounds, doc, strokeWidth)
+        val shape = clipPathValue.shape
+        val fillRule = shapeFillRule(shape)
+        val path = synthesisePath(shape, refBox)
+        val child = ClipChild(path = path, ctm = Affine.identity(), fillRule = fillRule, intersect = null)
+        return ClipResolution.Clipped(ClipDefinition(persistentListOf(child), intersect = null))
+    }
+
+    /** The fill rule carried by [shape] (NonZero for geometry shapes that carry none). */
+    private fun shapeFillRule(shape: BasicShape): FillRule =
+        when (shape) {
+            is BasicShape.Circle -> FillRule.NonZero
+            is BasicShape.Ellipse -> FillRule.NonZero
+            is BasicShape.Inset -> FillRule.NonZero
+            is BasicShape.Polygon -> shape.rule
+            is BasicShape.Path -> shape.rule
+        }
+
+    /** Determine the reference box [Rect] for a given [GeometryBox] and the target context. */
+    private fun referenceBoxRect(
+        box: GeometryBox,
+        targetBounds: Rect,
+        doc: SvgDocument,
+        strokeWidth: Float,
+    ): Rect =
+        when (box) {
+            GeometryBox.BorderBox,
+            GeometryBox.FillBox,
+            -> {
+                targetBounds
+            }
+
+            GeometryBox.StrokeBox -> {
+                val hw = strokeWidth / 2f
+                if (hw > 0f) ShapeGeometry.outset(targetBounds, hw) else targetBounds
+            }
+
+            GeometryBox.ViewBox -> {
+                doc.root.viewBox ?: targetBounds
+            }
+        }
+
+    /** Synthesise a [PathData] clip region from [shape] resolved against [refBox]. */
+    private fun synthesisePath(
+        shape: BasicShape,
+        refBox: Rect,
+    ): PathData =
+        when (shape) {
+            is BasicShape.Circle -> synthesiseCirclePath(shape, refBox)
+            is BasicShape.Ellipse -> synthesiseEllipsePath(shape, refBox)
+            is BasicShape.Inset -> synthesiseInsetPath(shape, refBox)
+            is BasicShape.Polygon -> synthesisePolygonPath(shape, refBox)
+            is BasicShape.Path -> shape.data
+        }
+
+    private fun synthesiseCirclePath(
+        shape: BasicShape.Circle,
+        refBox: Rect,
+    ): PathData {
+        val cx = resolveLengthH(shape.cx, refBox)
+        val cy = resolveLengthV(shape.cy, refBox)
+        val r = resolveCircleRadius(shape.radius, cx, cy, refBox)
+        return ShapeGeometry.ellipsePath(cx, cy, r, r)
+    }
+
+    private fun synthesiseEllipsePath(
+        shape: BasicShape.Ellipse,
+        refBox: Rect,
+    ): PathData {
+        val cx = resolveLengthH(shape.cx, refBox)
+        val cy = resolveLengthV(shape.cy, refBox)
+        val rx = resolveEllipseRadius(shape.rx, refBox.width)
+        val ry = resolveEllipseRadius(shape.ry, refBox.height)
+        return ShapeGeometry.ellipsePath(cx, cy, rx, ry)
+    }
+
+    private fun synthesiseInsetPath(
+        shape: BasicShape.Inset,
+        refBox: Rect,
+    ): PathData {
+        // Inset values are offsets from the reference box edges (not absolute coords).
+        val top = resolveLengthOffset(shape.top, refBox.height)
+        val right = resolveLengthOffset(shape.right, refBox.width)
+        val bottom = resolveLengthOffset(shape.bottom, refBox.height)
+        val left = resolveLengthOffset(shape.left, refBox.width)
+        val rx = resolveLengthOffset(shape.rx, refBox.width)
+        val ry = resolveLengthOffset(shape.ry, refBox.height)
+        val x = refBox.x + left
+        val y = refBox.y + top
+        val w = refBox.width - left - right
+        val h = refBox.height - top - bottom
+        return if (rx > 0f || ry > 0f) {
+            ShapeGeometry.roundedRectPath(x, y, w, h, rx, ry)
+        } else {
+            ShapeGeometry.sharpRectPath(x, y, w, h)
+        }
+    }
+
+    private fun synthesisePolygonPath(
+        shape: BasicShape.Polygon,
+        refBox: Rect,
+    ): PathData {
+        val cmds = mutableListOf<PathCommand>()
+        for ((i, point) in shape.points.withIndex()) {
+            val px = resolveLengthH(point.first, refBox)
+            val py = resolveLengthV(point.second, refBox)
+            if (i == 0) {
+                cmds.add(PathCommand.MoveTo(px, py))
+            } else {
+                cmds.add(PathCommand.LineTo(px, py))
+            }
+        }
+        cmds.add(PathCommand.Close)
+        return PathData(cmds.toPersistentList())
+    }
+
+    /** Resolve a circle radius against the CSS spec formula: `sqrt((w²+h²)/2)` for %. */
+    private fun resolveCircleRadius(
+        radius: ShapeRadius,
+        cx: Float,
+        cy: Float,
+        refBox: Rect,
+    ): Float =
+        when (radius) {
+            ShapeRadius.ClosestSide -> {
+                val distLeft = cx - refBox.x
+                val distRight = refBox.right - cx
+                val distTop = cy - refBox.y
+                val distBottom = refBox.bottom - cy
+                minOf(distLeft, distRight, distTop, distBottom)
+            }
+
+            ShapeRadius.FarthestSide -> {
+                val distLeft = cx - refBox.x
+                val distRight = refBox.right - cx
+                val distTop = cy - refBox.y
+                val distBottom = refBox.bottom - cy
+                maxOf(distLeft, distRight, distTop, distBottom)
+            }
+
+            is ShapeRadius.Fixed -> {
+                val diagonalRef = sqrt((refBox.width * refBox.width + refBox.height * refBox.height) / 2f)
+                radius.length.resolve(LengthContext(viewportRefLength = diagonalRef, fontSize = 16f))
+            }
+        }
+
+    /** Resolve an ellipse axis radius against its axis dimension (for `%`). */
+    private fun resolveEllipseRadius(
+        radius: ShapeRadius,
+        axisLength: Float,
+    ): Float =
+        when (radius) {
+            ShapeRadius.ClosestSide -> {
+                axisLength / 2f
+            }
+
+            ShapeRadius.FarthestSide -> {
+                axisLength / 2f
+            }
+
+            is ShapeRadius.Fixed -> {
+                radius.length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = 16f))
+            }
+        }
+
+    /**
+     * Resolve a [Length] as a horizontal coordinate within [refBox]:
+     * `%` values are offset from [Rect.x] (so 50% → box centre x).
+     * Absolute values pass through unchanged.
+     */
+    private fun resolveLengthH(
+        length: Length,
+        refBox: Rect,
+    ): Float {
+        val resolved = length.resolve(LengthContext(viewportRefLength = refBox.width, fontSize = 16f))
+        return if (length.unit == LengthUnit.PERCENT) refBox.x + resolved else resolved
+    }
+
+    /**
+     * Resolve a [Length] as a vertical coordinate within [refBox]:
+     * `%` values are offset from [Rect.y] (so 50% → box centre y).
+     * Absolute values pass through unchanged.
+     */
+    private fun resolveLengthV(
+        length: Length,
+        refBox: Rect,
+    ): Float {
+        val resolved = length.resolve(LengthContext(viewportRefLength = refBox.height, fontSize = 16f))
+        return if (length.unit == LengthUnit.PERCENT) refBox.y + resolved else resolved
+    }
+
+    /**
+     * Resolve a [Length] as a scalar offset/size against [axisLength] (no origin offset).
+     * Used for inset edges and corner radii.
+     */
+    private fun resolveLengthOffset(
+        length: Length,
+        axisLength: Float,
+    ): Float = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = 16f))
 
     /** The cascaded `clip-rule` of a clipPath child (initial: nonzero). */
     private fun clipRuleOf(node: SvgNode): FillRule =

@@ -9,6 +9,8 @@ import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgPath
@@ -16,12 +18,17 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
+import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.set
@@ -73,7 +80,7 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -99,7 +106,7 @@ class ClipResolutionTest {
                     clipPath(id = "c", transform = tClip) {
                         circle(cx = 0f, cy = 0f, r = 5f, transform = tChild)
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -113,7 +120,7 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null, style = Style(clipRule = FillRule.EvenOdd)) {
                     clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         // The cascade must run for clip-rule to land on the clip child.
@@ -135,7 +142,7 @@ class ClipResolutionTest {
                     clipPath(id = "c") {
                         circle(cx = 5f, cy = 5f, r = 5f, style = Style(visibility = Visibility.Hidden))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         // Run the cascade so visibility:hidden is resolved on the clip child.
@@ -159,7 +166,7 @@ class ClipResolutionTest {
                         circle(cx = 2f, cy = 2f, r = 2f)
                         rect(x = 6f, y = 6f, width = 3f, height = 3f)
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -176,7 +183,7 @@ class ClipResolutionTest {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX) {
                         circle(cx = 0.5f, cy = 0.5f, r = 0.5f)
                     }
-                    rect(x = 10f, y = 20f, width = 40f, height = 30f, style = Style(clipPath = "c"))
+                    rect(x = 10f, y = 20f, width = 40f, height = 30f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -199,7 +206,7 @@ class ClipResolutionTest {
                         height = 30f,
                         style =
                             Style(
-                                clipPath = "c",
+                                clipPath = ClipPathValue.Ref("c"),
                                 stroke = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
                                 strokeWidth = 8f,
                             ),
@@ -223,7 +230,7 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 5f) }
-                    g(style = Style(clipPath = "c")) {
+                    g(style = Style(clipPath = ClipPathValue.Ref("c"))) {
                         rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
                 }
@@ -242,10 +249,10 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "outer") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
-                    clipPath(id = "c", style = Style(clipPath = "outer")) {
+                    clipPath(id = "c", style = Style(clipPath = ClipPathValue.Ref("outer"))) {
                         circle(cx = 5f, cy = 5f, r = 5f)
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -261,9 +268,9 @@ class ClipResolutionTest {
                 svg(viewBox = null) {
                     clipPath(id = "limit") { rect(x = 0f, y = 0f, width = 4f, height = 4f) }
                     clipPath(id = "c") {
-                        circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipPath = "limit"))
+                        circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipPath = ClipPathValue.Ref("limit")))
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -281,13 +288,13 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "a", style = Style(clipPath = "b")) {
+                    clipPath(id = "a", style = Style(clipPath = ClipPathValue.Ref("b"))) {
                         rect(x = 0f, y = 0f, width = 4f, height = 4f)
                     }
-                    clipPath(id = "b", style = Style(clipPath = "a")) {
+                    clipPath(id = "b", style = Style(clipPath = ClipPathValue.Ref("a"))) {
                         rect(x = 0f, y = 0f, width = 4f, height = 4f)
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("a")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -301,10 +308,10 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    clipPath(id = "a", style = Style(clipPath = "a")) {
+                    clipPath(id = "a", style = Style(clipPath = ClipPathValue.Ref("a"))) {
                         rect(x = 0f, y = 0f, width = 4f, height = 4f)
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "a"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("a")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -321,7 +328,7 @@ class ClipResolutionTest {
                     clipPath(id = "c", units = ClipPathUnits.OBJECT_BOUNDING_BOX, transform = t) {
                         rect(x = 0.2f, y = 0.2f, width = 0.6f, height = 0.6f)
                     }
-                    rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 200f, height = 200f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -341,7 +348,7 @@ class ClipResolutionTest {
             Build.document {
                 svg(viewBox = null) {
                     clipPath(id = "empty") { }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "empty"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("empty")))
                 }
             }
         assertEquals(0, roots(doc).size, "an empty clip region clips everything away")
@@ -352,7 +359,7 @@ class ClipResolutionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "nope"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("nope")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -368,7 +375,7 @@ class ClipResolutionTest {
                         g { rect(x = 0f, y = 0f, width = 1f, height = 1f) }
                         circle(cx = 5f, cy = 5f, r = 5f)
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val leaf = assertIs<PathLike>(roots(doc).single())
@@ -397,7 +404,7 @@ class ClipResolutionTest {
                     clipPath(id = "c") {
                         clipPathChild = path { } // placeholder, replaced below
                     }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val withData =
@@ -409,5 +416,65 @@ class ClipResolutionTest {
         val leaf = assertIs<PathLike>(roots(withData).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertSame(pathData, child.path, "renderer caches key on PathData — no copies")
+    }
+
+    // ---- stroke-box plumbing integration (MSK-2 #168) --------------------------------
+
+    /**
+     * Integration regression for the stroke-box plumbing fix: verifies that the
+     * FULL projection path ([BasicShapesProjectGeometry] → [ClipProjection]) threads
+     * the element's stroke width into [ClipProjection.resolve] so `StrokeBox`
+     * correctly outsets the reference box by half the stroke width.
+     *
+     * Scenario: `<rect x=20 y=20 width=160 height=160>` with `stroke-width=20` and
+     * `clip-path="circle() stroke-box"`. Geometry bounds = `Rect(20,20,160,160)`.
+     * Stroke-box outset by hw=10 → `Rect(10,10,180,180)`. Circle closest-side from
+     * centre (100,100) in the outset box = min(90,90,90,90) = 90.
+     * Expected clip: `ellipsePath(cx=100, cy=100, rx=90, ry=90)`.
+     *
+     * If [ProjectGeometry] passes `strokeWidth=0` (the old default), closest-side
+     * is computed against the un-outset `Rect(20,20,160,160)` → r=80 (WRONG).
+     */
+    @Test
+    fun `stroke-box clip circle is outset by half the element stroke width through the full pipeline`() {
+        val strokeBoxClip =
+            ClipPathValue.Shape(
+                shape =
+                    BasicShape.Circle(
+                        radius = ShapeRadius.ClosestSide,
+                        cx = Length(50f, LengthUnit.PERCENT),
+                        cy = Length(50f, LengthUnit.PERCENT),
+                    ),
+                referenceBox = GeometryBox.StrokeBox,
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(
+                        x = 20f,
+                        y = 20f,
+                        width = 160f,
+                        height = 160f,
+                        style =
+                            Style(
+                                clipPath = strokeBoxClip,
+                                stroke = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)),
+                                strokeWidth = 20f,
+                            ),
+                    )
+                }
+            }
+        val leaf = assertIs<PathLike>(roots(doc).single())
+        val clipDef = assertNotNull(leaf.clip, "stroke-box circle() clip-path must resolve to a Clipped definition")
+        val clipChild = clipDef.children.let(::assertNotNull).single()
+        // Geometry bounds: Rect(20,20,160,160). Stroke-box outset by hw=10: Rect(10,10,180,180).
+        // Circle closest-side at (100,100) in Rect(10,10,180,180): min(90,90,90,90)=90.
+        val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 90f, ry = 90f)
+        assertEquals(
+            expected,
+            clipChild.path,
+            "stroke-box must outset the reference box by half-stroke (hw=10) before computing the radius; " +
+                "r=90 from outset box Rect(10,10,180,180); if r=80, the strokeWidth was not threaded through",
+        )
     }
 }

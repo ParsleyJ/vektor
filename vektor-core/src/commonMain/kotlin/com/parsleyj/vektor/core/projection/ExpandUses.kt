@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
@@ -246,7 +247,7 @@ internal class InliningExpandUses : ExpandUses {
                     SvgG(
                         nodeId = use.nodeId,
                         children = persistentListOf(clipNode, inner),
-                        style = use.style.copy(clipPath = clipId),
+                        style = use.style.copy(clipPath = ClipPathValue.Ref(clipId)),
                         transform = outerTransform,
                         id = use.id,
                     )

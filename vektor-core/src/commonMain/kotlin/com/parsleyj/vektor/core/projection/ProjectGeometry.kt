@@ -859,8 +859,20 @@ internal class BasicShapesProjectGeometry(
     ): PathLike? {
         // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
         // the object bounding box per spec excludes stroke width.
+        // Pass the element's effective stroke width so StrokeBox can outset
+        // the reference box by half-stroke (MSK-2 #168).
         val clipDefinition =
-            when (val clip = ClipProjection.resolve(ctx.doc, style.clipPath, bounds, visited, clipChildLowering(ctx, parentCtm))) {
+            when (
+                val clip =
+                    ClipProjection.resolve(
+                        ctx.doc,
+                        style.clipPath,
+                        bounds,
+                        visited,
+                        clipChildLowering(ctx, parentCtm),
+                        strokeWidth = strokeWidthForClip(style),
+                    )
+            ) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
@@ -1096,6 +1108,27 @@ private fun outsetBoundForStroke(
             val halfWidth = (style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH) / 2f
             if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
         }
+    }
+}
+
+/**
+ * The effective stroke width of [style] for clip-path reference-box resolution.
+ * Returns the stroke-width when the element has a visible stroke (Solid,
+ * CurrentColor, or Ref); returns 0f when stroke is None so StrokeBox does not
+ * outset the reference box for un-stroked elements.
+ *
+ * Mirrors the stroke-presence check in [outsetBoundForStroke].
+ * A file-level `private fun` per house rules.
+ */
+private fun strokeWidthForClip(style: Style): Float {
+    val stroke = style.stroke ?: SvgInitialValues.STROKE
+    return when (stroke) {
+        Paint.None -> 0f
+
+        is Paint.Solid,
+        Paint.CurrentColor,
+        is Paint.Ref,
+        -> style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
     }
 }
 

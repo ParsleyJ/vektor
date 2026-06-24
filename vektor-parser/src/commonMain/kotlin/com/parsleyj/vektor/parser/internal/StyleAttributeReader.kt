@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
@@ -117,11 +118,14 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * Shared handler for `url(#ref)` properties (`clip-path`, `filter`):
-     * `url(#id)` keeps the bare id, `none`/`inherit` unset without warning,
-     * anything else warns and unsets. Both [clipProp] and [filterProp] use
-     * [parseSvgClipRef] because the two properties share the same `url(#ref)`
-     * syntax surface.
+     * Shared handler for `url(#ref)` properties (`filter`): `url(#id)`
+     * keeps the bare id, `none`/`inherit` unset without warning, anything
+     * else warns and unsets.
+     *
+     * NOTE: `clip-path` no longer rides this handler — its value type
+     * widened to [com.parsleyj.vektor.core.style.ClipPathValue] for CSS
+     * basic shapes (MSK-2 #168). [filterProp] keeps using it because
+     * `filter` stays `String?`.
      */
     private fun urlRefProp(
         cssName: String,
@@ -147,11 +151,48 @@ internal class StyleAttributeReader(
         }
     }
 
-    /** The `clip-path` handler — delegates to [urlRefProp]. */
-    private fun clipProp(
+    /**
+     * The `clip-path` handler. Widened from the shared `url(#ref)` path
+     * (MSK-2 #168) so it produces a
+     * [com.parsleyj.vektor.core.style.ClipPathValue]:
+     * - `url(#id)` → [com.parsleyj.vektor.core.style.ClipPathValue.Ref];
+     * - `none`/`inherit` → unset (null), no warning;
+     * - a CSS `<basic-shape>` function (`circle(`/`ellipse(`/`inset(`/
+     *   `polygon(`/`path(`) → [parseSvgBasicShapeClip], which parses the
+     *   function body and optional `<geometry-box>` keyword into a
+     *   [com.parsleyj.vektor.core.style.ClipPathValue.Shape]; warns and
+     *   leaves the property unset on any parse failure;
+     * - anything else → warn and unset.
+     *
+     * `filter` deliberately does NOT use this handler — see [filterProp].
+     */
+    private fun clipPathProp(
         cssName: String,
-        set: (Style, String?) -> Style,
-    ) = urlRefProp(cssName, set)
+        set: (Style, ClipPathValue?) -> Style,
+    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        if (isInherit(value)) {
+            set(acc, null)
+        } else if (isBasicShapeClip(value)) {
+            val parsed = parseSvgBasicShapeClip(value)
+            if (parsed == null) warnUnparseable(described)
+            set(acc, parsed)
+        } else {
+            when (val parsed = parseSvgClipRef(value)) {
+                is ClipRefParse.Ref -> {
+                    set(acc, ClipPathValue.Ref(parsed.id))
+                }
+
+                ClipRefParse.None -> {
+                    set(acc, null)
+                }
+
+                ClipRefParse.Invalid -> {
+                    warnUnparseable(described)
+                    set(acc, null)
+                }
+            }
+        }
+    }
 
     /** The `filter` handler (issue #70 subset) — delegates to [urlRefProp]. */
     private fun filterProp(
@@ -187,7 +228,7 @@ internal class StyleAttributeReader(
             // `none`/`url(...)` are not valid <color> values (they warn-unset);
             // `currentColor` is valid.
             styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
-            clipProp("clip-path") { s, v -> s.copy(clipPath = v) },
+            clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
             filterProp("filter") { s, v -> s.copy(filter = v) },
             styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
             styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),

@@ -3,6 +3,7 @@ package com.parsleyj.vektor.build
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
@@ -100,7 +101,7 @@ class StyleScopeTest {
 
     @Test
     fun `clipPath sets its field`() {
-        assertEquals("clip1", style { clipPath("clip1") }.clipPath)
+        assertEquals(ClipPathValue.Ref("clip1"), style { clipPath("clip1") }.clipPath)
     }
 
     @Test

@@ -93,7 +93,7 @@ value class ResolvedStyle(
     val fontFamily: String? get() = style.fontFamily
 
     /** Nullable BY DESIGN (no clip); passes [Style.clipPath] through unchanged. */
-    val clipPath: String? get() = style.clipPath
+    val clipPath: ClipPathValue? get() = style.clipPath
 }
 
 /** Wrap this [Style] in a defaulting [ResolvedStyle] view. */
