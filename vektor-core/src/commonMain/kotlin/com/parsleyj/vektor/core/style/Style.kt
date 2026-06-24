@@ -126,6 +126,27 @@ enum class ImageRendering {
     Pixelated,
 }
 
+/**
+ * Antialiasing hint for vector shape edges (`shape-rendering`).
+ *
+ * **Inherited.** Initial value: [GeometricPrecision].
+ *
+ * The CSS/SVG keywords collapse to these two effective modes at parse
+ * time: `auto`/`geometricPrecision` → [GeometricPrecision] (antialiased,
+ * the initial value); `optimizeSpeed`/`crispEdges` → [CrispEdges]
+ * (antialiasing OFF). NOTE: v1 does NOT honor [CrispEdges] in the
+ * renderer (Compose `DrawScope` cannot disable antialiasing without a
+ * native-paint fork); the hint is parsed, cascaded, and resolvable but
+ * render-honoring is deferred.
+ */
+enum class ShapeRendering {
+    /** Antialiased shape edges (`auto`/`geometricPrecision`). The initial value. */
+    GeometricPrecision,
+
+    /** Antialiasing OFF — crisp pixel-aligned edges (`optimizeSpeed`/`crispEdges`). */
+    CrispEdges,
+}
+
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
 enum class TextAnchor {
     /** Anchor the start edge of the text at x. */
@@ -230,6 +251,8 @@ data class Style(
     val visibility: Visibility? = null,
     /** Raster resampling hint (`image-rendering`). Inherited. Initial: [ImageRendering.Smooth]. */
     val imageRendering: ImageRendering? = null,
+    /** Shape edge antialiasing hint (`shape-rendering`). Inherited. Initial: [ShapeRendering.GeometricPrecision]. */
+    val shapeRendering: ShapeRendering? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -356,4 +379,7 @@ internal object SvgInitialValues {
 
     /** Initial `image-rendering`: [ImageRendering.Smooth]. */
     val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth
+
+    /** Initial `shape-rendering`: [ShapeRendering.GeometricPrecision]. */
+    val SHAPE_RENDERING: ShapeRendering = ShapeRendering.GeometricPrecision
 }

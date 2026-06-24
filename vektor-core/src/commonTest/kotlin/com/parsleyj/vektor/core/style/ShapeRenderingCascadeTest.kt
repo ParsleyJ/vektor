@@ -1,0 +1,88 @@
+package com.parsleyj.vektor.core.style
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.g
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgRect
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/**
+ * Cascade tests for `shape-rendering` (PAI-5).
+ *
+ * `shape-rendering` IS inherited — a parent's `shape-rendering:crispEdges`
+ * propagates to children through the cascade. A descendant can override it
+ * back to [ShapeRendering.GeometricPrecision]. These tests verify the cascade
+ * contract only; render-honoring is deferred in v1.
+ */
+class ShapeRenderingCascadeTest {
+    private val cascade = InheritingCascadeStyle()
+
+    @Test
+    fun `shape-rendering is inherited so a child under a crispEdges parent resolves to crispEdges`() {
+        // An intermediate <g> with shapeRendering=CrispEdges (from keyword "optimizeSpeed")
+        // MUST push that value onto children via cascade. After cascade the child SvgRect's
+        // style.shapeRendering must be CrispEdges, not null.
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(shapeRendering = ShapeRendering.CrispEdges)) {
+                        rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style())
+                    }
+                }
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val gNode = assertIs<SvgG>(out.root.children.single())
+        val child = assertIs<SvgRect>(gNode.children.single())
+        assertEquals(
+            ShapeRendering.CrispEdges,
+            child.style.shapeRendering,
+            "shape-rendering must inherit: child SvgRect.style.shapeRendering must be CrispEdges after " +
+                "cascade (parent <g> was CrispEdges, child had no own value); got ${child.style.shapeRendering}",
+        )
+    }
+
+    @Test
+    fun `a child with its own shape-rendering overrides an inherited ancestor`() {
+        // A child <rect> that explicitly sets shapeRendering=GeometricPrecision wins over
+        // a CrispEdges parent <g>. The intermediate <g> has no own value and must therefore
+        // have inherited CrispEdges from the grandparent <svg>.
+        val doc =
+            Build.document {
+                svg(viewBox = null, style = Style(shapeRendering = ShapeRendering.CrispEdges)) {
+                    g {
+                        rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 10f,
+                            height = 10f,
+                            style = Style(shapeRendering = ShapeRendering.GeometricPrecision),
+                        )
+                    }
+                }
+            }
+        val out = cascade(doc, NoopIssueSink)
+        // The intermediate <g> has no own shapeRendering → it must inherit CrispEdges from
+        // the parent <svg>.  If cascade doesn't propagate shapeRendering this assertion fails
+        // (null ≠ CrispEdges), proving the cascade line is missing.
+        val gNode = assertIs<SvgG>(out.root.children.single())
+        assertEquals(
+            ShapeRendering.CrispEdges,
+            gNode.style.shapeRendering,
+            "<g> with no own shape-rendering must inherit CrispEdges from its parent <svg>; " +
+                "got ${gNode.style.shapeRendering}",
+        )
+        // The <rect> has its own GeometricPrecision — it must survive the cascade unchanged.
+        val rectNode = assertIs<SvgRect>(gNode.children.single())
+        assertEquals(
+            ShapeRendering.GeometricPrecision,
+            rectNode.style.shapeRendering,
+            "<rect> with explicit shapeRendering=GeometricPrecision must keep GeometricPrecision " +
+                "after cascade; got ${rectNode.style.shapeRendering}",
+        )
+    }
+}

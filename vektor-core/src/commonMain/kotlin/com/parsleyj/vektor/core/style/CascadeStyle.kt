@@ -375,6 +375,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             visibility = own.visibility ?: inherited.visibility,
             // image-rendering IS inherited: own wins, else parent's resolved value propagates.
             imageRendering = own.imageRendering ?: inherited.imageRendering,
+            // shape-rendering IS inherited: own wins, else parent's resolved value propagates.
+            shapeRendering = own.shapeRendering ?: inherited.shapeRendering,
         )
     }
 

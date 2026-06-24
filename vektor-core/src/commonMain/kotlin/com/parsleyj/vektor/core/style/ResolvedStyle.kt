@@ -86,6 +86,9 @@ value class ResolvedStyle(
     /** Resolved `image-rendering` (initial: Smooth). */
     val imageRendering: ImageRendering get() = style.imageRendering ?: SvgInitialValues.IMAGE_RENDERING
 
+    /** Resolved `shape-rendering` (initial: GeometricPrecision). */
+    val shapeRendering: ShapeRendering get() = style.shapeRendering ?: SvgInitialValues.SHAPE_RENDERING
+
     /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
     val fontFamily: String? get() = style.fontFamily
 

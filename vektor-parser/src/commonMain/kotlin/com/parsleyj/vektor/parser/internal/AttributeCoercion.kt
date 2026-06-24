@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -351,6 +352,25 @@ internal fun parseSvgImageRendering(raw: String): ImageRendering? {
     return when (trimmed) {
         "auto", "optimizequality", "smooth", "high-quality" -> ImageRendering.Smooth
         "optimizespeed", "crisp-edges", "pixelated" -> ImageRendering.Pixelated
+        else -> null
+    }
+}
+
+/**
+ * Parse a `shape-rendering` keyword to [ShapeRendering].
+ *
+ * Keyword mapping per SVG2 / CSS Shape Rendering (case-insensitive):
+ * - `auto`, `geometricPrecision` → [ShapeRendering.GeometricPrecision]
+ * - `optimizeSpeed`, `crispEdges` → [ShapeRendering.CrispEdges]
+ * - blank or unrecognised → `null`; the caller leaves the attribute unset so
+ *   it inherits from the cascade.
+ */
+internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "auto", "geometricprecision" -> ShapeRendering.GeometricPrecision
+        "optimizespeed", "crispedges" -> ShapeRendering.CrispEdges
         else -> null
     }
 }

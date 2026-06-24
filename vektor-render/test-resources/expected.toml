@@ -1540,3 +1540,38 @@
 # on-feImage: live 50.71 — image-rendering on an feImage filter primitive;
 # depends on feImage filter support (not the <image> path, not PAI-3).
 # (implicit skip — no entry for on-feImage.svg)
+
+# ===========================================================================
+# painting/shape-rendering — PAI-5 (shape-rendering property)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #177). shape-rendering is parsed and cascaded
+# but the renderer does NOT honour crispEdges in v1: antialiasing stays ON.
+#
+# Tier-1 Margin policy (shape fixtures):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#   < 95  → leave implicit-skip
+#
+# crispEdges / optimizeSpeed (circle): Compose DrawScope cannot disable AA
+# without a native-paint fork; VeKTor renders antialiased, resvg renders
+# aliased for these hints. Deferred to a future render-honoring issue.
+# Same applies to on-horizontal-line and inheritance (both exercise crispEdges
+# inheritance). All four fixtures share this skip reason.
+# (implicit skip — no entry for crispEdges-on-circle.svg, optimizeSpeed-on-circle.svg,
+#  on-horizontal-line.svg, inheritance.svg)
+
+# path-with-marker: live 97.84 — blocked on <marker> support (PAI-6).
+# (implicit skip — no entry for path-with-marker.svg)
+
+# auto-on-circle: live 99.98 — shape-rendering="auto" is a no-op (antialiased).
+# Tier-1 MARGIN 1 → floor 98.
+"painting/shape-rendering/auto-on-circle.svg" = 98
+
+# geometricPrecision-on-circle: live 99.98 — geometricPrecision is a no-op
+# (same as auto; VeKTor already renders with geometric precision). Tier-1
+# MARGIN 1 → floor 98.
+"painting/shape-rendering/geometricPrecision-on-circle.svg" = 98
+
+# optimizeSpeed-on-text: live 100.00 — shape-rendering on a <text> element is
+# a no-op (text uses its own rendering pipeline). Text-heavy sentinel.
+"painting/shape-rendering/optimizeSpeed-on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
