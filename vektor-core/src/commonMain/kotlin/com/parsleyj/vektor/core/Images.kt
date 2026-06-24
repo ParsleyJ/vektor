@@ -8,9 +8,11 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
@@ -20,6 +22,9 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.setAttrInternal
+import com.parsleyj.vektor.core.model.withChildren
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.io.encoding.Base64
 
 /**
@@ -259,6 +264,7 @@ suspend fun loadAssets(
     onIssue: (SvgIssue) -> Unit = {},
 ): SvgDocument {
     val pending = mutableListOf<Pair<NodeId, String>>()
+    val pendingPatterns = mutableListOf<SvgPattern>()
     doc.walk { node ->
         when (node) {
             is SvgImage -> {
@@ -276,11 +282,9 @@ suspend fun loadAssets(
                 Unit
             }
 
-            // Tile <image> asset loading is deferred (tile children are not
-            // walked — ruling A2). TODO(#71 follow-up): load tile <image> assets
-            // when tile-image support lands.
+            // Collect patterns for tile-image resolution pass below.
             is SvgPattern -> {
-                Unit
+                pendingPatterns += node
             }
 
             is SvgFilter,
@@ -319,5 +323,132 @@ suspend fun loadAssets(
         }
         out = out.setAttrInternal(nodeId, SvgImage.Href, ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
     }
+    // Resolve <image> nodes inside pattern tiles.
+    // Tile nodes live outside the document container-tree (SvgPattern.tile,
+    // not a container's children), so doc.walk above never visits them and
+    // setAttrInternal/findById cannot reach them by NodeId.  Instead, the
+    // resolved tile list is written back via the PATTERN's own (indexed)
+    // nodeId using the SvgPattern.Tile lens — the only path that can mutate
+    // tile content through the normal document rewrite API.
+    for (pattern in pendingPatterns) {
+        val resolvedTile = resolveTileImages(pattern.tile, resolver, decoder, onIssue)
+        if (resolvedTile !== pattern.tile) {
+            out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
+        }
+    }
     return out
+}
+
+/**
+ * Recursively resolve [ImageRef.Unresolved] `<image>` nodes within a
+ * pattern tile child list.
+ *
+ * Descends into tile containers (`<g>`, `<svg>`); all other node kinds
+ * pass through unchanged. Returns the same list reference when no node
+ * changed (structural-sharing contract).
+ *
+ * **Gotcha:** tile nodes are NOT in the document container-tree index,
+ * so `doc.walk` and `setAttrInternal`/`findById` cannot reach them.
+ * This helper walks the tile list directly; the caller writes the
+ * result back via `setAttrInternal` on the PATTERN's own (indexed) id
+ * using [SvgPattern.Tile].
+ */
+private suspend fun resolveTileImages(
+    nodes: ImmutableList<SvgNode>,
+    resolver: AssetResolver,
+    decoder: ImageDecoder,
+    onIssue: (SvgIssue) -> Unit,
+): ImmutableList<SvgNode> {
+    var changed = false
+    val result =
+        nodes.map { node ->
+            val resolved = resolveTileNode(node, resolver, decoder, onIssue)
+            if (resolved !== node) changed = true
+            resolved
+        }
+    return if (changed) result.toPersistentList() else nodes
+}
+
+/**
+ * Dispatch resolution for a single tile node.
+ *
+ * [SvgImage] nodes are forwarded to [resolveTileImage]; containers are
+ * recursed into via [resolveTileImages]; everything else is returned
+ * unchanged.
+ *
+ * **Gotcha:** [SvgImage] is checked before [SvgGraphic] in the `when`
+ * because `SvgImage` satisfies both; the image arm must fire first or
+ * the image would pass through as an opaque graphic leaf.
+ */
+private suspend fun resolveTileNode(
+    node: SvgNode,
+    resolver: AssetResolver,
+    decoder: ImageDecoder,
+    onIssue: (SvgIssue) -> Unit,
+): SvgNode =
+    when (node) {
+        is SvgImage -> {
+            resolveTileImage(node, resolver, decoder, onIssue)
+        }
+
+        is SvgContainer -> {
+            val resolvedChildren = resolveTileImages(node.children, resolver, decoder, onIssue)
+            if (resolvedChildren !== node.children) node.withChildren(resolvedChildren) else node
+        }
+
+        is SvgGraphic,
+        is SvgGradient,
+        is SvgPattern,
+        is SvgFilter,
+        is SvgUse,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        -> {
+            node
+        }
+    }
+
+/**
+ * Resolve and decode one [SvgImage] tile node.
+ *
+ * Mirrors the per-node resolution logic of the main `loadAssets` pass:
+ * nested-SVG data URIs and resolution/decode failures emit a
+ * [Severity.Warning] via [onIssue] and return the original (unresolved)
+ * node. Returns the same instance when already [ImageRef.Resolved].
+ */
+private suspend fun resolveTileImage(
+    node: SvgImage,
+    resolver: AssetResolver,
+    decoder: ImageDecoder,
+    onIssue: (SvgIssue) -> Unit,
+): SvgImage {
+    val href =
+        when (val ref = node.href) {
+            is ImageRef.Resolved -> return node
+            is ImageRef.Unresolved -> ref.href
+        }
+    if (isNestedSvgDataUri(href)) {
+        onIssue(
+            SvgIssue(
+                Severity.Warning,
+                "image href '$href' is a nested SVG (image/svg+xml); " +
+                    "nested SVG-in-<image> is not supported — reference it with <use> " +
+                    "or inline the SVG markup; leaving unresolved",
+                null,
+            ),
+        )
+        return node
+    }
+    val bytes = resolver.resolve(href)
+    if (bytes == null) {
+        onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
+        return node
+    }
+    val decoded = decoder.decode(bytes)
+    if (decoded == null) {
+        onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
+        return node
+    }
+    return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
 }

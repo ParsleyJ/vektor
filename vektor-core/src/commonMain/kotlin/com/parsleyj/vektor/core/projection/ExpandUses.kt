@@ -135,9 +135,13 @@ internal class InliningExpandUses : ExpandUses {
         stack: Set<String>,
     ): SvgNode? =
         when (node) {
-            is SvgUse -> expandUse(node, doc, onIssue, stack)
+            is SvgUse -> {
+                expandUse(node, doc, onIssue, stack)
+            }
 
-            is SvgContainer -> expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
+            is SvgContainer -> {
+                expandInto(node, doc, onIssue, stack) { node.withChildren(it) }
+            }
 
             is SvgGraphic,
             is SvgFilter,
@@ -146,11 +150,23 @@ internal class InliningExpandUses : ExpandUses {
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
-            // <use> inside a pattern tile is NOT expanded in v1 (ruling C);
-            // the pattern (and its tile) passes through untouched.
-            // TODO(#71 follow-up): expand tile <use> if the limitation is lifted.
-            is SvgPattern,
-            -> node
+            -> {
+                node
+            }
+
+            is SvgPattern -> {
+                // Tile <use> nodes expand through the same machinery as the main
+                // tree: expandChildren recurses over node.tile with a cycle-guard
+                // stack that includes the pattern's own id, so a tile <use> that
+                // references the pattern itself (direct cycle) is caught and
+                // dropped. Returns the same pattern reference when nothing in the
+                // tile changed (structural-sharing contract).
+                val tileStack = node.id?.let { stack + it } ?: stack
+                val expandedTile =
+                    expandChildren(node.tile, doc, onIssue, tileStack)
+                        ?: return node
+                node.copy(tile = expandedTile)
+            }
         }
 
     /** Recurse into a container, adding its id to the ancestor set. */
@@ -460,11 +476,12 @@ internal class InliningExpandUses : ExpandUses {
             is SvgMetadata,
             is SvgLinearGradient,
             is SvgRadialGradient,
-            // A pattern re-idents to a fresh id; its tile is NOT re-idented
-            // in v1 (tile children are not id-indexed — ruling A2).
-            // TODO(#71 follow-up): re-ident the tile if tile ids ever matter.
-            is SvgPattern,
             -> fresh
+
+            // Tile children are NOT in the container-tree (not an SvgContainer),
+            // so they must be re-identified explicitly here rather than via
+            // the SvgContainer arm's withChildren recursion.
+            is SvgPattern -> fresh.copy(tile = fresh.tile.map(::reident).toPersistentList())
         }
     }
 }

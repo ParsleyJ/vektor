@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Coordinate system for a `<pattern>`'s tile-box geometry (`patternUnits`).
@@ -63,12 +64,12 @@ enum class PatternContentUnits {
  *
  * The primary constructor is `internal`; mint via [Build.pattern].
  *
- * **v1 limitations:** `viewBox`/`preserveAspectRatio` inner viewport,
- * `overflow`, tile `<image>` asset loading, and tile `<use>` expansion are
- * not supported.
+ * **v1 limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
+ * `overflow` are not supported.
  *
  * @property tile the tile template children (NOT document content — not
- *   id-indexed or walked by the document in v1).
+ *   in the container-tree index; walked separately by [loadAssets] for
+ *   tile `<image>` resolution and by [ExpandUses] for tile `<use>` expansion).
  * @property x tile-box origin x; unset borrows from [href], else `0`.
  * @property y tile-box origin y; unset borrows from [href], else `0`.
  * @property width tile-box width; `null` or `0` → empty pattern → renders nothing.
@@ -92,4 +93,22 @@ data class SvgPattern internal constructor(
     val patternTransform: Affine? = null,
     val href: String? = null,
     override val transform: Affine = Affine.identity(),
-) : SvgNode
+) : SvgNode {
+    /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
+    companion object {
+        /**
+         * Typed attribute lens over [tile].
+         *
+         * Used by [loadAssets] to write the resolved tile child list back
+         * via `setAttrInternal` on the pattern's own (indexed) [nodeId]:
+         * tile nodes are not in the container-tree index, so the only way
+         * to update them through the normal document-rewrite API is to
+         * replace the whole tile list on the pattern node itself.
+         */
+        internal val Tile: Attribute<SvgPattern, ImmutableList<SvgNode>> =
+            attribute(
+                get = { it.tile },
+                set = { node, value -> node.copy(tile = value.toPersistentList()) },
+            )
+    }
+}
