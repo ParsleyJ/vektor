@@ -2219,3 +2219,164 @@
 # 50percent: live 100.00 (was 67.14 pre-fix). flood-opacity="50%" (percentage syntax);
 # region gap closed. ≥99 MARGIN 1 → floor 99.
 "filters/flood-opacity/50percent.svg" = 99
+
+# --- filters/filter-functions (FLT-8 #206) ---
+#
+# DEFERRED fixtures (no entry):
+#
+# Multi-function chains (single-primitive render limit):
+#   grayscale-and-opacity.svg        (live 97.90 — chain of grayscale+opacity)
+#   two-drop-shadow-function.svg     (live 92.93 — chain of two drop-shadows)
+# v1: only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+#
+# Mixed url()+function / multiple url / nested:
+#   url-and-grayscale.svg            (live 73.44)
+#   two-urls.svg                     (live 62.89)
+#   two-exact-urls.svg               (live 30.85)
+#   nested-filters.svg               (live 99.87, but deferred: nested/multi-filter composition)
+# v1: only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+#
+# Unit gaps:
+#   blur-function-two-values.svg     (live 84.11 — two-value stdDeviation x≠y not supported; <85 → defer)
+#   drop-shadow-function-em-values.svg (live 88.51 — em length units not resolved at CSS filter parse time)
+# v1: em and two-value blur filter-function length units are not resolved at parse time (no layout context).
+#
+# one-invalid-url-in-list.svg (live 86.61): below the "clearly high" threshold for
+# auto-graduation of invalid-in-list sentinels; defer.
+#
+# ---------------------------------------------------------------------------
+# blur-function* (single blur, sRGB-clean) — floor policy: ≥99 MARGIN 1.
+# ---------------------------------------------------------------------------
+
+# blur-function: live 99.83. Standard blur(5px). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/blur-function.svg" = 98
+
+# blur-function-no-values: live 100.00. blur() with no argument (defaults to 0 → identity). ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-no-values.svg" = 99
+
+# blur-function-negative-value: live 100.00. blur(-5px) → clamped to 0 → identity. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-negative-value.svg" = 99
+
+# blur-function-mm-value: live 100.00. blur(5mm) — mm at 96dpi resolves correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-mm-value.svg" = 99
+
+# blur-function-percent-value: live 100.00. blur(<percentage>) is invalid/undefined in CSS Filters;
+# both VeKTor and resvg render unfiltered → perfect match. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-percent-value.svg" = 99
+
+# ---------------------------------------------------------------------------
+# hue-rotate-function* (desugars to feColorMatrix hueRotate)
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap) — floor
+# policy: ≥99 MARGIN 1.  All hue-rotate fixtures land at 99.97–100.00 on this
+# host, well above the sRGB/linearRGB band.
+# ---------------------------------------------------------------------------
+
+# hue-rotate-function-45: live 99.97. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/hue-rotate-function-45.svg" = 98
+
+# hue-rotate-function-45deg: live 100.00. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-45deg.svg" = 99
+
+# hue-rotate-function-0.25turn: live 100.00. turn unit desugars correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-0.25turn.svg" = 99
+
+# hue-rotate-function-45grad: live 100.00. grad unit desugars correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-45grad.svg" = 99
+
+# hue-rotate-function-45rad: live 100.00. rad unit desugars correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-45rad.svg" = 99
+
+# hue-rotate-function-999deg: live 100.00. >360° rotation wraps correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-999deg.svg" = 99
+
+# hue-rotate-function-default-value: live 100.00. hue-rotate() with no arg → 0deg identity. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-default-value.svg" = 99
+
+# hue-rotate-function-zero: live 100.00. hue-rotate(0) → identity. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-zero.svg" = 99
+
+# ---------------------------------------------------------------------------
+# color-adjust-functions* (TEXT-HEAVY — Noto Sans labels; grayscale/sepia/invert/
+# brightness/contrast/saturate desugared to feColorMatrix / feComponentTransfer)
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# Rich form: text_heavy = true + per_target.  Floor from live−2 (or live−1 if ≥99).
+# ---------------------------------------------------------------------------
+
+# color-adjust-functions-0percent: live 100.00. All functions at 0% (identity or full-suppress).
+# ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-0percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-100percent: live 100.00. All functions at 100% (reference values).
+# ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-100percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-2: live 100.00. All functions at factor 2. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-2.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-200percent: live 100.00. All functions at 200%. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-200percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-50percent: live 100.00. All functions at 50%. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-50percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-default-value: live 100.00. All functions at default values (identity). ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-default-value.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-negative: live 89.93. Negative arguments (clamped). [85,95) MARGIN 2 → floor 87.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/color-adjust-functions-negative.svg" = { score = 87, text_heavy = true, per_target = { jvm = 87, android = 85, ios = 82, web = 78, desktop = 87 } }
+
+# ---------------------------------------------------------------------------
+# drop-shadow-function* (single feDropShadow — parity is high)
+# ---------------------------------------------------------------------------
+
+# drop-shadow-function: live 99.93. Basic drop-shadow(2px 2px 3px black). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function.svg" = 98
+
+# drop-shadow-function-color-last: live 99.93. Color specified after offsets. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-color-last.svg" = 98
+
+# drop-shadow-function-no-color: live 99.92. No colour arg → defaults to black (currentColor = initial `color`). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-no-color.svg" = 98
+
+# drop-shadow-function-no-values: live 99.91. drop-shadow() with no args (all defaulted). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-no-values.svg" = 98
+
+# drop-shadow-function-only-offset: live 99.92. Only dx/dy specified, blur omitted. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-only-offset.svg" = 98
+
+# drop-shadow-function-only-X-offset: live 99.91. Only dx specified. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-only-X-offset.svg" = 98
+
+# drop-shadow-function-filter-region: live 99.93. Shadow at edge of filter region. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-filter-region.svg" = 98
+
+# drop-shadow-function-mm-values: live 99.87. mm-unit offsets/blur. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-mm-values.svg" = 98
+
+# drop-shadow-function-percent-values: live 99.87. %-unit lengths. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-percent-values.svg" = 98
+
+# drop-shadow-function-comma-spearated: live 93.36. Comma-separated values variant. [85,95) MARGIN 2 → floor 91.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-comma-spearated.svg" = 91
+
+# drop-shadow-function-extra-value: live 92.93. Extra/unknown value after valid args. [85,95) MARGIN 2 → floor 90.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-extra-value.svg" = 90
+
+# drop-shadow-function-color-as-attribute: live 92.84. Color as SVG presentation attribute. [85,95) MARGIN 2 → floor 90.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-color-as-attribute.svg" = 90
+
+# drop-shadow-function-currentColor: live 92.84. currentColor resolved for shadow colour. [85,95) MARGIN 2 → floor 90.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-currentColor.svg" = 90
+
+# ---------------------------------------------------------------------------
+# Invalid-in-list sentinels (invalid list → unset; both render unfiltered)
+# ---------------------------------------------------------------------------
+
+# one-invalid-function-in-list: live 100.00. Invalid function in filter list → whole list invalid →
+# both VeKTor and resvg render unfiltered → perfect match. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/one-invalid-function-in-list.svg" = 99

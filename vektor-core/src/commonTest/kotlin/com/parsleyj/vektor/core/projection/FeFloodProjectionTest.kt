@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -146,7 +147,7 @@ class FeFloodProjectionTest {
                         y = childY,
                         width = childW,
                         height = childH,
-                        style = Style(filter = "flood-filter-region"),
+                        style = Style(filter = FilterValue.Ref("flood-filter-region")),
                     )
                 }
             }
@@ -201,7 +202,7 @@ private fun docWithFlood(
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = "flood"),
+                style = Style(filter = FilterValue.Ref("flood")),
             )
         }
     }

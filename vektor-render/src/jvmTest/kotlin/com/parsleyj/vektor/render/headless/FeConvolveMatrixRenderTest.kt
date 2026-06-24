@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -91,7 +92,7 @@ class FeConvolveMatrixRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "identity-conv",
+                                filter = FilterValue.Ref("identity-conv"),
                             ),
                     )
                 }
@@ -169,7 +170,7 @@ class FeConvolveMatrixRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = "box-blur",
+                                filter = FilterValue.Ref("box-blur"),
                             ),
                     )
                 }
@@ -263,7 +264,7 @@ class FeConvolveMatrixRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "in-error-conv",
+                                filter = FilterValue.Ref("in-error-conv"),
                             ),
                     )
                 }

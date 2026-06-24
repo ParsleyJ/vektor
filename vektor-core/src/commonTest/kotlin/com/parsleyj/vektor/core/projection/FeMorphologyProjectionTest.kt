@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -99,7 +100,7 @@ class FeMorphologyProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "dilate"),
+                        style = Style(filter = FilterValue.Ref("dilate")),
                     )
                 }
             }
@@ -157,7 +158,7 @@ class FeMorphologyProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "erode"),
+                        style = Style(filter = FilterValue.Ref("erode")),
                     )
                 }
             }
@@ -212,7 +213,7 @@ class FeMorphologyProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "aniso"),
+                        style = Style(filter = FilterValue.Ref("aniso")),
                     )
                 }
             }
@@ -262,7 +263,7 @@ class FeMorphologyProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "zero-morph"),
+                        style = Style(filter = FilterValue.Ref("zero-morph")),
                     )
                 }
             }
@@ -307,7 +308,7 @@ private fun docWithMorphology(
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = "morph"),
+                style = Style(filter = FilterValue.Ref("morph")),
             )
         }
     }

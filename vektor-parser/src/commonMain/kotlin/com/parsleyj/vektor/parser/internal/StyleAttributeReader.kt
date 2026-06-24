@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
@@ -118,14 +119,15 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * Shared handler for `url(#ref)` properties (`filter`): `url(#id)`
-     * keeps the bare id, `none`/`inherit` unset without warning, anything
-     * else warns and unsets.
+     * Shared handler for generic `url(#ref)` properties: `url(#id)` keeps
+     * the bare id, `none`/`inherit` unset without warning, anything else
+     * warns and unsets.
      *
-     * NOTE: `clip-path` no longer rides this handler — its value type
-     * widened to [com.parsleyj.vektor.core.style.ClipPathValue] for CSS
-     * basic shapes (MSK-2 #168). [filterProp] keeps using it because
-     * `filter` stays `String?`.
+     * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
+     * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
+     * for CSS basic shapes (MSK-2 #168); `filter` widened to
+     * [com.parsleyj.vektor.core.style.FilterValue] for CSS filter functions
+     * (FLT-8 #206). Both have dedicated handlers ([clipPathProp]/[filterProp]).
      */
     private fun urlRefProp(
         cssName: String,
@@ -194,11 +196,57 @@ internal class StyleAttributeReader(
         }
     }
 
-    /** The `filter` handler (issue #70 subset) — delegates to [urlRefProp]. */
+    /**
+     * The `filter` property handler. Produces a
+     * [com.parsleyj.vektor.core.style.FilterValue] (FLT-8 #206):
+     *
+     * - `inherit` / `none` → unset (`null`), no warning.
+     * - Value starting with `url(` → [com.parsleyj.vektor.core.style.FilterValue.Ref]
+     *   carrying the bare fragment id (via [parseSvgClipRef]); an unresolvable
+     *   `url()` warns and unsets.
+     * - Anything else → treated as a CSS `<filter-function-list>` and passed to
+     *   [parseCssFilterFunctions]; a successful parse wraps the resulting primitive
+     *   list as [com.parsleyj.vektor.core.style.FilterValue.Inline]; a failed parse
+     *   warns and unsets.
+     *
+     * **Gotcha — url-prefix dispatch:** only the leading `url(` token determines
+     * the branch. A value that starts with `url(` is always treated as a `Ref`,
+     * even if additional function tokens follow — mixed `url()+function` forms are
+     * not composited in v1.
+     */
     private fun filterProp(
         cssName: String,
-        set: (Style, String?) -> Style,
-    ) = urlRefProp(cssName, set)
+        set: (Style, FilterValue?) -> Style,
+    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        if (isInherit(value)) {
+            set(acc, null)
+        } else if (value.trim().startsWith("url(")) {
+            when (val parsed = parseSvgClipRef(value)) {
+                is ClipRefParse.Ref -> {
+                    set(acc, FilterValue.Ref(parsed.id))
+                }
+
+                ClipRefParse.None -> {
+                    set(acc, null)
+                }
+
+                ClipRefParse.Invalid -> {
+                    warnUnparseable(described)
+                    set(acc, null)
+                }
+            }
+        } else if (value.trim() == "none") {
+            set(acc, null)
+        } else {
+            val primitives = parseCssFilterFunctions(value, warn)
+            if (primitives == null) {
+                warnUnparseable(described)
+                set(acc, null)
+            } else {
+                set(acc, FilterValue.Inline(primitives))
+            }
+        }
+    }
 
     private fun warnUnparseable(described: String) {
         warn("could not parse $described; treating as unset")

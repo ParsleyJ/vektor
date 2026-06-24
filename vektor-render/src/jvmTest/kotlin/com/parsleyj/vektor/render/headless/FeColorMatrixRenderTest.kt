@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -91,7 +92,7 @@ class FeColorMatrixRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "swap",
+                                filter = FilterValue.Ref("swap"),
                             ),
                     )
                 }
@@ -144,7 +145,7 @@ class FeColorMatrixRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.GREEN),
-                                filter = "desaturate",
+                                filter = FilterValue.Ref("desaturate"),
                             ),
                     )
                 }
@@ -221,7 +222,7 @@ class FeColorMatrixRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = "l2a",
+                                filter = FilterValue.Ref("l2a"),
                             ),
                     )
                 }

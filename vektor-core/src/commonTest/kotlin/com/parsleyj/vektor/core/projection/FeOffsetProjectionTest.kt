@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 import kotlin.test.Test
@@ -91,7 +92,7 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = "shift"),
+                                .Style(filter = FilterValue.Ref("shift")),
                     )
                 }
             }
@@ -141,7 +142,7 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = "neg-shift"),
+                                .Style(filter = FilterValue.Ref("neg-shift")),
                     )
                 }
             }
@@ -188,7 +189,7 @@ class FeOffsetProjectionTest {
                         height = origHeight,
                         style =
                             com.parsleyj.vektor.core.style
-                                .Style(filter = "zero-shift"),
+                                .Style(filter = FilterValue.Ref("zero-shift")),
                     )
                 }
             }
@@ -227,7 +228,7 @@ private fun docWithOffset(
                 height = 10f,
                 style =
                     com.parsleyj.vektor.core.style
-                        .Style(filter = "off"),
+                        .Style(filter = FilterValue.Ref("off")),
             )
         }
     }

@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -77,7 +78,7 @@ class FeConvolveMatrixProjectionTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(filter = "conv"),
+                        style = Style(filter = FilterValue.Ref("conv")),
                     )
                 }
             }
@@ -151,7 +152,7 @@ class FeConvolveMatrixProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "conv3x3"),
+                        style = Style(filter = FilterValue.Ref("conv3x3")),
                     )
                 }
             }
@@ -213,7 +214,7 @@ class FeConvolveMatrixProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "aniso"),
+                        style = Style(filter = FilterValue.Ref("aniso")),
                     )
                 }
             }
@@ -269,7 +270,7 @@ class FeConvolveMatrixProjectionTest {
                         y = 5f,
                         width = origWidth,
                         height = origHeight,
-                        style = Style(filter = "in-error-conv"),
+                        style = Style(filter = FilterValue.Ref("in-error-conv")),
                     )
                 }
             }
@@ -328,7 +329,7 @@ private fun docWithConvolve(
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = "conv"),
+                style = Style(filter = FilterValue.Ref("conv")),
             )
         }
     }

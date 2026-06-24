@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -22,49 +23,65 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Resolves a `filter="url(#id)"` reference in [SvgDocument] into a
- * [RenderEffectSpec] (or `null` on failure/unresolved).
+ * Resolves a [FilterValue] against an [SvgDocument] into a [RenderEffectSpec]
+ * consumed by the renderer, or `null` when no filter applies.
  *
- * Issue #70 subset: only the FIRST supported [FilterPrimitive] is mapped;
- * every additional primitive in the same `<filter>` is silently dropped (the
- * subset models a single-primitive filter per element). Unsupported primitives
- * produce an Info issue at PARSE time (see [parseFilterPrimitives]) and never
- * reach this resolver.
+ * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
+ * document's element index; [FilterValue.Inline] uses its inline primitive
+ * list directly. In both cases only the **first** primitive is mapped — the
+ * multi-primitive DAG compositor is FLT-1 (#196), deferred.
  *
  * **Filter-region approximation (documented simplification):** `filterUnits`,
- * `primitiveUnits`, `x/y/width/height` on `<filter>` are ignored. The outset
- * used by the renderer (3σ for blur; abs(dx)+3σ / abs(dy)+3σ for drop-shadow)
- * is sufficient for the spec's default `-10%…+20%` region on typical content.
+ * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
+ * [outsetBounds] approximates the SVG default filter region (see its KDoc).
  */
 internal object FilterProjection {
     /**
-     * Resolve `filter` (a bare SVG id, or null) against [doc] and return
-     * the corresponding [RenderEffectSpec], or `null` if the reference is
-     * absent, unresolvable, or the filter contains no supported primitive.
+     * Resolve [filter] against [doc] and return the corresponding
+     * [RenderEffectSpec], or `null` when no renderable filter applies.
      *
-     * An unresolvable (non-null) reference reports one [Severity.Warning]
-     * into [onIssue].
+     * - `null` → `null` (no filter; element renders unfiltered).
+     * - [FilterValue.Ref] → look up the named `<filter>` in [doc]'s element
+     *   index and map its first supported primitive. An unresolvable id emits
+     *   one [Severity.Warning] into [onIssue] and returns `null`.
+     * - [FilterValue.Inline] → map the first primitive of
+     *   [FilterValue.Inline.primitives] directly (via `firstOrNull`).
+     *
+     * **Gotcha — single-primitive limit (v1):** only the first primitive
+     * renders regardless of how many are in the list. The full list is present
+     * in [FilterValue.Inline.primitives] and ready for FLT-1's multi-primitive
+     * DAG when it lands; no re-parse is needed.
      */
     fun resolve(
         doc: SvgDocument,
-        filterId: String?,
+        filter: FilterValue?,
         onIssue: IssueSink,
-    ): RenderEffectSpec? {
-        filterId ?: return null
-        val filter = doc.filterById(filterId)
-        if (filter == null) {
-            onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "filter reference url(#$filterId) could not be resolved; element renders unfiltered",
-                    null,
-                ),
-            )
-            return null
+    ): RenderEffectSpec? =
+        when (filter) {
+            null -> {
+                null
+            }
+
+            is FilterValue.Ref -> {
+                val svgFilter = doc.filterById(filter.id)
+                if (svgFilter == null) {
+                    onIssue.report(
+                        SvgIssue(
+                            Severity.Warning,
+                            "filter reference url(#${filter.id}) could not be resolved; element renders unfiltered",
+                            null,
+                        ),
+                    )
+                    null
+                } else {
+                    svgFilter.primitives.firstOrNull()?.let(::primitiveToSpec)
+                }
+            }
+
+            is FilterValue.Inline -> {
+                filter.primitives.firstOrNull()?.let(::primitiveToSpec)
+            }
         }
-        val primitive = filter.primitives.firstOrNull() ?: return null
-        return primitiveToSpec(primitive)
-    }
 
     /**
      * Map a [FilterPrimitive] to a [RenderEffectSpec].

@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -71,7 +72,7 @@ class FeFloodRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.GREEN),
-                                filter = "blue-flood",
+                                filter = FilterValue.Ref("blue-flood"),
                             ),
                     )
                 }
@@ -127,7 +128,7 @@ class FeFloodRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "replace-red-with-blue",
+                                filter = FilterValue.Ref("replace-red-with-blue"),
                             ),
                     )
                 }
@@ -181,7 +182,7 @@ class FeFloodRenderTest {
                         y = 16f,
                         width = 32f,
                         height = 32f,
-                        style = Style(filter = "semi-flood"),
+                        style = Style(filter = FilterValue.Ref("semi-flood")),
                     )
                 }
             }
@@ -236,7 +237,7 @@ class FeFloodRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.WHITE),
-                                filter = "black-flood",
+                                filter = FilterValue.Ref("black-flood"),
                             ),
                     )
                 }

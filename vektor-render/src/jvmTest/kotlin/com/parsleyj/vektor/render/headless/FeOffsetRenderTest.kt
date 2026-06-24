@@ -7,6 +7,7 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -83,7 +84,7 @@ class FeOffsetRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "shift-right",
+                                filter = FilterValue.Ref("shift-right"),
                             ),
                     )
                 }
@@ -138,7 +139,7 @@ class FeOffsetRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "zero-shift",
+                                filter = FilterValue.Ref("zero-shift"),
                             ),
                     )
                 }
@@ -190,7 +191,7 @@ class FeOffsetRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "small-shift",
+                                filter = FilterValue.Ref("small-shift"),
                             ),
                     )
                 }

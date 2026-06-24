@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -88,7 +89,7 @@ class FeMorphologyRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = "dilate",
+                                filter = FilterValue.Ref("dilate"),
                             ),
                     )
                 }
@@ -157,7 +158,7 @@ class FeMorphologyRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "erode",
+                                filter = FilterValue.Ref("erode"),
                             ),
                     )
                 }
@@ -222,7 +223,7 @@ class FeMorphologyRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "zero-morph",
+                                filter = FilterValue.Ref("zero-morph"),
                             ),
                     )
                 }
@@ -276,7 +277,7 @@ class FeMorphologyRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "neg-morph",
+                                filter = FilterValue.Ref("neg-morph"),
                             ),
                     )
                 }

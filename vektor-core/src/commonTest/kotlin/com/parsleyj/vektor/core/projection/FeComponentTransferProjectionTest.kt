@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.TransferFunction
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -208,7 +209,7 @@ class FeComponentTransferProjectionTest {
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = "ct"),
+                        style = Style(filter = FilterValue.Ref("ct")),
                     )
                 }
             }
@@ -269,7 +270,7 @@ private fun docWithComponentTransfer(primitive: FilterPrimitive.ComponentTransfe
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = "ct"),
+                style = Style(filter = FilterValue.Ref("ct")),
             )
         }
     }

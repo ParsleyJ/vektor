@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -70,7 +71,7 @@ class FeComponentTransferRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = "darken-blue",
+                                filter = FilterValue.Ref("darken-blue"),
                             ),
                     )
                 }
@@ -124,7 +125,7 @@ class FeComponentTransferRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = "invert-blue",
+                                filter = FilterValue.Ref("invert-blue"),
                             ),
                     )
                 }
@@ -188,7 +189,7 @@ class FeComponentTransferRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(darkRed),
-                                filter = "brighten-red",
+                                filter = FilterValue.Ref("brighten-red"),
                             ),
                     )
                 }
@@ -238,7 +239,7 @@ class FeComponentTransferRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.BLUE),
-                                filter = "discrete-blue",
+                                filter = FilterValue.Ref("discrete-blue"),
                             ),
                     )
                 }
@@ -286,7 +287,7 @@ class FeComponentTransferRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "identity-ct",
+                                filter = FilterValue.Ref("identity-ct"),
                             ),
                     )
                 }
@@ -344,7 +345,7 @@ class FeComponentTransferRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "transparent-alpha",
+                                filter = FilterValue.Ref("transparent-alpha"),
                             ),
                     )
                 }

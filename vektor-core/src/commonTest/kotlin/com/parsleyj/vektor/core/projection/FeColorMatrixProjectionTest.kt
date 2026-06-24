@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI
@@ -292,7 +293,7 @@ class FeColorMatrixProjectionTest {
                         y = 5f,
                         width = 20f,
                         height = 10f,
-                        style = Style(filter = "cm"),
+                        style = Style(filter = FilterValue.Ref("cm")),
                     )
                 }
             }
@@ -329,7 +330,7 @@ private fun docWithColorMatrix(type: ColorMatrixType): SvgDocument =
                 y = 0f,
                 width = 10f,
                 height = 10f,
-                style = Style(filter = "cm"),
+                style = Style(filter = FilterValue.Ref("cm")),
             )
         }
     }
