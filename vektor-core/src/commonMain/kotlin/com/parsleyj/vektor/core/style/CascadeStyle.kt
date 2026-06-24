@@ -373,6 +373,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             textAnchor = own.textAnchor ?: inherited.textAnchor,
             // text-decoration IS inherited: own wins, else parent's resolved value propagates.
             textDecoration = own.textDecoration ?: inherited.textDecoration,
+            // letter-spacing IS inherited: own wins, else parent's resolved value propagates.
+            letterSpacing = own.letterSpacing ?: inherited.letterSpacing,
             // display is NOT inherited: own value only (null = Inline via initial).
             display = own.display,
             // visibility IS inherited: own wins, else parent's resolved value propagates.

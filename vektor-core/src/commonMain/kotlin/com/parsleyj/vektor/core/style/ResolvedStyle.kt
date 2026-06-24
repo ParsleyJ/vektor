@@ -80,6 +80,9 @@ value class ResolvedStyle(
     /** Resolved `text-decoration` (initial: NONE). */
     val textDecoration: TextDecoration get() = style.textDecoration ?: SvgInitialValues.TEXT_DECORATION
 
+    /** Resolved `letter-spacing` in user units (initial: `0f` — `normal`). */
+    val letterSpacing: Float get() = style.letterSpacing ?: SvgInitialValues.LETTER_SPACING
+
     /** Resolved `display` (initial: Inline). */
     val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
 

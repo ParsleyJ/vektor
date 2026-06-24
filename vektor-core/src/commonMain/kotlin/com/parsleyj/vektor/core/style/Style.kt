@@ -286,6 +286,24 @@ data class Style(
      * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.textDecoration
      */
     val textDecoration: TextDecoration? = null,
+    /**
+     * Additional inter-character spacing in user units (`letter-spacing`).
+     * **Inherited.** Initial: `0f` (`normal`).
+     *
+     * Carries a resolved user-unit scalar — `normal` lowers to `0f` at parse
+     * time, so this field never carries a keyword. Negative values are valid
+     * (tighten inter-character gaps). `null` means unset; the value propagates
+     * from the parent through the cascade.
+     *
+     * **Seeded in [INITIAL]** as `0f` — the [fontSize] precedent, NOT the
+     * [textDecoration]/[visibility] null-propagation pattern: letter-spacing has a
+     * clean non-null `0f` initial, so the cascade root carries it directly rather
+     * than relying on the resolved-boundary default.
+     *
+     * @see SvgInitialValues.LETTER_SPACING
+     * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.letterSpacing
+     */
+    val letterSpacing: Float? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
@@ -353,6 +371,10 @@ data class Style(
                 // visibility precedent): null propagates through the cascade so unset
                 // nodes preserve CoW identity. ResolvedStyle.textDecoration defaults
                 // null → NONE at the resolved boundary, so rendering is correct.
+                // letter-spacing IS seeded here (the fontSize precedent, NOT the
+                // text-decoration null-propagation one): it has a clean non-null 0f
+                // initial, so the cascade root carries it directly.
+                letterSpacing = SvgInitialValues.LETTER_SPACING,
                 display = SvgInitialValues.DISPLAY,
                 // visibility is inherited but NOT seeded in INITIAL: null propagates
                 // through ?:, so only explicit Hidden/Visible values travel through the
@@ -433,6 +455,9 @@ internal object SvgInitialValues {
 
     /** Initial `text-decoration`: no lines. */
     val TEXT_DECORATION: TextDecoration = TextDecoration.NONE
+
+    /** Initial `letter-spacing`: `0f` user units — the resolved form of `normal`. */
+    const val LETTER_SPACING: Float = 0f
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline

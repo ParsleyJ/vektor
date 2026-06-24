@@ -1070,6 +1070,38 @@ internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
 }
 
 /**
+ * Parse a `letter-spacing` attribute or property value into a user-unit scalar
+ * (SVG §10.10 / CSS Text Level 3 `letter-spacing`).
+ *
+ * Grammar: `normal | <length>`. `normal` lowers to `0f`; a `<length>` is
+ * resolved to user units at parse time via [parseSvgLength] with a fixed
+ * 16-unit [LengthContext] (the same best-effort basis as [parseSvgFontSize] —
+ * a correct `em`/`%` resolution needs the parent's computed font size, which
+ * the parser does not track).
+ *
+ * Negative values are valid per the SVG spec and are NOT clamped — negative
+ * letter-spacing tightens inter-character gaps.
+ *
+ * Returns `null` on blank or unrecognised input so the caller leaves the
+ * attribute unset and the cascade supplies the value.
+ *
+ * **Gotcha — `%` resolution:** a percentage is resolved against the fixed 16-unit
+ * base, NOT the element's computed font size. Results diverge from a
+ * spec-compliant renderer (e.g. resvg) when `%` is used with a non-default font size.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The spacing in user units (`0f` for `normal`), or `null` on
+ *   blank/unrecognised input.
+ */
+internal fun parseSvgLetterSpacing(raw: String): Float? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.equals("normal", ignoreCase = true)) return 0f
+    val length = parseSvgLength(trimmed) ?: return null
+    return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+}
+
+/**
  * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`
  * x/y/dx/dy accept LISTS (per-glyph positioning); v1 honours the first
  * value only.

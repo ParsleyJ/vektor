@@ -355,6 +355,10 @@ class CascadeStyleTest {
                 fontWeight = 400,
                 fontStyle = FontStyle.NORMAL,
                 textAnchor = TextAnchor.START,
+                letterSpacing = 0f,
+                display = Display.Inline,
+                imageRendering = ImageRendering.Smooth,
+                shapeRendering = ShapeRendering.GeometricPrecision,
             )
         val doc =
             Build.document {
@@ -403,6 +407,10 @@ class CascadeStyleTest {
                 fontWeight = 400,
                 fontStyle = FontStyle.NORMAL,
                 textAnchor = TextAnchor.START,
+                letterSpacing = 0f,
+                display = Display.Inline,
+                imageRendering = ImageRendering.Smooth,
+                shapeRendering = ShapeRendering.GeometricPrecision,
             )
         val doc =
             Build.document {

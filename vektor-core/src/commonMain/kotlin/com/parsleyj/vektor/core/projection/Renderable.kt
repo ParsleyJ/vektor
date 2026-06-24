@@ -612,6 +612,22 @@ data class ResolvedTextStyle(
      * are forwarded to the platform text decoration system.
      */
     val textDecoration: TextDecoration = TextDecoration.NONE,
+    /**
+     * Resolved inter-character spacing in user units for this run (`letter-spacing`).
+     * Defaults to `0f` (the `normal` initial). Negative values tighten gaps.
+     *
+     * The renderer maps this onto Compose `TextStyle.letterSpacing` as `.sp` at
+     * `Density(1f)`, so 1 user unit == 1 sp == 1 layout pixel at the measure density.
+     * The spacing is absorbed into the run's total measured advance.
+     *
+     * **Gotcha:** Compose adds the spacing after EVERY glyph, including the LAST one
+     * in the run (trailing-space inclusion). This inflates the measured run width by
+     * one `letterSpacing` unit beyond the final glyph's ink, which shifts
+     * MIDDLE/END-anchored chunks rightward and causes the core text bounding-box
+     * estimate to be wider than actual ink. The `filter-bbox` fixture is skipped
+     * for this reason (v1 known gap).
+     */
+    val letterSpacing: Float = 0f,
     val fill: Color.Resolved?,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this

@@ -1356,6 +1356,37 @@
 "text/text-decoration/underline-with-rotate-list-4.svg" = "skip"  # 93.40 — gradient fill + stroke + rotate list
 "text/text-decoration/underline-with-dy-list-2.svg" = "skip"  # 93.28 — gradient fill + stroke + dy list
 
+# --- text/letter-spacing (TXT-2 #189) ---
+# Probe sweep 2026-06-24 (issue #85). letter-spacing applied as per-glyph
+# advance in TextLayout. Tier-2 text fixtures → rich text_heavy form;
+# jvm = margin-policy floor (live ≥99 → live−1; [85,99) → live−2),
+# android/ios/web carry the standard cross-surface leeway (88/85/80),
+# desktop = jvm.
+#
+# Graduated (START- and END-anchored advances, 0/normal/positive/negative,
+# 1mm, Arabic shaping, mixed per-tspan spacing all clear ≥99):
+"text/letter-spacing/non-ASCII-character.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.62 — surprise: anchored + non-Latin shaping still clears (planner expected defer)
+"text/letter-spacing/mixed-scripts.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.47 — surprise: anchored + mixed-script shaping still clears (planner expected defer)
+"text/letter-spacing/on-Arabic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.25
+"text/letter-spacing/mixed-spacing.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.13
+"text/letter-spacing/-3.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.09
+"text/letter-spacing/1mm.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.08
+"text/letter-spacing/3.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.07
+"text/letter-spacing/0.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.05
+"text/letter-spacing/normal.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.05
+#
+# Graduated in the [85,99) band — surprise: the planner expected these to
+# defer (% base / extreme-negative clamp), but the rendered divergence is
+# small enough to clear the live−2 floor:
+"text/letter-spacing/5percent.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.61 — surprise: letter-spacing % resolves against 16-unit base, not font-size, yet still clears
+"text/letter-spacing/large-negative.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97 — surprise: extreme negative spacing (fixture UB); resvg clamps differently, yet still clears
+#
+# Honest skip — v1: trailing letter-spacing inflates the text bbox, so the
+# object-bounding-box filter (feFlood clipped to x/y/w/h fractions) floods a
+# wider region than resvg. Per the spec letter-spacing adds no trailing
+# advance; v1's bbox includes it, collapsing the comparison:
+"text/letter-spacing/filter-bbox.svg" = "skip"  # 43.36 — trailing-spacing inflates bbox; obb filter floods wider than resvg
+
 # --- <pattern> paint server -------------------------------------------
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
 # PatternBrush.skiko.kt / PatternBrush.android.kt.

@@ -151,6 +151,17 @@ private class PenAccumulator(
  * IS one user unit. Family names map onto the CSS generic families;
  * any other name falls back to the platform default (by-name lookup
  * needs platform font APIs — out of v1 scope).
+ *
+ * `letterSpacing` is forwarded as `.sp` at the measure density (1 user
+ * unit == 1 sp), so the spacing is absorbed into the whole-run advance
+ * without a per-glyph loop.
+ *
+ * **Gotcha — trailing spacing:** Compose appends the spacing after EVERY
+ * glyph, including the LAST one in the run. The measured run width is
+ * therefore wider than the actual ink by one `letterSpacing` unit.
+ * This shifts MIDDLE/END-anchored chunks and inflates the core text
+ * bounding-box estimate; the `filter-bbox` fixture is skipped for this
+ * reason (v1 known gap).
  */
 private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
     TextStyle(
@@ -171,6 +182,7 @@ private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
                 else -> FontFamily.Default
             },
         textDecoration = toComposeTextDecoration(textDecoration),
+        letterSpacing = letterSpacing.sp,
     )
 
 /**
