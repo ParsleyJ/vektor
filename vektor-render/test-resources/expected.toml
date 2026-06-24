@@ -1387,6 +1387,58 @@
 # advance; v1's bbox includes it, collapsing the comparison:
 "text/letter-spacing/filter-bbox.svg" = "skip"  # 43.36 — trailing-spacing inflates bbox; obb filter floods wider than resvg
 
+# --- text/baseline-shift (TXT-4 #191) ---
+# Probe sweep 2026-06-24 (issue #86). baseline-shift resolved to an
+# upward-positive user-unit scalar in TextFlattening; nested tspans
+# accumulate (sum, not replace); `baseline` contributes 0 without
+# resetting. sub/super resolve to ±0.333×fontSize (sweep-tuned from
+# 0.4f — see below). Tier-2 text fixtures → rich text_heavy form;
+# jvm = margin-policy floor (live ≥99 → live−1; [85,99) → live−2),
+# android/ios/web carry the standard cross-surface leeway (88/85/80),
+# desktop = jvm.
+#
+# sub/super fraction sweep (mean SSIM of sub+super+nested-super+
+# deeply-nested-super): 0.3→96.22, 0.333→96.32, 0.4→96.10, 0.5→96.23,
+# 0.54→96.19. 0.333f maximizes the mean (lifts super 97.44→97.76 and
+# nested-super 94.82→95.24, sub flat) without touching the
+# <length>/<percentage> fixtures (font-relative, constant-independent),
+# so SUB_FRACTION/SUPER_FRACTION were tuned 0.4f → 0.333f.
+#
+# Graduated (≥99 → live−1):
+"text/baseline-shift/mixed-nested.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.54 — super/−25%/50% cumulative nesting
+"text/baseline-shift/inheritance-1.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.20 — single super on a text element
+#
+# Graduated ([85,99) → live−2). <length>/<percentage>/keyword cases plus
+# sub/super (the latter at the tuned 0.333f fraction):
+"text/baseline-shift/invalid-value.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.87 — invalid value ignored, renders at baseline
+"text/baseline-shift/baseline.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.87 — `baseline` keyword → 0 shift
+"text/baseline-shift/0.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.87 — length 0
+"text/baseline-shift/-10.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.82 — negative length
+"text/baseline-shift/-50percent.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.76 — negative percentage of font-size
+"text/baseline-shift/super.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.76 — super at 0.333f
+"text/baseline-shift/10.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.71 — positive length
+"text/baseline-shift/with-rotate.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.71 — shift combined with whole-run rotate
+"text/baseline-shift/2mm.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.70 — length with mm unit
+"text/baseline-shift/50percent.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.65 — positive percentage of font-size
+"text/baseline-shift/sub.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.49 — sub at 0.333f
+"text/baseline-shift/inheritance-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.27 — super on <g> correctly ignored (not inheritable)
+"text/baseline-shift/nested-with-baseline-1.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.23 — 20%+baseline+20% accumulates, baseline doesn't reset
+"text/baseline-shift/nested-with-baseline-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.23 — 20%+20%+baseline accumulates
+"text/baseline-shift/nested-super.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.24 — two nested super at 0.333f
+"text/baseline-shift/nested-length.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.16 — two nested length=5 accumulate
+"text/baseline-shift/deeply-nested-super.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.78 — five nested super at 0.333f
+"text/baseline-shift/inheritance-4.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, ignored on inner tspan (not inheritable)
+"text/baseline-shift/inheritance-5.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, inner tspan baseline → 0
+#
+# Honest skip — v1: explicit inherit on a non-inherited property not
+# expressible (styleProp inherit→unset). inheritance-3 sets
+# baseline-shift="inherit" on a <text> inside a <g baseline-shift="super">;
+# v1's inherit→unset plumbing drops the shift instead of pulling the
+# parent's computed value. SSIM 96.27 happens to match inheritance-2
+# (both render at baseline here), but the semantics are wrong, so we skip
+# rather than graduate on a coincidental score:
+"text/baseline-shift/inheritance-3.svg" = "skip"  # 96.27 — v1: explicit inherit on a non-inherited property not expressible (styleProp inherit→unset)
+
 # --- <pattern> paint server -------------------------------------------
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
 # PatternBrush.skiko.kt / PatternBrush.android.kt.

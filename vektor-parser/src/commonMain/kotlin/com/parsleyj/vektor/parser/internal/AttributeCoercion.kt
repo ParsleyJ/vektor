@@ -16,6 +16,7 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
@@ -1099,6 +1100,66 @@ internal fun parseSvgLetterSpacing(raw: String): Float? {
     if (trimmed.equals("normal", ignoreCase = true)) return 0f
     val length = parseSvgLength(trimmed) ?: return null
     return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+}
+
+/**
+ * Parse a `baseline-shift` attribute/property value into a [BaselineShift].
+ *
+ * Grammar: `baseline | sub | super | <percentage> | <length>` (case-insensitive
+ * for the keywords).
+ *
+ * - `baseline` → [BaselineShift.Baseline].
+ * - `sub` → [BaselineShift.Sub].
+ * - `super` → [BaselineShift.Super].
+ * - A value ending with `%` → [BaselineShift.Percentage] with
+ *   `fraction = numericPart / 100` (e.g. `"50%"` → `Percentage(0.5f)`,
+ *   `"-25%"` → `Percentage(-0.25f)`). Resolution against the element's
+ *   font-size is deferred to layout time.
+ * - Any other non-empty token → [BaselineShift.Length] resolved to user units
+ *   via [parseSvgLength] at a fixed 16-unit [LengthContext] (same best-effort
+ *   basis as [parseSvgFontSize]: unitless values and absolute units resolve
+ *   correctly; `em`-suffixed lengths diverge when the font size is not 16 —
+ *   v1 known limitation).
+ * - `inherit` → `null`. `baseline-shift` is NOT inherited; explicit `inherit`
+ *   on a non-inherited property is treated as unset in v1 — there is no
+ *   special inherit path in the style-property plumbing. This is why
+ *   `inheritance-3.svg` is skipped in the test suite.
+ * - Unrecognised input → `null`; the caller leaves the attribute unset so the
+ *   cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [BaselineShift], or `null` on `inherit` or unrecognised input.
+ */
+internal fun parseSvgBaselineShift(raw: String): BaselineShift? {
+    val trimmed = raw.trim()
+    val lower = trimmed.lowercase()
+    return when (lower) {
+        "baseline" -> {
+            BaselineShift.Baseline
+        }
+
+        "sub" -> {
+            BaselineShift.Sub
+        }
+
+        "super" -> {
+            BaselineShift.Super
+        }
+
+        "inherit" -> {
+            null
+        }
+
+        else -> {
+            if (lower.endsWith("%")) {
+                val num = lower.dropLast(1).toFloatOrNull() ?: return null
+                BaselineShift.Percentage(num / 100f)
+            } else {
+                val length = parseSvgLength(trimmed) ?: return null
+                BaselineShift.Length(length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f)))
+            }
+        }
+    }
 }
 
 /**

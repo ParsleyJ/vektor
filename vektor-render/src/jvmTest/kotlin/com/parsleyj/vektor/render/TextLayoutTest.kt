@@ -75,7 +75,7 @@ class TextLayoutTest {
         dx: Float = 0f,
         dy: Float = 0f,
         style: ResolvedTextStyle = style(),
-    ): ResolvedTextRun = ResolvedTextRun(content, x, y, dx, dy, style)
+    ): ResolvedTextRun = ResolvedTextRun(content, x, y, dx, dy, style = style)
 
     private fun textNode(
         anchorX: Float,

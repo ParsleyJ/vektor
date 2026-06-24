@@ -583,6 +583,19 @@ data class ResolvedTextRun(
     val y: Float? = null,
     val dx: Float = 0f,
     val dy: Float = 0f,
+    /**
+     * Cumulative `baseline-shift` for this run in user units, upward-positive.
+     * Zero means no shift. This is the SUM of all ancestor tspan shifts resolved
+     * against each tspan's own font-size — the renderer places the run at
+     * `penY − baselineShift` (SVG Y grows downward; upward-positive subtracts).
+     *
+     * This is a pen geometry offset, NOT a glyph-style attribute: it shifts
+     * where the run is placed on the canvas but does not alter font metrics,
+     * horizontal advance, or any field in [ResolvedTextStyle]. The running
+     * pen-Y after this run is also unaffected — the shift applies only to
+     * the placed run, not to subsequent runs.
+     */
+    val baselineShift: Float = 0f,
     val style: ResolvedTextStyle,
 )
 

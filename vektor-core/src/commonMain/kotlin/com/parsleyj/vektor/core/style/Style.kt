@@ -304,6 +304,20 @@ data class Style(
      * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.letterSpacing
      */
     val letterSpacing: Float? = null,
+    /**
+     * Dominant-baseline raise/lower for this element (`baseline-shift`).
+     * NOT inherited — only the element's own authored value is used; parent values
+     * never propagate to children through the cascade.
+     *
+     * `null` means unset. The resolved default ([BaselineShift.Baseline] — no shift)
+     * is applied at the resolved boundary ([ResolvedStyle.baselineShift]), not here,
+     * matching the [display]/[transformOrigin] null-is-unset convention for
+     * non-inherited properties.
+     *
+     * @see SvgInitialValues.BASELINE_SHIFT
+     * @see ResolvedStyle.baselineShift
+     */
+    val baselineShift: BaselineShift? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
@@ -375,6 +389,10 @@ data class Style(
                 // text-decoration null-propagation one): it has a clean non-null 0f
                 // initial, so the cascade root carries it directly.
                 letterSpacing = SvgInitialValues.LETTER_SPACING,
+                // baseline-shift is NOT inherited and NOT seeded here (the
+                // transform-origin precedent): own-value-only travels through the
+                // cascade, null = unset. ResolvedStyle.baselineShift defaults
+                // null → BaselineShift.Baseline at the resolved boundary.
                 display = SvgInitialValues.DISPLAY,
                 // visibility is inherited but NOT seeded in INITIAL: null propagates
                 // through ?:, so only explicit Hidden/Visible values travel through the
@@ -458,6 +476,9 @@ internal object SvgInitialValues {
 
     /** Initial `letter-spacing`: `0f` user units — the resolved form of `normal`. */
     const val LETTER_SPACING: Float = 0f
+
+    /** Initial `baseline-shift`: [BaselineShift.Baseline] — no shift. */
+    val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline

@@ -109,6 +109,20 @@ private class PenAccumulator(
     private var penY = start.y
     private val chunks = mutableListOf<MutableList<PlacedRun>>()
 
+    /**
+     * Measure and position one [run] in the running pen state, appending a
+     * [PlacedRun] to the current chunk (or opening a new chunk if [run] carries
+     * an absolute `x` reset).
+     *
+     * The run is placed at `penY − run.baselineShift`: SVG Y grows downward,
+     * so the upward-positive shift subtracts from the pen's Y coordinate. The
+     * running [penY] field is NOT modified by the shift — the offset applies
+     * only to the placed run and does not propagate to subsequent runs. Horizontal
+     * advance ([penX]) is unaffected by the shift.
+     *
+     * @param run the resolved text run to place.
+     * @param layout the pre-measured Compose layout result for [run].
+     */
     fun place(
         run: ResolvedTextRun,
         layout: TextLayoutResult,
@@ -119,7 +133,11 @@ private class PenAccumulator(
         penX += run.dx
         penY += run.dy
         if (startsChunk) chunks += mutableListOf<PlacedRun>()
-        chunks.last() += PlacedRun(run, layout, penX, penY)
+        // Apply baseline-shift to the PLACED penY only — the running penY is
+        // not modified so the shift does not propagate to the next run.
+        // SVG Y grows downward; upward-positive shift subtracts from penY.
+        // Horizontal advance (penX) is unaffected.
+        chunks.last() += PlacedRun(run, layout, penX, penY - run.baselineShift)
         penX += layout.size.width.toFloat()
     }
 
