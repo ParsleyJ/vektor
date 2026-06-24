@@ -792,6 +792,12 @@
 "masking/clipPath/invisible-child-2.svg" = 98
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
 
+# masking/clip — MSK-3: deprecated clip="rect(...)" on <image>.
+# Fixture: <image x=8 y=8 w=64 h=64 clip="rect(10,10,10,10)"> with embedded data-URI.
+# Reference PNG is RGBA with transparent background (not the opaque-white artifact).
+# Live SSIM 99.30 (probe 2026-06-24); Tier-1 MARGIN 1 (live ≥ 99) → floor 98.
+"masking/clip/simple-case.svg" = 98
+
 # --- <use> + <symbol> + <defs> -----------------------------------
 # Probe sweep 2026-06-12: 30/41 use and 16/16 symbol fixtures at SSIM
 # ~100 on the first pass (expansion with use-site style folding,

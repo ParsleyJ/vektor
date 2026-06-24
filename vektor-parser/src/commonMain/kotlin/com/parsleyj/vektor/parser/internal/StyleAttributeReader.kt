@@ -229,6 +229,7 @@ internal class StyleAttributeReader(
             // `currentColor` is valid.
             styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
             clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
+            styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
             filterProp("filter") { s, v -> s.copy(filter = v) },
             styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
             styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),

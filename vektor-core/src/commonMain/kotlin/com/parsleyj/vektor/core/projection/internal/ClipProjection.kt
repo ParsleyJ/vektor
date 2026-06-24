@@ -29,7 +29,9 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
@@ -232,6 +234,81 @@ internal object ClipProjection {
         val child = ClipChild(path = path, ctm = Affine.identity(), fillRule = fillRule, intersect = null)
         return ClipResolution.Clipped(ClipDefinition(persistentListOf(child), intersect = null))
     }
+
+    /**
+     * Synthesise a [ClipDefinition] from the deprecated `clip="rect(...)"`
+     * property ([clip]) against the element's [refBounds] (the nearest
+     * viewport's bounds, which `auto` edges and `%` lengths resolve
+     * against).
+     *
+     * Returns `null` when no rectangular clip applies: `clip` unset
+     * ([clip] == `null`) or the `auto` keyword ([ClipValue.Auto]).
+     * A [ClipValue.Rect] always produces a single-child [ClipDefinition]
+     * regardless of whether edges are `auto` (each `auto` edge collapses to
+     * the matching [refBounds] edge).
+     */
+    fun resolveDeprecatedClip(
+        clip: ClipValue?,
+        refBounds: Rect,
+    ): ClipDefinition? {
+        if (clip == null) return null
+        return when (clip) {
+            ClipValue.Auto -> null
+            is ClipValue.Rect -> resolveRectClip(clip, refBounds)
+        }
+    }
+
+    /** Resolve a [ClipValue.Rect] against [refBounds] into a single-child [ClipDefinition]. */
+    private fun resolveRectClip(
+        rect: ClipValue.Rect,
+        refBounds: Rect,
+    ): ClipDefinition {
+        val top = resolveClipEdgeTop(rect.top, refBounds)
+        val right = resolveClipEdgeRight(rect.right, refBounds)
+        val bottom = resolveClipEdgeBottom(rect.bottom, refBounds)
+        val left = resolveClipEdgeLeft(rect.left, refBounds)
+        val w = right - left
+        val h = bottom - top
+        val path = ShapeGeometry.sharpRectPath(left, top, w, h)
+        val child = ClipChild(path = path, ctm = Affine.identity(), fillRule = FillRule.NonZero, intersect = null)
+        return ClipDefinition(persistentListOf(child), intersect = null)
+    }
+
+    private fun resolveClipEdgeTop(
+        edge: ClipEdge,
+        refBounds: Rect,
+    ): Float =
+        when (edge) {
+            ClipEdge.Auto -> refBounds.y
+            is ClipEdge.Offset -> refBounds.y + resolveLengthOffset(edge.length, refBounds.height)
+        }
+
+    private fun resolveClipEdgeLeft(
+        edge: ClipEdge,
+        refBounds: Rect,
+    ): Float =
+        when (edge) {
+            ClipEdge.Auto -> refBounds.x
+            is ClipEdge.Offset -> refBounds.x + resolveLengthOffset(edge.length, refBounds.width)
+        }
+
+    private fun resolveClipEdgeRight(
+        edge: ClipEdge,
+        refBounds: Rect,
+    ): Float =
+        when (edge) {
+            ClipEdge.Auto -> refBounds.right
+            is ClipEdge.Offset -> refBounds.right - resolveLengthOffset(edge.length, refBounds.width)
+        }
+
+    private fun resolveClipEdgeBottom(
+        edge: ClipEdge,
+        refBounds: Rect,
+    ): Float =
+        when (edge) {
+            ClipEdge.Auto -> refBounds.bottom
+            is ClipEdge.Offset -> refBounds.bottom - resolveLengthOffset(edge.length, refBounds.height)
+        }
 
     /** The fill rule carried by [shape] (NonZero for geometry shapes that carry none). */
     private fun shapeFillRule(shape: BasicShape): FillRule =

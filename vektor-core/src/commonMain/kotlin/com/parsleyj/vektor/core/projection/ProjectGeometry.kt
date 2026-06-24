@@ -685,11 +685,27 @@ internal class BasicShapesProjectGeometry(
         }
         if (width <= 0f || height <= 0f) return null
         val dst = Rect(node.x, node.y, width, height)
-        val clipDefinition =
+        val clipPathDefinition =
             when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, dst, visited, clipChildLowering(ctx, parentCtm))) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
+            }
+        // clip="rect(...)" on <image> only — v1 scope. clip on non-image viewport elements deferred to PAI-8 #183.
+        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst)
+        val clipDefinition =
+            when {
+                clipPathDefinition != null && deprecatedClip != null -> {
+                    appendIntersect(clipPathDefinition, deprecatedClip)
+                }
+
+                clipPathDefinition != null -> {
+                    clipPathDefinition
+                }
+
+                else -> {
+                    deprecatedClip
+                }
             }
         when (node.href) {
             is ImageRef.Unresolved -> {
@@ -1238,3 +1254,23 @@ private fun combineDefHashes(
     acc: Int,
     hash: Int,
 ): Int = DEFS_HASH_PRIME * acc + hash
+
+/**
+ * Append [extra] to the tail of [base]'s `intersect` chain, rebuilding
+ * each [ClipDefinition] link via `copy` (the type is immutable).
+ *
+ * The tail is the innermost [ClipDefinition] whose `intersect` is `null`.
+ * Preserves every existing link in the chain so that a `<clipPath>` that
+ * itself carries a `clip-path` (its `ownIntersect`) is not overwritten.
+ */
+private fun appendIntersect(
+    base: ClipDefinition,
+    extra: ClipDefinition,
+): ClipDefinition {
+    val existingIntersect = base.intersect
+    return if (existingIntersect == null) {
+        base.copy(intersect = extra)
+    } else {
+        base.copy(intersect = appendIntersect(existingIntersect, extra))
+    }
+}

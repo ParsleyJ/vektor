@@ -361,6 +361,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             color = resolvedColor,
             // clip-path is NOT inherited: own value only (null = none).
             clipPath = own.clipPath,
+            // clip (deprecated rect clip) is NOT inherited: own value only (null = none).
+            clip = own.clip,
             // filter is NOT inherited: own value only (null = none).
             filter = own.filter,
             clipRule = own.clipRule ?: inherited.clipRule,

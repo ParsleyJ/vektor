@@ -220,6 +220,18 @@ data class Style(
      * `Renderable.Container`, not via style inheritance.
      */
     val clipPath: ClipPathValue? = null,
+    /**
+     * Deprecated clip region (`clip="rect(...)"`): a [ClipValue] — the
+     * `auto` keyword ([ClipValue.Auto]) or a `rect(t, r, b, l)`
+     * rectangle ([ClipValue.Rect]) — or `null` for none/unset. NOT
+     * inherited — the cascade resolves it own-only, like [clipPath].
+     * Initial: `null` BY DESIGN (like [clipPath] and [filter]) — "no
+     * clip" has no non-null encoding.
+     *
+     * **v1 scope:** only `<image>` elements honour this property in v1;
+     * other viewport-establishing elements are deferred.
+     */
+    val clip: ClipValue? = null,
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
     val clipRule: FillRule? = null,
     /**

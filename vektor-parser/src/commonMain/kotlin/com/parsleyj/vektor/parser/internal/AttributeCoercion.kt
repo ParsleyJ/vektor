@@ -17,7 +17,9 @@ import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
@@ -819,6 +821,34 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
     if (!ref.startsWith("#") || trailing.isNotBlank()) return ClipRefParse.Invalid
     return ClipRefParse.Ref(ref.substring(1))
 }
+
+/**
+ * Parse the deprecated `clip` property value (`auto` or
+ * `rect(top, right, bottom, left)`) into a [ClipValue], or `null` on a
+ * parse failure so the caller can warn and leave the property unset.
+ *
+ * The `rect(...)` body accepts comma- or whitespace-separated edges, each
+ * of which is `auto` or an SVG `<length>`.
+ *
+ * Note: `none` is accepted as a lenient synonym for `auto` (not strict CSS grammar).
+ */
+internal fun parseSvgClip(raw: String): ClipValue? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed == "auto" || trimmed == "none") return ClipValue.Auto
+    if (!trimmed.startsWith("rect(") || !trimmed.endsWith(")")) return null
+    val body = trimmed.substring("rect(".length, trimmed.length - 1).trim()
+    val tokens = body.split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
+    if (tokens.size != 4) return null
+    val edges = tokens.map { parseSvgClipEdge(it) ?: return null }
+    return ClipValue.Rect(top = edges[0], right = edges[1], bottom = edges[2], left = edges[3])
+}
+
+private fun parseSvgClipEdge(token: String): ClipEdge? =
+    if (token == "auto") {
+        ClipEdge.Auto
+    } else {
+        parseSvgLength(token)?.let { ClipEdge.Offset(it) }
+    }
 
 /**
  * SVG `<length>` unit suffixes paired with their [LengthUnit], in
