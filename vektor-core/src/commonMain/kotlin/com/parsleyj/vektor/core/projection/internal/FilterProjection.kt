@@ -7,13 +7,18 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -69,6 +74,9 @@ internal object FilterProjection {
      * - [FilterPrimitive.ColorMatrix] → [RenderEffectSpec.ColorMatrix]: the
      *   source `type` is lowered to a single expanded 20-float matrix (see
      *   [colorMatrixFor]).
+     * - [FilterPrimitive.ComponentTransfer] → [RenderEffectSpec.ComponentTransfer]:
+     *   each channel's [TransferFunction] is lowered to a 256-entry 0..255 LUT
+     *   (see [lutFor]).
      */
     private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
         when (primitive) {
@@ -90,6 +98,15 @@ internal object FilterProjection {
 
             is FilterPrimitive.ColorMatrix -> {
                 RenderEffectSpec.ColorMatrix(matrix = colorMatrixFor(primitive.type))
+            }
+
+            is FilterPrimitive.ComponentTransfer -> {
+                RenderEffectSpec.ComponentTransfer(
+                    tableR = lutFor(primitive.r),
+                    tableG = lutFor(primitive.g),
+                    tableB = lutFor(primitive.b),
+                    tableA = lutFor(primitive.a),
+                )
             }
         }
 
@@ -133,6 +150,10 @@ internal object FilterProjection {
             // feColorMatrix is a per-pixel colour op: no geometric outset, so
             // outsetBounds returns the source bounds unchanged.
             is RenderEffectSpec.ColorMatrix -> Pair(0f, 0f)
+
+            // feComponentTransfer is likewise a per-pixel, per-channel op: no
+            // geometric outset.
+            is RenderEffectSpec.ComponentTransfer -> Pair(0f, 0f)
         }
 }
 
@@ -277,3 +298,82 @@ private val luminanceToAlphaMatrix: ImmutableList<Float> =
         0f,
         0f,
     )
+
+/** The 256-entry identity LUT: `table[i] == i` (the channel passes through unchanged). */
+private val identityLut: ImmutableList<Int> = (0..255).toList().toPersistentList()
+
+/**
+ * Lower a [TransferFunction] to its 256-entry 0..255 lookup table, carried by
+ * [RenderEffectSpec.ComponentTransfer]. Table index `i` (the input channel
+ * value) maps to output `table[i]`; the identity is the ramp `table[i] == i`.
+ *
+ * Mapping (SVG §15.11), evaluating each function over the normalised input
+ * `C = i / 255` and quantising the result back to `0..255`:
+ * - [TransferFunction.Identity] — the identity ramp.
+ * - [TransferFunction.Table] — piecewise-linear interpolation across `values`.
+ * - [TransferFunction.Discrete] — step function across `values`.
+ * - [TransferFunction.Linear] — `slope·C + intercept`.
+ * - [TransferFunction.Gamma] — `amplitude·C^exponent + offset`.
+ */
+private fun lutFor(fn: TransferFunction): ImmutableList<Int> =
+    when (fn) {
+        TransferFunction.Identity -> identityLut
+        is TransferFunction.Linear -> buildLut { c -> fn.slope * c + fn.intercept }
+        is TransferFunction.Gamma -> buildLut { c -> fn.amplitude * c.pow(fn.exponent) + fn.offset }
+        is TransferFunction.Table -> buildLutTable(fn.values)
+        is TransferFunction.Discrete -> buildLutDiscrete(fn.values)
+    }
+
+/**
+ * Build a 256-entry LUT by applying [compute] to each normalised input `C = i/255`,
+ * clamping the result to [0, 1] and quantising to [0, 255].
+ */
+private fun buildLut(compute: (Float) -> Float): ImmutableList<Int> =
+    (0..255)
+        .map { i ->
+            val c = i / 255f
+            (compute(c).coerceIn(0f, 1f) * 255f).roundToInt()
+        }.toPersistentList()
+
+/**
+ * Build a 256-entry LUT for the SVG §15.11 `type=table` piecewise-linear rule.
+ *
+ * - n=0 → identity (C).
+ * - n=1 → constant `values[0]`.
+ * - n≥2 → piecewise-linear over n-1 segments of equal width across [0,1].
+ *   For C=1, the output is pinned to `values[n-1]` (last value).
+ */
+private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
+    val n = values.size
+    if (n == 0) return identityLut
+    if (n == 1) {
+        val out = (values[0].coerceIn(0f, 1f) * 255f).roundToInt()
+        return (0..255).map { out }.toPersistentList()
+    }
+    return (0..255)
+        .map { i ->
+            val c = i / 255f
+            val kf = c * (n - 1)
+            val k = floor(kf).toInt().coerceIn(0, n - 2)
+            val t = kf - k
+            val cPrime = values[k] + t * (values[k + 1] - values[k])
+            (cPrime.coerceIn(0f, 1f) * 255f).roundToInt()
+        }.toPersistentList()
+}
+
+/**
+ * Build a 256-entry LUT for the SVG §15.11 `type=discrete` step rule.
+ *
+ * - n=0 → identity.
+ * - n≥1 → `k = floor(C·n)` clamped to [0, n-1]; output = `values[k]`.
+ */
+private fun buildLutDiscrete(values: ImmutableList<Float>): ImmutableList<Int> {
+    val n = values.size
+    if (n == 0) return identityLut
+    return (0..255)
+        .map { i ->
+            val c = i / 255f
+            val k = floor(c * n).toInt().coerceIn(0, n - 1)
+            (values[k].coerceIn(0f, 1f) * 255f).roundToInt()
+        }.toPersistentList()
+}

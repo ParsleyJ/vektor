@@ -34,10 +34,8 @@ internal actual fun renderWithEffect(
     // subtype breaks here at compile time.
     //
     // SVG spec: feGaussianBlur with σ ≤ 0 disables the filter entirely — the
-    // element renders without effect.  Guard before handing to Skia, which
+    // element renders without effect. Guard before handing to Skia, which
     // rejects σ ≤ 0 with a native nullptr crash.
-    // For feDropShadow with σ ≤ 0 the shadow is still drawn unblurred (handled
-    // by clamping inside skiaImageFilterFor).
     when (effect) {
         is RenderEffectSpec.Blur -> {
             if (effect.radius <= 0f) {
@@ -48,8 +46,13 @@ internal actual fun renderWithEffect(
 
         is RenderEffectSpec.DropShadow -> {}
 
-        // no σ ≤ 0 guard needed; clamped in skiaImageFilterFor
-        is RenderEffectSpec.ColorMatrix -> {} // per-pixel colour op; no disable case
+        // σ ≤ 0 clamped in skiaImageFilterFor; no early-out here
+
+        is RenderEffectSpec.ColorMatrix -> {}
+
+        // per-pixel colour op; no σ, no disable case
+
+        is RenderEffectSpec.ComponentTransfer -> {} // per-pixel, per-channel op; no σ, no disable case
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
@@ -106,4 +109,27 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                 null,
             )
         }
+
+        is RenderEffectSpec.ComponentTransfer -> {
+            // Apply the four per-channel 256-entry LUTs as a Skia table color
+            // filter. NOTE the makeTableARGB argument order is A, R, G, B.
+            ImageFilter.makeColorFilter(
+                ColorFilter.makeTableARGB(
+                    spec.tableA.toByteLut(),
+                    spec.tableR.toByteLut(),
+                    spec.tableG.toByteLut(),
+                    spec.tableB.toByteLut(),
+                ),
+                null,
+                null,
+            )
+        }
     }
+
+/**
+ * Boundary conversion: pack a 256-entry 0..255 [RenderEffectSpec.ComponentTransfer]
+ * LUT into the `ByteArray` that `ColorFilter.makeTableARGB` expects. The `Int`
+ * LUT lives in core (value-comparable, platform-neutral); the `ByteArray` is a
+ * Skia-only representation, so the conversion stays at this render boundary.
+ */
+private fun List<Int>.toByteLut(): ByteArray = ByteArray(256) { this[it].toByte() }

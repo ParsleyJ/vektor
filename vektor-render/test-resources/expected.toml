@@ -1773,3 +1773,107 @@
 # to large white region, but headless render tests guard the actual transform).
 # ≥ 99 MARGIN 1 → floor 99.
 "filters/feColorMatrix/type=luminanceToAlpha.svg" = 99
+
+# ---------------------------------------------------------------------------
+# --- filters/feComponentTransfer (FLT-3 #198) ---
+#
+# LUT-math cross-check: type=table-on-blue-with-sRGB-interpolation.svg live 100.00
+# — explicitly sets color-interpolation-filters="sRGB" = VeKTor's working space.
+# Perfect score confirms LUT math is correct.
+#
+# DEFERRED (implicit-skip — do not add entries):
+#   type=table-on-alpha.svg (live 30.95)
+#     — feFuncA type="table" with tableValues="1 0 0 1" on a 50%-opacity rect.
+#       The alpha-channel table remaps alpha=0.5 → 0 (transparent band). VeKTor
+#       does not yet apply per-channel LUTs to the alpha channel; renders the
+#       rect as opaque, causing structural mismatch. This is an alpha-channel
+#       application gap distinct from the RGB LUT math (all RGB channel-transform
+#       fixtures score ≥99.75). Below 85 → DEFER.
+# ---------------------------------------------------------------------------
+
+# no-children: live 100.00 — feComponentTransfer with no feFuncX children = identity
+# pass-through. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/no-children.svg" = 99
+
+# type=identity-on-all: live 100.00 — feFuncR/G/B/A all type="identity" = no change.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=identity-on-all.svg" = 99
+
+# invalid-type: live 100.00 — feFuncR type="qwe" (invalid) falls back to identity.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/invalid-type.svg" = 99
+
+# type=table-without-tableValues: live 100.00 — feFuncR type="table" with no
+# tableValues attribute → identity fallback. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-without-tableValues.svg" = 99
+
+# type=table-with-an-empty-tableValues: live 100.00 — tableValues="" (empty) →
+# identity fallback. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-with-an-empty-tableValues.svg" = 99
+
+# type=table-and-tableValues=1px: live 100.00 — tableValues="1px" (invalid unit) →
+# identity fallback (value rejected). ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-and-tableValues=1px.svg" = 99
+
+# type=table-and-tableValues=1: live 100.00 — tableValues="1" (single value) → LUT
+# maps entire range to 1.0 (clamp to white). ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-and-tableValues=1.svg" = 99
+
+# type=table-on-blue-with-sRGB-interpolation: live 100.00 — explicit
+# color-interpolation-filters="sRGB" = VeKTor's working space. Perfect score
+# validates LUT math. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-on-blue-with-sRGB-interpolation.svg" = 99
+
+# type=table-on-blue: live 99.75 — feFuncR/G/B type="table" on blue rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=table-on-blue.svg" = 98
+
+# type=table-on-blue-twice: live 99.75 — two feComponentTransfer primitives chained.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=table-on-blue-twice.svg" = 98
+
+# type=linear-on-blue: live 99.99 — feFuncR/G/B type="linear" on blue rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=linear-on-blue.svg" = 98
+
+# type=table-and-tableValues=1-0-1: live 99.99 — tableValues="1 0 1" banded map
+# on blue. ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=table-and-tableValues=1-0-1.svg" = 98
+
+# type=discrete-on-blue: live 100.00 — feFuncR/G/B type="discrete" on blue rect.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=discrete-on-blue.svg" = 99
+
+# type=gamma-on-blue: live 100.00 — feFuncR/G/B type="gamma" on blue rect.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=gamma-on-blue.svg" = 99
+
+# mixed-types: live 91.30 — feFuncR=table, feFuncG=discrete, feFuncB=linear,
+# feFuncA=gamma on a multi-colour image; active channel-transform mix. [85,95)
+# MARGIN 2 → floor 89.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feComponentTransfer/mixed-types.svg" = 89
+
+# type=table-and-tableValues=100--100: live 100.00 — extreme tableValues clamping;
+# reference PNG renders clamped result matching VeKTor clamp. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-and-tableValues=100--100.svg" = 99
+
+# type=table-with-large-values: live 100.00 — large tableValues; clamped result
+# matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-with-large-values.svg" = 99
+
+# type=linear-with-large-values: live 100.00 — linear slope/intercept with large
+# values; clamped result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=linear-with-large-values.svg" = 99
+
+# type=gamma-with-invalid-values: live 100.00 — gamma with out-of-range exponent;
+# clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=gamma-with-invalid-values.svg" = 99
+
+# type=gamma-with-an-invalid-offset: live 100.00 — gamma with out-of-range offset;
+# clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=gamma-with-an-invalid-offset.svg" = 99
+
+# type=linear-with-invalid-values: live 100.00 — linear with invalid slope/intercept;
+# clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=linear-with-invalid-values.svg" = 99

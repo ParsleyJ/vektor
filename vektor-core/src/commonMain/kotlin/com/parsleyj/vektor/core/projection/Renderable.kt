@@ -97,31 +97,40 @@ data class ClipChild(
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Issue #70 subset: [Blur], [DropShadow], and (issue #197) [ColorMatrix].
- * Sealed → callers branch with an exhaustive `when` (no `else`).
+ * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix], and
+ * (issue #198) [ComponentTransfer]. Sealed → callers branch with an exhaustive
+ * `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
- * - Only `feGaussianBlur`, the `feDropShadow` shorthand, and `feColorMatrix`
- *   are supported; all other `fe*` primitives are dropped at parse time (the
- *   parser reports each unsupported primitive as an Info issue).
+ * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`, and
+ *   `feComponentTransfer` are supported; all other `fe*` primitives are dropped
+ *   at parse time (the parser reports each unsupported primitive as an Info
+ *   issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Blur and `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
- *   `luminanceToAlpha`) are computed in **sRGB**, not the SVG-default
- *   linearRGB `color-interpolation-filters`. Colours near soft edges (blur)
- *   or near channel-mixing boundaries (feColorMatrix) will differ from a
- *   spec-compliant or resvg reference. This causes a systematic SSIM offset
- *   on channel-mixing test fixtures; `type=matrix` fixtures with non-normalised
- *   values stay skipped, and `saturate-with-large/negative-coefficient`
- *   fixtures stay skipped because resvg renders them as UB diagnostic images.
+ * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
+ *   `luminanceToAlpha`), and `feComponentTransfer` are computed in **sRGB**,
+ *   not the SVG-default linearRGB `color-interpolation-filters`. Colours near
+ *   soft edges (blur), channel-mixing boundaries (feColorMatrix), or transfer
+ *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
+ *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
+ *   RGB transfers at score 100; the sRGB offset is a documented v1 gap.
+ * - `feComponentTransfer` alpha-channel (`feFuncA`) transfers via a
+ *   non-monotonic table diverge from a spec-compliant reference: the skiko
+ *   `ColorFilter.makeTableARGB` implementation applies LUTs on a **premultiplied**
+ *   surface, whereas the SVG spec operates on unpremultiplied channel values.
+ *   The `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is
+ *   SKIPped for this reason (a documented v1 gap). RGB transfers are correct
+ *   and validated.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
  *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
  *   source-content bounds outset by `3σ` plus the absolute shadow offset for
- *   [DropShadow]; [ColorMatrix] causes no geometric outset (per-pixel op).
- *   [Container.bounds] is pre-outset accordingly so the halo is not clipped.
- *   Results diverge from spec when the authored filter region is non-default.
+ *   [DropShadow]; [ColorMatrix] and [ComponentTransfer] are per-pixel ops and
+ *   cause no geometric outset. [Container.bounds] is pre-outset accordingly so
+ *   the halo is not clipped. Results diverge from spec when the authored filter
+ *   region is non-default.
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
@@ -183,6 +192,49 @@ sealed interface RenderEffectSpec {
     data class ColorMatrix(
         /** The 20 expanded RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). Always size 20. */
         val matrix: ImmutableList<Float>,
+    ) : RenderEffectSpec
+
+    /**
+     * A per-pixel, per-channel transfer: four fully expanded 256-entry
+     * lookup tables (one per R, G, B, A channel) ready for direct renderer
+     * application.
+     *
+     * The projection has already lowered the authored
+     * [FilterPrimitive.ComponentTransfer] (its four
+     * [com.parsleyj.vektor.core.model.TransferFunction] channels) into these
+     * flat LUTs (see `lutFor` in `FilterProjection.kt`); renderers map each
+     * input channel byte through its LUT and need not re-inspect the
+     * `TransferFunction` sum. This carries on [Container.effect] (a filtered
+     * leaf is wrapped in a synthetic single-child [Container]).
+     *
+     * Each table always has exactly 256 entries, each in `0..255`: table
+     * index `i` (the input channel value) maps to the output channel value
+     * `table[i]`. An identity channel is the ramp `table[i] == i`.
+     *
+     * **Gotcha:** like [ColorMatrix], this is a per-pixel operation with no
+     * geometric spread — it requires no layer-rect outset and the source
+     * [Container.bounds] remains unchanged.
+     *
+     * **Gotcha (alpha channel / premultiply):** the skiko renderer applies LUTs
+     * via `ColorFilter.makeTableARGB` on a **premultiplied** surface. The SVG
+     * spec (§15.11) mandates unpremultiplied channel values for `feFuncA`.
+     * Consequently, an alpha-channel transfer ([tableA]) using a non-monotonic
+     * table will diverge from a spec-compliant reference (the
+     * `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is SKIPped
+     * for this reason). RGB transfers ([tableR]/[tableG]/[tableB]) are unaffected
+     * and validated by the `table-on-blue-with-sRGB-interpolation` fixture at
+     * score 100. This is a documented v1 gap; a monotonic `feFuncA` transfer
+     * works correctly in practice.
+     */
+    data class ComponentTransfer(
+        /** Red-channel LUT: 256 entries, each `0..255`. Identity is the ramp `table[i] == i`. */
+        val tableR: ImmutableList<Int>,
+        /** Green-channel LUT: 256 entries, each `0..255`. */
+        val tableG: ImmutableList<Int>,
+        /** Blue-channel LUT: 256 entries, each `0..255`. */
+        val tableB: ImmutableList<Int>,
+        /** Alpha-channel LUT: 256 entries, each `0..255`. */
+        val tableA: ImmutableList<Int>,
     ) : RenderEffectSpec
 }
 

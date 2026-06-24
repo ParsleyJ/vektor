@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.ImmutableList
@@ -217,9 +218,9 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
 
 /**
  * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
- * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`, and
- * `feColorMatrix` are modeled; every other `fe*` is dropped with one Info
- * issue (see [parseFilterPrimitives]).
+ * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`,
+ * `feColorMatrix`, and `feComponentTransfer` are modeled; every other `fe*`
+ * is dropped with one Info issue (see [parseFilterPrimitives]).
  *
  * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
  * `primitiveUnits`) are silently ignored — approximation documented in
@@ -239,9 +240,10 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * end tag, modeled on [parseGradientStops] (typed values, NOT the
  * generic container-children dispatch).
  *
- * Only `feGaussianBlur`, `feDropShadow`, and (issue #197) `feColorMatrix`
- * are modelled; any other `fe*` element produces exactly one
- * [Severity.Info] issue and is skipped. The defaults come from the plan §2.2:
+ * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feColorMatrix`
+ * (issue #197), and `feComponentTransfer` (issue #198). Any other `fe*`
+ * element produces exactly one [Severity.Info] issue and is skipped.
+ * The defaults come from the plan §2.2:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
 private fun parseFilterPrimitives(
@@ -266,6 +268,12 @@ private fun parseFilterPrimitives(
                     "feColorMatrix" -> {
                         primitives += parseFeColorMatrix(ctx)
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feColorMatrix")
+                    }
+
+                    "feComponentTransfer" -> {
+                        // parseFeComponentTransfer consumes its own children to the
+                        // matching END (like parseGradientStops), so NO skipToMatchingEnd here.
+                        primitives += parseFeComponentTransfer(ctx)
                     }
 
                     else -> {
@@ -385,6 +393,145 @@ private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Ma
     val floats = tokens.map { it.toFloatOrNull() }
     if (floats.any { it == null }) return ColorMatrixType.Matrix(identity20)
     return ColorMatrixType.Matrix(floats.filterNotNull().toPersistentList())
+}
+
+/**
+ * Parse an `<feComponentTransfer>` primitive (issue #198). Consumes its own
+ * children to the matching END tag (like [parseGradientStops], NOT the generic
+ * container-children dispatch), reading each `feFuncR`/`feFuncG`/`feFuncB`/
+ * `feFuncA` child into a per-channel [TransferFunction] via
+ * [parseTransferFunction]. When a channel is specified more than once, the last
+ * assignment wins.
+ *
+ * Defaults when a `feFunc*` child is absent, or its `type` is missing/unknown:
+ * [TransferFunction.Identity] (channel passes through unchanged). Per-type
+ * defaults from [parseTransferFunction]:
+ * - `linear`: `slope=1`, `intercept=0`.
+ * - `gamma`: `amplitude=1`, `exponent=1`, `offset=0`.
+ * - `table` / `discrete`: a non-numeric or empty `tableValues` attribute
+ *   produces an empty list, which [lutFor] resolves to identity.
+ * - Unknown `type` keyword → [TransferFunction.Identity] (SVG §15.11 lacuna).
+ */
+private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
+    if (ctx.pull.selfClose) {
+        return FilterPrimitive.ComponentTransfer(
+            r = TransferFunction.Identity,
+            g = TransferFunction.Identity,
+            b = TransferFunction.Identity,
+            a = TransferFunction.Identity,
+        )
+    }
+    var r: TransferFunction = TransferFunction.Identity
+    var g: TransferFunction = TransferFunction.Identity
+    var b: TransferFunction = TransferFunction.Identity
+    var a: TransferFunction = TransferFunction.Identity
+    while (ctx.pull.next() != XmlEvent.EOF) {
+        when (ctx.pull.event) {
+            XmlEvent.START -> {
+                val childName = ctx.pull.name
+                when (childName) {
+                    "feFuncR" -> {
+                        r = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncG" -> {
+                        g = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncB" -> {
+                        b = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncA" -> {
+                        a = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    else -> {
+                        ctx.recordIssue(
+                            Severity.Info,
+                            "skipping unsupported element <$childName> inside <feComponentTransfer>",
+                            source = ctx.currentLoc(),
+                        )
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+                }
+            }
+
+            XmlEvent.END -> {
+                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+            }
+
+            XmlEvent.TEXT -> {
+                Unit
+            }
+
+            XmlEvent.EOF -> {
+                break
+            }
+        }
+    }
+    ctx.recordIssue(
+        Severity.Warning,
+        "reached end of input without closing <feComponentTransfer>",
+        source = ctx.currentLoc(),
+    )
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+}
+
+/**
+ * Parse a `feFunc*` element's `type` attribute and associated parameters into
+ * a [TransferFunction]. Returns [TransferFunction.Identity] for absent, null,
+ * or unrecognised `type` keywords (SVG §15.11 lacuna).
+ */
+private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
+    val type = ctx.pull.attribute("type")?.trim()
+    return when (type) {
+        "identity" -> {
+            TransferFunction.Identity
+        }
+
+        "table" -> {
+            TransferFunction.Table(parseFeFuncTableValues(ctx))
+        }
+
+        "discrete" -> {
+            TransferFunction.Discrete(parseFeFuncTableValues(ctx))
+        }
+
+        "linear" -> {
+            TransferFunction.Linear(
+                slope = ctx.pull.attribute("slope")?.toFloatOrNull() ?: 1f,
+                intercept = ctx.pull.attribute("intercept")?.toFloatOrNull() ?: 0f,
+            )
+        }
+
+        "gamma" -> {
+            TransferFunction.Gamma(
+                amplitude = ctx.pull.attribute("amplitude")?.toFloatOrNull() ?: 1f,
+                exponent = ctx.pull.attribute("exponent")?.toFloatOrNull() ?: 1f,
+                offset = ctx.pull.attribute("offset")?.toFloatOrNull() ?: 0f,
+            )
+        }
+
+        else -> {
+            TransferFunction.Identity
+        }
+    }
+}
+
+/**
+ * Read the `tableValues` attribute from the current `feFunc*` element and
+ * tokenize it into a [kotlinx.collections.immutable.PersistentList] of floats.
+ * Tokens that fail [String.toFloatOrNull] are dropped; an absent attribute or
+ * a fully-invalid string produces an empty list.
+ */
+private fun parseFeFuncTableValues(ctx: ParseContext): ImmutableList<Float> {
+    val raw = ctx.pull.attribute("tableValues") ?: return persistentListOf()
+    return tokenizeValues(raw).mapNotNull { it.toFloatOrNull() }.toPersistentList()
 }
 
 /**

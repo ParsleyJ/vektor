@@ -322,10 +322,10 @@ data class SvgSymbol internal constructor(
  * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
  * a `<filter>` carries no rendered style.
  *
- * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand, and
- * (issue #197) `feColorMatrix` are modeled; every other `fe*` primitive is
- * silently dropped at parse time (an Info [SvgIssue]) and never becomes a
- * [FilterPrimitive] here.
+ * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
+ * (issue #197) `feColorMatrix`, and (issue #198) `feComponentTransfer` are
+ * modeled; every other `fe*` primitive is silently dropped at parse time
+ * (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
  *
  * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
  * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
@@ -411,6 +411,111 @@ sealed interface FilterPrimitive {
         /** The `type`-selected colour transform (see [ColorMatrixType]). */
         val type: ColorMatrixType,
     ) : FilterPrimitive
+
+    /**
+     * `feComponentTransfer`: a per-pixel, per-channel transfer that remaps
+     * each of the R, G, B, A channels independently through its own
+     * [TransferFunction] (the child `feFuncR`/`feFuncG`/`feFuncB`/`feFuncA`
+     * elements).
+     *
+     * The model stores author intent — one [TransferFunction] per channel —
+     * and the projection lowers each function to a 256-entry 0..255 LUT in
+     * [RenderEffectSpec.ComponentTransfer] (see `lutFor` in
+     * `FilterProjection.kt`); renderers apply the four LUTs verbatim and need
+     * not inspect the [TransferFunction] sum.
+     *
+     * **Gotcha:** a channel whose `feFunc*` child is absent (or whose `type`
+     * is missing/unknown) defaults to [TransferFunction.Identity] — the
+     * channel passes through unchanged. This differs from [ColorMatrix], whose
+     * unknown/absent `type` falls back to the SVG spec §15.10 lacuna value
+     * (`matrix`); for `feFunc*` the SVG spec §15.11 lacuna IS `identity`, so
+     * the two primitives degrade differently on a missing `type`.
+     */
+    data class ComponentTransfer(
+        /** Transfer function for the red channel (`feFuncR`). */
+        val r: TransferFunction,
+        /** Transfer function for the green channel (`feFuncG`). */
+        val g: TransferFunction,
+        /** Transfer function for the blue channel (`feFuncB`). */
+        val b: TransferFunction,
+        /** Transfer function for the alpha channel (`feFuncA`). */
+        val a: TransferFunction,
+    ) : FilterPrimitive
+}
+
+/**
+ * The authored per-channel transfer intent of an `feComponentTransfer`
+ * primitive, mirroring the SVG `feFunc*` `type` keyword values
+ * (§15.11). One [TransferFunction] applies to a single colour channel.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`). The
+ * projection lowers every variant to a 256-entry 0..255 lookup table
+ * carried by [RenderEffectSpec.ComponentTransfer] (see `lutFor` in
+ * `FilterProjection.kt`); the model layer stays Compose-free and
+ * value-comparable.
+ *
+ * **Gotcha:** an absent `feFunc*` child or a missing/unknown `type`
+ * keyword degrades to [Identity] (the channel passes through unchanged);
+ * a malformed `tableValues` likewise degrades to [Identity].
+ */
+sealed interface TransferFunction {
+    /**
+     * `type="identity"` (also the lacuna / absent-child default): the
+     * channel passes through unchanged — output equals input.
+     */
+    data object Identity : TransferFunction
+
+    /**
+     * `type="table"`: piecewise-linear interpolation across the
+     * [values] table (SVG §15.11). With n table entries the input
+     * `[0,1]` domain is split into `n-1` equal segments and the output is
+     * linearly interpolated between adjacent entries; a single-entry table
+     * is the constant function.
+     *
+     * `ImmutableList<Float>` (not `FloatArray`) gives structural
+     * `equals`/`hashCode`, keeping the owning [FilterPrimitive.ComponentTransfer]
+     * value-comparable.
+     */
+    data class Table(
+        /** The `tableValues` interpolation knots, in author order (each 0..1). */
+        val values: ImmutableList<Float>,
+    ) : TransferFunction
+
+    /**
+     * `type="discrete"`: a step function across the [values] table (SVG
+     * §15.11). With n table entries the input `[0,1]` domain is split into
+     * `n` equal bins and the output is the table entry for the bin
+     * containing the input (no interpolation).
+     */
+    data class Discrete(
+        /** The `tableValues` step levels, in author order (each 0..1). */
+        val values: ImmutableList<Float>,
+    ) : TransferFunction
+
+    /**
+     * `type="linear"`: an affine remap `output = slope·input + intercept`
+     * (SVG §15.11). Defaults are `slope=1`, `intercept=0` (the identity).
+     */
+    data class Linear(
+        /** The `slope` coefficient (default 1). */
+        val slope: Float,
+        /** The `intercept` bias (default 0). */
+        val intercept: Float,
+    ) : TransferFunction
+
+    /**
+     * `type="gamma"`: a gamma remap `output = amplitude·input^exponent + offset`
+     * (SVG §15.11). Defaults are `amplitude=1`, `exponent=1`, `offset=0`
+     * (the identity).
+     */
+    data class Gamma(
+        /** The `amplitude` coefficient (default 1). */
+        val amplitude: Float,
+        /** The `exponent` power (default 1). */
+        val exponent: Float,
+        /** The `offset` bias (default 0). */
+        val offset: Float,
+    ) : TransferFunction
 }
 
 /**

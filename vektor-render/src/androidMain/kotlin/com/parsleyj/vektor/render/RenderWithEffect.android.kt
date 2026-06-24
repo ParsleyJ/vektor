@@ -45,7 +45,40 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.ColorMatrix -> {
             renderViaColorMatrix(scope, bounds, plan, opacity, drawChildren)
         }
+
+        is AndroidEffectPlan.ComponentTransfer -> {
+            renderViaComponentTransfer(scope, bounds, plan, opacity, drawChildren)
+        }
     }
+}
+
+/**
+ * Per-pixel, per-channel transfer path (issue #198).
+ *
+ * Android exposes no public per-channel table colour filter (the platform's
+ * `android.graphics.RenderEffect` has no `createTableColorFilterEffect`, and
+ * `ColorMatrixColorFilter` is a 4×5 matrix, not arbitrary LUTs). The GREEN
+ * implementation must therefore apply the four LUTs over an offscreen bitmap on
+ * the CPU.
+ *
+ * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
+ * FLT-2's pre-API-31 colour-matrix stub. The behaviour is still proven absent
+ * by the Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #198): apply [plan]'s four 256-entry LUTs per channel over an
+ *   offscreen bitmap (read pixels, map each channel byte through its table,
+ *   write back), then composite at [opacity] — there is no hardware
+ *   RenderEffect for arbitrary per-channel tables on Android.
+ */
+private fun renderViaComponentTransfer(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.ComponentTransfer,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no per-channel LUT application yet — render unfiltered. See TODO above.
+    scope.drawChildren()
 }
 
 /**

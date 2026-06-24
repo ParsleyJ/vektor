@@ -62,6 +62,26 @@ internal sealed interface AndroidEffectPlan {
     data class ColorMatrix(
         val matrix: ImmutableList<Float>,
     ) : AndroidEffectPlan
+
+    /**
+     * Apply the four expanded 256-entry per-channel LUTs of an
+     * `feComponentTransfer` primitive (issue #198) as a per-pixel,
+     * per-channel colour transform.
+     *
+     * A per-pixel op with no geometric spread, so it carries no blur radii —
+     * like [ColorMatrix]. Each table has 256 entries, each `0..255`.
+     *
+     * @property tableR Red-channel LUT (256 entries, each `0..255`).
+     * @property tableG Green-channel LUT.
+     * @property tableB Blue-channel LUT.
+     * @property tableA Alpha-channel LUT.
+     */
+    data class ComponentTransfer(
+        val tableR: ImmutableList<Int>,
+        val tableG: ImmutableList<Int>,
+        val tableB: ImmutableList<Int>,
+        val tableA: ImmutableList<Int>,
+    ) : AndroidEffectPlan
 }
 
 /**
@@ -117,6 +137,17 @@ internal fun planAndroidEffect(
             // Per-pixel colour transform: no blur radii / fallback tier — the
             // actual applies it via a ColorMatrixColorFilter render effect.
             return AndroidEffectPlan.ColorMatrix(matrix = effect.matrix)
+        }
+
+        is RenderEffectSpec.ComponentTransfer -> {
+            // Per-pixel, per-channel colour transform: no blur radii / fallback
+            // tier — the actual applies the four LUTs directly.
+            return AndroidEffectPlan.ComponentTransfer(
+                tableR = effect.tableR,
+                tableG = effect.tableG,
+                tableB = effect.tableB,
+                tableA = effect.tableA,
+            )
         }
     }
     return if (hardwareAccelerated && apiLevel >= 31) {
