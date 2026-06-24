@@ -528,6 +528,59 @@ class CascadeStyleTest {
         assertSame(original, out.root.children.single(), "no rewrite, no rebuild")
     }
 
+    // ---- currentColor on stroke (gap: no stroke unit test existed) ---------------
+
+    @Test
+    fun `stroke currentColor resolves to the elements cascaded color`() {
+        // svg(color=RED) { circle(stroke=CurrentColor, strokeWidth=1) }
+        // → child resolved style.stroke == Paint.Solid(TestColors.RED)
+        val doc =
+            Build.document {
+                svg(
+                    viewBox = null,
+                    style = Style(color = TestColors.RED),
+                ) {
+                    circle(
+                        cx = 0f,
+                        cy = 0f,
+                        r = 1f,
+                        style = Style(stroke = Paint.CurrentColor, strokeWidth = 1f),
+                    )
+                }
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(
+            Paint.Solid(TestColors.RED),
+            child.style.stroke,
+            "stroke=currentColor must resolve to the element's own cascaded color",
+        )
+    }
+
+    // ---- Two-level color inheritance through a g element -----------------------
+
+    @Test
+    fun `color inherited through a g into a grandchild currentColor fill`() {
+        // svg { g(color=GREEN) { circle(fill=CurrentColor) } }
+        // → grandchild resolved style.fill == Paint.Solid(GREEN)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    g(style = Style(color = TestColors.GREEN)) {
+                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
+                    }
+                }
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val gNode = assertIs<SvgG>(out.root.children.single())
+        val grandchild = stylable(gNode.children.single())
+        assertEquals(
+            Paint.Solid(TestColors.GREEN),
+            grandchild.style.fill,
+            "fill=currentColor in grandchild must resolve to g's cascaded color (two-level inheritance)",
+        )
+    }
+
     // ---- Uniform stage shape: accepts an IssueSink, reports nothing -------------
 
     @Test
