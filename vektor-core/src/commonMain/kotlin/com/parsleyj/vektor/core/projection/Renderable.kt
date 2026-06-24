@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TextDecoration
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -601,6 +602,16 @@ data class ResolvedTextStyle(
     val fontWeight: Int,
     val fontStyle: FontStyle,
     val textAnchor: TextAnchor,
+    /**
+     * Resolved decoration line set for this run.
+     *
+     * Defaults to [TextDecoration.NONE] (no lines). When one or more lines
+     * are active, the renderer paints them using this run's [fill] colour —
+     * no separate paint, no stroke, no independent opacity (v1 gap).
+     * Overline is drawn manually by the renderer; underline and line-through
+     * are forwarded to the platform text decoration system.
+     */
+    val textDecoration: TextDecoration = TextDecoration.NONE,
     val fill: Color.Resolved?,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this

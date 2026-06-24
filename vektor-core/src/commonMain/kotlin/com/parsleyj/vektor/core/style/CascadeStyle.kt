@@ -371,6 +371,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             fontWeight = own.fontWeight ?: inherited.fontWeight,
             fontStyle = own.fontStyle ?: inherited.fontStyle,
             textAnchor = own.textAnchor ?: inherited.textAnchor,
+            // text-decoration IS inherited: own wins, else parent's resolved value propagates.
+            textDecoration = own.textDecoration ?: inherited.textDecoration,
             // display is NOT inherited: own value only (null = Inline via initial).
             display = own.display,
             // visibility IS inherited: own wins, else parent's resolved value propagates.

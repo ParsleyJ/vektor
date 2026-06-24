@@ -285,6 +285,7 @@ internal class StyleAttributeReader(
             styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
             styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
             styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
+            styleProp("text-decoration", { s, v -> s.copy(textDecoration = v) }, ::parseSvgTextDecoration),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),

@@ -125,6 +125,7 @@ internal object TextFlattening {
             fontWeight = own.fontWeight ?: parent.fontWeight,
             fontStyle = own.fontStyle ?: parent.fontStyle,
             textAnchor = own.textAnchor ?: parent.textAnchor,
+            textDecoration = own.textDecoration ?: parent.textDecoration,
             visibility = own.visibility ?: parent.visibility,
         )
 
@@ -162,6 +163,7 @@ internal object TextFlattening {
             fontWeight = resolved.fontWeight,
             fontStyle = resolved.fontStyle,
             textAnchor = resolved.textAnchor,
+            textDecoration = resolved.textDecoration,
             fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
             visible = resolved.visibility == Visibility.Visible,
         )

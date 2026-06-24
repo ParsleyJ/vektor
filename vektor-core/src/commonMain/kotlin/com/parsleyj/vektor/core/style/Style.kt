@@ -268,6 +268,24 @@ data class Style(
     val fontStyle: FontStyle? = null,
     /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
     val textAnchor: TextAnchor? = null,
+    /**
+     * Decoration lines (`text-decoration`). **Inherited.**
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade, preserving copy-on-write identity for nodes that never touch
+     * this property (the [Visibility] precedent: only explicit
+     * [Visibility.Hidden]/[Visibility.Visible] values travel through the cascade,
+     * and `text-decoration` follows the same pattern).
+     *
+     * **NOT seeded in [INITIAL]** — unlike most inherited fields, this field
+     * remains `null` in [INITIAL]. The resolved boundary ([ResolvedStyle]) defaults
+     * `null` → [TextDecoration.NONE] via [SvgInitialValues.TEXT_DECORATION], so
+     * rendering is correct while unset nodes pay no rebuild cost.
+     *
+     * @see SvgInitialValues.TEXT_DECORATION
+     * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.textDecoration
+     */
+    val textDecoration: TextDecoration? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
@@ -331,6 +349,10 @@ data class Style(
                 fontWeight = SvgInitialValues.FONT_WEIGHT,
                 fontStyle = SvgInitialValues.FONT_STYLE,
                 textAnchor = SvgInitialValues.TEXT_ANCHOR,
+                // text-decoration is inherited but NOT seeded in INITIAL (the
+                // visibility precedent): null propagates through the cascade so unset
+                // nodes preserve CoW identity. ResolvedStyle.textDecoration defaults
+                // null → NONE at the resolved boundary, so rendering is correct.
                 display = SvgInitialValues.DISPLAY,
                 // visibility is inherited but NOT seeded in INITIAL: null propagates
                 // through ?:, so only explicit Hidden/Visible values travel through the
@@ -408,6 +430,9 @@ internal object SvgInitialValues {
 
     /** Initial `text-anchor`. */
     val TEXT_ANCHOR: TextAnchor = TextAnchor.START
+
+    /** Initial `text-decoration`: no lines. */
+    val TEXT_DECORATION: TextDecoration = TextDecoration.NONE
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline

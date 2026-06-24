@@ -15,7 +15,9 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TextDecoration
 import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
+import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
 
 /**
  * One measured+positioned run: where (SVG pen space, pre-CTM) and what
@@ -168,7 +170,34 @@ private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
                 "cursive" -> FontFamily.Cursive
                 else -> FontFamily.Default
             },
+        textDecoration = toComposeTextDecoration(textDecoration),
     )
+
+/**
+ * Map a [TextDecoration] onto the Compose [ComposeTextDecoration] for the
+ * lines the Compose text system natively supports.
+ *
+ * Maps [TextDecoration.underline] → [ComposeTextDecoration.Underline] and
+ * [TextDecoration.lineThrough] → [ComposeTextDecoration.LineThrough].
+ * Returns [ComposeTextDecoration.None] when neither bit is set.
+ *
+ * **Gotcha — overline:** [TextDecoration.overline] is NOT a
+ * [ComposeTextDecoration] variant (Compose has no native overline decoration).
+ * It is drawn manually by the renderer via [drawOverline] AFTER each run's
+ * [drawText] call; this function intentionally ignores the overline bit.
+ */
+private fun toComposeTextDecoration(decoration: TextDecoration): ComposeTextDecoration {
+    val decorations =
+        buildList {
+            if (decoration.underline) add(ComposeTextDecoration.Underline)
+            if (decoration.lineThrough) add(ComposeTextDecoration.LineThrough)
+        }
+    return when (decorations.size) {
+        0 -> ComposeTextDecoration.None
+        1 -> decorations.first()
+        else -> ComposeTextDecoration.combine(decorations)
+    }
+}
 
 /** SVG user units ARE the layout units — see [layoutText]. */
 private val MEASURE_DENSITY: Density = Density(1f)

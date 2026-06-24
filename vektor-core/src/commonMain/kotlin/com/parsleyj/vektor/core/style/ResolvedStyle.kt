@@ -77,6 +77,9 @@ value class ResolvedStyle(
     /** Resolved `text-anchor` (initial: START). */
     val textAnchor: TextAnchor get() = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
 
+    /** Resolved `text-decoration` (initial: NONE). */
+    val textDecoration: TextDecoration get() = style.textDecoration ?: SvgInitialValues.TEXT_DECORATION
+
     /** Resolved `display` (initial: Inline). */
     val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
 

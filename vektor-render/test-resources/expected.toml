@@ -1314,6 +1314,48 @@
 # the first value only and draws one run.
 "text/text-anchor/coordinates-list.svg" = "fail"
 
+# --- text/text-decoration (TXT-1 #188) ---
+# Probe sweep 2026-06-24 (issue #84). text-decoration underline/overline/
+# line-through painted per run with the run fill. Tier-2 text fixtures →
+# rich text_heavy form; jvm = margin-policy floor (live ≥99 → live−1;
+# [85,99) → live−2), android/ios/web carry the standard cross-surface
+# leeway (88/85/80, dropping proportionally below jvm 90), desktop = jvm.
+#
+# Graduated (combine / inheritance / single-value coordinate cases):
+"text/text-decoration/outside-the-text-element.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.39
+"text/text-decoration/style-resolving-4.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.58 — no stroke (decoration font-size only), renders cleanly
+"text/text-decoration/with-textLength-on-a-single-character.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.21
+"text/text-decoration/all-types-inline-comma-separated.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.57
+"text/text-decoration/all-types-inline-no-spaces.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.57
+"text/text-decoration/line-through.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.88
+"text/text-decoration/indirect.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.21
+"text/text-decoration/underline.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.11
+"text/text-decoration/overline.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.03
+"text/text-decoration/all-types-nested.svg" = { score = 89, text_heavy = true, per_target = { jvm = 89, android = 87, ios = 84, web = 80, desktop = 89 } }  # live 91.90
+"text/text-decoration/all-types-inline.svg" = { score = 89, text_heavy = true, per_target = { jvm = 89, android = 87, ios = 84, web = 80, desktop = 89 } }  # live 91.87
+#
+# Graduated despite nominally being a per-glyph (dy/rotate/y-list) case —
+# these carry a single rotate value or a coordinate list that barely
+# perturbs the whole-run decoration, so they still clear ≥99 (surprise):
+"text/text-decoration/underline-with-dy-list-1.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.54 — dy list barely shifts the single visible run
+"text/text-decoration/underline-with-y-list.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.45 — multi-y list, first value drives the run
+"text/text-decoration/underline-with-rotate-list-3.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.36 — single rotate=15 applies to whole run, no per-glyph walk needed
+#
+# Honest skips — v1: decoration painted with run fill, no stroke
+# (declared-element paint-capture deferred). The desc on each fixture
+# asks for a green-stroked decoration; v1 paints fill-only, so they diverge:
+"text/text-decoration/tspan-decoration.svg" = "skip"  # 95.77 — decoration should have green stroke
+"text/text-decoration/style-resolving-1.svg" = "skip"  # 94.40 — decoration should have green stroke
+"text/text-decoration/style-resolving-2.svg" = "skip"  # 94.40 — decoration should have green stroke
+"text/text-decoration/style-resolving-3.svg" = "skip"  # 94.13 — decoration should have green stroke
+"text/text-decoration/indirect-with-multiple-colors.svg" = "skip"  # 91.45 — stroked decoration across nested tspans
+#
+# Honest skips — v1: per-glyph dy/rotate not modeled (no glyph walk, TXT-7).
+# These add gradient fill + stroke on top of the per-glyph list, pushing
+# the divergence below the graduation band:
+"text/text-decoration/underline-with-rotate-list-4.svg" = "skip"  # 93.40 — gradient fill + stroke + rotate list
+"text/text-decoration/underline-with-dy-list-2.svg" = "skip"  # 93.28 — gradient fill + stroke + dy list
+
 # --- <pattern> paint server -------------------------------------------
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
 # PatternBrush.skiko.kt / PatternBrush.android.kt.
