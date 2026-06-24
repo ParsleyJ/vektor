@@ -97,9 +97,9 @@ data class ClipChild(
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix], and
- * (issue #198) [ComponentTransfer]. Sealed → callers branch with an exhaustive
- * `when` (no `else`).
+ * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix],
+ * (issue #198) [ComponentTransfer], and (issue #199) [Offset]. Sealed →
+ * callers branch with an exhaustive `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
  * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`, and
@@ -126,11 +126,11 @@ data class ClipChild(
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
  *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
- *   source-content bounds outset by `3σ` plus the absolute shadow offset for
- *   [DropShadow]; [ColorMatrix] and [ComponentTransfer] are per-pixel ops and
- *   cause no geometric outset. [Container.bounds] is pre-outset accordingly so
- *   the halo is not clipped. Results diverge from spec when the authored filter
- *   region is non-default.
+ *   source-content bounds outset by `3σ` plus the absolute offset for
+ *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
+ *   [ComponentTransfer] are per-pixel ops and cause no geometric outset.
+ *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
+ *   Results diverge from spec when the authored filter region is non-default.
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
@@ -235,6 +235,27 @@ sealed interface RenderEffectSpec {
         val tableB: ImmutableList<Int>,
         /** Alpha-channel LUT: 256 entries, each `0..255`. */
         val tableA: ImmutableList<Int>,
+    ) : RenderEffectSpec
+
+    /**
+     * A pure translation of the source graphic by ([dx], [dy]) user units
+     * (`feOffset`, issue #199).
+     *
+     * The render seam maps this to the platform translation effect (skiko
+     * `ImageFilter.makeOffset`; Android `RenderEffect.createOffsetEffect`).
+     *
+     * **Gotcha (geometric spread):** unlike [ColorMatrix] and [ComponentTransfer]
+     * (per-pixel ops that leave geometry in place), an offset MOVES content
+     * outside the original source bounds. The projection outsets [Container.bounds]
+     * by a SYMMETRIC `abs(dx)` × `abs(dy)` pad — mirroring how [DropShadow]
+     * accounts for its own offset term — so that the shifted content is never
+     * clipped by the layer rect, regardless of the sign of [dx]/[dy].
+     */
+    data class Offset(
+        /** X offset in user units. */
+        val dx: Float,
+        /** Y offset in user units. */
+        val dy: Float,
     ) : RenderEffectSpec
 }
 

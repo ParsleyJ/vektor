@@ -323,7 +323,8 @@ data class SvgSymbol internal constructor(
  * a `<filter>` carries no rendered style.
  *
  * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
- * (issue #197) `feColorMatrix`, and (issue #198) `feComponentTransfer` are
+ * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`, and
+ * (issue #199) `feOffset` are
  * modeled; every other `fe*` primitive is silently dropped at parse time
  * (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
  *
@@ -440,6 +441,33 @@ sealed interface FilterPrimitive {
         val b: TransferFunction,
         /** Transfer function for the alpha channel (`feFuncA`). */
         val a: TransferFunction,
+    ) : FilterPrimitive
+
+    /**
+     * `feOffset` (issue #199): translate the source graphic by ([dx], [dy])
+     * user units, displacing it within the filter region.
+     *
+     * Unlike [ColorMatrix] and [ComponentTransfer] (per-pixel colour ops that
+     * leave geometry in place), an offset is the first GEOMETRIC primitive in
+     * this subset — the source content moves outside its original bounds, so the
+     * projection must outset [com.parsleyj.vektor.core.projection.Renderable.Container.bounds]
+     * accordingly. See [com.parsleyj.vektor.core.projection.RenderEffectSpec.Offset]
+     * for the renderer-facing contract and the outset rule.
+     *
+     * Both [dx] and [dy] default to `0` (SVG §15.25 lacuna) when absent or
+     * unparseable.
+     *
+     * **Gotcha:** [dx] and [dy] are user-coordinate units. Percentage values and
+     * `primitiveUnits=objectBoundingBox` scaling are NOT applied in v1 — the
+     * parser treats `%` as unparseable (→ 0) and the `primitiveUnits` attribute
+     * is silently ignored. Content authored in fractional OBB units will render
+     * with the wrong offset until this gap is closed.
+     */
+    data class Offset(
+        /** X offset in user units. */
+        val dx: Float,
+        /** Y offset in user units. */
+        val dy: Float,
     ) : FilterPrimitive
 }
 

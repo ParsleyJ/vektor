@@ -49,7 +49,39 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.ComponentTransfer -> {
             renderViaComponentTransfer(scope, bounds, plan, opacity, drawChildren)
         }
+
+        is AndroidEffectPlan.Offset -> {
+            renderViaOffset(scope, bounds, plan, opacity, drawChildren)
+        }
     }
+}
+
+/**
+ * Pure-translation path (`feOffset`, issue #199).
+ *
+ * The GREEN implementation must shift the source by ([AndroidEffectPlan.Offset.dx],
+ * [AndroidEffectPlan.Offset.dy]) — on API ≥ 31 via a
+ * `android.graphics.RenderEffect.createOffsetEffect` attached to a `RenderNode`
+ * (mirroring [renderViaRenderNode]), with an offscreen-bitmap + `translate`
+ * fallback for pre-API-31 / software canvases.
+ *
+ * RED-phase stub: renders [drawChildren] UNTRANSLATED (pass-through), mirroring
+ * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
+ * by the Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #199): translate the recorded children by ([plan].dx, [plan].dy) via
+ *   `RenderEffect.createOffsetEffect` on API ≥ 31, plus a software fallback that
+ *   draws the offscreen bitmap at the offset; composite at [opacity].
+ */
+private fun renderViaOffset(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.Offset,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no translation applied yet — render unfiltered. See TODO above.
+    scope.drawChildren()
 }
 
 /**

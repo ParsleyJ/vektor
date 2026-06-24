@@ -52,7 +52,11 @@ internal actual fun renderWithEffect(
 
         // per-pixel colour op; no σ, no disable case
 
-        is RenderEffectSpec.ComponentTransfer -> {} // per-pixel, per-channel op; no σ, no disable case
+        is RenderEffectSpec.ComponentTransfer -> {}
+
+        // per-pixel, per-channel op; no σ, no disable case
+
+        is RenderEffectSpec.Offset -> {} // pure translation; no σ, no disable case
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
@@ -123,6 +127,12 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                 null,
                 null,
             )
+        }
+
+        is RenderEffectSpec.Offset -> {
+            // Pure translation: shift the source by (dx, dy). No input filter,
+            // no crop rect.
+            ImageFilter.makeOffset(spec.dx, spec.dy, null, null)
         }
     }
 

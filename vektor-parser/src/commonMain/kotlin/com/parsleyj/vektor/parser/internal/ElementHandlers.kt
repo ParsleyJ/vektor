@@ -219,8 +219,8 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
 /**
  * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
  * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`,
- * `feColorMatrix`, and `feComponentTransfer` are modeled; every other `fe*`
- * is dropped with one Info issue (see [parseFilterPrimitives]).
+ * `feColorMatrix`, `feComponentTransfer`, and `feOffset` are modeled; every
+ * other `fe*` is dropped with one Info issue (see [parseFilterPrimitives]).
  *
  * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
  * `primitiveUnits`) are silently ignored — approximation documented in
@@ -241,7 +241,8 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * generic container-children dispatch).
  *
  * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feColorMatrix`
- * (issue #197), and `feComponentTransfer` (issue #198). Any other `fe*`
+ * (issue #197), `feComponentTransfer` (issue #198), and `feOffset`
+ * (issue #199). Any other `fe*`
  * element produces exactly one [Severity.Info] issue and is skipped.
  * The defaults come from the plan §2.2:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
@@ -274,6 +275,11 @@ private fun parseFilterPrimitives(
                         // parseFeComponentTransfer consumes its own children to the
                         // matching END (like parseGradientStops), so NO skipToMatchingEnd here.
                         primitives += parseFeComponentTransfer(ctx)
+                    }
+
+                    "feOffset" -> {
+                        primitives += parseFeOffset(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feOffset")
                     }
 
                     else -> {
@@ -323,6 +329,20 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
             ?.firstOrNull()
             ?.toFloatOrNull() ?: 0f
     return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation)
+}
+
+/**
+ * Parse an `<feOffset>` primitive (issue #199). Reads `dx` and `dy`,
+ * each defaulting to `0` when absent or unparseable (SVG §15.25 lacuna).
+ *
+ * **Gotcha:** `parseSvgFloat` rejects percentage values (→ null → 0). Content
+ * authored with percentage `dx`/`dy` will silently receive a zero offset — a
+ * documented v1 gap shared with `primitiveUnits=objectBoundingBox` scaling.
+ */
+private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
+    val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
+    val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
+    return FilterPrimitive.Offset(dx = dx, dy = dy)
 }
 
 /** The 5×4 identity RGBA colour matrix, row-major (20 coefficients). */

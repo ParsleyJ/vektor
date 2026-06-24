@@ -82,6 +82,22 @@ internal sealed interface AndroidEffectPlan {
         val tableB: ImmutableList<Int>,
         val tableA: ImmutableList<Int>,
     ) : AndroidEffectPlan
+
+    /**
+     * Apply the pure translation of an `feOffset` primitive (issue #199),
+     * shifting the source by ([dx], [dy]) user units.
+     *
+     * Carries no blur radii — a translation, not a blur. The platform actual
+     * maps it to an `android.graphics.RenderEffect.createOffsetEffect`
+     * (API ≥ 31).
+     *
+     * @property dx X offset in user units.
+     * @property dy Y offset in user units.
+     */
+    data class Offset(
+        val dx: Float,
+        val dy: Float,
+    ) : AndroidEffectPlan
 }
 
 /**
@@ -148,6 +164,12 @@ internal fun planAndroidEffect(
                 tableB = effect.tableB,
                 tableA = effect.tableA,
             )
+        }
+
+        is RenderEffectSpec.Offset -> {
+            // Pure translation: no blur radii / fallback tier — the actual
+            // applies it via a RenderEffect.createOffsetEffect.
+            return AndroidEffectPlan.Offset(dx = effect.dx, dy = effect.dy)
         }
     }
     return if (hardwareAccelerated && apiLevel >= 31) {

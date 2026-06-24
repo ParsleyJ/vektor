@@ -1877,3 +1877,47 @@
 # type=linear-with-invalid-values: live 100.00 — linear with invalid slope/intercept;
 # clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
 "filters/feComponentTransfer/type=linear-with-invalid-values.svg" = 99
+
+# --- filters/feOffset (FLT-4 #199) ---
+# feOffset is a geometric shift (no color-space conversion) so no sRGB-vs-linearRGB
+# gap; expect high scores across clean fixtures. Floor policy: ≥99 → live−1;
+# [95,99) → live−2; <85 → DEFER.
+
+# no-offset: live 100.00 — identity case (dx=0 dy=0). Must be ~100.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feOffset/no-offset.svg" = 99
+
+# percentage-values: live 100.00 — dx="20%" dy="40%". SVG spec does not define
+# percentage lengths for feOffset dx/dy; resvg also treats them as 0 (same as VeKTor),
+# so both render the rect in-place. Score is identity-level. ≥ 99 MARGIN 1 → floor 99.
+"filters/feOffset/percentage-values.svg" = 99
+
+# only-dx: live 98.56 — horizontal-only offset, dy=0. [95,99) MARGIN 2 → floor 96.
+# Minor filter-region edge approximation.
+"filters/feOffset/only-dx.svg" = 96
+
+# only-dy: live 98.56 — vertical-only offset, dx=0. [95,99) MARGIN 2 → floor 96.
+# Minor filter-region edge approximation.
+"filters/feOffset/only-dy.svg" = 96
+
+# simple-case: live 97.38 — basic dx=50 dy=50 offset on seagreen rect.
+# [95,99) MARGIN 2 → floor 95. Filter-region approximation at shifted edges.
+"filters/feOffset/simple-case.svg" = 95
+
+# negative-offset: live 97.38 — negative dx/dy shifts rect toward origin.
+# [95,99) MARGIN 2 → floor 95. Filter-region approximation at shifted edges.
+"filters/feOffset/negative-offset.svg" = 95
+
+# fractional-offset: live 97.11 — sub-pixel dx/dy (e.g. dx=10.5 dy=10.5).
+# [95,99) MARGIN 2 → floor 95. Sub-pixel rounding + filter-region approximation.
+"filters/feOffset/fractional-offset.svg" = 95
+
+# complex-transform: live 88.66 — skew+translate CTM on filtered element; filter
+# region and transform interaction approximation. [85,95) MARGIN 2 → floor 86.
+# Same class of gap as feGaussianBlur/complex-transform (scored 80 there).
+"filters/feOffset/complex-transform.svg" = 86
+
+# with-primitiveUnits=objectBoundingBox: DEFERRED — live 57.51.
+# v1: primitiveUnits=objectBoundingBox not applied; VeKTor ignores primitiveUnits so
+# dx/dy are treated as userSpaceOnUse, producing no bbox-scaled shift where resvg
+# applies the bbox factor. Score <85 → not graduated.

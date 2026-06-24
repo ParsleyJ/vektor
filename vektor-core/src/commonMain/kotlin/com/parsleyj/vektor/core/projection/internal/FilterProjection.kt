@@ -77,6 +77,8 @@ internal object FilterProjection {
      * - [FilterPrimitive.ComponentTransfer] → [RenderEffectSpec.ComponentTransfer]:
      *   each channel's [TransferFunction] is lowered to a 256-entry 0..255 LUT
      *   (see [lutFor]).
+     * - [FilterPrimitive.Offset] → [RenderEffectSpec.Offset]: dx/dy passed
+     *   through unchanged; [spreadPadding] accounts for the geometric outset.
      */
     private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
         when (primitive) {
@@ -108,6 +110,10 @@ internal object FilterProjection {
                     tableA = lutFor(primitive.a),
                 )
             }
+
+            is FilterPrimitive.Offset -> {
+                RenderEffectSpec.Offset(dx = primitive.dx, dy = primitive.dy)
+            }
         }
 
     /**
@@ -134,12 +140,19 @@ internal object FilterProjection {
     }
 
     /**
-     * Per-axis spread padding for [spec]: the number of pixels the
-     * effect can bleed beyond the child bounds in each direction.
+     * Per-axis spread padding for [spec]: the symmetric outset (in each
+     * direction) by which [outsetBounds] expands [Container.bounds] so the
+     * effect is not clipped by the layer rect.
      *
-     * For blur: 3σ covers >99% of the Gaussian kernel.
-     * For drop-shadow: 3σ for the blur halo PLUS the absolute offset
-     * so the shadow centre is never clipped.
+     * - Blur: 3σ covers >99% of the Gaussian kernel.
+     * - DropShadow: 3σ for the blur halo PLUS `abs(dx)`/`abs(dy)` so the
+     *   shadow centre is never clipped regardless of sign.
+     * - ColorMatrix / ComponentTransfer: 0 — per-pixel colour ops; geometry
+     *   is unchanged.
+     * - Offset: `abs(dx)` × `abs(dy)` symmetric pad. The whole layer shifts,
+     *   so the layer rect must be large enough to contain the displaced content
+     *   in any direction — symmetric is a safe superset that mirrors the
+     *   DropShadow offset term.
      */
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
@@ -147,13 +160,15 @@ internal object FilterProjection {
 
             is RenderEffectSpec.DropShadow -> Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
 
-            // feColorMatrix is a per-pixel colour op: no geometric outset, so
-            // outsetBounds returns the source bounds unchanged.
+            // Per-pixel colour ops: no geometric outset.
             is RenderEffectSpec.ColorMatrix -> Pair(0f, 0f)
 
-            // feComponentTransfer is likewise a per-pixel, per-channel op: no
-            // geometric outset.
+            // Per-pixel, per-channel op: no geometric outset.
             is RenderEffectSpec.ComponentTransfer -> Pair(0f, 0f)
+
+            // Geometric shift: symmetric abs outset so the displaced content is
+            // not clipped regardless of the sign of dx/dy.
+            is RenderEffectSpec.Offset -> Pair(abs(spec.dx), abs(spec.dy))
         }
 }
 
