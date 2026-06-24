@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -120,6 +121,33 @@ class ClipResolutionTest {
         val leaf = assertIs<PathLike>(roots(cascaded).single())
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(FillRule.EvenOdd, child.fillRule)
+    }
+
+    @Test
+    fun `a visibility hidden clip child still contributes its geometry to the silhouette`() {
+        // The inverse of display:none (which prunes the child and shrinks the
+        // clip region): visibility:hidden on a <clipPath> child must NOT remove
+        // it from the clip silhouette. The clip mask is built from child
+        // geometry and ignores the visible flag, so the hidden child is retained.
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    clipPath(id = "c") {
+                        circle(cx = 5f, cy = 5f, r = 5f, style = Style(visibility = Visibility.Hidden))
+                    }
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                }
+            }
+        // Run the cascade so visibility:hidden is resolved on the clip child.
+        val cascaded = InheritingCascadeStyle()(doc, NoopIssueSink)
+        val leaf = assertIs<PathLike>(roots(cascaded).single())
+        val clip = assertNotNull(leaf.clip, "clip-path=url(#c) must resolve to a non-empty silhouette")
+        val child = clip.children.single()
+        assertTrue(
+            child.path.commands.isNotEmpty(),
+            "a visibility:hidden clip child must STILL contribute its path geometry " +
+                "(unlike display:none, which removes it)",
+        )
     }
 
     @Test

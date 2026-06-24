@@ -71,6 +71,44 @@ enum class Display {
     None,
 }
 
+/**
+ * Whether a painted element's content is shown (`visibility`).
+ *
+ * **Inherited** (unlike [Display], which is not). The initial value is
+ * [Visible]; a `null` [Style.visibility] means "unset — inherit from
+ * parent" (resolved to [Visible] at the cascade root by
+ * [SvgInitialValues.VISIBILITY]).
+ *
+ * **Key contrasts with [Display.None]:**
+ * - [Hidden] suppresses paint only. The element still participates in
+ *   layout and bounding-box computation — it occupies space and
+ *   contributes to ancestor bounds.
+ * - [Display.None] removes the element and its subtree from layout,
+ *   bounding-box computation, and rendering entirely.
+ *
+ * **Re-showability:** because `visibility` is inherited, a descendant
+ * that explicitly sets `visibility:visible` ([Visible]) will be painted
+ * even when an ancestor is [Hidden]. This is different from
+ * [Display.None], which prunes the whole subtree unconditionally.
+ *
+ * **`collapse`:** the CSS keyword `collapse` is coerced to [Hidden] for
+ * all non-table elements (SVG has no table layout); it is not a distinct
+ * enum member.
+ */
+enum class Visibility {
+    /** Element content is painted. The initial value. */
+    Visible,
+
+    /**
+     * Element content is not painted, but the element still occupies
+     * layout space and contributes to bounding-box computation.
+     *
+     * A descendant that explicitly carries [Visible] will be painted even
+     * under a [Hidden] ancestor — visibility is re-settable per subtree.
+     */
+    Hidden,
+}
+
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
 enum class TextAnchor {
     /** Anchor the start edge of the text at x. */
@@ -171,6 +209,8 @@ data class Style(
     val textAnchor: TextAnchor? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
+    /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
+    val visibility: Visibility? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -212,6 +252,12 @@ data class Style(
                 fontStyle = SvgInitialValues.FONT_STYLE,
                 textAnchor = SvgInitialValues.TEXT_ANCHOR,
                 display = SvgInitialValues.DISPLAY,
+                // visibility is inherited but NOT seeded in INITIAL: null propagates
+                // through ?:, so only explicit Hidden/Visible values travel through the
+                // cascade.  ResolvedStyle.visibility still defaults null to Visible at
+                // projection time, so the initial rendering behaviour is correct.
+                // Not seeding here preserves CoW identity for nodes whose fullStyle
+                // omits visibility (the most common case — no rebuild for "unset" nodes).
             )
     }
 }
@@ -285,4 +331,7 @@ internal object SvgInitialValues {
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline
+
+    /** Initial `visibility`: [Visibility.Visible]. */
+    val VISIBILITY: Visibility = Visibility.Visible
 }

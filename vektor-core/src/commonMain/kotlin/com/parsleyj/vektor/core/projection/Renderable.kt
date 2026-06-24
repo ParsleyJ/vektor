@@ -191,6 +191,12 @@ data class PathLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
+    /**
+     * Paint suppression from `visibility:hidden`; `false` = the shape is
+     * not drawn but still occupies layout space and contributes to
+     * bounding-box computation. Default `true` (painted).
+     */
+    val visible: Boolean = true,
 ) : Renderable {
     /** The stroke-outset geometry AABB ([bounds]). */
     override val localBounds: Rect get() = bounds
@@ -273,6 +279,12 @@ data class ImageLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
+    /**
+     * Paint suppression from `visibility:hidden`; `false` = the image is
+     * not drawn but still occupies layout space and contributes to
+     * bounding-box computation. Default `true` (painted).
+     */
+    val visible: Boolean = true,
 ) : Renderable {
     /** The destination rect the bitmap is fitted into ([dst]). */
     override val localBounds: Rect get() = dst
@@ -345,6 +357,13 @@ data class ResolvedTextStyle(
     val fontStyle: FontStyle,
     val textAnchor: TextAnchor,
     val fill: Color.Resolved?,
+    /**
+     * Per-run paint suppression from `visibility:hidden`; `false` = this
+     * run is not drawn. The run's contribution to [TextLike.localBounds]
+     * is computed regardless — geometry is retained even when not painted.
+     * Default `true` (painted).
+     */
+    val visible: Boolean = true,
 )
 
 /**

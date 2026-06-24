@@ -22,6 +22,7 @@ import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.Visibility
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -304,6 +305,33 @@ internal fun parseSvgDisplay(raw: String): Display? {
     return when (trimmed) {
         "none" -> Display.None
         else -> Display.Inline
+    }
+}
+
+/**
+ * Parse a `visibility` keyword to [Visibility].
+ *
+ * - `"visible"` → [Visibility.Visible].
+ * - `"hidden"` or `"collapse"` → [Visibility.Hidden] (`collapse` behaves
+ *   identically to `hidden` for non-row/column elements per the SVG spec).
+ * - Blank input → `null`; the caller leaves the attribute unset so it
+ *   inherits from the cascade.
+ * - Any other unrecognised keyword → `null`; the caller warns and leaves
+ *   the attribute unset.
+ *
+ * **Stricter than [parseSvgDisplay]:** unknown keywords return `null` here
+ * (unset/inherit), whereas [parseSvgDisplay] maps unknown keywords to
+ * [Display.Inline] (permissive). Silently promoting an unrecognised
+ * visibility keyword to [Visibility.Visible] would incorrectly paint
+ * elements the author intended to suppress.
+ */
+internal fun parseSvgVisibility(raw: String): Visibility? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "visible" -> Visibility.Visible
+        "hidden", "collapse" -> Visibility.Hidden
+        else -> null
     }
 }
 

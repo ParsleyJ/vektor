@@ -50,6 +50,7 @@ import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -701,14 +702,16 @@ internal class BasicShapesProjectGeometry(
                 Unit
             }
         }
+        val resolved = node.style.resolved()
         return ImageLike(
             nodeId = node.nodeId,
             ctm = node.transform,
             source = node.href,
             dst = dst,
             fit = node.preserveAspectRatio,
-            opacity = node.style.resolved().opacity,
+            opacity = resolved.opacity,
             clip = clipDefinition,
+            visible = resolved.visibility == Visibility.Visible,
         )
     }
 
@@ -891,6 +894,7 @@ internal class BasicShapesProjectGeometry(
                 },
             opacity = if (composite) elementOpacity else 1f,
             clip = clipDefinition,
+            visible = resolved.visibility == Visibility.Visible,
         )
     }
 

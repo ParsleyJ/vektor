@@ -102,6 +102,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         node: ImageLike,
         paths: PathTranslator,
     ) {
+        if (!node.visible) return
         val bitmap =
             when (val source = node.source) {
                 is ImageRef.Unresolved -> {
@@ -180,6 +181,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             withClip(node.clip, paths) {
                 for (chunk in layout.chunks) {
                     for (placed in chunk.runs) {
+                        if (!placed.run.style.visible) continue
                         val fill = placed.run.style.fill ?: continue
                         drawText(
                             textLayoutResult = placed.layout,
@@ -213,6 +215,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         node: PathLike,
         paths: PathTranslator,
     ) {
+        if (!node.visible) return
         val stroke = node.stroke
         if (node.fill == ResolvedPaint.None && stroke == null) return
 
