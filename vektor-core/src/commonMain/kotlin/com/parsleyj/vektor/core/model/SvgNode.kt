@@ -322,9 +322,10 @@ data class SvgSymbol internal constructor(
  * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
  * a `<filter>` carries no rendered style.
  *
- * Issue #70 scope: only `feGaussianBlur` and the `feDropShadow` shorthand
- * are modeled; every other `fe*` primitive is silently dropped at parse
- * time (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
+ * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand, and
+ * (issue #197) `feColorMatrix` are modeled; every other `fe*` primitive is
+ * silently dropped at parse time (an Info [SvgIssue]) and never becomes a
+ * [FilterPrimitive] here.
  *
  * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
  * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
@@ -346,7 +347,7 @@ data class SvgFilter internal constructor(
  * One supported `<filter>` primitive in the issue #70 subset.
  *
  * Sealed → callers branch with an exhaustive `when` (no `else`). Only the
- * two members the subset supports exist; all other `fe*` elements are
+ * members the subset supports exist; all other `fe*` elements are
  * dropped at parse time (an Info [SvgIssue]) and never become a
  * [FilterPrimitive].
  */
@@ -388,6 +389,109 @@ sealed interface FilterPrimitive {
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
     ) : FilterPrimitive
+
+    /**
+     * `feColorMatrix`: a per-pixel colour transform that adjusts colour
+     * channels according to [type].
+     *
+     * The model stores author intent — the four `type` variants
+     * (`matrix`, `saturate`, `hueRotate`, `luminanceToAlpha`) as a
+     * [ColorMatrixType] sum — and the projection lowers each to the
+     * single expanded 20-float RGBA matrix in [RenderEffectSpec.ColorMatrix].
+     * This two-stage design lets FLT-8 (CSS filter-functions, issue #206)
+     * lower directly to [ColorMatrixType] without re-parsing SVG attributes,
+     * and it means renderers never need to inspect `type`.
+     *
+     * **Gotcha:** an unknown or absent `type` keyword at parse time falls
+     * back to `matrix` (the SVG spec lacuna value — §15.10); a malformed or
+     * non-20-element `values` attribute further degrades to the identity
+     * matrix. Both are silent (no issue emitted).
+     */
+    data class ColorMatrix(
+        /** The `type`-selected colour transform (see [ColorMatrixType]). */
+        val type: ColorMatrixType,
+    ) : FilterPrimitive
+}
+
+/**
+ * The authored colour-transform intent of an `feColorMatrix` primitive,
+ * mirroring the four SVG `type` keyword values.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`). The
+ * projection lowers every variant to the single expanded 20-float RGBA
+ * matrix carried by [RenderEffectSpec.ColorMatrix] (see `colorMatrixFor`
+ * in `FilterProjection.kt`); the model layer stays Compose-free and
+ * re-usable (FLT-8/issue #206 lowers CSS filter-functions to these same
+ * variants without touching SVG attribute parsing).
+ *
+ * **Gotcha:** `saturate` and `hueRotate` operate on sRGB channel values,
+ * not the SVG-default linearRGB `color-interpolation-filters`. Colours
+ * near channel-mixing boundaries will differ from a spec-compliant or
+ * resvg reference (a v1 gap; see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
+ * limitations note).
+ */
+sealed interface ColorMatrixType {
+    /**
+     * `type="matrix"`: an explicit 5×4 RGBA colour matrix supplied by the
+     * author, passed through to [RenderEffectSpec.ColorMatrix.matrix] without
+     * further expansion.
+     *
+     * [values] holds exactly 20 coefficients in row-major order: four rows
+     * (R, G, B, A output), each with five elements (R, G, B, A input
+     * weight, bias). `ImmutableList<Float>` (not `FloatArray`) gives
+     * structural `equals`/`hashCode`, keeping [SvgFilter.primitives]
+     * value-comparable.
+     *
+     * **Gotcha:** [values] MUST have exactly 20 elements; the parser
+     * substitutes the identity matrix when the author supplies fewer or
+     * more values, or when any token is non-numeric. Renderers receive the
+     * already-validated list and may assume size == 20.
+     */
+    data class Matrix(
+        /** The 20 RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). */
+        val values: ImmutableList<Float>,
+    ) : ColorMatrixType
+
+    /**
+     * `type="saturate"`: a saturation adjustment that scales colour
+     * intensity around the achromatic axis.
+     *
+     * [s] = `0` desaturates to greyscale; [s] = `1` is the identity;
+     * values outside 0..1 are permitted by the spec (>1 over-saturates,
+     * <0 inverts hue). The projection expands [s] to the 20-float SVG
+     * spec §15.10 saturate matrix.
+     */
+    data class Saturate(
+        /** Saturation factor; `0` = greyscale, `1` = identity. */
+        val s: Float,
+    ) : ColorMatrixType
+
+    /**
+     * `type="hueRotate"`: a hue rotation by [degrees] around the colour
+     * wheel, leaving luminance approximately unchanged.
+     *
+     * The projection expands [degrees] to the 20-float SVG spec §15.10
+     * hueRotate matrix using the pre-computed coefficient tables
+     * (`hueRotateC0/C1/C2` in `FilterProjection.kt`). Any real-valued
+     * [degrees] is valid; 360° returns a matrix numerically close to
+     * identity (floating-point rounding may introduce tiny deviations).
+     */
+    data class HueRotate(
+        /** Hue rotation angle in degrees; any real value accepted. */
+        val degrees: Float,
+    ) : ColorMatrixType
+
+    /**
+     * `type="luminanceToAlpha"`: converts the source to a luminance mask —
+     * the output alpha channel is the perceived luminance of the input colour,
+     * and the RGB channels are zeroed.
+     *
+     * The projection maps this to the fixed 20-float matrix whose A row is
+     * `[0.2125, 0.7154, 0.0721, 0, 0]` (ITU-R BT.709 luma weights as
+     * specified in SVG §15.10). The `values` attribute is ignored by the
+     * SVG spec and is not parsed.
+     */
+    data object LuminanceToAlpha : ColorMatrixType
 }
 
 /**

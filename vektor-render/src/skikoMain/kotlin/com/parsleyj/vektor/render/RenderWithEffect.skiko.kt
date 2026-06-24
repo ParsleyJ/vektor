@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import org.jetbrains.skia.ColorFilter
+import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Paint as SkiaPaint
@@ -44,7 +46,10 @@ internal actual fun renderWithEffect(
             }
         }
 
-        is RenderEffectSpec.DropShadow -> {} // no σ ≤ 0 guard needed; clamped in skiaImageFilterFor
+        is RenderEffectSpec.DropShadow -> {}
+
+        // no σ ≤ 0 guard needed; clamped in skiaImageFilterFor
+        is RenderEffectSpec.ColorMatrix -> {} // per-pixel colour op; no disable case
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
@@ -88,6 +93,17 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                 sigmaX = sigma,
                 sigmaY = sigma,
                 color = spec.color.toArgb(),
+            )
+        }
+
+        is RenderEffectSpec.ColorMatrix -> {
+            // Apply the expanded 20-float RGBA matrix as a Skia color filter.
+            // org.jetbrains.skia.ColorMatrix has no vararg constructor; build
+            // it from the FloatArray (its primary constructor), not via spread.
+            ImageFilter.makeColorFilter(
+                ColorFilter.makeMatrix(ColorMatrix(spec.matrix.toFloatArray())),
+                null,
+                null,
             )
         }
     }

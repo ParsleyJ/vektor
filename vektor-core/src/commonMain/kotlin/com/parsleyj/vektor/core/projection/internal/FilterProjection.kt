@@ -4,11 +4,17 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Resolves a `filter="url(#id)"` reference in [SvgDocument] into a
@@ -60,6 +66,9 @@ internal object FilterProjection {
      * - [FilterPrimitive.GaussianBlur] → [RenderEffectSpec.Blur]: radius = stdDeviation (σ).
      * - [FilterPrimitive.DropShadow] → [RenderEffectSpec.DropShadow]: color is
      *   flood-color pre-multiplied by flood-opacity.
+     * - [FilterPrimitive.ColorMatrix] → [RenderEffectSpec.ColorMatrix]: the
+     *   source `type` is lowered to a single expanded 20-float matrix (see
+     *   [colorMatrixFor]).
      */
     private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
         when (primitive) {
@@ -77,6 +86,10 @@ internal object FilterProjection {
                     radius = primitive.stdDeviation,
                     color = Color.Resolved(c.r, c.g, c.b, alpha),
                 )
+            }
+
+            is FilterPrimitive.ColorMatrix -> {
+                RenderEffectSpec.ColorMatrix(matrix = colorMatrixFor(primitive.type))
             }
         }
 
@@ -114,6 +127,153 @@ internal object FilterProjection {
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
             is RenderEffectSpec.Blur -> Pair(3f * spec.radius, 3f * spec.radius)
+
             is RenderEffectSpec.DropShadow -> Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+
+            // feColorMatrix is a per-pixel colour op: no geometric outset, so
+            // outsetBounds returns the source bounds unchanged.
+            is RenderEffectSpec.ColorMatrix -> Pair(0f, 0f)
         }
 }
+
+// ---- SVG spec §15.10 coefficient tables for feColorMatrix hueRotate ----------
+// Values taken verbatim from the SVG 1.1 spec §15.10 matrix formula.
+// cell[row][col] = c0[col] + cos(θ)·c1[row][col] + sin(θ)·c2[row][col]
+
+/** Luminance-constant offset, shared by all three RGB rows (from SVG §15.10). */
+private val hueRotateC0 = floatArrayOf(0.213f, 0.715f, 0.072f)
+
+/**
+ * Cosine-scaled coefficients for the 3×3 RGB hue-rotation block (SVG §15.10).
+ * Row R: [0.787, -0.715, -0.072]; Row G: [-0.213, 0.285, -0.072]; Row B: [-0.213, -0.715, 0.928].
+ */
+private val hueRotateC1 =
+    arrayOf(
+        floatArrayOf(0.787f, -0.715f, -0.072f),
+        floatArrayOf(-0.213f, 0.285f, -0.072f),
+        floatArrayOf(-0.213f, -0.715f, 0.928f),
+    )
+
+/**
+ * Sine-scaled coefficients for the 3×3 RGB hue-rotation block (SVG §15.10).
+ * Row R: [-0.213, -0.715, 0.928]; Row G: [0.143, 0.140, -0.283]; Row B: [-0.787, 0.715, 0.072].
+ */
+private val hueRotateC2 =
+    arrayOf(
+        floatArrayOf(-0.213f, -0.715f, 0.928f),
+        floatArrayOf(0.143f, 0.140f, -0.283f),
+        floatArrayOf(-0.787f, 0.715f, 0.072f),
+    )
+
+/**
+ * Lower a [ColorMatrixType] to the expanded 20-float RGBA matrix carried by
+ * [RenderEffectSpec.ColorMatrix], ready for direct renderer application.
+ *
+ * Output is always 20 elements, row-major (R/G/B/A output rows × R/G/B/A
+ * input weights + bias column). Mapping:
+ * - [ColorMatrixType.Matrix] — passed through unchanged (parser has already
+ *   substituted identity for malformed `values`).
+ * - [ColorMatrixType.Saturate] — expanded via the SVG spec §15.10 saturate
+ *   formula; coefficients are the same luminance constants as [hueRotateC0].
+ * - [ColorMatrixType.HueRotate] — expanded from [hueRotateC0]/[hueRotateC1]/
+ *   [hueRotateC2] (values verbatim from SVG spec §15.10).
+ * - [ColorMatrixType.LuminanceToAlpha] — the fixed matrix whose A row is
+ *   [0.2125, 0.7154, 0.0721, 0, 0] (ITU-R BT.709 luma weights, SVG §15.10);
+ *   RGB rows are all-zero.
+ */
+private fun colorMatrixFor(type: ColorMatrixType): ImmutableList<Float> =
+    when (type) {
+        is ColorMatrixType.Matrix -> type.values
+        is ColorMatrixType.Saturate -> saturateMatrix(type.s)
+        is ColorMatrixType.HueRotate -> hueRotateMatrix(type.degrees)
+        ColorMatrixType.LuminanceToAlpha -> luminanceToAlphaMatrix
+    }
+
+private fun saturateMatrix(s: Float): ImmutableList<Float> =
+    persistentListOf(
+        // R row
+        0.213f + 0.787f * s,
+        0.715f - 0.715f * s,
+        0.072f - 0.072f * s,
+        0f,
+        0f,
+        // G row
+        0.213f - 0.213f * s,
+        0.715f + 0.285f * s,
+        0.072f - 0.072f * s,
+        0f,
+        0f,
+        // B row
+        0.213f - 0.213f * s,
+        0.715f - 0.715f * s,
+        0.072f + 0.928f * s,
+        0f,
+        0f,
+        // A row
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+
+private fun hueRotateMatrix(degrees: Float): ImmutableList<Float> {
+    val theta = degrees * PI.toFloat() / 180f
+    val c = cos(theta)
+    val s = sin(theta)
+    // Build 3×3 RGB block: cell[row][col] = c0[col] + c·c1[row][col] + s·c2[row][col]
+    val rgb =
+        Array(3) { row ->
+            FloatArray(3) { col -> hueRotateC0[col] + c * hueRotateC1[row][col] + s * hueRotateC2[row][col] }
+        }
+    return persistentListOf(
+        // R row: Rr, Rg, Rb, Ra=0, Rbias=0
+        rgb[0][0],
+        rgb[0][1],
+        rgb[0][2],
+        0f,
+        0f,
+        // G row
+        rgb[1][0],
+        rgb[1][1],
+        rgb[1][2],
+        0f,
+        0f,
+        // B row
+        rgb[2][0],
+        rgb[2][1],
+        rgb[2][2],
+        0f,
+        0f,
+        // A row
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+}
+
+private val luminanceToAlphaMatrix: ImmutableList<Float> =
+    persistentListOf(
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0.2125f,
+        0.7154f,
+        0.0721f,
+        0f,
+        0f,
+    )

@@ -178,7 +178,7 @@ class FilterParseTest {
                 parse(
                     """<svg>
                     <filter id="f">
-                        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+                        <feImage href="texture.png"/>
                     </filter>
                 </svg>""",
                 )
@@ -198,7 +198,7 @@ class FilterParseTest {
                 "exactly one Info issue expected; got ${result.issues}",
             )
             assertTrue(
-                infoIssues.single().message.contains("feColorMatrix"),
+                infoIssues.single().message.contains("feImage"),
                 "issue message must name the unsupported element; got '${infoIssues.single().message}'",
             )
         }

@@ -97,26 +97,31 @@ data class ClipChild(
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Issue #70 subset: only [Blur] and [DropShadow]. Sealed → callers branch
- * with an exhaustive `when` (no `else`).
+ * Issue #70 subset: [Blur], [DropShadow], and (issue #197) [ColorMatrix].
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
- * - Only `feGaussianBlur` and the `feDropShadow` shorthand are supported;
- *   all other `fe*` primitives are dropped at parse time (the parser reports
- *   each unsupported primitive).
+ * - Only `feGaussianBlur`, the `feDropShadow` shorthand, and `feColorMatrix`
+ *   are supported; all other `fe*` primitives are dropped at parse time (the
+ *   parser reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Blur is computed in **sRGB**, not the SVG-default linearRGB
- *   `color-interpolation-filters`; colours near soft edges will differ
- *   slightly from a spec-compliant or resvg reference.
+ * - Blur and `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
+ *   `luminanceToAlpha`) are computed in **sRGB**, not the SVG-default
+ *   linearRGB `color-interpolation-filters`. Colours near soft edges (blur)
+ *   or near channel-mixing boundaries (feColorMatrix) will differ from a
+ *   spec-compliant or resvg reference. This causes a systematic SSIM offset
+ *   on channel-mixing test fixtures; `type=matrix` fixtures with non-normalised
+ *   values stay skipped, and `saturate-with-large/negative-coefficient`
+ *   fixtures stay skipped because resvg renders them as UB diagnostic images.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
  *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
  *   source-content bounds outset by `3σ` plus the absolute shadow offset for
- *   [DropShadow]; [Container.bounds] is pre-outset accordingly so the halo is
- *   not clipped. Results diverge from spec when the authored filter region is
- *   non-default.
+ *   [DropShadow]; [ColorMatrix] causes no geometric outset (per-pixel op).
+ *   [Container.bounds] is pre-outset accordingly so the halo is not clipped.
+ *   Results diverge from spec when the authored filter region is non-default.
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
@@ -153,6 +158,31 @@ sealed interface RenderEffectSpec {
         val radius: Float,
         /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
         val color: Color.Resolved,
+    ) : RenderEffectSpec
+
+    /**
+     * A per-pixel colour transform: the fully expanded 5×4 RGBA colour matrix
+     * ready for direct renderer application.
+     *
+     * The projection has already lowered the authored [FilterPrimitive.ColorMatrix]
+     * `type` (`matrix` / `saturate` / `hueRotate` / `luminanceToAlpha`) into
+     * this single flat matrix; renderers apply [matrix] verbatim and need not
+     * re-inspect the SVG `type` or [com.parsleyj.vektor.core.model.ColorMatrixType].
+     * This carries on [Container.effect] (a filtered leaf is wrapped in a
+     * synthetic single-child [Container]).
+     *
+     * [matrix] always has exactly 20 elements in row-major order: four output
+     * rows (R, G, B, A), each with five coefficients (R-weight, G-weight,
+     * B-weight, A-weight, bias). The parser substitutes the identity matrix
+     * for malformed or missing `values`, so renderers may assert `size == 20`.
+     *
+     * **Gotcha:** unlike [Blur] and [DropShadow], a [ColorMatrix] is a
+     * per-pixel operation with no geometric spread — it requires no layer-rect
+     * outset and the source [Container.bounds] remains unchanged.
+     */
+    data class ColorMatrix(
+        /** The 20 expanded RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). Always size 20. */
+        val matrix: ImmutableList<Float>,
     ) : RenderEffectSpec
 }
 

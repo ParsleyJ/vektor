@@ -41,7 +41,83 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.OffscreenFallback -> {
             renderViaOffscreenFallback(scope, bounds, plan, opacity, drawChildren)
         }
+
+        is AndroidEffectPlan.ColorMatrix -> {
+            renderViaColorMatrix(scope, bounds, plan, opacity, drawChildren)
+        }
     }
+}
+
+/**
+ * Per-pixel colour-matrix path (issue #197).
+ *
+ * Records [drawChildren] into a `RenderNode` covering [bounds] and attaches a
+ * `android.graphics.RenderEffect.createColorFilterEffect` built from an
+ * `android.graphics.ColorMatrixColorFilter` over the plan's 20-float matrix
+ * (API ≥ 31), then draws the node back at [opacity].
+ *
+ * RED-phase stub: applies the colour filter but performs NO offscreen/software
+ * fallback for pre-API-31 or software canvases.
+ *
+ * TODO(GREEN #197): add a pre-API-31 / software-canvas fallback that applies
+ *   the ColorMatrixColorFilter via an offscreen bitmap + paint colorFilter,
+ *   mirroring [renderViaOffscreenFallback]. Wire the plan selection in
+ *   [planAndroidEffect] accordingly if a fallback tier is introduced.
+ */
+private fun renderViaColorMatrix(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.ColorMatrix,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        // RED stub: no pre-S fallback yet — render unfiltered. See TODO above.
+        scope.drawChildren()
+        return
+    }
+
+    val geom = effectLayerGeometry(bounds)
+
+    val node = android.graphics.RenderNode("vektor-effect")
+    node.setPosition(0, 0, geom.bitmapWidth, geom.bitmapHeight)
+    node.alpha = opacity
+
+    val recordingCanvas = node.beginRecording()
+    try {
+        val recordingComposeCanvas = Canvas(recordingCanvas)
+        CanvasDrawScope().draw(
+            density = scope.drawContext.density,
+            layoutDirection = scope.layoutDirection,
+            canvas = recordingComposeCanvas,
+            size = Size(geom.bitmapWidth.toFloat(), geom.bitmapHeight.toFloat()),
+        ) {
+            translate(geom.recordDx, geom.recordDy) {
+                drawChildren()
+            }
+        }
+    } finally {
+        node.endRecording()
+    }
+
+    node.setRenderEffect(androidColorMatrixEffectFor(plan))
+
+    val nativeCanvas = scope.drawContext.canvas.nativeCanvas
+    nativeCanvas.save()
+    nativeCanvas.translate(geom.compositeDx, geom.compositeDy)
+    nativeCanvas.drawRenderNode(node)
+    nativeCanvas.restore()
+}
+
+/**
+ * Build an `android.graphics.RenderEffect` that applies the plan's expanded
+ * 20-float RGBA matrix as a `ColorMatrixColorFilter` (API ≥ 31).
+ *
+ * **Gotcha:** requires API ≥ 31; only call this on the colour-matrix path.
+ */
+private fun androidColorMatrixEffectFor(plan: AndroidEffectPlan.ColorMatrix): android.graphics.RenderEffect {
+    val colorFilter = android.graphics.ColorMatrixColorFilter(plan.matrix.toFloatArray())
+    return android.graphics.RenderEffect.createColorFilterEffect(colorFilter)
 }
 
 /**

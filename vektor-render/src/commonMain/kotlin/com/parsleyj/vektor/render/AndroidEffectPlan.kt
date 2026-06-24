@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The platform-neutral decision of which Android layering strategy to use and
@@ -45,6 +46,21 @@ internal sealed interface AndroidEffectPlan {
         val blurRadiusX: Float,
         val blurRadiusY: Float,
         val shadow: ShadowGeometry?,
+    ) : AndroidEffectPlan
+
+    /**
+     * Apply the expanded 5×4 RGBA colour matrix of an `feColorMatrix`
+     * primitive (issue #197) as a per-pixel colour transform.
+     *
+     * A per-pixel op with no geometric spread, so it carries no blur radii —
+     * unlike [RenderNode]/[OffscreenFallback]. The platform actual maps
+     * [matrix] to an `android.graphics.ColorMatrixColorFilter` via a
+     * `RenderEffect.createColorFilterEffect` (API ≥ 31).
+     *
+     * @property matrix The 20 expanded RGBA coefficients, row-major.
+     */
+    data class ColorMatrix(
+        val matrix: ImmutableList<Float>,
     ) : AndroidEffectPlan
 }
 
@@ -95,6 +111,12 @@ internal fun planAndroidEffect(
             blurRadiusX = effect.radius
             blurRadiusY = effect.radius
             shadow = ShadowGeometry(dx = effect.dx, dy = effect.dy, color = effect.color)
+        }
+
+        is RenderEffectSpec.ColorMatrix -> {
+            // Per-pixel colour transform: no blur radii / fallback tier — the
+            // actual applies it via a ColorMatrixColorFilter render effect.
+            return AndroidEffectPlan.ColorMatrix(matrix = effect.matrix)
         }
     }
     return if (hardwareAccelerated && apiLevel >= 31) {

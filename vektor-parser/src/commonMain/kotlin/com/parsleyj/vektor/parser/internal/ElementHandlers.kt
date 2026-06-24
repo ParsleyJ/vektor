@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
@@ -36,6 +37,8 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.CssPolicy
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -214,9 +217,9 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
 
 /**
  * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
- * via `filter="url(#id)"`; only `feGaussianBlur` and `feDropShadow` are
- * modeled, every other `fe*` is dropped with one Info issue (see
- * [parseFilterPrimitives]).
+ * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`, and
+ * `feColorMatrix` are modeled; every other `fe*` is dropped with one Info
+ * issue (see [parseFilterPrimitives]).
  *
  * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
  * `primitiveUnits`) are silently ignored — approximation documented in
@@ -236,9 +239,9 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * end tag, modeled on [parseGradientStops] (typed values, NOT the
  * generic container-children dispatch).
  *
- * Only `feGaussianBlur` and `feDropShadow` are modelled; any other
- * `fe*` element produces exactly one [Severity.Info] issue and is
- * skipped. The defaults come from the plan §2.2:
+ * Only `feGaussianBlur`, `feDropShadow`, and (issue #197) `feColorMatrix`
+ * are modelled; any other `fe*` element produces exactly one
+ * [Severity.Info] issue and is skipped. The defaults come from the plan §2.2:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
 private fun parseFilterPrimitives(
@@ -258,6 +261,11 @@ private fun parseFilterPrimitives(
                     "feDropShadow" -> {
                         primitives += parseFeDropShadow(ctx)
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDropShadow")
+                    }
+
+                    "feColorMatrix" -> {
+                        primitives += parseFeColorMatrix(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feColorMatrix")
                     }
 
                     else -> {
@@ -307,6 +315,76 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
             ?.firstOrNull()
             ?.toFloatOrNull() ?: 0f
     return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation)
+}
+
+/** The 5×4 identity RGBA colour matrix, row-major (20 coefficients). */
+private val identity20: ImmutableList<Float> =
+    persistentListOf(
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+
+/**
+ * Parse an `<feColorMatrix>` primitive. Reads `type` (case-sensitive SVG
+ * keyword: `matrix` | `saturate` | `hueRotate` | `luminanceToAlpha`) and
+ * `values` (tokens split on `[ ,]+`), producing the matching
+ * [ColorMatrixType] variant.
+ *
+ * Defaults when `type` is absent or unknown: both fall back to the
+ * `matrix` lacuna (SVG spec §15.10), then parse `values` as 20 floats; a
+ * non-20-length or non-numeric `values` yields the identity matrix. For
+ * `saturate` the missing-`values` default is 1f (identity); for
+ * `hueRotate` it is 0°. `luminanceToAlpha` ignores `values` entirely.
+ *
+ * **Gotcha:** an unrecognised `type` keyword (e.g. a future SVG value) is
+ * silently treated as `matrix`, NOT as an error and NOT an issue is
+ * emitted — the SVG spec §15.10 lacuna value is `matrix`.
+ */
+private fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
+    val typeAttr = ctx.pull.attribute("type")?.trim()
+    val tokens = tokenizeValues(ctx.pull.attribute("values"))
+    val colorMatrixType =
+        when (typeAttr) {
+            null, "matrix" -> parseColorMatrixTypeMatrix(tokens)
+
+            "saturate" -> ColorMatrixType.Saturate(tokens.firstOrNull()?.toFloatOrNull() ?: 1f)
+
+            "hueRotate" -> ColorMatrixType.HueRotate(tokens.firstOrNull()?.toFloatOrNull() ?: 0f)
+
+            "luminanceToAlpha" -> ColorMatrixType.LuminanceToAlpha
+
+            // Unknown type attr: SVG spec §15.10 says the lacuna value is "matrix",
+            // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
+            else -> parseColorMatrixTypeMatrix(tokens)
+        }
+    return FilterPrimitive.ColorMatrix(colorMatrixType)
+}
+
+private fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(Regex("[ ,]+"))?.filter { it.isNotEmpty() } ?: emptyList()
+
+private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
+    if (tokens.size != 20) return ColorMatrixType.Matrix(identity20)
+    val floats = tokens.map { it.toFloatOrNull() }
+    if (floats.any { it == null }) return ColorMatrixType.Matrix(identity20)
+    return ColorMatrixType.Matrix(floats.filterNotNull().toPersistentList())
 }
 
 /**

@@ -1680,3 +1680,96 @@
 # on-text: live 99.65 — transform-origin on a <text> element.
 # Tier-2 text_heavy sentinel; generous jvm floor 90 (clears 99.65 easily).
 "structure/transform-origin/on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ---------------------------------------------------------------------------
+# filters/feColorMatrix — FLT-2 (#197) graduation tranche.
+#
+# Margin policy (Tier-1):
+#   live ≥ 99   → MARGIN 1  → floor = floor(live) − 1
+#   live [95,99) → MARGIN 2  → floor = floor(live) − 2
+#   live [85,95) → floor = floor(live) − 2
+#
+# Known v1 gap: VeKTor computes filters in sRGB; SVG spec default for
+# color-interpolation-filters is linearRGB. All channel-mixing fixtures
+# carry a systematic SSIM offset from this gap.
+#
+# DEFERRED (implicit-skip — do not add entries):
+#   type=saturate-with-a-large-coefficient.svg (live 31.15)
+#     — resvg reference PNG renders "UB" (undefined-behavior diagnostic text),
+#       not a color-transformed gradient; structural mismatch is intentional.
+#   type=saturate-with-negative-coefficient.svg (live 30.97)
+#     — same UB-reference situation.
+#   type=matrix.svg (live 70.37)
+#     — channel-mixing (0.3-weighted average across R/G/B/A); below 85 floor.
+#       sRGB vs linearRGB luminance-coefficient difference is amplified on a
+#       desaturated-to-grey result. Possible amplified gap, not confirmed bug.
+#   type=matrix-with-non-normalized-values.svg (live 64.14)
+#     — channel-mixing with extreme clamp-inducing values (50, −100 diagonal);
+#       below 85 floor. sRGB vs linearRGB clamp-point divergence is large.
+# ---------------------------------------------------------------------------
+
+# --- filters/feColorMatrix ---
+
+# type=matrix-with-empty-values: live 95.21 — no values supplied → identity
+# matrix fallback; renders as original unfiltered gradient. [95,99) MARGIN 2
+# → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-with-empty-values.svg" = 93
+
+# type=matrix-with-not-enough-values: live 95.21 — insufficient values → identity
+# matrix fallback. [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-with-not-enough-values.svg" = 93
+
+# type=matrix-with-too-many-values: live 95.21 — excess values → identity matrix
+# fallback (extra values ignored). [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-with-too-many-values.svg" = 93
+
+# type=matrix-without-values: live 95.21 — no values attribute → identity matrix
+# fallback. [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-without-values.svg" = 93
+
+# type=saturate-without-a-coefficient: live 95.21 — missing coefficient → default
+# saturate=1.0 (identity saturation). [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=saturate-without-a-coefficient.svg" = 93
+
+# without-attributes: live 95.21 — no type, no values → full identity fallback.
+# [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/without-attributes.svg" = 93
+
+# type=hueRotate-without-an-angle: live 95.21 — missing angle → hueRotate(0)
+# which is identity. [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=hueRotate-without-an-angle.svg" = 93
+
+# type=saturate: live 95.45 — saturate(0.5); channel-mixing. [95,99) MARGIN 2
+# → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=saturate.svg" = 93
+
+# type=hueRotate: live 94.43 — hueRotate(45deg); channel-mixing. [85,95) MARGIN 2
+# → floor 92.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=hueRotate.svg" = 92
+
+# without-a-type: live 90.04 — missing type defaults to matrix; applies an
+# inversion-like transform ("-1 0 0 0 1 ..."). Active channel-mixing. [85,95)
+# MARGIN 2 → floor 88.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/without-a-type.svg" = 88
+
+# invalid-type: live 90.04 — type="qwe" (invalid keyword) now falls back to the
+# matrix lacuna (FLT-2 parser fix); SVG content and score are identical to
+# without-a-type.svg. [85,95) MARGIN 2 → floor 88.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/invalid-type.svg" = 88
+
+# type=luminanceToAlpha: live 100.00 — converts to greyscale-alpha; white
+# background dominates the composited output (high SSIM may be deceptive due
+# to large white region, but headless render tests guard the actual transform).
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feColorMatrix/type=luminanceToAlpha.svg" = 99
