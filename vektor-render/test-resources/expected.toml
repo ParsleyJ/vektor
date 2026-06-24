@@ -634,6 +634,26 @@
 "structure/g/recursive-inheritance.svg" = 98
 
 # ---------------------------------------------------------------------------
+# structure/a — the <a> hyperlink-wrapper graduation tranche (STR-3, issue #178).
+# Probe sweep 2026-06-24.
+#
+# on-shape.svg:     live 100.00 — <a> wrapping a green rect on white; opaque,
+#   deterministic. Tier-1, MARGIN 1 → floor 99.
+# on-text.svg:      live 100.00 — <a> wrapping a <text> element. Tier-2.
+# inside-text.svg:  live 100.00 — inline <a> child of <text>. Tier-2.
+#   (This fixture exercises the inline content fix; high score confirms it.)
+# on-tspan.svg:     live  98.86 — <a> wrapping a <tspan>. Tier-2.
+# inside-tspan.svg: live  96.80 — inline <a> inside a <tspan>. Tier-2.
+#   (Inline content fix confirmed here; generous Tier-2 floor 90.)
+# ---------------------------------------------------------------------------
+
+"structure/a/on-shape.svg" = 99
+"structure/a/on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+"structure/a/inside-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+"structure/a/on-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+"structure/a/inside-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ---------------------------------------------------------------------------
 # shapes/path — the <path> graduation tranche: the full directory.
 # Every command letter, the arc-flag comma-wsp edge cases, and the
 # error-recovery fixtures (invalid-data-in-L, missing-coordinate-in-L —
