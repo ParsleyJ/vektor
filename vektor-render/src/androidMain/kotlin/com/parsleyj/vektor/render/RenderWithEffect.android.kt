@@ -53,7 +53,39 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.Offset -> {
             renderViaOffset(scope, bounds, plan, opacity, drawChildren)
         }
+
+        is AndroidEffectPlan.Morphology -> {
+            renderViaMorphology(scope, bounds, plan, opacity, drawChildren)
+        }
     }
+}
+
+/**
+ * Geometric erode/dilate path (`feMorphology`, issue #203).
+ *
+ * Android exposes no public morphology `RenderEffect` (there is no
+ * `createErodeEffect` / `createDilateEffect`, and `ColorMatrixColorFilter` is a
+ * per-pixel colour op, not a spatial kernel). The GREEN implementation must
+ * therefore apply the erode/dilate over an offscreen bitmap on the CPU.
+ *
+ * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
+ * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
+ * by the Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #203): apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
+ *   [plan].ry, per [plan].operator) over an offscreen bitmap on the CPU — there
+ *   is no hardware morphology RenderEffect on Android — then composite at
+ *   [opacity].
+ */
+private fun renderViaMorphology(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.Morphology,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no erode/dilate applied yet — render unfiltered. See TODO above.
+    scope.drawChildren()
 }
 
 /**

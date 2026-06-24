@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
@@ -56,7 +57,19 @@ internal actual fun renderWithEffect(
 
         // per-pixel, per-channel op; no σ, no disable case
 
-        is RenderEffectSpec.Offset -> {} // pure translation; no σ, no disable case
+        is RenderEffectSpec.Offset -> {}
+
+        // pure translation; no σ, no disable case
+
+        is RenderEffectSpec.Morphology -> {
+            // SVG spec §15.21: a non-positive radius disables the filter — the
+            // element renders unchanged. Guard before handing to Skia, which
+            // rejects radius ≤ 0 (mirrors the Blur σ ≤ 0 early-out above).
+            if (effect.rx <= 0f || effect.ry <= 0f) {
+                scope.drawChildren()
+                return
+            }
+        }
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
@@ -133,6 +146,15 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
             // Pure translation: shift the source by (dx, dy). No input filter,
             // no crop rect.
             ImageFilter.makeOffset(spec.dx, spec.dy, null, null)
+        }
+
+        is RenderEffectSpec.Morphology -> {
+            // Geometric erode/dilate by the kernel radius. No input filter, no
+            // crop rect. Branch the operator exhaustively (no `else`).
+            when (spec.operator) {
+                is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, null, null)
+                is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, null, null)
+            }
         }
     }
 

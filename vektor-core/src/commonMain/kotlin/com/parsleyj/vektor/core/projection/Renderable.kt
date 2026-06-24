@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgNode
@@ -98,14 +99,14 @@ data class ClipChild(
  * stays Compose-free.
  *
  * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix],
- * (issue #198) [ComponentTransfer], and (issue #199) [Offset]. Sealed →
- * callers branch with an exhaustive `when` (no `else`).
+ * (issue #198) [ComponentTransfer], (issue #199) [Offset], and (issue #203)
+ * [Morphology]. Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
- * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`, and
- *   `feComponentTransfer` are supported; all other `fe*` primitives are dropped
- *   at parse time (the parser reports each unsupported primitive as an Info
- *   issue).
+ * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
+ *   `feComponentTransfer`, `feOffset`, and `feMorphology` are supported; all
+ *   other `fe*` primitives are dropped at parse time (the parser reports each
+ *   unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
  * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
@@ -115,6 +116,7 @@ data class ClipChild(
  *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
  *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
  *   RGB transfers at score 100; the sRGB offset is a documented v1 gap.
+ *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
  * - `feComponentTransfer` alpha-channel (`feFuncA`) transfers via a
  *   non-monotonic table diverge from a spec-compliant reference: the skiko
  *   `ColorFilter.makeTableARGB` implementation applies LUTs on a **premultiplied**
@@ -128,9 +130,14 @@ data class ClipChild(
  *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
  *   source-content bounds outset by `3σ` plus the absolute offset for
  *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
- *   [ComponentTransfer] are per-pixel ops and cause no geometric outset.
- *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
- *   Results diverge from spec when the authored filter region is non-default.
+ *   [ComponentTransfer] are per-pixel ops and cause no geometric outset;
+ *   [Morphology] (`dilate`) outsets by the kernel radius — `erode` shrinks
+ *   inward and needs no outset. [Container.bounds] is pre-outset accordingly
+ *   so the effect is not clipped. Results diverge from spec when the authored
+ *   filter region is non-default.
+ * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1 to
+ *   [Offset] or [Morphology] radii — those values are always treated as
+ *   user-coordinate units.
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
@@ -256,6 +263,35 @@ sealed interface RenderEffectSpec {
         val dx: Float,
         /** Y offset in user units. */
         val dy: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * A geometric erode/dilate of the source graphic by a kernel of half-extent
+     * ([rx], [ry]) user units (`feMorphology`, issue #203): per-channel MIN
+     * ([MorphologyOperator.Erode]) or MAX ([MorphologyOperator.Dilate]) over
+     * the neighbourhood.
+     *
+     * Like [Offset] — and unlike the per-pixel [ColorMatrix]/[ComponentTransfer]
+     * — `dilate` is a GEOMETRIC spread that grows content beyond the original
+     * source bounds; [Container.bounds] is pre-outset by `max(rx, 0)` ×
+     * `max(ry, 0)` so the fattened content is not clipped by the layer rect.
+     * `erode` shrinks inward and requires no outset. Because the operation is a
+     * monotonic min/max, there is no sRGB/linearRGB colour-space gap.
+     *
+     * [operator] is carried unchanged from [FilterPrimitive.Morphology.operator];
+     * the render seam branches on it to call the platform erode vs. dilate API.
+     * [rx]/[ry] are passed unchanged from [FilterPrimitive.Morphology]; the render
+     * seam's disable-guard rejects ≤ 0 values (per SVG §15.21 "a negative or zero
+     * value in either direction disables the effect") and passes through the source
+     * unchanged in that case.
+     */
+    data class Morphology(
+        /** Erode vs. dilate (carried from [FilterPrimitive.Morphology.operator]). */
+        val operator: MorphologyOperator,
+        /** Kernel half-extent on the X axis, in user units. */
+        val rx: Float,
+        /** Kernel half-extent on the Y axis, in user units. */
+        val ry: Float,
     ) : RenderEffectSpec
 }
 

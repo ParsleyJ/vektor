@@ -1921,3 +1921,86 @@
 # v1: primitiveUnits=objectBoundingBox not applied; VeKTor ignores primitiveUnits so
 # dx/dy are treated as userSpaceOnUse, producing no bbox-scaled shift where resvg
 # applies the bbox factor. Score <85 → not graduated.
+
+# --- filters/feMorphology (FLT-6 #203) ---
+# Probe sweep 2026-06-24. Morphology is a per-channel MONOTONIC min/max op
+# so no sRGB-vs-linearRGB color-space gap; expect high scores throughout.
+# Primary residual is filter-region / AA edge approximation at kernel boundaries.
+#
+# Margin policy (Tier-1):
+#   ≥ 99   → MARGIN 1 → floor = floor(live) − 1
+#   [95,99) → MARGIN 2 → floor = floor(live) − 2
+#   [85,95) → MARGIN 2 → floor = floor(live) − 2
+#   < 85   → DEFER (implicit-skip, no entry)
+#
+# Identity / disable group (zero-radius, negative-radius, no-radius,
+# empty-radius, radius-with-too-many-values): all score 99.59 (pass-through).
+# Pinned at floor 99 per disable-group policy (higher than normal MARGIN 1
+# because these must stay pixel-near-perfect — any divergence signals a
+# disable-guard regression).
+
+# zero-radius: live 99.59 — radius=0 → guard disables filter → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/zero-radius.svg" = 99
+
+# negative-radius: live 99.59 — negative radius clamped to 0 → guard disables → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/negative-radius.svg" = 99
+
+# no-radius: live 99.59 — radius attribute absent → defaults to 0 → guard disables → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/no-radius.svg" = 99
+
+# empty-radius: live 99.59 — radius="" (empty) → parse fallback to 0 → guard disables → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/empty-radius.svg" = 99
+
+# radius-with-too-many-values: live 99.59 — excess values (e.g. "5 5 5") → SVG spec
+# requires parsing only first two; extra values ignored; effective radius matches the
+# standard two-value case. Disable-group pin → floor 99.
+"filters/feMorphology/radius-with-too-many-values.svg" = 99
+
+# simple-case: live 99.57 — erode operator with radius=10 on seagreen gradient rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feMorphology/simple-case.svg" = 98
+
+# operator=dilate: live 99.77 — dilate operator with radius=10 on seagreen gradient rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feMorphology/operator=dilate.svg" = 98
+
+# source-with-opacity: live 99.33 — erode on a semi-transparent source.
+# [95,99) MARGIN 2 → floor 97.
+"filters/feMorphology/source-with-opacity.svg" = 97
+
+# radius=10-1: live 97.53 — anisotropic erode (rx=10, ry=1).
+# [95,99) MARGIN 2 → floor 95.
+"filters/feMorphology/radius=10-1.svg" = 95
+
+# radius=1-10: live 97.53 — anisotropic erode (rx=1, ry=10).
+# [95,99) MARGIN 2 → floor 95.
+"filters/feMorphology/radius=1-10.svg" = 95
+
+# radius=0.5: live 94.91 — sub-pixel erode (fractional radius, both axes).
+# [85,95) MARGIN 2 → floor 92.
+"filters/feMorphology/radius=0.5.svg" = 92
+
+# huge-radius: live 100.00 — radius=9999 erodes/dilates everything; both VeKTor and
+# resvg saturate the result (saturated pixel grid matches). ≥ 99 MARGIN 1 → floor 99.
+"filters/feMorphology/huge-radius.svg" = 99
+
+# DEFERRED — radius=0.5-with-objectBoundingBox: live 68.75 (<85 → DEFER).
+# v1 does not apply primitiveUnits=objectBoundingBox to the morphology radius;
+# radius stays in userSpaceOnUse, producing a differently-scaled kernel vs resvg.
+# Same documented gap as filters/feOffset/with-primitiveUnits=objectBoundingBox.
+# TODO: graduate when primitiveUnits=objectBoundingBox lands.
+# (implicit-skip — no entry)
+
+# DEFERRED — radius=10-0: live 87.75 (deferred for the resvg deviation below, not a margin failure).
+# VeKTor applies a spec-compliant pass-through: SVG §15.21 states "a negative or
+# zero value in either direction disables the effect", so ry=0 disables the whole
+# filter regardless of rx. resvg instead applies a single-axis (horizontal-only)
+# erode — treating ry=0 as a 1-pixel-tall kernel rather than a disable signal.
+# This is a resvg-specific deviation from §15.21; VeKTor's behaviour is correct.
+# Score 87.75 reflects the resvg deviation, not a VeKTor defect.
+# TODO: graduate if/when resvg aligns with §15.21, or close as wontfix.
+# (implicit-skip — no entry)

@@ -323,8 +323,8 @@ data class SvgSymbol internal constructor(
  * a `<filter>` carries no rendered style.
  *
  * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
- * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`, and
- * (issue #199) `feOffset` are
+ * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`,
+ * (issue #199) `feOffset`, and (issue #203) `feMorphology` are
  * modeled; every other `fe*` primitive is silently dropped at parse time
  * (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
  *
@@ -469,6 +469,69 @@ sealed interface FilterPrimitive {
         /** Y offset in user units. */
         val dy: Float,
     ) : FilterPrimitive
+
+    /**
+     * `feMorphology` (issue #203): applies a per-channel min (`erode`) or max
+     * (`dilate`) over a rectangular kernel of half-extent ([radiusX], [radiusY])
+     * user units, thinning or fattening the source graphic.
+     *
+     * Unlike [ColorMatrix] and [ComponentTransfer] (per-pixel colour ops that
+     * leave geometry in place), `dilate` is a GEOMETRIC primitive — it grows
+     * content beyond its original bounds, so the projection must outset
+     * [com.parsleyj.vektor.core.projection.Renderable.Container.bounds]
+     * accordingly; `erode` shrinks inward and needs no outset. See
+     * [com.parsleyj.vektor.core.projection.RenderEffectSpec.Morphology] for the
+     * renderer-facing contract and the outset rule. The operation is a monotonic
+     * min/max (not colour-mixing), so there is no sRGB/linearRGB colour-space gap.
+     *
+     * Both [radiusX] and [radiusY] default to `0` (SVG §15.21 lacuna) when
+     * absent or unparseable.
+     *
+     * **Gotcha:** a zero or negative [radiusX] OR [radiusY] disables the effect
+     * per SVG §15.21 ("a negative or zero value in either direction disables the
+     * effect") — the source passes through unchanged. A radius pair such as
+     * `radius="10 0"` (degenerate zero-height kernel) therefore disables the
+     * filter entirely, even though the other axis is non-zero.
+     *
+     * **Gotcha:** [radiusX]/[radiusY] are user-coordinate units; the
+     * `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1.
+     *
+     * **Gotcha:** an absent or unknown `operator` keyword falls back to
+     * `erode` (SVG §15.21 lacuna).
+     */
+    data class Morphology(
+        /** Erode vs. dilate (the SVG `operator` keyword). */
+        val operator: MorphologyOperator,
+        /** Kernel half-extent on the X axis, in user units. */
+        val radiusX: Float,
+        /** Kernel half-extent on the Y axis, in user units. */
+        val radiusY: Float,
+    ) : FilterPrimitive
+}
+
+/**
+ * The `operator` keyword of an `feMorphology` primitive (SVG §15.21): selects
+ * whether each pixel's output is the per-channel MIN (`erode`, shrinks/thins)
+ * or per-channel MAX (`dilate`, grows/fattens) over the kernel neighbourhood.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`); a new keyword
+ * addition breaks every branch site at compile time.
+ *
+ * **Gotcha:** the SVG §15.21 lacuna for an absent or unrecognised `operator`
+ * attribute is `erode` (not `dilate`).
+ */
+sealed interface MorphologyOperator {
+    /**
+     * `operator="erode"` (also the §15.21 lacuna): the per-channel MIN over
+     * the kernel — shrinks/thins the source graphic.
+     */
+    data object Erode : MorphologyOperator
+
+    /**
+     * `operator="dilate"`: the per-channel MAX over the kernel — grows/fattens
+     * the source graphic and expands its bounds.
+     */
+    data object Dilate : MorphologyOperator
 }
 
 /**

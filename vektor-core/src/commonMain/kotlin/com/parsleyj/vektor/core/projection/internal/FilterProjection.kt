@@ -79,6 +79,9 @@ internal object FilterProjection {
      *   (see [lutFor]).
      * - [FilterPrimitive.Offset] → [RenderEffectSpec.Offset]: dx/dy passed
      *   through unchanged; [spreadPadding] accounts for the geometric outset.
+     * - [FilterPrimitive.Morphology] → [RenderEffectSpec.Morphology]: operator
+     *   and radii passed through unchanged; [spreadPadding] accounts for the
+     *   dilate outset.
      */
     private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
         when (primitive) {
@@ -113,6 +116,14 @@ internal object FilterProjection {
 
             is FilterPrimitive.Offset -> {
                 RenderEffectSpec.Offset(dx = primitive.dx, dy = primitive.dy)
+            }
+
+            is FilterPrimitive.Morphology -> {
+                RenderEffectSpec.Morphology(
+                    operator = primitive.operator,
+                    rx = primitive.radiusX,
+                    ry = primitive.radiusY,
+                )
             }
         }
 
@@ -153,6 +164,13 @@ internal object FilterProjection {
      *   so the layer rect must be large enough to contain the displaced content
      *   in any direction — symmetric is a safe superset that mirrors the
      *   DropShadow offset term.
+     * - Morphology: `max(rx, 0)` × `max(ry, 0)`. `dilate` grows content
+     *   outward by the kernel radius, so the layer rect must be large enough to
+     *   hold the fattened result. `erode` shrinks inward — no outset needed —
+     *   so negative or zero radii clamp to zero here. The actual disable-guard
+     *   for ≤ 0 radii (per SVG §15.21 "a negative or zero value disables the
+     *   effect") lives in the skiko/Android `renderWithEffect` call site,
+     *   mirroring the Blur σ ≤ 0 guard.
      */
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
@@ -169,6 +187,11 @@ internal object FilterProjection {
             // Geometric shift: symmetric abs outset so the displaced content is
             // not clipped regardless of the sign of dx/dy.
             is RenderEffectSpec.Offset -> Pair(abs(spec.dx), abs(spec.dy))
+
+            // Outset by the kernel radius so dilate's fattened content is not
+            // clipped by the layer rect. Erode shrinks inward; no outset needed,
+            // so negative radii are clamped to zero (issue #203).
+            is RenderEffectSpec.Morphology -> Pair(maxOf(spec.rx, 0f), maxOf(spec.ry, 0f))
         }
 }
 

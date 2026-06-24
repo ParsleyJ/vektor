@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import kotlinx.collections.immutable.ImmutableList
@@ -98,6 +99,25 @@ internal sealed interface AndroidEffectPlan {
         val dx: Float,
         val dy: Float,
     ) : AndroidEffectPlan
+
+    /**
+     * Apply the geometric erode/dilate of an `feMorphology` primitive
+     * (issue #203), thinning or fattening the source by a kernel of
+     * half-extent ([rx], [ry]) user units, selected by [operator].
+     *
+     * Carries no blur radii — a morphology, not a blur. Android exposes no
+     * public morphology `RenderEffect`, so the platform actual must implement
+     * it on the CPU over an offscreen bitmap (see [Morphology]'s render stub).
+     *
+     * @property operator Erode vs. dilate.
+     * @property rx Kernel half-extent on the X axis, in user units.
+     * @property ry Kernel half-extent on the Y axis, in user units.
+     */
+    data class Morphology(
+        val operator: MorphologyOperator,
+        val rx: Float,
+        val ry: Float,
+    ) : AndroidEffectPlan
 }
 
 /**
@@ -170,6 +190,16 @@ internal fun planAndroidEffect(
             // Pure translation: no blur radii / fallback tier — the actual
             // applies it via a RenderEffect.createOffsetEffect.
             return AndroidEffectPlan.Offset(dx = effect.dx, dy = effect.dy)
+        }
+
+        is RenderEffectSpec.Morphology -> {
+            // Geometric erode/dilate: no blur radii / fallback tier — the actual
+            // implements it on the CPU (Android has no morphology RenderEffect).
+            return AndroidEffectPlan.Morphology(
+                operator = effect.operator,
+                rx = effect.rx,
+                ry = effect.ry,
+            )
         }
     }
     return if (hardwareAccelerated && apiLevel >= 31) {

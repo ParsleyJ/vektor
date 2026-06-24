@@ -11,6 +11,7 @@ import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -219,8 +220,8 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
 /**
  * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
  * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`,
- * `feColorMatrix`, `feComponentTransfer`, and `feOffset` are modeled; every
- * other `fe*` is dropped with one Info issue (see [parseFilterPrimitives]).
+ * `feColorMatrix`, `feComponentTransfer`, `feOffset`, and `feMorphology` are
+ * modeled; every other `fe*` is dropped with one Info issue (see [parseFilterPrimitives]).
  *
  * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
  * `primitiveUnits`) are silently ignored — approximation documented in
@@ -241,9 +242,9 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * generic container-children dispatch).
  *
  * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feColorMatrix`
- * (issue #197), `feComponentTransfer` (issue #198), and `feOffset`
- * (issue #199). Any other `fe*`
- * element produces exactly one [Severity.Info] issue and is skipped.
+ * (issue #197), `feComponentTransfer` (issue #198), `feOffset` (issue #199),
+ * and `feMorphology` (issue #203). Any other `fe*` element produces exactly
+ * one [Severity.Info] issue and is skipped.
  * The defaults come from the plan §2.2:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
@@ -280,6 +281,11 @@ private fun parseFilterPrimitives(
                     "feOffset" -> {
                         primitives += parseFeOffset(ctx)
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feOffset")
+                    }
+
+                    "feMorphology" -> {
+                        primitives += parseFeMorphology(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feMorphology")
                     }
 
                     else -> {
@@ -343,6 +349,64 @@ private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
     return FilterPrimitive.Offset(dx = dx, dy = dy)
+}
+
+/**
+ * Parse an `<feMorphology>` primitive (issue #203).
+ *
+ * `operator`: `"dilate"` → [MorphologyOperator.Dilate]; any other value
+ * (absent, `"erode"`, or unrecognised keyword) → [MorphologyOperator.Erode],
+ * the SVG §15.21 lacuna.
+ *
+ * `radius`: parsed by [parseMorphologyRadius]; defaults to `(0, 0)` when
+ * absent or unparseable (SVG §15.21 lacuna). Negative values are preserved
+ * raw; the render seam's disable-guard rejects ≤ 0 at draw time per §15.21
+ * ("a negative or zero value in either direction disables the effect").
+ */
+private fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
+    val operator =
+        when (ctx.pull.attribute("operator")?.trim()) {
+            "dilate" -> MorphologyOperator.Dilate
+            else -> MorphologyOperator.Erode
+        }
+    val (rx, ry) = parseMorphologyRadius(ctx.pull.attribute("radius"))
+    return FilterPrimitive.Morphology(operator = operator, radiusX = rx, radiusY = ry)
+}
+
+/**
+ * Tokenise the `radius` attribute of `<feMorphology>` into a `(radiusX, radiusY)` pair.
+ *
+ * - Absent, empty, or first-token-unparseable → `(0, 0)` (§15.21 lacuna).
+ * - 1 valid token `r` → `(r, r)` (symmetric kernel).
+ * - 2 valid tokens `rx ry` → `(rx, ry)` (anisotropic kernel).
+ * - 3+ tokens → `(0, 0)` (SVG §15.21 "in-error" rule: disables the effect).
+ *
+ * **Gotcha:** negative values are preserved raw; the caller's render guard
+ * (not this parser) enforces the §15.21 disable rule for ≤ 0 radii.
+ */
+private fun parseMorphologyRadius(raw: String?): Pair<Float, Float> {
+    val tokens =
+        raw
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.split(Regex("[ ,]+"))
+            ?: return Pair(0f, 0f)
+    return when (tokens.size) {
+        1 -> {
+            val r = tokens[0].toFloatOrNull() ?: return Pair(0f, 0f)
+            Pair(r, r)
+        }
+
+        2 -> {
+            val rx = tokens[0].toFloatOrNull() ?: return Pair(0f, 0f)
+            val ry = tokens[1].toFloatOrNull() ?: return Pair(0f, 0f)
+            Pair(rx, ry)
+        }
+
+        else -> {
+            Pair(0f, 0f)
+        }
+    }
 }
 
 /** The 5×4 identity RGBA colour matrix, row-major (20 coefficients). */
