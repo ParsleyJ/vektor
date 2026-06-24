@@ -57,7 +57,40 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.Morphology -> {
             renderViaMorphology(scope, bounds, plan, opacity, drawChildren)
         }
+
+        is AndroidEffectPlan.ConvolveMatrix -> {
+            renderViaConvolveMatrix(scope, bounds, plan, opacity, drawChildren)
+        }
     }
+}
+
+/**
+ * Spatial convolution path (`feConvolveMatrix`, issue #204).
+ *
+ * Android exposes no public convolution `RenderEffect` (there is no
+ * `createConvolveEffect`, and `ColorMatrixColorFilter` is a per-pixel colour op,
+ * not a spatial kernel). The GREEN implementation must therefore apply the
+ * convolution over an offscreen bitmap on the CPU, mirroring [renderViaMorphology].
+ *
+ * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
+ * FLT-6's [renderViaMorphology] stub. The behaviour is still proven absent by the
+ * Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #204): apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
+ *   gain `1 / [plan].divisor`, [plan].bias, anchor [plan].targetX × [plan].targetY,
+ *   [plan].edgeMode, [plan].preserveAlpha) over an offscreen bitmap on the CPU —
+ *   there is no hardware convolution RenderEffect on Android — then composite at
+ *   [opacity].
+ */
+private fun renderViaConvolveMatrix(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.ConvolveMatrix,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no convolution applied yet — render unfiltered. See TODO above.
+    scope.drawChildren()
 }
 
 /**

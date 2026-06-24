@@ -324,9 +324,10 @@ data class SvgSymbol internal constructor(
  *
  * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
  * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`,
- * (issue #199) `feOffset`, and (issue #203) `feMorphology` are
- * modeled; every other `fe*` primitive is silently dropped at parse time
- * (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
+ * (issue #199) `feOffset`, (issue #203) `feMorphology`, and (issue #204)
+ * `feConvolveMatrix` are modeled; every other `fe*` primitive is silently
+ * dropped at parse time (an Info [SvgIssue]) and never becomes a
+ * [FilterPrimitive] here.
  *
  * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
  * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
@@ -507,6 +508,79 @@ sealed interface FilterPrimitive {
         /** Kernel half-extent on the Y axis, in user units. */
         val radiusY: Float,
     ) : FilterPrimitive
+
+    /**
+     * `feConvolveMatrix` (issue #204): a spatial convolution that replaces each
+     * output pixel with `Σ kernel[i] · source[neighbourhood[i]] / divisor + bias`
+     * over the [orderX] × [orderY] kernel, anchored at ([targetX], [targetY]).
+     *
+     * Like [Morphology] — and unlike [ColorMatrix]/[ComponentTransfer] (per-pixel
+     * colour ops that leave geometry in place) — this is a GEOMETRIC primitive:
+     * the kernel samples beyond the source bounds, so the projection outsets
+     * [com.parsleyj.vektor.core.projection.Renderable.Container.bounds] by the
+     * kernel extent. See [com.parsleyj.vektor.core.projection.RenderEffectSpec.ConvolveMatrix]
+     * for the renderer-facing contract and the outset rule.
+     *
+     * Because the kernel can mix channel values arbitrarily, the sRGB-vs-linearRGB
+     * colour-space gap applies — see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
+     * v1 limitations (the same category as [ColorMatrix]).
+     *
+     * [inError] flags an in-error primitive per SVG §15.18 (e.g. `order ≤ 0`,
+     * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
+     * `targetX`/`targetY` out of range). An in-error primitive suppresses the
+     * element entirely — it renders as TRANSPARENT (RGBA 0,0,0,0).
+     *
+     * **Gotcha:** in-error → transparent BLACK is DISTINCT from
+     * [Blur]/[Morphology]'s "disable = pass through the source unchanged".
+     * An in-error `feConvolveMatrix` does NOT pass through the source; the
+     * whole element vanishes.
+     *
+     * **Gotcha:** [divisor] defaults to the kernel sum when absent, or 1 when
+     * the sum is zero. [targetX]/[targetY] default to `floor(order / 2)` (integer
+     * division). Absent/unrecognised `edgeMode` → [ConvolveEdgeMode.Duplicate]
+     * (§15.18 lacuna).
+     *
+     * **Gotcha:** `kernelUnitLength` and `primitiveUnits=objectBoundingBox` scaling
+     * are NOT applied in v1 — a documented gap.
+     */
+    data class ConvolveMatrix(
+        /** Kernel width in cells (`order` X component). */
+        val orderX: Int,
+        /** Kernel height in cells (`order` Y component). */
+        val orderY: Int,
+        /** The `orderX × orderY` kernel coefficients, row-major (`kernelMatrix`). */
+        val kernel: ImmutableList<Float>,
+        /**
+         * The kernel normalisation divisor (`divisor` attribute).
+         * Absent → kernel sum (or 1 when sum is zero). Explicit 0 → [inError].
+         */
+        val divisor: Float,
+        /** The additive `bias` applied post-normalisation. */
+        val bias: Float,
+        /**
+         * Kernel anchor X in cells (`targetX`).
+         * Absent → `floor(orderX / 2)`. Out of `[0, orderX-1]` → [inError].
+         */
+        val targetX: Int,
+        /**
+         * Kernel anchor Y in cells (`targetY`).
+         * Absent → `floor(orderY / 2)`. Out of `[0, orderY-1]` → [inError].
+         */
+        val targetY: Int,
+        /** Edge handling for samples outside the source image (`edgeMode`). */
+        val edgeMode: ConvolveEdgeMode,
+        /**
+         * When `true`, the alpha channel is left unconvolved (`preserveAlpha`);
+         * only RGB channels receive the kernel.
+         */
+        val preserveAlpha: Boolean,
+        /**
+         * `true` when the primitive is in-error per SVG §15.18; the element
+         * renders as transparent (RGBA 0,0,0,0). Distinct from the pass-through
+         * disable used by [Blur] / [Morphology].
+         */
+        val inError: Boolean,
+    ) : FilterPrimitive
 }
 
 /**
@@ -532,6 +606,35 @@ sealed interface MorphologyOperator {
      * the source graphic and expands its bounds.
      */
     data object Dilate : MorphologyOperator
+}
+
+/**
+ * The `edgeMode` keyword of an `feConvolveMatrix` primitive (SVG §15.18): selects
+ * how the convolution handles samples that fall outside the source image boundary.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`); a new keyword
+ * addition breaks every branch site at compile time.
+ *
+ * **Gotcha:** the §15.18 lacuna for an absent or unrecognised `edgeMode` attribute
+ * is [Duplicate] (not [None]).
+ */
+sealed interface ConvolveEdgeMode {
+    /**
+     * `edgeMode="duplicate"` (also the §15.18 lacuna): out-of-bounds samples
+     * clamp to the nearest source-image edge pixel.
+     */
+    data object Duplicate : ConvolveEdgeMode
+
+    /**
+     * `edgeMode="wrap"`: out-of-bounds samples tile (wrap) to the opposite edge.
+     */
+    data object Wrap : ConvolveEdgeMode
+
+    /**
+     * `edgeMode="none"`: out-of-bounds samples are treated as transparent black
+     * (RGBA 0,0,0,0).
+     */
+    data object None : ConvolveEdgeMode
 }
 
 /**

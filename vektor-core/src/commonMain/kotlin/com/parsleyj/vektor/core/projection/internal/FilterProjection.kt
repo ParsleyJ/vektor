@@ -82,6 +82,9 @@ internal object FilterProjection {
      * - [FilterPrimitive.Morphology] → [RenderEffectSpec.Morphology]: operator
      *   and radii passed through unchanged; [spreadPadding] accounts for the
      *   dilate outset.
+     * - [FilterPrimitive.ConvolveMatrix] → [RenderEffectSpec.ConvolveMatrix]: all
+     *   kernel fields passed through unchanged; the model's `inError` flag maps to
+     *   `disabled`; [spreadPadding] accounts for the kernel-extent outset.
      */
     private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
         when (primitive) {
@@ -125,6 +128,21 @@ internal object FilterProjection {
                     ry = primitive.radiusY,
                 )
             }
+
+            is FilterPrimitive.ConvolveMatrix -> {
+                RenderEffectSpec.ConvolveMatrix(
+                    orderX = primitive.orderX,
+                    orderY = primitive.orderY,
+                    kernel = primitive.kernel,
+                    divisor = primitive.divisor,
+                    bias = primitive.bias,
+                    targetX = primitive.targetX,
+                    targetY = primitive.targetY,
+                    edgeMode = primitive.edgeMode,
+                    preserveAlpha = primitive.preserveAlpha,
+                    disabled = primitive.inError,
+                )
+            }
         }
 
     /**
@@ -151,47 +169,69 @@ internal object FilterProjection {
     }
 
     /**
-     * Per-axis spread padding for [spec]: the symmetric outset (in each
-     * direction) by which [outsetBounds] expands [Container.bounds] so the
-     * effect is not clipped by the layer rect.
+     * Per-axis symmetric outset (in each direction) by which [outsetBounds]
+     * expands [Container.bounds] so the effect is not clipped by the layer rect.
      *
-     * - Blur: 3σ covers >99% of the Gaussian kernel.
-     * - DropShadow: 3σ for the blur halo PLUS `abs(dx)`/`abs(dy)` so the
-     *   shadow centre is never clipped regardless of sign.
-     * - ColorMatrix / ComponentTransfer: 0 — per-pixel colour ops; geometry
-     *   is unchanged.
-     * - Offset: `abs(dx)` × `abs(dy)` symmetric pad. The whole layer shifts,
-     *   so the layer rect must be large enough to contain the displaced content
-     *   in any direction — symmetric is a safe superset that mirrors the
-     *   DropShadow offset term.
-     * - Morphology: `max(rx, 0)` × `max(ry, 0)`. `dilate` grows content
-     *   outward by the kernel radius, so the layer rect must be large enough to
-     *   hold the fattened result. `erode` shrinks inward — no outset needed —
-     *   so negative or zero radii clamp to zero here. The actual disable-guard
-     *   for ≤ 0 radii (per SVG §15.21 "a negative or zero value disables the
-     *   effect") lives in the skiko/Android `renderWithEffect` call site,
-     *   mirroring the Blur σ ≤ 0 guard.
+     * - [RenderEffectSpec.Blur]: `3σ` covers >99% of the Gaussian kernel.
+     * - [RenderEffectSpec.DropShadow]: `3σ + abs(dx)`/`abs(dy)` — the blur
+     *   halo PLUS the absolute offset so the shadow centre is not clipped
+     *   regardless of the sign of dx/dy.
+     * - [RenderEffectSpec.ColorMatrix] / [RenderEffectSpec.ComponentTransfer]:
+     *   `0` — per-pixel colour ops; source geometry is unchanged.
+     * - [RenderEffectSpec.Offset]: `abs(dx)` × `abs(dy)` symmetric pad. A
+     *   symmetric superset is safe regardless of sign, mirroring the DropShadow
+     *   offset term.
+     * - [RenderEffectSpec.Morphology]: `max(rx, 0)` × `max(ry, 0)`. Dilate
+     *   grows content outward; erode shrinks inward and needs no outset, so
+     *   negative/zero radii clamp to zero. The actual disable-guard for ≤ 0
+     *   radii (SVG §15.21) lives in the skiko/Android `renderWithEffect` call
+     *   site, mirroring the Blur σ ≤ 0 guard.
+     * - [RenderEffectSpec.ConvolveMatrix]: `orderX` × `orderY` (the kernel cell
+     *   extent), or `0` × `0` when [RenderEffectSpec.ConvolveMatrix.disabled].
+     *   The convolution samples across the full kernel neighbourhood, so the
+     *   layer rect must be large enough to include the border-adjacent samples.
+     *   The in-error disable-guard lives in the skiko/Android `renderWithEffect`
+     *   call site (issue #204).
      */
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
-            is RenderEffectSpec.Blur -> Pair(3f * spec.radius, 3f * spec.radius)
+            is RenderEffectSpec.Blur -> {
+                Pair(3f * spec.radius, 3f * spec.radius)
+            }
 
-            is RenderEffectSpec.DropShadow -> Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+            is RenderEffectSpec.DropShadow -> {
+                Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+            }
 
             // Per-pixel colour ops: no geometric outset.
-            is RenderEffectSpec.ColorMatrix -> Pair(0f, 0f)
+            is RenderEffectSpec.ColorMatrix -> {
+                Pair(0f, 0f)
+            }
 
             // Per-pixel, per-channel op: no geometric outset.
-            is RenderEffectSpec.ComponentTransfer -> Pair(0f, 0f)
+            is RenderEffectSpec.ComponentTransfer -> {
+                Pair(0f, 0f)
+            }
 
             // Geometric shift: symmetric abs outset so the displaced content is
             // not clipped regardless of the sign of dx/dy.
-            is RenderEffectSpec.Offset -> Pair(abs(spec.dx), abs(spec.dy))
+            is RenderEffectSpec.Offset -> {
+                Pair(abs(spec.dx), abs(spec.dy))
+            }
 
             // Outset by the kernel radius so dilate's fattened content is not
             // clipped by the layer rect. Erode shrinks inward; no outset needed,
             // so negative radii are clamped to zero (issue #203).
-            is RenderEffectSpec.Morphology -> Pair(maxOf(spec.rx, 0f), maxOf(spec.ry, 0f))
+            is RenderEffectSpec.Morphology -> {
+                Pair(maxOf(spec.rx, 0f), maxOf(spec.ry, 0f))
+            }
+
+            // Outset by the kernel cell extent so the convolution's neighbourhood
+            // sampling is not clipped by the layer rect. A disabled (in-error)
+            // primitive applies no effect, so it needs no outset (issue #204).
+            is RenderEffectSpec.ConvolveMatrix -> {
+                if (spec.disabled) Pair(0f, 0f) else Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
+            }
         }
 }
 

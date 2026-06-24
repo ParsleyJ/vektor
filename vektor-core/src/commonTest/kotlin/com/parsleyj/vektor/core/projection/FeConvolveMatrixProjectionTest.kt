@@ -1,0 +1,355 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.filter
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.style.Style
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Projection / lowering contracts for `feConvolveMatrix` (issue #204, FLT-7).
+ *
+ * Each test builds a document containing a [FilterPrimitive.ConvolveMatrix] via
+ * [Build.document] (bypassing the parser stub) and asserts on the resulting
+ * [RenderEffectSpec.ConvolveMatrix] and the wrapper [Container.bounds].
+ *
+ * What's stubbed vs real:
+ * - `primitiveToSpec` is REAL: passes all ConvolveMatrix fields through unchanged,
+ *   mapping `inError` → `disabled`. T1 is therefore a **forward lock**.
+ * - `spreadPadding` for [RenderEffectSpec.ConvolveMatrix] is REAL (returns
+ *   `(orderX, orderY)` when not disabled, or `(0,0)` when disabled). So T2–T4
+ *   are also **forward locks** proving the bounds outset.
+ * - The disable-guard (inError=true → pass-through) is REAL. T5 is a forward lock.
+ *
+ * Structure mirrors [FeMorphologyProjectionTest]: `Build.document { svg { filter rect } }`,
+ * then project via [BasicShapesProjectGeometry] and inspect the wrapper [Container].
+ *
+ * All tests in this class are forward locks since both `primitiveToSpec` and
+ * `spreadPadding` are real. They verify the ConvolveMatrix projection pipeline is
+ * correctly wired and act as regression guards for the GREEN implementation.
+ */
+class FeConvolveMatrixProjectionTest {
+    // ---- T1: primitive → RenderEffectSpec pass-through (forward lock) -------
+
+    /**
+     * `primitiveToSpec` for [FilterPrimitive.ConvolveMatrix] is real. The projected
+     * [RenderEffectSpec.ConvolveMatrix] must carry all authored field values.
+     *
+     * FORWARD LOCK: passes at scaffold.
+     */
+    @Test
+    fun `primitive projects to a ConvolveMatrix effect carrying all fields`() {
+        val kernel = persistentListOf(0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f)
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "conv",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.ConvolveMatrix(
+                                    orderX = 3,
+                                    orderY = 3,
+                                    kernel = kernel,
+                                    divisor = 2f,
+                                    bias = 0.1f,
+                                    targetX = 1,
+                                    targetY = 1,
+                                    edgeMode = ConvolveEdgeMode.Wrap,
+                                    preserveAlpha = true,
+                                    inError = false,
+                                ),
+                            ),
+                    )
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 10f,
+                        height = 10f,
+                        style = Style(filter = "conv"),
+                    )
+                }
+            }
+
+        val wrapper = resolveWrapper(doc)
+        val effect = assertNotNull(wrapper.effect, "wrapper must carry a ConvolveMatrix effect")
+        val convEffect = assertIs<RenderEffectSpec.ConvolveMatrix>(effect)
+
+        assertTrue(!convEffect.disabled, "disabled must be false when inError=false")
+        assertTrue(
+            abs(convEffect.divisor - 2f) <= 0.0001f,
+            "divisor must be 2; got ${convEffect.divisor}",
+        )
+        assertTrue(
+            abs(convEffect.bias - 0.1f) <= 0.0001f,
+            "bias must be 0.1; got ${convEffect.bias}",
+        )
+        assertIs<ConvolveEdgeMode.Wrap>(convEffect.edgeMode)
+        assertTrue(convEffect.preserveAlpha, "preserveAlpha must be true")
+    }
+
+    // ---- T2: bounds outset by kernel order (forward lock) -------------------
+
+    /**
+     * A rect 20 wide × 10 tall filtered by a valid 3×3 ConvolveMatrix.
+     * `spreadPadding` returns `(orderX=3, orderY=3)` → bounds outset by 3 each side.
+     * Expected: width = 20+2*3=26, height = 10+2*3=16.
+     *
+     * FORWARD LOCK: spreadPadding for ConvolveMatrix is real → passes at scaffold.
+     */
+    @Test
+    fun `spread outsets bounds by the kernel order`() {
+        val origWidth = 20f
+        val origHeight = 10f
+        val order = 3
+
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "conv3x3",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.ConvolveMatrix(
+                                    orderX = order,
+                                    orderY = order,
+                                    kernel =
+                                        persistentListOf(
+                                            0f,
+                                            0f,
+                                            0f,
+                                            0f,
+                                            1f,
+                                            0f,
+                                            0f,
+                                            0f,
+                                            0f,
+                                        ),
+                                    divisor = 1f,
+                                    bias = 0f,
+                                    targetX = 1,
+                                    targetY = 1,
+                                    edgeMode = ConvolveEdgeMode.Duplicate,
+                                    preserveAlpha = false,
+                                    inError = false,
+                                ),
+                            ),
+                    )
+                    rect(
+                        x = 5f,
+                        y = 5f,
+                        width = origWidth,
+                        height = origHeight,
+                        style = Style(filter = "conv3x3"),
+                    )
+                }
+            }
+
+        val wrapper = resolveWrapper(doc)
+        val expectedWidth = origWidth + 2f * order
+        val expectedHeight = origHeight + 2f * order
+
+        assertTrue(
+            abs(wrapper.bounds.width - expectedWidth) <= 0.5f,
+            "bounds.width must be outset to $expectedWidth (orig $origWidth + 2×$order); " +
+                "got ${wrapper.bounds.width}",
+        )
+        assertTrue(
+            abs(wrapper.bounds.height - expectedHeight) <= 0.5f,
+            "bounds.height must be outset to $expectedHeight (orig $origHeight + 2×$order); " +
+                "got ${wrapper.bounds.height}",
+        )
+    }
+
+    // ---- T3: anisotropic order outsets each axis independently (forward lock) --
+
+    /**
+     * A rect filtered by a 5×1 ConvolveMatrix: spread is (5,1).
+     * Expected: width = origW+2*5, height = origH+2*1.
+     *
+     * FORWARD LOCK: spreadPadding returns (orderX, orderY) independently.
+     */
+    @Test
+    fun `anisotropic order outsets each axis independently`() {
+        val origWidth = 20f
+        val origHeight = 20f
+        val orderX = 5
+        val orderY = 1
+
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "aniso",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.ConvolveMatrix(
+                                    orderX = orderX,
+                                    orderY = orderY,
+                                    kernel = persistentListOf(0f, 0f, 1f, 0f, 0f),
+                                    divisor = 1f,
+                                    bias = 0f,
+                                    targetX = 2,
+                                    targetY = 0,
+                                    edgeMode = ConvolveEdgeMode.Duplicate,
+                                    preserveAlpha = false,
+                                    inError = false,
+                                ),
+                            ),
+                    )
+                    rect(
+                        x = 5f,
+                        y = 5f,
+                        width = origWidth,
+                        height = origHeight,
+                        style = Style(filter = "aniso"),
+                    )
+                }
+            }
+
+        val wrapper = resolveWrapper(doc)
+
+        assertTrue(
+            abs(wrapper.bounds.width - (origWidth + 2f * orderX)) <= 0.5f,
+            "anisotropic: bounds.width must be outset by 2×$orderX; got ${wrapper.bounds.width}",
+        )
+        assertTrue(
+            abs(wrapper.bounds.height - (origHeight + 2f * orderY)) <= 0.5f,
+            "anisotropic: bounds.height must be outset by 2×$orderY; got ${wrapper.bounds.height}",
+        )
+    }
+
+    // ---- T4: in-error primitive causes no bounds outset (forward lock) -------
+
+    /**
+     * An in-error [FilterPrimitive.ConvolveMatrix] (inError=true → disabled=true)
+     * must not outset bounds. `spreadPadding` returns (0,0) when disabled.
+     *
+     * FORWARD LOCK: passes at scaffold because disabled path returns (0,0).
+     */
+    @Test
+    fun `in-error primitive causes no bounds outset`() {
+        val origWidth = 20f
+        val origHeight = 10f
+
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    filter(
+                        id = "in-error-conv",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.ConvolveMatrix(
+                                    orderX = 3,
+                                    orderY = 3,
+                                    kernel = persistentListOf(), // empty → in-error
+                                    divisor = 1f,
+                                    bias = 0f,
+                                    targetX = 1,
+                                    targetY = 1,
+                                    edgeMode = ConvolveEdgeMode.Duplicate,
+                                    preserveAlpha = false,
+                                    inError = true,
+                                ),
+                            ),
+                    )
+                    rect(
+                        x = 5f,
+                        y = 5f,
+                        width = origWidth,
+                        height = origHeight,
+                        style = Style(filter = "in-error-conv"),
+                    )
+                }
+            }
+
+        val wrapper = resolveWrapper(doc)
+
+        assertTrue(
+            abs(wrapper.bounds.width - origWidth) <= 0.5f,
+            "in-error: bounds.width must not be outset; got ${wrapper.bounds.width}",
+        )
+        assertTrue(
+            abs(wrapper.bounds.height - origHeight) <= 0.5f,
+            "in-error: bounds.height must not be outset; got ${wrapper.bounds.height}",
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// File-level private helpers (no local functions)
+// ---------------------------------------------------------------------------
+
+private fun docWithConvolve(
+    orderX: Int,
+    orderY: Int,
+    kernel: kotlinx.collections.immutable.ImmutableList<Float>,
+    divisor: Float = 1f,
+    bias: Float = 0f,
+    targetX: Int = orderX / 2,
+    targetY: Int = orderY / 2,
+    edgeMode: ConvolveEdgeMode = ConvolveEdgeMode.Duplicate,
+    preserveAlpha: Boolean = false,
+    inError: Boolean = false,
+): SvgDocument =
+    Build.document {
+        svg(viewBox = null) {
+            filter(
+                id = "conv",
+                primitives =
+                    persistentListOf(
+                        FilterPrimitive.ConvolveMatrix(
+                            orderX = orderX,
+                            orderY = orderY,
+                            kernel = kernel,
+                            divisor = divisor,
+                            bias = bias,
+                            targetX = targetX,
+                            targetY = targetY,
+                            edgeMode = edgeMode,
+                            preserveAlpha = preserveAlpha,
+                            inError = inError,
+                        ),
+                    ),
+            )
+            rect(
+                x = 0f,
+                y = 0f,
+                width = 10f,
+                height = 10f,
+                style = Style(filter = "conv"),
+            )
+        }
+    }
+
+/** Project [doc] and return the wrapper [Container] that carries the effect. */
+private fun resolveWrapper(doc: SvgDocument): Container {
+    val pg = BasicShapesProjectGeometry()
+    val rootContainer =
+        assertIs<Container>(
+            pg(doc, { false }, NoopIssueSink).single(),
+            "root must project to a Container",
+        )
+    return assertIs<Container>(
+        rootContainer.children.single(),
+        "filtered rect must project to a wrapping Container",
+    )
+}
+
+/** Convenience: project [doc] using [BasicShapesProjectGeometry] with no viewport. */
+private operator fun BasicShapesProjectGeometry.invoke(
+    doc: SvgDocument,
+    isSlot: (SvgNode) -> Boolean,
+    onIssue: com.parsleyj.vektor.core.IssueSink,
+): List<Renderable> = this(doc, isSlot, null, onIssue)

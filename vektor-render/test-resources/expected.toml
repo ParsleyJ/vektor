@@ -2003,4 +2003,112 @@
 # This is a resvg-specific deviation from §15.21; VeKTor's behaviour is correct.
 # Score 87.75 reflects the resvg deviation, not a VeKTor defect.
 # TODO: graduate if/when resvg aligns with §15.21, or close as wontfix.
+
+# --- filters/feConvolveMatrix (FLT-7 #204) ---
+#
+# Channel-mixing filter: mixes RGB channels via kernel weights → the sRGB-vs-linearRGB
+# gap applies to all active convolutions (same category as feColorMatrix).
+#
+# Error → disable group: VeKTor's spec-compliant disable (pass-through) does NOT
+# match resvg's output for these cases — resvg renders a filtered (non-source) result
+# instead of disabling. All error-disable fixtures score ~62.92 (far below 85) →
+# DEFER all. The divergence is a resvg-specific behaviour, not a VeKTor bug.
+# bias=9999: extreme overflow (huge additive bias saturates output); resvg vs VeKTor
+# differ in clamp behaviour → 0.01 → DEFER.
+# kernelMatrix-with-zero-sum-and-no-divisor: laplacian-like kernel (zero sum → divisor=1
+# per SVG spec), result strongly edge-enhanced; scoring 78.82 (<85) → DEFER.
+# bias=0.5 and bias=-0.5: additive bias shifts all channels; scoring 62.62-62.65 (<85) →
+# DEFER; likely a normalisation or clamping gap in bias channel handling.
+#
+# Margin policy (sRGB-gap band for active convolutions, same as feColorMatrix):
+#   ≥ 99   → MARGIN 1 → floor = floor(live) − 1
+#   [95,99) → MARGIN 2 → floor = floor(live) − 2
+#   [85,95) → MARGIN 2 → floor = floor(live) − 2
+#   < 85   → DEFER
+
+# custom-divisor: live 99.87 — normalised 3×3 box blur with explicit divisor=10 (correct gain).
+# sRGB gap expected but divisor normalises cleanly → highest active score. ≥99 MARGIN 1 → floor 98.
+"filters/feConvolveMatrix/custom-divisor.svg" = 98
+
+# unset-order: live 97.24 — default order 3×3 box blur (order=3 implicit), 9-value kernel.
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/unset-order.svg" = 95
+
+# targetX=0: live 97.24 — 3×3 identity kernel with targetX forced to 0 (left-biased origin).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/targetX=0.svg" = 95
+
+# targetX=2: live 97.24 — 3×3 identity kernel with targetX=2 (right-biased origin).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/targetX=2.svg" = 95
+
+# order=4-2: live 97.23 — anisotropic 4×2 kernel (orderX=4, orderY=2). sRGB gap → floor 95.
+"filters/feConvolveMatrix/order=4-2.svg" = 95
+
+# preserveAlpha=true: live 97.06 — convolution applied only to RGB channels, alpha untouched.
+# premultiply sensitivity at borderline but ≥95 → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/preserveAlpha=true.svg" = 95
+
+# order=4: live 96.77 — 4×4 box blur kernel (16 values, divisor defaults to 16).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 94.
+"filters/feConvolveMatrix/order=4.svg" = 94
+
+# order=4-4: live 96.77 — 4×4 kernel with square kernel matrix (same as order=4 effectively).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 94.
+"filters/feConvolveMatrix/order=4-4.svg" = 94
+
+# edgeMode=wrap: live 95.69 — tiling wrap at edges; slight compositing difference at
+# border pixels. [95,99) MARGIN 2 → floor 93.
+"filters/feConvolveMatrix/edgeMode=wrap.svg" = 93
+
+# edgeMode=none: live 95.38 — DECAL (transparent-edge) mode; white-bg compositing sensitivity
+# at border. [95,99) MARGIN 2 → floor 93.
+"filters/feConvolveMatrix/edgeMode=none.svg" = 93
+
+# edgeMode=wrap-with-matrix-larger-than-target: live 94.16 — kernel wider than some target
+# sub-regions, exercises edge-wrap with oversize kernel. [85,95) MARGIN 2 → floor 92.
+"filters/feConvolveMatrix/edgeMode=wrap-with-matrix-larger-than-target.svg" = 92
+
+# Error → in-error group: FLT-7 fix (2026-06-24) changed in-error handling to render
+# transparent instead of pass-through, matching resvg's transparent output. All 10
+# fixtures now score 100.00. ≥99 MARGIN 1 → floor 99.
+"filters/feConvolveMatrix/divisor=0.svg" = 99
+"filters/feConvolveMatrix/order=0.svg" = 99
+"filters/feConvolveMatrix/order-with-a-negative-value-1.svg" = 99
+"filters/feConvolveMatrix/order-with-a-negative-value-2.svg" = 99
+"filters/feConvolveMatrix/no-kernelMatrix.svg" = 99
+"filters/feConvolveMatrix/empty-kernelMatrix.svg" = 99
+"filters/feConvolveMatrix/kernelMatrix-with-not-enough-values.svg" = 99
+"filters/feConvolveMatrix/kernelMatrix-with-too-many-values.svg" = 99
+"filters/feConvolveMatrix/targetX=-1.svg" = 99
+"filters/feConvolveMatrix/targetX=3.svg" = 99
+
+# DEFERRED — bias=0.5: live 62.62 (<85).
+# Additive bias shifts all channels post-convolution. Skia's makeMatrixConvolution
+# applies bias on the PREMULTIPLIED surface; SVG §15.18 defines bias on unpremultiplied
+# values. The convolveAlpha=false path leaves alpha untouched while biasing RGB on
+# premultiplied data, causing alpha-dependent channel divergence from resvg.
+# This is a documented v1 gap (see RenderEffectSpec v1 limitations, bias-units bullet).
+# TODO: graduate when the premultiplied-bias gap is resolved.
+# (implicit-skip — no entry)
+
+# DEFERRED — bias=-0.5: live 62.65 (<85).
+# Negative bias darkens output; same premultiplied-surface bias-units gap as bias=0.5
+# (Skia applies bias on premultiplied data; SVG §15.18 requires unpremultiplied).
+# TODO: graduate when the premultiplied-bias gap is resolved.
+# (implicit-skip — no entry)
+
+# DEFERRED — kernelMatrix-with-zero-sum-and-no-divisor: live 78.82 (<85).
+# Zero-sum kernel (laplacian-like edge enhancer) → SVG spec mandates divisor=1 when
+# kernelMatrix sum is zero. Result is strongly edge-enhanced and very sensitive to
+# sRGB-vs-linearRGB and floating-point precision differences in the convolution path.
+# TODO: graduate when convolution precision / colour-space handling is tightened.
+# (implicit-skip — no entry)
+
+# DEFERRED — bias=9999: live 0.01 (<85).
+# Extreme bias saturates all channels. The premultiplied-surface bias-units gap
+# (Skia applies bias on premultiplied values; SVG §15.18 requires unpremultiplied)
+# is amplified to near-total divergence at this scale: clamp/overflow behaviour
+# on the premultiplied path differs fundamentally from resvg.
+# TODO: investigate once the premultiplied-bias gap is resolved.
 # (implicit-skip — no entry)

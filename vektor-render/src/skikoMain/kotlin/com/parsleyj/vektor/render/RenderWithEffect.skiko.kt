@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import org.jetbrains.skia.ColorFilter
@@ -67,6 +68,18 @@ internal actual fun renderWithEffect(
             // rejects radius ≤ 0 (mirrors the Blur σ ≤ 0 early-out above).
             if (effect.rx <= 0f || effect.ry <= 0f) {
                 scope.drawChildren()
+                return
+            }
+        }
+
+        is RenderEffectSpec.ConvolveMatrix -> {
+            // SVG spec §15.18: an in-error feConvolveMatrix makes the entire
+            // filtered element fully transparent (RGBA 0,0,0,0). Distinct from
+            // Blur/Morphology's "disabled = pass-through input" semantics: those
+            // disable the *effect* while still rendering the element; an in-error
+            // ConvolveMatrix is a filter *error*, so the element is suppressed
+            // entirely (nothing is drawn → transparent black region).
+            if (effect.disabled) {
                 return
             }
         }
@@ -155,6 +168,36 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                 is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, null, null)
                 is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, null, null)
             }
+        }
+
+        is RenderEffectSpec.ConvolveMatrix -> {
+            // Spatial convolution by the kernel.
+            // gain = 1 / divisor (Skia's gain is the post-convolution normalisation
+            // factor — the reciprocal of SVG's divisor).
+            // convolveAlpha = !preserveAlpha: Skia's convolveAlpha=true means the
+            // kernel IS applied to alpha; SVG's preserveAlpha=true means it is NOT.
+            // NOTE (v1 gap): Skia applies the bias on the premultiplied surface;
+            // SVG §15.18 defines it on unpremultiplied values → non-zero bias
+            // diverges from resvg (see RenderEffectSpec v1 limitations).
+            // No input filter, no crop rect. Branch edgeMode exhaustively (no `else`).
+            ImageFilter.makeMatrixConvolution(
+                kernelW = spec.orderX,
+                kernelH = spec.orderY,
+                kernel = spec.kernel.toFloatArray(),
+                gain = 1f / spec.divisor,
+                bias = spec.bias,
+                offsetX = spec.targetX,
+                offsetY = spec.targetY,
+                tileMode =
+                    when (spec.edgeMode) {
+                        is ConvolveEdgeMode.Duplicate -> FilterTileMode.CLAMP
+                        is ConvolveEdgeMode.Wrap -> FilterTileMode.REPEAT
+                        is ConvolveEdgeMode.None -> FilterTileMode.DECAL
+                    },
+                convolveAlpha = !spec.preserveAlpha,
+                input = null,
+                crop = null,
+            )
         }
     }
 

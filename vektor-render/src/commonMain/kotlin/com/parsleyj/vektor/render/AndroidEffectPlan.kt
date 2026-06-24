@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
@@ -118,6 +119,38 @@ internal sealed interface AndroidEffectPlan {
         val rx: Float,
         val ry: Float,
     ) : AndroidEffectPlan
+
+    /**
+     * Apply the spatial convolution of an `feConvolveMatrix` primitive
+     * (issue #204) — an [orderX] × [orderY] [kernel] weighted-sum over each
+     * pixel's neighbourhood, scaled by `1 / divisor` plus [bias].
+     *
+     * Carries no blur radii — a convolution, not a blur. Android exposes no
+     * public convolution `RenderEffect`, so the platform actual must implement
+     * it on the CPU over an offscreen bitmap (see [ConvolveMatrix]'s render
+     * stub), mirroring [Morphology].
+     *
+     * @property orderX Kernel width in cells.
+     * @property orderY Kernel height in cells.
+     * @property kernel The `orderX × orderY` kernel coefficients, row-major.
+     * @property divisor Kernel normalisation divisor.
+     * @property bias Additive bias applied after normalisation.
+     * @property targetX Kernel anchor X, in cells.
+     * @property targetY Kernel anchor Y, in cells.
+     * @property edgeMode Edge handling for out-of-bounds samples.
+     * @property preserveAlpha Whether the alpha channel is left unconvolved.
+     */
+    data class ConvolveMatrix(
+        val orderX: Int,
+        val orderY: Int,
+        val kernel: ImmutableList<Float>,
+        val divisor: Float,
+        val bias: Float,
+        val targetX: Int,
+        val targetY: Int,
+        val edgeMode: ConvolveEdgeMode,
+        val preserveAlpha: Boolean,
+    ) : AndroidEffectPlan
 }
 
 /**
@@ -199,6 +232,22 @@ internal fun planAndroidEffect(
                 operator = effect.operator,
                 rx = effect.rx,
                 ry = effect.ry,
+            )
+        }
+
+        is RenderEffectSpec.ConvolveMatrix -> {
+            // Spatial convolution: no blur radii / fallback tier — the actual
+            // implements it on the CPU (Android has no convolution RenderEffect).
+            return AndroidEffectPlan.ConvolveMatrix(
+                orderX = effect.orderX,
+                orderY = effect.orderY,
+                kernel = effect.kernel,
+                divisor = effect.divisor,
+                bias = effect.bias,
+                targetX = effect.targetX,
+                targetY = effect.targetY,
+                edgeMode = effect.edgeMode,
+                preserveAlpha = effect.preserveAlpha,
             )
         }
     }

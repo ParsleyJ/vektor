@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.NodeId
@@ -99,20 +100,22 @@ data class ClipChild(
  * stays Compose-free.
  *
  * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix],
- * (issue #198) [ComponentTransfer], (issue #199) [Offset], and (issue #203)
- * [Morphology]. Sealed → callers branch with an exhaustive `when` (no `else`).
+ * (issue #198) [ComponentTransfer], (issue #199) [Offset], (issue #203)
+ * [Morphology], and (issue #204) [ConvolveMatrix]. Sealed → callers branch
+ * with an exhaustive `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
  * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
- *   `feComponentTransfer`, `feOffset`, and `feMorphology` are supported; all
- *   other `fe*` primitives are dropped at parse time (the parser reports each
- *   unsupported primitive as an Info issue).
+ *   `feComponentTransfer`, `feOffset`, `feMorphology`, and `feConvolveMatrix`
+ *   are supported; all other `fe*` primitives are dropped at parse time (the
+ *   parser reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
  * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
- *   `luminanceToAlpha`), and `feComponentTransfer` are computed in **sRGB**,
- *   not the SVG-default linearRGB `color-interpolation-filters`. Colours near
- *   soft edges (blur), channel-mixing boundaries (feColorMatrix), or transfer
+ *   `luminanceToAlpha`), `feComponentTransfer`, and `feConvolveMatrix` are
+ *   computed in **sRGB**, not the SVG-default linearRGB
+ *   `color-interpolation-filters`. Colours near soft edges (blur),
+ *   channel-mixing boundaries (feColorMatrix/feConvolveMatrix), or transfer
  *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
  *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
  *   RGB transfers at score 100; the sRGB offset is a documented v1 gap.
@@ -124,6 +127,12 @@ data class ClipChild(
  *   The `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is
  *   SKIPped for this reason (a documented v1 gap). RGB transfers are correct
  *   and validated.
+ * - `feConvolveMatrix` [ConvolveMatrix.bias] is applied on a **premultiplied**
+ *   surface by the Skia backend: the skiko `makeMatrixConvolution` `bias`
+ *   parameter operates after convolution on the premultiplied channel values,
+ *   whereas the SVG spec defines bias on unpremultiplied values. Fixtures with
+ *   a non-zero bias (`bias=0.5`, `bias=-0.5`) diverge from resvg; this is a
+ *   documented v1 gap.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
@@ -132,12 +141,14 @@ data class ClipChild(
  *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
  *   [ComponentTransfer] are per-pixel ops and cause no geometric outset;
  *   [Morphology] (`dilate`) outsets by the kernel radius — `erode` shrinks
- *   inward and needs no outset. [Container.bounds] is pre-outset accordingly
- *   so the effect is not clipped. Results diverge from spec when the authored
- *   filter region is non-default.
+ *   inward and needs no outset; [ConvolveMatrix] outsets by the kernel cell
+ *   extent ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
+ *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
+ *   Results diverge from spec when the authored filter region is non-default.
  * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1 to
- *   [Offset] or [Morphology] radii — those values are always treated as
- *   user-coordinate units.
+ *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
+ *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
+ *   is also NOT applied.
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
@@ -292,6 +303,65 @@ sealed interface RenderEffectSpec {
         val rx: Float,
         /** Kernel half-extent on the Y axis, in user units. */
         val ry: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * A spatial convolution of the source graphic (`feConvolveMatrix`, issue #204):
+     * each output pixel is `Σ kernel[i] · source[neighbourhood[i]] / divisor + bias`
+     * over the [orderX] × [orderY] kernel anchored at ([targetX], [targetY]).
+     *
+     * Like [Morphology] — and unlike the per-pixel [ColorMatrix]/[ComponentTransfer]
+     * — a convolution is a GEOMETRIC spread that samples beyond the original source
+     * bounds; [Container.bounds] is pre-outset by [orderX] × [orderY] kernel cells
+     * so the sampled neighbourhood is not clipped by the layer rect.
+     *
+     * All fields are carried unchanged from [FilterPrimitive.ConvolveMatrix],
+     * except that the model's `inError` flag maps to [disabled]: the render
+     * seam's in-error guard returns immediately (draws nothing) when [disabled]
+     * is `true`, rendering the element as transparent (SVG §15.18 in-error
+     * semantics). This is DISTINCT from [Blur]/[Morphology]'s disable-as-pass-through:
+     * those guard conditions leave the source rendered unchanged; an in-error
+     * `feConvolveMatrix` suppresses the element entirely.
+     *
+     * **Gotcha (convolveAlpha polarity):** the skiko backend maps [preserveAlpha]
+     * to `convolveAlpha = !preserveAlpha` in `makeMatrixConvolution`. A value of
+     * `true` means the alpha is left unconvolved (the kernel is NOT applied to alpha),
+     * which maps to `convolveAlpha=false` in Skia.
+     *
+     * **Gotcha (bias units):** [bias] is applied on a **premultiplied** surface by
+     * the Skia backend. SVG §15.18 defines bias on unpremultiplied values. Fixtures
+     * with a non-zero [bias] will diverge from a spec-compliant reference — see the
+     * v1 limitations note on the [RenderEffectSpec] sealed interface.
+     */
+    data class ConvolveMatrix(
+        /** Kernel width in cells (= `order` X component). */
+        val orderX: Int,
+        /** Kernel height in cells (= `order` Y component). */
+        val orderY: Int,
+        /** The `orderX × orderY` kernel coefficients in row-major order. */
+        val kernel: ImmutableList<Float>,
+        /** Kernel normalisation divisor (= 1/gain). */
+        val divisor: Float,
+        /** Additive bias applied post-normalisation (SVG §15.18 `bias`). */
+        val bias: Float,
+        /** Kernel anchor column, in cells. */
+        val targetX: Int,
+        /** Kernel anchor row, in cells. */
+        val targetY: Int,
+        /** Edge handling for samples that fall outside the source image. */
+        val edgeMode: ConvolveEdgeMode,
+        /**
+         * When `true`, the alpha channel is left unconvolved; only RGB channels
+         * receive the kernel. Maps to `convolveAlpha=false` in the Skia backend.
+         */
+        val preserveAlpha: Boolean,
+        /**
+         * `true` when the primitive is in-error per SVG §15.18 (malformed
+         * `kernelMatrix`, explicit `divisor=0`, out-of-range target, etc.).
+         * The render seam returns immediately, leaving the element transparent —
+         * NOT a pass-through of the source.
+         */
+        val disabled: Boolean,
     ) : RenderEffectSpec
 }
 
