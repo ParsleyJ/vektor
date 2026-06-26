@@ -10,6 +10,7 @@ import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.testsupport.TestColors
@@ -144,5 +145,102 @@ class TextRenderTest {
                 }
             }
         assertEquals(0, RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS).inkIn(0, 0, 200, 60))
+    }
+
+    // =========================================================================
+    // direction: RTL anchor-flip tests (TXT-3 #190)
+    //
+    // Canvas: 200×60 viewBox. Anchor x=100 (vertical midline).
+    // Text: "AB" at fontSize=24, text-anchor=START.
+    //
+    // Zone layout:
+    //   left zone  = x ∈  [0,  99]  — left  of anchor
+    //   right zone = x ∈ [101, 200] — right of anchor
+    //
+    // LTR + START: glyph advances rightward from x=100 → ink falls in the
+    //   right zone. LEFT zone must be empty. (Guard: stable at scaffold + after impl.)
+    //
+    // RTL + START: in RTL writing mode the "start" edge is on the RIGHT and
+    //   the glyph cluster extends LEFTWARD from x=100 → ink falls in the left
+    //   zone, right zone must be empty.
+    //   RED at scaffold: TextLayout ignores direction so the RTL run renders
+    //   identically to LTR (ink on the right), causing the `right zone == 0`
+    //   assertion to FAIL. This is the core RED proof.
+    // =========================================================================
+
+    /**
+     * Guard (GREEN-at-scaffold and after impl): LTR with START anchor places
+     * ink strictly to the right of the anchor x.
+     *
+     * Constructed directly with [Style] so this guard is independent of the
+     * [parseSvgDirection] stub.
+     */
+    @Test
+    fun `direction ltr with start anchor puts ink to the right of the anchor x`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(
+                        x = 100f,
+                        y = 40f,
+                        style = Style(fontSize = 24f, textAnchor = TextAnchor.START, direction = Direction.LTR),
+                    ) { +"AB" }
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
+        // Left zone [0, 99]: no ink — glyph flows rightward away from anchor.
+        assertEquals(
+            0,
+            px.inkIn(0, 0, 99, 60),
+            "direction=LTR + text-anchor=START: no ink must appear left of anchor x=100; " +
+                "got ${px.inkIn(0, 0, 99, 60)} ink pixels in [0,99]",
+        )
+        // Right zone [101, 200]: ink present — glyphs sit to the right of anchor.
+        assertTrue(
+            px.inkIn(101, 0, 200, 60) > 0,
+            "direction=LTR + text-anchor=START: ink must appear right of anchor x=100; " +
+                "got ${px.inkIn(101, 0, 200, 60)} ink pixels in [101,200]",
+        )
+    }
+
+    /**
+     * RED at scaffold: RTL with START anchor must place ink to the LEFT of the
+     * anchor x. The RIGHT zone must be empty once the RTL layout flip is wired.
+     *
+     * At scaffold [TextLayout] ignores [Direction.RTL], so the text still renders
+     * LTR (ink on the right), causing `inkIn(right zone) == 0` to FAIL.
+     * This is the pixel-evidence RED driver for #190.
+     *
+     * Constructed directly with [Style] so the RED is the TextLayout gap, not
+     * the [parseSvgDirection] parser stub.
+     */
+    @Test
+    fun `direction rtl with start anchor puts ink to the left of the anchor x`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(
+                        x = 100f,
+                        y = 40f,
+                        style = Style(fontSize = 24f, textAnchor = TextAnchor.START, direction = Direction.RTL),
+                    ) { +"AB" }
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
+        // Right zone [101, 200]: must be empty — RTL START anchor flows leftward.
+        // RED: at scaffold direction is ignored → ink is on the right → this fails.
+        assertEquals(
+            0,
+            px.inkIn(101, 0, 200, 60),
+            "direction=RTL + text-anchor=START: no ink must appear right of anchor x=100 " +
+                "(RTL text flows leftward from the anchor); " +
+                "got ${px.inkIn(101, 0, 200, 60)} ink pixels in [101,200]",
+        )
+        // Left zone [0, 99]: ink present — glyphs cluster to the left of anchor.
+        assertTrue(
+            px.inkIn(0, 0, 99, 60) > 0,
+            "direction=RTL + text-anchor=START: ink must appear left of anchor x=100; " +
+                "got ${px.inkIn(0, 0, 99, 60)} ink pixels in [0,99]",
+        )
     }
 }

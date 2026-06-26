@@ -328,6 +328,11 @@ internal class StyleAttributeReader(
             // mix-blend-mode/isolation): honoured as a bare overflow="..."
             // attribute AND via style=""/CSS (PAI-8 #183).
             styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
+            // direction + unicode-bidi are NORMAL presentation attributes (NOT
+            // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
+            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (TXT-3 #190).
+            styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
+            styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
             styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),

@@ -198,6 +198,10 @@ internal object TextFlattening {
             letterSpacing = own.letterSpacing ?: parent.letterSpacing,
             wordSpacing = own.wordSpacing ?: parent.wordSpacing,
             visibility = own.visibility ?: parent.visibility,
+            // direction IS inherited: own wins, else the parent run's value propagates.
+            direction = own.direction ?: parent.direction,
+            // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
+            unicodeBidi = own.unicodeBidi,
         )
 
     /**
@@ -237,6 +241,8 @@ internal object TextFlattening {
             textDecoration = resolved.textDecoration,
             letterSpacing = resolved.letterSpacing,
             wordSpacing = resolved.wordSpacing,
+            direction = resolved.direction,
+            unicodeBidi = resolved.unicodeBidi,
             fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
             visible = resolved.visibility == Visibility.Visible,
         )

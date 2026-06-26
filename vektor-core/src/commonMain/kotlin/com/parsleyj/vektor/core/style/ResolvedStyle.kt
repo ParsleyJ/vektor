@@ -122,6 +122,12 @@ value class ResolvedStyle(
     /** Resolved `shape-rendering` (initial: GeometricPrecision). */
     val shapeRendering: ShapeRendering get() = style.shapeRendering ?: SvgInitialValues.SHAPE_RENDERING
 
+    /** Resolved `direction` (initial: [Direction.LTR] — left-to-right). */
+    val direction: Direction get() = style.direction ?: SvgInitialValues.DIRECTION
+
+    /** Resolved `unicode-bidi` (initial: [UnicodeBidi.NORMAL] — default bidi participation). */
+    val unicodeBidi: UnicodeBidi get() = style.unicodeBidi ?: SvgInitialValues.UNICODE_BIDI
+
     /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
     val fontFamily: String? get() = style.fontFamily
 

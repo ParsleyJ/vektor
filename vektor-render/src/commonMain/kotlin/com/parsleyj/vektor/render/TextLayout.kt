@@ -15,11 +15,13 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
 import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
+import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
 
 /**
  * One measured+positioned run: where (SVG pen space, pre-CTM) and what
@@ -86,7 +88,7 @@ internal fun layoutText(
                         style = run.style.toComposeTextStyle(),
                         softWrap = false,
                         density = MEASURE_DENSITY,
-                        layoutDirection = LayoutDirection.Ltr,
+                        layoutDirection = directionToLayout(run.style.direction),
                     ),
                 )
             }
@@ -143,6 +145,18 @@ private class PenAccumulator(
         penX += layout.size.width.toFloat()
     }
 
+    /**
+     * Fold each chunk's anchor shift from its first run's `text-anchor` and
+     * `direction`, then return the completed [TextLayout].
+     *
+     * **RTL sign flip:** in SVG the `text-anchor` reference edge is direction-
+     * relative. For LTR text, START is the left edge (shift 0) and END is the
+     * right edge (shift −w). For RTL text the reference edge inverts: START
+     * is the right edge (shift −w, so the whole cluster sits left of the anchor
+     * x) and END is the left edge (shift 0). MIDDLE is unchanged in both
+     * directions. The flip is applied by swapping the shifts for START and END
+     * when `direction == RTL`.
+     */
     fun finish(): TextLayout =
         TextLayout(
             chunks.map { chunk ->
@@ -154,11 +168,24 @@ private class PenAccumulator(
                             last.layout.size.width
                                 .toFloat()
                     ) - first.penX
+                val direction = first.run.style.direction
                 val anchorShift =
-                    when (first.run.style.textAnchor) {
-                        TextAnchor.START -> 0f
-                        TextAnchor.MIDDLE -> -width / 2f
-                        TextAnchor.END -> -width
+                    when (direction) {
+                        Direction.LTR -> {
+                            when (first.run.style.textAnchor) {
+                                TextAnchor.START -> 0f
+                                TextAnchor.MIDDLE -> -width / 2f
+                                TextAnchor.END -> -width
+                            }
+                        }
+
+                        Direction.RTL -> {
+                            when (first.run.style.textAnchor) {
+                                TextAnchor.START -> -width
+                                TextAnchor.MIDDLE -> -width / 2f
+                                TextAnchor.END -> 0f
+                            }
+                        }
                     }
                 TextChunk(chunk.toList(), anchorShift)
             },
@@ -203,6 +230,8 @@ private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
             },
         textDecoration = toComposeTextDecoration(textDecoration),
         letterSpacing = letterSpacing.sp,
+        // best-effort: CMP exposes no per-run bidi override
+        textDirection = directionToTextDirection(direction),
     )
 
 /**
@@ -262,3 +291,23 @@ private fun toComposeTextDecoration(decoration: TextDecoration): ComposeTextDeco
 
 /** SVG user units ARE the layout units — see [layoutText]. */
 private val MEASURE_DENSITY: Density = Density(1f)
+
+/** Map a [Direction] to the Compose [LayoutDirection] for the `measure` call. */
+private fun directionToLayout(d: Direction): LayoutDirection =
+    when (d) {
+        Direction.LTR -> LayoutDirection.Ltr
+        Direction.RTL -> LayoutDirection.Rtl
+    }
+
+/**
+ * Map a [Direction] to the Compose [ComposeTextDirection] for the paragraph-
+ * level text direction in [TextStyle]. This sets the paragraph base direction
+ * so the Unicode bidi algorithm runs with the correct default; it is also the
+ * best-effort approximation for `unicode-bidi: bidi-override` (Compose has no
+ * per-run embedding-level override API).
+ */
+private fun directionToTextDirection(d: Direction): ComposeTextDirection =
+    when (d) {
+        Direction.LTR -> ComposeTextDirection.Ltr
+        Direction.RTL -> ComposeTextDirection.Rtl
+    }

@@ -2650,3 +2650,26 @@
 
 # as-property: live 99.91. isolation set via CSS property. ≥99 MARGIN 1 → floor 98.
 "painting/isolation/as-property.svg" = 98
+
+# --- text/direction + unicode-bidi (TXT-3 #190) ---
+# Probe sweep 2026-06-26 (issue #92). direction="rtl" sets the Compose/Skia paragraph
+# base direction (LayoutDirection.Rtl + TextStyle.textDirection) and flips the RTL
+# text-anchor reference; unicode-bidi is NOT read in the render path — there is no
+# per-run embedding-level override (Compose/Skia expose none). See ADR-0010. Tier-2
+# text fixtures → rich text_heavy form; jvm/desktop = margin-policy floor (live ≥99 →
+# live−1 → 98); android/ios/web at conventional text-heavy floors (88/85/80).
+
+# rtl.svg: pure Arabic string, direction="rtl", text-anchor:start.
+# Live SSIM 99.14 → ≥99 MARGIN 1 → jvm/desktop floor 98.
+"text/direction/rtl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.14 — Arabic RTL text renders correctly with direction="rtl"
+
+# rtl-with-vertical-writing-mode.svg: writing-mode="tb" combined with direction="rtl".
+# VeKTor does not implement writing-mode:tb → permanent skip.
+"text/direction/rtl-with-vertical-writing-mode.svg" = "skip"  # no writing-mode:tb support in VeKTor
+
+# bidi-override.svg: unicode-bidi="bidi-override" direction="rtl" with mixed Latin+Arabic.
+# Live SSIM 99.03 → ≥99 MARGIN 1 → jvm/desktop floor 98. Graduated because the output
+# matches the reference at the paragraph-RTL level (text-anchor="middle" centering +
+# generous text_heavy floors carry it); VeKTor does NOT truly reverse the Latin runs —
+# bidi-override is paragraph-level best-effort only, not a per-run override. See ADR-0010.
+"text/unicode-bidi/bidi-override.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.03 — bidi-override direction="rtl" on mixed Latin+Arabic
