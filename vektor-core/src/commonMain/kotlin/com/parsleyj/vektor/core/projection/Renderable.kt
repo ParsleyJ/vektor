@@ -641,6 +641,22 @@ data class ResolvedTextStyle(
      * for this reason (v1 known gap).
      */
     val letterSpacing: Float = 0f,
+    /**
+     * Resolved inter-word spacing in user units for this run (`word-spacing`).
+     * Defaults to `0f` (the `normal` initial). Negative values tighten the gaps
+     * at space characters.
+     *
+     * The renderer applies this as a per-space `SpanStyle` letter-spacing bump
+     * over each ` ` (U+0020) code point in the run, so only the gaps at spaces
+     * widen — unlike `letter-spacing`, which widens every inter-glyph gap.
+     *
+     * **Gotcha:** the per-space `SpanStyle` covers the space glyph itself, so a
+     * TRAILING space in a run carries the bump too (trailing-inclusion), which
+     * inflates the measured run width by one `wordSpacing` unit beyond the final
+     * visible ink — the same anchor/bbox skew the `letterSpacing` trailing
+     * gotcha describes.
+     */
+    val wordSpacing: Float = 0f,
     val fill: Color.Resolved?,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this

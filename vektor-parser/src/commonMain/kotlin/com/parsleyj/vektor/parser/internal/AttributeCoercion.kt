@@ -1103,6 +1103,38 @@ internal fun parseSvgLetterSpacing(raw: String): Float? {
 }
 
 /**
+ * Parse a `word-spacing` attribute or property value into a user-unit scalar
+ * (SVG §10.10 / CSS Text Level 3 `word-spacing`).
+ *
+ * Grammar: `normal | <length>`. `normal` lowers to `0f`; a `<length>` is
+ * resolved to user units at parse time via [parseSvgLength] with a fixed
+ * 16-unit [LengthContext] (the same best-effort basis as [parseSvgLetterSpacing]
+ * / [parseSvgFontSize] — a correct `em`/`%` resolution needs the parent's
+ * computed font size, which the parser does not track).
+ *
+ * Negative values are valid per the SVG spec and are NOT clamped — negative
+ * word-spacing tightens the gaps at space characters.
+ *
+ * Returns `null` on blank or unrecognised input so the caller leaves the
+ * attribute unset and the cascade supplies the value.
+ *
+ * **Gotcha — `%` resolution:** a percentage is resolved against the fixed 16-unit
+ * base, NOT the element's computed font size. Results diverge from a
+ * spec-compliant renderer (e.g. resvg) when `%` is used with a non-default font size.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The spacing in user units (`0f` for `normal`), or `null` on
+ *   blank/unrecognised input.
+ */
+internal fun parseSvgWordSpacing(raw: String): Float? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.equals("normal", ignoreCase = true)) return 0f
+    val length = parseSvgLength(trimmed) ?: return null
+    return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+}
+
+/**
  * Parse a `baseline-shift` attribute/property value into a [BaselineShift].
  *
  * Grammar: `baseline | sub | super | <percentage> | <length>` (case-insensitive

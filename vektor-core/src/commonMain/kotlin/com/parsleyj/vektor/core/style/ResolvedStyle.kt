@@ -83,6 +83,9 @@ value class ResolvedStyle(
     /** Resolved `letter-spacing` in user units (initial: `0f` — `normal`). */
     val letterSpacing: Float get() = style.letterSpacing ?: SvgInitialValues.LETTER_SPACING
 
+    /** Resolved `word-spacing` in user units (initial: `0f` — `normal`). */
+    val wordSpacing: Float get() = style.wordSpacing ?: SvgInitialValues.WORD_SPACING
+
     /** Resolved `baseline-shift` (initial: [BaselineShift.Baseline] — no shift). */
     val baselineShift: BaselineShift get() = style.baselineShift ?: SvgInitialValues.BASELINE_SHIFT
 

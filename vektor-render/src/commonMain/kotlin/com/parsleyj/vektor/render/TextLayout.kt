@@ -1,9 +1,11 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -80,7 +82,7 @@ internal fun layoutText(
                 accumulator.place(
                     run,
                     measurer.measure(
-                        text = AnnotatedString(run.content),
+                        text = run.style.toComposeAnnotatedString(run.content),
                         style = run.style.toComposeTextStyle(),
                         softWrap = false,
                         density = MEASURE_DENSITY,
@@ -202,6 +204,35 @@ private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
         textDecoration = toComposeTextDecoration(textDecoration),
         letterSpacing = letterSpacing.sp,
     )
+
+/**
+ * Build the [AnnotatedString] for a run, applying `word-spacing` as a
+ * per-space `SpanStyle` letter-spacing bump over each ` ` (U+0020) code point.
+ *
+ * Unlike `letter-spacing` (forwarded once via [toComposeTextStyle] for the whole
+ * run), `word-spacing` must widen ONLY the gaps at space characters, so it is
+ * expressed as spans covering the individual space code points rather than a
+ * single run-wide `TextStyle.letterSpacing`.
+ *
+ * Fast path: when `wordSpacing == 0f` (the common case), a plain [AnnotatedString]
+ * is returned without any spans. Otherwise, every U+0020 in [content] gets a
+ * [SpanStyle] whose `letterSpacing` equals the `wordSpacing` value in `.sp` (1 sp
+ * == 1 user unit at [MEASURE_DENSITY]).
+ *
+ * **Gotcha — trailing-space inclusion:** the span covers the space glyph itself,
+ * so a trailing space in [content] carries the bump too, inflating the measured
+ * run width by one `wordSpacing` unit beyond the final visible ink — the same
+ * anchor/bbox skew the `letterSpacing` trailing-gotcha describes.
+ */
+private fun ResolvedTextStyle.toComposeAnnotatedString(content: String): AnnotatedString {
+    if (wordSpacing == 0f) return AnnotatedString(content)
+    return buildAnnotatedString {
+        append(content)
+        content.forEachIndexed { i, ch ->
+            if (ch == ' ') addStyle(SpanStyle(letterSpacing = wordSpacing.sp), i, i + 1)
+        }
+    }
+}
 
 /**
  * Map a [TextDecoration] onto the Compose [ComposeTextDecoration] for the

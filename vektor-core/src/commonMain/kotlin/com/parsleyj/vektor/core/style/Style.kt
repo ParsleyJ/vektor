@@ -305,6 +305,25 @@ data class Style(
      */
     val letterSpacing: Float? = null,
     /**
+     * Additional inter-word spacing in user units (`word-spacing`).
+     * **Inherited.** Initial: `0f` (`normal`).
+     *
+     * Carries a resolved user-unit scalar — `normal` lowers to `0f` at parse
+     * time, so this field never carries a keyword. Negative values are valid
+     * (tighten the gaps at space characters). `null` means unset; the value
+     * propagates from the parent through the cascade.
+     *
+     * **Seeded in [INITIAL]** as `0f` — the [fontSize]/[letterSpacing]
+     * precedent, NOT the [textDecoration]/[visibility] null-propagation
+     * pattern: word-spacing has a clean non-null `0f` initial, so the cascade
+     * root carries it directly rather than relying on the resolved-boundary
+     * default.
+     *
+     * @see SvgInitialValues.WORD_SPACING
+     * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.wordSpacing
+     */
+    val wordSpacing: Float? = null,
+    /**
      * Dominant-baseline raise/lower for this element (`baseline-shift`).
      * NOT inherited — only the element's own authored value is used; parent values
      * never propagate to children through the cascade.
@@ -389,6 +408,10 @@ data class Style(
                 // text-decoration null-propagation one): it has a clean non-null 0f
                 // initial, so the cascade root carries it directly.
                 letterSpacing = SvgInitialValues.LETTER_SPACING,
+                // word-spacing IS seeded here (the fontSize/letter-spacing precedent):
+                // it has a clean non-null 0f initial, so the cascade root carries it
+                // directly.
+                wordSpacing = SvgInitialValues.WORD_SPACING,
                 // baseline-shift is NOT inherited and NOT seeded here (the
                 // transform-origin precedent): own-value-only travels through the
                 // cascade, null = unset. ResolvedStyle.baselineShift defaults
@@ -476,6 +499,9 @@ internal object SvgInitialValues {
 
     /** Initial `letter-spacing`: `0f` user units — the resolved form of `normal`. */
     const val LETTER_SPACING: Float = 0f
+
+    /** Initial `word-spacing`: `0f` user units — the resolved form of `normal`. */
+    const val WORD_SPACING: Float = 0f
 
     /** Initial `baseline-shift`: [BaselineShift.Baseline] — no shift. */
     val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline

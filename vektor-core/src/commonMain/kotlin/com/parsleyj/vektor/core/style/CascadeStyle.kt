@@ -375,6 +375,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             textDecoration = own.textDecoration ?: inherited.textDecoration,
             // letter-spacing IS inherited: own wins, else parent's resolved value propagates.
             letterSpacing = own.letterSpacing ?: inherited.letterSpacing,
+            // word-spacing IS inherited: own wins, else parent's resolved value propagates.
+            wordSpacing = own.wordSpacing ?: inherited.wordSpacing,
             // baseline-shift is NOT inherited: own value only (null = Baseline via initial).
             baselineShift = own.baselineShift,
             // display is NOT inherited: own value only (null = Inline via initial).

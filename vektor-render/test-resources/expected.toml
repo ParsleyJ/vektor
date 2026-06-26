@@ -1387,6 +1387,25 @@
 # advance; v1's bbox includes it, collapsing the comparison:
 "text/letter-spacing/filter-bbox.svg" = "skip"  # 43.36 — trailing-spacing inflates bbox; obb filter floods wider than resvg
 
+# --- text/word-spacing (TXT-5 #192) ---
+# Probe sweep 2026-06-26 (issue #87). word-spacing applied as an inter-word
+# gap added to the advance of each ASCII space (U+0020). Tier-2 text
+# fixtures → rich text_heavy form; jvm = margin-policy floor
+# (live ≥99 → live−1; [85,99) → live−2), android/ios/web carry the standard
+# cross-surface leeway (88/85/80), desktop = jvm.
+#
+# Graduated (0/normal/positive/negative/mm/percent/large-negative all clear):
+"text/word-spacing/normal.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/word-spacing/0.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/word-spacing/-5.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/word-spacing/10.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.34
+"text/word-spacing/2mm.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.33
+"text/word-spacing/5percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.30
+#
+# Graduated in the [85,99) band — large-negative clamps differently from resvg
+# but divergence is small enough to clear the live−2 floor:
+"text/word-spacing/large-negative.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.98 — extreme negative clamp; resvg diverges slightly yet still clears
+
 # --- text/baseline-shift (TXT-4 #191) ---
 # Probe sweep 2026-06-24 (issue #86). baseline-shift resolved to an
 # upward-positive user-unit scalar in TextFlattening; nested tspans

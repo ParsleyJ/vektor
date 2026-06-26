@@ -196,6 +196,7 @@ internal object TextFlattening {
             textAnchor = own.textAnchor ?: parent.textAnchor,
             textDecoration = own.textDecoration ?: parent.textDecoration,
             letterSpacing = own.letterSpacing ?: parent.letterSpacing,
+            wordSpacing = own.wordSpacing ?: parent.wordSpacing,
             visibility = own.visibility ?: parent.visibility,
         )
 
@@ -235,6 +236,7 @@ internal object TextFlattening {
             textAnchor = resolved.textAnchor,
             textDecoration = resolved.textDecoration,
             letterSpacing = resolved.letterSpacing,
+            wordSpacing = resolved.wordSpacing,
             fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
             visible = resolved.visibility == Visibility.Visible,
         )
