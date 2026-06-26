@@ -2560,3 +2560,79 @@
 # one-invalid-function-in-list: live 100.00. Invalid function in filter list → whole list invalid →
 # both VeKTor and resvg render unfiltered → perfect match. ≥99 MARGIN 1 → floor 99.
 "filters/filter-functions/one-invalid-function-in-list.svg" = 99
+
+# --- painting/mix-blend-mode (PAI-7 #181) ---
+# Mapping: BlendMode.Multiply → ComposeBlendMode.Multiply (Skia kMultiply).
+# Empirically validated: Compose Multiply scores 99.95 SSIM vs resvg's multiply.svg;
+# the prior Modulate mapping scored only 55.83.
+# Margin policy: live≥99 → live−1; [95,99) → live−2.
+
+# normal: live 99.86. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/normal.svg" = 98
+
+# multiply: live 99.95. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/multiply.svg" = 98
+
+# screen: live 97.20. [95,99) MARGIN 2 → floor 95.
+"painting/mix-blend-mode/screen.svg" = 95
+
+# overlay: live 99.91. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/overlay.svg" = 98
+
+# darken: live 99.95. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/darken.svg" = 98
+
+# lighten: live 96.92. [95,99) MARGIN 2 → floor 94.
+"painting/mix-blend-mode/lighten.svg" = 94
+
+# color-dodge: live 99.91. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/color-dodge.svg" = 98
+
+# color-burn: live 99.95. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/color-burn.svg" = 98
+
+# hard-light: live 99.78. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/hard-light.svg" = 98
+
+# soft-light: live 99.93. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/soft-light.svg" = 98
+
+# difference: live 99.84. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/difference.svg" = 98
+
+# exclusion: live 99.84. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/exclusion.svg" = 98
+
+# hue: live 99.93. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/hue.svg" = 98
+
+# saturation: live 99.92. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/saturation.svg" = 98
+
+# color: live 99.91. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/color.svg" = 98
+
+# luminosity: live 99.85. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/luminosity.svg" = 98
+
+# as-property: live 99.86. mix-blend-mode set via CSS property (not presentation attribute).
+# ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/as-property.svg" = 98
+
+# opacity-on-element: live 99.91. mix-blend-mode on an element with opacity. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/opacity-on-element.svg" = 98
+
+# opacity-on-group: live 99.90. mix-blend-mode on a group with opacity. ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/opacity-on-group.svg" = 98
+
+# xor: live 99.86. resvg includes an xor fixture (not a standard CSS mix-blend-mode keyword;
+# resvg falls back to normal). ≥99 MARGIN 1 → floor 98.
+"painting/mix-blend-mode/xor.svg" = 98
+
+# --- painting/isolation (PAI-7 #181) ---
+
+# isolate: live 99.86. isolation:isolate forces an offscreen saveLayer. ≥99 MARGIN 1 → floor 98.
+"painting/isolation/isolate.svg" = 98
+
+# as-property: live 99.91. isolation set via CSS property. ≥99 MARGIN 1 → floor 98.
+"painting/isolation/as-property.svg" = 98

@@ -98,6 +98,12 @@ value class ResolvedStyle(
     /** Resolved `baseline-shift` (initial: [BaselineShift.Baseline] — no shift). */
     val baselineShift: BaselineShift get() = style.baselineShift ?: SvgInitialValues.BASELINE_SHIFT
 
+    /** Resolved `mix-blend-mode` (initial: [BlendMode.Normal] — no blending). */
+    val mixBlendMode: BlendMode get() = style.mixBlendMode ?: SvgInitialValues.MIX_BLEND_MODE
+
+    /** Resolved `isolation` (initial: [Isolation.AUTO]). */
+    val isolation: Isolation get() = style.isolation ?: SvgInitialValues.ISOLATION
+
     /** Resolved `display` (initial: Inline). */
     val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
 

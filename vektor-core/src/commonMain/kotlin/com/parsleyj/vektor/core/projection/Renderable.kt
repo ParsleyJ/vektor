@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
@@ -451,6 +452,19 @@ data class PathLike(
      */
     val paintOrder: ImmutableList<PaintOrderSlot> =
         persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
+    /**
+     * Resolved `mix-blend-mode` for this leaf — the operator the renderer
+     * uses to composite the whole shape against the backdrop beneath it.
+     * Defaults to [BlendMode.Normal] so pre-existing `PathLike(...)` / `copy`
+     * / `withCtm` call sites remain source-compatible.
+     *
+     * A non-[BlendMode.Normal] leaf needs its OWN offscreen group layer so the
+     * shape composites against the backdrop as a single unit (fill and stroke
+     * blend together first, then the result blends down) rather than each paint
+     * blending independently. The renderer opens that layer via
+     * [com.parsleyj.vektor.render.ComposeCanvasRenderer]'s `withCompositingLayer`.
+     */
+    val blendMode: BlendMode = BlendMode.Normal,
 ) : Renderable {
     /** The stroke-outset geometry AABB ([bounds]). */
     override val localBounds: Rect get() = bounds
@@ -507,6 +521,31 @@ data class Container(
      * layer is required.
      */
     val effect: RenderEffectSpec? = null,
+    /**
+     * Resolved `mix-blend-mode` for this group — the operator the renderer
+     * uses to composite the group's rendered output against the backdrop
+     * beneath it. Defaults to [BlendMode.Normal] so pre-existing `Container(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     *
+     * A non-[BlendMode.Normal] group implicitly isolates (its children composite
+     * into the group layer first, then the layer blends down). The renderer
+     * opens the compositing layer via `withGroupLayer` → `withCompositingLayer`.
+     */
+    val blendMode: BlendMode = BlendMode.Normal,
+    /**
+     * Resolved `isolation: isolate` for this group: when `true` the group
+     * forces a fresh, isolated compositing group for its descendants — their
+     * `mix-blend-mode` blending is confined to a transparent-black backdrop
+     * inside the group layer, instead of reaching the outer backdrop.
+     * Defaults to `false` (`isolation: auto`) so pre-existing `Container(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     *
+     * `auto` groups are already isolated implicitly by `opacity < 1`, a
+     * [effect], [clip], or a non-[BlendMode.Normal] [blendMode]; this flag
+     * captures the EXPLICIT `isolate` that forces the layer when none of those
+     * apply.
+     */
+    val isolated: Boolean = false,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds

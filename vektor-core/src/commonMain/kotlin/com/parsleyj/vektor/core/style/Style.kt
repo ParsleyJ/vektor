@@ -391,6 +391,40 @@ data class Style(
      * @see ResolvedStyle.baselineShift
      */
     val baselineShift: BaselineShift? = null,
+    /**
+     * Blend operator against the backdrop (`mix-blend-mode`). NOT inherited —
+     * only the element's own authored value is used; parent values never
+     * propagate to children through the cascade.
+     *
+     * **CSS-only:** has NO presentation-attribute form — honoured only via
+     * `style=""`/CSS, never as a bare `mix-blend-mode="..."` attribute.
+     *
+     * `null` means unset. The resolved default ([BlendMode.Normal] — no
+     * blending) is applied at the resolved boundary ([ResolvedStyle.mixBlendMode]),
+     * not here, matching the [baselineShift]/[transformOrigin] null-is-unset
+     * convention for non-inherited properties. **NOT seeded in [INITIAL].**
+     *
+     * @see SvgInitialValues.MIX_BLEND_MODE
+     * @see ResolvedStyle.mixBlendMode
+     */
+    val mixBlendMode: BlendMode? = null,
+    /**
+     * Whether this element isolates its descendants' blending (`isolation`).
+     * NOT inherited — only the element's own authored value is used; parent
+     * values never propagate to children through the cascade.
+     *
+     * **CSS-only:** has NO presentation-attribute form — honoured only via
+     * `style=""`/CSS, never as a bare `isolation="..."` attribute.
+     *
+     * `null` means unset. The resolved default ([Isolation.AUTO]) is applied at
+     * the resolved boundary ([ResolvedStyle.isolation]), not here, matching the
+     * [baselineShift]/[transformOrigin] null-is-unset convention for
+     * non-inherited properties. **NOT seeded in [INITIAL].**
+     *
+     * @see SvgInitialValues.ISOLATION
+     * @see ResolvedStyle.isolation
+     */
+    val isolation: Isolation? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
@@ -595,6 +629,12 @@ internal object SvgInitialValues {
 
     /** Initial `baseline-shift`: [BaselineShift.Baseline] — no shift. */
     val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline
+
+    /** Initial `mix-blend-mode`: [BlendMode.Normal] — plain source-over, no blending. */
+    val MIX_BLEND_MODE: BlendMode = BlendMode.Normal
+
+    /** Initial `isolation`: [Isolation.AUTO]. */
+    val ISOLATION: Isolation = Isolation.AUTO
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline

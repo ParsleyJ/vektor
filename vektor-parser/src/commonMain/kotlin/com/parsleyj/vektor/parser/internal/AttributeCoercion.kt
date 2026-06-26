@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
@@ -29,6 +30,7 @@ import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.FontVariant
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.ShapeRendering
@@ -1351,3 +1353,68 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .split(' ', ',', '\t', '\n')
         .firstOrNull { it.isNotEmpty() }
         ?.toFloatOrNull()
+
+/**
+ * Parse a `mix-blend-mode` keyword to [BlendMode].
+ *
+ * `mix-blend-mode` is **CSS-only** — it reaches this coercer solely via the
+ * `style=""`/CSS surface (the presentation-attribute loop skips it; see the
+ * `cssOnly` handler registration in `StyleAttributeReader`).
+ *
+ * Intended grammar (GREEN #181): one of the 16 CSS keywords, case-insensitive —
+ * `normal | multiply | screen | overlay | darken | lighten | color-dodge |
+ * color-burn | hard-light | soft-light | difference | exclusion | hue |
+ * saturation | color | luminosity` (the four hyphenated keywords lower to
+ * [BlendMode.ColorDodge]/[BlendMode.ColorBurn]/[BlendMode.HardLight]/
+ * [BlendMode.SoftLight]). Blank, `inherit`, or any unrecognised keyword → `null`
+ * (caller leaves the property unset so the initial [BlendMode.Normal] applies).
+ *
+ * @return the parsed [BlendMode], or `null` on blank/`inherit`/unrecognised input.
+ */
+internal fun parseSvgMixBlendMode(raw: String): BlendMode? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "normal" -> BlendMode.Normal
+        "multiply" -> BlendMode.Multiply
+        "screen" -> BlendMode.Screen
+        "overlay" -> BlendMode.Overlay
+        "darken" -> BlendMode.Darken
+        "lighten" -> BlendMode.Lighten
+        "color-dodge" -> BlendMode.ColorDodge
+        "color-burn" -> BlendMode.ColorBurn
+        "hard-light" -> BlendMode.HardLight
+        "soft-light" -> BlendMode.SoftLight
+        "difference" -> BlendMode.Difference
+        "exclusion" -> BlendMode.Exclusion
+        "hue" -> BlendMode.Hue
+        "saturation" -> BlendMode.Saturation
+        "color" -> BlendMode.Color
+        "luminosity" -> BlendMode.Luminosity
+        else -> null
+    }
+}
+
+/**
+ * Parse an `isolation` keyword to [Isolation].
+ *
+ * `isolation` is **CSS-only** — it reaches this coercer solely via the
+ * `style=""`/CSS surface (the presentation-attribute loop skips it; see the
+ * `cssOnly` handler registration in `StyleAttributeReader`).
+ *
+ * Intended grammar (GREEN #181): `auto | isolate`, case-insensitive — `auto` →
+ * [Isolation.AUTO], `isolate` → [Isolation.ISOLATE]. Blank, `inherit`, or any
+ * unrecognised keyword → `null` (caller leaves the property unset so the initial
+ * [Isolation.AUTO] applies).
+ *
+ * @return the parsed [Isolation], or `null` on blank/`inherit`/unrecognised input.
+ */
+internal fun parseSvgIsolation(raw: String): Isolation? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "auto" -> Isolation.AUTO
+        "isolate" -> Isolation.ISOLATE
+        else -> null
+    }
+}
