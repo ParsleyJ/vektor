@@ -36,6 +36,31 @@ sealed interface SvgTextRun {
         val runs: ImmutableList<SvgTextRun> = persistentListOf(),
         val style: Style = Style(),
     ) : SvgTextRun
+
+    /**
+     * A `<tref xlink:href="#id">`: the deprecated SVG-1.1 inline
+     * cross-reference run. Carries the [href] (the raw `#id` reference
+     * string) through to projection but holds NO character data of its
+     * own — its content is the TEXT CONTENT of the referenced target
+     * element, pulled and inlined at flatten time once the document
+     * id-map is available.
+     *
+     * The tref renders with its OWN [style] and OWN pen controls
+     * (absolute reset [x]/[y]; relative shift [dx]/[dy], applied before
+     * its first resolved character, like [Tspan]); the referenced target
+     * contributes ONLY the characters, never style or pen geometry.
+     *
+     * @property href the raw reference string (e.g. `#label`); resolved
+     *   against the document id-map by the flattening stage.
+     */
+    data class Tref(
+        val href: String,
+        val x: Float? = null,
+        val y: Float? = null,
+        val dx: Float = 0f,
+        val dy: Float = 0f,
+        val style: Style = Style(),
+    ) : SvgTextRun
 }
 
 /**

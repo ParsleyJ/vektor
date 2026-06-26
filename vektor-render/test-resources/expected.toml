@@ -1695,10 +1695,10 @@
 # none-on-tspan-2: live jvm 100.00 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
 "painting/display/none-on-tspan-2.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
 
-# none-on-tref: live 93.32 but <tref> is deprecated and deferred to TXT-13;
-# coincidental near-match — leave implicit-skip until tref lands.
-
-# (implicit skip — no entry needed for none-on-tref.svg)
+# none-on-tref: TXT-13 (#210) display:none guard added to Tref arm. Re-probed 2026-06-26: live jvm 92.49.
+# display:none on the second tref suppresses it; first tref renders "Text" in green — matches resvg.
+# [90,95) → live−2 → floor 90. Tier-2 text_heavy.
+"painting/display/none-on-tref.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
 
 # ===========================================================================
 # painting/visibility — PAI-2 (visibility:hidden)
@@ -2673,3 +2673,58 @@
 # generous text_heavy floors carry it); VeKTor does NOT truly reverse the Latin runs —
 # bidi-override is paragraph-level best-effort only, not a per-run override. See ADR-0010.
 "text/unicode-bidi/bidi-override.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.03 — bidi-override direction="rtl" on mixed Latin+Arabic
+
+# --- text/tref (TXT-13 #210) ---
+# Probe sweep 2026-06-26 (issue #210). <tref> is deprecated in SVG 1.1 Second Edition and
+# removed in SVG 2; resvg supports it. VeKTor resolves in-document tref hrefs against
+# SvgText elements, extracts character data only (strips tspan styling). External file
+# hrefs are not supported. Nested tref chains (tref→tref) are supported by VeKTor but
+# resvg renders empty for nested chains — those fixtures are skipped.
+#
+# Floor policy: Tier-2 text_heavy (font-rendering variance).
+#   jvm/desktop: ≥99 → live−1; [95,99) → live−2; [90,95) → live−2
+#   android/ios/web: conventional text-heavy leeway (88/85/80) but never above live floor.
+
+# link-to-text.svg: basic <tref xlink:href="#text"> → covers red reference. Live 96.31 → floor 94.
+"text/tref/link-to-text.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.31
+
+# with-text.svg: tref inline with literal text children (children ignored). Live 99.51 → floor 98.
+"text/tref/with-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
+
+# style-attributes.svg: fill override on tref itself (style from outer context wins). Live 96.31 → floor 94.
+"text/tref/style-attributes.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.31
+
+# position-attributes.svg: x attribute on tref shifts the text run. Live 96.31 → floor 94.
+"text/tref/position-attributes.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.31
+
+# link-to-a-complex-text.svg: tref to <text> with nested tspans; only character data extracted. Live 96.58 → floor 94.
+"text/tref/link-to-a-complex-text.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.58
+
+# with-a-title-child.svg: <title> child of tref ignored (not character data). Live 99.51 → floor 98.
+"text/tref/with-a-title-child.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
+
+# link-to-a-non-SVG-element.svg: tref href → <not-a-text> (unknown element); not an SvgText →
+# renders empty, same as resvg. Just crosshair+frame. Live 99.60 → floor 98.
+"text/tref/link-to-a-non-SVG-element.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.60
+
+# link-to-a-non-text-element.svg: tref href → <rect>Text</rect>; not an SvgText → VeKTor renders
+# nothing (cannot pull char data from a non-text element); resvg DOES render the text (reference PNG
+# shows black "Text" covering the red reference). PARTIAL gap — VeKTor leaves the red text2
+# uncovered; floor 90 reflects the small missing-glyph area, not a match. Live 92.88 → floor 90.
+"text/tref/link-to-a-non-text-element.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }  # live 92.88
+
+# xml-space.svg: xml:space="preserve" on tref; source text "Some   text" has multiple interior
+# spaces. resvg preserves them (reference PNG shows "Some   text" with gaps). VeKTor does not
+# model xml:space:preserve — the parser collapses whitespace runs before the tref sees them, so
+# VeKTor renders "Some text" (single space). Minor glyph-gap divergence; SSIM 98.21 stays high
+# because the glyphs largely overlap. Floor 96 reflects the whitespace collapse gap.
+"text/tref/xml-space.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.21
+
+# nested.svg: tref→tref→text chain; VeKTor resolves the chain and renders "Text" (more
+# spec-complete); resvg renders empty (reference PNG is crosshair-only, 1238 bytes). Structural
+# divergence — skipped rather than graduate a dishonest floor.
+"text/tref/nested.svg" = "skip"  # VeKTor resolves nested tref chains; resvg renders empty
+
+# link-to-an-external-file-element.svg: tref href points to element in another SVG file;
+# external file resolution unsupported — VeKTor renders empty; resvg renders the referenced text.
+"text/tref/link-to-an-external-file-element.svg" = "skip"  # external file hrefs unsupported

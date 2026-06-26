@@ -1362,6 +1362,10 @@ private fun parseTextRuns(
                         runs += parseInlineAnchor(ctx)
                     }
 
+                    "tref" -> {
+                        runs += parseTref(ctx)
+                    }
+
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
@@ -1403,6 +1407,33 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
         dx = dx,
         dy = dy,
         runs = runs.toPersistentList(),
+        style = style,
+    )
+}
+
+/**
+ * Parse a `<tref xlink:href="#id">` element inside `<text>` or `<tspan>`.
+ *
+ * Reads the pen controls (`x`, `y`, `dx`, `dy`) and style attributes exactly
+ * like [parseTspan] does, then reads the `href`/`xlink:href` attribute
+ * (stripping the leading `#`). Any children of the `<tref>` are discarded
+ * via [ParseContext.skipToMatchingEnd] — `<tref>` has no recognized children
+ * in SVG 1.1 and they must NOT leak into the run list.
+ */
+private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
+    val x = ctx.readAttr("x", ::parseSvgFirstNumber)
+    val y = ctx.readAttr("y", ::parseSvgFirstNumber)
+    val dx = ctx.readAttr("dx", ::parseSvgFirstNumber) ?: 0f
+    val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+    val style = ctx.readStyleAttrs()
+    val href = ctx.readHrefAttr()?.removePrefix("#") ?: ""
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("tref")
+    return SvgTextRun.Tref(
+        href = href,
+        x = x,
+        y = y,
+        dx = dx,
+        dy = dy,
         style = style,
     )
 }
@@ -1453,6 +1484,13 @@ private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
         is SvgTextRun.Tspan -> {
             Unit
         }
+
+        // A tref carries no literal edge whitespace of its own (its content
+        // is the referenced target's, pulled at flatten time), so nothing to
+        // trim here — same as Tspan.
+        is SvgTextRun.Tref -> {
+            Unit
+        }
     }
     if (out.isEmpty()) return out
     when (val last = out.last()) {
@@ -1466,6 +1504,13 @@ private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
         }
 
         is SvgTextRun.Tspan -> {
+            Unit
+        }
+
+        // A tref carries no literal edge whitespace of its own (its content
+        // is the referenced target's, pulled at flatten time), so nothing to
+        // trim here — same as Tspan.
+        is SvgTextRun.Tref -> {
             Unit
         }
     }

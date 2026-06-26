@@ -5,6 +5,7 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
@@ -124,7 +125,7 @@ class TextDecorationCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("strikeout")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
         assertEquals(
             lineThrough,
@@ -146,7 +147,7 @@ class TextDecorationCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("inherited")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             underline,
@@ -169,7 +170,7 @@ class TextDecorationCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("override")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             lineThrough,
@@ -184,7 +185,7 @@ class TextDecorationCascadeTest {
         // GREEN-AT-SCAFFOLD: resolvedTextStyle() defaults textDecoration to NONE via the
         // ResolvedTextStyle default parameter (textDecoration = TextDecoration.NONE).
         val runs = persistentListOf(SvgTextRun.Text("plain"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             TextDecoration.NONE,
