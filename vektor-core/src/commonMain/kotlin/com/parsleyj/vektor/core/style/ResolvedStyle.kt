@@ -74,6 +74,15 @@ value class ResolvedStyle(
     /** Resolved `font-style` (initial: NORMAL). */
     val fontStyle: FontStyle get() = style.fontStyle ?: SvgInitialValues.FONT_STYLE
 
+    /** Resolved `font-stretch` (initial: [FontStretch.Normal]). */
+    val fontStretch: FontStretch get() = style.fontStretch ?: SvgInitialValues.FONT_STRETCH
+
+    /** Resolved `font-variant` (initial: [FontVariant.NORMAL]). */
+    val fontVariant: FontVariant get() = style.fontVariant ?: SvgInitialValues.FONT_VARIANT
+
+    /** Resolved `font-kerning` (initial: [FontKerning.AUTO]). */
+    val fontKerning: FontKerning get() = style.fontKerning ?: SvgInitialValues.FONT_KERNING
+
     /** Resolved `text-anchor` (initial: START). */
     val textAnchor: TextAnchor get() = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
 

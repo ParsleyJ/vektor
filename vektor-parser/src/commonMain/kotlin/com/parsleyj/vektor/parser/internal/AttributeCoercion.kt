@@ -23,7 +23,10 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FontKerning
+import com.parsleyj.vektor.core.style.FontStretch
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.FontVariant
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.ShapeRadius
@@ -1005,6 +1008,92 @@ internal fun parseSvgFontStyle(raw: String): FontStyle? =
     when (raw.trim().substringBefore(' ')) {
         "normal" -> FontStyle.NORMAL
         "italic", "oblique" -> FontStyle.ITALIC
+        else -> null
+    }
+
+/**
+ * Parse a `font-stretch` attribute/property value into a [FontStretch].
+ *
+ * Grammar (CSS Fonts Level 4, case-insensitive keywords):
+ * `normal | ultra-condensed | extra-condensed | condensed | semi-condensed |
+ * semi-expanded | expanded | extra-expanded | ultra-expanded | <percentage>`.
+ *
+ * - `normal` → [FontStretch.Normal].
+ * - Each named width keyword → its matching [FontStretch] singleton.
+ * - A value ending with `%` → [FontStretch.Percentage] with
+ *   `fraction = numericPart / 100` (e.g. `"50%"` → `Percentage(0.5f)`); a
+ *   negative percentage is invalid per CSS → `null`.
+ * - `inherit` → `null` (unset; handled by the style-property plumbing, no
+ *   special inherit path).
+ * - Blank or unrecognised input → `null`; the caller leaves the attribute
+ *   unset so the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [FontStretch], or `null` on `inherit`/blank/unrecognised input.
+ */
+internal fun parseSvgFontStretch(raw: String): FontStretch? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.endsWith("%")) {
+        val pct = trimmed.dropLast(1).toFloatOrNull() ?: return null
+        if (!pct.isFinite() || pct < 0f) return null
+        return FontStretch.Percentage(fraction = pct / 100f)
+    }
+    return when (trimmed.lowercase()) {
+        "normal" -> FontStretch.Normal
+        "ultra-condensed" -> FontStretch.UltraCondensed
+        "extra-condensed" -> FontStretch.ExtraCondensed
+        "condensed" -> FontStretch.Condensed
+        "semi-condensed" -> FontStretch.SemiCondensed
+        "semi-expanded" -> FontStretch.SemiExpanded
+        "expanded" -> FontStretch.Expanded
+        "extra-expanded" -> FontStretch.ExtraExpanded
+        "ultra-expanded" -> FontStretch.UltraExpanded
+        else -> null
+    }
+}
+
+/**
+ * Parse a `font-variant` attribute/property value into a [FontVariant].
+ *
+ * Grammar (v1 subset, case-insensitive): `normal | small-caps`.
+ *
+ * - `normal` → [FontVariant.NORMAL].
+ * - `small-caps` → [FontVariant.SMALL_CAPS].
+ * - `inherit` → `null` (unset).
+ * - Blank or any other keyword → `null`; the caller leaves the attribute unset
+ *   so the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [FontVariant], or `null` on `inherit`/blank/unrecognised input.
+ */
+internal fun parseSvgFontVariant(raw: String): FontVariant? =
+    when (raw.trim().lowercase()) {
+        "normal" -> FontVariant.NORMAL
+        "small-caps" -> FontVariant.SMALL_CAPS
+        else -> null
+    }
+
+/**
+ * Parse a `font-kerning` attribute/property value into a [FontKerning].
+ *
+ * Grammar (CSS Fonts, case-insensitive): `auto | normal | none`.
+ *
+ * - `auto` → [FontKerning.AUTO].
+ * - `normal` → [FontKerning.NORMAL].
+ * - `none` → [FontKerning.NONE].
+ * - `inherit` → `null` (unset).
+ * - Blank or any other keyword → `null`; the caller leaves the attribute unset
+ *   so the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [FontKerning], or `null` on `inherit`/blank/unrecognised input.
+ */
+internal fun parseSvgFontKerning(raw: String): FontKerning? =
+    when (raw.trim().lowercase()) {
+        "auto" -> FontKerning.AUTO
+        "normal" -> FontKerning.NORMAL
+        "none" -> FontKerning.NONE
         else -> null
     }
 

@@ -266,6 +266,60 @@ data class Style(
     val fontWeight: Int? = null,
     /** Slant (`font-style`). Inherited. Initial: [FontStyle.NORMAL]. */
     val fontStyle: FontStyle? = null,
+    /**
+     * Width-axis face selection (`font-stretch`). **Inherited.** Initial:
+     * [FontStretch.Normal].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.fontStretch]) defaults `null` → [FontStretch.Normal] via
+     * [SvgInitialValues.FONT_STRETCH], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * reaches the renderer (Compose MP has no faceted-width selection).
+     *
+     * @see SvgInitialValues.FONT_STRETCH
+     * @see ResolvedStyle.fontStretch
+     */
+    val fontStretch: FontStretch? = null,
+    /**
+     * Small-caps selection (`font-variant`, v1 subset). **Inherited.** Initial:
+     * [FontVariant.NORMAL].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.fontVariant]) defaults `null` → [FontVariant.NORMAL] via
+     * [SvgInitialValues.FONT_VARIANT], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * reaches the renderer (no OpenType small-caps control in Compose MP).
+     *
+     * @see SvgInitialValues.FONT_VARIANT
+     * @see ResolvedStyle.fontVariant
+     */
+    val fontVariant: FontVariant? = null,
+    /**
+     * Kerning control (`font-kerning`). **Inherited.** Initial:
+     * [FontKerning.AUTO].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.fontKerning]) defaults `null` → [FontKerning.AUTO] via
+     * [SvgInitialValues.FONT_KERNING], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * reaches the renderer (can't disable Skia kerning via Compose MP).
+     *
+     * @see SvgInitialValues.FONT_KERNING
+     * @see ResolvedStyle.fontKerning
+     */
+    val fontKerning: FontKerning? = null,
     /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
     val textAnchor: TextAnchor? = null,
     /**
@@ -490,6 +544,15 @@ internal object SvgInitialValues {
 
     /** Initial `font-style`. */
     val FONT_STYLE: FontStyle = FontStyle.NORMAL
+
+    /** Initial `font-stretch`: [FontStretch.Normal] — 100% width. */
+    val FONT_STRETCH: FontStretch = FontStretch.Normal
+
+    /** Initial `font-variant`: [FontVariant.NORMAL] — no small-caps. */
+    val FONT_VARIANT: FontVariant = FontVariant.NORMAL
+
+    /** Initial `font-kerning`: [FontKerning.AUTO]. */
+    val FONT_KERNING: FontKerning = FontKerning.AUTO
 
     /** Initial `text-anchor`. */
     val TEXT_ANCHOR: TextAnchor = TextAnchor.START

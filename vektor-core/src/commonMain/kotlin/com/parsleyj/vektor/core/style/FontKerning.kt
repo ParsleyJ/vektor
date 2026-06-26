@@ -1,0 +1,32 @@
+package com.parsleyj.vektor.core.style
+
+/**
+ * The `font-kerning` presentation attribute: whether the font's kerning pairs
+ * adjust inter-glyph spacing.
+ *
+ * An `enum class` (keyword-only) mirroring the adjacent [FontStyle] — the three
+ * CSS Fonts keywords `auto | normal | none` map one-to-one to the members.
+ *
+ * **Inherited.** The initial value is [AUTO]; a `null` [Style.fontKerning]
+ * means "unset — inherit from parent" (resolved to [AUTO] at the resolved
+ * boundary by [SvgInitialValues.FONT_KERNING]).
+ *
+ * **v1 gap — parsed and cascaded but NOT rendered.** Compose Multiplatform's
+ * text stack offers no way to disable Skia's kerning, so this property stops at
+ * the [ResolvedStyle] boundary in v1 and never reaches the renderer. It is
+ * parsed, cascaded, and resolvable for round-trip fidelity; honoring it in
+ * layout is deferred.
+ *
+ * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_KERNING
+ * @see ResolvedStyle.fontKerning
+ */
+enum class FontKerning {
+    /** Let the user agent decide whether to apply kerning. The initial value. */
+    AUTO,
+
+    /** Apply the font's kerning information (`normal`). */
+    NORMAL,
+
+    /** Suppress kerning (`none`). */
+    NONE,
+}
