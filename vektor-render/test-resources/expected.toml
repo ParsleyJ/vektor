@@ -621,6 +621,20 @@
 "painting/paint-order/markers.svg" = 93
 "painting/paint-order/markers-stroke.svg" = 93
 
+# --- painting/overflow (PAI-8 #183) — all fixtures are <marker>-based; deferred to PAI-9 ---
+#
+# All 5 fixtures exercise `overflow` on a <marker> element, which is unimplemented
+# in v1 (deferred to PAI-9).  Without <marker> support there is no renderable
+# geometry in these SVGs, so no meaningful SSIM score is attainable.  Forced to
+# explicit "skip" for traceability; graduate to numeric floors in PAI-9 once
+# marker rendering lands.
+
+"painting/overflow/auto-on-marker.svg" = "skip"           # deferred (PAI-9 markers)
+"painting/overflow/inherit-on-marker.svg" = "skip"        # deferred (PAI-9 markers)
+"painting/overflow/inherit-on-marker-without-parent.svg" = "skip" # deferred (PAI-9 markers)
+"painting/overflow/scroll-on-marker.svg" = "skip"         # deferred (PAI-9 markers)
+"painting/overflow/visible-on-marker.svg" = "skip"        # deferred (PAI-9 markers)
+
 # ---------------------------------------------------------------------------
 # painting/color — graduated
 # ---------------------------------------------------------------------------

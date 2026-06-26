@@ -104,6 +104,9 @@ value class ResolvedStyle(
     /** Resolved `isolation` (initial: [Isolation.AUTO]). */
     val isolation: Isolation get() = style.isolation ?: SvgInitialValues.ISOLATION
 
+    /** Resolved `overflow` (initial: [Overflow.HIDDEN] — the SVG UA viewport default; clips). */
+    val overflow: Overflow get() = style.overflow ?: SvgInitialValues.OVERFLOW
+
     /** Resolved `display` (initial: Inline). */
     val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
 

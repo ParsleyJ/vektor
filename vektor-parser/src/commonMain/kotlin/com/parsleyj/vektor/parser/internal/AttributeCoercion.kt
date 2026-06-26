@@ -31,6 +31,7 @@ import com.parsleyj.vektor.core.style.FontVariant
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.Isolation
+import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.ShapeRendering
@@ -347,6 +348,30 @@ internal fun parseSvgVisibility(raw: String): Visibility? {
     return when (trimmed) {
         "visible" -> Visibility.Visible
         "hidden", "collapse" -> Visibility.Hidden
+        else -> null
+    }
+}
+
+/**
+ * Parse an `overflow` keyword to [Overflow].
+ *
+ * Keyword mapping (case-insensitive, SVG/CSS):
+ * - `visible` → [Overflow.VISIBLE]
+ * - `hidden` → [Overflow.HIDDEN]
+ * - `scroll` → [Overflow.SCROLL]
+ * - `auto` → [Overflow.AUTO]
+ * - blank, `inherit`, or any unrecognised keyword → `null`; the caller leaves
+ *   the attribute unset so the resolved boundary defaults it to [Overflow.HIDDEN]
+ *   (the viewport clip).
+ */
+internal fun parseSvgOverflow(raw: String): Overflow? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "visible" -> Overflow.VISIBLE
+        "hidden" -> Overflow.HIDDEN
+        "scroll" -> Overflow.SCROLL
+        "auto" -> Overflow.AUTO
         else -> null
     }
 }

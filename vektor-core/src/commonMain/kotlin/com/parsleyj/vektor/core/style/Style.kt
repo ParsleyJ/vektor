@@ -425,6 +425,29 @@ data class Style(
      * @see ResolvedStyle.isolation
      */
     val isolation: Isolation? = null,
+    /**
+     * How a viewport-establishing element clips overflowing content
+     * (`overflow`). NOT inherited — only the element's own authored value is
+     * used; parent values never propagate to children through the cascade.
+     *
+     * **Presentation attribute** (NOT CSS-only, unlike [mixBlendMode]/
+     * [isolation]): honoured both as a bare `overflow="..."` attribute and via
+     * `style=""`/CSS.
+     *
+     * `null` means unset. The resolved default ([Overflow.HIDDEN] — the SVG UA
+     * viewport default, which CLIPS) is applied at the resolved boundary
+     * ([ResolvedStyle.overflow]), not here, matching the [baselineShift]/
+     * [mixBlendMode] null-is-unset convention for non-inherited properties.
+     * **NOT seeded in [INITIAL].**
+     *
+     * **v1 scope:** only `<symbol>` viewport instances honour this. `auto`/
+     * `scroll`/unset all clip; only explicit [Overflow.VISIBLE] suppresses
+     * the viewport clip.
+     *
+     * @see SvgInitialValues.OVERFLOW
+     * @see ResolvedStyle.overflow
+     */
+    val overflow: Overflow? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
@@ -635,6 +658,14 @@ internal object SvgInitialValues {
 
     /** Initial `isolation`: [Isolation.AUTO]. */
     val ISOLATION: Isolation = Isolation.AUTO
+
+    /**
+     * Initial `overflow`: [Overflow.HIDDEN] — the SVG user-agent viewport
+     * default, which CLIPS. NOTE: this is the SVG UA default, NOT the CSS
+     * property initial (`visible`); SVG's UA stylesheet sets `overflow:hidden`
+     * on viewport-establishing elements, so unset viewports clip.
+     */
+    val OVERFLOW: Overflow = Overflow.HIDDEN
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline

@@ -324,6 +324,10 @@ internal class StyleAttributeReader(
                 ::parseSvgIsolation,
                 cssOnly = true,
             ),
+            // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
+            // mix-blend-mode/isolation): honoured as a bare overflow="..."
+            // attribute AND via style=""/CSS (PAI-8 #183).
+            styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
             styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),

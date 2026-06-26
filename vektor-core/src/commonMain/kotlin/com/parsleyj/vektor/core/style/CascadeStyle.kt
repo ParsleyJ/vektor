@@ -389,6 +389,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             mixBlendMode = own.mixBlendMode,
             // isolation is NOT inherited: own value only (null = AUTO via initial).
             isolation = own.isolation,
+            // overflow is NOT inherited: own value only (null = HIDDEN via initial).
+            overflow = own.overflow,
             // display is NOT inherited: own value only (null = Inline via initial).
             display = own.display,
             // visibility IS inherited: own wins, else parent's resolved value propagates.

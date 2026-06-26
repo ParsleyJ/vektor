@@ -33,6 +33,7 @@ import com.parsleyj.vektor.core.projection.InliningExpandUses
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.testsupport.TestColors
@@ -342,5 +343,140 @@ class ExpandUsesTest {
         val clipped = assertIs<PathLike>(root.children.single())
         val clip = clipped.clip.let(::assertNotNull)
         assertEquals(1, clip.children.size, "the expanded use is a valid shape clip child")
+    }
+
+    // ---- overflow: viewport-clip gate (PAI-8 #183) ---------------------------
+
+    /**
+     * `<symbol>` with `style = Style(overflow = Overflow.VISIBLE)` (directly
+     * constructed — no parser involvement) must NOT synthesize a viewport clipPath.
+     *
+     * The gate in ExpandUses.kt (line 250) is `target.style.overflow != Overflow.VISIBLE`:
+     * when overflow IS VISIBLE, the `else` branch runs and no clipPath node is emitted.
+     *
+     * GREEN-AT-SCAFFOLD (directly constructed): the gate reads `target.style.overflow`
+     * directly — no parser coercion needed, so VISIBLE directly in Style bypasses the stub.
+     * Regression guard that the gate is correctly written (overflow == VISIBLE → no clip).
+     */
+    @Test
+    fun `symbol with overflow visible suppresses the viewport clip`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    symbol(
+                        id = "sym",
+                        viewBox = Rect(0f, 0f, 10f, 10f),
+                        style = Style(overflow = Overflow.VISIBLE),
+                    ) {
+                        circle(cx = 5f, cy = 5f, r = 5f)
+                    }
+                    use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
+                }
+            }
+        val (out, issues) = expandCollecting(doc)
+        assertTrue(issues.isEmpty(), "got $issues")
+        val wrapper = assertIs<SvgG>(out.root.children[1])
+        // With overflow=VISIBLE: the wrapper must have exactly ONE child (the inner <g>
+        // carrying the fitted content). NO synthesized clipPath node is emitted.
+        assertEquals(
+            1,
+            wrapper.children.size,
+            "overflow:visible must suppress the synthesized viewport clip; " +
+                "wrapper must have exactly one child (the content <g>), not a clipPath + content pair; " +
+                "got ${wrapper.children.size} children: ${wrapper.children.map { it::class.simpleName }}",
+        )
+        assertNull(
+            wrapper.style.clipPath,
+            "overflow:visible: the wrapper must NOT reference a clip path; " +
+                "got ${wrapper.style.clipPath}",
+        )
+        assertIs<SvgG>(
+            wrapper.children.single(),
+            "overflow:visible: the single wrapper child must be the inner content <g>",
+        )
+    }
+
+    /**
+     * `<symbol>` with `style = Style(overflow = Overflow.AUTO)` must synthesize the
+     * viewport clipPath (AUTO clips — only VISIBLE suppresses).
+     *
+     * GREEN-AT-SCAFFOLD: AUTO != VISIBLE so the clip branch fires regardless of stub.
+     * Regression guard for the "non-VISIBLE clips" branch.
+     */
+    @Test
+    fun `symbol with overflow auto still clips the viewport`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    symbol(
+                        id = "sym",
+                        viewBox = Rect(0f, 0f, 10f, 10f),
+                        style = Style(overflow = Overflow.AUTO),
+                    ) {
+                        circle(cx = 5f, cy = 5f, r = 5f)
+                    }
+                    use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
+                }
+            }
+        val (out, issues) = expandCollecting(doc)
+        assertTrue(issues.isEmpty(), "got $issues")
+        val wrapper = assertIs<SvgG>(out.root.children[1])
+        // AUTO != VISIBLE → the clip branch fires: wrapper has clipPath + inner <g>.
+        assertEquals(
+            2,
+            wrapper.children.size,
+            "overflow:auto must synthesize a viewport clip; " +
+                "wrapper must have two children (clipPath + content <g>); " +
+                "got ${wrapper.children.size}",
+        )
+        assertIs<SvgClipPath>(
+            wrapper.children[0],
+            "overflow:auto: first wrapper child must be the synthesized clipPath",
+        )
+        val clipId = assertIs<SvgClipPath>(wrapper.children[0]).id.let(::assertNotNull)
+        assertEquals(
+            ClipPathValue.Ref(clipId),
+            wrapper.style.clipPath,
+            "overflow:auto: the wrapper must reference the synthesized clip",
+        )
+    }
+
+    /**
+     * `<symbol>` with no overflow set in its style (null) must synthesize the
+     * viewport clipPath by default (null → HIDDEN → clips).
+     *
+     * GREEN-AT-SCAFFOLD: null != VISIBLE so the clip branch fires.
+     * Regression guard for the "default (null) clips" branch.
+     */
+    @Test
+    fun `symbol with unset overflow clips the viewport by default`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    symbol(
+                        id = "sym",
+                        viewBox = Rect(0f, 0f, 10f, 10f),
+                        // style = Style() — no overflow field set
+                    ) {
+                        circle(cx = 5f, cy = 5f, r = 5f)
+                    }
+                    use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
+                }
+            }
+        val (out, issues) = expandCollecting(doc)
+        assertTrue(issues.isEmpty(), "got $issues")
+        val wrapper = assertIs<SvgG>(out.root.children[1])
+        // null overflow → null != VISIBLE → the clip branch fires.
+        assertEquals(
+            2,
+            wrapper.children.size,
+            "unset overflow must synthesize a viewport clip (default is HIDDEN); " +
+                "wrapper must have two children (clipPath + content <g>); " +
+                "got ${wrapper.children.size}",
+        )
+        assertIs<SvgClipPath>(
+            wrapper.children[0],
+            "unset overflow: first wrapper child must be the synthesized clipPath",
+        )
     }
 }
