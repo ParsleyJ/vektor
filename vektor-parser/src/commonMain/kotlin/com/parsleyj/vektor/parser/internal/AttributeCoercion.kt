@@ -29,6 +29,7 @@ import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.FontVariant
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
@@ -1071,6 +1072,62 @@ internal fun parseSvgFontVariant(raw: String): FontVariant? =
     when (raw.trim().lowercase()) {
         "normal" -> FontVariant.NORMAL
         "small-caps" -> FontVariant.SMALL_CAPS
+        else -> null
+    }
+
+/**
+ * Parse a `paint-order` attribute/property value into an ordered list of
+ * [PaintOrderSlot] (a 3-permutation of fill, stroke, markers).
+ *
+ * Grammar (CSS / SVG2, case-insensitive, whitespace-separated):
+ * `normal | [ fill || stroke || markers ]`.
+ *
+ * - `normal` → the canonical order `FILL, STROKE, MARKERS`.
+ * - A SUBSET of slots (e.g. `stroke`, `stroke fill`) → the listed slots in the
+ *   given order, then the remaining canonical slots appended in canonical order
+ *   (`stroke` → `STROKE, FILL, MARKERS`).
+ * - A duplicate slot (e.g. `fill fill`) → `null` (invalid).
+ * - An unknown keyword (anything other than `fill`/`stroke`/`markers`/`normal`)
+ *   → `null` (invalid).
+ * - `inherit` / blank → `null` (unset); the caller leaves the property unset so
+ *   the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The completed canonical ordering, or `null` on unset/duplicate/unknown input.
+ */
+internal fun parseSvgPaintOrder(raw: String): ImmutableList<PaintOrderSlot>? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val lower = trimmed.lowercase()
+    if (lower == "normal") return CANONICAL_PAINT_ORDER
+    if (lower == "inherit") return null
+    val tokens = lower.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val slots = mutableListOf<PaintOrderSlot>()
+    // Only three valid keywords exist, so the unknown-token and duplicate guards
+    // below transitively cap the result at exactly three distinct slots: a 4th
+    // token is necessarily either a duplicate or unknown and rejects the whole list.
+    for (token in tokens) {
+        val slot = paintOrderTokenToSlot(token) ?: return null
+        if (slot in slots) return null // duplicate
+        slots.add(slot)
+    }
+    // Append missing canonical slots in FILL, STROKE, MARKERS order.
+    for (canonical in CANONICAL_PAINT_ORDER) {
+        if (canonical !in slots) slots.add(canonical)
+    }
+    return slots.toPersistentList()
+}
+
+/** Canonical `paint-order` initial value: fill, stroke, markers. */
+private val CANONICAL_PAINT_ORDER: ImmutableList<PaintOrderSlot> =
+    persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS)
+
+/** Map a lowercase paint-order token to its [PaintOrderSlot], or `null` for unknown tokens. */
+private fun paintOrderTokenToSlot(token: String): PaintOrderSlot? =
+    when (token) {
+        "fill" -> PaintOrderSlot.FILL
+        "stroke" -> PaintOrderSlot.STROKE
+        "markers" -> PaintOrderSlot.MARKERS
         else -> null
     }
 

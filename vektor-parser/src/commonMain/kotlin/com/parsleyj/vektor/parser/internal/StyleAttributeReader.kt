@@ -294,6 +294,7 @@ internal class StyleAttributeReader(
             styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
+            styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),

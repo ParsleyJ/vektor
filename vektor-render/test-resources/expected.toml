@@ -574,16 +574,52 @@
 "painting/fill-rule/nonzero.svg" = 98
 "painting/fill-rule/evenodd.svg" = 98
 
-# ---------------------------------------------------------------------------
-# painting/paint-order — graduated + "fail" sentinel
-# ---------------------------------------------------------------------------
+# --- painting/paint-order (PAI-6 #180) — markers/text-stroke deferred (PAI-9) ---
+#
+# All 14 fixtures reference either markers or <text>/<tspan> with stroke.
+# Markers are silently omitted (PAI-9); text-stroke is unpainted (text fill only).
+# Despite that, SSIM scores are in the 90–96 range because the fill+stroke
+# path geometry is correct and dominates the image area.  All fixtures graduate
+# to numeric floors; nothing is forced to "skip" or "fail".
+#
+# Live SSIM per fixture (probed 2026-06-26):
+#   on-tspan.svg           90.64  [90,95) → floor 88
+#   on-text.svg            90.77  [90,95) → floor 88
+#   duplicates.svg         94.86  [90,95) → floor 92
+#   fill.svg               94.86  [90,95) → floor 92  (fill order = default, marker corners match)
+#   invalid.svg            94.86  [90,95) → floor 92  (invalid token → default order)
+#   normal.svg             94.86  [90,95) → floor 92
+#   stroke-invalid.svg     94.86  [90,95) → floor 92
+#   trailing-data.svg      94.86  [90,95) → floor 92
+#   stroke.svg             94.97  [90,95) → floor 92  (CONFIRMED: green-writer value correct)
+#   fill-markers-stroke    95.24  [95,99) → floor 93
+#   stroke-markers-fill    95.25  [95,99) → floor 93
+#   stroke-markers         95.25  [95,99) → floor 93
+#   markers.svg            95.92  [95,99) → floor 93
+#   markers-stroke         95.98  [95,99) → floor 93
 
-# normal + fill score 94.86 with <path> because they match
-# the default fill-then-stroke order; Tier-1 floor 92 (MARGIN 2,
-# [90,95) bucket). stroke.svg needs the actual paint-order property.
-"painting/paint-order/stroke.svg" = "fail"
+# Tier-2 floor 88 (MARGIN 2, [90,95) bucket): text fixtures — text fill renders,
+# stroke-order on text has no visible effect (text-stroke unimplemented).
+"painting/paint-order/on-text.svg" = 88
+"painting/paint-order/on-tspan.svg" = 88
+
+# Tier-1 floor 92 (MARGIN 2, [90,95) bucket): marker fixtures scoring 94.86–94.97;
+# marker squares absent (PAI-9) but path geometry matches.
+"painting/paint-order/duplicates.svg" = 92
 "painting/paint-order/fill.svg" = 92
+"painting/paint-order/invalid.svg" = 92
 "painting/paint-order/normal.svg" = 92
+"painting/paint-order/stroke-invalid.svg" = 92
+"painting/paint-order/trailing-data.svg" = 92
+"painting/paint-order/stroke.svg" = 92
+
+# Tier-1 floor 93 (MARGIN 2, [95,99) bucket): marker fixtures scoring 95.24–95.98;
+# explicit "markers" keyword in paint-order; path fill/stroke geometry correct.
+"painting/paint-order/fill-markers-stroke.svg" = 93
+"painting/paint-order/stroke-markers-fill.svg" = 93
+"painting/paint-order/stroke-markers.svg" = 93
+"painting/paint-order/markers.svg" = 93
+"painting/paint-order/markers-stroke.svg" = 93
 
 # ---------------------------------------------------------------------------
 # painting/color — graduated

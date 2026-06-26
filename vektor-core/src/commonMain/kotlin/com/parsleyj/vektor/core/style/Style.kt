@@ -395,6 +395,27 @@ data class Style(
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
     val visibility: Visibility? = null,
+    /**
+     * Paint sequence for fill/stroke/markers (`paint-order`). **Inherited.**
+     * Initial: the canonical order `FILL, STROKE, MARKERS`.
+     *
+     * An ordered [ImmutableList] of [PaintOrderSlot] (a 3-permutation). `null`
+     * means unset — the value propagates from the parent through the cascade.
+     * **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent, chosen here for a list value to avoid
+     * copy-on-write fixture churn): the resolved boundary
+     * ([ResolvedStyle.paintOrder]) defaults `null` → the canonical order via
+     * [SvgInitialValues.PAINT_ORDER], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — [PaintOrderSlot.MARKERS] is inert:** markers are unimplemented
+     * in v1 (deferred PAI-9), so the MARKERS slot is a no-op in the paint loop;
+     * the fill/stroke sequence still honours the authored order.
+     *
+     * @see SvgInitialValues.PAINT_ORDER
+     * @see ResolvedStyle.paintOrder
+     */
+    val paintOrder: ImmutableList<PaintOrderSlot>? = null,
     /** Raster resampling hint (`image-rendering`). Inherited. Initial: [ImageRendering.Smooth]. */
     val imageRendering: ImageRendering? = null,
     /** Shape edge antialiasing hint (`shape-rendering`). Inherited. Initial: [ShapeRendering.GeometricPrecision]. */
@@ -477,6 +498,12 @@ data class Style(
                 // projection time, so the initial rendering behaviour is correct.
                 // Not seeding here preserves CoW identity for nodes whose fullStyle
                 // omits visibility (the most common case — no rebuild for "unset" nodes).
+                // paint-order is inherited but NOT seeded in INITIAL either (the
+                // visibility/text-decoration null-propagation precedent, chosen for this
+                // list value to avoid CoW fixture churn): null propagates through ?:, so
+                // only explicit orderings travel through the cascade. ResolvedStyle.paintOrder
+                // defaults null → SvgInitialValues.PAINT_ORDER (FILL, STROKE, MARKERS) at the
+                // resolved boundary, so the initial paint sequence is correct.
             )
     }
 }
@@ -574,6 +601,10 @@ internal object SvgInitialValues {
 
     /** Initial `visibility`: [Visibility.Visible]. */
     val VISIBILITY: Visibility = Visibility.Visible
+
+    /** Initial `paint-order`: the canonical `FILL, STROKE, MARKERS` sequence. */
+    val PAINT_ORDER: ImmutableList<PaintOrderSlot> =
+        persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS)
 
     /** Initial `image-rendering`: [ImageRendering.Smooth]. */
     val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth

@@ -20,9 +20,11 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The projected drawing tree — the output of `renderTree` and the
@@ -437,6 +439,18 @@ data class PathLike(
      * bounding-box computation. Default `true` (painted).
      */
     val visible: Boolean = true,
+    /**
+     * Resolved `paint-order`: the sequence in which the renderer paints this
+     * shape's fill, stroke, and markers. Defaults to the canonical
+     * `FILL, STROKE, MARKERS` order so pre-existing `PathLike(...)` / `copy`
+     * / `withCtm` call sites remain source-compatible.
+     *
+     * **v1 gap:** the [PaintOrderSlot.MARKERS] arm is inert — markers are
+     * unimplemented in v1 (deferred PAI-9), so that slot paints nothing; only
+     * the relative order of fill and stroke is observable.
+     */
+    val paintOrder: ImmutableList<PaintOrderSlot> =
+        persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
 ) : Renderable {
     /** The stroke-outset geometry AABB ([bounds]). */
     override val localBounds: Rect get() = bounds

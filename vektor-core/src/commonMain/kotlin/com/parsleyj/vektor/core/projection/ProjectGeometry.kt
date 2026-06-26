@@ -950,6 +950,7 @@ internal class BasicShapesProjectGeometry(
             opacity = if (composite) elementOpacity else 1f,
             clip = clipDefinition,
             visible = resolved.visibility == Visibility.Visible,
+            paintOrder = resolved.paintOrder,
         )
     }
 

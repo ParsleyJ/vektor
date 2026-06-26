@@ -32,8 +32,10 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import kotlinx.collections.immutable.ImmutableList
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
@@ -220,16 +222,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Draws [node]'s fill, then its stroke, onto [scope].
+     * Draws [node]'s fill and stroke onto [scope] in the sequence dictated
+     * by [PathLike.paintOrder] (fill/stroke/markers slots).
      *
-     * Paint order follows the SVG default: fill first, stroke on top,
-     * so a stroke wider than zero overlays the fill edge. Nodes whose
-     * fill is [ResolvedPaint.None] with no stroke are skipped entirely.
-     *
-     * When [PathLike.opacity] is `< 1` (a filled+stroked element with
-     * partial element opacity), fill and stroke are drawn into one
-     * offscreen layer composited at that alpha, so the stroke covers
-     * the fill edge instead of blending against it.
+     * Nodes whose fill is [ResolvedPaint.None] with no stroke are skipped
+     * entirely. When [PathLike.opacity] is `< 1` (a filled+stroked element
+     * with partial element opacity), fill and stroke are drawn into one
+     * offscreen layer composited at that alpha, so the stroke covers the fill
+     * edge instead of blending against it.
      */
     private fun drawPath(
         scope: DrawScope,
@@ -253,21 +253,43 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
                 withGroupAlpha(node.opacity, node.bounds) {
-                    drawShape(composePath, node.fill, stroke)
+                    drawShape(composePath, node.fill, stroke, node.paintOrder)
                 }
             }
         }
     }
 
-    /** Fill-then-stroke draw of one translated path (SVG paint order). */
+    /**
+     * Paints fill/stroke in the resolved paint-order sequence.
+     *
+     * Each slot in [paintOrder] is visited in order; the MARKERS slot is a
+     * no-op until PAI-9 (markers are unimplemented in v1). The canonical
+     * FILL→STROKE→MARKERS order produces byte-identical output to the previous
+     * hardcoded fill-then-stroke implementation.
+     */
     private fun DrawScope.drawShape(
         composePath: Path,
         fill: ResolvedPaint,
         stroke: ResolvedStroke?,
+        paintOrder: ImmutableList<PaintOrderSlot>,
     ) {
-        paintPath(composePath, fill, Fill)
-        if (stroke != null) {
-            paintPath(composePath, stroke.paint, stroke.toComposeStroke())
+        for (slot in paintOrder) {
+            when (slot) {
+                PaintOrderSlot.FILL -> {
+                    paintPath(composePath, fill, Fill)
+                }
+
+                PaintOrderSlot.STROKE -> {
+                    if (stroke != null) {
+                        paintPath(composePath, stroke.paint, stroke.toComposeStroke())
+                    }
+                }
+
+                // Markers are deferred to PAI-9; this slot is intentionally inert in v1.
+                PaintOrderSlot.MARKERS -> {
+                    Unit
+                }
+            }
         }
     }
 

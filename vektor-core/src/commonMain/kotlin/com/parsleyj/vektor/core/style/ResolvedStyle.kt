@@ -104,6 +104,9 @@ value class ResolvedStyle(
     /** Resolved `visibility` (initial: Visible). */
     val visibility: Visibility get() = style.visibility ?: SvgInitialValues.VISIBILITY
 
+    /** Resolved `paint-order` (initial: canonical `FILL, STROKE, MARKERS`). */
+    val paintOrder: ImmutableList<PaintOrderSlot> get() = style.paintOrder ?: SvgInitialValues.PAINT_ORDER
+
     /** Resolved `image-rendering` (initial: Smooth). */
     val imageRendering: ImageRendering get() = style.imageRendering ?: SvgInitialValues.IMAGE_RENDERING
 
