@@ -21,6 +21,7 @@ internal val parserModule: Module =
                 strict = params.get(),
                 unknown = params.get(),
                 css = params.get(),
+                systemLanguages = params.get(),
             )
         }
     }

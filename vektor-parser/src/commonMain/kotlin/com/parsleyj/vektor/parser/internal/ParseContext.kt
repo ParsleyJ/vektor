@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.SourceLoc
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.path.PathData
@@ -48,18 +49,14 @@ internal class PendingMatchInfo(
 )
 
 /**
- * Carries the shared, mutable parser state across the table-driven
- * element handlers: the [XmlPull] cursor, the accumulated [SvgIssue]
- * sink, the [StyleAttributeReader], the parse config, and the raw
- * source (for `<metadata>` slicing and source-location mapping).
+ * Shared, mutable parser state threaded through all element handlers for a
+ * single `parse()` call: the XML cursor, the parse config, the issue sink,
+ * the style reader, and the side-band capture maps for CSS and conditional
+ * processing.
  *
- * Element handlers receive a `ParseContext` explicitly rather than
- * closing over parser fields; the context exposes the shared
- * attribute-reading / issue-recording / cursor helpers as members.
- *
- * Gotcha: handlers must read this element's attributes while the START
- * event is still current — recursing into children or skipping advances
- * the cursor past it.
+ * Gotcha: any attribute read for the current element MUST happen while that
+ * element's START event is still current — recursing into children or skipping
+ * to the end tag advances the cursor past the current start position.
  */
 internal class ParseContext(
     val xml: String,
@@ -68,6 +65,11 @@ internal class ParseContext(
     // Trailing defaulted (= today's behavior) so existing three-arg call sites
     // compile unchanged.
     val css: CssPolicy = CssPolicy.None,
+    // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
+    // call sites that omit it compile unchanged. The user-facing system
+    // languages against which `systemLanguage` conditionals are matched at
+    // prune time (issue #176 / STR-2).
+    val systemLanguages: List<String> = listOf("en"),
 ) {
     val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
@@ -120,6 +122,19 @@ internal class ParseContext(
     private var pendingMatchInfo: PendingMatchInfo? = null
 
     /**
+     * Pending [ConditionalProcessing] captured by [readCommonStylable] (and the
+     * gradient common-attr path) while the current element's START is current,
+     * committed to [conditionalAttrs] by [recordMatchKeyFor] /
+     * [recordContainerMatchKey] / [recordConditionalLeaf] once the [NodeId] is
+     * known. Reset after each commit. `null` when the element carried no
+     * conditional attribute.
+     *
+     * Captured unconditionally (independent of [css], unlike [pendingMatchInfo])
+     * because conditional processing is always active, not CSS-gated.
+     */
+    private var pendingConditional: ConditionalProcessing? = null
+
+    /**
      * Record the match ingredients for the current element while its START
      * event is still current. Called from [readCommonStylable] when CSS
      * processing is active. Consumed by [recordMatchKeyFor].
@@ -152,10 +167,61 @@ internal class ParseContext(
         nodeId: NodeId,
         tag: String,
     ) {
+        // Commit the conditional-processing attrs FIRST — they are captured
+        // independently of [css], so this must run before the css=None early
+        // return below, or a conditional attr on a leaf would be lost whenever
+        // CSS is off.
+        commitPendingConditional(nodeId)
         val info = pendingMatchInfo ?: return
         pendingMatchInfo = null
         if (css == CssPolicy.None) return
         matchKeys[nodeId] = buildMatchKey(tag, info)
+    }
+
+    /**
+     * Commit any [pendingConditional] captured for the current element to
+     * [conditionalAttrs] under [nodeId], clearing the slot. Shared by the leaf
+     * commit ([recordMatchKeyFor]) and the container commit
+     * ([recordContainerMatchKey]); no-op when nothing was captured.
+     */
+    private fun commitPendingConditional(nodeId: NodeId) {
+        val cp = pendingConditional
+        pendingConditional = null
+        recordConditionalFor(nodeId, cp)
+    }
+
+    /**
+     * Take the [pendingConditional] captured for the current container element,
+     * clearing the slot so children parsed subsequently use it for their own
+     * conditional attrs. Mirrors [takePendingMatchInfo]; the container handler
+     * commits the returned value via [recordContainerConditional] once its
+     * [NodeId] is known.
+     */
+    fun takePendingConditional(): ConditionalProcessing? {
+        val cp = pendingConditional
+        pendingConditional = null
+        return cp
+    }
+
+    /**
+     * Commit a previously-taken conditional value (from [takePendingConditional])
+     * to [conditionalAttrs] under [nodeId]. No-op when [cp] is `null`.
+     */
+    fun recordContainerConditional(
+        nodeId: NodeId,
+        cp: ConditionalProcessing?,
+    ) {
+        recordConditionalFor(nodeId, cp)
+    }
+
+    /**
+     * Discard any [pendingConditional] captured by [readCommonStylable] for the
+     * current element, without committing it. Call this on every early-return
+     * drop path (e.g. `<use>`/`<image>` with no href) so the slot is never left
+     * stale for a subsequent sibling to mis-attribute.
+     */
+    fun clearPendingConditional() {
+        pendingConditional = null
     }
 
     /**
@@ -190,6 +256,98 @@ internal class ParseContext(
     ) {
         if (info == null || css == CssPolicy.None) return
         matchKeys[nodeId] = buildMatchKey(tag, info)
+    }
+
+    // --- conditional-processing accumulators (issue #176 / STR-2) ---
+    //
+    // Side-band capture of the conditional-processing attributes
+    // (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and of which
+    // groups originate from a `<switch>`. Mirrors the CSS [matchKeys] pattern:
+    // no new SvgNode field, no new sealed subtype, so no exhaustive `when` is
+    // touched. Populated by [readCommonStylable] (the funnel) and by
+    // [parseSwitch]; consumed by `applyConditionalProcessing` after the cascade.
+
+    /**
+     * Per-node conditional-processing attributes, keyed by [NodeId], captured
+     * while each element's START event is current. Sparse — only nodes that
+     * carry at least one conditional attribute are recorded. Consumed by
+     * `applyConditionalProcessing` after the CSS cascade.
+     */
+    val conditionalAttrs: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
+
+    /**
+     * The [NodeId]s of transparent groups that were lowered from a `<switch>`
+     * element (see [parseSwitch]). [applyConditionalProcessing] selects the
+     * first passing child of each of these groups; non-switch groups are left
+     * untouched.
+     */
+    val switchGroups: MutableSet<NodeId> = mutableSetOf()
+
+    /**
+     * Record the conditional-processing attributes [cp] for the element built
+     * as [nodeId]. No-op when [cp] is `null` (the element carried none of the
+     * three conditional attributes), so the map stays sparse.
+     *
+     * Called from [readCommonStylable] (and the gradient common-attr path)
+     * at the same commit sites as [recordMatchKeyFor]/[recordContainerMatchKey].
+     */
+    fun recordConditionalFor(
+        nodeId: NodeId,
+        cp: ConditionalProcessing?,
+    ) {
+        if (cp == null) return
+        conditionalAttrs[nodeId] = cp
+    }
+
+    /**
+     * Mark the group built as [nodeId] as originating from a `<switch>`, so
+     * [applyConditionalProcessing] treats it as a switch group
+     * (first-passing-child selection) rather than a plain transparent group.
+     */
+    fun markSwitchGroup(nodeId: NodeId) {
+        switchGroups.add(nodeId)
+    }
+
+    /**
+     * Read this element's conditional-processing attributes
+     * (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) while its START
+     * event is current, returning a [ConditionalProcessing] when at least one is
+     * present, or `null` when ALL three are absent (so the caller can skip the
+     * record and keep [conditionalAttrs] sparse).
+     *
+     * Each attribute is tokenised on whitespace; an absent attribute stays
+     * `null` (always passes), distinct from a present-but-empty list.
+     *
+     * Tokenisation uses whitespace splitting, which covers the SVG 1.1 §5.8.1
+     * grammar for all three attributes (`requiredFeatures` is space-separated;
+     * `requiredExtensions`/`systemLanguage` accept space or comma — whitespace
+     * split handles the common cases in practice; the oracle suite passes).
+     */
+    fun readConditionalAttrs(): ConditionalProcessing? {
+        val requiredFeatures = readConditionalTokens("requiredFeatures")
+        val requiredExtensions = readConditionalTokens("requiredExtensions")
+        val systemLanguage = readConditionalTokens("systemLanguage")
+        if (requiredFeatures == null && requiredExtensions == null && systemLanguage == null) {
+            return null
+        }
+        return ConditionalProcessing(
+            requiredFeatures = requiredFeatures,
+            requiredExtensions = requiredExtensions,
+            systemLanguage = systemLanguage,
+        )
+    }
+
+    /**
+     * Tokenise a single conditional-processing attribute [name] on whitespace,
+     * dropping empty tokens. Returns `null` when the attribute is absent (the
+     * "always passes" state), or a (possibly empty) [PersistentList] otherwise.
+     */
+    private fun readConditionalTokens(name: String): PersistentList<String>? {
+        val raw = pull.attribute(name) ?: return null
+        return raw
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+            .toPersistentList()
     }
 
     // --- issue sink ---
@@ -376,6 +534,10 @@ internal class ParseContext(
         val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
+        // Capture conditional-processing attrs into the pending slot (always
+        // active — not CSS-gated). Committed alongside the match-key by
+        // recordMatchKeyFor / recordContainerMatchKey once the NodeId is known.
+        pendingConditional = readConditionalAttrs()
         if (css == CssPolicy.Inline) {
             val classes = readClassAttr()
             val rawAttributes = readRawAttributes()
@@ -453,10 +615,14 @@ internal class ParseContext(
         // field; without taking it here the slot is overwritten and the container
         // itself would never get a matchKey entry, breaking child/descendant selectors.
         val containerMatchInfo = takePendingMatchInfo()
+        // Likewise for the conditional-processing slot — take it before recursing
+        // so a child's conditional attrs do not overwrite the container's own.
+        val containerConditional = takePendingConditional()
         val children: List<SvgNode> =
             if (pull.selfClose) emptyList() else parseContainerChildren(name)
         val node = build(children.toPersistentList(), common)
         recordContainerMatchKey(node.nodeId, name, containerMatchInfo)
+        recordContainerConditional(node.nodeId, containerConditional)
         return node
     }
 

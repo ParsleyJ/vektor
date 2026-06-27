@@ -31,7 +31,7 @@ class UnsupportedFeaturesTest {
 
     /**
      * A document containing two distinct unsupported features:
-     * - <switch> → unknown element → "element:switch"
+     * - <foreignObject> → unknown element → "element:foreignObject"
      * - nested <svg> → "element:svg-nested"
      *
      * GREEN must verify: handleNestedSvg emits TWO issues
@@ -45,9 +45,9 @@ class UnsupportedFeaturesTest {
     @Test
     fun `aggregates distinct unsupported features into a set`() =
         runTest {
-            val result = parse("""<svg><switch/><svg></svg></svg>""")
+            val result = parse("""<svg><foreignObject/><svg></svg></svg>""")
             assertEquals(
-                setOf("element:switch", "element:svg-nested"),
+                setOf("element:foreignObject", "element:svg-nested"),
                 result.unsupportedFeatures(),
             )
         }
@@ -62,9 +62,9 @@ class UnsupportedFeaturesTest {
     @Test
     fun `same feature twice yields one entry`() =
         runTest {
-            val result = parse("""<svg><switch/><switch/></svg>""")
+            val result = parse("""<svg><foreignObject/><foreignObject/></svg>""")
             assertEquals(
-                setOf("element:switch"),
+                setOf("element:foreignObject"),
                 result.unsupportedFeatures(),
             )
         }

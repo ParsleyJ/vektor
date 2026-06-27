@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.ColorMatrixType
+import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
@@ -76,6 +77,7 @@ internal val elementHandlersList: List<ElementHandler> =
         ElementHandler("svg") { ctx -> handleNestedSvg(ctx) },
         ElementHandler("g") { ctx -> listOf(parseG(ctx)) },
         ElementHandler("a") { ctx -> listOf(parseAnchor(ctx)) },
+        ElementHandler("switch") { ctx -> listOf(parseSwitch(ctx)) },
         ElementHandler("defs") { ctx -> listOf(parseDefs(ctx)) },
         ElementHandler("use") { ctx -> parseUse(ctx)?.let(::listOf) ?: emptyList() },
         ElementHandler("image") { ctx -> parseImage(ctx)?.let(::listOf) ?: emptyList() },
@@ -172,6 +174,26 @@ internal fun parseAnchor(ctx: ParseContext): SvgG {
     return ctx.parseContainer("a") { children, common ->
         Build.g(children, common.style, common.transform, common.id)
     }
+}
+
+/**
+ * Parse `<switch>` (issue #176 / STR-2, ADR-0012). Produces a transparent
+ * [SvgG] whose [NodeId] is registered in [ParseContext.switchGroups] so that
+ * [applyConditionalProcessing] applies first-passing-child selection to it,
+ * while a plain `<g>` retains all children.
+ *
+ * The `<switch>` element's own conditional attributes (if any) are evaluated
+ * against the ambient context before its children are considered
+ * (SVG 1.1 §5.8.1) — see [applyConditionalProcessing] for the full evaluation
+ * order.
+ */
+internal fun parseSwitch(ctx: ParseContext): SvgG {
+    val group =
+        ctx.parseContainer("switch") { children, common ->
+            Build.g(children, common.style, common.transform, common.id)
+        }
+    ctx.markSwitchGroup(group.nodeId)
+    return group
 }
 
 internal fun parseDefs(ctx: ParseContext): SvgDefs =
@@ -879,6 +901,7 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("use")
     if (rawHref == null) {
+        ctx.clearPendingConditional()
         ctx.recordIssue(
             Severity.Warning,
             "<use> without href; element dropped",
@@ -918,6 +941,7 @@ internal fun parseImage(ctx: ParseContext): SvgImage? {
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("image")
     if (rawHref == null) {
+        ctx.clearPendingConditional()
         ctx.recordIssue(
             Severity.Warning,
             "<image> without href; element dropped",
@@ -950,19 +974,24 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
     val y2 = ctx.readLengthAttr("y2")
     val common = readGradientCommonAttrs(ctx)
     val stops = if (ctx.pull.selfClose) emptyList() else parseGradientStops(ctx, "linearGradient")
-    return Build.linearGradient(
-        id = common.id,
-        x1 = x1,
-        y1 = y1,
-        x2 = x2,
-        y2 = y2,
-        gradientUnits = common.units,
-        gradientTransform = common.transform,
-        spreadMethod = common.spread,
-        href = common.href,
-        stops = stops.toPersistentList(),
-        color = common.color,
-    )
+    val node =
+        Build.linearGradient(
+            id = common.id,
+            x1 = x1,
+            y1 = y1,
+            x2 = x2,
+            y2 = y2,
+            gradientUnits = common.units,
+            gradientTransform = common.transform,
+            spreadMethod = common.spread,
+            href = common.href,
+            stops = stops.toPersistentList(),
+            color = common.color,
+        )
+    // Commit the conditional-processing attrs captured in readGradientCommonAttrs
+    // (issue #176 / STR-2) — gradients skip recordMatchKeyFor, so record here.
+    ctx.recordConditionalFor(node.nodeId, common.conditional)
+    return node
 }
 
 internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
@@ -974,21 +1003,26 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
     val fr = ctx.readLengthAttr("fr")
     val common = readGradientCommonAttrs(ctx)
     val stops = if (ctx.pull.selfClose) emptyList() else parseGradientStops(ctx, "radialGradient")
-    return Build.radialGradient(
-        id = common.id,
-        cx = cx,
-        cy = cy,
-        r = r,
-        fx = fx,
-        fy = fy,
-        fr = fr,
-        gradientUnits = common.units,
-        gradientTransform = common.transform,
-        spreadMethod = common.spread,
-        href = common.href,
-        stops = stops.toPersistentList(),
-        color = common.color,
-    )
+    val node =
+        Build.radialGradient(
+            id = common.id,
+            cx = cx,
+            cy = cy,
+            r = r,
+            fx = fx,
+            fy = fy,
+            fr = fr,
+            gradientUnits = common.units,
+            gradientTransform = common.transform,
+            spreadMethod = common.spread,
+            href = common.href,
+            stops = stops.toPersistentList(),
+            color = common.color,
+        )
+    // Commit the conditional-processing attrs captured in readGradientCommonAttrs
+    // (issue #176 / STR-2) — gradients skip recordMatchKeyFor, so record here.
+    ctx.recordConditionalFor(node.nodeId, common.conditional)
+    return node
 }
 
 // --- patterns --------------------------------------------------------------
@@ -1038,9 +1072,18 @@ private class GradientCommonAttrs(
     val spread: SpreadMethod?,
     val href: String?,
     val color: Color?,
+    val conditional: ConditionalProcessing?,
 )
 
-/** The attributes shared by both gradient elements. Unset stays null. */
+/**
+ * The attributes shared by both gradient elements. Unset stays null.
+ *
+ * Also captures the conditional-processing attrs into the context's pending
+ * slot (issue #176 / STR-2) — gradients bypass [ParseContext.readCommonStylable]
+ * but the `on-linearGradient` fixture carries `systemLanguage`, so the read must
+ * happen here while the START is current. The gradient handler commits the
+ * captured value via [ParseContext.recordConditionalFor] once the node is built.
+ */
 private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
     GradientCommonAttrs(
         id = ctx.readIdAttr(),
@@ -1051,6 +1094,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
         // Feeds stop-color="currentColor" resolution at the
         // definition site (the cascade rewrites the sentinel).
         color = ctx.readAttr("color", ::parseSvgColor),
+        conditional = ctx.readConditionalAttrs(),
     )
 
 /**

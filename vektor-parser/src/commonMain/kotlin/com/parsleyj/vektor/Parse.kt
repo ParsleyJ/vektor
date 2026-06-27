@@ -15,6 +15,10 @@ import org.koin.core.parameter.parametersOf
  * signature. The current body is fully synchronous — the caller must
  * be in a coroutine scope but will not actually suspend.
  *
+ * Conditional processing (`<switch>`, `requiredFeatures`,
+ * `requiredExtensions`, `systemLanguage`) is resolved at parse time
+ * against the supplied [systemLanguages] list (ADR-0012).
+ *
  * @param xml the SVG source to parse.
  * @param strict when `true`, any [com.parsleyj.vektor.core.Severity.Error]
  *   raised during parsing throws [IllegalArgumentException] instead
@@ -27,6 +31,11 @@ import org.koin.core.parameter.parametersOf
  *   their rules into each element's resolved style. [CssPolicy.None]
  *   performs no CSS processing — output is byte-identical to pre-CSS
  *   parser output and no selector matching occurs. See [CssPolicy].
+ * @param systemLanguages BCP-47 primary-subtag tags used for
+ *   `<switch>`/conditional-processing selection (ADR-0012). An element's
+ *   `systemLanguage` attribute passes when any of its tags prefix-matches
+ *   any entry here (case-insensitive primary-subtag comparison). Defaults
+ *   to `["en"]`. Override for i18n host environments.
  */
 @Suppress("RedundantSuspendModifier")
 suspend fun parse(
@@ -34,7 +43,8 @@ suspend fun parse(
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     css: CssPolicy = CssPolicy.Inline,
+    systemLanguages: List<String> = listOf("en"),
 ): ParseResult =
     ParserKoin.koin
-        .get<SvgParser> { parametersOf(xml, strict, unknown, css) }
+        .get<SvgParser> { parametersOf(xml, strict, unknown, css, systemLanguages) }
         .parse()

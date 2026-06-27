@@ -144,3 +144,16 @@ the node's resolved `Style`, `transform`, and typed geometry fields. The
 downstream model and render pipeline see only resolved values; no selectors
 survive into `SvgDocument`. External or linked CSS (`@import`,
 `<?xml-stylesheet?>`) is out of scope — VeKTor has no CSS resolver.
+
+### Conditional processing (STR-2, ADR-0012)
+
+`<switch>` and the conditional-processing attributes (`requiredFeatures`,
+`requiredExtensions`, `systemLanguage`) are resolved at parse time — after the
+CSS cascade, before `Build.document`. The prune collapses each `<switch>` to the
+first child whose conditions pass, and drops any directly-rendered element
+(`<g>`, shapes, `<use>`, `<image>`, `<text>`, root `<svg>`) whose conditions
+fail. Definitional elements (`<clipPath>`, `<defs>`, `<symbol>`, gradients,
+`<filter>`, `<pattern>`) are **immune** — their conditional attributes are
+ignored, matching the resvg oracle. A failing root `<svg>` produces an empty
+document (blank canvas). The `systemLanguages` config defaults to `["en"]`;
+callers needing a different language environment pass it to the public `parse()`.

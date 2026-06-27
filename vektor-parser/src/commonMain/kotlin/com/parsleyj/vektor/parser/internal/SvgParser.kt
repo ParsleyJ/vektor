@@ -52,6 +52,12 @@ import com.parsleyj.vektor.set
  * In strict mode any [Severity.Error]-level issue is rethrown as
  * [IllegalArgumentException]; otherwise all issues are collected in
  * the returned [ParseResult].
+ *
+ * @param systemLanguages BCP-47 language tags matched against each
+ *   element's `systemLanguage` conditional attribute at parse time
+ *   (ADR-0012). An element passes when any of its language tags
+ *   prefix-matches any entry here (case-insensitive primary-subtag
+ *   comparison). Defaults to `["en"]`.
  */
 internal class SvgParser(
     xml: String,
@@ -60,8 +66,12 @@ internal class SvgParser(
     // Trailing defaulted (= today's behavior) so existing three-arg call sites
     // compile unchanged.
     css: CssPolicy = CssPolicy.None,
+    // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
+    // call sites that omit it compile unchanged. Matched against each element's
+    // `systemLanguage` at conditional-processing prune time (issue #176 / STR-2).
+    systemLanguages: List<String> = listOf("en"),
 ) {
-    private val ctx = ParseContext(xml, strict, unknown, css)
+    private val ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
 
     fun parse(): ParseResult {
         advanceToFirstStart()
@@ -75,7 +85,11 @@ internal class SvgParser(
         }
         val root = parseSvg(ctx)
         val styled = if (ctx.css == CssPolicy.None) root else applyCssCascade(ctx, root)
-        return finalize(Build.document(styled))
+        // Conditional processing (issue #176 / STR-2): prune <switch> groups and
+        // failing conditional elements AFTER the CSS cascade, BEFORE the document
+        // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
+        val pruned = applyConditionalProcessing(ctx, styled)
+        return finalize(Build.document(pruned))
     }
 
     private fun advanceToFirstStart() {
