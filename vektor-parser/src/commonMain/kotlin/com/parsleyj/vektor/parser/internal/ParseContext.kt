@@ -31,14 +31,18 @@ internal data class StylableAttrs(
 
 /**
  * The CSS-cascade ingredients captured for a stylable element while its
- * START event is current. Held transiently in [ParseContext.pendingMatchInfo]
- * between [ParseContext.readCommonStylable] (which fills it) and
- * [ParseContext.recordMatchKeyFor] (which consumes it once the element's
- * [com.parsleyj.vektor.core.model.NodeId] is known).
+ * START event is current.
+ *
+ * Carried from [ParseContext.readCommonStylable] to [ParseContext.recordMatchKeyFor]
+ * (leaf elements) or [ParseContext.recordContainerMatchKey] (containers) as a
+ * single-use snapshot. `internal` (not `private`) so container handlers can
+ * take it via [ParseContext.takePendingMatchInfo] before recursing into children,
+ * preventing child capture from overwriting the container's own entry.
  */
-private class PendingMatchInfo(
+internal class PendingMatchInfo(
     val svgId: String?,
     val classes: List<String>,
+    val rawAttributes: Map<String, String>,
     val presentationStyle: Style,
     val inlineDeclarations: List<StyleDeclaration>,
 )
@@ -78,10 +82,17 @@ internal class ParseContext(
     // touches them, so they stay empty and the cascade is a no-op (see
     // [com.parsleyj.vektor.parser.internal.applyCssCascade]).
 
-    /** Rules captured from inline `<style>` blocks, in source order. */
+    /**
+     * Rules captured from all inline `<style>` blocks in source order.
+     * Empty when [css] is [CssPolicy.None] — the cascade is a no-op in that case.
+     */
     val cssRules: MutableList<CssRule> = mutableListOf()
 
-    /** Per-node match facts, captured while each element's START is current. */
+    /**
+     * Per-node CSS match facts, keyed by [NodeId], captured while each
+     * stylable element's START event is current.
+     * Empty when [css] is [CssPolicy.None].
+     */
     val matchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
 
     /**
@@ -116,6 +127,7 @@ internal class ParseContext(
     private fun capturePendingMatchInfo(
         svgId: String?,
         classes: List<String>,
+        rawAttributes: Map<String, String>,
         presentationStyle: Style,
         inlineDeclarations: List<StyleDeclaration>,
     ) {
@@ -123,6 +135,7 @@ internal class ParseContext(
             PendingMatchInfo(
                 svgId = svgId,
                 classes = classes,
+                rawAttributes = rawAttributes,
                 presentationStyle = presentationStyle,
                 inlineDeclarations = inlineDeclarations,
             )
@@ -142,14 +155,41 @@ internal class ParseContext(
         val info = pendingMatchInfo ?: return
         pendingMatchInfo = null
         if (css == CssPolicy.None) return
-        matchKeys[nodeId] =
-            ElementMatchKey(
-                tag = tag,
-                svgId = info.svgId,
-                classes = info.classes,
-                presentationStyle = info.presentationStyle,
-                inlineDeclarations = info.inlineDeclarations,
-            )
+        matchKeys[nodeId] = buildMatchKey(tag, info)
+    }
+
+    /**
+     * Take the [PendingMatchInfo] that [readCommonStylable] captured for the
+     * current element, clearing the slot so that children parsed subsequently
+     * can use the same slot for their own match info.
+     *
+     * Container handlers call this immediately after [readCommonStylable]
+     * (via [parseContainer]) so that children parsed inside
+     * [parseContainerChildren] do not overwrite the container's own pending
+     * info. The returned snapshot is then committed via
+     * [recordContainerMatchKey] once the container node's [NodeId] is known.
+     *
+     * Returns `null` when [css] is [CssPolicy.None] (no-op path).
+     */
+    fun takePendingMatchInfo(): PendingMatchInfo? {
+        val info = pendingMatchInfo ?: return null
+        pendingMatchInfo = null
+        return info
+    }
+
+    /**
+     * Write a previously-taken [PendingMatchInfo] (from [takePendingMatchInfo])
+     * into [matchKeys] for a container node that has just been built.
+     *
+     * No-op when [info] is `null` (css=None path) or [css] is [CssPolicy.None].
+     */
+    fun recordContainerMatchKey(
+        nodeId: NodeId,
+        tag: String,
+        info: PendingMatchInfo?,
+    ) {
+        if (info == null || css == CssPolicy.None) return
+        matchKeys[nodeId] = buildMatchKey(tag, info)
     }
 
     // --- issue sink ---
@@ -303,6 +343,20 @@ internal class ParseContext(
             ?: emptyList()
 
     /**
+     * Collect all raw attribute name→value pairs from the current START event
+     * into a map. Used to populate [ElementMatchKey.rawAttributes] so attribute
+     * selectors (`[attr]`, `[attr=value]`) can match against the element's
+     * actual attributes at cascade time.
+     */
+    fun readRawAttributes(): Map<String, String> {
+        val result = mutableMapOf<String, String>()
+        for (i in 0 until pull.attributeCount) {
+            result[pull.attributeName(i)] = pull.attributeValue(i)
+        }
+        return result
+    }
+
+    /**
      * Read the common id/style/transform of the current element's START.
      * The single funnel for the "read presentation attrs while START is
      * current" ordering invariant — call it at the TOP of a stylable
@@ -324,9 +378,10 @@ internal class ParseContext(
         val transform = readTransformAttr()
         if (css == CssPolicy.Inline) {
             val classes = readClassAttr()
+            val rawAttributes = readRawAttributes()
             val presentationStyle = styleReader.readPresentationOnly()
             val inlineDeclarations = styleReader.readInlineDeclarations()
-            capturePendingMatchInfo(id, classes, presentationStyle, inlineDeclarations)
+            capturePendingMatchInfo(id, classes, rawAttributes, presentationStyle, inlineDeclarations)
         }
         return StylableAttrs(id = id, style = style, transform = transform)
     }
@@ -393,10 +448,15 @@ internal class ParseContext(
         build: (children: PersistentList<SvgNode>, common: StylableAttrs) -> T,
     ): T {
         val common = readCommonStylable()
+        // Take the container's pending match info BEFORE parsing children.
+        // Children each capture their own pending info into the same single-slot
+        // field; without taking it here the slot is overwritten and the container
+        // itself would never get a matchKey entry, breaking child/descendant selectors.
+        val containerMatchInfo = takePendingMatchInfo()
         val children: List<SvgNode> =
             if (pull.selfClose) emptyList() else parseContainerChildren(name)
         val node = build(children.toPersistentList(), common)
-        recordMatchKeyFor(node.nodeId, name)
+        recordContainerMatchKey(node.nodeId, name, containerMatchInfo)
         return node
     }
 
@@ -481,3 +541,22 @@ internal class ParseContext(
         return handler.handle(this)
     }
 }
+
+/**
+ * Build an [ElementMatchKey] from a [PendingMatchInfo] snapshot and the
+ * element's [tag] name. Shared by [ParseContext.recordMatchKeyFor] and
+ * [ParseContext.recordContainerMatchKey], which are the two commit sites
+ * for pending match info.
+ */
+private fun buildMatchKey(
+    tag: String,
+    info: PendingMatchInfo,
+): ElementMatchKey =
+    ElementMatchKey(
+        tag = tag,
+        svgId = info.svgId,
+        classes = info.classes,
+        rawAttributes = info.rawAttributes,
+        presentationStyle = info.presentationStyle,
+        inlineDeclarations = info.inlineDeclarations,
+    )

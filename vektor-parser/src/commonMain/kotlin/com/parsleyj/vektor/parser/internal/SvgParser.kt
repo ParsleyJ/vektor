@@ -2,11 +2,35 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgGraphic
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
+import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
@@ -78,18 +102,27 @@ internal class SvgParser(
  * Apply the author CSS rules accumulated in [ctx] to every stylable node
  * in [root], returning a rewritten tree.
  *
- * Non-[com.parsleyj.vektor.core.model.SvgStylable] nodes (accessibility nodes:
- * `<title>`, `<desc>`, `<metadata>`) are skipped — they carry no style surface
- * and are never matched against author rules.
+ * Non-[SvgStylable] nodes (accessibility nodes: `<title>`, `<desc>`,
+ * `<metadata>`) are skipped — they carry no style surface and are never
+ * matched against author rules.
  *
- * For each matched stylable node the resolved [com.parsleyj.vektor.core.style.Style]
- * is applied via [com.parsleyj.vektor.core.model.SvgDocument.set], which preserves all
- * [com.parsleyj.vektor.core.model.NodeId]s. When the cascaded style is identical to
- * the node's existing style, the node instance is kept as-is (structural sharing).
+ * For each matched stylable node the [CascadeResult] from [matchAndMerge]
+ * is applied via [SvgDocument.set], which preserves all [NodeId]s:
+ * - [CascadeResult.style] → [Attributes.Style] (when changed from existing).
+ * - [CascadeResult.transform] → [Attributes.Transform] (when a CSS
+ *   `transform` declaration was present and parses successfully).
+ * - [CascadeResult.geometry] → per-shape geometry lenses via [applyGeometryCssToDoc]
+ *   (geometry declarations are applied directly to the node instance; each
+ *   non-applicable property is silently ignored).
+ *
+ * Walks the tree with structural context (ancestor stack + preceding-sibling
+ * tracking) so that complex selectors (`>`, `+`, descendant, `:first-child`,
+ * `[attr]`) can be evaluated correctly.
  *
  * Returns [root] unchanged when both [ParseContext.cssRules] and
  * [ParseContext.matchKeys] are empty (no `<style>` blocks were parsed, or no
- * stylable elements were encountered).
+ * stylable elements were encountered). Unchanged nodes are kept as-is
+ * (structural sharing / CoW invariant).
  */
 internal fun applyCssCascade(
     ctx: ParseContext,
@@ -98,41 +131,300 @@ internal fun applyCssCascade(
     val rules = ctx.cssRules
     if (rules.isEmpty() && ctx.matchKeys.isEmpty()) return root
 
-    // Collect nodeIds to update in a first walk, then apply.
-    val updates = mutableListOf<CascadeUpdate>()
-    val doc = Build.document(root)
-    doc.walk { node ->
-        if (node !is SvgStylable) return@walk
-        val key = ctx.matchKeys[node.nodeId] ?: return@walk
-        val merged =
-            matchAndMerge(
-                rules = rules,
-                key = key,
-                reader = ctx.styleReader,
-                warn = { msg ->
-                    ctx.recordIssue(
-                        Severity.Warning,
-                        msg,
-                        source = null,
-                    )
-                },
-            )
-        if (merged != node.style) {
-            updates.add(CascadeUpdate(node.nodeId, merged))
-        }
+    // Collect the full cascade updates in a first structural walk, then apply.
+    val updates = mutableListOf<NodeCascadeUpdate>()
+    val warn: (String) -> Unit = { msg ->
+        ctx.recordIssue(Severity.Warning, msg, source = null)
     }
+    collectCascadeUpdates(
+        node = root,
+        rules = rules,
+        matchKeys = ctx.matchKeys,
+        reader = ctx.styleReader,
+        warn = warn,
+        ancestors = emptyList(),
+        precedingSibling = null,
+        out = updates,
+    )
 
     if (updates.isEmpty()) return root
 
-    var current = doc
+    var current = Build.document(root)
     for (update in updates) {
-        current = current.set(update.nodeId, Attributes.Style, update.style)
+        when (update) {
+            is NodeCascadeUpdate.StyleChange -> {
+                current = current.set(update.nodeId, Attributes.Style, update.style)
+            }
+
+            is NodeCascadeUpdate.TransformChange -> {
+                current = current.set(update.nodeId, Attributes.Transform, update.transform)
+            }
+
+            is NodeCascadeUpdate.GeometryChange -> {
+                current = applyGeometryCascadeUpdate(current, update)
+            }
+        }
     }
     return current.root
 }
 
-/** Holds the node and its merged style for a deferred cascade rewrite. */
-private class CascadeUpdate(
-    val nodeId: NodeId,
-    val style: Style,
-)
+/**
+ * Apply a [NodeCascadeUpdate.GeometryChange] to [doc] by looking up the node
+ * and applying each geometry declaration via [applyGeometryCssToDoc].
+ * Each non-applicable property is silently skipped. Returns the updated document.
+ */
+private fun applyGeometryCascadeUpdate(
+    doc: SvgDocument,
+    update: NodeCascadeUpdate.GeometryChange,
+): SvgDocument {
+    var current = doc
+    for ((name, value) in update.geometry) {
+        val found = current.findById(update.nodeId) ?: break
+        when (found) {
+            is SvgStylable -> current = applyGeometryCssToDoc(current, update.nodeId, found, name, value)
+
+            is SvgFilter,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> break
+        }
+    }
+    return current
+}
+
+/**
+ * Apply one geometry CSS declaration to the node in [doc] identified by
+ * [nodeId]. Returns [doc] unchanged when the property does not apply to
+ * the shape or the value fails to parse.
+ *
+ * Dispatches through the typed per-shape attribute lenses so the update goes
+ * through the document's structural-sharing path.
+ */
+private fun applyGeometryCssToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    node: SvgStylable,
+    name: String,
+    value: String,
+): SvgDocument {
+    val f = parseSvgNumber(value) ?: return doc
+    return when (node) {
+        is SvgRect -> applyRectGeometryToDoc(doc, nodeId, name, f)
+
+        is SvgCircle -> applyCircleGeometryToDoc(doc, nodeId, name, f)
+
+        is SvgEllipse -> applyEllipseGeometryToDoc(doc, nodeId, name, f)
+
+        is SvgLine -> applyLineGeometryToDoc(doc, nodeId, name, f)
+
+        // Non-geometry shapes and containers — no geometry properties apply.
+        is SvgPath,
+        is SvgPolygon,
+        is SvgPolyline,
+        is SvgText,
+        is SvgImage,
+        is SvgUse,
+        is SvgG,
+        is SvgSvg,
+        is SvgClipPath,
+        is SvgDefs,
+        is SvgSymbol,
+        -> doc
+    }
+}
+
+private fun applyRectGeometryToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    name: String,
+    f: Float,
+): SvgDocument =
+    when (name) {
+        "x" -> doc.set(nodeId, SvgRect.X, f)
+        "y" -> doc.set(nodeId, SvgRect.Y, f)
+        "width" -> doc.set(nodeId, SvgRect.Width, f)
+        "height" -> doc.set(nodeId, SvgRect.Height, f)
+        "rx" -> doc.set(nodeId, SvgRect.Rx, f)
+        "ry" -> doc.set(nodeId, SvgRect.Ry, f)
+        else -> doc
+    }
+
+private fun applyCircleGeometryToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    name: String,
+    f: Float,
+): SvgDocument =
+    when (name) {
+        "cx" -> doc.set(nodeId, SvgCircle.Cx, f)
+        "cy" -> doc.set(nodeId, SvgCircle.Cy, f)
+        "r" -> doc.set(nodeId, SvgCircle.R, f)
+        else -> doc
+    }
+
+private fun applyEllipseGeometryToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    name: String,
+    f: Float,
+): SvgDocument =
+    when (name) {
+        "cx" -> doc.set(nodeId, SvgEllipse.Cx, f)
+        "cy" -> doc.set(nodeId, SvgEllipse.Cy, f)
+        "rx" -> doc.set(nodeId, SvgEllipse.Rx, f)
+        "ry" -> doc.set(nodeId, SvgEllipse.Ry, f)
+        else -> doc
+    }
+
+private fun applyLineGeometryToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    name: String,
+    f: Float,
+): SvgDocument =
+    when (name) {
+        "x1" -> doc.set(nodeId, SvgLine.X1, f)
+        "y1" -> doc.set(nodeId, SvgLine.Y1, f)
+        "x2" -> doc.set(nodeId, SvgLine.X2, f)
+        "y2" -> doc.set(nodeId, SvgLine.Y2, f)
+        else -> doc
+    }
+
+/**
+ * Walk [node] and all its descendants, building [ElementContext]s and
+ * collecting cascade updates into [out].
+ *
+ * [ancestors] is the ancestor stack with the nearest ancestor first (the
+ * parent's [ElementMatchKey] at index 0). [precedingSibling] is the
+ * [ElementMatchKey] of the immediately preceding sibling, or `null` when
+ * the node is the first child of its parent.
+ *
+ * A file-level private fun (not a local fun) per the house rule.
+ */
+private fun collectCascadeUpdates(
+    node: SvgNode,
+    rules: List<CssRule>,
+    matchKeys: Map<NodeId, ElementMatchKey>,
+    reader: StyleAttributeReader,
+    warn: (String) -> Unit,
+    ancestors: List<ElementMatchKey>,
+    precedingSibling: ElementMatchKey?,
+    out: MutableList<NodeCascadeUpdate>,
+) {
+    when (node) {
+        is SvgContainer -> {
+            val key = collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
+            // Recurse into children, tracking ancestor stack and preceding-sibling key.
+            val childAncestors = if (key != null) listOf(key) + ancestors else ancestors
+            var prevSiblingKey: ElementMatchKey? = null
+            for (child in node.children) {
+                collectCascadeUpdates(
+                    node = child,
+                    rules = rules,
+                    matchKeys = matchKeys,
+                    reader = reader,
+                    warn = warn,
+                    ancestors = childAncestors,
+                    precedingSibling = prevSiblingKey,
+                    out = out,
+                )
+                // Only nodes recorded in matchKeys (stylable CSS-active) advance the
+                // preceding-sibling pointer; non-stylable children keep prevSiblingKey.
+                prevSiblingKey = matchKeys[child.nodeId] ?: prevSiblingKey
+            }
+        }
+
+        is SvgGraphic -> {
+            collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
+        }
+
+        is SvgUse -> {
+            collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
+        }
+
+        // Non-stylable nodes (a11y, filter, gradients, pattern) carry no style
+        // surface and are never matched against author CSS rules.
+        is SvgFilter,
+        is SvgGradient,
+        is SvgPattern,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        -> {
+            Unit
+        }
+    }
+}
+
+/**
+ * Collect style/transform/geometry cascade updates for one [SvgStylable] node.
+ * Returns the [ElementMatchKey] for [node] so container callers can use it as
+ * the ancestor entry for their children; returns `null` when no key exists
+ * (css=None path, or a node that was never recorded).
+ *
+ * A file-level private fun (not local) per the house rule; called by
+ * [collectCascadeUpdates] for both containers and graphics/use leaves.
+ */
+private fun collectStylableUpdates(
+    node: SvgStylable,
+    rules: List<CssRule>,
+    matchKeys: Map<NodeId, ElementMatchKey>,
+    reader: StyleAttributeReader,
+    warn: (String) -> Unit,
+    ancestors: List<ElementMatchKey>,
+    precedingSibling: ElementMatchKey?,
+    out: MutableList<NodeCascadeUpdate>,
+): ElementMatchKey? {
+    val key = matchKeys[node.nodeId] ?: return null
+    val context = ElementContext(key = key, ancestors = ancestors, precedingSibling = precedingSibling)
+    val result = matchAndMerge(rules = rules, context = context, reader = reader, warn = warn)
+
+    // Style change (CoW: only add update when actually different).
+    if (result.style != node.style) {
+        out.add(NodeCascadeUpdate.StyleChange(node.nodeId, result.style))
+    }
+
+    // Transform change via CSS `transform:` declaration.
+    val transformValue = result.transform
+    if (transformValue != null) {
+        val parsed = parseSvgTransform(transformValue)
+        if (parsed != null && parsed != node.transform) {
+            out.add(NodeCascadeUpdate.TransformChange(node.nodeId, parsed))
+        }
+        // Malformed transform value → silently ignore (spec-specified behaviour).
+    }
+
+    // Geometry changes.
+    if (result.geometry.isNotEmpty()) {
+        out.add(NodeCascadeUpdate.GeometryChange(node.nodeId, result.geometry))
+    }
+
+    return key
+}
+
+/** Sealed hierarchy of cascade updates, one per changed attribute type per node. */
+private sealed interface NodeCascadeUpdate {
+    /** The [NodeId] of the node to update. */
+    val nodeId: NodeId
+
+    /** A style-field update — [style] is the full merged [Style]. */
+    class StyleChange(
+        override val nodeId: NodeId,
+        val style: Style,
+    ) : NodeCascadeUpdate
+
+    /** A transform update — [transform] is the parsed [Affine]. */
+    class TransformChange(
+        override val nodeId: NodeId,
+        val transform: Affine,
+    ) : NodeCascadeUpdate
+
+    /** A geometry update — [geometry] is the map of property name → raw CSS value. */
+    class GeometryChange(
+        override val nodeId: NodeId,
+        val geometry: Map<String, String>,
+    ) : NodeCascadeUpdate
+}

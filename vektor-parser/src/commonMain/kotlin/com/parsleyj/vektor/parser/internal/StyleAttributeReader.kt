@@ -35,7 +35,12 @@ internal class StyleAttributeReader(
     fun read(): Style {
         val style = readPresentationOnly()
         val styleRaw = attribute("style") ?: return style
-        return applyCssDeclarationsTo(style, parseStyleDeclarations(styleRaw), this, warn)
+        return applyCssDeclarationsTo(
+            style,
+            parseStyleDeclarations(stripStyleAttributeComments(styleRaw)),
+            this,
+            warn,
+        )
     }
 
     /**
@@ -62,12 +67,14 @@ internal class StyleAttributeReader(
     /**
      * Read the raw `style=""` declarations of the current element without
      * applying them. Returns an empty list when the attribute is absent.
+     * CSS block comments (`/* ... */`) are stripped before declaration
+     * splitting, matching the treatment of `<style>` block content.
      * Used by the CSS cascade to keep inline declarations separate from the
      * presentation-attribute surface.
      */
     fun readInlineDeclarations(): List<StyleDeclaration> {
         val styleRaw = attribute("style") ?: return emptyList()
-        return parseStyleDeclarations(styleRaw)
+        return parseStyleDeclarations(stripStyleAttributeComments(styleRaw))
     }
 
     /**

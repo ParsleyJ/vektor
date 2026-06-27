@@ -1600,14 +1600,35 @@ internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
         }
 
         CssPolicy.Inline -> {
+            val typeAttr = ctx.pull.attribute("type")
             val text = parseTextContent(ctx, "style")
-            val startOrder = ctx.peekCssSourceOrder()
-            val rules = parseStyleSheet(text, startOrder)
-            ctx.advanceCssSourceOrder(rules.size)
-            ctx.cssRules.addAll(rules)
-            emptyList()
+            if (!isCssStyleType(typeAttr)) {
+                // Non-CSS MIME type — drop without parsing, no issue recorded.
+                emptyList()
+            } else {
+                val startOrder = ctx.peekCssSourceOrder()
+                val rules = parseStyleSheet(text, startOrder)
+                ctx.advanceCssSourceOrder(rules.size)
+                ctx.cssRules.addAll(rules)
+                emptyList()
+            }
         }
     }
+
+/**
+ * Returns `true` when a `<style>` element's `type` attribute designates a CSS
+ * stylesheet and so its content should be parsed as author CSS.
+ *
+ * SVG/HTML treat an absent `type`, an empty/blank `type`, and `text/css`
+ * (case-insensitively, ignoring surrounding whitespace) as CSS; any other
+ * MIME type (e.g. `text/vnd.example`, `not-a-css`) marks a non-CSS
+ * stylesheet that must be dropped without parsing.
+ */
+private fun isCssStyleType(type: String?): Boolean {
+    if (type == null) return true
+    val trimmed = type.trim()
+    return trimmed.isEmpty() || trimmed.equals("text/css", ignoreCase = true)
+}
 
 /**
  * Capture the inner XML of `<metadata>` verbatim: slice the raw

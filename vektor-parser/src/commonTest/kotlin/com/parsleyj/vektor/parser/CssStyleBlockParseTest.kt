@@ -236,10 +236,12 @@ class CssStyleBlockParseTest {
     @Test
     fun `CssPolicy None leaves CSS unapplied and records Info issue for style element`() =
         runTest {
-            // Same SVG as T1, but css defaults to CssPolicy.None.
+            // Same SVG as T1, but explicitly opt-out with CssPolicy.None (the
+            // default was flipped to Inline by STR-1 stage 0).
             val result =
                 parse(
                     """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
+                    css = CssPolicy.None,
                 )
             // The <style> block must be treated as unknown and skipped.
             assertTrue(

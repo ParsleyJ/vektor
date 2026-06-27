@@ -22,18 +22,18 @@ import org.koin.core.parameter.parametersOf
  * @param unknown the policy for elements outside the supported SVG
  *   subset. Default [UnknownPolicy.Drop] silently discards them
  *   (with an `Info` issue recorded).
- * @param css how `<style>` blocks are handled. [CssPolicy.None] (the
- *   default) performs no CSS processing — output is byte-identical to
- *   pre-CSS parser output and no selector matching occurs.
- *   [CssPolicy.Inline] parses inline `<style>` blocks and cascades
- *   their rules into each element's resolved style. See [CssPolicy].
+ * @param css how `<style>` blocks are handled. [CssPolicy.Inline] (the
+ *   default since STR-1) parses inline `<style>` blocks and cascades
+ *   their rules into each element's resolved style. [CssPolicy.None]
+ *   performs no CSS processing — output is byte-identical to pre-CSS
+ *   parser output and no selector matching occurs. See [CssPolicy].
  */
 @Suppress("RedundantSuspendModifier")
 suspend fun parse(
     xml: String,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
-    css: CssPolicy = CssPolicy.None,
+    css: CssPolicy = CssPolicy.Inline,
 ): ParseResult =
     ParserKoin.koin
         .get<SvgParser> { parametersOf(xml, strict, unknown, css) }

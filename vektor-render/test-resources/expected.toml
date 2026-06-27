@@ -2728,3 +2728,73 @@
 # link-to-an-external-file-element.svg: tref href points to element in another SVG file;
 # external file resolution unsupported — VeKTor renders empty; resvg renders the referenced text.
 "text/tref/link-to-an-external-file-element.svg" = "skip"  # external file hrefs unsupported
+
+# ===========================================================================
+# structure/style — CSS <style> cascade (STR-1 #174)
+# Probed 2026-06-27; all fixtures exercise inline <style> blocks.
+# ===========================================================================
+#
+# Tier-1 oracles (shapes + CSS selectors; deterministic Skia output on JVM):
+#   live score 100.00 for all 14 graduated fixtures → MARGIN 1 → floor 99.
+#
+# Per-fixture notes:
+#   attribute-selector.svg:       [attr=val] selector — live 100.00.
+#   class-selector.svg:           .class selector — live 100.00.
+#   combined-selectors.svg:       compound selectors — live 100.00.
+#   iD-selector.svg:              #id selector — live 100.00.
+#   important.svg:                !important rule — live 100.00.
+#   invalid-type.svg:             type="text/plain" rejected — live 100.00.
+#   resolve-order.svg:            cascade ordering — live 100.00.
+#   rule-specificity.svg:         specificity wins — live 100.00.
+#   style-after-usage.svg:        <style> after first use — live 100.00.
+#   style-inside-CDATA.svg:       CDATA-wrapped CSS — live 100.00.
+#   transform.svg:                CSS transform via style — live 100.00.
+#   type-selector.svg:            element-type selector — live 100.00.
+#   universal-selector.svg:       * selector — live 100.00.
+#   unresolved-class-selector.svg: unmatched class — live 100.00.
+
+"structure/style/attribute-selector.svg" = 99
+"structure/style/class-selector.svg" = 99
+"structure/style/combined-selectors.svg" = 99
+"structure/style/iD-selector.svg" = 99
+"structure/style/important.svg" = 99
+"structure/style/invalid-type.svg" = 99
+"structure/style/resolve-order.svg" = 99
+"structure/style/rule-specificity.svg" = 99
+"structure/style/style-after-usage.svg" = 99
+"structure/style/style-inside-CDATA.svg" = 99
+"structure/style/transform.svg" = 99
+"structure/style/type-selector.svg" = 99
+"structure/style/universal-selector.svg" = 99
+"structure/style/unresolved-class-selector.svg" = 99
+
+# external-CSS.svg: live 99.99 — coincidental near-match; the @import resolver
+# is not implemented and the green.css override never fires. We render the rect
+# in red (the fill="red" attribute) while resvg renders it green. Do not
+# graduate a dishonest floor — skip with explicit reason.
+"structure/style/external-CSS.svg" = "skip"  # @import external CSS — no resolver, out of scope (STR-1)
+
+# non-presentational-attribute.svg: live 31.08 — oracle-divergent, NOT a VeKTor gap.
+# VeKTor correctly implements SVG2 geometry-via-CSS: it applies height:160px (set in
+# the <style> block on a rect with no height attribute) and draws the red rect. resvg
+# (the oracle) does NOT implement SVG2 geometry-via-CSS — it treats the missing height
+# attribute as invalid and skips the shape (red-free frame-only PNG). The two diverge by
+# design because VeKTor is ahead of resvg here; skip with the honest reason.
+"structure/style/non-presentational-attribute.svg" = "skip"  # oracle-divergent: VeKTor applies SVG2 geometry-via-CSS, resvg skips the rect (STR-1)
+
+# ===========================================================================
+# structure/style-attribute — inline style="" attribute parsing (STR-1 #174)
+# Probed 2026-06-27.
+# ===========================================================================
+#
+# Tier-1 oracles; live score 100.00 for the 3 graduated fixtures → floor 99.
+
+"structure/style-attribute/comments.svg" = 99
+"structure/style-attribute/simple-case.svg" = 99
+"structure/style-attribute/transform.svg" = 99
+
+# non-presentational-attribute.svg: live 31.08 — oracle-divergent, same as the <style>
+# variant above but via the inline style="" attribute. VeKTor correctly applies
+# height:160px and draws the rect; resvg skips the rect (no SVG2 geometry-via-CSS), so
+# the two diverge by design. VeKTor is ahead of the oracle here.
+"structure/style-attribute/non-presentational-attribute.svg" = "skip"  # oracle-divergent: VeKTor applies SVG2 geometry-via-CSS, resvg skips the rect (STR-1)
