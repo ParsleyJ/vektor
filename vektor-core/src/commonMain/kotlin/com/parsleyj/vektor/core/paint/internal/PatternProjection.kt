@@ -27,12 +27,14 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
@@ -163,6 +165,8 @@ private fun projectTileChild(
         is SvgLinearGradient,
         is SvgRadialGradient,
         is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,

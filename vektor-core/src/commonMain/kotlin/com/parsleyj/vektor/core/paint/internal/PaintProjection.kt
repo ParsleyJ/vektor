@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.paint.internal
 
 import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
@@ -11,9 +12,11 @@ import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
+import com.parsleyj.vektor.core.style.VectorEffect
 import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.sqrt
 
 /**
  * Fill/stroke paint resolution and alpha scaling. A stateless collaborator of
@@ -55,6 +58,20 @@ internal object PaintProjection {
      * premultiplied in, and whose [ResolvedStroke.dashArray] is normalized
      * per the [ResolvedStroke] contract (odd list doubled; any negative
      * element or all-zero list → empty, meaning solid stroke).
+     *
+     * When [VectorEffect.NonScalingStroke] is active, the resolved
+     * [ResolvedStroke.width] is divided by the accumulated CTM uniform
+     * scale factor (`√|det(parentCtm)|`) so that the renderer's CTM
+     * re-scales it back to the authored device-pixel width. This is a
+     * UNIFORM-SCALE approximation: non-uniform scale (scaleX ≠ scaleY)
+     * uses `√(|det|)` as the single representative scale factor, which
+     * is exact for the common `scale(k)` case and a geometric mean for
+     * non-uniform scales.
+     *
+     * @param parentCtm accumulated CTM at this node's parent (the product
+     *   of all ancestor transforms). Used only for
+     *   [VectorEffect.NonScalingStroke] width adjustment; identity leaves
+     *   width unchanged.
      */
     fun resolveStroke(
         style: Style,
@@ -62,6 +79,7 @@ internal object PaintProjection {
         bounds: Rect,
         onIssue: IssueSink,
         visited: Set<String>,
+        parentCtm: Affine = Affine.identity(),
     ): ResolvedStroke? {
         val resolved = style.resolved()
         val strokePaint = resolved.stroke
@@ -89,9 +107,10 @@ internal object PaintProjection {
                 evenDash.isNotEmpty() && evenDash.all { it == 0f } -> persistentListOf()
                 else -> evenDash
             }
+        val effectiveWidth = nonScalingStrokeWidth(resolved.vectorEffect, width, parentCtm)
         return ResolvedStroke(
             paint = resolvedPaint,
-            width = width,
+            width = effectiveWidth,
             lineCap = resolved.strokeLineCap,
             lineJoin = resolved.strokeLineJoin,
             miterLimit = resolved.strokeMiterLimit,
@@ -203,3 +222,39 @@ internal object PaintProjection {
      */
     private fun resolvedStrokeAlpha(resolved: ResolvedStyle): Float = resolved.strokeOpacity
 }
+
+/**
+ * Adjust the authored [width] for `non-scaling-stroke` (issue #226).
+ *
+ * When [vectorEffect] is [VectorEffect.NonScalingStroke], divides [width] by the
+ * uniform scale factor of [parentCtm] (`√|det|`). The renderer re-scales the width
+ * by the same CTM so the stroke appears at the authored device-pixel width.
+ *
+ * **Uniform-scale approximation:** `√(|a·d − b·c|)` is exact for uniform
+ * `scale(k)` transforms (the SVG `non-scaling-stroke` common case) and gives
+ * the geometric mean for non-uniform scales (`scaleX ≠ scaleY`). This is the
+ * documented v1 approximation; anisotropic scale may produce a slight inaccuracy.
+ *
+ * A zero or near-zero scale (degenerate CTM) keeps [width] unchanged to avoid
+ * division by zero.
+ *
+ * [VectorEffect.None] → [width] unchanged.
+ *
+ * A file-level `private fun` per house rules; no mutable closed-over state.
+ */
+private fun nonScalingStrokeWidth(
+    vectorEffect: VectorEffect,
+    width: Float,
+    parentCtm: Affine,
+): Float =
+    when (vectorEffect) {
+        VectorEffect.None -> {
+            width
+        }
+
+        VectorEffect.NonScalingStroke -> {
+            val det = parentCtm.a * parentCtm.d - parentCtm.b * parentCtm.c
+            val scale = sqrt(kotlin.math.abs(det))
+            if (scale <= 0f) width else width / scale
+        }
+    }

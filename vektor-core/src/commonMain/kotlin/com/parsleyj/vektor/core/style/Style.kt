@@ -533,6 +533,50 @@ data class Style(
      * @see ResolvedStyle.unicodeBidi
      */
     val unicodeBidi: UnicodeBidi? = null,
+    /**
+     * Vector effect (`vector-effect`, issue #226). NOT inherited — only the
+     * element's own authored value is used; parent values never propagate to
+     * children through the cascade. Initial: [VectorEffect.None].
+     *
+     * `null` means unset. The resolved default ([VectorEffect.None]) is applied
+     * at the resolved boundary ([ResolvedStyle.vectorEffect]), not here, matching
+     * the [baselineShift]/[mixBlendMode] null-is-unset convention for
+     * non-inherited properties. **NOT seeded in [INITIAL].**
+     *
+     * **v1 scope:** only `non-scaling-stroke` + `none` (see [VectorEffect]).
+     *
+     * @see SvgInitialValues.VECTOR_EFFECT
+     * @see ResolvedStyle.vectorEffect
+     */
+    val vectorEffect: VectorEffect? = null,
+    /**
+     * Viewport background fill (`viewport-fill`, issue #227). A [Paint] painting
+     * the viewport rectangle of a viewport-establishing element before its
+     * content, or `null` for none/unset. NOT inherited — the cascade resolves it
+     * own-only (like [filter]).
+     *
+     * Initial: `null` BY DESIGN (the `none` value) — "no viewport fill" has no
+     * non-null encoding, following the [clipPath]/[filter] null-is-initial
+     * convention. The resolved boundary ([ResolvedStyle.viewportFill]) stays
+     * nullable; there is NO [SvgInitialValues] constant. **NOT seeded in [INITIAL].**
+     *
+     * @see ResolvedStyle.viewportFill
+     */
+    val viewportFill: Paint? = null,
+    /**
+     * Viewport background alpha multiplier (`viewport-fill-opacity`, issue #227),
+     * applied to [viewportFill]. NOT inherited — the cascade resolves it own-only
+     * (like [filter]). Initial: 1.
+     *
+     * `null` means unset. The resolved default (`1f`) is applied at the resolved
+     * boundary ([ResolvedStyle.viewportFillOpacity]) via
+     * [SvgInitialValues.VIEWPORT_FILL_OPACITY], matching the [fillOpacity]
+     * non-null-initial convention. **NOT seeded in [INITIAL].**
+     *
+     * @see SvgInitialValues.VIEWPORT_FILL_OPACITY
+     * @see ResolvedStyle.viewportFillOpacity
+     */
+    val viewportFillOpacity: Float? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -736,4 +780,15 @@ internal object SvgInitialValues {
 
     /** Initial `unicode-bidi`: [UnicodeBidi.NORMAL] — default bidi participation. */
     val UNICODE_BIDI: UnicodeBidi = UnicodeBidi.NORMAL
+
+    /** Initial `vector-effect`: [VectorEffect.None] — no effect. */
+    val VECTOR_EFFECT: VectorEffect = VectorEffect.None
+
+    /**
+     * Initial `viewport-fill-opacity`: 1 (fully opaque). Note there is NO
+     * `VIEWPORT_FILL` constant — `viewport-fill`'s initial is `none`, encoded
+     * as `null` (the [Style.viewportFill] / [ResolvedStyle.viewportFill]
+     * nullable-by-design path), so it needs no non-null seed.
+     */
+    const val VIEWPORT_FILL_OPACITY: Float = 1f
 }

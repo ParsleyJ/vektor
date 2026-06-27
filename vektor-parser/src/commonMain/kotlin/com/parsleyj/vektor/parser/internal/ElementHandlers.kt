@@ -32,12 +32,14 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.CssPolicy
@@ -88,6 +90,8 @@ internal val elementHandlersList: List<ElementHandler> =
         ElementHandler("pattern") { ctx -> listOf(parsePattern(ctx)) },
         ElementHandler("clipPath") { ctx -> listOf(parseClipPath(ctx)) },
         ElementHandler("filter") { ctx -> listOf(parseFilter(ctx)) },
+        ElementHandler("solidColor") { ctx -> listOf(parseSolidColor(ctx)) },
+        ElementHandler("view") { ctx -> listOf(parseView(ctx)) },
         ElementHandler("path") { ctx -> listOf(parsePath(ctx)) },
         ElementHandler("circle") { ctx -> listOf(parseCircle(ctx)) },
         ElementHandler("rect") { ctx -> listOf(parseRect(ctx)) },
@@ -255,6 +259,91 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
     // rect is outset by 3σ at render time; see RenderEffectSpec).
     val primitives = if (ctx.pull.selfClose) emptyList() else parseFilterPrimitives(ctx, "filter")
     return Build.filter(id, primitives.toPersistentList())
+}
+
+/**
+ * Parse `<solidColor>` (issue #225, PAI-11). Definitional paint server
+ * resolved by id via `fill="url(#id)"` / `stroke="url(#id)"`. Mirrors
+ * [parseStop]: `solid-color` / `solid-opacity` are read both as
+ * presentation attributes and from a `style=""` declaration block.
+ *
+ * Reads `solid-color` (via [parseSvgColor]) and `solid-opacity` (via
+ * [parseSvgOpacity]) from both the presentation attributes and the
+ * `style=""` declaration block using a [SolidColorStyleAccumulator] —
+ * mirroring [parseStop]'s [StopStyleAccumulator]. Defaults: opaque black /
+ * 1f (SVG Tiny 1.2 §11.14.1 initial values).
+ */
+internal fun parseSolidColor(ctx: ParseContext): SvgSolidColor {
+    val id = ctx.readIdAttr()
+    val acc =
+        SolidColorStyleAccumulator(
+            color = ctx.readAttr("solid-color", ::parseSvgColor),
+            opacity = ctx.readAttr("solid-opacity", ::parseSvgOpacity),
+        )
+    ctx.pull.attribute("style")?.let { styleRaw ->
+        for (decl in parseStyleDeclarations(styleRaw)) {
+            acc.applyDeclaration(ctx, decl)
+        }
+    }
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("solidColor")
+    return Build.solidColor(
+        id = id,
+        solidColor = acc.resolvedColor(),
+        solidOpacity = acc.resolvedOpacity(),
+    )
+}
+
+/**
+ * Folds a single `<solidColor>`'s style across both surfaces, preserving CSS
+ * cascade: seeds from the `solid-color`/`solid-opacity` presentation attributes,
+ * then lets `style=""` declarations override on top — but only when they parse,
+ * so a malformed `style` value keeps the prior (presentation) value rather than
+ * clobbering it. Mirrors [StopStyleAccumulator].
+ *
+ * Gotcha: unknown style properties on a `<solidColor>` are silently ignored (no
+ * warning), following the same asymmetry as [StopStyleAccumulator] vs
+ * [StyleAttributeReader]. Do not route through [StyleAttributeReader].
+ */
+private class SolidColorStyleAccumulator(
+    private var color: Color?,
+    private var opacity: Float?,
+) {
+    /** Fold one `style=""` declaration; non-solidColor properties are ignored. */
+    fun applyDeclaration(
+        ctx: ParseContext,
+        decl: StyleDeclaration,
+    ) {
+        when (decl.property) {
+            "solid-color" -> color = ctx.coerceDecl("solid-color", decl.value, ::parseSvgColor) ?: color
+            "solid-opacity" -> opacity = ctx.coerceDecl("solid-opacity", decl.value, ::parseSvgOpacity) ?: opacity
+            else -> Unit
+        }
+    }
+
+    /** Resolved solid color, defaulting to opaque black when unset. */
+    fun resolvedColor(): Color = color ?: Color.Resolved(0f, 0f, 0f, 1f)
+
+    /** Resolved solid opacity, defaulting to fully opaque when unset. */
+    fun resolvedOpacity(): Float = opacity ?: 1f
+}
+
+/**
+ * Parse `<view>` (issue #224, STR-8). Definitional named viewport indexed
+ * by id; navigated to by fragment (`file.svg#viewId`). Mirrors
+ * [parseSymbol]'s viewBox / preserveAspectRatio reads.
+ *
+ * Reads `viewBox` (via [readViewBoxAttr]) and `preserveAspectRatio` (via
+ * [readPreserveAspectRatioAttr]) before consuming the element to its closing
+ * tag. The [SvgView] is indexed by id in the document's `elementsById` table
+ * (standard registration via [Build.view]) so a consumer can look it up by
+ * fragment identifier.
+ */
+internal fun parseView(ctx: ParseContext): SvgView {
+    val id = ctx.readIdAttr()
+    val viewBox = readViewBoxAttr(ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("view")
+    return Build.view(id = id, viewBox = viewBox, preserveAspectRatio = preserveAspectRatio)
 }
 
 /**

@@ -1,0 +1,83 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.render.headless.RenderTestSupport.DEFAULT_CANVAS
+import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+
+/**
+ * Render-by-view-id integration test for issue #224 (`<view>`).
+ *
+ * Proves that passing [viewId] to [rasterize] applies the named [SvgView]'s
+ * `viewBox` and `preserveAspectRatio` instead of the root's, effectively
+ * panning/zooming the canvas to that named viewport.
+ *
+ * Fixture: a 64×64 SVG (viewBox="0 0 64 64") with a red rect covering the LEFT
+ * half (`x=0..32, y=0..64`) and a `<view id="v" viewBox="0 0 32 32"/>`. The view
+ * is square (same ratio as the 64×64 canvas), so `xMidYMid meet` scales it 2×
+ * with no letterboxing — canvas maps exactly to the top-left 32×32 quadrant,
+ * which is solid red.
+ *
+ *  - Default render (no viewId): canvas x=0..31 is red, x=32..63 is white background.
+ *  - Named-view render (viewId="v"): the view's `viewBox="0 0 32 32"` into a 64×64
+ *    canvas scales 2× (meet, no letterboxing). The entire canvas maps to the
+ *    0..32 × 0..32 region of the SVG, which is fully inside the red rect.
+ */
+class ViewRenderTest {
+    // Left-half red rect; view zooms to the top-left 32×32 square (same AR as canvas)
+    private val svgSource =
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">""" +
+            """<view id="v" viewBox="0 0 32 32"/>""" +
+            """<rect x="0" y="0" width="32" height="64" fill="red"/>""" +
+            """</svg>"""
+
+    @Test
+    fun `rasterize without viewId places red rect in left half of canvas`() {
+        val doc = runBlocking { parse(svgSource).doc }
+        val pixels = RenderTestSupport.rasterizeToPixels(doc, DEFAULT_CANVAS)
+
+        // Centre-left pixel (x=16, y=32): should be red (inside the left-half rect)
+        val leftPx = pixels[16, 32]
+        assertChannelClose(1f, leftPx.red, message = "left half: red channel must be 1")
+        assertChannelClose(0f, leftPx.green, message = "left half: green channel must be 0")
+        assertChannelClose(0f, leftPx.blue, message = "left half: blue channel must be 0")
+
+        // Centre-right pixel (x=48, y=32): should be white background (rect ends at x=32)
+        val rightPx = pixels[48, 32]
+        assertChannelClose(1f, rightPx.red, message = "right half: red channel must be 1")
+        assertChannelClose(1f, rightPx.green, message = "right half: green channel must be 1")
+        assertChannelClose(1f, rightPx.blue, message = "right half: blue channel must be 1")
+    }
+
+    @Test
+    fun `rasterize with viewId applies named view viewport so entire canvas is red`() {
+        val doc = runBlocking { parse(svgSource).doc }
+        val pixels =
+            runBlocking {
+                rasterize(
+                    document = doc,
+                    size = IntSize(64, 64),
+                    background = Color.White,
+                    viewId = "v",
+                )
+            }.bitmap.toPixelMap()
+
+        // viewBox="0 0 32 32" into 64×64 canvas → scale 2×, no letterboxing (square ratio).
+        // Canvas x=0 → SVG x=0, canvas x=64 → SVG x=32; same for y.
+        // The red rect covers SVG x=0..32, y=0..64, so the entire canvas is inside it.
+        val centerPx = pixels[32, 32]
+        assertChannelClose(1f, centerPx.red, message = "center: red channel must be 1")
+        assertChannelClose(0f, centerPx.green, message = "center: green channel must be 0")
+        assertChannelClose(0f, centerPx.blue, message = "center: blue channel must be 0")
+
+        val topLeftPx = pixels[4, 4]
+        assertChannelClose(1f, topLeftPx.red, message = "top-left: red channel must be 1")
+        assertChannelClose(0f, topLeftPx.green, message = "top-left: green channel must be 0")
+        assertChannelClose(0f, topLeftPx.blue, message = "top-left: blue channel must be 0")
+    }
+}

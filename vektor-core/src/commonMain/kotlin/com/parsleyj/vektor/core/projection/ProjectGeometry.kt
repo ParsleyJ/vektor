@@ -30,15 +30,19 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
@@ -51,6 +55,7 @@ import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.OriginComponent
+import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -371,6 +376,8 @@ internal class BasicShapesProjectGeometry(
             is SvgDefs,
             is SvgSymbol,
             is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
             -> {
                 null
             }
@@ -541,6 +548,11 @@ internal class BasicShapesProjectGeometry(
      * renderer saveLayers). [effect] is the resolved post-effect, or
      * `null` when none.
      *
+     * For [SvgSvg] nodes that carry a `viewport-fill` style property
+     * (issue #227, v1 scope: root `<svg>` only), the resolved paint and
+     * the viewport rect are carried on the returned [Container] so the
+     * renderer can paint the background before the children.
+     *
      * The `transform-origin` pivot resolves against the root viewBox via [ctx].
      */
     private fun buildContainer(
@@ -550,18 +562,38 @@ internal class BasicShapesProjectGeometry(
         clip: ClipDefinition?,
         effect: RenderEffectSpec? = null,
         ctx: ProjectionContext,
-    ): Container =
-        Container(
+    ): Container {
+        val resolved = node.style.resolved()
+        val viewportFillPaint: ResolvedPaint?
+        val viewportRect: Rect?
+        if (node is SvgSvg) {
+            val fillPaint = resolved.viewportFill
+            val svgViewBox = node.viewBox
+            viewportRect = svgViewBox
+            viewportFillPaint =
+                if (fillPaint != null && svgViewBox != null) {
+                    resolveViewportFill(fillPaint, resolved.viewportFillOpacity, ctx)
+                } else {
+                    null
+                }
+        } else {
+            viewportFillPaint = null
+            viewportRect = null
+        }
+        return Container(
             nodeId = node.nodeId,
             ctm = pivotedCtm(node.style, node.transform, ctx),
             children = children.toPersistentList(),
             bounds = bounds,
-            opacity = node.style.resolved().opacity,
+            opacity = resolved.opacity,
             clip = clip,
             effect = effect,
-            blendMode = node.style.resolved().mixBlendMode,
-            isolated = node.style.resolved().isolation == Isolation.ISOLATE,
+            blendMode = resolved.mixBlendMode,
+            isolated = resolved.isolation == Isolation.ISOLATE,
+            viewportFill = viewportFillPaint,
+            viewportRect = viewportRect,
         )
+    }
 
     private fun projectCircle(
         node: SvgCircle,
@@ -925,7 +957,7 @@ internal class BasicShapesProjectGeometry(
         val resolved = style.resolved()
         val elementOpacity = resolved.opacity
         val fill = PaintProjection.resolveFill(style, ctx.doc, bounds, ctx.onIssue, visited)
-        val stroke = PaintProjection.resolveStroke(style, ctx.doc, bounds, ctx.onIssue, visited)
+        val stroke = PaintProjection.resolveStroke(style, ctx.doc, bounds, ctx.onIssue, visited, parentCtm)
         val fillPaints =
             when (fill) {
                 ResolvedPaint.None -> false
@@ -1206,6 +1238,8 @@ private fun nodeCullBound(node: SvgNode): Rect? =
         is SvgLinearGradient,
         is SvgRadialGradient,
         is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
         -> {
             null
         }
@@ -1344,13 +1378,22 @@ private class DefsEpochAccumulator {
             // subtree re-projects with the new RenderEffectSpec.
             is SvgFilter -> combined = combineDefHashes(combined, node.hashCode())
 
+            // A <solidColor> (#225) is a paint-server definition node: a mutation
+            // to its solid-color/solid-opacity must bump the epoch so a subtree
+            // painting url(#id) re-projects — same contract as the gradients.
+            is SvgSolidColor -> combined = combineDefHashes(combined, node.hashCode())
+
             // Non-definition nodes: their identity does not affect the epoch.
+            // <view> (#224) is definitional but NOT a paint/clip/filter definition:
+            // it only affects rendering when the document is entered by view-id (a
+            // separate path), so it does not participate in this paint-cache epoch.
             is SvgSvg,
             is SvgG,
             is SvgDefs,
             is SvgSymbol,
             is SvgGraphic,
             is SvgUse,
+            is SvgView,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -1360,6 +1403,65 @@ private class DefsEpochAccumulator {
 
     /** Return the combined epoch for all visited definition nodes. */
     fun result(): Int = combined
+}
+
+/**
+ * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
+ * container (issue #227, v1 scope). Folds [viewportFillOpacity] into the color
+ * channel or gradient alpha, mirroring the fill-paint resolution in [pathLike].
+ *
+ * - [Paint.None]: returns `null` (no background drawn).
+ * - [Paint.Solid]: returns `ResolvedPaint.Solid(color × opacity)`.
+ * - [Paint.CurrentColor]: defensive fallback — [InheritingCascadeStyle.resolveStyle]
+ *   rewrites `viewport-fill: currentColor` to [Paint.Solid] of the element's own
+ *   cascaded `color` before this function is called, so this arm is only reached
+ *   when the cascade was bypassed (e.g. [IdentityCascadeStyle]). Falls back to
+ *   [SvgInitialValues.COLOR] (black) in that case.
+ * - [Paint.Ref]: delegates to [resolvePaintServer] with an empty cycle-guard set
+ *   and a zero-area reference bounds (viewport-fill has no element bbox).
+ *
+ * Returns `null` when the paint resolves to [ResolvedPaint.None] (no rect drawn).
+ *
+ * A file-level `private fun` (not a local fun) per house rules.
+ */
+private fun resolveViewportFill(
+    fill: Paint,
+    viewportFillOpacity: Float,
+    ctx: ProjectionContext,
+): ResolvedPaint? {
+    val resolved: ResolvedPaint =
+        when (fill) {
+            Paint.None -> {
+                return null
+            }
+
+            is Paint.Solid -> {
+                val base: Color.Resolved =
+                    when (val c = fill.color) {
+                        is Color.Resolved -> c
+                        Color.CurrentColor -> SvgInitialValues.COLOR
+                    }
+                ResolvedPaint.Solid(base.copy(a = base.a * viewportFillOpacity))
+            }
+
+            Paint.CurrentColor -> {
+                val base = SvgInitialValues.COLOR
+                ResolvedPaint.Solid(base.copy(a = base.a * viewportFillOpacity))
+            }
+
+            is Paint.Ref -> {
+                resolvePaintServer(
+                    doc = ctx.doc,
+                    refId = fill.id,
+                    bounds = Rect(0f, 0f, 0f, 0f),
+                    alpha = viewportFillOpacity,
+                    currentColor = SvgInitialValues.COLOR,
+                    onIssue = ctx.onIssue,
+                    visited = emptySet(),
+                )
+            }
+        }
+    return if (resolved == ResolvedPaint.None) null else resolved
 }
 
 /** Multiplier for [combineDefHashes]' polynomial rolling hash. */

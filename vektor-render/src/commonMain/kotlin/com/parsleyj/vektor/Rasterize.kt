@@ -20,8 +20,17 @@ import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.loadAssets
+import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgGradient
+import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
@@ -67,6 +76,13 @@ private val SLOT_NONE: (SvgNode) -> Boolean = { false }
  *   subtracted from each edge of the bitmap to yield the content fit rect.
  *   When padding exceeds the canvas dimensions an [SvgIssue] warning is emitted
  *   and no content is drawn.
+ * @param viewId when non-null, the `id` attribute of a `<view>` element in the
+ *   document (issue #224 — named viewport). When the id resolves to an [SvgView],
+ *   its `viewBox` and `preserveAspectRatio` replace the root's for the
+ *   content-fit computation, panning/zooming the canvas to that named viewport.
+ *   A missing id or a non-view element with that id is silently ignored (the
+ *   root's attributes are used instead). [SvgView] is inert in the default
+ *   render tree; this parameter activates it.
  * @param assetResolver maps `<image>` hrefs to encoded bytes before
  *   rendering (via [loadAssets] + [DefaultImageDecoder]). The default
  *   handles `data:` URIs only; [chain] a custom resolver in front or
@@ -85,6 +101,7 @@ suspend fun rasterize(
     density: Density = Density(1f),
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
+    viewId: String? = null,
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
 ): RasterizeResult {
@@ -140,7 +157,7 @@ suspend fun rasterize(
             ),
         )
     }
-    val fit = computeContentFit(document, geo, density)
+    val fit = computeContentFit(document, geo, density, resolveViewById(document, viewId))
     CanvasDrawScope().draw(
         density = density,
         layoutDirection = LayoutDirection.Ltr,
@@ -237,6 +254,11 @@ private fun computeOutputGeometry(
  * For documents without a viewBox: `translate(fitLeft, fitTop) * scale(D, D)` so that density
  * is honoured on the no-viewBox path (where the enlarged canvas would otherwise not scale content).
  *
+ * When [viewOverride] is non-null (render-by-view-id path), its [SvgView.viewBox] and
+ * [SvgView.preserveAspectRatio] replace the root's for the fit computation. A null
+ * [SvgView.viewBox] on the override falls back to the density scale, same as the no-viewBox
+ * root path.
+ *
  * At `density=1, padding=0` both paths collapse to the same result as the pre-density code:
  *  - viewBox path: `translate(0,0) * viewBoxFit(vb, Size(W,H), par)` == `viewBoxFit(...)`.
  *  - no-viewBox path: `translate(0,0) * scale(1,1)` == `identity`.
@@ -245,18 +267,52 @@ private fun computeContentFit(
     document: SvgDocument,
     geo: OutputGeometry,
     density: Density,
+    viewOverride: SvgView? = null,
 ): Affine {
     val origin = Affine.translate(geo.fitLeft, geo.fitTop)
-    val viewBox = document.root.viewBox
+    val viewBox = viewOverride?.viewBox ?: document.root.viewBox
+    val par = viewOverride?.preserveAspectRatio ?: document.root.preserveAspectRatio
     return if (viewBox != null) {
         origin *
             viewBoxFit(
                 viewBox,
                 CoreSize(geo.fitWidth, geo.fitHeight),
-                document.root.preserveAspectRatio,
+                par,
             )
     } else {
         origin * Affine.scale(density.density, density.density)
+    }
+}
+
+/**
+ * Resolve the [SvgView] named by [viewId] within [document], or `null` when
+ * [viewId] is `null`, the id is absent in the document, or the element with that
+ * id is not an [SvgView].
+ *
+ * Uses an exhaustive `when` over the sealed [SvgNode] hierarchy so a new
+ * subtype added to the sealed set breaks this branch at compile time rather
+ * than falling through silently.
+ *
+ * A file-level `private fun` per house rules; no mutable closed-over state.
+ */
+private fun resolveViewById(
+    document: SvgDocument,
+    viewId: String?,
+): SvgView? {
+    viewId ?: return null
+    return when (val target = document.getElementById(viewId)) {
+        is SvgView -> target
+
+        is SvgStylable,
+        is SvgGradient,
+        is SvgPattern,
+        is SvgSolidColor,
+        is SvgFilter,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        null,
+        -> null
     }
 }
 

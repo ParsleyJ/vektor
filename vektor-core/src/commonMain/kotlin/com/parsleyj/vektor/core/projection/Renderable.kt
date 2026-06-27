@@ -548,6 +548,34 @@ data class Container(
      * apply.
      */
     val isolated: Boolean = false,
+    /**
+     * Resolved `viewport-fill` background paint for this container (issue #227,
+     * v1 scope: root `<svg>` only). When non-null, the renderer draws a filled
+     * rectangle covering [viewportRect] BEFORE the container's children, painting
+     * the SVG viewport background.
+     *
+     * `null` (the default) means no viewport background is drawn — no overhead
+     * for the common case. The paint is already opacity-folded
+     * (`viewport-fill-opacity × composed fill alpha`).
+     *
+     * **v1 scope:** only the root `<svg>` carries a non-null value. Nested `<svg>`
+     * and `<symbol>` viewports are not in scope for v1 (deferred per issue #227).
+     * The [SvgSvg.Style.viewportFill] KDoc documents this scope boundary.
+     *
+     * Defaulted so all pre-existing `Container(...)` / `copy` / `withCtm` call
+     * sites remain source-compatible.
+     */
+    val viewportFill: ResolvedPaint? = null,
+    /**
+     * The viewport rectangle to fill with [viewportFill], in node-local
+     * coordinates. Non-null if and only if [viewportFill] is non-null.
+     *
+     * For the root `<svg>` this is the declared `viewBox` rect (the content
+     * canvas in user-space coordinates). When the root has no `viewBox`, this
+     * is `null` even if `viewport-fill` is authored (the viewport extent is
+     * undefined — fill is silently omitted).
+     */
+    val viewportRect: Rect? = null,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds

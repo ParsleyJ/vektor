@@ -25,12 +25,14 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.ParseResult
@@ -200,6 +202,8 @@ private fun applyGeometryCascadeUpdate(
             is SvgFilter,
             is SvgGradient,
             is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -359,11 +363,13 @@ private fun collectCascadeUpdates(
             collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
         }
 
-        // Non-stylable nodes (a11y, filter, gradients, pattern) carry no style
-        // surface and are never matched against author CSS rules.
+        // Non-stylable nodes (a11y, filter, gradients, pattern, solidColor, view)
+        // carry no style surface and are never matched against author CSS rules.
         is SvgFilter,
         is SvgGradient,
         is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
         is SvgTitle,
         is SvgDesc,
         is SvgMetadata,

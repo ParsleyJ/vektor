@@ -21,11 +21,13 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.remove
 
 /**
@@ -204,6 +206,8 @@ private fun isConditionallyImmune(node: SvgNode): Boolean =
         is SvgGradient,
         is SvgFilter,
         is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
         -> true
 
         // Accessibility / metadata nodes — no rendering contribution; immune.
@@ -249,6 +253,8 @@ private fun recurseIfContainer(
         is SvgFilter,
         is SvgGradient,
         is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
         is SvgUse,
         is SvgCircle,
         is SvgRect,

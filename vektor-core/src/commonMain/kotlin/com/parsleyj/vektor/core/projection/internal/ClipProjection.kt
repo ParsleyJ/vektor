@@ -15,8 +15,10 @@ import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
@@ -511,6 +513,8 @@ internal object ClipProjection {
             is SvgRadialGradient,
             is SvgPattern,
             is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,

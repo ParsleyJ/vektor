@@ -346,6 +346,13 @@ internal class StyleAttributeReader(
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+            // vector-effect (#226): normal presentation attribute (NOT cssOnly).
+            styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
+            // viewport-fill / viewport-fill-opacity (#227): normal presentation
+            // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
+            // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
+            paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
+            styleProp("viewport-fill-opacity", { s, v -> s.copy(viewportFillOpacity = v) }, ::parseSvgOpacity),
         )
 
     // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).

@@ -23,9 +23,11 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import kotlin.math.sqrt
 
 /**
@@ -117,7 +119,21 @@ internal fun resolvePaintServer(
                 return unsupportedPaintTarget(refId, onIssue)
             }
 
+            // <solidColor> (#225, PAI-11) IS a paint server: it resolves to a
+            // single Solid paint (solid-color × solid-opacity), a degenerate
+            // gradient. Mirror the single-stop gradient path: fold the composed
+            // alpha (c.a × solidOpacity × composed-alpha) into the color channel
+            // and substitute currentColor from the reference-site currentColor
+            // argument. The three-way product preserves the color's own alpha
+            // (e.g. from #rrggbbaa / rgba() / hsla()), consistent with the
+            // gradient-stop path at line 161 which does base.a * stop.stopOpacity.
+            is SvgSolidColor -> {
+                val c = resolveColor(target.solidColor, currentColor)
+                return ResolvedPaint.Solid(c.copy(a = c.a * target.solidOpacity * alpha))
+            }
+
             is SvgFilter,
+            is SvgView,
             is SvgUse,
             is SvgCircle,
             is SvgRect,
@@ -192,6 +208,21 @@ internal fun resolvePaintServer(
         is GradientTemplate.Radial -> template.resolveRadial(ctx)
     }
 }
+
+/**
+ * Resolve a [Color] to a [Color.Resolved], substituting [currentColor] for the
+ * [Color.CurrentColor] sentinel. Used by `SvgSolidColor` resolution (issue #225)
+ * to fold the reference-site `color` property into the paint, mirroring the
+ * stop-color path in the gradient resolution loop.
+ */
+private fun resolveColor(
+    color: Color,
+    currentColor: Color.Resolved,
+): Color.Resolved =
+    when (color) {
+        is Color.Resolved -> color
+        Color.CurrentColor -> currentColor
+    }
 
 /**
  * Report the "url(#[refId]) is not a supported paint server" Warning and

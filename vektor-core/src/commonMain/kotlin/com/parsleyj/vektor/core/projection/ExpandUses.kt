@@ -28,11 +28,13 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
 import com.parsleyj.vektor.core.style.ClipPathValue
@@ -146,6 +148,8 @@ internal class InliningExpandUses : ExpandUses {
 
             is SvgGraphic,
             is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -301,6 +305,8 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgLinearGradient,
                     is SvgRadialGradient,
                     is SvgPattern,
+                    is SvgSolidColor,
+                    is SvgView,
                     -> useWrapper(use, outerTransform, listOf(reident(expanded)))
                 }
             }
@@ -315,6 +321,8 @@ internal class InliningExpandUses : ExpandUses {
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
             -> {
                 onIssue.report(
                     SvgIssue(
@@ -479,6 +487,8 @@ internal class InliningExpandUses : ExpandUses {
             is SvgGraphic,
             is SvgUse,
             is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
