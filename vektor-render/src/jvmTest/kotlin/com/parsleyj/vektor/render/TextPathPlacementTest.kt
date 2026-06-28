@@ -1,0 +1,160 @@
+package com.parsleyj.vektor.render
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.ResolvedTextRun
+import com.parsleyj.vektor.core.projection.ResolvedTextStyle
+import com.parsleyj.vektor.core.projection.TextPathPlacement
+import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.TextAnchor
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Pins the `startOffset` physical-unit resolution in [placeGlyphsOnPath].
+ *
+ * The resvg-suite fixture oracle cannot distinguish a 5 user-unit offset
+ * from a 5mm (~18.9 px) offset at SSIM resolution, so these unit tests
+ * are the only witness that the `Length.resolve` path is taken for
+ * physical units (M1 from the TXT-8 review).
+ */
+class TextPathPlacementTest {
+    private val black = Color.Resolved(0f, 0f, 0f, 1f)
+
+    /** A horizontal line `M0,0 L100,0` — total arc-length == 100 user units. */
+    private val horizontalPath100 =
+        PathData(
+            persistentListOf(
+                PathCommand.MoveTo(0f, 0f),
+                PathCommand.LineTo(100f, 0f),
+            ),
+        )
+
+    private fun style(fontSize: Float = 16f): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = fontSize,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
+            fill = black,
+        )
+
+    private fun run(
+        content: String = "A",
+        style: ResolvedTextStyle = style(),
+    ): ResolvedTextRun =
+        ResolvedTextRun(
+            content = content,
+            style = style,
+        )
+
+    private fun placement(startOffset: Length): TextPathPlacement =
+        TextPathPlacement(
+            path = horizontalPath100,
+            pathTransform = Affine.identity(),
+            startOffset = startOffset,
+        )
+
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        epsilon: Float = 1f,
+        message: String = "",
+    ) {
+        assertTrue(
+            abs(expected - actual) <= epsilon,
+            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
+        )
+    }
+
+    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+
+    @Test
+    fun `startOffset in MM resolves to physical pixels not raw user units`() {
+        // 5mm × (96 dpi / 25.4 mm per inch) ≈ 18.898 user units
+        val expectedOffset = 5f * (96f / 25.4f)
+        val glyphs =
+            placeGlyphsOnPath(
+                run = run("A"),
+                placement = placement(Length(5f, LengthUnit.MM)),
+                measurer = measurer(),
+            )
+        assertTrue(glyphs.isNotEmpty(), "at least one glyph placed on the 100-unit path")
+        val firstX = glyphs.first().point.x
+        // The glyph starts at rawOffset + half its advance width; the offset
+        // must be near expectedOffset, not near 5 (the raw value the bug returned).
+        assertTrue(
+            firstX >= expectedOffset - 1f,
+            "first glyph x=$firstX should be >= rawOffset(≈$expectedOffset)-1; bug would give ~5",
+        )
+        assertTrue(
+            firstX < 30f,
+            "first glyph x=$firstX sanity ceiling: should not be far past the offset",
+        )
+    }
+
+    @Test
+    fun `startOffset in USER units is unchanged`() {
+        val offsetValue = 20f
+        val glyphs =
+            placeGlyphsOnPath(
+                run = run("A"),
+                placement = placement(Length(offsetValue, LengthUnit.USER)),
+                measurer = measurer(),
+            )
+        assertTrue(glyphs.isNotEmpty(), "at least one glyph placed")
+        val firstX = glyphs.first().point.x
+        // USER units pass through resolve unchanged; glyph mid ≈ 20 + advance/2
+        assertClose(offsetValue, firstX, epsilon = 20f, message = "USER offset is near $offsetValue")
+        assertTrue(
+            firstX >= offsetValue - 1f,
+            "first glyph x=$firstX must be at or past the raw offset=$offsetValue",
+        )
+    }
+
+    @Test
+    fun `startOffset as PERCENT of path length is correct`() {
+        // 10% of total=100 → offset = 10 user units
+        val glyphs =
+            placeGlyphsOnPath(
+                run = run("A"),
+                placement = placement(Length(10f, LengthUnit.PERCENT)),
+                measurer = measurer(),
+            )
+        assertTrue(glyphs.isNotEmpty(), "at least one glyph placed")
+        val firstX = glyphs.first().point.x
+        // Glyph mid ≈ 10 + advance/2; expect first glyph to start near x=10
+        assertTrue(firstX >= 9f, "first glyph x=$firstX should be >= 9 (10% of 100=10, minus tolerance)")
+        assertTrue(firstX < 40f, "first glyph x=$firstX sanity ceiling for 10% offset")
+    }
+
+    @Test
+    fun `zero-length path returns empty list without NaN`() {
+        val zeroPath =
+            PathData(
+                persistentListOf(
+                    PathCommand.MoveTo(0f, 0f),
+                ),
+            )
+        val glyphs =
+            placeGlyphsOnPath(
+                run = run("A"),
+                placement =
+                    TextPathPlacement(
+                        path = zeroPath,
+                        pathTransform = Affine.identity(),
+                        startOffset = Length(0f, LengthUnit.USER),
+                    ),
+                measurer = measurer(),
+            )
+        assertTrue(glyphs.isEmpty(), "zero-length path must produce no glyphs, got $glyphs")
+    }
+}

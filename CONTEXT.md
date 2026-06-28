@@ -237,6 +237,40 @@ reconciles the three constraints simultaneously; tracked in #229 and
 documented in ADR-0014. 19 of 39 `masking/mask` fixtures pass; the remainder
 skip with reason comments in `expected.toml`.
 
+### `<textPath>` arc-length glyph placement (#73 TXT-8, #194 TXT-7, ADR-0015)
+
+`<textPath>` lays a text element's glyphs along the geometry of a referenced
+`<path>`. Key design facts:
+
+- **Supported subset:** `href` pointing to a `<path>` element, `startOffset`
+  in user units or `%`, and `text-anchor` (start/middle/end). 40 of 44
+  `text/textPath` fixtures graduate.
+- **Geometry foundation (TXT-7):** `PathData.frameAtLength(t)` returns a
+  `PathFrame` (point + unit tangent) in one flatten pass. Boundary rules:
+  interior joint → incoming chord direction; past path end → last non-zero
+  chord direction; zero-length path → `Point(1f, 0f)` (SVG default text
+  direction). Arc density refined to π/512 rad/chord for tangent accuracy.
+- **Glyph placement:** cursor = `startOffset + anchorShift + Σ advances`;
+  each glyph is placed at `frameAtLength(cursorMid / total)` where `cursorMid`
+  is the mid-advance arc-length. Glyphs whose `cursorMid` is outside
+  `[0, total]` are **dropped** (not clamped), per SVG §10.13.3.
+- **Resolution-in-projection invariant:** `<textPath>` href resolution (via
+  `SvgDocument.pathById`) happens in the text-flattening projection stage,
+  where the document id-map is available. The renderer has no `SvgDocument`
+  access; the resolved `PathData`, path transform, and `startOffset` are baked
+  into `ResolvedTextRun.textPath` (`TextPathPlacement`). Resolution failure
+  (missing, non-path, or empty href) → falls back to plain inline text
+  (matches resvg). `null` `textPath` on a `ResolvedTextRun` always means
+  straight baseline.
+- **Out of scope → v1 skips:** SVG2 `path=` inline-path-data attribute
+  (`with-path`, `with-path-and-xlink-href`, `with-invalid-path-and-xlink-href`
+  — score 0); `<textPath>` href to a basic shape / `link-to-rect` (only
+  `<path>` is resolved). `side`/`method`/`spacing` are parsed and silently
+  discarded; RTL `text-anchor` sign flip on path not implemented (noted gap).
+
+See ADR-0015 for the full geometry spec, placement model, and conformance
+details.
+
 ### Custom fixture oracle and unit-test-only acceptance (ADR-0013)
 
 VeKTor maintains two acceptance paths for features outside the upstream resvg
