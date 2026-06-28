@@ -6,12 +6,18 @@ import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -370,4 +376,120 @@ class ImageAssetsTest {
         assertEquals(1, root.children.size, "only the rect renders")
         assertTrue(issues.isNotEmpty())
     }
+
+    // ---- tile <image> asset loading (STR-7 / #187) ---------------------------------
+    //
+    // Risk probe: can loadAssets reach a tile SvgImage?
+    //
+    // TODAY: doc.walk() never descends into SvgPattern.tile (the SvgPattern arm
+    // produces Unit without recursing).  The pending list therefore never receives
+    // the tile image's NodeId.  setAttrInternal would throw IllegalArgumentException
+    // ("node not found") even if the NodeId were collected, because parentOf/
+    // childIndexOf are also only populated from the container tree.
+    //
+    // The tests below assert the DESIRED post-STR-7 outcome (tile image is Resolved)
+    // so they RED-fail.  The GREEN implementor must make doc.walk() recurse into
+    // SvgPattern.tile AND make setAttrInternal (or a new tile-update helper) able
+    // to reach tile nodes by NodeId.
+
+    @Test
+    fun `loadAssets resolves an image inside a pattern tile`() =
+        runTest {
+            // Arrange: pattern tile = [image(href=pngDataUri)]; the image is off the
+            // container tree so the current loadAssets walk never finds it.
+            val tileImage =
+                Build.image(
+                    href = ImageRef.Unresolved(pngDataUri),
+                    x = 0f,
+                    y = 0f,
+                    width = 10f,
+                    height = 10f,
+                )
+            val pat =
+                Build.pattern(
+                    id = "pat",
+                    tile = persistentListOf(tileImage),
+                    width = Length(10f, LengthUnit.USER),
+                    height = Length(10f, LengthUnit.USER),
+                )
+            val doc =
+                SvgDocument.wrap(
+                    Build.svg(
+                        viewBox = null,
+                        children = persistentListOf(pat),
+                    ),
+                )
+
+            val decoder = stubDecoder()
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
+
+            // Retrieve the pattern from the output document.
+            val outPat =
+                out.root.children
+                    .filterIsInstance<SvgPattern>()
+                    .single()
+            val outImage = assertIs<SvgImage>(outPat.tile.single())
+
+            // FAILS at current code: loadAssets never walks into SvgPattern.tile, so
+            // the tile image stays Unresolved and decoder.calls == 0.
+            assertIs<ImageRef.Resolved>(
+                outImage.href,
+                "tile <image> must be Resolved after loadAssets; was ${outImage.href::class.simpleName}",
+            )
+            assertTrue(issues.isEmpty(), "clean tile-image load must not emit issues; got $issues")
+            assertEquals(1, decoder.calls, "decoder must be called exactly once for the tile image")
+        }
+
+    @Test
+    fun `loadAssets resolves an image nested in a g inside a pattern tile`() =
+        runTest {
+            // Arrange: pattern tile = [g { image(...) }]; the image is one level
+            // deeper inside a tile container.
+            val tileImage =
+                Build.image(
+                    href = ImageRef.Unresolved(pngDataUri),
+                    x = 0f,
+                    y = 0f,
+                    width = 10f,
+                    height = 10f,
+                )
+            val tileG =
+                Build.g(
+                    children = persistentListOf(tileImage),
+                )
+            val pat =
+                Build.pattern(
+                    id = "pat",
+                    tile = persistentListOf(tileG),
+                    width = Length(10f, LengthUnit.USER),
+                    height = Length(10f, LengthUnit.USER),
+                )
+            val doc =
+                SvgDocument.wrap(
+                    Build.svg(
+                        viewBox = null,
+                        children = persistentListOf(pat),
+                    ),
+                )
+
+            val decoder = stubDecoder()
+            val issues = mutableListOf<SvgIssue>()
+            val out = loadAssets(doc, DataUriAssetResolver(), decoder) { issues += it }
+
+            // Retrieve the pattern from the output document and descend into its tile.
+            val outPat =
+                out.root.children
+                    .filterIsInstance<SvgPattern>()
+                    .single()
+            val outG = assertIs<SvgG>(outPat.tile.single())
+            val outImage = assertIs<SvgImage>(outG.children.single())
+
+            // FAILS at current code: loadAssets never descends into tile containers.
+            assertIs<ImageRef.Resolved>(
+                outImage.href,
+                "tile <image> nested in <g> must be Resolved; was ${outImage.href::class.simpleName}",
+            )
+            assertEquals(1, decoder.calls, "decoder must be called once for the nested tile image")
+        }
 }

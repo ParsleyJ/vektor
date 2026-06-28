@@ -97,6 +97,9 @@ value class ResolvedStyle(
 
     /** Nullable BY DESIGN (no clip); passes [Style.clip] (deprecated `clip="rect(...)"`) through unchanged. */
     val clip: ClipValue? get() = style.clip
+
+    /** Nullable BY DESIGN (initial `0 0` has no non-null encoding); passes [Style.transformOrigin] through unchanged. */
+    val transformOrigin: TransformOrigin? get() = style.transformOrigin
 }
 
 /** Wrap this [Style] in a defaulting [ResolvedStyle] view. */

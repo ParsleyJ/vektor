@@ -267,6 +267,21 @@ data class Style(
     val imageRendering: ImageRendering? = null,
     /** Shape edge antialiasing hint (`shape-rendering`). Inherited. Initial: [ShapeRendering.GeometricPrecision]. */
     val shapeRendering: ShapeRendering? = null,
+    /**
+     * Pivot point for the element's `transform` (`transform-origin`), or
+     * `null` for unset. NOT inherited — the cascade resolves it own-only
+     * (like [clipPath]).
+     *
+     * `null` IS the SVG initial value (`0 0`): unlike most fields, it is
+     * NOT seeded in [INITIAL] — there is no non-null encoding of "default
+     * pivot at the canvas origin", following the [clipPath] / [filter]
+     * null-is-initial convention.
+     *
+     * **Gotcha:** pivot coordinates resolve against the SVG viewport viewBox
+     * (SVG2 `transform-box: view-box`), not the element's bounding box. See
+     * [TransformOrigin] and ADR-0006.
+     */
+    val transformOrigin: TransformOrigin? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {

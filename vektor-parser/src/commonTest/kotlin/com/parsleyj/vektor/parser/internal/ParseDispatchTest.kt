@@ -34,6 +34,7 @@ class ParseDispatchTest {
             setOf(
                 "svg",
                 "g",
+                "a",
                 "defs",
                 "use",
                 "image",
@@ -55,7 +56,7 @@ class ParseDispatchTest {
                 "desc",
                 "metadata",
             )
-        assertEquals(22, expected.size, "guard: the expected supported set has 22 names")
+        assertEquals(23, expected.size, "guard: the expected supported set has 23 names")
         assertEquals(
             expected,
             elementHandlers.keys,

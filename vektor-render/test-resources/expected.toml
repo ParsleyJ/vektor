@@ -634,6 +634,26 @@
 "structure/g/recursive-inheritance.svg" = 98
 
 # ---------------------------------------------------------------------------
+# structure/a — the <a> hyperlink-wrapper graduation tranche (STR-3, issue #178).
+# Probe sweep 2026-06-24.
+#
+# on-shape.svg:     live 100.00 — <a> wrapping a green rect on white; opaque,
+#   deterministic. Tier-1, MARGIN 1 → floor 99.
+# on-text.svg:      live 100.00 — <a> wrapping a <text> element. Tier-2.
+# inside-text.svg:  live 100.00 — inline <a> child of <text>. Tier-2.
+#   (This fixture exercises the inline content fix; high score confirms it.)
+# on-tspan.svg:     live  98.86 — <a> wrapping a <tspan>. Tier-2.
+# inside-tspan.svg: live  96.80 — inline <a> inside a <tspan>. Tier-2.
+#   (Inline content fix confirmed here; generous Tier-2 floor 90.)
+# ---------------------------------------------------------------------------
+
+"structure/a/on-shape.svg" = 99
+"structure/a/on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+"structure/a/inside-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+"structure/a/on-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+"structure/a/inside-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ---------------------------------------------------------------------------
 # shapes/path — the <path> graduation tranche: the full directory.
 # Every command letter, the arc-flag comma-wsp edge cases, and the
 # error-recovery fixtures (invalid-data-in-L, missing-coordinate-in-L —
@@ -1586,3 +1606,77 @@
 # optimizeSpeed-on-text: live 100.00 — shape-rendering on a <text> element is
 # a no-op (text uses its own rendering pipeline). Text-heavy sentinel.
 "painting/shape-rendering/optimizeSpeed-on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ---------------------------------------------------------------------------
+# structure/transform-origin — element transform-origin graduation tranche.
+# STR-5 (#182) went GREEN; this section pins numeric floors for all
+# in-scope element-transform pivot fixtures.
+#
+# Margin policy (Tier-1, same as other shape tranches):
+#   live ≥ 99   → MARGIN 1  → floor = floor(live) − 1
+#   live [95,99) → MARGIN 2  → floor = floor(live) − 2
+#   live < 95   → leave implicit-skip (not applicable here)
+#
+# Deferred (leave implicit-skip): on-clippath.svg (64.02),
+#   on-clippath-objectBoundingBox.svg (34.74),
+#   on-gradient-object-bounding-box.svg (95.09),
+#   on-gradient-user-space-on-use.svg (95.55),
+#   on-pattern-object-bounding-box.svg (100.00),
+#   on-pattern-user-space-on-use.svg (77.81),
+#   on-text-path.svg (96.01).
+#   These apply transform-origin to clipPath/gradient/pattern/textPath
+#   transforms (not the element transform attribute) — documented follow-up.
+# ---------------------------------------------------------------------------
+
+# no-transform: live 100.00 — identity transform-origin, trivially correct.
+# Tier-1 MARGIN 1 → floor 99.
+"structure/transform-origin/no-transform.svg" = 99
+
+# top-left: live 100.00 — pivot at (0 %,0 %). Tier-1 MARGIN 1 → floor 99.
+"structure/transform-origin/top-left.svg" = 99
+
+# top: live 99.99 — pivot at (50 %,0 %). Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/top.svg" = 98
+
+# left: live 99.99 — pivot at (0 %,50 %). Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/left.svg" = 98
+
+# right: live 99.99 — pivot at (100 %,50 %). Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/right.svg" = 98
+
+# bottom: live 99.99 — pivot at (50 %,100 %). Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/bottom.svg" = 98
+
+# center: live 99.98 — pivot at (50 %,50 %). Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/center.svg" = 98
+
+# right-bottom: live 100.00 — pivot at (100 %,100 %). Tier-1 MARGIN 1 → floor 99.
+"structure/transform-origin/right-bottom.svg" = 99
+
+# length-px: live 99.98 — pivot in px units. Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/length-px.svg" = 98
+
+# length-percent: live 99.98 — pivot in % units; high score confirms green
+# fully occludes the reference path (no red-ref leak). Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/length-percent.svg" = 98
+
+# keyword-length: live 99.99 — keyword + length mixed pivot.
+# Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/keyword-length.svg" = 98
+
+# on-shape: live 99.99 — transform-origin on a <rect>. Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/on-shape.svg" = 98
+
+# on-group: live 99.99 — transform-origin on a <g>. Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/on-group.svg" = 98
+
+# on-image: live 99.90 — transform-origin on an <image>. Tier-1 MARGIN 1 → floor 98.
+"structure/transform-origin/on-image.svg" = 98
+
+# transform-on-parent: live 100.00 — origin propagated through parent CTM.
+# Tier-1 MARGIN 1 → floor 99.
+"structure/transform-origin/transform-on-parent.svg" = 99
+
+# on-text: live 99.65 — transform-origin on a <text> element.
+# Tier-2 text_heavy sentinel; generous jvm floor 90 (clears 99.65 easily).
+"structure/transform-origin/on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }

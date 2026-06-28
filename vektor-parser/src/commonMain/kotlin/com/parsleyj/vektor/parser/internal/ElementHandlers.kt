@@ -69,6 +69,7 @@ internal val elementHandlersList: List<ElementHandler> =
         // nested <svg>: warn + fall through to the unknown policy, as today.
         ElementHandler("svg") { ctx -> handleNestedSvg(ctx) },
         ElementHandler("g") { ctx -> listOf(parseG(ctx)) },
+        ElementHandler("a") { ctx -> listOf(parseAnchor(ctx)) },
         ElementHandler("defs") { ctx -> listOf(parseDefs(ctx)) },
         ElementHandler("use") { ctx -> parseUse(ctx)?.let(::listOf) ?: emptyList() },
         ElementHandler("image") { ctx -> parseImage(ctx)?.let(::listOf) ?: emptyList() },
@@ -146,6 +147,26 @@ internal fun parseG(ctx: ParseContext): SvgG =
     ctx.parseContainer("g") { children, common ->
         Build.g(children, common.style, common.transform, common.id)
     }
+
+/**
+ * Rasterizes `<a>` identically to `<g>`: the element is a transparent hyperlink
+ * wrapper with no visual distinction from a grouping container. Produces a plain
+ * [SvgG] so presentation attributes cascade to children and `transform` applies,
+ * but no clip is established and no new node type is introduced.
+ *
+ * `href`/`xlink:href` is consumed and discarded — VeKTor is a static rasterizer
+ * with no interactivity. Unlike [parseUse] and [parseImage], a missing href is
+ * NOT an error and no issue is recorded; the element is always well-formed.
+ */
+internal fun parseAnchor(ctx: ParseContext): SvgG {
+    // Consume href silently — <a> is a supported element; no issue is recorded
+    // for a present or absent href (contrast with <use>/<image> which warn on
+    // a MISSING href).
+    ctx.readHrefAttr()
+    return ctx.parseContainer("a") { children, common ->
+        Build.g(children, common.style, common.transform, common.id)
+    }
+}
 
 internal fun parseDefs(ctx: ParseContext): SvgDefs =
     ctx.parseContainer("defs") { children, common ->
@@ -818,6 +839,10 @@ private fun parseTextRuns(
                         runs += parseTspan(ctx)
                     }
 
+                    "a" -> {
+                        runs += parseInlineAnchor(ctx)
+                    }
+
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
@@ -858,6 +883,31 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
         y = y,
         dx = dx,
         dy = dy,
+        runs = runs.toPersistentList(),
+        style = style,
+    )
+}
+
+/**
+ * Handles `<a>` appearing inside `<text>` or `<tspan>` — the inline-anchor
+ * context defined by SVG. Produces a [SvgTextRun.Tspan] with no pen controls
+ * (`x`/`y` null, `dx`/`dy` zero) so it behaves exactly like a styling-only
+ * `<tspan>`: presentation attributes fold onto the Tspan's style and children
+ * recurse normally via [parseTextRuns].
+ *
+ * Gotcha: without this arm, [parseTextRuns]'s unknown-element skip would
+ * silently drop all text content nested inside an inline `<a>`.
+ */
+private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
+    // Silently consume href — fully supported, no issue recorded.
+    ctx.readHrefAttr()
+    val style = ctx.readStyleAttrs()
+    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "a")
+    return SvgTextRun.Tspan(
+        x = null,
+        y = null,
+        dx = 0f,
+        dy = 0f,
         runs = runs.toPersistentList(),
         style = style,
     )
