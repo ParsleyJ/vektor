@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,7 +128,7 @@ class MaskResolutionUnitTest {
                 children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)),
                 id = "m",
                 maskUnits = MaskUnits.OBJECT_BOUNDING_BOX,
-                transform = Affine.skewX(radians = (Math.PI / 4).toFloat()),
+                transform = Affine.skewX(radians = (PI / 4).toFloat()),
             )
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
         val spec = extractMasked(resolve(doc, MaskValue.Ref("m"), alwaysLower))
