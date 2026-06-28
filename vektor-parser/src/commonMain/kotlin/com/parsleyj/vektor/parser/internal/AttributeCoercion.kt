@@ -22,6 +22,7 @@ import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
+import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontKerning
@@ -39,6 +40,7 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
+import com.parsleyj.vektor.core.style.UnicodeBidi
 import com.parsleyj.vektor.core.style.Visibility
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -1443,3 +1445,40 @@ internal fun parseSvgIsolation(raw: String): Isolation? {
         else -> null
     }
 }
+
+/**
+ * Parse a `direction` attribute/property value into a [Direction].
+ *
+ * Grammar: `ltr | rtl`, case-insensitive — `ltr` → [Direction.LTR], `rtl` →
+ * [Direction.RTL]. Blank, `inherit`, or any unrecognised keyword → `null`
+ * (caller leaves the property unset so it inherits from the cascade; the
+ * resolved boundary defaults to [Direction.LTR]).
+ *
+ * @return the parsed [Direction], or `null` on blank/`inherit`/unrecognised input.
+ */
+internal fun parseSvgDirection(raw: String): Direction? =
+    when (raw.trim().lowercase()) {
+        "ltr" -> Direction.LTR
+        "rtl" -> Direction.RTL
+        else -> null
+    }
+
+/**
+ * Parse a `unicode-bidi` attribute/property value into a [UnicodeBidi].
+ *
+ * Grammar (v1 subset, case-insensitive): `normal | embed | bidi-override` map
+ * to [UnicodeBidi.NORMAL]/[UnicodeBidi.EMBED]/[UnicodeBidi.BIDI_OVERRIDE]. The
+ * deferred keywords `isolate`, `isolate-override`, and `plaintext` parse to
+ * `null` (treated as unset in v1 — isolation is deferred; see [UnicodeBidi]).
+ * Blank, `inherit`, or any unrecognised keyword → `null` (caller leaves the
+ * property unset so the resolved boundary defaults to [UnicodeBidi.NORMAL]).
+ *
+ * @return the parsed [UnicodeBidi], or `null` on blank/deferred/`inherit`/unrecognised input.
+ */
+internal fun parseSvgUnicodeBidi(raw: String): UnicodeBidi? =
+    when (raw.trim().lowercase()) {
+        "normal" -> UnicodeBidi.NORMAL
+        "embed" -> UnicodeBidi.EMBED
+        "bidi-override" -> UnicodeBidi.BIDI_OVERRIDE
+        else -> null
+    }

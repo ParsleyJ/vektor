@@ -5,6 +5,7 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
@@ -155,7 +156,7 @@ class WordSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("hello world")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
         assertEquals(
             10f,
@@ -176,7 +177,7 @@ class WordSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("inherited words")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             3f,
@@ -197,7 +198,7 @@ class WordSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("override words")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             10f,
@@ -211,7 +212,7 @@ class WordSpacingCascadeTest {
     fun `unset run in unset text resolves to 0f on the run via INITIAL seeding`() {
         // GREEN-AT-SCAFFOLD: INITIAL seeds wordSpacing=0f; foldRunStyle propagates it.
         val runs = persistentListOf(SvgTextRun.Text("plain words"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             0f,
@@ -237,7 +238,7 @@ class WordSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("normal words")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(2, out.size, "two tspan runs must flatten to two resolved runs")
         assertEquals(
             10f,
@@ -269,7 +270,7 @@ class WordSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("inherited text")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, textStyle)
+        val out = TextFlattening.flatten(runs, textStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size, "one tspan must flatten to one run")
         assertEquals(
             12f,

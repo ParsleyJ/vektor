@@ -5,6 +5,7 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
@@ -157,7 +158,7 @@ class LetterSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("spaced")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size, "one tspan run must flatten to one resolved run")
         assertEquals(
             10f,
@@ -178,7 +179,7 @@ class LetterSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("inherited")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             3f,
@@ -199,7 +200,7 @@ class LetterSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("override")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             10f,
@@ -213,7 +214,7 @@ class LetterSpacingCascadeTest {
     fun `unset run in unset text resolves to 0f on the run via INITIAL seeding`() {
         // GREEN-AT-SCAFFOLD: INITIAL seeds letterSpacing=0f; foldRunStyle propagates it.
         val runs = persistentListOf(SvgTextRun.Text("plain"))
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
         assertEquals(
             0f,
@@ -239,7 +240,7 @@ class LetterSpacingCascadeTest {
                     runs = persistentListOf(SvgTextRun.Text("normal")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, parentStyle)
+        val out = TextFlattening.flatten(runs, parentStyle, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(2, out.size, "two tspan runs must flatten to two resolved runs")
         assertEquals(
             10f,

@@ -187,6 +187,44 @@ class SvgDocument internal constructor(
             -> null
         }
 
+    /**
+     * The `<text>` element carrying [svgId], or `null` when no node has that
+     * id OR the id maps to a non-text node. The single typed resolution
+     * surface for `<tref xlink:href="#id">` — callers branch on the `null`,
+     * never on the node's runtime type. O(1) after the first reference
+     * resolution (shares the cached [getElementById] index). Mirrors
+     * [clipPathById] / [gradientById].
+     */
+    internal fun textById(svgId: String): SvgText? =
+        when (val target = elementsById[svgId]) {
+            is SvgText -> target
+
+            // Every non-text node (and a missing id) resolves to null.
+            // SvgText is a graphics leaf (SvgGraphic); the remaining SvgGraphic
+            // leaves plus all containers, definitional nodes, and a11y nodes
+            // fold onto their sealed sub-interfaces so a new graphics leaf still
+            // breaks compilation here, while a new non-graphic SvgNode leaf
+            // (uncovered) forces a compile-time decision in exactly one place.
+            null,
+            is SvgContainer,
+            is SvgUse,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
+            is SvgFilter,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
     /** Visit every node in document order (root, then children, depth-first). */
     fun walk(visit: (SvgNode) -> Unit) {
         walkNode(root, visit)

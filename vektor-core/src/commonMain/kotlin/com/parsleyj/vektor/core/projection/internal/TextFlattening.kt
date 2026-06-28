@@ -1,7 +1,11 @@
 package com.parsleyj.vektor.core.projection.internal
 
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -52,8 +56,9 @@ private fun resolveBaselineShift(
 /**
  * Tspan-tree flattening and the glyph-less bounds estimate. A stateless
  * collaborator of `BasicShapesProjectGeometry` (the projection-stage contract
- * owner): pure of [com.parsleyj.vektor.core.model.SvgDocument] context and of clip
- * (text *clip* stays in the dispatcher).
+ * owner). Takes the [SvgDocument] and an [IssueSink] so a `<tref>` run can
+ * resolve its href against the id-map and report unresolved/cyclic references;
+ * clip stays in the dispatcher (text *clip* is not flattened here).
  */
 internal object TextFlattening {
     /**
@@ -66,7 +71,12 @@ internal object TextFlattening {
     fun flatten(
         runs: List<SvgTextRun>,
         rootStyle: Style,
-    ): List<ResolvedTextRun> = mutableListOf<ResolvedTextRun>().also { flattenRuns(runs, rootStyle, PenCarry(), accumulatedShift = 0f, it) }
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): List<ResolvedTextRun> =
+        mutableListOf<ResolvedTextRun>().also {
+            flattenRuns(runs, rootStyle, PenCarry(), accumulatedShift = 0f, doc, onIssue, it)
+        }
 
     /**
      * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s extent
@@ -134,7 +144,10 @@ internal object TextFlattening {
         parentStyle: Style,
         carry: PenCarry,
         accumulatedShift: Float,
+        doc: SvgDocument,
+        onIssue: IssueSink,
         out: MutableList<ResolvedTextRun>,
+        resolving: Set<String> = emptySet(),
     ) {
         for (run in runs) {
             when (run) {
@@ -169,7 +182,43 @@ internal object TextFlattening {
                     val ownShift = run.style.baselineShift
                     val ownFontSize = childStyle.fontSize ?: parentStyle.fontSize ?: SvgInitialValues.FONT_SIZE
                     val ownResolved = if (ownShift != null) resolveBaselineShift(ownShift, ownFontSize) else 0f
-                    flattenRuns(run.runs, childStyle, carry, accumulatedShift + ownResolved, out)
+                    flattenRuns(run.runs, childStyle, carry, accumulatedShift + ownResolved, doc, onIssue, out, resolving)
+                }
+
+                is SvgTextRun.Tref -> {
+                    if (run.style.display == Display.None) continue
+                    if (run.href in resolving) {
+                        onIssue.report(
+                            SvgIssue(
+                                Severity.Warning,
+                                "tref cycle detected: '${run.href}' is already being resolved",
+                                null,
+                            ),
+                        )
+                        continue
+                    }
+                    val target = doc.textById(run.href) ?: continue
+                    val content = extractTextContent(target.runs, doc, resolving + run.href)
+                    if (content.isEmpty()) continue
+                    if (run.x != null) carry.x = run.x
+                    if (run.y != null) carry.y = run.y
+                    carry.dx += run.dx
+                    carry.dy += run.dy
+                    val trefStyle = foldRunStyle(parentStyle, run.style)
+                    out +=
+                        ResolvedTextRun(
+                            content = content,
+                            x = carry.x,
+                            y = carry.y,
+                            dx = carry.dx,
+                            dy = carry.dy,
+                            baselineShift = accumulatedShift,
+                            style = resolvedTextStyle(trefStyle),
+                        )
+                    carry.x = null
+                    carry.y = null
+                    carry.dx = 0f
+                    carry.dy = 0f
                 }
             }
         }
@@ -198,6 +247,10 @@ internal object TextFlattening {
             letterSpacing = own.letterSpacing ?: parent.letterSpacing,
             wordSpacing = own.wordSpacing ?: parent.wordSpacing,
             visibility = own.visibility ?: parent.visibility,
+            // direction IS inherited: own wins, else the parent run's value propagates.
+            direction = own.direction ?: parent.direction,
+            // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
+            unicodeBidi = own.unicodeBidi,
         )
 
     /**
@@ -237,8 +290,46 @@ internal object TextFlattening {
             textDecoration = resolved.textDecoration,
             letterSpacing = resolved.letterSpacing,
             wordSpacing = resolved.wordSpacing,
+            direction = resolved.direction,
+            unicodeBidi = resolved.unicodeBidi,
             fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
             visible = resolved.visibility == Visibility.Visible,
         )
     }
+}
+
+/**
+ * Concatenate the plain character data from [runs] into a single string,
+ * recursing into [SvgTextRun.Tspan] children and resolving nested
+ * [SvgTextRun.Tref] references against [doc].
+ *
+ * [resolving] is the set of `<tref>` hrefs currently being resolved
+ * (cycle guard): a [SvgTextRun.Tref] whose href is already in [resolving]
+ * is silently skipped. Only character data is collected — tspan STYLE and
+ * pen controls are deliberately dropped (the outer tref's own style wins).
+ */
+private fun extractTextContent(
+    runs: List<SvgTextRun>,
+    doc: SvgDocument,
+    resolving: Set<String>,
+): String {
+    val sb = StringBuilder()
+    for (run in runs) {
+        when (run) {
+            is SvgTextRun.Text -> {
+                sb.append(run.content)
+            }
+
+            is SvgTextRun.Tspan -> {
+                sb.append(extractTextContent(run.runs, doc, resolving))
+            }
+
+            is SvgTextRun.Tref -> {
+                if (run.href in resolving) continue
+                val target = doc.textById(run.href) ?: continue
+                sb.append(extractTextContent(target.runs, doc, resolving + run.href))
+            }
+        }
+    }
+    return sb.toString()
 }

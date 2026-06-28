@@ -1,5 +1,7 @@
 package com.parsleyj.vektor.core.projection.internal
 
+import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
@@ -35,7 +37,7 @@ class VisibilityTextFlatteningTest {
                     runs = persistentListOf(SvgTextRun.Text("visible")),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(
             2,
             out.size,

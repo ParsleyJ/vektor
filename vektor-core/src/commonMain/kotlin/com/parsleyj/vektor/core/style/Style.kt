@@ -492,6 +492,47 @@ data class Style(
      * [TransformOrigin] and ADR-0006.
      */
     val transformOrigin: TransformOrigin? = null,
+    /**
+     * Base writing direction for text (`direction`). **Inherited.** Initial:
+     * [Direction.LTR].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.direction]) defaults `null` → [Direction.LTR] via
+     * [SvgInitialValues.DIRECTION], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **Presentation attribute** (honoured as a bare `direction="..."` attribute
+     * AND via `style=""`/CSS). Render-affecting: threaded onto the text run and
+     * honored at draw time (the measure `layoutDirection` + the RTL `text-anchor`
+     * reference flip).
+     *
+     * @see SvgInitialValues.DIRECTION
+     * @see ResolvedStyle.direction
+     */
+    val direction: Direction? = null,
+    /**
+     * Bidi participation relative to [direction] (`unicode-bidi`). NOT inherited
+     * — only the element's own authored value is used; parent values never
+     * propagate to children through the cascade. Initial: [UnicodeBidi.NORMAL].
+     *
+     * `null` means unset. The resolved default ([UnicodeBidi.NORMAL]) is applied
+     * at the resolved boundary ([ResolvedStyle.unicodeBidi]), not here, matching
+     * the [baselineShift] null-is-unset convention for non-inherited properties.
+     * **NOT seeded in [INITIAL].**
+     *
+     * **Presentation attribute** (NOT CSS-only, unlike [mixBlendMode]/[isolation]):
+     * honoured both as a bare `unicode-bidi="..."` attribute and via `style=""`/CSS.
+     *
+     * **v1 subset:** only `normal`/`embed`/`bidi-override` are carried; the
+     * deferred `isolate`/`isolate-override`/`plaintext` keywords parse to `null`
+     * (unset). See [UnicodeBidi].
+     *
+     * @see SvgInitialValues.UNICODE_BIDI
+     * @see ResolvedStyle.unicodeBidi
+     */
+    val unicodeBidi: UnicodeBidi? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -561,6 +602,13 @@ data class Style(
                 // only explicit orderings travel through the cascade. ResolvedStyle.paintOrder
                 // defaults null → SvgInitialValues.PAINT_ORDER (FILL, STROKE, MARKERS) at the
                 // resolved boundary, so the initial paint sequence is correct.
+                // direction is inherited but NOT seeded in INITIAL (the
+                // visibility/text-decoration null-propagation precedent): null propagates
+                // through the cascade so unset nodes preserve CoW identity.
+                // ResolvedStyle.direction defaults null → Direction.LTR at the resolved boundary.
+                // unicode-bidi is NOT inherited and NOT seeded here (the baseline-shift
+                // precedent): own-value-only travels through the cascade, null = unset.
+                // ResolvedStyle.unicodeBidi defaults null → UnicodeBidi.NORMAL at the resolved boundary.
             )
     }
 }
@@ -682,4 +730,10 @@ internal object SvgInitialValues {
 
     /** Initial `shape-rendering`: [ShapeRendering.GeometricPrecision]. */
     val SHAPE_RENDERING: ShapeRendering = ShapeRendering.GeometricPrecision
+
+    /** Initial `direction`: [Direction.LTR] — left-to-right base writing direction. */
+    val DIRECTION: Direction = Direction.LTR
+
+    /** Initial `unicode-bidi`: [UnicodeBidi.NORMAL] — default bidi participation. */
+    val UNICODE_BIDI: UnicodeBidi = UnicodeBidi.NORMAL
 }

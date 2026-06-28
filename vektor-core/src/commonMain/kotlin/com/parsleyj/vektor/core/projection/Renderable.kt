@@ -18,12 +18,14 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
+import com.parsleyj.vektor.core.style.UnicodeBidi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -710,6 +712,26 @@ data class ResolvedTextStyle(
      * gotcha describes.
      */
     val wordSpacing: Float = 0f,
+    /**
+     * Resolved base writing [Direction] for this run (`direction`).
+     * Defaults to [Direction.LTR] (the `ltr` initial) so pre-existing
+     * `ResolvedTextStyle(...)` / `copy` call sites remain source-compatible.
+     *
+     * Carried from the cascaded/inherited `direction`. Render-affecting: the
+     * renderer flips the measure `layoutDirection` to RTL and mirrors the
+     * `text-anchor` reference edge when this is [Direction.RTL].
+     */
+    val direction: Direction = Direction.LTR,
+    /**
+     * Resolved [UnicodeBidi] participation for this run (`unicode-bidi`).
+     * Defaults to [UnicodeBidi.NORMAL] (the `normal` initial) so pre-existing
+     * `ResolvedTextStyle(...)` / `copy` call sites remain source-compatible.
+     *
+     * Carried from the OWN-only cascaded `unicode-bidi`. v1 honors only the
+     * `normal`/`embed`/`bidi-override` subset (best-effort given Compose's
+     * paragraph-level bidi); see [UnicodeBidi].
+     */
+    val unicodeBidi: UnicodeBidi = UnicodeBidi.NORMAL,
     val fill: Color.Resolved?,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this

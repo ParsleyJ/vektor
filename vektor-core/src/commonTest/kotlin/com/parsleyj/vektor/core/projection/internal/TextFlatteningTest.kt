@@ -1,7 +1,9 @@
 package com.parsleyj.vektor.core.projection.internal
 
+import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -38,7 +40,7 @@ class TextFlatteningTest {
                 SvgTextRun.Text(""),
                 SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text(""))),
             )
-        assertEquals(emptyList(), TextFlattening.flatten(runs, Style.INITIAL))
+        assertEquals(emptyList(), TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink))
     }
 
     @Test
@@ -48,7 +50,7 @@ class TextFlatteningTest {
                 SvgTextRun.Text("Hello "),
                 SvgTextRun.Tspan(runs = persistentListOf(SvgTextRun.Text("world"))),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(listOf("Hello ", "world"), out.map(ResolvedTextRun::content))
     }
 
@@ -70,7 +72,7 @@ class TextFlatteningTest {
                         ),
                 ),
             )
-        val out = TextFlattening.flatten(runs, Style.INITIAL)
+        val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(2, out.size)
 
         // The pen controls attach to the FIRST emitted character.
@@ -111,7 +113,7 @@ class TextFlatteningTest {
                     runs = persistentListOf(SvgTextRun.Text("x")),
                 ),
             )
-        val resolved: ResolvedTextStyle = TextFlattening.flatten(runs, parent).single().style
+        val resolved: ResolvedTextStyle = TextFlattening.flatten(runs, parent, SvgDocument.placeholder(), NoopIssueSink).single().style
 
         // Overridden field comes from the tspan.
         assertEquals(FontStyle.ITALIC, resolved.fontStyle)

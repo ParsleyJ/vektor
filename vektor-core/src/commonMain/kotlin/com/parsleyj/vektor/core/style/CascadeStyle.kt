@@ -403,6 +403,10 @@ internal class InheritingCascadeStyle : CascadeStyle {
             shapeRendering = own.shapeRendering ?: inherited.shapeRendering,
             // transform-origin is NOT inherited: own value only (null = 0 0 via initial).
             transformOrigin = own.transformOrigin,
+            // direction IS inherited: own wins, else parent's resolved value propagates.
+            direction = own.direction ?: inherited.direction,
+            // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
+            unicodeBidi = own.unicodeBidi,
         )
     }
 
