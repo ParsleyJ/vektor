@@ -179,6 +179,41 @@ internal class StyleAttributeReader(
     }
 
     /**
+     * The `marker` SHORTHAND handler (issue #185): one `url(#id)` / `none`
+     * value fanned out to all three of `marker-start`, `marker-mid`, and
+     * `marker-end`. Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]
+     * (like [urlRefProp]): `url(#id)` sets all three to the bare id;
+     * `none`/`inherit` unset all three (no warning for `none`); anything else
+     * warns and unsets all three.
+     *
+     * The CSS marker shorthand has no per-vertex form — it always writes the
+     * same value to the three longhands. A subsequent `marker-start`/`-mid`/
+     * `-end` longhand declaration in the same `style=""` block overrides per the
+     * normal last-wins cascade (the longhands are registered after this handler).
+     */
+    private fun markerShorthandProp(cssName: String) =
+        StyleDeclHandler(cssName) { acc, value, described ->
+            if (isInherit(value)) {
+                acc.copy(markerStart = null, markerMid = null, markerEnd = null)
+            } else {
+                when (val parsed = parseSvgClipRef(value)) {
+                    is ClipRefParse.Ref -> {
+                        acc.copy(markerStart = parsed.id, markerMid = parsed.id, markerEnd = parsed.id)
+                    }
+
+                    ClipRefParse.None -> {
+                        acc.copy(markerStart = null, markerMid = null, markerEnd = null)
+                    }
+
+                    ClipRefParse.Invalid -> {
+                        warnUnparseable(described)
+                        acc.copy(markerStart = null, markerMid = null, markerEnd = null)
+                    }
+                }
+            }
+        }
+
+    /**
      * The `clip-path` handler. Widened from the shared `url(#ref)` path
      * (MSK-2 #168) so it produces a
      * [com.parsleyj.vektor.core.style.ClipPathValue]:
@@ -387,6 +422,12 @@ internal class StyleAttributeReader(
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
             styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
+            // marker shorthand (#185): registered BEFORE the longhands so a later
+            // marker-start/-mid/-end in the same block overrides per last-wins.
+            markerShorthandProp("marker"),
+            urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
+            urlRefProp("marker-mid") { s, v -> s.copy(markerMid = v) },
+            urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),

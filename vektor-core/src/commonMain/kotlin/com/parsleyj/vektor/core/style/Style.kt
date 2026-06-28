@@ -499,14 +499,54 @@ data class Style(
      * [SvgInitialValues.PAINT_ORDER], so unset nodes preserve copy-on-write
      * identity.
      *
-     * **v1 gap — [PaintOrderSlot.MARKERS] is inert:** markers are unimplemented
-     * in v1 (deferred PAI-9), so the MARKERS slot is a no-op in the paint loop;
-     * the fill/stroke sequence still honours the authored order.
+     * The [PaintOrderSlot.MARKERS] position is honoured: when it precedes both
+     * FILL and STROKE, marker instances are drawn before the shape in the
+     * synthesised [Container]'s child list (see ADR-0016).
      *
      * @see SvgInitialValues.PAINT_ORDER
      * @see ResolvedStyle.paintOrder
      */
     val paintOrder: ImmutableList<PaintOrderSlot>? = null,
+    /**
+     * Start-vertex marker reference (`marker-start`, issue #185): the bare
+     * fragment id of a `<marker>` (the `url(#id)` form, `#`-stripped), or `null`
+     * for none/unset. **Inherited** (replacement) — a marker reference propagates
+     * to descendants through the cascade like [paintOrder].
+     *
+     * `null` means unset — the value propagates from the parent. **NOT seeded in
+     * [INITIAL]** (the [paintOrder]/[visibility] null-propagation precedent): the
+     * SVG initial is `none`, which has no non-null encoding, so unset nodes
+     * preserve copy-on-write identity. The resolved boundary
+     * ([ResolvedStyle.markerStart]) passes it through nullable, like [clipPath].
+     *
+     * **Gotcha:** stored as a bare fragment id (`String?`), NOT a sum type like
+     * [clipPath]/[filter]/[mask]. The `none` keyword and a missing attribute both
+     * map to `null`; there is no explicit-none vs unset distinction at this scope.
+     *
+     * @see markerMid
+     * @see markerEnd
+     */
+    val markerStart: String? = null,
+    /**
+     * Mid-vertex marker reference (`marker-mid`, issue #185): the bare fragment id
+     * of a `<marker>` painted at every interior vertex, or `null` for none/unset.
+     * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
+     * for the full contract and gotchas.
+     *
+     * @see markerStart
+     * @see markerEnd
+     */
+    val markerMid: String? = null,
+    /**
+     * End-vertex marker reference (`marker-end`, issue #185): the bare fragment id
+     * of a `<marker>` painted at the final vertex, or `null` for none/unset.
+     * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
+     * for the full contract and gotchas.
+     *
+     * @see markerStart
+     * @see markerMid
+     */
+    val markerEnd: String? = null,
     /** Raster resampling hint (`image-rendering`). Inherited. Initial: [ImageRendering.Smooth]. */
     val imageRendering: ImageRendering? = null,
     /** Shape edge antialiasing hint (`shape-rendering`). Inherited. Initial: [ShapeRendering.GeometricPrecision]. */

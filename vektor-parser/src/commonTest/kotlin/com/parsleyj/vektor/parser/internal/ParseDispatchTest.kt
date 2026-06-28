@@ -46,6 +46,7 @@ class ParseDispatchTest {
                 "pattern",
                 "clipPath",
                 "mask",
+                "marker",
                 "filter",
                 "solidColor",
                 "view",
@@ -60,7 +61,7 @@ class ParseDispatchTest {
                 "desc",
                 "metadata",
             )
-        assertEquals(27, expected.size, "guard: the expected supported set has 27 names")
+        assertEquals(28, expected.size, "guard: the expected supported set has 28 names")
         assertEquals(
             expected,
             elementHandlers.keys,

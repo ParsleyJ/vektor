@@ -3015,3 +3015,228 @@
 # ---------------------------------------------------------------------------
 "masking/mask/color-interpolation=linearRGB.svg" = "skip"      # color-interpolation=linearRGB mask interpolation unimplemented
 "masking/mask/recursive-on-child.svg" = "skip"                 # UB per fixture <desc> (mask attr on mask element removable in any order); cross-impl behavior differs
+
+# ===========================================================================
+# painting/marker (PAI-9 #185, C11) — graduated 2026-06-28 (re-probed)
+# ===========================================================================
+#
+# Probe host: darwin/JVM, Skiko, 2026-06-28.
+# All 63 fixtures scored with markers ACTUALLY rendering (cycle bug fixed,
+# overflow clip bug fixed). 60 graduated, 3 skipped (see SKIPPED section).
+#
+# Floor policy (Tier-1):
+#   score = 100    → floor = 99             (MARGIN 1)
+#   score ≥ 99     → floor = floor(score) − 1   (MARGIN 1)
+#   score [95,99)  → floor = floor(score) − 2   (MARGIN 2)
+#
+# CORRECTNESS: All core marker fixtures (start/mid/end on line/polyline/polygon/
+# circle/rect, orient=auto on L/C paths, markerUnits, shorthand, recursive,
+# inheritance, refX/refY, overflow=hidden clip) score 98–100: implementation
+# is CORRECT for all core cases. Previously-low scores (26/18) in the
+# markerUnits/clip fixtures were bugs (overflow clip not applied to
+# projection-time synthetic nodes); those fixtures now score 99.79.
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Trivial / zero-content — score 100; floor 99 (MARGIN 1)
+# ---------------------------------------------------------------------------
+# empty marker → nothing painted; both VeKTor and resvg: blank+frame.
+"painting/marker/empty.svg" = 99
+# invalid child element is ignored; blank+frame.
+"painting/marker/invalid-child.svg" = 99
+# marker with negative markerWidth or markerHeight → no paint per SVG spec.
+"painting/marker/marker-with-a-negative-size.svg" = 99
+# stroke-width=0 → marker size collapses to 0 → no paint.
+"painting/marker/zero-sized-stroke.svg" = 99
+# markerWidth=0 or markerHeight=0 → explicitly zero-sized marker.
+"painting/marker/zero-sized.svg" = 99
+# <marker> on <text> element: text paths do not carry marker points per SVG spec.
+"painting/marker/marker-on-text.svg" = 99
+
+# ---------------------------------------------------------------------------
+# `marker` shorthand property — score 98.07 [95,99) → floor 96 (MARGIN 2)
+# Sets all three (start/mid/end) at once; slight text-rendering variance.
+# ---------------------------------------------------------------------------
+"painting/marker/the-marker-property.svg" = 96
+
+# ---------------------------------------------------------------------------
+# only-marker-* — score 99.99–100.00; floor 98–99 (MARGIN 1)
+# ---------------------------------------------------------------------------
+# live 100.00; only marker-start set (mid/end implicit none).
+"painting/marker/only-marker-start.svg" = 99
+# live 100.00; only marker-end set.
+"painting/marker/only-marker-end.svg" = 99
+# live 99.99 → floor 98; only marker-mid set.
+"painting/marker/only-marker-mid.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Marker on shapes — score 99.94–100.00; floor 98–99 (MARGIN 1)
+# ---------------------------------------------------------------------------
+"painting/marker/marker-on-line.svg" = 99
+"painting/marker/marker-on-polyline.svg" = 99
+# live 99.96 → floor 98.
+"painting/marker/marker-on-polygon.svg" = 98
+# live 99.98 → floor 98.
+"painting/marker/marker-on-circle.svg" = 98
+# live 99.96 → floor 98.
+"painting/marker/marker-on-rect.svg" = 98
+# live 99.99 → floor 98.
+"painting/marker/marker-on-rounded-rect.svg" = 98
+
+# ---------------------------------------------------------------------------
+# orient=angle — score 99.59–100.00; floor 98–99 (MARGIN 1)
+# All use the same triangle marker rotated by a fixed angle.
+# ---------------------------------------------------------------------------
+# live 99.61 → floor 98.
+"painting/marker/orient=30.svg" = 98
+"painting/marker/orient=-45.svg" = 99
+"painting/marker/orient=9999.svg" = 99
+# live 99.59 → floor 98.
+"painting/marker/orient=0.25turn.svg" = 98
+# live 99.59 → floor 98.
+"painting/marker/orient=1.5rad.svg" = 98
+# live 99.62 → floor 98.
+"painting/marker/orient=40grad.svg" = 98
+
+# ---------------------------------------------------------------------------
+# orient=auto on simple L-paths — score 99.19–100.00; floor 98–99 (MARGIN 1)
+# ---------------------------------------------------------------------------
+"painting/marker/orient=auto-on-M-L.svg" = 99
+"painting/marker/orient=auto-on-M-L-L.svg" = 99
+# live 99.19 → floor 98.
+"painting/marker/orient=auto-on-M-L-Z.svg" = 98
+# live 99.38 → floor 98.
+"painting/marker/orient=auto-on-M-L-L-Z-Z-Z.svg" = 98
+
+# ---------------------------------------------------------------------------
+# orient=auto on mixed L/C paths — score 100.00; floor 99 (MARGIN 1)
+# ---------------------------------------------------------------------------
+"painting/marker/orient=auto-on-M-C-L.svg" = 99
+"painting/marker/orient=auto-on-M-L-C.svg" = 99
+"painting/marker/orient=auto-on-M-L-M-C.svg" = 99
+"painting/marker/orient=auto-on-M-C-M-L.svg" = 99
+
+# ---------------------------------------------------------------------------
+# orient=auto on cubic-Bézier-only paths (M-C-C-*) — score 99.56–100.00
+# ---------------------------------------------------------------------------
+"painting/marker/orient=auto-on-M-C-C-1.svg" = 99
+"painting/marker/orient=auto-on-M-C-C-2.svg" = 99
+"painting/marker/orient=auto-on-M-C-C-3.svg" = 99
+"painting/marker/orient=auto-on-M-C-C-4.svg" = 99
+"painting/marker/orient=auto-on-M-C-C-5.svg" = 99
+# live 99.56 → floor 98.
+"painting/marker/orient=auto-on-M-C-C-6.svg" = 98
+# live 99.70 → floor 98.
+"painting/marker/orient=auto-on-M-C-C-7.svg" = 98
+# live 99.83 → floor 98.
+"painting/marker/orient=auto-on-M-C-C-8.svg" = 98
+
+# ---------------------------------------------------------------------------
+# orient=auto-start-reverse — score 99.99; floor 98 (MARGIN 1)
+# SVG 2 orient=auto-start-reverse: start marker rotated 180° from auto.
+# ---------------------------------------------------------------------------
+"painting/marker/orient=auto-start-reverse.svg" = 98
+
+# ---------------------------------------------------------------------------
+# orient=auto on ArcTo — score 100.00; floor 99 (MARGIN 1)
+# Arc-to tangent at endpoints computed via arc-to-cubic conversion.
+# ---------------------------------------------------------------------------
+"painting/marker/on-ArcTo.svg" = 99
+
+# ---------------------------------------------------------------------------
+# markerUnits variants — score 99.79; floor 98 (MARGIN 1)
+# Overflow clip now correctly applied at projection time (#185 fix).
+# ---------------------------------------------------------------------------
+# live 99.79; invalid markerUnits falls back to strokeWidth (default).
+"painting/marker/with-invalid-markerUnits.svg" = 98
+# live 99.79; markerUnits=userSpaceOnUse: coordinate-space differs from strokeWidth.
+"painting/marker/with-markerUnits=userSpaceOnUse.svg" = 98
+# live 99.79; large stroke-width amplifies markerUnits=strokeWidth scaling.
+"painting/marker/with-a-large-stroke.svg" = 98
+
+# ---------------------------------------------------------------------------
+# overflow=hidden clip — score 99.79; floor 98 (MARGIN 1)
+# Overflow clip applied directly as ClipDefinition (not via doc-lookup).
+# ---------------------------------------------------------------------------
+"painting/marker/default-clip.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Recursive markers — score 99.42–99.99; floor 98 (MARGIN 1)
+# Markers referencing other markers; cycle guard via visited + markerId.
+# ---------------------------------------------------------------------------
+"painting/marker/recursive-1.svg" = 98
+"painting/marker/recursive-2.svg" = 98
+"painting/marker/recursive-3.svg" = 98
+"painting/marker/recursive-4.svg" = 98
+# live 99.43 → floor 98.
+"painting/marker/recursive-5.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Inheritance — score 99.99; floor 98 (MARGIN 1)
+# ---------------------------------------------------------------------------
+"painting/marker/inheritance-1.svg" = 98
+"painting/marker/inheritance-2.svg" = 98
+
+# ---------------------------------------------------------------------------
+# `marker` CSS property — score 99.99; floor 98 (MARGIN 1)
+# ---------------------------------------------------------------------------
+"painting/marker/the-marker-property-in-CSS.svg" = 98
+
+# ---------------------------------------------------------------------------
+# No stroke on target — score 99.98; floor 98 (MARGIN 1)
+# When target has no stroke, marker falls back to stroke-width=1.
+# ---------------------------------------------------------------------------
+"painting/marker/no-stroke-on-target.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Percent values — score 99.98; floor 98 (MARGIN 1)
+# refX/refY/markerWidth/markerHeight expressed as percentages.
+# ---------------------------------------------------------------------------
+"painting/marker/percent-values.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Nested markers — score 99.87; floor 98 (MARGIN 1)
+# Inner marker has overflow=visible; outer path carries markers.
+# ---------------------------------------------------------------------------
+"painting/marker/nested.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Multi-subpath target — score 99.94; floor 98 (MARGIN 1)
+# Path with two M subpaths: start/mid/end placement across subpath boundaries.
+# ---------------------------------------------------------------------------
+"painting/marker/target-with-subpaths-1.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Zero-length paths — score 100.00; floor 99 (MARGIN 1)
+# ---------------------------------------------------------------------------
+"painting/marker/zero-length-path-1.svg" = 99
+"painting/marker/zero-length-path-2.svg" = 99
+
+# ---------------------------------------------------------------------------
+# viewBox on marker (2) — score 99.09; floor 98 (MARGIN 1)
+# viewBox+preserveAspectRatio=none on marker.
+# ---------------------------------------------------------------------------
+"painting/marker/with-viewBox-2.svg" = 98
+
+# ---------------------------------------------------------------------------
+# Text child in marker — score 99.87; floor 98 (MARGIN 1)
+# Font is "Noto Sans"; system font may differ but geometry is very close.
+# ---------------------------------------------------------------------------
+"painting/marker/with-a-text-child.svg" = 98
+
+# ---------------------------------------------------------------------------
+# SKIPPED — painting/marker genuine gaps
+# ---------------------------------------------------------------------------
+# with-viewBox-1: fixture title says "(UB)"; non-trivial viewBox aspect-ratio
+# mapping inside marker produces undefined-behavior divergence across impls (75.76).
+"painting/marker/with-viewBox-1.svg" = "skip"                  # (UB) per fixture title: viewBox aspect-ratio mapping inside marker is implementation-defined; score 75.76
+
+# target-with-subpaths-2: fixture title says "(UB)"; two Z-terminated subpaths
+# with M-restart — start/mid/end assignment across closed subpaths is UB (83.01).
+"painting/marker/target-with-subpaths-2.svg" = "skip"          # (UB) per fixture title: start/mid/end across closed Z-terminated subpaths is implementation-defined; score 83.01
+
+# with-an-image-child: marker child is <image> with a relative file href
+# (../../../resources/image.svg) that resolves only in the resvg suite harness;
+# VeKTor's asset-resolver does not walk parent directories from the fixture
+# path, so the image is blank and SSIM drops to 84.78.
+"painting/marker/with-an-image-child.svg" = "skip"             # relative-path image child (../../../resources/image.svg) not resolved by VeKTor's asset resolver; score 84.78

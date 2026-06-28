@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -299,6 +300,7 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgSymbol,
                     is SvgClipPath,
                     is SvgMask,
+                    is SvgMarker,
                     is SvgFilter,
                     is SvgUse,
                     is SvgTitle,
@@ -317,6 +319,7 @@ internal class InliningExpandUses : ExpandUses {
             is SvgDefs,
             is SvgClipPath,
             is SvgMask,
+            is SvgMarker,
             is SvgFilter,
             is SvgTitle,
             is SvgDesc,
@@ -479,31 +482,46 @@ internal class InliningExpandUses : ExpandUses {
     /**
      * Deep-clone [node] with FRESH NodeIds throughout — clones of one
      * definition used twice must not collide in identity indices.
-     * [withNodeId] re-mints this node; containers then recurse through
-     * [withChildren], leaves are already complete.
+     * Delegates to the package-internal [reidentNode] helper so
+     * [MarkerProjection] can share the same logic without duplication.
      */
-    private fun reident(node: SvgNode): SvgNode {
-        val fresh = node.withNodeId(NodeId.mint())
-        return when (fresh) {
-            is SvgContainer -> fresh.withChildren(fresh.children.map(::reident).toPersistentList())
+    private fun reident(node: SvgNode): SvgNode = reidentNode(node)
+}
 
-            is SvgGraphic,
-            is SvgUse,
-            is SvgFilter,
-            is SvgSolidColor,
-            is SvgView,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            -> fresh
+/**
+ * Deep-clone [node] with FRESH [NodeId]s throughout the subtree — clones of one
+ * definition used at multiple vertices must not collide in identity indices.
+ *
+ * [withNodeId] re-mints this node's identity; containers then recurse through
+ * [withChildren], leaves are already complete once their own id is replaced.
+ * [SvgPattern] tile children are NOT inside the container-tree (the type is not
+ * an [SvgContainer]), so they must be re-identified explicitly in that arm.
+ *
+ * Package-internal so both [InliningExpandUses] and
+ * [com.parsleyj.vektor.core.projection.internal.MarkerProjection] can share this
+ * logic without duplication.
+ */
+internal fun reidentNode(node: SvgNode): SvgNode {
+    val fresh = node.withNodeId(NodeId.mint())
+    return when (fresh) {
+        is SvgContainer -> fresh.withChildren(fresh.children.map(::reidentNode).toPersistentList())
 
-            // Tile children are NOT in the container-tree (not an SvgContainer),
-            // so they must be re-identified explicitly here rather than via
-            // the SvgContainer arm's withChildren recursion.
-            is SvgPattern -> fresh.copy(tile = fresh.tile.map(::reident).toPersistentList())
-        }
+        is SvgGraphic,
+        is SvgUse,
+        is SvgFilter,
+        is SvgSolidColor,
+        is SvgView,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        -> fresh
+
+        // Tile children are NOT in the container-tree (not an SvgContainer),
+        // so they must be re-identified explicitly here rather than via
+        // the SvgContainer arm's withChildren recursion.
+        is SvgPattern -> fresh.copy(tile = fresh.tile.map(::reidentNode).toPersistentList())
     }
 }
 

@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -203,6 +204,7 @@ private fun isConditionallyImmune(node: SvgNode): Boolean =
         // Definition nodes — immune to outside-switch conditional pruning.
         is SvgClipPath,
         is SvgMask,
+        is SvgMarker,
         is SvgDefs,
         is SvgSymbol,
         is SvgGradient,

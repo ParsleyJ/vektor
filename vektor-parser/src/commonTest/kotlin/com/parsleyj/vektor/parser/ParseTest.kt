@@ -96,17 +96,17 @@ class ParseTest {
     @Test
     fun `unknown elements are dropped with an Info issue by default`() =
         runTest {
-            // SEMANTIC MIGRATION (issues 07, 13): <path> then <text>
-            // graduated to supported elements; <marker> (out of v1 scope)
-            // is the canonical unknown now.
+            // SEMANTIC MIGRATION (issues 07, 13, #185): <path>, <text>, then
+            // <marker> each graduated to supported elements; <foreignObject>
+            // (a real SVG element, unsupported here) is the canonical unknown now.
             val result =
                 parse(
-                    """<svg><marker id="m"><circle cx="9" cy="9" r="1"/></marker><circle cx="0" cy="0" r="1"/></svg>""",
+                    """<svg><foreignObject id="m"><circle cx="9" cy="9" r="1"/></foreignObject><circle cx="0" cy="0" r="1"/></svg>""",
                 )
             assertEquals(1, result.doc.root.children.size)
             assertTrue(result.doc.root.children[0] is SvgCircle)
-            val info = result.issues.firstOrNull { it.severity == Severity.Info && "marker" in it.message }
-            assertTrue(info != null, "expected an Info issue mentioning <marker>; got ${result.issues}")
+            val info = result.issues.firstOrNull { it.severity == Severity.Info && "foreignObject" in it.message }
+            assertTrue(info != null, "expected an Info issue mentioning <foreignObject>; got ${result.issues}")
         }
 
     // SEMANTIC MIGRATION: these two tests originally wrapped the

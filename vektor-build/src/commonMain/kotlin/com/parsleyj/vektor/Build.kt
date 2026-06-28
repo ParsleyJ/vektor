@@ -8,6 +8,7 @@ import com.parsleyj.vektor.build.TextScope
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -15,6 +16,8 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.NodeId
@@ -32,6 +35,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -288,6 +292,47 @@ object Build {
             y,
             width,
             height,
+            style,
+            transform,
+        )
+
+    /**
+     * Mint a fresh [SvgMarker] with a new [NodeId] wrapping the given [children].
+     *
+     * The produced node is definitional — it projects to nothing and is resolved
+     * only when a shape references it via `marker-start`/`marker-mid`/`marker-end`.
+     * [refX]/[refY] is the marker-content point aligned onto the vertex;
+     * [markerWidth]/[markerHeight] size the viewport box; [markerUnits] selects
+     * stroke-width scaling (default) vs user space; [orient] selects rotation;
+     * [viewBox]/[preserveAspectRatio] establish the content fit.
+     */
+    @Suppress("LongParameterList")
+    fun marker(
+        children: ImmutableList<SvgNode>,
+        id: String? = null,
+        refX: Length = Length(0f, LengthUnit.USER),
+        refY: Length = Length(0f, LengthUnit.USER),
+        markerWidth: Length = Length(3f, LengthUnit.USER),
+        markerHeight: Length = Length(3f, LengthUnit.USER),
+        markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
+        orient: MarkerOrient = MarkerOrient.Angle(0f),
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+    ): SvgMarker =
+        SvgMarker(
+            NodeId.mint(),
+            id,
+            children,
+            refX,
+            refY,
+            markerWidth,
+            markerHeight,
+            markerUnits,
+            orient,
+            viewBox,
+            preserveAspectRatio,
             style,
             transform,
         )
@@ -630,6 +675,48 @@ object Build {
         val inner = ContainerScope()
         with(inner) { block() }
         return symbol(inner.children.toPersistentList(), viewBox, preserveAspectRatio, style, transform, id)
+    }
+
+    /**
+     * Mint a fresh, detached [SvgMarker] by running [block] in a new
+     * [ContainerScope] and wrapping the collected children.
+     *
+     * Returns the node detached — it is NOT appended to any surrounding scope.
+     * Use the result as an [SvgDocument.append] or [SvgDocument.replace] payload.
+     * For in-scope appending use the DSL-context `marker(...)` builder.
+     * See [Build.marker] (the `ImmutableList` overload) for parameter semantics.
+     */
+    @Suppress("LongParameterList")
+    fun marker(
+        id: String? = null,
+        refX: Length = Length(0f, LengthUnit.USER),
+        refY: Length = Length(0f, LengthUnit.USER),
+        markerWidth: Length = Length(3f, LengthUnit.USER),
+        markerHeight: Length = Length(3f, LengthUnit.USER),
+        markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
+        orient: MarkerOrient = MarkerOrient.Angle(0f),
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        transform: Affine = Affine.identity(),
+        style: Style = Style(),
+        block: context(ContainerScope) () -> Unit,
+    ): SvgMarker {
+        val inner = ContainerScope()
+        with(inner) { block() }
+        return marker(
+            children = inner.children.toPersistentList(),
+            id = id,
+            refX = refX,
+            refY = refY,
+            markerWidth = markerWidth,
+            markerHeight = markerHeight,
+            markerUnits = markerUnits,
+            orient = orient,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            style = style,
+            transform = transform,
+        )
     }
 
     /**

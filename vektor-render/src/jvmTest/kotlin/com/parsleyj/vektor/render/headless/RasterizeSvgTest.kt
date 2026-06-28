@@ -117,10 +117,10 @@ class RasterizeSvgTest {
      * default [UnknownPolicy.Drop] policy produces an `Info`-severity issue
      * (mentioning the unknown element name) in `result.issues`.
      *
-     * Mirrors the parser's own contract tested in `ParseTest`: `<marker>` is
-     * the canonical element outside the v1 supported set (the parser table's
-     * `"marker"` key is absent), so it is silently dropped with an `Info`
-     * issue whose message contains `"marker"`.
+     * Mirrors the parser's own contract tested in `ParseTest`: `<foreignObject>`
+     * is the canonical element outside the v1 supported set (the parser table's
+     * `"foreignObject"` key is absent), so it is silently dropped with an `Info`
+     * issue whose message contains `"foreignObject"`.
      *
      * The parse issue must appear BEFORE any render issue in `result.issues`
      * (causal order: parse happens first). Because the SVG here is otherwise
@@ -131,18 +131,18 @@ class RasterizeSvgTest {
         val result =
             runBlocking {
                 rasterizeSvg(
-                    xml = SVG_WITH_UNKNOWN_MARKER,
+                    xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
                     size = IntSize(64, 64),
                     background = Color.White,
                 )
             }
         val parseInfoIssue =
             result.issues.firstOrNull {
-                it.severity == Severity.Info && "marker" in it.message
+                it.severity == Severity.Info && "foreignObject" in it.message
             }
         assertTrue(
             parseInfoIssue != null,
-            "expected an Info issue mentioning 'marker' in result.issues; got ${result.issues}",
+            "expected an Info issue mentioning 'foreignObject' in result.issues; got ${result.issues}",
         )
     }
 
@@ -181,7 +181,7 @@ class RasterizeSvgTest {
 
         val firstParseIssueIndex =
             result.issues.indexOfFirst {
-                it.severity == Severity.Info && "marker" in it.message
+                it.severity == Severity.Info && "foreignObject" in it.message
             }
         val firstRenderIssueIndex =
             result.issues.indexOfFirst {
@@ -190,7 +190,7 @@ class RasterizeSvgTest {
 
         assertTrue(
             firstParseIssueIndex >= 0,
-            "expected a parse Info issue for unknown <marker>; got ${result.issues}",
+            "expected a parse Info issue for unknown <foreignObject>; got ${result.issues}",
         )
         assertTrue(
             firstRenderIssueIndex >= 0,
@@ -217,7 +217,7 @@ class RasterizeSvgTest {
      * and that the parse issues land in BOTH channels without double-counting.
      *
      * The callback list and the result issues list must contain the same number
-     * of Info-severity issues mentioning `"marker"`.
+     * of Info-severity issues mentioning `"foreignObject"`.
      */
     @Test
     fun `rasterizeSvg onIssue co-fires for parse issues alongside result issues`() {
@@ -225,7 +225,7 @@ class RasterizeSvgTest {
         val result =
             runBlocking {
                 rasterizeSvg(
-                    xml = SVG_WITH_UNKNOWN_MARKER,
+                    xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
                     size = IntSize(64, 64),
                     background = Color.White,
                     onIssue = { callbackIssues += it },
@@ -234,22 +234,22 @@ class RasterizeSvgTest {
 
         // Both channels must have the parse Info issue
         assertTrue(
-            callbackIssues.any { it.severity == Severity.Info && "marker" in it.message },
+            callbackIssues.any { it.severity == Severity.Info && "foreignObject" in it.message },
             "onIssue callback must receive the parse Info issue; got $callbackIssues",
         )
         assertTrue(
-            result.issues.any { it.severity == Severity.Info && "marker" in it.message },
+            result.issues.any { it.severity == Severity.Info && "foreignObject" in it.message },
             "result.issues must contain the parse Info issue; got ${result.issues}",
         )
 
         // Same count — no double-reporting
-        val callbackMarkerIssues = callbackIssues.filter { it.severity == Severity.Info && "marker" in it.message }
-        val resultMarkerIssues = result.issues.filter { it.severity == Severity.Info && "marker" in it.message }
+        val callbackForeignObjectIssues = callbackIssues.filter { it.severity == Severity.Info && "foreignObject" in it.message }
+        val resultForeignObjectIssues = result.issues.filter { it.severity == Severity.Info && "foreignObject" in it.message }
         assertEquals(
-            callbackMarkerIssues.size,
-            resultMarkerIssues.size,
-            "onIssue and result.issues must see the same number of 'marker' Info issues; " +
-                "callback=$callbackMarkerIssues result=$resultMarkerIssues",
+            callbackForeignObjectIssues.size,
+            resultForeignObjectIssues.size,
+            "onIssue and result.issues must see the same number of 'foreignObject' Info issues; " +
+                "callback=$callbackForeignObjectIssues result=$resultForeignObjectIssues",
         )
     }
 
@@ -263,7 +263,7 @@ class RasterizeSvgTest {
      * not just in `result.issues`.
      *
      * Uses the same combined SVG + [NullResolverForSvgTest] as R3b. The first
-     * `onIssue` call whose message mentions `"marker"` must appear at a lower
+     * `onIssue` call whose message mentions `"foreignObject"` must appear at a lower
      * callback-list index than the first call whose message contains
      * `"did not resolve"`.
      */
@@ -282,7 +282,7 @@ class RasterizeSvgTest {
 
         val firstParseCallbackIndex =
             callbackIssues.indexOfFirst {
-                it.severity == Severity.Info && "marker" in it.message
+                it.severity == Severity.Info && "foreignObject" in it.message
             }
         val firstRenderCallbackIndex =
             callbackIssues.indexOfFirst {
@@ -291,7 +291,7 @@ class RasterizeSvgTest {
 
         assertTrue(
             firstParseCallbackIndex >= 0,
-            "onIssue must receive a parse Info issue mentioning 'marker'; got $callbackIssues",
+            "onIssue must receive a parse Info issue mentioning 'foreignObject'; got $callbackIssues",
         )
         assertTrue(
             firstRenderCallbackIndex >= 0,
@@ -375,19 +375,19 @@ private val GREEN_CIRCLE_SVG: String =
     """<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#00ff00"/></svg>"""
 
 /**
- * An SVG string containing a `<marker>` element — the canonical unknown element
- * outside the v1 supported set. Under [UnknownPolicy.Drop] (the default), the
- * parser emits an Info issue mentioning `"marker"`. The outer circle is valid
- * and renders normally. Used by R3 and R4.
+ * An SVG string containing a `<foreignObject>` element — the canonical unknown
+ * element outside the v1 supported set. Under [UnknownPolicy.Drop] (the default),
+ * the parser emits an Info issue mentioning `"foreignObject"`. The outer circle
+ * is valid and renders normally. Used by R3 and R4.
  */
-private val SVG_WITH_UNKNOWN_MARKER: String =
+private val SVG_WITH_UNKNOWN_FOREIGNOBJECT: String =
     """<svg viewBox="0 0 100 100">""" +
-        """<marker id="m"><circle cx="9" cy="9" r="1"/></marker>""" +
+        """<foreignObject id="m"><circle cx="9" cy="9" r="1"/></foreignObject>""" +
         """<circle cx="50" cy="50" r="30" fill="#00ff00"/>""" +
         """</svg>"""
 
 /**
- * An SVG string combining both an unknown `<marker>` element AND an `<image>`
+ * An SVG string combining both an unknown `<foreignObject>` element AND an `<image>`
  * element with a `test://` href that [NullResolverForSvgTest] cannot resolve.
  * Produces an Info parse issue AND a Warning render issue, so R3b and R4b can
  * assert causal (parse-before-render) ordering in both `result.issues` and the
@@ -395,7 +395,7 @@ private val SVG_WITH_UNKNOWN_MARKER: String =
  */
 private val SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE: String =
     """<svg viewBox="0 0 100 100">""" +
-        """<marker id="m"><circle cx="9" cy="9" r="1"/></marker>""" +
+        """<foreignObject id="m"><circle cx="9" cy="9" r="1"/></foreignObject>""" +
         """<image href="test://unresolved" x="0" y="0" width="50" height="50"/>""" +
         """<circle cx="70" cy="70" r="20" fill="#00ff00"/>""" +
         """</svg>"""

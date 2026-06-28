@@ -15,6 +15,8 @@ import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.MorphologyOperator
@@ -28,6 +30,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -95,6 +98,7 @@ internal val elementHandlersList: List<ElementHandler> =
         ElementHandler("pattern") { ctx -> listOf(parsePattern(ctx)) },
         ElementHandler("clipPath") { ctx -> listOf(parseClipPath(ctx)) },
         ElementHandler("mask") { ctx -> listOf(parseMask(ctx)) },
+        ElementHandler("marker") { ctx -> listOf(parseMarker(ctx)) },
         ElementHandler("filter") { ctx -> listOf(parseFilter(ctx)) },
         ElementHandler("solidColor") { ctx -> listOf(parseSolidColor(ctx)) },
         ElementHandler("view") { ctx -> listOf(parseView(ctx)) },
@@ -289,6 +293,56 @@ internal fun parseMask(ctx: ParseContext): SvgMask {
             y = y,
             width = width,
             height = height,
+            style = common.style,
+            transform = common.transform,
+        )
+    }
+}
+
+/**
+ * Parse a `<marker>` element into an [SvgMarker] definitional container
+ * (issue #185).
+ *
+ * Reads `markerUnits` and `orient` before the common container triple so any
+ * warnings they emit keep the same ordering discipline as [parseMask] and
+ * [parseClipPath]. The length/viewBox/preserveAspectRatio reads that follow are
+ * warn-free and may appear in any order; they are placed here because all
+ * attribute reads must complete while the START event is still current (before
+ * [ParseContext.parseContainer] advances the pull parser).
+ *
+ * Defaults mirror the SVG §11.6 lacunae:
+ * - `markerUnits` absent or unrecognised → [MarkerUnits.STROKE_WIDTH]
+ * - `orient` absent or unrecognised → [MarkerOrient.Angle] of `0f`
+ * - `refX`/`refY` → `0` user units
+ * - `markerWidth`/`markerHeight` → `3` user units
+ * - `viewBox` → `null` (no fitted viewport)
+ * - `preserveAspectRatio` → [PreserveAspectRatio.DEFAULT]
+ */
+internal fun parseMarker(ctx: ParseContext): SvgMarker {
+    // warn-capable reads first, mirroring parseMask's warn-ordering discipline
+    val markerUnits =
+        ctx.readAttr("markerUnits", ::parseSvgMarkerUnits) ?: MarkerUnits.STROKE_WIDTH
+    val orient =
+        ctx.readAttr("orient", ::parseSvgOrient) ?: MarkerOrient.Angle(0f)
+    // warn-free length/viewport reads — must complete before parseContainer advances
+    val refX = ctx.readLengthAttr("refX") ?: Length(0f, LengthUnit.USER)
+    val refY = ctx.readLengthAttr("refY") ?: Length(0f, LengthUnit.USER)
+    val markerWidth = ctx.readLengthAttr("markerWidth") ?: Length(3f, LengthUnit.USER)
+    val markerHeight = ctx.readLengthAttr("markerHeight") ?: Length(3f, LengthUnit.USER)
+    val viewBox = readViewBoxAttr(ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    return ctx.parseContainer("marker") { children, common ->
+        Build.marker(
+            children = children,
+            id = common.id,
+            refX = refX,
+            refY = refY,
+            markerWidth = markerWidth,
+            markerHeight = markerHeight,
+            markerUnits = markerUnits,
+            orient = orient,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
             style = common.style,
             transform = common.transform,
         )
