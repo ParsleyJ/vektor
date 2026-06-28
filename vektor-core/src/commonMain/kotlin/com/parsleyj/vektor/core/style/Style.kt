@@ -266,8 +266,131 @@ data class Style(
     val fontWeight: Int? = null,
     /** Slant (`font-style`). Inherited. Initial: [FontStyle.NORMAL]. */
     val fontStyle: FontStyle? = null,
+    /**
+     * Width-axis face selection (`font-stretch`). **Inherited.** Initial:
+     * [FontStretch.Normal].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.fontStretch]) defaults `null` → [FontStretch.Normal] via
+     * [SvgInitialValues.FONT_STRETCH], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * reaches the renderer (Compose MP has no faceted-width selection).
+     *
+     * @see SvgInitialValues.FONT_STRETCH
+     * @see ResolvedStyle.fontStretch
+     */
+    val fontStretch: FontStretch? = null,
+    /**
+     * Small-caps selection (`font-variant`, v1 subset). **Inherited.** Initial:
+     * [FontVariant.NORMAL].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.fontVariant]) defaults `null` → [FontVariant.NORMAL] via
+     * [SvgInitialValues.FONT_VARIANT], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * reaches the renderer (no OpenType small-caps control in Compose MP).
+     *
+     * @see SvgInitialValues.FONT_VARIANT
+     * @see ResolvedStyle.fontVariant
+     */
+    val fontVariant: FontVariant? = null,
+    /**
+     * Kerning control (`font-kerning`). **Inherited.** Initial:
+     * [FontKerning.AUTO].
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent): the resolved boundary
+     * ([ResolvedStyle.fontKerning]) defaults `null` → [FontKerning.AUTO] via
+     * [SvgInitialValues.FONT_KERNING], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * reaches the renderer (can't disable Skia kerning via Compose MP).
+     *
+     * @see SvgInitialValues.FONT_KERNING
+     * @see ResolvedStyle.fontKerning
+     */
+    val fontKerning: FontKerning? = null,
     /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
     val textAnchor: TextAnchor? = null,
+    /**
+     * Decoration lines (`text-decoration`). **Inherited.**
+     *
+     * `null` means unset — the value propagates from the parent through the
+     * cascade, preserving copy-on-write identity for nodes that never touch
+     * this property (the [Visibility] precedent: only explicit
+     * [Visibility.Hidden]/[Visibility.Visible] values travel through the cascade,
+     * and `text-decoration` follows the same pattern).
+     *
+     * **NOT seeded in [INITIAL]** — unlike most inherited fields, this field
+     * remains `null` in [INITIAL]. The resolved boundary ([ResolvedStyle]) defaults
+     * `null` → [TextDecoration.NONE] via [SvgInitialValues.TEXT_DECORATION], so
+     * rendering is correct while unset nodes pay no rebuild cost.
+     *
+     * @see SvgInitialValues.TEXT_DECORATION
+     * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.textDecoration
+     */
+    val textDecoration: TextDecoration? = null,
+    /**
+     * Additional inter-character spacing in user units (`letter-spacing`).
+     * **Inherited.** Initial: `0f` (`normal`).
+     *
+     * Carries a resolved user-unit scalar — `normal` lowers to `0f` at parse
+     * time, so this field never carries a keyword. Negative values are valid
+     * (tighten inter-character gaps). `null` means unset; the value propagates
+     * from the parent through the cascade.
+     *
+     * **Seeded in [INITIAL]** as `0f` — the [fontSize] precedent, NOT the
+     * [textDecoration]/[visibility] null-propagation pattern: letter-spacing has a
+     * clean non-null `0f` initial, so the cascade root carries it directly rather
+     * than relying on the resolved-boundary default.
+     *
+     * @see SvgInitialValues.LETTER_SPACING
+     * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.letterSpacing
+     */
+    val letterSpacing: Float? = null,
+    /**
+     * Additional inter-word spacing in user units (`word-spacing`).
+     * **Inherited.** Initial: `0f` (`normal`).
+     *
+     * Carries a resolved user-unit scalar — `normal` lowers to `0f` at parse
+     * time, so this field never carries a keyword. Negative values are valid
+     * (tighten the gaps at space characters). `null` means unset; the value
+     * propagates from the parent through the cascade.
+     *
+     * **Seeded in [INITIAL]** as `0f` — the [fontSize]/[letterSpacing]
+     * precedent, NOT the [textDecoration]/[visibility] null-propagation
+     * pattern: word-spacing has a clean non-null `0f` initial, so the cascade
+     * root carries it directly rather than relying on the resolved-boundary
+     * default.
+     *
+     * @see SvgInitialValues.WORD_SPACING
+     * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.wordSpacing
+     */
+    val wordSpacing: Float? = null,
+    /**
+     * Dominant-baseline raise/lower for this element (`baseline-shift`).
+     * NOT inherited — only the element's own authored value is used; parent values
+     * never propagate to children through the cascade.
+     *
+     * `null` means unset. The resolved default ([BaselineShift.Baseline] — no shift)
+     * is applied at the resolved boundary ([ResolvedStyle.baselineShift]), not here,
+     * matching the [display]/[transformOrigin] null-is-unset convention for
+     * non-inherited properties.
+     *
+     * @see SvgInitialValues.BASELINE_SHIFT
+     * @see ResolvedStyle.baselineShift
+     */
+    val baselineShift: BaselineShift? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
@@ -331,6 +454,22 @@ data class Style(
                 fontWeight = SvgInitialValues.FONT_WEIGHT,
                 fontStyle = SvgInitialValues.FONT_STYLE,
                 textAnchor = SvgInitialValues.TEXT_ANCHOR,
+                // text-decoration is inherited but NOT seeded in INITIAL (the
+                // visibility precedent): null propagates through the cascade so unset
+                // nodes preserve CoW identity. ResolvedStyle.textDecoration defaults
+                // null → NONE at the resolved boundary, so rendering is correct.
+                // letter-spacing IS seeded here (the fontSize precedent, NOT the
+                // text-decoration null-propagation one): it has a clean non-null 0f
+                // initial, so the cascade root carries it directly.
+                letterSpacing = SvgInitialValues.LETTER_SPACING,
+                // word-spacing IS seeded here (the fontSize/letter-spacing precedent):
+                // it has a clean non-null 0f initial, so the cascade root carries it
+                // directly.
+                wordSpacing = SvgInitialValues.WORD_SPACING,
+                // baseline-shift is NOT inherited and NOT seeded here (the
+                // transform-origin precedent): own-value-only travels through the
+                // cascade, null = unset. ResolvedStyle.baselineShift defaults
+                // null → BaselineShift.Baseline at the resolved boundary.
                 display = SvgInitialValues.DISPLAY,
                 // visibility is inherited but NOT seeded in INITIAL: null propagates
                 // through ?:, so only explicit Hidden/Visible values travel through the
@@ -406,8 +545,29 @@ internal object SvgInitialValues {
     /** Initial `font-style`. */
     val FONT_STYLE: FontStyle = FontStyle.NORMAL
 
+    /** Initial `font-stretch`: [FontStretch.Normal] — 100% width. */
+    val FONT_STRETCH: FontStretch = FontStretch.Normal
+
+    /** Initial `font-variant`: [FontVariant.NORMAL] — no small-caps. */
+    val FONT_VARIANT: FontVariant = FontVariant.NORMAL
+
+    /** Initial `font-kerning`: [FontKerning.AUTO]. */
+    val FONT_KERNING: FontKerning = FontKerning.AUTO
+
     /** Initial `text-anchor`. */
     val TEXT_ANCHOR: TextAnchor = TextAnchor.START
+
+    /** Initial `text-decoration`: no lines. */
+    val TEXT_DECORATION: TextDecoration = TextDecoration.NONE
+
+    /** Initial `letter-spacing`: `0f` user units — the resolved form of `normal`. */
+    const val LETTER_SPACING: Float = 0f
+
+    /** Initial `word-spacing`: `0f` user units — the resolved form of `normal`. */
+    const val WORD_SPACING: Float = 0f
+
+    /** Initial `baseline-shift`: [BaselineShift.Baseline] — no shift. */
+    val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline
 
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline

@@ -370,7 +370,21 @@ internal class InheritingCascadeStyle : CascadeStyle {
             fontSize = own.fontSize ?: inherited.fontSize,
             fontWeight = own.fontWeight ?: inherited.fontWeight,
             fontStyle = own.fontStyle ?: inherited.fontStyle,
+            // font-stretch IS inherited: own wins, else parent's resolved value propagates.
+            fontStretch = own.fontStretch ?: inherited.fontStretch,
+            // font-variant IS inherited: own wins, else parent's resolved value propagates.
+            fontVariant = own.fontVariant ?: inherited.fontVariant,
+            // font-kerning IS inherited: own wins, else parent's resolved value propagates.
+            fontKerning = own.fontKerning ?: inherited.fontKerning,
             textAnchor = own.textAnchor ?: inherited.textAnchor,
+            // text-decoration IS inherited: own wins, else parent's resolved value propagates.
+            textDecoration = own.textDecoration ?: inherited.textDecoration,
+            // letter-spacing IS inherited: own wins, else parent's resolved value propagates.
+            letterSpacing = own.letterSpacing ?: inherited.letterSpacing,
+            // word-spacing IS inherited: own wins, else parent's resolved value propagates.
+            wordSpacing = own.wordSpacing ?: inherited.wordSpacing,
+            // baseline-shift is NOT inherited: own value only (null = Baseline via initial).
+            baselineShift = own.baselineShift,
             // display is NOT inherited: own value only (null = Inline via initial).
             display = own.display,
             // visibility IS inherited: own wins, else parent's resolved value propagates.

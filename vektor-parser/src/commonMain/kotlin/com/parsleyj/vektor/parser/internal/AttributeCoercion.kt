@@ -16,13 +16,17 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FontKerning
+import com.parsleyj.vektor.core.style.FontStretch
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.FontVariant
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.ShapeRadius
@@ -30,6 +34,7 @@ import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.Visibility
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -1006,6 +1011,92 @@ internal fun parseSvgFontStyle(raw: String): FontStyle? =
         else -> null
     }
 
+/**
+ * Parse a `font-stretch` attribute/property value into a [FontStretch].
+ *
+ * Grammar (CSS Fonts Level 4, case-insensitive keywords):
+ * `normal | ultra-condensed | extra-condensed | condensed | semi-condensed |
+ * semi-expanded | expanded | extra-expanded | ultra-expanded | <percentage>`.
+ *
+ * - `normal` → [FontStretch.Normal].
+ * - Each named width keyword → its matching [FontStretch] singleton.
+ * - A value ending with `%` → [FontStretch.Percentage] with
+ *   `fraction = numericPart / 100` (e.g. `"50%"` → `Percentage(0.5f)`); a
+ *   negative percentage is invalid per CSS → `null`.
+ * - `inherit` → `null` (unset; handled by the style-property plumbing, no
+ *   special inherit path).
+ * - Blank or unrecognised input → `null`; the caller leaves the attribute
+ *   unset so the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [FontStretch], or `null` on `inherit`/blank/unrecognised input.
+ */
+internal fun parseSvgFontStretch(raw: String): FontStretch? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.endsWith("%")) {
+        val pct = trimmed.dropLast(1).toFloatOrNull() ?: return null
+        if (!pct.isFinite() || pct < 0f) return null
+        return FontStretch.Percentage(fraction = pct / 100f)
+    }
+    return when (trimmed.lowercase()) {
+        "normal" -> FontStretch.Normal
+        "ultra-condensed" -> FontStretch.UltraCondensed
+        "extra-condensed" -> FontStretch.ExtraCondensed
+        "condensed" -> FontStretch.Condensed
+        "semi-condensed" -> FontStretch.SemiCondensed
+        "semi-expanded" -> FontStretch.SemiExpanded
+        "expanded" -> FontStretch.Expanded
+        "extra-expanded" -> FontStretch.ExtraExpanded
+        "ultra-expanded" -> FontStretch.UltraExpanded
+        else -> null
+    }
+}
+
+/**
+ * Parse a `font-variant` attribute/property value into a [FontVariant].
+ *
+ * Grammar (v1 subset, case-insensitive): `normal | small-caps`.
+ *
+ * - `normal` → [FontVariant.NORMAL].
+ * - `small-caps` → [FontVariant.SMALL_CAPS].
+ * - `inherit` → `null` (unset).
+ * - Blank or any other keyword → `null`; the caller leaves the attribute unset
+ *   so the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [FontVariant], or `null` on `inherit`/blank/unrecognised input.
+ */
+internal fun parseSvgFontVariant(raw: String): FontVariant? =
+    when (raw.trim().lowercase()) {
+        "normal" -> FontVariant.NORMAL
+        "small-caps" -> FontVariant.SMALL_CAPS
+        else -> null
+    }
+
+/**
+ * Parse a `font-kerning` attribute/property value into a [FontKerning].
+ *
+ * Grammar (CSS Fonts, case-insensitive): `auto | normal | none`.
+ *
+ * - `auto` → [FontKerning.AUTO].
+ * - `normal` → [FontKerning.NORMAL].
+ * - `none` → [FontKerning.NONE].
+ * - `inherit` → `null` (unset).
+ * - Blank or any other keyword → `null`; the caller leaves the attribute unset
+ *   so the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [FontKerning], or `null` on `inherit`/blank/unrecognised input.
+ */
+internal fun parseSvgFontKerning(raw: String): FontKerning? =
+    when (raw.trim().lowercase()) {
+        "auto" -> FontKerning.AUTO
+        "normal" -> FontKerning.NORMAL
+        "none" -> FontKerning.NONE
+        else -> null
+    }
+
 /** Parse `text-anchor`: the three spec keywords, else null. */
 internal fun parseSvgTextAnchor(raw: String): TextAnchor? =
     when (raw.trim()) {
@@ -1014,6 +1105,183 @@ internal fun parseSvgTextAnchor(raw: String): TextAnchor? =
         "end" -> TextAnchor.END
         else -> null
     }
+
+/** Valid `text-decoration` keyword tokens (including vestigial `blink`). */
+private val TEXT_DECORATION_KEYWORDS = listOf("underline", "overline", "line-through", "none", "blink")
+
+/**
+ * Parse a `text-decoration` attribute value into a [TextDecoration].
+ *
+ * Accepts a space-separated list of the keywords `underline`, `overline`,
+ * `line-through`, `none`, and `blink` (case-insensitive). Sets the
+ * corresponding boolean(s) on [TextDecoration]; the three line flags
+ * compose — any combination is valid. `none` contributes no bits.
+ * Returns `null` on blank input or input that contains none of the
+ * recognised keywords even as substrings; the caller leaves the attribute
+ * unset so the cascade supplies the value.
+ *
+ * **Gotcha — comma separation and concatenated tokens:** comma is NOT a valid
+ * separator per the SVG spec. A token such as `"underline,overline"` or
+ * `"underlineoverline"` is not itself a valid keyword; if the raw input
+ * contains a recognised keyword anywhere as a substring, this function
+ * returns [TextDecoration.NONE] instead of `null` (the "attempted but
+ * malformed" signal). If no recognised keyword appears even as a substring,
+ * `null` is returned (completely unrelated value — caller warns).
+ *
+ * **Gotcha — `blink`:** the CSS2 vestigial `blink` keyword is
+ * parsed-and-silently-ignored. It contributes no bits; the remaining
+ * valid keywords on the same value still take effect.
+ *
+ * @return the parsed [TextDecoration], or `null` on blank/unrecognised input.
+ */
+internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
+    val s = raw.trim().lowercase()
+    if (s.isEmpty()) return null
+
+    val hasKnownKeyword = TEXT_DECORATION_KEYWORDS.any { s.contains(it) }
+
+    val tokens = s.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    var underline = false
+    var overline = false
+    var lineThrough = false
+
+    for (token in tokens) {
+        when (token) {
+            "underline" -> underline = true
+            "overline" -> overline = true
+            "line-through" -> lineThrough = true
+            "none" -> Unit
+            "blink" -> Unit
+            else -> return if (hasKnownKeyword) TextDecoration.NONE else null
+        }
+    }
+
+    return TextDecoration(underline = underline, overline = overline, lineThrough = lineThrough)
+}
+
+/**
+ * Parse a `letter-spacing` attribute or property value into a user-unit scalar
+ * (SVG §10.10 / CSS Text Level 3 `letter-spacing`).
+ *
+ * Grammar: `normal | <length>`. `normal` lowers to `0f`; a `<length>` is
+ * resolved to user units at parse time via [parseSvgLength] with a fixed
+ * 16-unit [LengthContext] (the same best-effort basis as [parseSvgFontSize] —
+ * a correct `em`/`%` resolution needs the parent's computed font size, which
+ * the parser does not track).
+ *
+ * Negative values are valid per the SVG spec and are NOT clamped — negative
+ * letter-spacing tightens inter-character gaps.
+ *
+ * Returns `null` on blank or unrecognised input so the caller leaves the
+ * attribute unset and the cascade supplies the value.
+ *
+ * **Gotcha — `%` resolution:** a percentage is resolved against the fixed 16-unit
+ * base, NOT the element's computed font size. Results diverge from a
+ * spec-compliant renderer (e.g. resvg) when `%` is used with a non-default font size.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The spacing in user units (`0f` for `normal`), or `null` on
+ *   blank/unrecognised input.
+ */
+internal fun parseSvgLetterSpacing(raw: String): Float? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.equals("normal", ignoreCase = true)) return 0f
+    val length = parseSvgLength(trimmed) ?: return null
+    return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+}
+
+/**
+ * Parse a `word-spacing` attribute or property value into a user-unit scalar
+ * (SVG §10.10 / CSS Text Level 3 `word-spacing`).
+ *
+ * Grammar: `normal | <length>`. `normal` lowers to `0f`; a `<length>` is
+ * resolved to user units at parse time via [parseSvgLength] with a fixed
+ * 16-unit [LengthContext] (the same best-effort basis as [parseSvgLetterSpacing]
+ * / [parseSvgFontSize] — a correct `em`/`%` resolution needs the parent's
+ * computed font size, which the parser does not track).
+ *
+ * Negative values are valid per the SVG spec and are NOT clamped — negative
+ * word-spacing tightens the gaps at space characters.
+ *
+ * Returns `null` on blank or unrecognised input so the caller leaves the
+ * attribute unset and the cascade supplies the value.
+ *
+ * **Gotcha — `%` resolution:** a percentage is resolved against the fixed 16-unit
+ * base, NOT the element's computed font size. Results diverge from a
+ * spec-compliant renderer (e.g. resvg) when `%` is used with a non-default font size.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The spacing in user units (`0f` for `normal`), or `null` on
+ *   blank/unrecognised input.
+ */
+internal fun parseSvgWordSpacing(raw: String): Float? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.equals("normal", ignoreCase = true)) return 0f
+    val length = parseSvgLength(trimmed) ?: return null
+    return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+}
+
+/**
+ * Parse a `baseline-shift` attribute/property value into a [BaselineShift].
+ *
+ * Grammar: `baseline | sub | super | <percentage> | <length>` (case-insensitive
+ * for the keywords).
+ *
+ * - `baseline` → [BaselineShift.Baseline].
+ * - `sub` → [BaselineShift.Sub].
+ * - `super` → [BaselineShift.Super].
+ * - A value ending with `%` → [BaselineShift.Percentage] with
+ *   `fraction = numericPart / 100` (e.g. `"50%"` → `Percentage(0.5f)`,
+ *   `"-25%"` → `Percentage(-0.25f)`). Resolution against the element's
+ *   font-size is deferred to layout time.
+ * - Any other non-empty token → [BaselineShift.Length] resolved to user units
+ *   via [parseSvgLength] at a fixed 16-unit [LengthContext] (same best-effort
+ *   basis as [parseSvgFontSize]: unitless values and absolute units resolve
+ *   correctly; `em`-suffixed lengths diverge when the font size is not 16 —
+ *   v1 known limitation).
+ * - `inherit` → `null`. `baseline-shift` is NOT inherited; explicit `inherit`
+ *   on a non-inherited property is treated as unset in v1 — there is no
+ *   special inherit path in the style-property plumbing. This is why
+ *   `inheritance-3.svg` is skipped in the test suite.
+ * - Unrecognised input → `null`; the caller leaves the attribute unset so the
+ *   cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The parsed [BaselineShift], or `null` on `inherit` or unrecognised input.
+ */
+internal fun parseSvgBaselineShift(raw: String): BaselineShift? {
+    val trimmed = raw.trim()
+    val lower = trimmed.lowercase()
+    return when (lower) {
+        "baseline" -> {
+            BaselineShift.Baseline
+        }
+
+        "sub" -> {
+            BaselineShift.Sub
+        }
+
+        "super" -> {
+            BaselineShift.Super
+        }
+
+        "inherit" -> {
+            null
+        }
+
+        else -> {
+            if (lower.endsWith("%")) {
+                val num = lower.dropLast(1).toFloatOrNull() ?: return null
+                BaselineShift.Percentage(num / 100f)
+            } else {
+                val length = parseSvgLength(trimmed) ?: return null
+                BaselineShift.Length(length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f)))
+            }
+        }
+    }
+}
 
 /**
  * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`

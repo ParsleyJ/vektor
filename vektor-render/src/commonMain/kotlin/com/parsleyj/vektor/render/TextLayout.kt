@@ -1,9 +1,11 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -15,7 +17,9 @@ import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TextDecoration
 import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
+import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
 
 /**
  * One measured+positioned run: where (SVG pen space, pre-CTM) and what
@@ -78,7 +82,7 @@ internal fun layoutText(
                 accumulator.place(
                     run,
                     measurer.measure(
-                        text = AnnotatedString(run.content),
+                        text = run.style.toComposeAnnotatedString(run.content),
                         style = run.style.toComposeTextStyle(),
                         softWrap = false,
                         density = MEASURE_DENSITY,
@@ -107,6 +111,20 @@ private class PenAccumulator(
     private var penY = start.y
     private val chunks = mutableListOf<MutableList<PlacedRun>>()
 
+    /**
+     * Measure and position one [run] in the running pen state, appending a
+     * [PlacedRun] to the current chunk (or opening a new chunk if [run] carries
+     * an absolute `x` reset).
+     *
+     * The run is placed at `penY − run.baselineShift`: SVG Y grows downward,
+     * so the upward-positive shift subtracts from the pen's Y coordinate. The
+     * running [penY] field is NOT modified by the shift — the offset applies
+     * only to the placed run and does not propagate to subsequent runs. Horizontal
+     * advance ([penX]) is unaffected by the shift.
+     *
+     * @param run the resolved text run to place.
+     * @param layout the pre-measured Compose layout result for [run].
+     */
     fun place(
         run: ResolvedTextRun,
         layout: TextLayoutResult,
@@ -117,7 +135,11 @@ private class PenAccumulator(
         penX += run.dx
         penY += run.dy
         if (startsChunk) chunks += mutableListOf<PlacedRun>()
-        chunks.last() += PlacedRun(run, layout, penX, penY)
+        // Apply baseline-shift to the PLACED penY only — the running penY is
+        // not modified so the shift does not propagate to the next run.
+        // SVG Y grows downward; upward-positive shift subtracts from penY.
+        // Horizontal advance (penX) is unaffected.
+        chunks.last() += PlacedRun(run, layout, penX, penY - run.baselineShift)
         penX += layout.size.width.toFloat()
     }
 
@@ -149,6 +171,17 @@ private class PenAccumulator(
  * IS one user unit. Family names map onto the CSS generic families;
  * any other name falls back to the platform default (by-name lookup
  * needs platform font APIs — out of v1 scope).
+ *
+ * `letterSpacing` is forwarded as `.sp` at the measure density (1 user
+ * unit == 1 sp), so the spacing is absorbed into the whole-run advance
+ * without a per-glyph loop.
+ *
+ * **Gotcha — trailing spacing:** Compose appends the spacing after EVERY
+ * glyph, including the LAST one in the run. The measured run width is
+ * therefore wider than the actual ink by one `letterSpacing` unit.
+ * This shifts MIDDLE/END-anchored chunks and inflates the core text
+ * bounding-box estimate; the `filter-bbox` fixture is skipped for this
+ * reason (v1 known gap).
  */
 private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
     TextStyle(
@@ -168,7 +201,64 @@ private fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
                 "cursive" -> FontFamily.Cursive
                 else -> FontFamily.Default
             },
+        textDecoration = toComposeTextDecoration(textDecoration),
+        letterSpacing = letterSpacing.sp,
     )
+
+/**
+ * Build the [AnnotatedString] for a run, applying `word-spacing` as a
+ * per-space `SpanStyle` letter-spacing bump over each ` ` (U+0020) code point.
+ *
+ * Unlike `letter-spacing` (forwarded once via [toComposeTextStyle] for the whole
+ * run), `word-spacing` must widen ONLY the gaps at space characters, so it is
+ * expressed as spans covering the individual space code points rather than a
+ * single run-wide `TextStyle.letterSpacing`.
+ *
+ * Fast path: when `wordSpacing == 0f` (the common case), a plain [AnnotatedString]
+ * is returned without any spans. Otherwise, every U+0020 in [content] gets a
+ * [SpanStyle] whose `letterSpacing` equals the `wordSpacing` value in `.sp` (1 sp
+ * == 1 user unit at [MEASURE_DENSITY]).
+ *
+ * **Gotcha — trailing-space inclusion:** the span covers the space glyph itself,
+ * so a trailing space in [content] carries the bump too, inflating the measured
+ * run width by one `wordSpacing` unit beyond the final visible ink — the same
+ * anchor/bbox skew the `letterSpacing` trailing-gotcha describes.
+ */
+private fun ResolvedTextStyle.toComposeAnnotatedString(content: String): AnnotatedString {
+    if (wordSpacing == 0f) return AnnotatedString(content)
+    return buildAnnotatedString {
+        append(content)
+        content.forEachIndexed { i, ch ->
+            if (ch == ' ') addStyle(SpanStyle(letterSpacing = wordSpacing.sp), i, i + 1)
+        }
+    }
+}
+
+/**
+ * Map a [TextDecoration] onto the Compose [ComposeTextDecoration] for the
+ * lines the Compose text system natively supports.
+ *
+ * Maps [TextDecoration.underline] → [ComposeTextDecoration.Underline] and
+ * [TextDecoration.lineThrough] → [ComposeTextDecoration.LineThrough].
+ * Returns [ComposeTextDecoration.None] when neither bit is set.
+ *
+ * **Gotcha — overline:** [TextDecoration.overline] is NOT a
+ * [ComposeTextDecoration] variant (Compose has no native overline decoration).
+ * It is drawn manually by the renderer via [drawOverline] AFTER each run's
+ * [drawText] call; this function intentionally ignores the overline bit.
+ */
+private fun toComposeTextDecoration(decoration: TextDecoration): ComposeTextDecoration {
+    val decorations =
+        buildList {
+            if (decoration.underline) add(ComposeTextDecoration.Underline)
+            if (decoration.lineThrough) add(ComposeTextDecoration.LineThrough)
+        }
+    return when (decorations.size) {
+        0 -> ComposeTextDecoration.None
+        1 -> decorations.first()
+        else -> ComposeTextDecoration.combine(decorations)
+    }
+}
 
 /** SVG user units ARE the layout units — see [layoutText]. */
 private val MEASURE_DENSITY: Density = Density(1f)

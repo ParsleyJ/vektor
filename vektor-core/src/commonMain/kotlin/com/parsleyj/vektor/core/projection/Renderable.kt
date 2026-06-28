@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TextDecoration
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -582,6 +583,19 @@ data class ResolvedTextRun(
     val y: Float? = null,
     val dx: Float = 0f,
     val dy: Float = 0f,
+    /**
+     * Cumulative `baseline-shift` for this run in user units, upward-positive.
+     * Zero means no shift. This is the SUM of all ancestor tspan shifts resolved
+     * against each tspan's own font-size — the renderer places the run at
+     * `penY − baselineShift` (SVG Y grows downward; upward-positive subtracts).
+     *
+     * This is a pen geometry offset, NOT a glyph-style attribute: it shifts
+     * where the run is placed on the canvas but does not alter font metrics,
+     * horizontal advance, or any field in [ResolvedTextStyle]. The running
+     * pen-Y after this run is also unaffected — the shift applies only to
+     * the placed run, not to subsequent runs.
+     */
+    val baselineShift: Float = 0f,
     val style: ResolvedTextStyle,
 )
 
@@ -601,6 +615,48 @@ data class ResolvedTextStyle(
     val fontWeight: Int,
     val fontStyle: FontStyle,
     val textAnchor: TextAnchor,
+    /**
+     * Resolved decoration line set for this run.
+     *
+     * Defaults to [TextDecoration.NONE] (no lines). When one or more lines
+     * are active, the renderer paints them using this run's [fill] colour —
+     * no separate paint, no stroke, no independent opacity (v1 gap).
+     * Overline is drawn manually by the renderer; underline and line-through
+     * are forwarded to the platform text decoration system.
+     */
+    val textDecoration: TextDecoration = TextDecoration.NONE,
+    /**
+     * Resolved inter-character spacing in user units for this run (`letter-spacing`).
+     * Defaults to `0f` (the `normal` initial). Negative values tighten gaps.
+     *
+     * The renderer maps this onto Compose `TextStyle.letterSpacing` as `.sp` at
+     * `Density(1f)`, so 1 user unit == 1 sp == 1 layout pixel at the measure density.
+     * The spacing is absorbed into the run's total measured advance.
+     *
+     * **Gotcha:** Compose adds the spacing after EVERY glyph, including the LAST one
+     * in the run (trailing-space inclusion). This inflates the measured run width by
+     * one `letterSpacing` unit beyond the final glyph's ink, which shifts
+     * MIDDLE/END-anchored chunks rightward and causes the core text bounding-box
+     * estimate to be wider than actual ink. The `filter-bbox` fixture is skipped
+     * for this reason (v1 known gap).
+     */
+    val letterSpacing: Float = 0f,
+    /**
+     * Resolved inter-word spacing in user units for this run (`word-spacing`).
+     * Defaults to `0f` (the `normal` initial). Negative values tighten the gaps
+     * at space characters.
+     *
+     * The renderer applies this as a per-space `SpanStyle` letter-spacing bump
+     * over each ` ` (U+0020) code point in the run, so only the gaps at spaces
+     * widen — unlike `letter-spacing`, which widens every inter-glyph gap.
+     *
+     * **Gotcha:** the per-space `SpanStyle` covers the space glyph itself, so a
+     * TRAILING space in a run carries the bump too (trailing-inclusion), which
+     * inflates the measured run width by one `wordSpacing` unit beyond the final
+     * visible ink — the same anchor/bbox skew the `letterSpacing` trailing
+     * gotcha describes.
+     */
+    val wordSpacing: Float = 0f,
     val fill: Color.Resolved?,
     /**
      * Per-run paint suppression from `visibility:hidden`; `false` = this

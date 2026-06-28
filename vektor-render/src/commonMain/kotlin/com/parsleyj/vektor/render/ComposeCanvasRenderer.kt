@@ -189,15 +189,30 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     for (placed in chunk.runs) {
                         if (!placed.run.style.visible) continue
                         val fill = placed.run.style.fill ?: continue
+                        val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
+                        val runStartX = placed.penX + chunk.anchorShift
+                        val runEndX =
+                            runStartX +
+                                placed.layout.size.width
+                                    .toFloat()
                         drawText(
                             textLayoutResult = placed.layout,
-                            color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity),
+                            color = runColor,
                             topLeft =
                                 Offset(
-                                    placed.penX + chunk.anchorShift,
+                                    runStartX,
                                     placed.penY - placed.layout.firstBaseline,
                                 ),
                         )
+                        if (placed.run.style.textDecoration.overline) {
+                            drawOverline(
+                                startX = runStartX,
+                                endX = runEndX,
+                                baselineY = placed.penY,
+                                firstBaseline = placed.layout.firstBaseline,
+                                color = runColor,
+                            )
+                        }
                     }
                 }
             }
@@ -485,4 +500,44 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             StrokeLineJoin.Round -> StrokeJoin.Round
             StrokeLineJoin.Bevel -> StrokeJoin.Bevel
         }
+}
+
+/**
+ * Draw a horizontal overline rule from [startX] to [endX], colored by [color].
+ *
+ * Overline is not a Compose `TextDecoration` variant and must be drawn
+ * manually by the renderer after each run's `drawText` call. The line is
+ * placed above the layout-box top edge, derived from [firstBaseline] (the
+ * distance from the layout-box top to the SVG baseline):
+ *
+ *   `y = baselineY - firstBaseline - firstBaseline * 0.3f`
+ *
+ * Stroke width is `firstBaseline / 12`, floored at 1 px — proportional to
+ * font size.
+ *
+ * **Gotcha — fill only:** [color] is the run's resolved fill colour. No
+ * stroke paint and no independent decoration colour are applied (v1 gap;
+ * mirrors [TextDecoration]'s documented paint constraint).
+ *
+ * @param startX run-start x in node-local pen space (after anchor shift).
+ * @param endX run-end x in node-local pen space.
+ * @param baselineY SVG baseline y for the run.
+ * @param firstBaseline layout-box top-to-baseline distance from [TextLayoutResult][androidx.compose.ui.text.TextLayoutResult].
+ * @param color resolved run fill colour (opacity already folded in by the caller).
+ */
+private fun DrawScope.drawOverline(
+    startX: Float,
+    endX: Float,
+    baselineY: Float,
+    firstBaseline: Float,
+    color: ComposeColor,
+) {
+    val strokeWidth = (firstBaseline / 12f).coerceAtLeast(1f)
+    val lineY = baselineY - firstBaseline - firstBaseline * 0.3f
+    drawLine(
+        color = color,
+        start = Offset(startX, lineY),
+        end = Offset(endX, lineY),
+        strokeWidth = strokeWidth,
+    )
 }

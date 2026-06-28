@@ -74,8 +74,29 @@ value class ResolvedStyle(
     /** Resolved `font-style` (initial: NORMAL). */
     val fontStyle: FontStyle get() = style.fontStyle ?: SvgInitialValues.FONT_STYLE
 
+    /** Resolved `font-stretch` (initial: [FontStretch.Normal]). */
+    val fontStretch: FontStretch get() = style.fontStretch ?: SvgInitialValues.FONT_STRETCH
+
+    /** Resolved `font-variant` (initial: [FontVariant.NORMAL]). */
+    val fontVariant: FontVariant get() = style.fontVariant ?: SvgInitialValues.FONT_VARIANT
+
+    /** Resolved `font-kerning` (initial: [FontKerning.AUTO]). */
+    val fontKerning: FontKerning get() = style.fontKerning ?: SvgInitialValues.FONT_KERNING
+
     /** Resolved `text-anchor` (initial: START). */
     val textAnchor: TextAnchor get() = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
+
+    /** Resolved `text-decoration` (initial: NONE). */
+    val textDecoration: TextDecoration get() = style.textDecoration ?: SvgInitialValues.TEXT_DECORATION
+
+    /** Resolved `letter-spacing` in user units (initial: `0f` — `normal`). */
+    val letterSpacing: Float get() = style.letterSpacing ?: SvgInitialValues.LETTER_SPACING
+
+    /** Resolved `word-spacing` in user units (initial: `0f` — `normal`). */
+    val wordSpacing: Float get() = style.wordSpacing ?: SvgInitialValues.WORD_SPACING
+
+    /** Resolved `baseline-shift` (initial: [BaselineShift.Baseline] — no shift). */
+    val baselineShift: BaselineShift get() = style.baselineShift ?: SvgInitialValues.BASELINE_SHIFT
 
     /** Resolved `display` (initial: Inline). */
     val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
