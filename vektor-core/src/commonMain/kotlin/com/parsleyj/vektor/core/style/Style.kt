@@ -45,6 +45,108 @@ enum class FillRule {
     EvenOdd,
 }
 
+/**
+ * Whether an element generates box-level rendered output (`display`).
+ *
+ * [None] removes the element and its entire subtree from layout, bounding-box
+ * computation, and rendering — as if the element were absent from the document.
+ * This differs from `visibility:hidden`, which keeps the element in layout
+ * (preserving its space and contributing to bounding boxes) while suppressing
+ * paint.
+ *
+ * **NOT inherited.** A `display:none` ancestor prunes its whole subtree at
+ * projection regardless of the `display` value on any descendant.
+ *
+ * Initial value: [Inline].
+ */
+enum class Display {
+    /** Element participates in layout and rendering. The initial value. */
+    Inline,
+
+    /**
+     * Element and its entire subtree are excluded from layout, bounding-box
+     * computation, and rendering. Distinct from `visibility:hidden`: the
+     * element occupies no space and contributes no geometry.
+     */
+    None,
+}
+
+/**
+ * Whether a painted element's content is shown (`visibility`).
+ *
+ * **Inherited** (unlike [Display], which is not). The initial value is
+ * [Visible]; a `null` [Style.visibility] means "unset — inherit from
+ * parent" (resolved to [Visible] at the cascade root by
+ * [SvgInitialValues.VISIBILITY]).
+ *
+ * **Key contrasts with [Display.None]:**
+ * - [Hidden] suppresses paint only. The element still participates in
+ *   layout and bounding-box computation — it occupies space and
+ *   contributes to ancestor bounds.
+ * - [Display.None] removes the element and its subtree from layout,
+ *   bounding-box computation, and rendering entirely.
+ *
+ * **Re-showability:** because `visibility` is inherited, a descendant
+ * that explicitly sets `visibility:visible` ([Visible]) will be painted
+ * even when an ancestor is [Hidden]. This is different from
+ * [Display.None], which prunes the whole subtree unconditionally.
+ *
+ * **`collapse`:** the CSS keyword `collapse` is coerced to [Hidden] for
+ * all non-table elements (SVG has no table layout); it is not a distinct
+ * enum member.
+ */
+enum class Visibility {
+    /** Element content is painted. The initial value. */
+    Visible,
+
+    /**
+     * Element content is not painted, but the element still occupies
+     * layout space and contributes to bounding-box computation.
+     *
+     * A descendant that explicitly carries [Visible] will be painted even
+     * under a [Hidden] ancestor — visibility is re-settable per subtree.
+     */
+    Hidden,
+}
+
+/**
+ * Resampling hint for scaled raster `<image>` content (`image-rendering`).
+ *
+ * **Inherited.** Initial value: [Smooth].
+ *
+ * The seven CSS/SVG keywords (`auto`, `optimizeQuality`, `smooth`,
+ * `high-quality`, `optimizeSpeed`, `crisp-edges`, `pixelated`) collapse to
+ * these two effective modes at parse time.
+ */
+enum class ImageRendering {
+    /** Smooth (bilinear/quality) resampling. The initial value. */
+    Smooth,
+
+    /** Nearest-neighbour resampling — preserve hard pixel edges. */
+    Pixelated,
+}
+
+/**
+ * Antialiasing hint for vector shape edges (`shape-rendering`).
+ *
+ * **Inherited.** Initial value: [GeometricPrecision].
+ *
+ * The CSS/SVG keywords collapse to these two effective modes at parse
+ * time: `auto`/`geometricPrecision` → [GeometricPrecision] (antialiased,
+ * the initial value); `optimizeSpeed`/`crispEdges` → [CrispEdges]
+ * (antialiasing OFF). NOTE: v1 does NOT honor [CrispEdges] in the
+ * renderer (Compose `DrawScope` cannot disable antialiasing without a
+ * native-paint fork); the hint is parsed, cascaded, and resolvable but
+ * render-honoring is deferred.
+ */
+enum class ShapeRendering {
+    /** Antialiased shape edges (`auto`/`geometricPrecision`). The initial value. */
+    GeometricPrecision,
+
+    /** Antialiasing OFF — crisp pixel-aligned edges (`optimizeSpeed`/`crispEdges`). */
+    CrispEdges,
+}
+
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
 enum class TextAnchor {
     /** Anchor the start edge of the text at x. */
@@ -79,9 +181,8 @@ enum class FontStyle {
  * "inherit whatever the parent has".
  *
  * The full v1 field surface is declared here so node classes never
- * change shape again, but the current slice parses and
- * renders only [fill]; the cascade that consumes the rest lands
- * in a later phase.
+ * change shape again. Many properties are now parsed and cascade-resolved;
+ * see [ResolvedStyle] for the defaulted projection view.
  */
 data class Style(
     /** Fill paint (`fill`). Initial: solid black. */
@@ -144,6 +245,14 @@ data class Style(
     val fontStyle: FontStyle? = null,
     /** Text chunk anchoring (`text-anchor`). Inherited. Initial: [TextAnchor.START]. */
     val textAnchor: TextAnchor? = null,
+    /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
+    val display: Display? = null,
+    /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
+    val visibility: Visibility? = null,
+    /** Raster resampling hint (`image-rendering`). Inherited. Initial: [ImageRendering.Smooth]. */
+    val imageRendering: ImageRendering? = null,
+    /** Shape edge antialiasing hint (`shape-rendering`). Inherited. Initial: [ShapeRendering.GeometricPrecision]. */
+    val shapeRendering: ShapeRendering? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
     companion object {
@@ -184,6 +293,13 @@ data class Style(
                 fontWeight = SvgInitialValues.FONT_WEIGHT,
                 fontStyle = SvgInitialValues.FONT_STYLE,
                 textAnchor = SvgInitialValues.TEXT_ANCHOR,
+                display = SvgInitialValues.DISPLAY,
+                // visibility is inherited but NOT seeded in INITIAL: null propagates
+                // through ?:, so only explicit Hidden/Visible values travel through the
+                // cascade.  ResolvedStyle.visibility still defaults null to Visible at
+                // projection time, so the initial rendering behaviour is correct.
+                // Not seeding here preserves CoW identity for nodes whose fullStyle
+                // omits visibility (the most common case — no rebuild for "unset" nodes).
             )
     }
 }
@@ -254,4 +370,16 @@ internal object SvgInitialValues {
 
     /** Initial `text-anchor`. */
     val TEXT_ANCHOR: TextAnchor = TextAnchor.START
+
+    /** Initial `display`. */
+    val DISPLAY: Display = Display.Inline
+
+    /** Initial `visibility`: [Visibility.Visible]. */
+    val VISIBILITY: Visibility = Visibility.Visible
+
+    /** Initial `image-rendering`: [ImageRendering.Smooth]. */
+    val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth
+
+    /** Initial `shape-rendering`: [ShapeRendering.GeometricPrecision]. */
+    val SHAPE_RENDERING: ShapeRendering = ShapeRendering.GeometricPrecision
 }

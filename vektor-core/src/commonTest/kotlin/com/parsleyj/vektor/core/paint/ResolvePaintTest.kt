@@ -489,6 +489,26 @@ class ResolvePaintTest {
         assertEquals(null, leaf.stroke, "a dangling stroke reference must not produce a stroke")
     }
 
+    @Test
+    fun `stroke Paint CurrentColor with style color set resolves through PaintProjection to that color`() {
+        // stroke=CurrentColor, style.color=green → ResolvedStroke.paint == Solid(green)
+        // Companion to the fill-side Paint.CurrentColor test; exercises the
+        // defensive Paint.CurrentColor branch in PaintProjection.resolveStroke.
+        val style =
+            Style(
+                fill = Paint.None,
+                stroke = Paint.CurrentColor,
+                strokeWidth = 1f,
+                color = green,
+            )
+        val leaf = projectCircle(style)
+        val stroke = leaf.stroke ?: fail("expected a ResolvedStroke for stroke=CurrentColor")
+        val paint = solidOf(stroke.paint)
+        assertEquals(green.r, paint.color.r, "r must match green.r")
+        assertEquals(green.g, paint.color.g, "g must match green.g")
+        assertEquals(green.b, paint.color.b, "b must match green.b")
+    }
+
     // ========== BOUNDS OUTSET =================================================
 
     @Test

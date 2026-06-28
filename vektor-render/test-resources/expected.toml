@@ -772,13 +772,19 @@
 "masking/clipPath/with-use-child.svg" = 98
 
 # "fail" sentinels: CSS basic-shape clip-path values (circle(...)) and
-# display/visibility on clip children are unsupported;
-# root-svg-without-size needs intrinsic sizing semantics.
+# visibility on clip children and root-svg-without-size are unsupported.
 "masking/clipPath/circle-shorthand-with-stroke-box.svg" = "fail"
 "masking/clipPath/circle-shorthand-with-view-box.svg" = "fail"
 "masking/clipPath/circle-shorthand.svg" = "fail"
+# invisible-child-1's clip child has visibility="hidden". PAI-2 correctly does
+# NOT drop clip geometry for visibility:hidden (unlike display:none), so the
+# hidden child still contributes to the clip silhouette. The residual "fail" is
+# a PRE-EXISTING mismatch from another unimplemented aspect of this fixture.
 "masking/clipPath/invisible-child-1.svg" = "fail"
-"masking/clipPath/invisible-child-2.svg" = "fail"
+# invisible-child-2 uses display="none" on the path inside <clipPath>;
+# PAI-1 landed display:none so the path is invisible → empty clip → blank.
+# live 100.0; Tier-1 MARGIN 1 → floor 98.
+"masking/clipPath/invisible-child-2.svg" = 98
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
 
 # --- <use> + <symbol> + <defs> -----------------------------------
@@ -853,14 +859,16 @@
 # Tier-1 floor 98 (MARGIN 1).
 "structure/use/complex-style-resolving-order.svg" = 98
 
+# display-inheritance: <use display="none"> precedence fixed (PAI-1).
+# Live SSIM 100.00; Tier-1 floor 99 (margin 1).
+"structure/use/display-inheritance.svg" = 99
+
 # Out-of-v1-scope "fail" sentinels:
 # - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
 #   svg viewports are not in the v1 model; parser warns + drops).
-# - display-inheritance: the `display` property is unsupported.
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
-"structure/use/display-inheritance.svg" = "fail"
 "structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = "fail"
 "structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
 "structure/use/xlink-to-an-external-file.svg" = "fail"
@@ -1423,3 +1431,147 @@
 "filters/feDropShadow/with-offset-clipped.svg" = 98
 "filters/feDropShadow/with-percent-offset.svg" = 98
 "filters/feDropShadow/hsla-color.svg" = 98
+
+# ===========================================================================
+# painting/display — PAI-1 (display:none)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #171). display:none suppresses rendering of
+# the element and its subtree; display:inline is the default.
+#
+# Tier-1 shape fixtures (MARGIN policy):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#
+# Tier-2 text_heavy fixtures (tspan with display:none):
+#   jvm floor = 90 (generous sentinel per Tier-2 policy).
+#   Non-JVM values: policy leeway for pending on-device surfaces.
+
+# none-on-rect: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/none-on-rect.svg" = 98
+
+# bBox-impact: live 99.97 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/bBox-impact.svg" = 98
+
+# none-on-svg: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/none-on-svg.svg" = 98
+
+# none-on-defs: live 98.54 → Tier-1 MARGIN 2 ([95,99) bucket) → floor 96.
+"painting/display/none-on-defs.svg" = 96
+
+# none-on-linearGradient: live 98.54 → Tier-1 MARGIN 2 ([95,99) bucket) → floor 96.
+"painting/display/none-on-linearGradient.svg" = 96
+
+# none-on-clipPath: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/display/none-on-clipPath.svg" = 98
+
+# none-on-tspan-1: live jvm 92.50 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
+"painting/display/none-on-tspan-1.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# none-on-tspan-2: live jvm 100.00 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
+"painting/display/none-on-tspan-2.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# none-on-tref: live 93.32 but <tref> is deprecated and deferred to TXT-13;
+# coincidental near-match — leave implicit-skip until tref lands.
+
+# (implicit skip — no entry needed for none-on-tref.svg)
+
+# ===========================================================================
+# painting/visibility — PAI-2 (visibility:hidden)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #172). visibility:hidden suppresses rendering
+# of the element but does not remove it from layout (bbox still participates).
+#
+# Tier-1 shape fixtures (MARGIN policy):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#
+# Tier-2 text_heavy fixtures (text/tspan with visibility):
+#   jvm floor = 90 (generous sentinel per Tier-2 policy).
+#   Non-JVM values: policy leeway for pending on-device surfaces.
+
+# hidden-on-shape: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/visibility/hidden-on-shape.svg" = 98
+
+# hidden-on-group: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+"painting/visibility/hidden-on-group.svg" = 98
+
+# bbox-impact-1: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+# (rect3 is invisible but still contributes to the bbox used by the clip.)
+"painting/visibility/bbox-impact-1.svg" = 98
+
+# bbox-impact-2: live 100.00 → Tier-1 MARGIN 1 → floor 98.
+# (rect3 is invisible but still contributes to the bbox used by the clip.)
+"painting/visibility/bbox-impact-2.svg" = 98
+
+# bbox-impact-3: live jvm 99.27 → Tier-2 text_heavy (text1 invisible but
+# impacts bbox; text2 rendered with system fonts); jvm floor 90 (generous sentinel).
+"painting/visibility/bbox-impact-3.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# hidden-on-tspan: live jvm 99.57 → Tier-2 text_heavy (hidden tspan preserves
+# layout space; text rendered with system fonts); jvm floor 90 (generous sentinel).
+"painting/visibility/hidden-on-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# collapse-on-tspan: live jvm 99.57 → Tier-2 text_heavy (visibility:collapse
+# on tspan; text rendered with system fonts); jvm floor 90 (generous sentinel).
+"painting/visibility/collapse-on-tspan.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ===========================================================================
+# painting/image-rendering — PAI-3 (image-rendering property)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #173). image-rendering hints the rasteriser's
+# resampling quality for <image> and feImage elements.
+#
+# Tier-1 Margin policy (shape fixtures):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#   < 95  → leave implicit-skip (Skiko sampler phase can diverge from resvg)
+
+# optimizeSpeed: live 92.36 — PAI-3 directly affects this raster <image>.
+# Skiko maps image-rendering="optimizeSpeed" (Pixelated) to FilterQuality.None
+# (nearest-neighbour; Low is bilinear), which can produce sub-pixel phase shifts
+# vs. resvg's sampler; SSIM lands at 92.36, below the 95 Tier-1 floor threshold.
+# Leave implicit-skip until the sampling delta closes.
+# (implicit skip — no entry for optimizeSpeed.svg)
+
+# optimizeSpeed-on-SVG: live 36.55 — href is a data:image/svg+xml nested SVG;
+# VeKTor does not resolve nested-SVG-in-<image> (different feature, not PAI-3).
+# (implicit skip — no entry for optimizeSpeed-on-SVG.svg)
+
+# on-feImage: live 50.71 — image-rendering on an feImage filter primitive;
+# depends on feImage filter support (not the <image> path, not PAI-3).
+# (implicit skip — no entry for on-feImage.svg)
+
+# ===========================================================================
+# painting/shape-rendering — PAI-5 (shape-rendering property)
+# ===========================================================================
+# Probe sweep 2026-06-24 (issue #177). shape-rendering is parsed and cascaded
+# but the renderer does NOT honour crispEdges in v1: antialiasing stays ON.
+#
+# Tier-1 Margin policy (shape fixtures):
+#   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
+#   [95, 99) → MARGIN 2 → floor = floor(live) − 2
+#   < 95  → leave implicit-skip
+#
+# crispEdges / optimizeSpeed (circle): Compose DrawScope cannot disable AA
+# without a native-paint fork; VeKTor renders antialiased, resvg renders
+# aliased for these hints. Deferred to a future render-honoring issue.
+# Same applies to on-horizontal-line and inheritance (both exercise crispEdges
+# inheritance). All four fixtures share this skip reason.
+# (implicit skip — no entry for crispEdges-on-circle.svg, optimizeSpeed-on-circle.svg,
+#  on-horizontal-line.svg, inheritance.svg)
+
+# path-with-marker: live 97.84 — blocked on <marker> support (PAI-6).
+# (implicit skip — no entry for path-with-marker.svg)
+
+# auto-on-circle: live 99.98 — shape-rendering="auto" is a no-op (antialiased).
+# Tier-1 MARGIN 1 → floor 98.
+"painting/shape-rendering/auto-on-circle.svg" = 98
+
+# geometricPrecision-on-circle: live 99.98 — geometricPrecision is a no-op
+# (same as auto; VeKTor already renders with geometric precision). Tier-1
+# MARGIN 1 → floor 98.
+"painting/shape-rendering/geometricPrecision-on-circle.svg" = 98
+
+# optimizeSpeed-on-text: live 100.00 — shape-rendering on a <text> element is
+# a no-op (text uses its own rendering pipeline). Text-heavy sentinel.
+"painting/shape-rendering/optimizeSpeed-on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }

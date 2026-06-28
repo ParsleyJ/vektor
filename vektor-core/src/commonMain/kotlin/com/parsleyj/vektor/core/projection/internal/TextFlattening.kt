@@ -8,7 +8,9 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
 
 /**
@@ -93,6 +95,7 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.Tspan -> {
+                    if (run.style.display == Display.None) continue
                     if (run.x != null) carry.x = run.x
                     if (run.y != null) carry.y = run.y
                     carry.dx += run.dx
@@ -122,6 +125,7 @@ internal object TextFlattening {
             fontWeight = own.fontWeight ?: parent.fontWeight,
             fontStyle = own.fontStyle ?: parent.fontStyle,
             textAnchor = own.textAnchor ?: parent.textAnchor,
+            visibility = own.visibility ?: parent.visibility,
         )
 
     /**
@@ -159,6 +163,7 @@ internal object TextFlattening {
             fontStyle = resolved.fontStyle,
             textAnchor = resolved.textAnchor,
             fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
+            visible = resolved.visibility == Visibility.Visible,
         )
     }
 }

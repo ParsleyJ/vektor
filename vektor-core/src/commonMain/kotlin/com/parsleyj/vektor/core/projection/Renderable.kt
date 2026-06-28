@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.TextAnchor
 import kotlinx.collections.immutable.ImmutableList
 
@@ -191,6 +192,12 @@ data class PathLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
+    /**
+     * Paint suppression from `visibility:hidden`; `false` = the shape is
+     * not drawn but still occupies layout space and contributes to
+     * bounding-box computation. Default `true` (painted).
+     */
+    val visible: Boolean = true,
 ) : Renderable {
     /** The stroke-outset geometry AABB ([bounds]). */
     override val localBounds: Rect get() = bounds
@@ -273,6 +280,18 @@ data class ImageLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
+    /**
+     * Paint suppression from `visibility:hidden`; `false` = the image is
+     * not drawn but still occupies layout space and contributes to
+     * bounding-box computation. Default `true` (painted).
+     */
+    val visible: Boolean = true,
+    /**
+     * Resolved `image-rendering` scaling hint for this raster image.
+     * Defaults to [ImageRendering.Smooth] so pre-existing `ImageLike(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     */
+    val imageRendering: ImageRendering = ImageRendering.Smooth,
 ) : Renderable {
     /** The destination rect the bitmap is fitted into ([dst]). */
     override val localBounds: Rect get() = dst
@@ -345,6 +364,13 @@ data class ResolvedTextStyle(
     val fontStyle: FontStyle,
     val textAnchor: TextAnchor,
     val fill: Color.Resolved?,
+    /**
+     * Per-run paint suppression from `visibility:hidden`; `false` = this
+     * run is not drawn. The run's contribution to [TextLike.localBounds]
+     * is computed regardless — geometry is retained even when not painted.
+     * Default `true` (painted).
+     */
+    val visible: Boolean = true,
 )
 
 /**

@@ -16,11 +16,15 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.Visibility
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -288,6 +292,88 @@ internal fun parseSvgFillRule(raw: String): FillRule? =
         "evenodd" -> FillRule.EvenOdd
         else -> null
     }
+
+/**
+ * Parse a `display` keyword to [Display].
+ *
+ * - `"none"` (case-insensitive) → [Display.None].
+ * - Any other non-blank keyword → [Display.Inline] (permissive: unknown
+ *   box-generating keywords render rather than disappear).
+ * - Blank input → `null`; the caller leaves the attribute unset.
+ */
+internal fun parseSvgDisplay(raw: String): Display? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "none" -> Display.None
+        else -> Display.Inline
+    }
+}
+
+/**
+ * Parse a `visibility` keyword to [Visibility].
+ *
+ * - `"visible"` → [Visibility.Visible].
+ * - `"hidden"` or `"collapse"` → [Visibility.Hidden] (`collapse` behaves
+ *   identically to `hidden` for non-row/column elements per the SVG spec).
+ * - Blank input → `null`; the caller leaves the attribute unset so it
+ *   inherits from the cascade.
+ * - Any other unrecognised keyword → `null`; the caller warns and leaves
+ *   the attribute unset.
+ *
+ * **Stricter than [parseSvgDisplay]:** unknown keywords return `null` here
+ * (unset/inherit), whereas [parseSvgDisplay] maps unknown keywords to
+ * [Display.Inline] (permissive). Silently promoting an unrecognised
+ * visibility keyword to [Visibility.Visible] would incorrectly paint
+ * elements the author intended to suppress.
+ */
+internal fun parseSvgVisibility(raw: String): Visibility? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "visible" -> Visibility.Visible
+        "hidden", "collapse" -> Visibility.Hidden
+        else -> null
+    }
+}
+
+/**
+ * Parse an `image-rendering` keyword to [ImageRendering].
+ *
+ * Keyword mapping per SVG2 / CSS Image Rendering (case-insensitive):
+ * - `auto`, `optimizeQuality`, `smooth`, `high-quality` → [ImageRendering.Smooth]
+ * - `optimizeSpeed`, `crisp-edges`, `pixelated` → [ImageRendering.Pixelated]
+ * - blank or unrecognised → `null`; the caller leaves the attribute unset so
+ *   it inherits from the cascade.
+ */
+internal fun parseSvgImageRendering(raw: String): ImageRendering? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "auto", "optimizequality", "smooth", "high-quality" -> ImageRendering.Smooth
+        "optimizespeed", "crisp-edges", "pixelated" -> ImageRendering.Pixelated
+        else -> null
+    }
+}
+
+/**
+ * Parse a `shape-rendering` keyword to [ShapeRendering].
+ *
+ * Keyword mapping per SVG2 / CSS Shape Rendering (case-insensitive):
+ * - `auto`, `geometricPrecision` → [ShapeRendering.GeometricPrecision]
+ * - `optimizeSpeed`, `crispEdges` → [ShapeRendering.CrispEdges]
+ * - blank or unrecognised → `null`; the caller leaves the attribute unset so
+ *   it inherits from the cascade.
+ */
+internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "auto", "geometricprecision" -> ShapeRendering.GeometricPrecision
+        "optimizespeed", "crispedges" -> ShapeRendering.CrispEdges
+        else -> null
+    }
+}
 
 /**
  * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).
