@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
@@ -197,6 +198,165 @@ data class SvgClipPath internal constructor(
             attribute(
                 get = { it.clipPathUnits },
                 set = { node, value -> node.copy(clipPathUnits = value) },
+            )
+    }
+}
+
+/**
+ * Coordinate-system choice for the `<mask>` element's REGION
+ * (`maskUnits`) — the `x`/`y`/`width`/`height` clipping rectangle.
+ *
+ * [OBJECT_BOUNDING_BOX] is the SVG default: region coordinates are
+ * fractions of the masked element's geometry bounding box. When absent
+ * on the `<mask>` element, all four region attrs default to the
+ * `−10%..120%` outset regardless of which unit mode is in effect
+ * (see [MaskProjection.resolve]).
+ */
+enum class MaskUnits {
+    /**
+     * Region rect is in the user coordinate system in place when the
+     * mask is referenced. Coordinate values are absolute user-space
+     * lengths; `%` resolves against the masked element's bounding-box
+     * axis lengths.
+     */
+    USER_SPACE_ON_USE,
+
+    /**
+     * Region rect is in fractions of the MASKED element's geometry
+     * bounding box. `1.0` = full bbox extent on that axis. The SVG
+     * default.
+     */
+    OBJECT_BOUNDING_BOX,
+}
+
+/**
+ * Coordinate-system choice for the `<mask>` element's CHILD content
+ * (`maskContentUnits`) — the coordinate system the mask children's
+ * geometry is expressed in.
+ *
+ * [USER_SPACE_ON_USE] is the SVG default: children use the same user
+ * coordinate system that was in place when the mask was referenced.
+ * [OBJECT_BOUNDING_BOX] pre-multiplies a `translate(bx,by)·scale(bw,bh)`
+ * CTM into each child's node-local transform so that `(0,0)` maps to the
+ * masked element's bbox origin and `(1,1)` maps to its far corner.
+ */
+enum class MaskContentUnits {
+    /**
+     * Mask children are in the user coordinate system in place when the
+     * mask is referenced. The SVG default.
+     */
+    USER_SPACE_ON_USE,
+
+    /**
+     * Mask children are in fractions of the MASKED element's geometry
+     * bounding box. A `translate(bx,by)·scale(bw,bh)` CTM is composed
+     * into each child's node-local transform before projection.
+     */
+    OBJECT_BOUNDING_BOX,
+}
+
+/**
+ * How a `<mask>`'s rendered content is converted into the per-pixel
+ * coverage value that multiplies the masked element's alpha (`mask-type`
+ * attribute or `style="mask-type:..."` on the `<mask>` element itself).
+ *
+ * [LUMINANCE] is the SVG default. [ALPHA] produces `clip-path`-like
+ * hard coverage when the mask content is opaque.
+ *
+ * **Gotcha:** `mask-type` is read from the **`<mask>` element's own
+ * resolved style**, not from the referencing element. A
+ * `style="mask-type:alpha"` on the masked shape has no effect.
+ */
+enum class MaskType {
+    /**
+     * Coverage = `luma(color) × alpha` of the mask content (SVG
+     * §16.6.3, ITU-R BT.709 coefficients: 0.2125R + 0.7154G + 0.0721B).
+     * The SVG default.
+     */
+    LUMINANCE,
+
+    /** Coverage = the raw alpha channel of the mask content. */
+    ALPHA,
+}
+
+/**
+ * The `<mask>` element: a DEFINITIONAL container whose children describe
+ * a soft (per-pixel) coverage map applied to a referencing element's
+ * rendered output.
+ *
+ * Elements reference it via `mask="url(#id)"` ([Style.mask]); the
+ * projection resolves the reference through [SvgDocument.maskById] and
+ * attaches the lowered mask sub-tree to the masked element's
+ * [Renderable.Container] as a [MaskSpec]. Distinct from [SvgClipPath],
+ * which carries a hard 1-bit clip; a mask allows partial (anti-aliased)
+ * coverage and luminance-based transparency.
+ *
+ * **Region** ([x]/[y]/[width]/[height]): the mask's clipping rectangle,
+ * interpreted in the [maskUnits] coordinate system. `null` on any
+ * dimension means "use the SVG default −10%..120% outset of the masked
+ * element's bounding box" (applied by the projection regardless of which
+ * [maskUnits] mode is active).
+ *
+ * **Content coordinate system** ([maskContentUnits]): selects whether
+ * child geometry is in user space (default) or in fractions of the masked
+ * element's bounding box. When [MaskContentUnits.OBJECT_BOUNDING_BOX], a
+ * `translate(bx,by)·scale(bw,bh)` CTM is composed into each child's
+ * transform during projection. The mask element's own `transform`
+ * attribute is IGNORED per SVG spec.
+ *
+ * **Coverage mode** ([Style.maskType] on this node's [style]): a
+ * `mask-type` presentation attribute or `style="mask-type:alpha"` on the
+ * `<mask>` element itself selects alpha vs luminance (default) coverage.
+ * The cascaded value is read from this node's [style] by the projection.
+ *
+ * **Children** still participate in the cascade; their presentation
+ * attributes are honored when projecting the coverage renderables.
+ *
+ * The primary constructor is `internal`; mint via [Build.mask].
+ *
+ * @see com.parsleyj.vektor.core.projection.internal.MaskProjection
+ * @see com.parsleyj.vektor.core.projection.MaskSpec
+ * @see SvgDocument.maskById
+ */
+@ConsistentCopyVisibility
+data class SvgMask internal constructor(
+    override val nodeId: NodeId,
+    override val id: String?,
+    override val children: ImmutableList<SvgNode>,
+    val maskUnits: MaskUnits = MaskUnits.OBJECT_BOUNDING_BOX,
+    val maskContentUnits: MaskContentUnits = MaskContentUnits.USER_SPACE_ON_USE,
+    val x: Length? = null,
+    val y: Length? = null,
+    val width: Length? = null,
+    val height: Length? = null,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+) : SvgContainer {
+    /**
+     * Typed [Attribute] lenses over this node's fields, used by the
+     * mutation API (`SvgDocument.set`).
+     */
+    companion object {
+        /**
+         * The `maskUnits` attribute — selects the coordinate system for
+         * the region rect ([SvgMask.x]/[SvgMask.y]/[SvgMask.width]/
+         * [SvgMask.height]). Default: [MaskUnits.OBJECT_BOUNDING_BOX].
+         */
+        val Units: Attribute<SvgMask, MaskUnits> =
+            attribute(
+                get = { it.maskUnits },
+                set = { node, value -> node.copy(maskUnits = value) },
+            )
+
+        /**
+         * The `maskContentUnits` attribute — selects the coordinate system
+         * for the mask children's geometry. Default:
+         * [MaskContentUnits.USER_SPACE_ON_USE].
+         */
+        val ContentUnits: Attribute<SvgMask, MaskContentUnits> =
+            attribute(
+                get = { it.maskContentUnits },
+                set = { node, value -> node.copy(maskContentUnits = value) },
             )
     }
 }
@@ -945,6 +1105,7 @@ internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
         is SvgDefs -> copy(nodeId = nodeId)
         is SvgSymbol -> copy(nodeId = nodeId)
         is SvgClipPath -> copy(nodeId = nodeId)
+        is SvgMask -> copy(nodeId = nodeId)
         is SvgFilter -> copy(nodeId = nodeId)
         is SvgUse -> copy(nodeId = nodeId)
         is SvgCircle -> copy(nodeId = nodeId)
@@ -980,6 +1141,7 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
         is SvgDefs -> copy(style = style)
         is SvgSymbol -> copy(style = style)
         is SvgClipPath -> copy(style = style)
+        is SvgMask -> copy(style = style)
         is SvgUse -> copy(style = style)
         is SvgCircle -> copy(style = style)
         is SvgRect -> copy(style = style)
@@ -1008,6 +1170,7 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
         is SvgDefs -> copy(transform = transform)
         is SvgSymbol -> copy(transform = transform)
         is SvgClipPath -> copy(transform = transform)
+        is SvgMask -> copy(transform = transform)
         is SvgFilter -> copy(transform = transform)
         is SvgUse -> copy(transform = transform)
         is SvgCircle -> copy(transform = transform)

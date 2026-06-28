@@ -13,6 +13,8 @@ import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MaskContentUnits
+import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -24,6 +26,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -89,6 +92,7 @@ internal val elementHandlersList: List<ElementHandler> =
         ElementHandler("radialGradient") { ctx -> listOf(parseRadialGradient(ctx)) },
         ElementHandler("pattern") { ctx -> listOf(parsePattern(ctx)) },
         ElementHandler("clipPath") { ctx -> listOf(parseClipPath(ctx)) },
+        ElementHandler("mask") { ctx -> listOf(parseMask(ctx)) },
         ElementHandler("filter") { ctx -> listOf(parseFilter(ctx)) },
         ElementHandler("solidColor") { ctx -> listOf(parseSolidColor(ctx)) },
         ElementHandler("view") { ctx -> listOf(parseView(ctx)) },
@@ -235,6 +239,54 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
             children = children,
             id = common.id,
             units = units,
+            style = common.style,
+            transform = common.transform,
+        )
+    }
+}
+
+/**
+ * Parse a `<mask>` element into an [SvgMask] definitional container.
+ *
+ * Reads `maskUnits`, `maskContentUnits`, and the region attributes
+ * (`x`/`y`/`width`/`height`) before the common container triple so they
+ * are consumed while the START event is still current:
+ * - `maskUnits` / `maskContentUnits` are warn-capable (an unrecognised
+ *   keyword emits a Warning) and MUST precede the common triple to keep
+ *   the warn ordering consistent with [parseClipPath] and [parseSymbol].
+ * - Region attrs are warn-free and may appear in any order relative to the
+ *   common triple; they are placed here only because the START event window
+ *   requires consuming all attributes before [ctx.parseContainer] advances
+ *   the pull parser. `null` on any dimension is preserved as-is — the
+ *   projection ([MaskProjection.resolve]) applies the SVG default
+ *   `−10%..120%` outset in that case.
+ * - `mask-type` flows through [ParseContext.readCommonStylable] via the
+ *   shared `styleHandlers` table; no dedicated read is required here.
+ */
+internal fun parseMask(ctx: ParseContext): SvgMask {
+    // maskUnits / maskContentUnits are warn-capable and MUST stay before the
+    // common triple (parseContainer) to keep the warn ordering with transform;
+    // the now-later (warn-free) id read is unobservable.
+    val maskUnits =
+        ctx.readAttr("maskUnits", ::parseSvgMaskUnits) ?: MaskUnits.OBJECT_BOUNDING_BOX
+    val maskContentUnits =
+        ctx.readAttr("maskContentUnits", ::parseSvgMaskContentUnits) ?: MaskContentUnits.USER_SPACE_ON_USE
+    // Region attrs are warn-free — read here before parseContainer while the
+    // START event is still current. null means "use the SVG default outset".
+    val x = ctx.readLengthAttr("x")
+    val y = ctx.readLengthAttr("y")
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
+    return ctx.parseContainer("mask") { children, common ->
+        Build.mask(
+            children = children,
+            id = common.id,
+            maskUnits = maskUnits,
+            maskContentUnits = maskContentUnits,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
             style = common.style,
             transform = common.transform,
         )

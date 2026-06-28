@@ -207,6 +207,36 @@ non-`SvgView` id silently falls back to the root's own values. `<view>` is inert
 resvg's plain render output; acceptance for parse + index uses a custom resvg fixture,
 and the `viewId` path is covered by unit tests (ADR-0013).
 
+### `<mask>` element — soft coverage compositing (#167, C9, ADR-0014)
+
+`<mask>` is supported for both coverage modes and both coordinate-unit systems:
+
+- **Luminance** (`mask-type="luminance"`, the SVG default): coverage =
+  `luma(color) × alpha` per SVG §16.6.3 (ITU-R BT.709: 0.2125R + 0.7154G +
+  0.0721B). Skiko uses `ColorFilter.luma` on a premultiplied surface (single
+  pass); Android uses a two-pass DST_IN approach (non-premultiplied
+  `ColorMatrixColorFilter` + alpha-restore pass).
+- **Alpha** (`mask-type="alpha"`): coverage = raw alpha channel of the mask
+  content; a single DST_IN pass suffices on both platforms.
+- **Units**: `maskUnits` controls the region rect coordinate system
+  (`objectBoundingBox` default); `maskContentUnits` controls the child
+  geometry coordinate system (`userSpaceOnUse` default). Absent region
+  dimensions fall back to the SVG `−10%..120%` outset on both unit modes.
+- **Cycle guard**: nested `mask` references that re-enter a ref id already on
+  the resolution chain resolve to "no mask" (lenient, matching resvg).
+
+**Compositing order:** filter (innermost) → mask (outermost). `<clipPath>`
+children bypass mask (and filter), contributing only silhouette geometry.
+
+**Known fidelity gap — gradient luminance masks (issue #229):** luminance
+masks over gradient or partial-alpha mask content render at ~89–94 SSIM vs
+the resvg oracle (too bright). Root cause: VeKTor renders gradients in linear
+light (required by the paint-server tranche) but evaluates mask luminance in
+sRGB. Solid, image, and pure-alpha mask content matches exactly. No global fix
+reconciles the three constraints simultaneously; tracked in #229 and
+documented in ADR-0014. 19 of 39 `masking/mask` fixtures pass; the remainder
+skip with reason comments in `expected.toml`.
+
 ### Custom fixture oracle and unit-test-only acceptance (ADR-0013)
 
 VeKTor maintains two acceptance paths for features outside the upstream resvg

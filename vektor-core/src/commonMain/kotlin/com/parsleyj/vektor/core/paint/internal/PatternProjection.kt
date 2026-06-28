@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -157,6 +158,7 @@ private fun projectTileChild(
         // <use> with inlined shapes; a residual SvgUse is an intentionally-dropped
         // unresolved or cyclic reference.
         is SvgClipPath,
+        is SvgMask,
         is SvgDefs,
         is SvgSymbol,
         is SvgFilter,

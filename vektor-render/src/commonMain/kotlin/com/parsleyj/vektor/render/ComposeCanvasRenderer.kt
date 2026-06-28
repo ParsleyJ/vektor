@@ -25,6 +25,7 @@ import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
@@ -161,26 +162,66 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     ) {
         scope.applyCtm(container.ctm) {
             withClip(container.clip, paths) {
-                withGroupLayer(
-                    container.opacity,
-                    container.bounds,
-                    container.effect,
-                    container.blendMode,
-                    container.isolated,
-                ) {
-                    // Viewport background fill (issue #227): draw a filled rect
-                    // covering the viewport before any content, when the root
-                    // <svg> carries a `viewport-fill` property. The paint is
-                    // already opacity-folded (viewport-fill-opacity × alpha).
-                    val vFill = container.viewportFill
-                    val vRect = container.viewportRect
-                    if (vFill != null && vRect != null) {
-                        drawViewportBackground(vFill, vRect)
-                    }
-                    for (child in container.children) drawNode(this, child, textMeasurer, paths)
-                }
+                withMask(
+                    mask = container.mask,
+                    paths = paths,
+                    textMeasurer = textMeasurer,
+                    drawMasked = {
+                        withGroupLayer(
+                            container.opacity,
+                            container.bounds,
+                            container.effect,
+                            container.blendMode,
+                            container.isolated,
+                        ) {
+                            // Viewport background fill (issue #227): draw a filled rect
+                            // covering the viewport before any content, when the root
+                            // <svg> carries a `viewport-fill` property. The paint is
+                            // already opacity-folded (viewport-fill-opacity × alpha).
+                            val vFill = container.viewportFill
+                            val vRect = container.viewportRect
+                            if (vFill != null && vRect != null) {
+                                drawViewportBackground(vFill, vRect)
+                            }
+                            for (child in container.children) drawNode(this, child, textMeasurer, paths)
+                        }
+                    },
+                )
             }
         }
+    }
+
+    /**
+     * Route [drawMasked] through [renderWithMask] when [mask] is non-null,
+     * using [mask.content] as the mask draw and [mask.region] as the clip rect.
+     * The mask content is drawn by walking [MaskSpec.content] through the same
+     * [drawNode] dispatch used for container children.
+     *
+     * `null` [mask] short-circuits to a plain [drawMasked] call (the fast path
+     * for the overwhelming majority of elements).
+     */
+    private inline fun DrawScope.withMask(
+        mask: MaskSpec?,
+        paths: PathTranslator,
+        textMeasurer: TextMeasurer?,
+        crossinline drawMasked: DrawScope.() -> Unit,
+    ) {
+        if (mask == null) {
+            drawMasked()
+            return
+        }
+        val maskContent = mask.content
+        renderWithMask(
+            scope = this,
+            region = mask.region,
+            maskType = mask.maskType,
+            drawMaskContent = {
+                for (maskChild in maskContent) {
+                    drawNode(this, maskChild, textMeasurer, paths)
+                }
+            },
+            drawMaskedContent = { drawMasked() },
+        )
     }
 
     /**

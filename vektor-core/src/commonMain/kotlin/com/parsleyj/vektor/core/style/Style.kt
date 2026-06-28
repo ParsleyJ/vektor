@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -253,6 +254,39 @@ data class Style(
      * now branch on [FilterValue.Ref] vs [FilterValue.Inline]. See ADR-0007.
      */
     val filter: FilterValue? = null,
+    /**
+     * Mask reference (`mask`): a [MaskValue] — either a `url(#id)`
+     * reference to a `<mask>` element ([MaskValue.Ref]) or the explicit
+     * [MaskValue.None] keyword — or `null` for unset.
+     *
+     * **NOT inherited** — the cascade resolves it own-only (like [clipPath]
+     * and [filter]); the mask is applied as a per-pixel coverage layer on
+     * the element's rendered output, not propagated to descendants via
+     * style inheritance.
+     *
+     * Initial: `null` BY DESIGN — "no mask" (the unset state) has no
+     * non-null encoding (following the [clipPath] / [filter] precedent).
+     * [MaskValue.None] is DISTINCT from `null`: it actively suppresses a
+     * value that would otherwise cascade in from a lower-specificity CSS
+     * rule. **NOT seeded in [INITIAL].**
+     *
+     * @see MaskValue
+     */
+    val mask: MaskValue? = null,
+    /**
+     * Mask coverage interpretation (`mask-type`): [MaskType.LUMINANCE] or
+     * [MaskType.ALPHA], or `null` for unset. Carried on [SvgMask.style]
+     * — the projection reads this field off the **referenced `<mask>`
+     * node's** resolved style, not off the masked element's style.
+     *
+     * **NOT inherited** — own value only; authors set it on the `<mask>`
+     * element itself via a `mask-type` presentation attribute or
+     * `style="mask-type:alpha"`. Initial: [MaskType.LUMINANCE] (the
+     * projection defaults `null` → luminance). **NOT seeded in [INITIAL].**
+     *
+     * @see MaskType
+     */
+    val maskType: MaskType? = null,
     /**
      * Font family name (`font-family`). Inherited. Initial: `null` BY
      * DESIGN (the user agent's default face) — the second exception to

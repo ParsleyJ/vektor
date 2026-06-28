@@ -22,6 +22,7 @@ import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -51,6 +52,8 @@ import com.parsleyj.vektor.core.path.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.MaskChildLowering
+import com.parsleyj.vektor.core.projection.internal.MaskProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Isolation
@@ -166,27 +169,40 @@ internal class BasicShapesProjectGeometry(
         )
 
     /**
-     * The injected clip-child back-edge for [ctx]: lowers a `<clipPath>`
-     * child through [projectNode] with `applyFilter = false`. Per the SVG
-     * spec, `filter` (like `fill`/`stroke`/`opacity`) has NO effect on
-     * `<clipPath>` children — they contribute only their silhouette geometry.
-     * Skipping the filter wrap ensures the projected [PathLike] is not
-     * promoted to a [Container] (which [ClipProjection] drops with
-     * `is Container -> Unit`, producing a spurious [ClipResolution.Hidden]).
+     * Produce the [ClipChildLowering] for [ctx]: lowers a `<clipPath>`
+     * child through [projectNode] with `applyFilter = false`.
      *
-     * [parentCtm] is the accumulated CTM at the node whose clip is being
-     * resolved; it is forwarded so clip children share the same cull-space
-     * basis as their host (plan §2.2 — CTM is for the cull test only, never
-     * stored on a Renderable). The slot gate and per-subtree memo are
-     * bypassed intentionally: routing directly through [projectNode] avoids a
-     * detour for slot-matched clip children (which [ClipProjection] drops
-     * anyway) and keeps clip silhouette geometry out of the viewport cull.
-     * A member (not a local fun) per house rules.
+     * Per SVG spec, `filter` (like `fill`/`stroke`/`opacity`) has NO
+     * effect on `<clipPath>` children — they contribute only their
+     * silhouette geometry. Skipping the filter wrap ensures the projected
+     * [PathLike] is not promoted to a [Container] (which [ClipProjection]
+     * would then drop as `is Container`, producing a spurious
+     * [ClipProjection.ClipResolution.Hidden]).
+     *
+     * [parentCtm] is forwarded for the viewport-cull basis only; it is
+     * never stored on a [Renderable]. A member (not a local fun) per
+     * house rules.
      */
     private fun clipChildLowering(
         ctx: ProjectionContext,
         parentCtm: Affine,
     ): ClipChildLowering = ClipChildLowering { n, v -> projectNode(n, ctx, parentCtm, v, applyFilter = false) }
+
+    /**
+     * Produce the [MaskChildLowering] for [ctx]: lowers a `<mask>` child
+     * through the full `project` path (including the per-subtree memo and
+     * `applyFilter = true`).
+     *
+     * Mask children ARE projected with filters — they contribute full
+     * pixel coverage, not only silhouette geometry. This is the key
+     * distinction from [clipChildLowering], which passes
+     * `applyFilter = false`. [parentCtm] is forwarded for the viewport-cull
+     * basis only. A member (not a local fun) per house rules.
+     */
+    private fun maskChildLowering(
+        ctx: ProjectionContext,
+        parentCtm: Affine,
+    ): MaskChildLowering = MaskChildLowering { n, v -> project(n, ctx, parentCtm, v) }
 
     /**
      * The recursion entry consulted at EVERY node. [visited] is the set of
@@ -373,6 +389,7 @@ internal class BasicShapesProjectGeometry(
             // - SvgFilter: resolved via FilterProjection.resolve (filter ref);
             //   the referencing element carries the post-effect on its Container.
             is SvgClipPath,
+            is SvgMask,
             is SvgDefs,
             is SvgSymbol,
             is SvgFilter,
@@ -411,81 +428,87 @@ internal class BasicShapesProjectGeometry(
                 val childBounds = unionMappedBounds(projectedChildren)
                 val effect = FilterProjection.resolve(ctx.doc, node.style.filter, ctx.onIssue)
                 val bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds
-                when (
-                    val clip =
-                        ClipProjection.resolve(
-                            ctx.doc,
-                            node.style.clipPath,
-                            childBounds,
-                            visited,
-                            clipChildLowering(ctx, parentCtm),
-                        )
-                ) {
-                    ClipProjection.ClipResolution.Hidden -> {
-                        null
+                val clipDefinition =
+                    when (
+                        val clip =
+                            ClipProjection.resolve(
+                                ctx.doc,
+                                node.style.clipPath,
+                                childBounds,
+                                visited,
+                                clipChildLowering(ctx, parentCtm),
+                            )
+                    ) {
+                        ClipProjection.ClipResolution.Hidden -> return null
+                        ClipProjection.ClipResolution.None -> null
+                        is ClipProjection.ClipResolution.Clipped -> clip.definition
                     }
-
-                    ClipProjection.ClipResolution.None -> {
-                        buildContainer(node, projectedChildren, bounds, null, effect, ctx = ctx)
+                val maskSpec =
+                    when (
+                        val mask =
+                            MaskProjection.resolve(
+                                ctx.doc,
+                                node.style.mask,
+                                childBounds,
+                                visited,
+                                maskChildLowering(ctx, parentCtm),
+                            )
+                    ) {
+                        MaskProjection.MaskResolution.Hidden -> return null
+                        MaskProjection.MaskResolution.None -> null
+                        is MaskProjection.MaskResolution.Masked -> mask.spec
                     }
-
-                    is ClipProjection.ClipResolution.Clipped -> {
-                        buildContainer(
-                            node,
-                            projectedChildren,
-                            bounds,
-                            clip.definition,
-                            effect,
-                            ctx = ctx,
-                        )
-                    }
-                }
+                buildContainer(node, projectedChildren, bounds, clipDefinition, effect, maskSpec, ctx = ctx)
             }
 
             is SvgCircle -> {
-                maybeWrapWithFilter(node.style, ctx, projectCircle(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectCircle(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             is SvgRect -> {
-                maybeWrapWithFilter(node.style, ctx, projectRect(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectRect(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             is SvgEllipse -> {
-                maybeWrapWithFilter(node.style, ctx, projectEllipse(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectEllipse(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             is SvgLine -> {
-                maybeWrapWithFilter(node.style, ctx, projectLine(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectLine(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             is SvgPolygon -> {
-                maybeWrapWithFilter(
+                wrapWithEffects(
                     node.style,
                     ctx,
                     projectPointChain(node, node.points, node.style, closed = true, ctx, parentCtm, visited),
+                    parentCtm,
+                    visited,
                     applyFilter,
                 )
             }
 
             is SvgPolyline -> {
-                maybeWrapWithFilter(
+                wrapWithEffects(
                     node.style,
                     ctx,
                     projectPointChain(node, node.points, node.style, closed = false, ctx, parentCtm, visited),
+                    parentCtm,
+                    visited,
                     applyFilter,
                 )
             }
 
             is SvgPath -> {
-                maybeWrapWithFilter(node.style, ctx, projectPath(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectPath(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             is SvgImage -> {
-                maybeWrapWithFilter(node.style, ctx, projectImage(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectImage(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             is SvgText -> {
-                maybeWrapWithFilter(node.style, ctx, projectText(node, ctx, parentCtm, visited), applyFilter)
+                wrapWithEffects(node.style, ctx, projectText(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -501,6 +524,107 @@ internal class BasicShapesProjectGeometry(
                 null
             }
         }
+    }
+
+    /**
+     * Apply the leaf post-effects chain to [raw] in SVG compositing order:
+     * filter first (innermost), then mask (outermost). The call sequence is:
+     *
+     * ```
+     * mask( filter( raw ) )
+     * ```
+     *
+     * Both wraps are no-ops when [applyFilter] is `false` (clip-path
+     * children bypass both filter and mask — they contribute only
+     * silhouette geometry), or when [raw] is `null` (degenerate / culled
+     * shape). Consolidates the repeated nesting across every leaf arm.
+     *
+     * **Gotcha:** `applyFilter = false` also suppresses the mask wrap,
+     * so `<clipPath>` children are never masked. This matches SVG spec §14:
+     * only rendered content participates in masking.
+     */
+    private fun wrapWithEffects(
+        style: Style,
+        ctx: ProjectionContext,
+        raw: Renderable?,
+        parentCtm: Affine,
+        visited: Set<String>,
+        applyFilter: Boolean,
+    ): Renderable? =
+        maybeWrapWithMask(
+            style,
+            ctx,
+            maybeWrapWithFilter(style, ctx, raw, applyFilter),
+            parentCtm,
+            visited,
+            applyFilter,
+        )
+
+    /**
+     * Wrap [child] in a synthetic single-child [Container] carrying the
+     * resolved [MaskSpec] when the element's [style] references a mask
+     * that resolves to [MaskProjection.MaskResolution.Masked].
+     *
+     * Returns the child unchanged when [style.mask] is `null` or
+     * [MaskValue.None] ([MaskProjection.MaskResolution.None]).
+     *
+     * Returns `null` when:
+     * - [child] is `null` (degenerate or culled leaf),
+     * - [applyFilter] is `false` (caller is projecting a clip-path child;
+     *   `<clipPath>` children skip masking per SVG spec §14), or
+     * - the mask resolves to [MaskProjection.MaskResolution.Hidden] (empty
+     *   `<mask>` → fully-transparent coverage → element renders nothing).
+     *
+     * The wrapper container inherits [child]'s [Renderable.ctm]; the
+     * wrapped child's CTM is reset to identity (it already carries its
+     * own transform). Bounds equal [child]'s local bounds — a mask does
+     * not geometrically expand the content.
+     *
+     * [visited] is threaded through [MaskProjection.resolve] so a mask
+     * that is itself masked (nested reference) still respects the cycle
+     * guard.
+     *
+     * **Gotcha:** call this AFTER [maybeWrapWithFilter]. The compositing
+     * order is filter (innermost) → mask (outermost). Swapping them
+     * causes the mask coverage to be derived from the pre-filter pixels,
+     * which deviates from the SVG compositing stack.
+     */
+    private fun maybeWrapWithMask(
+        style: Style,
+        ctx: ProjectionContext,
+        child: Renderable?,
+        parentCtm: Affine,
+        visited: Set<String>,
+        applyFilter: Boolean = true,
+    ): Renderable? {
+        child ?: return null
+        if (!applyFilter) return child
+        val childBounds = child.localBounds
+        val maskSpec =
+            when (
+                val mask =
+                    MaskProjection.resolve(
+                        ctx.doc,
+                        style.mask,
+                        childBounds,
+                        visited,
+                        maskChildLowering(ctx, parentCtm),
+                    )
+            ) {
+                MaskProjection.MaskResolution.None -> return child
+                MaskProjection.MaskResolution.Hidden -> return null
+                is MaskProjection.MaskResolution.Masked -> mask.spec
+            }
+        val wrappedChild = child.withCtm(Affine.identity())
+        return Container(
+            nodeId = child.nodeId,
+            ctm = child.ctm,
+            children = persistentListOf(wrappedChild),
+            bounds = childBounds,
+            opacity = 1f,
+            clip = null,
+            mask = maskSpec,
+        )
     }
 
     /**
@@ -561,6 +685,7 @@ internal class BasicShapesProjectGeometry(
         bounds: Rect,
         clip: ClipDefinition?,
         effect: RenderEffectSpec? = null,
+        mask: MaskSpec? = null,
         ctx: ProjectionContext,
     ): Container {
         val resolved = node.style.resolved()
@@ -592,6 +717,7 @@ internal class BasicShapesProjectGeometry(
             isolated = resolved.isolation == Isolation.ISOLATE,
             viewportFill = viewportFillPaint,
             viewportRect = viewportRect,
+            mask = mask,
         )
     }
 
@@ -1224,6 +1350,7 @@ private fun nodeCullBound(node: SvgNode): Rect? =
         is SvgDefs,
         is SvgSymbol,
         is SvgClipPath,
+        is SvgMask,
         is SvgFilter,
         -> {
             null
@@ -1363,6 +1490,11 @@ private class DefsEpochAccumulator {
     fun visit(node: SvgNode) {
         when (node) {
             is SvgClipPath -> combined = combineDefHashes(combined, node.hashCode())
+
+            // A <mask> is a definition node: a mutation to its children or
+            // region must bump the epoch so a masked subtree re-projects with
+            // the new coverage (cache correctness — same contract as clipPath).
+            is SvgMask -> combined = combineDefHashes(combined, node.hashCode())
 
             is SvgLinearGradient -> combined = combineDefHashes(combined, node.hashCode())
 

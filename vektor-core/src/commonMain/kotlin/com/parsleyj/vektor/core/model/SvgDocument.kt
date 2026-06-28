@@ -96,6 +96,46 @@ class SvgDocument internal constructor(
             is SvgG,
             is SvgDefs,
             is SvgSymbol,
+            is SvgMask,
+            is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * Return the [SvgMask] identified by [svgId], or `null` when no node
+     * carries that SVG string id OR the id resolves to a non-mask node.
+     *
+     * The single typed resolution surface for `mask="url(#id)"` —
+     * [MaskProjection.resolve] calls this; callers branch on `null`
+     * (missing or wrong-type id) without inspecting the node's runtime
+     * type. O(1) after the first resolution (shares the lazy
+     * [elementsById] index; the index caches for the document's lifetime).
+     * Mirrors [clipPathById].
+     */
+    internal fun maskById(svgId: String): SvgMask? =
+        when (val target = elementsById[svgId]) {
+            is SvgMask -> target
+
+            // Every non-mask node (and a missing id) resolves to null.
+            // The sibling containers stay explicit so a new SvgContainer
+            // subtype — which could itself be mask-like — still breaks this
+            // branch at compile time; the rest folds onto the sealed
+            // sub-interfaces.
+            null,
+            is SvgGraphic,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgUse,
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgClipPath,
             is SvgFilter,
             is SvgSolidColor,
             is SvgView,
@@ -516,6 +556,7 @@ private fun SvgNode.asContainerOrNull(): SvgContainer? =
         is SvgSvg,
         is SvgG,
         is SvgClipPath,
+        is SvgMask,
         is SvgDefs,
         is SvgSymbol,
         -> this
@@ -569,6 +610,7 @@ private fun SvgNode.asSvgOrError(where: String): SvgSvg =
 
         is SvgG,
         is SvgClipPath,
+        is SvgMask,
         is SvgDefs,
         is SvgSymbol,
         is SvgGraphic,
@@ -595,6 +637,7 @@ internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): Svg
         is SvgSvg -> this.copy(children = newChildren)
         is SvgG -> this.copy(children = newChildren)
         is SvgClipPath -> this.copy(children = newChildren)
+        is SvgMask -> this.copy(children = newChildren)
         is SvgDefs -> this.copy(children = newChildren)
         is SvgSymbol -> this.copy(children = newChildren)
     }

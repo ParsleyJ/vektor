@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -131,6 +132,12 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
 
             is SvgClipPath -> {
+                cascadeContainer(node, inherited) { style, children ->
+                    node.copy(style = style, children = children)
+                }
+            }
+
+            is SvgMask -> {
                 cascadeContainer(node, inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
@@ -377,6 +384,10 @@ internal class InheritingCascadeStyle : CascadeStyle {
             clip = own.clip,
             // filter is NOT inherited: own value only (null = none).
             filter = own.filter,
+            // mask is NOT inherited: own value only (null = unset, None = explicit none).
+            mask = own.mask,
+            // mask-type is NOT inherited: own value only (null = luminance via initial).
+            maskType = own.maskType,
             clipRule = own.clipRule ?: inherited.clipRule,
             fontFamily = own.fontFamily ?: inherited.fontFamily,
             fontSize = own.fontSize ?: inherited.fontSize,

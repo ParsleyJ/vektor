@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.style
 
+import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -139,6 +140,15 @@ value class ResolvedStyle(
 
     /** Nullable BY DESIGN (no clip); passes [Style.clipPath] through unchanged. */
     val clipPath: ClipPathValue? get() = style.clipPath
+
+    /**
+     * Nullable BY DESIGN (no mask / unset); passes [Style.mask] through
+     * unchanged. `null` = unset, [MaskValue.None] = explicit `mask:none`.
+     */
+    val mask: MaskValue? get() = style.mask
+
+    /** Resolved `mask-type` (initial: [MaskType.LUMINANCE] — the SVG default). */
+    val maskType: MaskType get() = style.maskType ?: MaskType.LUMINANCE
 
     /** Nullable BY DESIGN (no clip); passes [Style.clip] (deprecated `clip="rect(...)"`) through unchanged. */
     val clip: ClipValue? get() = style.clip

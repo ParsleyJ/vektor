@@ -1,0 +1,174 @@
+# ADR-0014 — The `<mask>` element: projection + luminance compositing
+
+- Status: Accepted (2026-06-28)
+- Deciders: ParsleyJ
+
+## Context
+
+SVG `<mask>` enables **soft (per-pixel) coverage** — each pixel of the masked
+element's rendered output is multiplied by a coverage value derived from the
+mask's own content. This is fundamentally different from `<clipPath>`, which
+produces a hard 1-bit boundary: a clip either fully includes or fully excludes
+each pixel; a mask can produce any coverage from 0 to 1.
+
+Two coverage channels are defined by the SVG spec:
+
+- **Luminance** (the SVG default, `mask-type="luminance"`): coverage equals
+  `luma(color) × alpha` of the mask's rendered pixel
+  (ITU-R BT.709: 0.2125R + 0.7154G + 0.0721B, per SVG §16.6.3). A white
+  mask passes fully; a black mask blocks completely; a grey mask attenuates.
+- **Alpha** (`mask-type="alpha"`): coverage equals the raw alpha channel of
+  the mask's rendered pixel. Color is irrelevant; `rgba(0,0,0,0.5)` and
+  `rgba(255,255,255,0.5)` produce the same 50% coverage.
+
+`<mask>` was a critical gap in VeKTor's AndroidSVG feature-parity list
+(issue #167, cluster C9): AndroidSVG supports `<mask>` fully, and the
+conformance suite's `masking/mask` category provides 39 fixture pairs.
+
+## Decision
+
+### 1 — `SvgMask` model node
+
+A new `SvgMask` data class is added to the sealed `SvgNode` hierarchy as an
+`SvgContainer`. It carries:
+- `maskUnits` ([MaskUnits]) — coordinate system for the region rect
+  (`x`/`y`/`width`/`height`). Default: `OBJECT_BOUNDING_BOX`.
+- `maskContentUnits` ([MaskContentUnits]) — coordinate system for the child
+  geometry. Default: `USER_SPACE_ON_USE`.
+- `x`/`y`/`width`/`height` (`Length?`) — the optional mask clipping region.
+  `null` on any dimension means "use the SVG default −10%..120% outset".
+- `style` ([Style]) — carries the cascaded `mask-type` via [Style.maskType].
+
+`mask-type` is modeled on the `<mask>` node's own `style` (not on the
+referencing element), consistent with the SVG spec: `mask-type` is a property
+of the mask element, not of the masked element.
+
+### 2 — `MaskProjection` — region / units / content CTM / cycle guard
+
+A stateless internal object `MaskProjection` (mirroring `ClipProjection`)
+resolves a `mask: url(#id)` reference against the document's mask index and
+produces a `MaskResolution`:
+
+- **`None`** — mask is unset, `none`, the ref id is missing, or the cycle
+  guard fires (lenient, no issue emitted; matches resvg oracle).
+- **`Hidden`** — the `<mask>` resolves but has no children: every pixel is
+  zero coverage; the masked element renders nothing (container pruned at
+  projection time).
+- **`Masked(spec)`** — normal case: the children are lowered to `Renderable`s
+  and packaged in a `MaskSpec` with the computed region rect and coverage mode.
+
+**Region computation:** absent `x`/`y`/`width`/`height` attrs fall back to
+the `−10%..120%` outset of the masked element's geometry bounding box for
+BOTH `maskUnits` modes (matching the resvg oracle behavior).
+
+**Content CTM:** when `maskContentUnits=objectBoundingBox`, a
+`translate(bx,by)·scale(bw,bh)` CTM is pre-multiplied into each child's
+node-local transform before lowering. The mask element's own `transform`
+attribute is IGNORED per SVG spec and confirmed by the resvg oracle.
+
+**Cycle guard:** the ref id is added to the `visited` set before lowering
+children; any nested `mask` reference that resolves back to an id already in
+`visited` returns `None` (lenient).
+
+### 3 — `Container.mask` threading and compositing order
+
+The projection's post-effects chain for leaf shapes is:
+
+```
+clip → mask → opacity → filter
+```
+
+implemented as:
+
+```
+mask( filter( raw ) )
+```
+
+— filter is innermost (applied to the shape's own pixels), mask is outermost
+(applied to the filter-wrapped result). The `clip` property resolves at the
+`SvgContainer` level, outside this chain, and is unaffected.
+
+`<clipPath>` children bypass BOTH filter and mask (`applyFilter = false`):
+they contribute only silhouette geometry; neither effect applies per SVG §14.
+
+The `Container` render-tree node carries a nullable `mask: MaskSpec?` field
+alongside the existing `clip: ClipDefinition?` and `effect: RenderEffectSpec?`
+fields. The renderer draws the mask container using `renderWithMask`.
+
+### 4 — `renderWithMask` — two-platform DST_IN compositing
+
+An `expect/actual` function `renderWithMask` (mirroring `renderWithEffect`)
+performs the two-layer DST_IN blend:
+
+**Skiko:** two nested `saveLayer` calls. The inner layer's paint carries
+`ColorFilter.luma` for luminance mode, which operates on premultiplied sRGB
+and yields `alpha = luma(C·A) = luma(C)·A` — the SVG §16.6.3-correct
+coverage in a single pass. `BlendMode.DST_IN` composites the mask layer into
+the outer (content) layer.
+
+**Android:** two ARGB8888 offscreen bitmaps. Because Android's
+`ColorMatrixColorFilter` operates on **non-premultiplied** color, achieving
+`luma(C) × alpha` requires a **two-pass** approach:
+
+1. Pass 1 — apply the luma matrix (`A-out = 0.2125R + 0.7154G + 0.0721B`)
+   to extract `luma(C)` into the alpha channel of a `lumaBitmap`. This
+   discards the original mask alpha.
+2. Pass 2 — DST_IN `lumaBitmap` with the original `maskBitmap` to restore
+   the alpha factor, giving `luma(C) × original_alpha`.
+
+Both passes operate on CPU pixel data, making the Android path slower than
+the Skiko GPU path. Hardware-accelerated mask rendering (`RenderNode`) is a
+deferred improvement (issue #229).
+
+### 5 — Clean-room from AndroidSVG
+
+The mask feature was developed against the SVG spec and the resvg oracle.
+AndroidSVG source code was referenced only as a feature-parity checklist, not
+as an implementation guide. VeKTor's `MaskProjection` and `renderWithMask`
+are independent implementations.
+
+## Known limitation — gradient / partial-alpha mask content (issue #229)
+
+Luminance masks over **gradient or partial-alpha mask content** render at
+approximately **89–94 SSIM** vs the resvg oracle (too bright), because:
+
+- VeKTor renders gradient stops in linear light (`linearLightStops`), required
+  by the paint-server tranche (issue #70 + follow-up). This is correct for
+  gradient rendering.
+- Mask luminance is evaluated in sRGB (the SVG §16.6.3 BT.709 coefficients
+  apply to sRGB channel values, not linear-light values).
+- A gradient rendered in linear light then evaluated for sRGB luminance
+  produces higher-than-expected luminance values (linear-light values are
+  brighter than their sRGB gamma-encoded equivalents near mid-tones).
+
+**Solid and image mask content matches exactly** (no linearization involved).
+
+No global fix reconciles gradient masks, solid masks, and the paint-server
+linear-light requirement simultaneously — all three were measured:
+
+- Linearize-then-luma (evaluate luminance in linear space): solid masks
+  regress.
+- Bypass `linearLightStops` for mask content: breaks 57 gradient fixtures
+  in the paint-server tranche.
+- Accept the current behavior: solid/alpha/image masks are correct; gradient
+  luminance masks are slightly too bright.
+
+19 of 39 `masking/mask` fixtures graduated to passing. The gradient-luminance
+fixtures and a handful of deeper sub-cases stay `skip` in `expected.toml`
+with explicit reason comments:
+- Gradient-luminance brightness gap (this limitation).
+- `color-interpolation-filters: linearRGB` on mask content is unimplemented.
+- Recursive-on-child mask application is undefined behavior in the test oracle.
+
+## Consequences
+
+- **`<mask>` is supported** for luminance and alpha modes, both units, all
+  region defaults, and the cycle guard.
+- **Gradient-luminance fidelity gap** is tracked as issue #229. A true fix
+  requires a consistent linear working space for both gradient rendering and
+  mask luminance evaluation, which conflicts with the current paint-server
+  tranche.
+- **Android performance**: the two-pass CPU bitmap path is functionally
+  correct but slower than ideal. A `RenderNode` path is deferred.
+- **Conformance suite**: 19/39 `masking/mask` fixtures pass; the remaining
+  20 skip for the reasons documented above.

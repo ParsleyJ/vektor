@@ -15,6 +15,8 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MaskContentUnits
+import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.PatternUnits
@@ -30,6 +32,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -251,6 +254,43 @@ object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
     ): SvgClipPath = SvgClipPath(NodeId.mint(), id, children, units, style, transform)
+
+    /**
+     * Mint a fresh [SvgMask] with a new [NodeId] wrapping the given
+     * [children]. The imperative form — used by the parser.
+     *
+     * The produced node is definitional — it projects to nothing and is
+     * resolved only when an element references it via `mask="url(#id)"`.
+     * [maskUnits] selects the region's coordinate system (default
+     * OBJECT_BOUNDING_BOX); [maskContentUnits] selects the child geometry's
+     * (default USER_SPACE_ON_USE); [x]/[y]/[width]/[height] are the optional
+     * mask region (`null` = the SVG default region).
+     */
+    fun mask(
+        children: ImmutableList<SvgNode>,
+        id: String? = null,
+        maskUnits: MaskUnits = MaskUnits.OBJECT_BOUNDING_BOX,
+        maskContentUnits: MaskContentUnits = MaskContentUnits.USER_SPACE_ON_USE,
+        x: Length? = null,
+        y: Length? = null,
+        width: Length? = null,
+        height: Length? = null,
+        style: Style = Style(),
+        transform: Affine = Affine.identity(),
+    ): SvgMask =
+        SvgMask(
+            NodeId.mint(),
+            id,
+            children,
+            maskUnits,
+            maskContentUnits,
+            x,
+            y,
+            width,
+            height,
+            style,
+            transform,
+        )
 
     /**
      * Mint a fresh [SvgFilter] with a new [NodeId].

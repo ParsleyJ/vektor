@@ -2874,3 +2874,83 @@
 "structure/systemLanguage/on-clipPath.svg" = 99
 "structure/systemLanguage/on-defs.svg" = 96
 "structure/systemLanguage/on-linearGradient.svg" = 96
+
+# ===========================================================================
+# masking/mask — <mask> element (MSK-1 #167, C9)
+# Probed 2026-06-28; 39 fixtures total: 19 graduated, 20 skipped.
+# Tier-1 floor policy (per-target uniform; none are text_heavy):
+#   MARGIN 1 for live ≥ 99 (floor = floor(live) − 1)
+#   MARGIN 2 for 95 ≤ live < 99 (floor = floor(live) − 2)
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# GRADUATED (live ≥ 95) — Tier-1 numeric floors
+# ---------------------------------------------------------------------------
+#
+# live 100.00 → MARGIN 1 → floor 99
+"masking/mask/on-group-with-transform.svg" = 99
+"masking/mask/invalid-FuncIRI.svg" = 99
+"masking/mask/invalid-child.svg" = 99
+"masking/mask/invisible-child-1.svg" = 99
+"masking/mask/invisible-child-2.svg" = 99
+"masking/mask/maskContentUnits=objectBoundingBox.svg" = 99
+"masking/mask/no-children.svg" = 99
+"masking/mask/none.svg" = 99
+
+# live 99.96–99.99 → MARGIN 1 → floor 98
+"masking/mask/with-image.svg" = 98
+"masking/mask/with-clip-path.svg" = 98
+"masking/mask/with-grayscale-image.svg" = 98
+"masking/mask/on-a-small-object.svg" = 98
+"masking/mask/mask-type-in-style.svg" = 98
+"masking/mask/mask-type=alpha.svg" = 98
+
+# live 99.20 → MARGIN 1 → floor 98
+"masking/mask/maskUnits=userSpaceOnUse-with-width-only.svg" = 98
+
+# live 98.20 → MARGIN 2 → floor 96
+"masking/mask/maskUnits=userSpaceOnUse-with-rect.svg" = 96
+
+# live 97.13 → MARGIN 2 → floor 95
+"masking/mask/on-a-horizontal-line.svg" = 95
+
+# live 96.81 → MARGIN 2 → floor 94
+"masking/mask/maskUnits=objectBoundingBox-with-percent.svg" = 94
+
+# live 96.75 → MARGIN 2 → floor 94
+"masking/mask/maskUnits=userSpaceOnUse-with-percent.svg" = 94
+
+# ---------------------------------------------------------------------------
+# SKIPPED — gradient-content luminance gap (#229)
+# luminance mask over gradient/partial-alpha content: too bright vs oracle
+# (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma
+# — see #229
+# ---------------------------------------------------------------------------
+"masking/mask/simple-case.svg" = "skip"                        # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/mask-type=luminance.svg" = "skip"                # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/mask-type=invalid.svg" = "skip"                  # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/recursive.svg" = "skip"                          # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/recursive-on-self.svg" = "skip"                  # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/self-recursive.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/transform-has-no-effect.svg" = "skip"            # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/maskUnits=userSpaceOnUse-without-rect.svg" = "skip" # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/with-opacity-1.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/with-opacity-2.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/with-opacity-3.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/mask-on-child.svg" = "skip"                      # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/transform-on-shape.svg" = "skip"                 # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/nested-objectBoundingBox.svg" = "skip"           # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/half-width-region-with-rotation.svg" = "skip"    # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+
+# ---------------------------------------------------------------------------
+# SKIPPED — self-referential mask + gradient-luminance gap (#229)
+# ---------------------------------------------------------------------------
+"masking/mask/mask-on-self.svg" = "skip"                       # self-referential mask + gradient-luminance gap (#229)
+"masking/mask/mask-on-self-with-mask-type=alpha.svg" = "skip"  # self-referential mask + gradient-luminance gap (#229)
+"masking/mask/mask-on-self-with-mixed-mask-type.svg" = "skip"  # self-referential mask + gradient-luminance gap (#229)
+
+# ---------------------------------------------------------------------------
+# SKIPPED — other genuine gaps
+# ---------------------------------------------------------------------------
+"masking/mask/color-interpolation=linearRGB.svg" = "skip"      # color-interpolation=linearRGB mask interpolation unimplemented
+"masking/mask/recursive-on-child.svg" = "skip"                 # UB per fixture <desc> (mask attr on mask element removable in any order); cross-impl behavior differs
