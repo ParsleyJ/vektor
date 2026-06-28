@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
@@ -84,7 +85,7 @@ class FilterProjectionTest {
                         primitives =
                             persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 3f)),
                     )
-                    g(style = Style(filter = "f")) {
+                    g(style = Style(filter = FilterValue.Ref("f"))) {
                         circle(cx = 10f, cy = 10f, r = 5f)
                     }
                 }
@@ -134,7 +135,7 @@ class FilterProjectionTest {
                                 ),
                             ),
                     )
-                    g(style = Style(filter = "shadow")) {
+                    g(style = Style(filter = FilterValue.Ref("shadow"))) {
                         rect(x = 0f, y = 0f, width = 20f, height = 20f)
                     }
                 }
@@ -167,7 +168,7 @@ class FilterProjectionTest {
                         y = 0f,
                         width = 10f,
                         height = 10f,
-                        style = Style(filter = "f"),
+                        style = Style(filter = FilterValue.Ref("f")),
                     )
                 }
             }
@@ -199,7 +200,7 @@ class FilterProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(filter = "missing")) {
+                    g(style = Style(filter = FilterValue.Ref("missing"))) {
                         circle(cx = 5f, cy = 5f, r = 3f)
                     }
                 }
@@ -227,14 +228,14 @@ class FilterProjectionTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(filter = "f")) {
+                    g(style = Style(filter = FilterValue.Ref("f"))) {
                         circle(cx = 5f, cy = 5f, r = 3f)
                     }
                 }
             }
         val cascaded = cascade(doc, NoopIssueSink)
         val gNode = assertIs<SvgG>(cascaded.root.children.single())
-        assertEquals("f", gNode.style.filter, "the g's own filter is preserved")
+        assertEquals(FilterValue.Ref("f"), gNode.style.filter, "the g's own filter is preserved")
         val child = assertIs<SvgCircle>(gNode.children.single())
         assertNull(
             child.style.filter,

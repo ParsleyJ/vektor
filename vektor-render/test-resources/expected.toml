@@ -1680,3 +1680,703 @@
 # on-text: live 99.65 — transform-origin on a <text> element.
 # Tier-2 text_heavy sentinel; generous jvm floor 90 (clears 99.65 easily).
 "structure/transform-origin/on-text.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+
+# ---------------------------------------------------------------------------
+# filters/feColorMatrix — FLT-2 (#197) graduation tranche.
+#
+# Margin policy (Tier-1):
+#   live ≥ 99   → MARGIN 1  → floor = floor(live) − 1
+#   live [95,99) → MARGIN 2  → floor = floor(live) − 2
+#   live [85,95) → floor = floor(live) − 2
+#
+# Known v1 gap: VeKTor computes filters in sRGB; SVG spec default for
+# color-interpolation-filters is linearRGB. All channel-mixing fixtures
+# carry a systematic SSIM offset from this gap.
+#
+# DEFERRED (implicit-skip — do not add entries):
+#   type=saturate-with-a-large-coefficient.svg (live 31.15)
+#     — resvg reference PNG renders "UB" (undefined-behavior diagnostic text),
+#       not a color-transformed gradient; structural mismatch is intentional.
+#   type=saturate-with-negative-coefficient.svg (live 30.97)
+#     — same UB-reference situation.
+#   type=matrix.svg (live 70.37)
+#     — channel-mixing (0.3-weighted average across R/G/B/A); below 85 floor.
+#       sRGB vs linearRGB luminance-coefficient difference is amplified on a
+#       desaturated-to-grey result. Possible amplified gap, not confirmed bug.
+#   type=matrix-with-non-normalized-values.svg (live 64.14)
+#     — channel-mixing with extreme clamp-inducing values (50, −100 diagonal);
+#       below 85 floor. sRGB vs linearRGB clamp-point divergence is large.
+# ---------------------------------------------------------------------------
+
+# --- filters/feColorMatrix ---
+
+# type=matrix-with-empty-values: live 95.21 — no values supplied → identity
+# matrix fallback; renders as original unfiltered gradient. [95,99) MARGIN 2
+# → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-with-empty-values.svg" = 93
+
+# type=matrix-with-not-enough-values: live 95.21 — insufficient values → identity
+# matrix fallback. [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-with-not-enough-values.svg" = 93
+
+# type=matrix-with-too-many-values: live 95.21 — excess values → identity matrix
+# fallback (extra values ignored). [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-with-too-many-values.svg" = 93
+
+# type=matrix-without-values: live 95.21 — no values attribute → identity matrix
+# fallback. [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=matrix-without-values.svg" = 93
+
+# type=saturate-without-a-coefficient: live 95.21 — missing coefficient → default
+# saturate=1.0 (identity saturation). [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=saturate-without-a-coefficient.svg" = 93
+
+# without-attributes: live 95.21 — no type, no values → full identity fallback.
+# [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/without-attributes.svg" = 93
+
+# type=hueRotate-without-an-angle: live 95.21 — missing angle → hueRotate(0)
+# which is identity. [95,99) MARGIN 2 → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=hueRotate-without-an-angle.svg" = 93
+
+# type=saturate: live 95.45 — saturate(0.5); channel-mixing. [95,99) MARGIN 2
+# → floor 93.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=saturate.svg" = 93
+
+# type=hueRotate: live 94.43 — hueRotate(45deg); channel-mixing. [85,95) MARGIN 2
+# → floor 92.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/type=hueRotate.svg" = 92
+
+# without-a-type: live 90.04 — missing type defaults to matrix; applies an
+# inversion-like transform ("-1 0 0 0 1 ..."). Active channel-mixing. [85,95)
+# MARGIN 2 → floor 88.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/without-a-type.svg" = 88
+
+# invalid-type: live 90.04 — type="qwe" (invalid keyword) now falls back to the
+# matrix lacuna (FLT-2 parser fix); SVG content and score are identical to
+# without-a-type.svg. [85,95) MARGIN 2 → floor 88.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feColorMatrix/invalid-type.svg" = 88
+
+# type=luminanceToAlpha: live 100.00 — converts to greyscale-alpha; white
+# background dominates the composited output (high SSIM may be deceptive due
+# to large white region, but headless render tests guard the actual transform).
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feColorMatrix/type=luminanceToAlpha.svg" = 99
+
+# ---------------------------------------------------------------------------
+# --- filters/feComponentTransfer (FLT-3 #198) ---
+#
+# LUT-math cross-check: type=table-on-blue-with-sRGB-interpolation.svg live 100.00
+# — explicitly sets color-interpolation-filters="sRGB" = VeKTor's working space.
+# Perfect score confirms LUT math is correct.
+#
+# DEFERRED (implicit-skip — do not add entries):
+#   type=table-on-alpha.svg (live 30.95)
+#     — feFuncA type="table" with tableValues="1 0 0 1" on a 50%-opacity rect.
+#       The alpha-channel table remaps alpha=0.5 → 0 (transparent band). VeKTor
+#       does not yet apply per-channel LUTs to the alpha channel; renders the
+#       rect as opaque, causing structural mismatch. This is an alpha-channel
+#       application gap distinct from the RGB LUT math (all RGB channel-transform
+#       fixtures score ≥99.75). Below 85 → DEFER.
+# ---------------------------------------------------------------------------
+
+# no-children: live 100.00 — feComponentTransfer with no feFuncX children = identity
+# pass-through. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/no-children.svg" = 99
+
+# type=identity-on-all: live 100.00 — feFuncR/G/B/A all type="identity" = no change.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=identity-on-all.svg" = 99
+
+# invalid-type: live 100.00 — feFuncR type="qwe" (invalid) falls back to identity.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/invalid-type.svg" = 99
+
+# type=table-without-tableValues: live 100.00 — feFuncR type="table" with no
+# tableValues attribute → identity fallback. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-without-tableValues.svg" = 99
+
+# type=table-with-an-empty-tableValues: live 100.00 — tableValues="" (empty) →
+# identity fallback. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-with-an-empty-tableValues.svg" = 99
+
+# type=table-and-tableValues=1px: live 100.00 — tableValues="1px" (invalid unit) →
+# identity fallback (value rejected). ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-and-tableValues=1px.svg" = 99
+
+# type=table-and-tableValues=1: live 100.00 — tableValues="1" (single value) → LUT
+# maps entire range to 1.0 (clamp to white). ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-and-tableValues=1.svg" = 99
+
+# type=table-on-blue-with-sRGB-interpolation: live 100.00 — explicit
+# color-interpolation-filters="sRGB" = VeKTor's working space. Perfect score
+# validates LUT math. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-on-blue-with-sRGB-interpolation.svg" = 99
+
+# type=table-on-blue: live 99.75 — feFuncR/G/B type="table" on blue rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=table-on-blue.svg" = 98
+
+# type=table-on-blue-twice: live 99.75 — two feComponentTransfer primitives chained.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=table-on-blue-twice.svg" = 98
+
+# type=linear-on-blue: live 99.99 — feFuncR/G/B type="linear" on blue rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=linear-on-blue.svg" = 98
+
+# type=table-and-tableValues=1-0-1: live 99.99 — tableValues="1 0 1" banded map
+# on blue. ≥ 99 MARGIN 1 → floor 98.
+"filters/feComponentTransfer/type=table-and-tableValues=1-0-1.svg" = 98
+
+# type=discrete-on-blue: live 100.00 — feFuncR/G/B type="discrete" on blue rect.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=discrete-on-blue.svg" = 99
+
+# type=gamma-on-blue: live 100.00 — feFuncR/G/B type="gamma" on blue rect.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=gamma-on-blue.svg" = 99
+
+# mixed-types: live 91.30 — feFuncR=table, feFuncG=discrete, feFuncB=linear,
+# feFuncA=gamma on a multi-colour image; active channel-transform mix. [85,95)
+# MARGIN 2 → floor 89.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+"filters/feComponentTransfer/mixed-types.svg" = 89
+
+# type=table-and-tableValues=100--100: live 100.00 — extreme tableValues clamping;
+# reference PNG renders clamped result matching VeKTor clamp. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-and-tableValues=100--100.svg" = 99
+
+# type=table-with-large-values: live 100.00 — large tableValues; clamped result
+# matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-with-large-values.svg" = 99
+
+# type=linear-with-large-values: live 100.00 — linear slope/intercept with large
+# values; clamped result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=linear-with-large-values.svg" = 99
+
+# type=gamma-with-invalid-values: live 100.00 — gamma with out-of-range exponent;
+# clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=gamma-with-invalid-values.svg" = 99
+
+# type=gamma-with-an-invalid-offset: live 100.00 — gamma with out-of-range offset;
+# clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=gamma-with-an-invalid-offset.svg" = 99
+
+# type=linear-with-invalid-values: live 100.00 — linear with invalid slope/intercept;
+# clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=linear-with-invalid-values.svg" = 99
+
+# --- filters/feOffset (FLT-4 #199) ---
+# feOffset is a geometric shift (no color-space conversion) so no sRGB-vs-linearRGB
+# gap; expect high scores across clean fixtures. Floor policy: ≥99 → live−1;
+# [95,99) → live−2; <85 → DEFER.
+
+# no-offset: live 100.00 — identity case (dx=0 dy=0). Must be ~100.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feOffset/no-offset.svg" = 99
+
+# percentage-values: live 100.00 — dx="20%" dy="40%". SVG spec does not define
+# percentage lengths for feOffset dx/dy; resvg also treats them as 0 (same as VeKTor),
+# so both render the rect in-place. Score is identity-level. ≥ 99 MARGIN 1 → floor 99.
+"filters/feOffset/percentage-values.svg" = 99
+
+# only-dx: live 98.56 — horizontal-only offset, dy=0. [95,99) MARGIN 2 → floor 96.
+# Minor filter-region edge approximation.
+"filters/feOffset/only-dx.svg" = 96
+
+# only-dy: live 98.56 — vertical-only offset, dx=0. [95,99) MARGIN 2 → floor 96.
+# Minor filter-region edge approximation.
+"filters/feOffset/only-dy.svg" = 96
+
+# simple-case: live 97.38 — basic dx=50 dy=50 offset on seagreen rect.
+# [95,99) MARGIN 2 → floor 95. Filter-region approximation at shifted edges.
+"filters/feOffset/simple-case.svg" = 95
+
+# negative-offset: live 97.38 — negative dx/dy shifts rect toward origin.
+# [95,99) MARGIN 2 → floor 95. Filter-region approximation at shifted edges.
+"filters/feOffset/negative-offset.svg" = 95
+
+# fractional-offset: live 97.11 — sub-pixel dx/dy (e.g. dx=10.5 dy=10.5).
+# [95,99) MARGIN 2 → floor 95. Sub-pixel rounding + filter-region approximation.
+"filters/feOffset/fractional-offset.svg" = 95
+
+# complex-transform: live 88.66 — skew+translate CTM on filtered element; filter
+# region and transform interaction approximation. [85,95) MARGIN 2 → floor 86.
+# Same class of gap as feGaussianBlur/complex-transform (scored 80 there).
+"filters/feOffset/complex-transform.svg" = 86
+
+# with-primitiveUnits=objectBoundingBox: DEFERRED — live 57.51.
+# v1: primitiveUnits=objectBoundingBox not applied; VeKTor ignores primitiveUnits so
+# dx/dy are treated as userSpaceOnUse, producing no bbox-scaled shift where resvg
+# applies the bbox factor. Score <85 → not graduated.
+
+# --- filters/feMorphology (FLT-6 #203) ---
+# Probe sweep 2026-06-24. Morphology is a per-channel MONOTONIC min/max op
+# so no sRGB-vs-linearRGB color-space gap; expect high scores throughout.
+# Primary residual is filter-region / AA edge approximation at kernel boundaries.
+#
+# Margin policy (Tier-1):
+#   ≥ 99   → MARGIN 1 → floor = floor(live) − 1
+#   [95,99) → MARGIN 2 → floor = floor(live) − 2
+#   [85,95) → MARGIN 2 → floor = floor(live) − 2
+#   < 85   → DEFER (implicit-skip, no entry)
+#
+# Identity / disable group (zero-radius, negative-radius, no-radius,
+# empty-radius, radius-with-too-many-values): all score 99.59 (pass-through).
+# Pinned at floor 99 per disable-group policy (higher than normal MARGIN 1
+# because these must stay pixel-near-perfect — any divergence signals a
+# disable-guard regression).
+
+# zero-radius: live 99.59 — radius=0 → guard disables filter → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/zero-radius.svg" = 99
+
+# negative-radius: live 99.59 — negative radius clamped to 0 → guard disables → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/negative-radius.svg" = 99
+
+# no-radius: live 99.59 — radius attribute absent → defaults to 0 → guard disables → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/no-radius.svg" = 99
+
+# empty-radius: live 99.59 — radius="" (empty) → parse fallback to 0 → guard disables → pass-through.
+# Disable-group pin → floor 99.
+"filters/feMorphology/empty-radius.svg" = 99
+
+# radius-with-too-many-values: live 99.59 — excess values (e.g. "5 5 5") → SVG spec
+# requires parsing only first two; extra values ignored; effective radius matches the
+# standard two-value case. Disable-group pin → floor 99.
+"filters/feMorphology/radius-with-too-many-values.svg" = 99
+
+# simple-case: live 99.57 — erode operator with radius=10 on seagreen gradient rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feMorphology/simple-case.svg" = 98
+
+# operator=dilate: live 99.77 — dilate operator with radius=10 on seagreen gradient rect.
+# ≥ 99 MARGIN 1 → floor 98.
+"filters/feMorphology/operator=dilate.svg" = 98
+
+# source-with-opacity: live 99.33 — erode on a semi-transparent source.
+# [95,99) MARGIN 2 → floor 97.
+"filters/feMorphology/source-with-opacity.svg" = 97
+
+# radius=10-1: live 97.53 — anisotropic erode (rx=10, ry=1).
+# [95,99) MARGIN 2 → floor 95.
+"filters/feMorphology/radius=10-1.svg" = 95
+
+# radius=1-10: live 97.53 — anisotropic erode (rx=1, ry=10).
+# [95,99) MARGIN 2 → floor 95.
+"filters/feMorphology/radius=1-10.svg" = 95
+
+# radius=0.5: live 94.91 — sub-pixel erode (fractional radius, both axes).
+# [85,95) MARGIN 2 → floor 92.
+"filters/feMorphology/radius=0.5.svg" = 92
+
+# huge-radius: live 100.00 — radius=9999 erodes/dilates everything; both VeKTor and
+# resvg saturate the result (saturated pixel grid matches). ≥ 99 MARGIN 1 → floor 99.
+"filters/feMorphology/huge-radius.svg" = 99
+
+# DEFERRED — radius=0.5-with-objectBoundingBox: live 68.75 (<85 → DEFER).
+# v1 does not apply primitiveUnits=objectBoundingBox to the morphology radius;
+# radius stays in userSpaceOnUse, producing a differently-scaled kernel vs resvg.
+# Same documented gap as filters/feOffset/with-primitiveUnits=objectBoundingBox.
+# TODO: graduate when primitiveUnits=objectBoundingBox lands.
+# (implicit-skip — no entry)
+
+# DEFERRED — radius=10-0: live 87.75 (deferred for the resvg deviation below, not a margin failure).
+# VeKTor applies a spec-compliant pass-through: SVG §15.21 states "a negative or
+# zero value in either direction disables the effect", so ry=0 disables the whole
+# filter regardless of rx. resvg instead applies a single-axis (horizontal-only)
+# erode — treating ry=0 as a 1-pixel-tall kernel rather than a disable signal.
+# This is a resvg-specific deviation from §15.21; VeKTor's behaviour is correct.
+# Score 87.75 reflects the resvg deviation, not a VeKTor defect.
+# TODO: graduate if/when resvg aligns with §15.21, or close as wontfix.
+
+# --- filters/feConvolveMatrix (FLT-7 #204) ---
+#
+# Channel-mixing filter: mixes RGB channels via kernel weights → the sRGB-vs-linearRGB
+# gap applies to all active convolutions (same category as feColorMatrix).
+#
+# Error → disable group: VeKTor's spec-compliant disable (pass-through) does NOT
+# match resvg's output for these cases — resvg renders a filtered (non-source) result
+# instead of disabling. All error-disable fixtures score ~62.92 (far below 85) →
+# DEFER all. The divergence is a resvg-specific behaviour, not a VeKTor bug.
+# bias=9999: extreme overflow (huge additive bias saturates output); resvg vs VeKTor
+# differ in clamp behaviour → 0.01 → DEFER.
+# kernelMatrix-with-zero-sum-and-no-divisor: laplacian-like kernel (zero sum → divisor=1
+# per SVG spec), result strongly edge-enhanced; scoring 78.82 (<85) → DEFER.
+# bias=0.5 and bias=-0.5: additive bias shifts all channels; scoring 62.62-62.65 (<85) →
+# DEFER; likely a normalisation or clamping gap in bias channel handling.
+#
+# Margin policy (sRGB-gap band for active convolutions, same as feColorMatrix):
+#   ≥ 99   → MARGIN 1 → floor = floor(live) − 1
+#   [95,99) → MARGIN 2 → floor = floor(live) − 2
+#   [85,95) → MARGIN 2 → floor = floor(live) − 2
+#   < 85   → DEFER
+
+# custom-divisor: live 99.87 — normalised 3×3 box blur with explicit divisor=10 (correct gain).
+# sRGB gap expected but divisor normalises cleanly → highest active score. ≥99 MARGIN 1 → floor 98.
+"filters/feConvolveMatrix/custom-divisor.svg" = 98
+
+# unset-order: live 97.24 — default order 3×3 box blur (order=3 implicit), 9-value kernel.
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/unset-order.svg" = 95
+
+# targetX=0: live 97.24 — 3×3 identity kernel with targetX forced to 0 (left-biased origin).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/targetX=0.svg" = 95
+
+# targetX=2: live 97.24 — 3×3 identity kernel with targetX=2 (right-biased origin).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/targetX=2.svg" = 95
+
+# order=4-2: live 97.23 — anisotropic 4×2 kernel (orderX=4, orderY=2). sRGB gap → floor 95.
+"filters/feConvolveMatrix/order=4-2.svg" = 95
+
+# preserveAlpha=true: live 97.06 — convolution applied only to RGB channels, alpha untouched.
+# premultiply sensitivity at borderline but ≥95 → [95,99) MARGIN 2 → floor 95.
+"filters/feConvolveMatrix/preserveAlpha=true.svg" = 95
+
+# order=4: live 96.77 — 4×4 box blur kernel (16 values, divisor defaults to 16).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 94.
+"filters/feConvolveMatrix/order=4.svg" = 94
+
+# order=4-4: live 96.77 — 4×4 kernel with square kernel matrix (same as order=4 effectively).
+# Active convolution sRGB gap → [95,99) MARGIN 2 → floor 94.
+"filters/feConvolveMatrix/order=4-4.svg" = 94
+
+# edgeMode=wrap: live 95.69 — tiling wrap at edges; slight compositing difference at
+# border pixels. [95,99) MARGIN 2 → floor 93.
+"filters/feConvolveMatrix/edgeMode=wrap.svg" = 93
+
+# edgeMode=none: live 95.38 — DECAL (transparent-edge) mode; white-bg compositing sensitivity
+# at border. [95,99) MARGIN 2 → floor 93.
+"filters/feConvolveMatrix/edgeMode=none.svg" = 93
+
+# edgeMode=wrap-with-matrix-larger-than-target: live 94.16 — kernel wider than some target
+# sub-regions, exercises edge-wrap with oversize kernel. [85,95) MARGIN 2 → floor 92.
+"filters/feConvolveMatrix/edgeMode=wrap-with-matrix-larger-than-target.svg" = 92
+
+# Error → in-error group: FLT-7 fix (2026-06-24) changed in-error handling to render
+# transparent instead of pass-through, matching resvg's transparent output. All 10
+# fixtures now score 100.00. ≥99 MARGIN 1 → floor 99.
+"filters/feConvolveMatrix/divisor=0.svg" = 99
+"filters/feConvolveMatrix/order=0.svg" = 99
+"filters/feConvolveMatrix/order-with-a-negative-value-1.svg" = 99
+"filters/feConvolveMatrix/order-with-a-negative-value-2.svg" = 99
+"filters/feConvolveMatrix/no-kernelMatrix.svg" = 99
+"filters/feConvolveMatrix/empty-kernelMatrix.svg" = 99
+"filters/feConvolveMatrix/kernelMatrix-with-not-enough-values.svg" = 99
+"filters/feConvolveMatrix/kernelMatrix-with-too-many-values.svg" = 99
+"filters/feConvolveMatrix/targetX=-1.svg" = 99
+"filters/feConvolveMatrix/targetX=3.svg" = 99
+
+# DEFERRED — bias=0.5: live 62.62 (<85).
+# Additive bias shifts all channels post-convolution. Skia's makeMatrixConvolution
+# applies bias on the PREMULTIPLIED surface; SVG §15.18 defines bias on unpremultiplied
+# values. The convolveAlpha=false path leaves alpha untouched while biasing RGB on
+# premultiplied data, causing alpha-dependent channel divergence from resvg.
+# This is a documented v1 gap (see RenderEffectSpec v1 limitations, bias-units bullet).
+# TODO: graduate when the premultiplied-bias gap is resolved.
+# (implicit-skip — no entry)
+
+# DEFERRED — bias=-0.5: live 62.65 (<85).
+# Negative bias darkens output; same premultiplied-surface bias-units gap as bias=0.5
+# (Skia applies bias on premultiplied data; SVG §15.18 requires unpremultiplied).
+# TODO: graduate when the premultiplied-bias gap is resolved.
+# (implicit-skip — no entry)
+
+# DEFERRED — kernelMatrix-with-zero-sum-and-no-divisor: live 78.82 (<85).
+# Zero-sum kernel (laplacian-like edge enhancer) → SVG spec mandates divisor=1 when
+# kernelMatrix sum is zero. Result is strongly edge-enhanced and very sensitive to
+# sRGB-vs-linearRGB and floating-point precision differences in the convolution path.
+# TODO: graduate when convolution precision / colour-space handling is tightened.
+# (implicit-skip — no entry)
+
+# DEFERRED — bias=9999: live 0.01 (<85).
+# Extreme bias saturates all channels. The premultiplied-surface bias-units gap
+# (Skia applies bias on premultiplied values; SVG §15.18 requires unpremultiplied)
+# is amplified to near-total divergence at this scale: clamp/overflow behaviour
+# on the premultiplied path differs fundamentally from resvg.
+# TODO: investigate once the premultiplied-bias gap is resolved.
+# (implicit-skip — no entry)
+
+# --- filters/feFlood + flood-color + flood-opacity (FLT-5 #202) ---
+#
+# FLT-5 fix (feFlood filter-region): VeKTor now floods the default SVG filter region
+# (bbox outset −10%/+10%) instead of the raw content bbox.  Probe sweep 2026-06-24
+# (post-fix) shows the coloured-flood fixtures jumping from ~61–68 to 100.00.
+#
+# STILL DEFERRED (separate gaps — the region fix does not apply):
+#   Subregion fixtures (partial-subregion, subregion-with-primitiveUnits=
+#   objectBoundingBox, subregion-inheritance): v1 ignores explicit filter-primitive
+#   subregion (x/y/width/height on the primitive element); the 10% default-region
+#   fix only helps when NO explicit subregion is set.
+#   complex-transform: live 61.77 (<85); also carries explicit
+#   primitiveUnits="objectBoundingBox" subregion attributes → filter-primitive
+#   subregion + transform interaction, both unimplemented.
+#   inheritance-3: live 1.34 — currentColor/inherit resolves to black in v1.
+
+# default-values: live 100.00 — opaque black flood (feFlood default); content-bbox
+# equals filter-region visually (black == canvas bg in the frame area).
+# ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/default-values.svg" = 99
+
+# seagreen: live 100.00 (was 65.29 pre-fix). Simple seagreen flood; region gap now
+# closed by the FLT-5 fix. ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/seagreen.svg" = 99
+
+# with-opacity: live 100.00 (was 66.44 pre-fix). Seagreen flood at opacity 0.5;
+# region gap closed. ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/with-opacity.svg" = 99
+
+# with-opacity-on-target-element: live 86.88 (was 61.69 pre-fix). Element-level
+# opacity × flood-opacity interaction; partially recovered — the region is now correct
+# but the opacity-fold compositing leaves a residual gap vs resvg. [85,95) MARGIN 2
+# → floor 84.
+"filters/feFlood/with-opacity-on-target-element.svg" = 84
+
+# DEFERRED — complex-transform: live 61.77 (<85).
+# feFlood under a non-trivial CTM with primitiveUnits="objectBoundingBox" and
+# explicit height="0.5" width="0.5" subregion on the feFlood primitive — both the
+# objectBoundingBox subregion scaling and the filter-region/CTM interaction are
+# unimplemented in v1.
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# DEFERRED — partial-subregion: live 5.89 (<85).
+# feFlood with explicit x/y/width/height on the primitive (partial subregion clipping).
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# DEFERRED — subregion-with-primitiveUnits=objectBoundingBox: live 16.53 (<85).
+# feFlood primitive with primitiveUnits=objectBoundingBox subregion.
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# DEFERRED — subregion-inheritance: live 94.81 (jumped from 62.31 post-fix), but
+# this fixture carries an explicit x/y/width/height subregion on the first feFlood
+# primitive. The 10% default-region fix does not apply when an explicit subregion is
+# set; the 94.81 score is partially correct but the explicit subregion is still
+# ignored. Keep deferred until filter-primitive subregion lands.
+# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# (implicit-skip — no entry)
+
+# --- flood-color ---
+
+# inheritance-1: live 100.00 — flood-color is NOT inheritable; feFlood on a filter
+# element with flood-color="green" in a parent → both VeKTor and resvg use default
+# (black) because the property is non-inheritable.  ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-1.svg" = 99
+
+# inheritance-2: live 100.00 — flood-color="green" on an ancestor <g>, feFlood has no
+# explicit flood-color → non-inheritable → both render black.  ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-2.svg" = 99
+
+# inheritance-4: live 100.00 — flood-color="inherit" on feFlood, ancestor <g> carries
+# flood-color="green" but flood-color is non-inheritable so both VeKTor and resvg
+# resolve inherit → black (nothing to inherit in filter scope).
+# ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-4.svg" = 99
+
+# inheritance-5: live 100.00 — flood-color="inherit" with no ancestor colour at all →
+# both render black.  ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/inheritance-5.svg" = 99
+
+# simple-case: live 100.00 (was 65.81 pre-fix). Green flood; region gap closed by
+# FLT-5 fix. ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/simple-case.svg" = 99
+
+# hsla-color: live 100.00 (was 67.14 pre-fix). hsla() colour flood; region gap closed.
+# ≥99 MARGIN 1 → floor 99.
+"filters/flood-color/hsla-color.svg" = 99
+
+# DEFERRED — inheritance-3: live 1.34 (<85).
+# flood-color="inherit" on feFlood, parent filter has flood-color="green" → resvg
+# resolves inherit within the filter element context and floods green; VeKTor resolves
+# inherit to black (no filter-scope inheritance chain).
+# v1: flood-color currentColor/inherit resolves to black.
+# (implicit-skip — no entry)
+
+# --- flood-opacity ---
+
+# simple-case: live 100.00 (was 67.14 pre-fix). 50% opacity green flood; region gap
+# closed by FLT-5 fix. ≥99 MARGIN 1 → floor 99.
+"filters/flood-opacity/simple-case.svg" = 99
+
+# 50percent: live 100.00 (was 67.14 pre-fix). flood-opacity="50%" (percentage syntax);
+# region gap closed. ≥99 MARGIN 1 → floor 99.
+"filters/flood-opacity/50percent.svg" = 99
+
+# --- filters/filter-functions (FLT-8 #206) ---
+#
+# DEFERRED fixtures (no entry):
+#
+# Multi-function chains (single-primitive render limit):
+#   grayscale-and-opacity.svg        (live 97.90 — chain of grayscale+opacity)
+#   two-drop-shadow-function.svg     (live 92.93 — chain of two drop-shadows)
+# v1: only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+#
+# Mixed url()+function / multiple url / nested:
+#   url-and-grayscale.svg            (live 73.44)
+#   two-urls.svg                     (live 62.89)
+#   two-exact-urls.svg               (live 30.85)
+#   nested-filters.svg               (live 99.87, but deferred: nested/multi-filter composition)
+# v1: only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+#
+# Unit gaps:
+#   blur-function-two-values.svg     (live 84.11 — two-value stdDeviation x≠y not supported; <85 → defer)
+#   drop-shadow-function-em-values.svg (live 88.51 — em length units not resolved at CSS filter parse time)
+# v1: em and two-value blur filter-function length units are not resolved at parse time (no layout context).
+#
+# one-invalid-url-in-list.svg (live 86.61): below the "clearly high" threshold for
+# auto-graduation of invalid-in-list sentinels; defer.
+#
+# ---------------------------------------------------------------------------
+# blur-function* (single blur, sRGB-clean) — floor policy: ≥99 MARGIN 1.
+# ---------------------------------------------------------------------------
+
+# blur-function: live 99.83. Standard blur(5px). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/blur-function.svg" = 98
+
+# blur-function-no-values: live 100.00. blur() with no argument (defaults to 0 → identity). ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-no-values.svg" = 99
+
+# blur-function-negative-value: live 100.00. blur(-5px) → clamped to 0 → identity. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-negative-value.svg" = 99
+
+# blur-function-mm-value: live 100.00. blur(5mm) — mm at 96dpi resolves correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-mm-value.svg" = 99
+
+# blur-function-percent-value: live 100.00. blur(<percentage>) is invalid/undefined in CSS Filters;
+# both VeKTor and resvg render unfiltered → perfect match. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/blur-function-percent-value.svg" = 99
+
+# ---------------------------------------------------------------------------
+# hue-rotate-function* (desugars to feColorMatrix hueRotate)
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap) — floor
+# policy: ≥99 MARGIN 1.  All hue-rotate fixtures land at 99.97–100.00 on this
+# host, well above the sRGB/linearRGB band.
+# ---------------------------------------------------------------------------
+
+# hue-rotate-function-45: live 99.97. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/hue-rotate-function-45.svg" = 98
+
+# hue-rotate-function-45deg: live 100.00. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-45deg.svg" = 99
+
+# hue-rotate-function-0.25turn: live 100.00. turn unit desugars correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-0.25turn.svg" = 99
+
+# hue-rotate-function-45grad: live 100.00. grad unit desugars correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-45grad.svg" = 99
+
+# hue-rotate-function-45rad: live 100.00. rad unit desugars correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-45rad.svg" = 99
+
+# hue-rotate-function-999deg: live 100.00. >360° rotation wraps correctly. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-999deg.svg" = 99
+
+# hue-rotate-function-default-value: live 100.00. hue-rotate() with no arg → 0deg identity. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-default-value.svg" = 99
+
+# hue-rotate-function-zero: live 100.00. hue-rotate(0) → identity. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/hue-rotate-function-zero.svg" = 99
+
+# ---------------------------------------------------------------------------
+# color-adjust-functions* (TEXT-HEAVY — Noto Sans labels; grayscale/sepia/invert/
+# brightness/contrast/saturate desugared to feColorMatrix / feComponentTransfer)
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# Rich form: text_heavy = true + per_target.  Floor from live−2 (or live−1 if ≥99).
+# ---------------------------------------------------------------------------
+
+# color-adjust-functions-0percent: live 100.00. All functions at 0% (identity or full-suppress).
+# ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-0percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-100percent: live 100.00. All functions at 100% (reference values).
+# ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-100percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-2: live 100.00. All functions at factor 2. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-2.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-200percent: live 100.00. All functions at 200%. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-200percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-50percent: live 100.00. All functions at 50%. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-50percent.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-default-value: live 100.00. All functions at default values (identity). ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/color-adjust-functions-default-value.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
+
+# color-adjust-functions-negative: live 89.93. Negative arguments (clamped). [85,95) MARGIN 2 → floor 87.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/color-adjust-functions-negative.svg" = { score = 87, text_heavy = true, per_target = { jvm = 87, android = 85, ios = 82, web = 78, desktop = 87 } }
+
+# ---------------------------------------------------------------------------
+# drop-shadow-function* (single feDropShadow — parity is high)
+# ---------------------------------------------------------------------------
+
+# drop-shadow-function: live 99.93. Basic drop-shadow(2px 2px 3px black). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function.svg" = 98
+
+# drop-shadow-function-color-last: live 99.93. Color specified after offsets. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-color-last.svg" = 98
+
+# drop-shadow-function-no-color: live 99.92. No colour arg → defaults to black (currentColor = initial `color`). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-no-color.svg" = 98
+
+# drop-shadow-function-no-values: live 99.91. drop-shadow() with no args (all defaulted). ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-no-values.svg" = 98
+
+# drop-shadow-function-only-offset: live 99.92. Only dx/dy specified, blur omitted. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-only-offset.svg" = 98
+
+# drop-shadow-function-only-X-offset: live 99.91. Only dx specified. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-only-X-offset.svg" = 98
+
+# drop-shadow-function-filter-region: live 99.93. Shadow at edge of filter region. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-filter-region.svg" = 98
+
+# drop-shadow-function-mm-values: live 99.87. mm-unit offsets/blur. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-mm-values.svg" = 98
+
+# drop-shadow-function-percent-values: live 99.87. %-unit lengths. ≥99 MARGIN 1 → floor 98.
+"filters/filter-functions/drop-shadow-function-percent-values.svg" = 98
+
+# drop-shadow-function-comma-spearated: live 93.36. Comma-separated values variant. [85,95) MARGIN 2 → floor 91.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-comma-spearated.svg" = 91
+
+# drop-shadow-function-extra-value: live 92.93. Extra/unknown value after valid args. [85,95) MARGIN 2 → floor 90.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-extra-value.svg" = 90
+
+# drop-shadow-function-color-as-attribute: live 92.84. Color as SVG presentation attribute. [85,95) MARGIN 2 → floor 90.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-color-as-attribute.svg" = 90
+
+# drop-shadow-function-currentColor: live 92.84. currentColor resolved for shadow colour. [85,95) MARGIN 2 → floor 90.
+# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+"filters/filter-functions/drop-shadow-function-currentColor.svg" = 90
+
+# ---------------------------------------------------------------------------
+# Invalid-in-list sentinels (invalid list → unset; both render unfiltered)
+# ---------------------------------------------------------------------------
+
+# one-invalid-function-in-list: live 100.00. Invalid function in filter list → whole list invalid →
+# both VeKTor and resvg render unfiltered → perfect match. ≥99 MARGIN 1 → floor 99.
+"filters/filter-functions/one-invalid-function-in-list.svg" = 99

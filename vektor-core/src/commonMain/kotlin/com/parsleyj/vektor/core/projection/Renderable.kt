@@ -5,7 +5,9 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgNode
@@ -97,26 +99,59 @@ data class ClipChild(
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Issue #70 subset: only [Blur] and [DropShadow]. Sealed → callers branch
- * with an exhaustive `when` (no `else`).
+ * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix],
+ * (issue #198) [ComponentTransfer], (issue #199) [Offset], (issue #202)
+ * [Flood], (issue #203) [Morphology], and (issue #204) [ConvolveMatrix].
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **v1 subset limitations (canonical list):**
- * - Only `feGaussianBlur` and the `feDropShadow` shorthand are supported;
- *   all other `fe*` primitives are dropped at parse time (the parser reports
- *   each unsupported primitive).
+ * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
+ *   `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR — no input, fills
+ *   the default filter region), `feMorphology`, and `feConvolveMatrix` are
+ *   supported; all other `fe*` primitives are dropped at parse time (the parser
+ *   reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
- * - Blur is computed in **sRGB**, not the SVG-default linearRGB
- *   `color-interpolation-filters`; colours near soft edges will differ
- *   slightly from a spec-compliant or resvg reference.
+ * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
+ *   `luminanceToAlpha`), `feComponentTransfer`, and `feConvolveMatrix` are
+ *   computed in **sRGB**, not the SVG-default linearRGB
+ *   `color-interpolation-filters`. Colours near soft edges (blur),
+ *   channel-mixing boundaries (feColorMatrix/feConvolveMatrix), or transfer
+ *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
+ *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
+ *   RGB transfers at score 100; the sRGB offset is a documented v1 gap.
+ *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
+ * - `feComponentTransfer` alpha-channel (`feFuncA`) transfers via a
+ *   non-monotonic table diverge from a spec-compliant reference: the skiko
+ *   `ColorFilter.makeTableARGB` implementation applies LUTs on a **premultiplied**
+ *   surface, whereas the SVG spec operates on unpremultiplied channel values.
+ *   The `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is
+ *   SKIPped for this reason (a documented v1 gap). RGB transfers are correct
+ *   and validated.
+ * - `feConvolveMatrix` [ConvolveMatrix.bias] is applied on a **premultiplied**
+ *   surface by the Skia backend: the skiko `makeMatrixConvolution` `bias`
+ *   parameter operates after convolution on the premultiplied channel values,
+ *   whereas the SVG spec defines bias on unpremultiplied values. Fixtures with
+ *   a non-zero bias (`bias=0.5`, `bias=-0.5`) diverge from resvg; this is a
+ *   documented v1 gap.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
  *   `filterUnits`, `primitiveUnits`) are ignored. Spread is approximated as
- *   source-content bounds outset by `3σ` plus the absolute shadow offset for
- *   [DropShadow]; [Container.bounds] is pre-outset accordingly so the halo is
- *   not clipped. Results diverge from spec when the authored filter region is
- *   non-default.
+ *   source-content bounds outset by `3σ` plus the absolute offset for
+ *   [DropShadow] and [Offset] (both shift geometry); [ColorMatrix] and
+ *   [ComponentTransfer] are per-pixel ops and cause no geometric outset;
+ *   [Flood] outsets by 10% of each bbox dimension (the SVG default filter region,
+ *   computed in `outsetBounds` where the bbox is available); [Morphology]
+ *   (`dilate`) outsets by the kernel radius — `erode` shrinks inward and needs
+ *   no outset; [ConvolveMatrix] outsets by the kernel cell extent
+ *   ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
+ *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
+ *   Results diverge from spec when the authored filter region is non-default.
+ * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1 to
+ *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
+ *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
+ *   is also NOT applied.
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
@@ -153,6 +188,209 @@ sealed interface RenderEffectSpec {
         val radius: Float,
         /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
         val color: Color.Resolved,
+    ) : RenderEffectSpec
+
+    /**
+     * A solid-colour fill of the SVG default filter region (`feFlood`, issue #202):
+     * the render seam fills [Container.bounds] with [color] and DOES NOT draw
+     * the source graphic.
+     *
+     * The FIRST GENERATOR effect in this subset. Unlike every other variant
+     * (which transforms the rendered source), [Flood] ignores the source entirely
+     * and paints a constant-colour rectangle, then returns WITHOUT calling
+     * `drawChildren`. The bounds filled are the DEFAULT SVG filter region
+     * (bbox −10%/+10%), computed by `outsetBounds` in `FilterProjection` rather
+     * than `spreadPadding` — because the outset is proportional to the bbox
+     * dimensions, which are only available at projection time (not in the
+     * per-spec padding table). The `spreadPadding` Flood arm returns `(0, 0)` and
+     * is never reached in practice.
+     *
+     * [color] is the flood colour with `flood-opacity` already pre-multiplied into
+     * alpha — the projection folds [com.parsleyj.vektor.core.model.FilterPrimitive.Flood.floodOpacity]
+     * into the alpha channel before populating this field (mirrors [DropShadow.color]),
+     * so renderers must NOT apply any additional opacity beyond the element's own
+     * group-compositing `opacity`.
+     */
+    data class Flood(
+        /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
+        val color: Color.Resolved,
+    ) : RenderEffectSpec
+
+    /**
+     * A per-pixel colour transform: the fully expanded 5×4 RGBA colour matrix
+     * ready for direct renderer application.
+     *
+     * The projection has already lowered the authored [FilterPrimitive.ColorMatrix]
+     * `type` (`matrix` / `saturate` / `hueRotate` / `luminanceToAlpha`) into
+     * this single flat matrix; renderers apply [matrix] verbatim and need not
+     * re-inspect the SVG `type` or [com.parsleyj.vektor.core.model.ColorMatrixType].
+     * This carries on [Container.effect] (a filtered leaf is wrapped in a
+     * synthetic single-child [Container]).
+     *
+     * [matrix] always has exactly 20 elements in row-major order: four output
+     * rows (R, G, B, A), each with five coefficients (R-weight, G-weight,
+     * B-weight, A-weight, bias). The parser substitutes the identity matrix
+     * for malformed or missing `values`, so renderers may assert `size == 20`.
+     *
+     * **Gotcha:** unlike [Blur] and [DropShadow], a [ColorMatrix] is a
+     * per-pixel operation with no geometric spread — it requires no layer-rect
+     * outset and the source [Container.bounds] remains unchanged.
+     */
+    data class ColorMatrix(
+        /** The 20 expanded RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). Always size 20. */
+        val matrix: ImmutableList<Float>,
+    ) : RenderEffectSpec
+
+    /**
+     * A per-pixel, per-channel transfer: four fully expanded 256-entry
+     * lookup tables (one per R, G, B, A channel) ready for direct renderer
+     * application.
+     *
+     * The projection has already lowered the authored
+     * [FilterPrimitive.ComponentTransfer] (its four
+     * [com.parsleyj.vektor.core.model.TransferFunction] channels) into these
+     * flat LUTs (see `lutFor` in `FilterProjection.kt`); renderers map each
+     * input channel byte through its LUT and need not re-inspect the
+     * `TransferFunction` sum. This carries on [Container.effect] (a filtered
+     * leaf is wrapped in a synthetic single-child [Container]).
+     *
+     * Each table always has exactly 256 entries, each in `0..255`: table
+     * index `i` (the input channel value) maps to the output channel value
+     * `table[i]`. An identity channel is the ramp `table[i] == i`.
+     *
+     * **Gotcha:** like [ColorMatrix], this is a per-pixel operation with no
+     * geometric spread — it requires no layer-rect outset and the source
+     * [Container.bounds] remains unchanged.
+     *
+     * **Gotcha (alpha channel / premultiply):** the skiko renderer applies LUTs
+     * via `ColorFilter.makeTableARGB` on a **premultiplied** surface. The SVG
+     * spec (§15.11) mandates unpremultiplied channel values for `feFuncA`.
+     * Consequently, an alpha-channel transfer ([tableA]) using a non-monotonic
+     * table will diverge from a spec-compliant reference (the
+     * `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is SKIPped
+     * for this reason). RGB transfers ([tableR]/[tableG]/[tableB]) are unaffected
+     * and validated by the `table-on-blue-with-sRGB-interpolation` fixture at
+     * score 100. This is a documented v1 gap; a monotonic `feFuncA` transfer
+     * works correctly in practice.
+     */
+    data class ComponentTransfer(
+        /** Red-channel LUT: 256 entries, each `0..255`. Identity is the ramp `table[i] == i`. */
+        val tableR: ImmutableList<Int>,
+        /** Green-channel LUT: 256 entries, each `0..255`. */
+        val tableG: ImmutableList<Int>,
+        /** Blue-channel LUT: 256 entries, each `0..255`. */
+        val tableB: ImmutableList<Int>,
+        /** Alpha-channel LUT: 256 entries, each `0..255`. */
+        val tableA: ImmutableList<Int>,
+    ) : RenderEffectSpec
+
+    /**
+     * A pure translation of the source graphic by ([dx], [dy]) user units
+     * (`feOffset`, issue #199).
+     *
+     * The render seam maps this to the platform translation effect (skiko
+     * `ImageFilter.makeOffset`; Android `RenderEffect.createOffsetEffect`).
+     *
+     * **Gotcha (geometric spread):** unlike [ColorMatrix] and [ComponentTransfer]
+     * (per-pixel ops that leave geometry in place), an offset MOVES content
+     * outside the original source bounds. The projection outsets [Container.bounds]
+     * by a SYMMETRIC `abs(dx)` × `abs(dy)` pad — mirroring how [DropShadow]
+     * accounts for its own offset term — so that the shifted content is never
+     * clipped by the layer rect, regardless of the sign of [dx]/[dy].
+     */
+    data class Offset(
+        /** X offset in user units. */
+        val dx: Float,
+        /** Y offset in user units. */
+        val dy: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * A geometric erode/dilate of the source graphic by a kernel of half-extent
+     * ([rx], [ry]) user units (`feMorphology`, issue #203): per-channel MIN
+     * ([MorphologyOperator.Erode]) or MAX ([MorphologyOperator.Dilate]) over
+     * the neighbourhood.
+     *
+     * Like [Offset] — and unlike the per-pixel [ColorMatrix]/[ComponentTransfer]
+     * — `dilate` is a GEOMETRIC spread that grows content beyond the original
+     * source bounds; [Container.bounds] is pre-outset by `max(rx, 0)` ×
+     * `max(ry, 0)` so the fattened content is not clipped by the layer rect.
+     * `erode` shrinks inward and requires no outset. Because the operation is a
+     * monotonic min/max, there is no sRGB/linearRGB colour-space gap.
+     *
+     * [operator] is carried unchanged from [FilterPrimitive.Morphology.operator];
+     * the render seam branches on it to call the platform erode vs. dilate API.
+     * [rx]/[ry] are passed unchanged from [FilterPrimitive.Morphology]; the render
+     * seam's disable-guard rejects ≤ 0 values (per SVG §15.21 "a negative or zero
+     * value in either direction disables the effect") and passes through the source
+     * unchanged in that case.
+     */
+    data class Morphology(
+        /** Erode vs. dilate (carried from [FilterPrimitive.Morphology.operator]). */
+        val operator: MorphologyOperator,
+        /** Kernel half-extent on the X axis, in user units. */
+        val rx: Float,
+        /** Kernel half-extent on the Y axis, in user units. */
+        val ry: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * A spatial convolution of the source graphic (`feConvolveMatrix`, issue #204):
+     * each output pixel is `Σ kernel[i] · source[neighbourhood[i]] / divisor + bias`
+     * over the [orderX] × [orderY] kernel anchored at ([targetX], [targetY]).
+     *
+     * Like [Morphology] — and unlike the per-pixel [ColorMatrix]/[ComponentTransfer]
+     * — a convolution is a GEOMETRIC spread that samples beyond the original source
+     * bounds; [Container.bounds] is pre-outset by [orderX] × [orderY] kernel cells
+     * so the sampled neighbourhood is not clipped by the layer rect.
+     *
+     * All fields are carried unchanged from [FilterPrimitive.ConvolveMatrix],
+     * except that the model's `inError` flag maps to [disabled]: the render
+     * seam's in-error guard returns immediately (draws nothing) when [disabled]
+     * is `true`, rendering the element as transparent (SVG §15.18 in-error
+     * semantics). This is DISTINCT from [Blur]/[Morphology]'s disable-as-pass-through:
+     * those guard conditions leave the source rendered unchanged; an in-error
+     * `feConvolveMatrix` suppresses the element entirely.
+     *
+     * **Gotcha (convolveAlpha polarity):** the skiko backend maps [preserveAlpha]
+     * to `convolveAlpha = !preserveAlpha` in `makeMatrixConvolution`. A value of
+     * `true` means the alpha is left unconvolved (the kernel is NOT applied to alpha),
+     * which maps to `convolveAlpha=false` in Skia.
+     *
+     * **Gotcha (bias units):** [bias] is applied on a **premultiplied** surface by
+     * the Skia backend. SVG §15.18 defines bias on unpremultiplied values. Fixtures
+     * with a non-zero [bias] will diverge from a spec-compliant reference — see the
+     * v1 limitations note on the [RenderEffectSpec] sealed interface.
+     */
+    data class ConvolveMatrix(
+        /** Kernel width in cells (= `order` X component). */
+        val orderX: Int,
+        /** Kernel height in cells (= `order` Y component). */
+        val orderY: Int,
+        /** The `orderX × orderY` kernel coefficients in row-major order. */
+        val kernel: ImmutableList<Float>,
+        /** Kernel normalisation divisor (= 1/gain). */
+        val divisor: Float,
+        /** Additive bias applied post-normalisation (SVG §15.18 `bias`). */
+        val bias: Float,
+        /** Kernel anchor column, in cells. */
+        val targetX: Int,
+        /** Kernel anchor row, in cells. */
+        val targetY: Int,
+        /** Edge handling for samples that fall outside the source image. */
+        val edgeMode: ConvolveEdgeMode,
+        /**
+         * When `true`, the alpha channel is left unconvolved; only RGB channels
+         * receive the kernel. Maps to `convolveAlpha=false` in the Skia backend.
+         */
+        val preserveAlpha: Boolean,
+        /**
+         * `true` when the primitive is in-error per SVG §15.18 (malformed
+         * `kernelMatrix`, explicit `divisor=0`, out-of-range target, etc.).
+         * The render seam returns immediately, leaving the element transparent —
+         * NOT a pass-through of the source.
+         */
+        val disabled: Boolean,
     ) : RenderEffectSpec
 }
 

@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
@@ -169,9 +170,18 @@ fun clipRule(value: FillRule) {
     scope.current = scope.current.copy(clipRule = value)
 }
 
+/**
+ * Sets `filter` to the `url(#id)` reference [value] (the bare id).
+ *
+ * The DSL setter still takes a `String` id — every call site references a
+ * `<filter>` element by id — and wraps it as [FilterValue.Ref] now that
+ * [Style.filter] is a [FilterValue] (FLT-8 #206). Inline CSS filter
+ * functions ([FilterValue.Inline]) have no builder setter yet; add one when
+ * the desugar lands.
+ */
 context(scope: StyleScope)
 fun filter(value: String) {
-    scope.current = scope.current.copy(filter = value)
+    scope.current = scope.current.copy(filter = FilterValue.Ref(value))
 }
 
 context(scope: StyleScope)

@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.collections.immutable.persistentListOf
@@ -72,7 +73,7 @@ class FilterRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "blur",
+                                filter = FilterValue.Ref("blur"),
                             ),
                     )
                 }
@@ -177,7 +178,7 @@ class FilterRenderTest {
                         style =
                             Style(
                                 fill = Paint.Solid(TestColors.RED),
-                                filter = "shadow",
+                                filter = FilterValue.Ref("shadow"),
                             ),
                     )
                 }

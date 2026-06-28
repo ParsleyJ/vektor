@@ -235,15 +235,24 @@ data class Style(
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
     val clipRule: FillRule? = null,
     /**
-     * Filter reference (`filter`): the bare id from `url(#id)`, or `null`
-     * for none/unset. NOT inherited — the cascade resolves it own-only
-     * (like [clipPath]); the referenced `<filter>`'s primitive projects
-     * to a post-effect on the element's `Renderable.Container`, not via
-     * style inheritance. Initial: `null` BY DESIGN (the third exception
-     * to the all-non-null INITIAL convention, alongside [clipPath] and
-     * [fontFamily]) — "no filter" has no non-null encoding.
+     * Filter effect (`filter`): a [FilterValue] carrying either a `url(#id)`
+     * reference to a `<filter>` element ([FilterValue.Ref]) or a CSS
+     * filter-function list desugared to inline primitives ([FilterValue.Inline],
+     * e.g. `blur(4px) saturate(150%)`), or `null` for none/unset.
+     *
+     * **NOT inherited** — the cascade resolves it own-only (like [clipPath]);
+     * the effect is applied as a post-paint layer on the element's rendered
+     * output, not propagated to descendants via style inheritance.
+     *
+     * Initial: `null` BY DESIGN — "no filter" has no non-null encoding (the
+     * third exception to the all-non-null [INITIAL] convention, alongside
+     * [clipPath] and [fontFamily]).
+     *
+     * **Gotcha — sum type (v1 change):** this field was `String?` before FLT-8
+     * (#206). Any code that previously handled it as a bare url fragment id must
+     * now branch on [FilterValue.Ref] vs [FilterValue.Inline]. See ADR-0007.
      */
-    val filter: String? = null,
+    val filter: FilterValue? = null,
     /**
      * Font family name (`font-family`). Inherited. Initial: `null` BY
      * DESIGN (the user agent's default face) — the second exception to

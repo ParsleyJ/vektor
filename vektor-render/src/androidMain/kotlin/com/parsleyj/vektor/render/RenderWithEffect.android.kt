@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import kotlin.math.roundToInt
 
@@ -41,7 +42,249 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.OffscreenFallback -> {
             renderViaOffscreenFallback(scope, bounds, plan, opacity, drawChildren)
         }
+
+        is AndroidEffectPlan.Flood -> {
+            renderViaFlood(scope, bounds, plan, opacity, drawChildren)
+        }
+
+        is AndroidEffectPlan.ColorMatrix -> {
+            renderViaColorMatrix(scope, bounds, plan, opacity, drawChildren)
+        }
+
+        is AndroidEffectPlan.ComponentTransfer -> {
+            renderViaComponentTransfer(scope, bounds, plan, opacity, drawChildren)
+        }
+
+        is AndroidEffectPlan.Offset -> {
+            renderViaOffset(scope, bounds, plan, opacity, drawChildren)
+        }
+
+        is AndroidEffectPlan.Morphology -> {
+            renderViaMorphology(scope, bounds, plan, opacity, drawChildren)
+        }
+
+        is AndroidEffectPlan.ConvolveMatrix -> {
+            renderViaConvolveMatrix(scope, bounds, plan, opacity, drawChildren)
+        }
     }
+}
+
+/**
+ * Solid-colour generator path (`feFlood`, issue #202).
+ *
+ * `feFlood` is a GENERATOR: it ignores its input and fills the filter region with
+ * a constant colour, so this path draws a filled rect over [bounds] and does NOT
+ * draw the source ([drawChildren] is intentionally unused). A trivial filled rect
+ * — no `RenderEffect` is needed on Android, so this is REAL (not a stub).
+ *
+ * The flood colour ([plan].color) already carries `flood-opacity` pre-multiplied
+ * into alpha; the element's group-compositing [opacity] is folded on top into the
+ * final alpha (mirroring the skiko Flood path).
+ */
+private fun renderViaFlood(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.Flood,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    val c = plan.color
+    val argb = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
+    scope.drawContext.canvas.nativeCanvas.drawRect(
+        bounds.x,
+        bounds.y,
+        bounds.x + bounds.width,
+        bounds.y + bounds.height,
+        android.graphics.Paint().apply { color = argb },
+    )
+}
+
+/**
+ * Spatial convolution path (`feConvolveMatrix`, issue #204).
+ *
+ * Android exposes no public convolution `RenderEffect` (there is no
+ * `createConvolveEffect`, and `ColorMatrixColorFilter` is a per-pixel colour op,
+ * not a spatial kernel). The GREEN implementation must therefore apply the
+ * convolution over an offscreen bitmap on the CPU, mirroring [renderViaMorphology].
+ *
+ * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
+ * FLT-6's [renderViaMorphology] stub. The behaviour is still proven absent by the
+ * Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #204): apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
+ *   gain `1 / [plan].divisor`, [plan].bias, anchor [plan].targetX × [plan].targetY,
+ *   [plan].edgeMode, [plan].preserveAlpha) over an offscreen bitmap on the CPU —
+ *   there is no hardware convolution RenderEffect on Android — then composite at
+ *   [opacity].
+ *   Honor [plan].disabled: when `true`, render transparent (RGBA 0,0,0,0) and
+ *   skip convolution entirely, matching the skiko in-error path (SVG §15.18).
+ */
+private fun renderViaConvolveMatrix(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.ConvolveMatrix,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no convolution applied yet — render unfiltered. See TODO above.
+    scope.drawChildren()
+}
+
+/**
+ * Geometric erode/dilate path (`feMorphology`, issue #203).
+ *
+ * Android exposes no public morphology `RenderEffect` (there is no
+ * `createErodeEffect` / `createDilateEffect`, and `ColorMatrixColorFilter` is a
+ * per-pixel colour op, not a spatial kernel). The GREEN implementation must
+ * therefore apply the erode/dilate over an offscreen bitmap on the CPU.
+ *
+ * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
+ * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
+ * by the Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #203): apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
+ *   [plan].ry, per [plan].operator) over an offscreen bitmap on the CPU — there
+ *   is no hardware morphology RenderEffect on Android — then composite at
+ *   [opacity].
+ */
+private fun renderViaMorphology(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.Morphology,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no erode/dilate applied yet — render unfiltered. See TODO above.
+    scope.drawChildren()
+}
+
+/**
+ * Pure-translation path (`feOffset`, issue #199).
+ *
+ * The GREEN implementation must shift the source by ([AndroidEffectPlan.Offset.dx],
+ * [AndroidEffectPlan.Offset.dy]) — on API ≥ 31 via a
+ * `android.graphics.RenderEffect.createOffsetEffect` attached to a `RenderNode`
+ * (mirroring [renderViaRenderNode]), with an offscreen-bitmap + `translate`
+ * fallback for pre-API-31 / software canvases.
+ *
+ * RED-phase stub: renders [drawChildren] UNTRANSLATED (pass-through), mirroring
+ * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
+ * by the Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #199): translate the recorded children by ([plan].dx, [plan].dy) via
+ *   `RenderEffect.createOffsetEffect` on API ≥ 31, plus a software fallback that
+ *   draws the offscreen bitmap at the offset; composite at [opacity].
+ */
+private fun renderViaOffset(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.Offset,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no translation applied yet — render unfiltered. See TODO above.
+    scope.drawChildren()
+}
+
+/**
+ * Per-pixel, per-channel transfer path (issue #198).
+ *
+ * Android exposes no public per-channel table colour filter (the platform's
+ * `android.graphics.RenderEffect` has no `createTableColorFilterEffect`, and
+ * `ColorMatrixColorFilter` is a 4×5 matrix, not arbitrary LUTs). The GREEN
+ * implementation must therefore apply the four LUTs over an offscreen bitmap on
+ * the CPU.
+ *
+ * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
+ * FLT-2's pre-API-31 colour-matrix stub. The behaviour is still proven absent
+ * by the Skiko-graded reference render tests.
+ *
+ * TODO(GREEN #198): apply [plan]'s four 256-entry LUTs per channel over an
+ *   offscreen bitmap (read pixels, map each channel byte through its table,
+ *   write back), then composite at [opacity] — there is no hardware
+ *   RenderEffect for arbitrary per-channel tables on Android.
+ */
+private fun renderViaComponentTransfer(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.ComponentTransfer,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    // RED stub: no per-channel LUT application yet — render unfiltered. See TODO above.
+    scope.drawChildren()
+}
+
+/**
+ * Per-pixel colour-matrix path (issue #197).
+ *
+ * Records [drawChildren] into a `RenderNode` covering [bounds] and attaches a
+ * `android.graphics.RenderEffect.createColorFilterEffect` built from an
+ * `android.graphics.ColorMatrixColorFilter` over the plan's 20-float matrix
+ * (API ≥ 31), then draws the node back at [opacity].
+ *
+ * RED-phase stub: applies the colour filter but performs NO offscreen/software
+ * fallback for pre-API-31 or software canvases.
+ *
+ * TODO(GREEN #197): add a pre-API-31 / software-canvas fallback that applies
+ *   the ColorMatrixColorFilter via an offscreen bitmap + paint colorFilter,
+ *   mirroring [renderViaOffscreenFallback]. Wire the plan selection in
+ *   [planAndroidEffect] accordingly if a fallback tier is introduced.
+ */
+private fun renderViaColorMatrix(
+    scope: DrawScope,
+    bounds: Rect,
+    plan: AndroidEffectPlan.ColorMatrix,
+    opacity: Float,
+    drawChildren: DrawScope.() -> Unit,
+) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        // RED stub: no pre-S fallback yet — render unfiltered. See TODO above.
+        scope.drawChildren()
+        return
+    }
+
+    val geom = effectLayerGeometry(bounds)
+
+    val node = android.graphics.RenderNode("vektor-effect")
+    node.setPosition(0, 0, geom.bitmapWidth, geom.bitmapHeight)
+    node.alpha = opacity
+
+    val recordingCanvas = node.beginRecording()
+    try {
+        val recordingComposeCanvas = Canvas(recordingCanvas)
+        CanvasDrawScope().draw(
+            density = scope.drawContext.density,
+            layoutDirection = scope.layoutDirection,
+            canvas = recordingComposeCanvas,
+            size = Size(geom.bitmapWidth.toFloat(), geom.bitmapHeight.toFloat()),
+        ) {
+            translate(geom.recordDx, geom.recordDy) {
+                drawChildren()
+            }
+        }
+    } finally {
+        node.endRecording()
+    }
+
+    node.setRenderEffect(androidColorMatrixEffectFor(plan))
+
+    val nativeCanvas = scope.drawContext.canvas.nativeCanvas
+    nativeCanvas.save()
+    nativeCanvas.translate(geom.compositeDx, geom.compositeDy)
+    nativeCanvas.drawRenderNode(node)
+    nativeCanvas.restore()
+}
+
+/**
+ * Build an `android.graphics.RenderEffect` that applies the plan's expanded
+ * 20-float RGBA matrix as a `ColorMatrixColorFilter` (API ≥ 31).
+ *
+ * **Gotcha:** requires API ≥ 31; only call this on the colour-matrix path.
+ */
+private fun androidColorMatrixEffectFor(plan: AndroidEffectPlan.ColorMatrix): android.graphics.RenderEffect {
+    val colorFilter = android.graphics.ColorMatrixColorFilter(plan.matrix.toFloatArray())
+    return android.graphics.RenderEffect.createColorFilterEffect(colorFilter)
 }
 
 /**

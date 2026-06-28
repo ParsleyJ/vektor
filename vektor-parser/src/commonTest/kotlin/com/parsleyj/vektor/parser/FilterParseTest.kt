@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -132,7 +133,7 @@ class FilterParseTest {
                 result.doc.root.children
                     .filterIsInstance<SvgRect>()
                     .single()
-            assertEquals("f", rect.style.filter, "url(#f) must strip the hash")
+            assertEquals(FilterValue.Ref("f"), rect.style.filter, "url(#f) must strip the hash")
             assertTrue(result.issues.isEmpty(), "got ${result.issues}")
         }
 
@@ -166,7 +167,7 @@ class FilterParseTest {
                     result.doc.root.children
                         .single(),
                 )
-            assertEquals("b", rect.style.filter, "style declaration wins over attribute")
+            assertEquals(FilterValue.Ref("b"), rect.style.filter, "style declaration wins over attribute")
         }
 
     // ---- AC4: unsupported filter primitive → Info issue ----------------------
@@ -178,7 +179,7 @@ class FilterParseTest {
                 parse(
                     """<svg>
                     <filter id="f">
-                        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+                        <feImage href="texture.png"/>
                     </filter>
                 </svg>""",
                 )
@@ -198,7 +199,7 @@ class FilterParseTest {
                 "exactly one Info issue expected; got ${result.issues}",
             )
             assertTrue(
-                infoIssues.single().message.contains("feColorMatrix"),
+                infoIssues.single().message.contains("feImage"),
                 "issue message must name the unsupported element; got '${infoIssues.single().message}'",
             )
         }

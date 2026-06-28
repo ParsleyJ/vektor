@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
@@ -111,7 +112,7 @@ class StyleScopeTest {
 
     @Test
     fun `filter sets its field`() {
-        assertEquals("blur1", style { filter("blur1") }.filter)
+        assertEquals(FilterValue.Ref("blur1"), style { filter("blur1") }.filter)
     }
 
     @Test

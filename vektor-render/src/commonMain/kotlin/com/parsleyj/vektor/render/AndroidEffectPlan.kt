@@ -1,7 +1,10 @@
 package com.parsleyj.vektor.render
 
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The platform-neutral decision of which Android layering strategy to use and
@@ -45,6 +48,132 @@ internal sealed interface AndroidEffectPlan {
         val blurRadiusX: Float,
         val blurRadiusY: Float,
         val shadow: ShadowGeometry?,
+    ) : AndroidEffectPlan
+
+    /**
+     * Fill the filter region with the solid flood colour of an `feFlood`
+     * primitive (issue #202) — the first GENERATOR effect.
+     *
+     * Carries no blur radii and no source-dependent geometry: a generator
+     * ignores its input and paints a constant-colour rectangle over the bounds.
+     * The platform actual fills the bounds rect with [color] and does NOT draw
+     * the source (see [Flood]'s render path, which is a trivial filled rect — no
+     * `RenderEffect` is needed on Android).
+     *
+     * [color] is the flood colour with `flood-opacity` already pre-multiplied into
+     * alpha (mirrors [ShadowGeometry.color]); the actual must NOT apply additional
+     * opacity beyond the element's group-compositing `opacity`.
+     *
+     * @property color Flood colour with `flood-opacity` pre-multiplied into alpha.
+     */
+    data class Flood(
+        val color: Color.Resolved,
+    ) : AndroidEffectPlan
+
+    /**
+     * Apply the expanded 5×4 RGBA colour matrix of an `feColorMatrix`
+     * primitive (issue #197) as a per-pixel colour transform.
+     *
+     * A per-pixel op with no geometric spread, so it carries no blur radii —
+     * unlike [RenderNode]/[OffscreenFallback]. The platform actual maps
+     * [matrix] to an `android.graphics.ColorMatrixColorFilter` via a
+     * `RenderEffect.createColorFilterEffect` (API ≥ 31).
+     *
+     * @property matrix The 20 expanded RGBA coefficients, row-major.
+     */
+    data class ColorMatrix(
+        val matrix: ImmutableList<Float>,
+    ) : AndroidEffectPlan
+
+    /**
+     * Apply the four expanded 256-entry per-channel LUTs of an
+     * `feComponentTransfer` primitive (issue #198) as a per-pixel,
+     * per-channel colour transform.
+     *
+     * A per-pixel op with no geometric spread, so it carries no blur radii —
+     * like [ColorMatrix]. Each table has 256 entries, each `0..255`.
+     *
+     * @property tableR Red-channel LUT (256 entries, each `0..255`).
+     * @property tableG Green-channel LUT.
+     * @property tableB Blue-channel LUT.
+     * @property tableA Alpha-channel LUT.
+     */
+    data class ComponentTransfer(
+        val tableR: ImmutableList<Int>,
+        val tableG: ImmutableList<Int>,
+        val tableB: ImmutableList<Int>,
+        val tableA: ImmutableList<Int>,
+    ) : AndroidEffectPlan
+
+    /**
+     * Apply the pure translation of an `feOffset` primitive (issue #199),
+     * shifting the source by ([dx], [dy]) user units.
+     *
+     * Carries no blur radii — a translation, not a blur. The platform actual
+     * maps it to an `android.graphics.RenderEffect.createOffsetEffect`
+     * (API ≥ 31).
+     *
+     * @property dx X offset in user units.
+     * @property dy Y offset in user units.
+     */
+    data class Offset(
+        val dx: Float,
+        val dy: Float,
+    ) : AndroidEffectPlan
+
+    /**
+     * Apply the geometric erode/dilate of an `feMorphology` primitive
+     * (issue #203), thinning or fattening the source by a kernel of
+     * half-extent ([rx], [ry]) user units, selected by [operator].
+     *
+     * Carries no blur radii — a morphology, not a blur. Android exposes no
+     * public morphology `RenderEffect`, so the platform actual must implement
+     * it on the CPU over an offscreen bitmap (see [Morphology]'s render stub).
+     *
+     * @property operator Erode vs. dilate.
+     * @property rx Kernel half-extent on the X axis, in user units.
+     * @property ry Kernel half-extent on the Y axis, in user units.
+     */
+    data class Morphology(
+        val operator: MorphologyOperator,
+        val rx: Float,
+        val ry: Float,
+    ) : AndroidEffectPlan
+
+    /**
+     * Apply the spatial convolution of an `feConvolveMatrix` primitive
+     * (issue #204) — an [orderX] × [orderY] [kernel] weighted-sum over each
+     * pixel's neighbourhood, scaled by `1 / divisor` plus [bias].
+     *
+     * Carries no blur radii — a convolution, not a blur. Android exposes no
+     * public convolution `RenderEffect`, so the platform actual must implement
+     * it on the CPU over an offscreen bitmap (see [ConvolveMatrix]'s render
+     * stub), mirroring [Morphology].
+     *
+     * @property orderX Kernel width in cells.
+     * @property orderY Kernel height in cells.
+     * @property kernel The `orderX × orderY` kernel coefficients, row-major.
+     * @property divisor Kernel normalisation divisor.
+     * @property bias Additive bias applied after normalisation.
+     * @property targetX Kernel anchor X, in cells.
+     * @property targetY Kernel anchor Y, in cells.
+     * @property edgeMode Edge handling for out-of-bounds samples.
+     * @property preserveAlpha Whether the alpha channel is left unconvolved.
+     * @property disabled `true` when the primitive is in-error (SVG §15.18):
+     *   the platform actual must render the element as fully transparent
+     *   (RGBA 0,0,0,0), NOT as a pass-through of the source.
+     */
+    data class ConvolveMatrix(
+        val orderX: Int,
+        val orderY: Int,
+        val kernel: ImmutableList<Float>,
+        val divisor: Float,
+        val bias: Float,
+        val targetX: Int,
+        val targetY: Int,
+        val edgeMode: ConvolveEdgeMode,
+        val preserveAlpha: Boolean,
+        val disabled: Boolean,
     ) : AndroidEffectPlan
 }
 
@@ -95,6 +224,62 @@ internal fun planAndroidEffect(
             blurRadiusX = effect.radius
             blurRadiusY = effect.radius
             shadow = ShadowGeometry(dx = effect.dx, dy = effect.dy, color = effect.color)
+        }
+
+        is RenderEffectSpec.Flood -> {
+            // Generator: no blur radii / fallback tier — the actual fills the bounds
+            // rect with the flood colour (a trivial filled rect; no RenderEffect).
+            return AndroidEffectPlan.Flood(color = effect.color)
+        }
+
+        is RenderEffectSpec.ColorMatrix -> {
+            // Per-pixel colour transform: no blur radii / fallback tier — the
+            // actual applies it via a ColorMatrixColorFilter render effect.
+            return AndroidEffectPlan.ColorMatrix(matrix = effect.matrix)
+        }
+
+        is RenderEffectSpec.ComponentTransfer -> {
+            // Per-pixel, per-channel colour transform: no blur radii / fallback
+            // tier — the actual applies the four LUTs directly.
+            return AndroidEffectPlan.ComponentTransfer(
+                tableR = effect.tableR,
+                tableG = effect.tableG,
+                tableB = effect.tableB,
+                tableA = effect.tableA,
+            )
+        }
+
+        is RenderEffectSpec.Offset -> {
+            // Pure translation: no blur radii / fallback tier — the actual
+            // applies it via a RenderEffect.createOffsetEffect.
+            return AndroidEffectPlan.Offset(dx = effect.dx, dy = effect.dy)
+        }
+
+        is RenderEffectSpec.Morphology -> {
+            // Geometric erode/dilate: no blur radii / fallback tier — the actual
+            // implements it on the CPU (Android has no morphology RenderEffect).
+            return AndroidEffectPlan.Morphology(
+                operator = effect.operator,
+                rx = effect.rx,
+                ry = effect.ry,
+            )
+        }
+
+        is RenderEffectSpec.ConvolveMatrix -> {
+            // Spatial convolution: no blur radii / fallback tier — the actual
+            // implements it on the CPU (Android has no convolution RenderEffect).
+            return AndroidEffectPlan.ConvolveMatrix(
+                orderX = effect.orderX,
+                orderY = effect.orderY,
+                kernel = effect.kernel,
+                divisor = effect.divisor,
+                bias = effect.bias,
+                targetX = effect.targetX,
+                targetY = effect.targetY,
+                edgeMode = effect.edgeMode,
+                preserveAlpha = effect.preserveAlpha,
+                disabled = effect.disabled,
+            )
         }
     }
     return if (hardwareAccelerated && apiLevel >= 31) {

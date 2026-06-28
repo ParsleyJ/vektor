@@ -4,62 +4,107 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.style.FilterValue
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
- * Resolves a `filter="url(#id)"` reference in [SvgDocument] into a
- * [RenderEffectSpec] (or `null` on failure/unresolved).
+ * Resolves a [FilterValue] against an [SvgDocument] into a [RenderEffectSpec]
+ * consumed by the renderer, or `null` when no filter applies.
  *
- * Issue #70 subset: only the FIRST supported [FilterPrimitive] is mapped;
- * every additional primitive in the same `<filter>` is silently dropped (the
- * subset models a single-primitive filter per element). Unsupported primitives
- * produce an Info issue at PARSE time (see [parseFilterPrimitives]) and never
- * reach this resolver.
+ * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
+ * document's element index; [FilterValue.Inline] uses its inline primitive
+ * list directly. In both cases only the **first** primitive is mapped — the
+ * multi-primitive DAG compositor is FLT-1 (#196), deferred.
  *
  * **Filter-region approximation (documented simplification):** `filterUnits`,
- * `primitiveUnits`, `x/y/width/height` on `<filter>` are ignored. The outset
- * used by the renderer (3σ for blur; abs(dx)+3σ / abs(dy)+3σ for drop-shadow)
- * is sufficient for the spec's default `-10%…+20%` region on typical content.
+ * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
+ * [outsetBounds] approximates the SVG default filter region (see its KDoc).
  */
 internal object FilterProjection {
     /**
-     * Resolve `filter` (a bare SVG id, or null) against [doc] and return
-     * the corresponding [RenderEffectSpec], or `null` if the reference is
-     * absent, unresolvable, or the filter contains no supported primitive.
+     * Resolve [filter] against [doc] and return the corresponding
+     * [RenderEffectSpec], or `null` when no renderable filter applies.
      *
-     * An unresolvable (non-null) reference reports one [Severity.Warning]
-     * into [onIssue].
+     * - `null` → `null` (no filter; element renders unfiltered).
+     * - [FilterValue.Ref] → look up the named `<filter>` in [doc]'s element
+     *   index and map its first supported primitive. An unresolvable id emits
+     *   one [Severity.Warning] into [onIssue] and returns `null`.
+     * - [FilterValue.Inline] → map the first primitive of
+     *   [FilterValue.Inline.primitives] directly (via `firstOrNull`).
+     *
+     * **Gotcha — single-primitive limit (v1):** only the first primitive
+     * renders regardless of how many are in the list. The full list is present
+     * in [FilterValue.Inline.primitives] and ready for FLT-1's multi-primitive
+     * DAG when it lands; no re-parse is needed.
      */
     fun resolve(
         doc: SvgDocument,
-        filterId: String?,
+        filter: FilterValue?,
         onIssue: IssueSink,
-    ): RenderEffectSpec? {
-        filterId ?: return null
-        val filter = doc.filterById(filterId)
-        if (filter == null) {
-            onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "filter reference url(#$filterId) could not be resolved; element renders unfiltered",
-                    null,
-                ),
-            )
-            return null
+    ): RenderEffectSpec? =
+        when (filter) {
+            null -> {
+                null
+            }
+
+            is FilterValue.Ref -> {
+                val svgFilter = doc.filterById(filter.id)
+                if (svgFilter == null) {
+                    onIssue.report(
+                        SvgIssue(
+                            Severity.Warning,
+                            "filter reference url(#${filter.id}) could not be resolved; element renders unfiltered",
+                            null,
+                        ),
+                    )
+                    null
+                } else {
+                    svgFilter.primitives.firstOrNull()?.let(::primitiveToSpec)
+                }
+            }
+
+            is FilterValue.Inline -> {
+                filter.primitives.firstOrNull()?.let(::primitiveToSpec)
+            }
         }
-        val primitive = filter.primitives.firstOrNull() ?: return null
-        return primitiveToSpec(primitive)
-    }
 
     /**
      * Map a [FilterPrimitive] to a [RenderEffectSpec].
      * - [FilterPrimitive.GaussianBlur] → [RenderEffectSpec.Blur]: radius = stdDeviation (σ).
      * - [FilterPrimitive.DropShadow] → [RenderEffectSpec.DropShadow]: color is
      *   flood-color pre-multiplied by flood-opacity.
+     * - [FilterPrimitive.Flood] → [RenderEffectSpec.Flood]: color is flood-color
+     *   pre-multiplied by flood-opacity (mirrors DropShadow); a generator, so
+     *   [spreadPadding] contributes no outset.
+     * - [FilterPrimitive.ColorMatrix] → [RenderEffectSpec.ColorMatrix]: the
+     *   source `type` is lowered to a single expanded 20-float matrix (see
+     *   [colorMatrixFor]).
+     * - [FilterPrimitive.ComponentTransfer] → [RenderEffectSpec.ComponentTransfer]:
+     *   each channel's [TransferFunction] is lowered to a 256-entry 0..255 LUT
+     *   (see [lutFor]).
+     * - [FilterPrimitive.Offset] → [RenderEffectSpec.Offset]: dx/dy passed
+     *   through unchanged; [spreadPadding] accounts for the geometric outset.
+     * - [FilterPrimitive.Morphology] → [RenderEffectSpec.Morphology]: operator
+     *   and radii passed through unchanged; [spreadPadding] accounts for the
+     *   dilate outset.
+     * - [FilterPrimitive.ConvolveMatrix] → [RenderEffectSpec.ConvolveMatrix]: all
+     *   kernel fields passed through unchanged; the model's `inError` flag maps to
+     *   `disabled`; [spreadPadding] accounts for the kernel-extent outset.
      */
     private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
         when (primitive) {
@@ -78,23 +123,87 @@ internal object FilterProjection {
                     color = Color.Resolved(c.r, c.g, c.b, alpha),
                 )
             }
+
+            is FilterPrimitive.Flood -> {
+                // Pre-multiply flood-color by flood-opacity into the alpha channel
+                // (mirror DropShadow) so the render seam receives a single
+                // pre-multiplied colour.
+                val c = primitive.floodColor
+                RenderEffectSpec.Flood(
+                    color = Color.Resolved(c.r, c.g, c.b, c.a * primitive.floodOpacity),
+                )
+            }
+
+            is FilterPrimitive.ColorMatrix -> {
+                RenderEffectSpec.ColorMatrix(matrix = colorMatrixFor(primitive.type))
+            }
+
+            is FilterPrimitive.ComponentTransfer -> {
+                RenderEffectSpec.ComponentTransfer(
+                    tableR = lutFor(primitive.r),
+                    tableG = lutFor(primitive.g),
+                    tableB = lutFor(primitive.b),
+                    tableA = lutFor(primitive.a),
+                )
+            }
+
+            is FilterPrimitive.Offset -> {
+                RenderEffectSpec.Offset(dx = primitive.dx, dy = primitive.dy)
+            }
+
+            is FilterPrimitive.Morphology -> {
+                RenderEffectSpec.Morphology(
+                    operator = primitive.operator,
+                    rx = primitive.radiusX,
+                    ry = primitive.radiusY,
+                )
+            }
+
+            is FilterPrimitive.ConvolveMatrix -> {
+                RenderEffectSpec.ConvolveMatrix(
+                    orderX = primitive.orderX,
+                    orderY = primitive.orderY,
+                    kernel = primitive.kernel,
+                    divisor = primitive.divisor,
+                    bias = primitive.bias,
+                    targetX = primitive.targetX,
+                    targetY = primitive.targetY,
+                    edgeMode = primitive.edgeMode,
+                    preserveAlpha = primitive.preserveAlpha,
+                    disabled = primitive.inError,
+                )
+            }
         }
 
     /**
-     * Outset [bounds] to give the blur/shadow room to spread without
-     * being clipped by the layer rect. Used both for [Container.bounds]
-     * (so parent layers and canvas-fit don't clip the halo) and for the
-     * `saveLayer` rect in the renderer.
+     * Expand [bounds] by the effect's spread so parent layers and the canvas-fit
+     * pass do not clip the rendered output. Used for both [Container.bounds] and
+     * the `saveLayer` rect in the renderer.
      *
-     * **Approximation:** 3σ covers >99% of a Gaussian kernel; shadow adds
-     * the absolute offset on top. The spec's filter-region attributes are
-     * ignored in this subset.
+     * For most effects the expansion is [spreadPadding] (a constant axis pad).
+     * `feFlood` is special-cased here: the SVG default filter region is
+     * **bbox-relative** (−10%/+10% of [bounds] width and height), so its outset
+     * must be computed against the actual bbox dimensions rather than as a
+     * content-unit constant. [spreadPadding]'s Flood arm returns `(0, 0)` and is
+     * never reached in practice.
+     *
+     * **Approximation:** 3σ covers >99% of a Gaussian kernel; shadow adds the
+     * absolute offset on top. All other filter-region attributes (`x`, `y`,
+     * `width`, `height`, `filterUnits`, `primitiveUnits`) are ignored in v1.
      */
     fun outsetBounds(
         bounds: Rect,
         spec: RenderEffectSpec,
     ): Rect {
-        val (padX, padY) = spreadPadding(spec)
+        // feFlood fills the SVG default filter region: bbox outset by 10% on
+        // every side (x=-10% y=-10% width=120% height=120%).  The outset is
+        // proportional to the bbox dimensions — available here but NOT in
+        // spreadPadding — so it is special-cased before the generic path.
+        val (padX, padY) =
+            when (spec) {
+                is RenderEffectSpec.Flood -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+                else -> spreadPadding(spec)
+            }
         return Rect(
             bounds.x - padX,
             bounds.y - padY,
@@ -104,16 +213,301 @@ internal object FilterProjection {
     }
 
     /**
-     * Per-axis spread padding for [spec]: the number of pixels the
-     * effect can bleed beyond the child bounds in each direction.
+     * Per-axis symmetric outset (in each direction) by which [outsetBounds]
+     * expands [Container.bounds] so the effect is not clipped by the layer rect.
      *
-     * For blur: 3σ covers >99% of the Gaussian kernel.
-     * For drop-shadow: 3σ for the blur halo PLUS the absolute offset
-     * so the shadow centre is never clipped.
+     * - [RenderEffectSpec.Blur]: `3σ` covers >99% of the Gaussian kernel.
+     * - [RenderEffectSpec.DropShadow]: `3σ + abs(dx)`/`abs(dy)` — the blur
+     *   halo PLUS the absolute offset so the shadow centre is not clipped
+     *   regardless of the sign of dx/dy.
+     * - [RenderEffectSpec.Flood]: `(0, 0)` — kept for exhaustiveness only; this arm
+     *   is NEVER reached for Flood in practice. The actual outset is the SVG default
+     *   filter region (10% of each bbox dimension), computed in [outsetBounds] where
+     *   the bbox is available.
+     * - [RenderEffectSpec.ColorMatrix] / [RenderEffectSpec.ComponentTransfer]:
+     *   `0` — per-pixel colour ops; source geometry is unchanged.
+     * - [RenderEffectSpec.Offset]: `abs(dx)` × `abs(dy)` symmetric pad. A
+     *   symmetric superset is safe regardless of sign, mirroring the DropShadow
+     *   offset term.
+     * - [RenderEffectSpec.Morphology]: `max(rx, 0)` × `max(ry, 0)`. Dilate
+     *   grows content outward; erode shrinks inward and needs no outset, so
+     *   negative/zero radii clamp to zero. The actual disable-guard for ≤ 0
+     *   radii (SVG §15.21) lives in the skiko/Android `renderWithEffect` call
+     *   site, mirroring the Blur σ ≤ 0 guard.
+     * - [RenderEffectSpec.ConvolveMatrix]: `orderX` × `orderY` (the kernel cell
+     *   extent), or `0` × `0` when [RenderEffectSpec.ConvolveMatrix.disabled].
+     *   The convolution samples across the full kernel neighbourhood, so the
+     *   layer rect must be large enough to include the border-adjacent samples.
+     *   The in-error disable-guard lives in the skiko/Android `renderWithEffect`
+     *   call site (issue #204).
      */
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
-            is RenderEffectSpec.Blur -> Pair(3f * spec.radius, 3f * spec.radius)
-            is RenderEffectSpec.DropShadow -> Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+            is RenderEffectSpec.Blur -> {
+                Pair(3f * spec.radius, 3f * spec.radius)
+            }
+
+            is RenderEffectSpec.DropShadow -> {
+                Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+            }
+
+            // Generator (feFlood, issue #202): fills the SVG default filter
+            // region (-10%/+10% of the bbox). The outset is bbox-relative, so
+            // it is computed in outsetBounds (where the bbox is available);
+            // this (0,0) arm is kept for exhaustiveness but is never reached.
+            is RenderEffectSpec.Flood -> {
+                Pair(0f, 0f)
+            }
+
+            // Per-pixel colour ops: no geometric outset.
+            is RenderEffectSpec.ColorMatrix -> {
+                Pair(0f, 0f)
+            }
+
+            // Per-pixel, per-channel op: no geometric outset.
+            is RenderEffectSpec.ComponentTransfer -> {
+                Pair(0f, 0f)
+            }
+
+            // Geometric shift: symmetric abs outset so the displaced content is
+            // not clipped regardless of the sign of dx/dy.
+            is RenderEffectSpec.Offset -> {
+                Pair(abs(spec.dx), abs(spec.dy))
+            }
+
+            // Outset by the kernel radius so dilate's fattened content is not
+            // clipped by the layer rect. Erode shrinks inward; no outset needed,
+            // so negative radii are clamped to zero (issue #203).
+            is RenderEffectSpec.Morphology -> {
+                Pair(maxOf(spec.rx, 0f), maxOf(spec.ry, 0f))
+            }
+
+            // Outset by the kernel cell extent so the convolution's neighbourhood
+            // sampling is not clipped by the layer rect. A disabled (in-error)
+            // primitive applies no effect, so it needs no outset (issue #204).
+            is RenderEffectSpec.ConvolveMatrix -> {
+                if (spec.disabled) Pair(0f, 0f) else Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
+            }
         }
+}
+
+// ---- SVG spec §15.10 coefficient tables for feColorMatrix hueRotate ----------
+// Values taken verbatim from the SVG 1.1 spec §15.10 matrix formula.
+// cell[row][col] = c0[col] + cos(θ)·c1[row][col] + sin(θ)·c2[row][col]
+
+/** Luminance-constant offset, shared by all three RGB rows (from SVG §15.10). */
+private val hueRotateC0 = floatArrayOf(0.213f, 0.715f, 0.072f)
+
+/**
+ * Cosine-scaled coefficients for the 3×3 RGB hue-rotation block (SVG §15.10).
+ * Row R: [0.787, -0.715, -0.072]; Row G: [-0.213, 0.285, -0.072]; Row B: [-0.213, -0.715, 0.928].
+ */
+private val hueRotateC1 =
+    arrayOf(
+        floatArrayOf(0.787f, -0.715f, -0.072f),
+        floatArrayOf(-0.213f, 0.285f, -0.072f),
+        floatArrayOf(-0.213f, -0.715f, 0.928f),
+    )
+
+/**
+ * Sine-scaled coefficients for the 3×3 RGB hue-rotation block (SVG §15.10).
+ * Row R: [-0.213, -0.715, 0.928]; Row G: [0.143, 0.140, -0.283]; Row B: [-0.787, 0.715, 0.072].
+ */
+private val hueRotateC2 =
+    arrayOf(
+        floatArrayOf(-0.213f, -0.715f, 0.928f),
+        floatArrayOf(0.143f, 0.140f, -0.283f),
+        floatArrayOf(-0.787f, 0.715f, 0.072f),
+    )
+
+/**
+ * Lower a [ColorMatrixType] to the expanded 20-float RGBA matrix carried by
+ * [RenderEffectSpec.ColorMatrix], ready for direct renderer application.
+ *
+ * Output is always 20 elements, row-major (R/G/B/A output rows × R/G/B/A
+ * input weights + bias column). Mapping:
+ * - [ColorMatrixType.Matrix] — passed through unchanged (parser has already
+ *   substituted identity for malformed `values`).
+ * - [ColorMatrixType.Saturate] — expanded via the SVG spec §15.10 saturate
+ *   formula; coefficients are the same luminance constants as [hueRotateC0].
+ * - [ColorMatrixType.HueRotate] — expanded from [hueRotateC0]/[hueRotateC1]/
+ *   [hueRotateC2] (values verbatim from SVG spec §15.10).
+ * - [ColorMatrixType.LuminanceToAlpha] — the fixed matrix whose A row is
+ *   [0.2125, 0.7154, 0.0721, 0, 0] (ITU-R BT.709 luma weights, SVG §15.10);
+ *   RGB rows are all-zero.
+ */
+private fun colorMatrixFor(type: ColorMatrixType): ImmutableList<Float> =
+    when (type) {
+        is ColorMatrixType.Matrix -> type.values
+        is ColorMatrixType.Saturate -> saturateMatrix(type.s)
+        is ColorMatrixType.HueRotate -> hueRotateMatrix(type.degrees)
+        ColorMatrixType.LuminanceToAlpha -> luminanceToAlphaMatrix
+    }
+
+private fun saturateMatrix(s: Float): ImmutableList<Float> =
+    persistentListOf(
+        // R row
+        0.213f + 0.787f * s,
+        0.715f - 0.715f * s,
+        0.072f - 0.072f * s,
+        0f,
+        0f,
+        // G row
+        0.213f - 0.213f * s,
+        0.715f + 0.285f * s,
+        0.072f - 0.072f * s,
+        0f,
+        0f,
+        // B row
+        0.213f - 0.213f * s,
+        0.715f - 0.715f * s,
+        0.072f + 0.928f * s,
+        0f,
+        0f,
+        // A row
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+
+private fun hueRotateMatrix(degrees: Float): ImmutableList<Float> {
+    val theta = degrees * PI.toFloat() / 180f
+    val c = cos(theta)
+    val s = sin(theta)
+    // Build 3×3 RGB block: cell[row][col] = c0[col] + c·c1[row][col] + s·c2[row][col]
+    val rgb =
+        Array(3) { row ->
+            FloatArray(3) { col -> hueRotateC0[col] + c * hueRotateC1[row][col] + s * hueRotateC2[row][col] }
+        }
+    return persistentListOf(
+        // R row: Rr, Rg, Rb, Ra=0, Rbias=0
+        rgb[0][0],
+        rgb[0][1],
+        rgb[0][2],
+        0f,
+        0f,
+        // G row
+        rgb[1][0],
+        rgb[1][1],
+        rgb[1][2],
+        0f,
+        0f,
+        // B row
+        rgb[2][0],
+        rgb[2][1],
+        rgb[2][2],
+        0f,
+        0f,
+        // A row
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+}
+
+private val luminanceToAlphaMatrix: ImmutableList<Float> =
+    persistentListOf(
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0.2125f,
+        0.7154f,
+        0.0721f,
+        0f,
+        0f,
+    )
+
+/** The 256-entry identity LUT: `table[i] == i` (the channel passes through unchanged). */
+private val identityLut: ImmutableList<Int> = (0..255).toList().toPersistentList()
+
+/**
+ * Lower a [TransferFunction] to its 256-entry 0..255 lookup table, carried by
+ * [RenderEffectSpec.ComponentTransfer]. Table index `i` (the input channel
+ * value) maps to output `table[i]`; the identity is the ramp `table[i] == i`.
+ *
+ * Mapping (SVG §15.11), evaluating each function over the normalised input
+ * `C = i / 255` and quantising the result back to `0..255`:
+ * - [TransferFunction.Identity] — the identity ramp.
+ * - [TransferFunction.Table] — piecewise-linear interpolation across `values`.
+ * - [TransferFunction.Discrete] — step function across `values`.
+ * - [TransferFunction.Linear] — `slope·C + intercept`.
+ * - [TransferFunction.Gamma] — `amplitude·C^exponent + offset`.
+ */
+private fun lutFor(fn: TransferFunction): ImmutableList<Int> =
+    when (fn) {
+        TransferFunction.Identity -> identityLut
+        is TransferFunction.Linear -> buildLut { c -> fn.slope * c + fn.intercept }
+        is TransferFunction.Gamma -> buildLut { c -> fn.amplitude * c.pow(fn.exponent) + fn.offset }
+        is TransferFunction.Table -> buildLutTable(fn.values)
+        is TransferFunction.Discrete -> buildLutDiscrete(fn.values)
+    }
+
+/**
+ * Build a 256-entry LUT by applying [compute] to each normalised input `C = i/255`,
+ * clamping the result to [0, 1] and quantising to [0, 255].
+ */
+private fun buildLut(compute: (Float) -> Float): ImmutableList<Int> =
+    (0..255)
+        .map { i ->
+            val c = i / 255f
+            (compute(c).coerceIn(0f, 1f) * 255f).roundToInt()
+        }.toPersistentList()
+
+/**
+ * Build a 256-entry LUT for the SVG §15.11 `type=table` piecewise-linear rule.
+ *
+ * - n=0 → identity (C).
+ * - n=1 → constant `values[0]`.
+ * - n≥2 → piecewise-linear over n-1 segments of equal width across [0,1].
+ *   For C=1, the output is pinned to `values[n-1]` (last value).
+ */
+private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
+    val n = values.size
+    if (n == 0) return identityLut
+    if (n == 1) {
+        val out = (values[0].coerceIn(0f, 1f) * 255f).roundToInt()
+        return (0..255).map { out }.toPersistentList()
+    }
+    return (0..255)
+        .map { i ->
+            val c = i / 255f
+            val kf = c * (n - 1)
+            val k = floor(kf).toInt().coerceIn(0, n - 2)
+            val t = kf - k
+            val cPrime = values[k] + t * (values[k + 1] - values[k])
+            (cPrime.coerceIn(0f, 1f) * 255f).roundToInt()
+        }.toPersistentList()
+}
+
+/**
+ * Build a 256-entry LUT for the SVG §15.11 `type=discrete` step rule.
+ *
+ * - n=0 → identity.
+ * - n≥1 → `k = floor(C·n)` clamped to [0, n-1]; output = `values[k]`.
+ */
+private fun buildLutDiscrete(values: ImmutableList<Float>): ImmutableList<Int> {
+    val n = values.size
+    if (n == 0) return identityLut
+    return (0..255)
+        .map { i ->
+            val c = i / 255f
+            val k = floor(c * n).toInt().coerceIn(0, n - 1)
+            (values[k].coerceIn(0f, 1f) * 255f).roundToInt()
+        }.toPersistentList()
 }

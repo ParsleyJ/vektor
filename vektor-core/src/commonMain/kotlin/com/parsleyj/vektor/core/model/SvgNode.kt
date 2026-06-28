@@ -322,9 +322,12 @@ data class SvgSymbol internal constructor(
  * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
  * a `<filter>` carries no rendered style.
  *
- * Issue #70 scope: only `feGaussianBlur` and the `feDropShadow` shorthand
- * are modeled; every other `fe*` primitive is silently dropped at parse
- * time (an Info [SvgIssue]) and never becomes a [FilterPrimitive] here.
+ * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
+ * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`,
+ * (issue #199) `feOffset`, (issue #202) `feFlood`, (issue #203) `feMorphology`,
+ * and (issue #204) `feConvolveMatrix` are modeled; every other `fe*` primitive
+ * is silently dropped at parse time (an Info [SvgIssue]) and never becomes a
+ * [FilterPrimitive] here.
  *
  * **Filter-region attributes ignored:** the SVG `x`, `y`, `width`,
  * `height`, `filterUnits`, and `primitiveUnits` attributes on `<filter>`
@@ -346,7 +349,7 @@ data class SvgFilter internal constructor(
  * One supported `<filter>` primitive in the issue #70 subset.
  *
  * Sealed → callers branch with an exhaustive `when` (no `else`). Only the
- * two members the subset supports exist; all other `fe*` elements are
+ * members the subset supports exist; all other `fe*` elements are
  * dropped at parse time (an Info [SvgIssue]) and never become a
  * [FilterPrimitive].
  */
@@ -388,6 +391,442 @@ sealed interface FilterPrimitive {
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
     ) : FilterPrimitive
+
+    /**
+     * `feFlood` (issue #202): fills the SVG default filter region with a single
+     * constant colour and REPLACES the source graphic — no source input is consumed.
+     *
+     * This is the FIRST GENERATOR primitive in this subset. Unlike every other
+     * modeled primitive (which transforms the source — a blur, colour op, offset,
+     * morphology, or convolution), `feFlood` produces its output independently;
+     * the source graphic is ignored and not drawn.
+     *
+     * [floodColor] is the resolved fill colour; [floodOpacity] is the
+     * `flood-opacity` alpha multiplier (0..1), stored SEPARATELY from [floodColor]
+     * as authored. The projection pre-multiplies [floodOpacity] into the colour's
+     * alpha before populating [com.parsleyj.vektor.core.projection.RenderEffectSpec.Flood.color],
+     * so renderers receive a single pre-multiplied [Color.Resolved] and need not
+     * apply [floodOpacity] again.
+     *
+     * The filter region flooded is the SVG default (bbox −10%/+10%), computed at
+     * projection time in `outsetBounds`. The region is a plain FILL with no Skia
+     * `ImageFilter` involved — the render seam paints the bounds directly and
+     * returns, never calling [drawChildren].
+     *
+     * **Gotcha:** `flood-color="currentColor"` and `flood-color="inherit"` are
+     * unsupported at filter-primitive scope in v1 — both resolve to opaque black.
+     * Mirrors [DropShadow].
+     *
+     * **Gotcha:** explicit filter-primitive subregion attributes (`x`, `y`,
+     * `width`, `height` on the `<feFlood>` element) are NOT honored in v1 —
+     * feFlood always fills the default filter region.
+     */
+    data class Flood(
+        /** Resolved flood colour (before opacity multiplication). */
+        val floodColor: Color.Resolved,
+        /** Flood alpha multiplier (`flood-opacity`), 0..1. */
+        val floodOpacity: Float,
+    ) : FilterPrimitive
+
+    /**
+     * `feColorMatrix`: a per-pixel colour transform that adjusts colour
+     * channels according to [type].
+     *
+     * The model stores author intent — the four `type` variants
+     * (`matrix`, `saturate`, `hueRotate`, `luminanceToAlpha`) as a
+     * [ColorMatrixType] sum — and the projection lowers each to the
+     * single expanded 20-float RGBA matrix in [RenderEffectSpec.ColorMatrix].
+     * This two-stage design lets FLT-8 (CSS filter-functions, issue #206)
+     * lower directly to [ColorMatrixType] without re-parsing SVG attributes,
+     * and it means renderers never need to inspect `type`.
+     *
+     * **Gotcha:** an unknown or absent `type` keyword at parse time falls
+     * back to `matrix` (the SVG spec lacuna value — §15.10); a malformed or
+     * non-20-element `values` attribute further degrades to the identity
+     * matrix. Both are silent (no issue emitted).
+     */
+    data class ColorMatrix(
+        /** The `type`-selected colour transform (see [ColorMatrixType]). */
+        val type: ColorMatrixType,
+    ) : FilterPrimitive
+
+    /**
+     * `feComponentTransfer`: a per-pixel, per-channel transfer that remaps
+     * each of the R, G, B, A channels independently through its own
+     * [TransferFunction] (the child `feFuncR`/`feFuncG`/`feFuncB`/`feFuncA`
+     * elements).
+     *
+     * The model stores author intent — one [TransferFunction] per channel —
+     * and the projection lowers each function to a 256-entry 0..255 LUT in
+     * [RenderEffectSpec.ComponentTransfer] (see `lutFor` in
+     * `FilterProjection.kt`); renderers apply the four LUTs verbatim and need
+     * not inspect the [TransferFunction] sum.
+     *
+     * **Gotcha:** a channel whose `feFunc*` child is absent (or whose `type`
+     * is missing/unknown) defaults to [TransferFunction.Identity] — the
+     * channel passes through unchanged. This differs from [ColorMatrix], whose
+     * unknown/absent `type` falls back to the SVG spec §15.10 lacuna value
+     * (`matrix`); for `feFunc*` the SVG spec §15.11 lacuna IS `identity`, so
+     * the two primitives degrade differently on a missing `type`.
+     */
+    data class ComponentTransfer(
+        /** Transfer function for the red channel (`feFuncR`). */
+        val r: TransferFunction,
+        /** Transfer function for the green channel (`feFuncG`). */
+        val g: TransferFunction,
+        /** Transfer function for the blue channel (`feFuncB`). */
+        val b: TransferFunction,
+        /** Transfer function for the alpha channel (`feFuncA`). */
+        val a: TransferFunction,
+    ) : FilterPrimitive
+
+    /**
+     * `feOffset` (issue #199): translate the source graphic by ([dx], [dy])
+     * user units, displacing it within the filter region.
+     *
+     * Unlike [ColorMatrix] and [ComponentTransfer] (per-pixel colour ops that
+     * leave geometry in place), an offset is the first GEOMETRIC primitive in
+     * this subset — the source content moves outside its original bounds, so the
+     * projection must outset [com.parsleyj.vektor.core.projection.Renderable.Container.bounds]
+     * accordingly. See [com.parsleyj.vektor.core.projection.RenderEffectSpec.Offset]
+     * for the renderer-facing contract and the outset rule.
+     *
+     * Both [dx] and [dy] default to `0` (SVG §15.25 lacuna) when absent or
+     * unparseable.
+     *
+     * **Gotcha:** [dx] and [dy] are user-coordinate units. Percentage values and
+     * `primitiveUnits=objectBoundingBox` scaling are NOT applied in v1 — the
+     * parser treats `%` as unparseable (→ 0) and the `primitiveUnits` attribute
+     * is silently ignored. Content authored in fractional OBB units will render
+     * with the wrong offset until this gap is closed.
+     */
+    data class Offset(
+        /** X offset in user units. */
+        val dx: Float,
+        /** Y offset in user units. */
+        val dy: Float,
+    ) : FilterPrimitive
+
+    /**
+     * `feMorphology` (issue #203): applies a per-channel min (`erode`) or max
+     * (`dilate`) over a rectangular kernel of half-extent ([radiusX], [radiusY])
+     * user units, thinning or fattening the source graphic.
+     *
+     * Unlike [ColorMatrix] and [ComponentTransfer] (per-pixel colour ops that
+     * leave geometry in place), `dilate` is a GEOMETRIC primitive — it grows
+     * content beyond its original bounds, so the projection must outset
+     * [com.parsleyj.vektor.core.projection.Renderable.Container.bounds]
+     * accordingly; `erode` shrinks inward and needs no outset. See
+     * [com.parsleyj.vektor.core.projection.RenderEffectSpec.Morphology] for the
+     * renderer-facing contract and the outset rule. The operation is a monotonic
+     * min/max (not colour-mixing), so there is no sRGB/linearRGB colour-space gap.
+     *
+     * Both [radiusX] and [radiusY] default to `0` (SVG §15.21 lacuna) when
+     * absent or unparseable.
+     *
+     * **Gotcha:** a zero or negative [radiusX] OR [radiusY] disables the effect
+     * per SVG §15.21 ("a negative or zero value in either direction disables the
+     * effect") — the source passes through unchanged. A radius pair such as
+     * `radius="10 0"` (degenerate zero-height kernel) therefore disables the
+     * filter entirely, even though the other axis is non-zero.
+     *
+     * **Gotcha:** [radiusX]/[radiusY] are user-coordinate units; the
+     * `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1.
+     *
+     * **Gotcha:** an absent or unknown `operator` keyword falls back to
+     * `erode` (SVG §15.21 lacuna).
+     */
+    data class Morphology(
+        /** Erode vs. dilate (the SVG `operator` keyword). */
+        val operator: MorphologyOperator,
+        /** Kernel half-extent on the X axis, in user units. */
+        val radiusX: Float,
+        /** Kernel half-extent on the Y axis, in user units. */
+        val radiusY: Float,
+    ) : FilterPrimitive
+
+    /**
+     * `feConvolveMatrix` (issue #204): a spatial convolution that replaces each
+     * output pixel with `Σ kernel[i] · source[neighbourhood[i]] / divisor + bias`
+     * over the [orderX] × [orderY] kernel, anchored at ([targetX], [targetY]).
+     *
+     * Like [Morphology] — and unlike [ColorMatrix]/[ComponentTransfer] (per-pixel
+     * colour ops that leave geometry in place) — this is a GEOMETRIC primitive:
+     * the kernel samples beyond the source bounds, so the projection outsets
+     * [com.parsleyj.vektor.core.projection.Renderable.Container.bounds] by the
+     * kernel extent. See [com.parsleyj.vektor.core.projection.RenderEffectSpec.ConvolveMatrix]
+     * for the renderer-facing contract and the outset rule.
+     *
+     * Because the kernel can mix channel values arbitrarily, the sRGB-vs-linearRGB
+     * colour-space gap applies — see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
+     * v1 limitations (the same category as [ColorMatrix]).
+     *
+     * [inError] flags an in-error primitive per SVG §15.18 (e.g. `order ≤ 0`,
+     * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
+     * `targetX`/`targetY` out of range). An in-error primitive suppresses the
+     * element entirely — it renders as TRANSPARENT (RGBA 0,0,0,0).
+     *
+     * **Gotcha:** in-error → transparent BLACK is DISTINCT from
+     * [Blur]/[Morphology]'s "disable = pass through the source unchanged".
+     * An in-error `feConvolveMatrix` does NOT pass through the source; the
+     * whole element vanishes.
+     *
+     * **Gotcha:** [divisor] defaults to the kernel sum when absent, or 1 when
+     * the sum is zero. [targetX]/[targetY] default to `floor(order / 2)` (integer
+     * division). Absent/unrecognised `edgeMode` → [ConvolveEdgeMode.Duplicate]
+     * (§15.18 lacuna).
+     *
+     * **Gotcha:** `kernelUnitLength` and `primitiveUnits=objectBoundingBox` scaling
+     * are NOT applied in v1 — a documented gap.
+     */
+    data class ConvolveMatrix(
+        /** Kernel width in cells (`order` X component). */
+        val orderX: Int,
+        /** Kernel height in cells (`order` Y component). */
+        val orderY: Int,
+        /** The `orderX × orderY` kernel coefficients, row-major (`kernelMatrix`). */
+        val kernel: ImmutableList<Float>,
+        /**
+         * The kernel normalisation divisor (`divisor` attribute).
+         * Absent → kernel sum (or 1 when sum is zero). Explicit 0 → [inError].
+         */
+        val divisor: Float,
+        /** The additive `bias` applied post-normalisation. */
+        val bias: Float,
+        /**
+         * Kernel anchor X in cells (`targetX`).
+         * Absent → `floor(orderX / 2)`. Out of `[0, orderX-1]` → [inError].
+         */
+        val targetX: Int,
+        /**
+         * Kernel anchor Y in cells (`targetY`).
+         * Absent → `floor(orderY / 2)`. Out of `[0, orderY-1]` → [inError].
+         */
+        val targetY: Int,
+        /** Edge handling for samples outside the source image (`edgeMode`). */
+        val edgeMode: ConvolveEdgeMode,
+        /**
+         * When `true`, the alpha channel is left unconvolved (`preserveAlpha`);
+         * only RGB channels receive the kernel.
+         */
+        val preserveAlpha: Boolean,
+        /**
+         * `true` when the primitive is in-error per SVG §15.18; the element
+         * renders as transparent (RGBA 0,0,0,0). Distinct from the pass-through
+         * disable used by [Blur] / [Morphology].
+         */
+        val inError: Boolean,
+    ) : FilterPrimitive
+}
+
+/**
+ * The `operator` keyword of an `feMorphology` primitive (SVG §15.21): selects
+ * whether each pixel's output is the per-channel MIN (`erode`, shrinks/thins)
+ * or per-channel MAX (`dilate`, grows/fattens) over the kernel neighbourhood.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`); a new keyword
+ * addition breaks every branch site at compile time.
+ *
+ * **Gotcha:** the SVG §15.21 lacuna for an absent or unrecognised `operator`
+ * attribute is `erode` (not `dilate`).
+ */
+sealed interface MorphologyOperator {
+    /**
+     * `operator="erode"` (also the §15.21 lacuna): the per-channel MIN over
+     * the kernel — shrinks/thins the source graphic.
+     */
+    data object Erode : MorphologyOperator
+
+    /**
+     * `operator="dilate"`: the per-channel MAX over the kernel — grows/fattens
+     * the source graphic and expands its bounds.
+     */
+    data object Dilate : MorphologyOperator
+}
+
+/**
+ * The `edgeMode` keyword of an `feConvolveMatrix` primitive (SVG §15.18): selects
+ * how the convolution handles samples that fall outside the source image boundary.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`); a new keyword
+ * addition breaks every branch site at compile time.
+ *
+ * **Gotcha:** the §15.18 lacuna for an absent or unrecognised `edgeMode` attribute
+ * is [Duplicate] (not [None]).
+ */
+sealed interface ConvolveEdgeMode {
+    /**
+     * `edgeMode="duplicate"` (also the §15.18 lacuna): out-of-bounds samples
+     * clamp to the nearest source-image edge pixel.
+     */
+    data object Duplicate : ConvolveEdgeMode
+
+    /**
+     * `edgeMode="wrap"`: out-of-bounds samples tile (wrap) to the opposite edge.
+     */
+    data object Wrap : ConvolveEdgeMode
+
+    /**
+     * `edgeMode="none"`: out-of-bounds samples are treated as transparent black
+     * (RGBA 0,0,0,0).
+     */
+    data object None : ConvolveEdgeMode
+}
+
+/**
+ * The authored per-channel transfer intent of an `feComponentTransfer`
+ * primitive, mirroring the SVG `feFunc*` `type` keyword values
+ * (§15.11). One [TransferFunction] applies to a single colour channel.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`). The
+ * projection lowers every variant to a 256-entry 0..255 lookup table
+ * carried by [RenderEffectSpec.ComponentTransfer] (see `lutFor` in
+ * `FilterProjection.kt`); the model layer stays Compose-free and
+ * value-comparable.
+ *
+ * **Gotcha:** an absent `feFunc*` child or a missing/unknown `type`
+ * keyword degrades to [Identity] (the channel passes through unchanged);
+ * a malformed `tableValues` likewise degrades to [Identity].
+ */
+sealed interface TransferFunction {
+    /**
+     * `type="identity"` (also the lacuna / absent-child default): the
+     * channel passes through unchanged — output equals input.
+     */
+    data object Identity : TransferFunction
+
+    /**
+     * `type="table"`: piecewise-linear interpolation across the
+     * [values] table (SVG §15.11). With n table entries the input
+     * `[0,1]` domain is split into `n-1` equal segments and the output is
+     * linearly interpolated between adjacent entries; a single-entry table
+     * is the constant function.
+     *
+     * `ImmutableList<Float>` (not `FloatArray`) gives structural
+     * `equals`/`hashCode`, keeping the owning [FilterPrimitive.ComponentTransfer]
+     * value-comparable.
+     */
+    data class Table(
+        /** The `tableValues` interpolation knots, in author order (each 0..1). */
+        val values: ImmutableList<Float>,
+    ) : TransferFunction
+
+    /**
+     * `type="discrete"`: a step function across the [values] table (SVG
+     * §15.11). With n table entries the input `[0,1]` domain is split into
+     * `n` equal bins and the output is the table entry for the bin
+     * containing the input (no interpolation).
+     */
+    data class Discrete(
+        /** The `tableValues` step levels, in author order (each 0..1). */
+        val values: ImmutableList<Float>,
+    ) : TransferFunction
+
+    /**
+     * `type="linear"`: an affine remap `output = slope·input + intercept`
+     * (SVG §15.11). Defaults are `slope=1`, `intercept=0` (the identity).
+     */
+    data class Linear(
+        /** The `slope` coefficient (default 1). */
+        val slope: Float,
+        /** The `intercept` bias (default 0). */
+        val intercept: Float,
+    ) : TransferFunction
+
+    /**
+     * `type="gamma"`: a gamma remap `output = amplitude·input^exponent + offset`
+     * (SVG §15.11). Defaults are `amplitude=1`, `exponent=1`, `offset=0`
+     * (the identity).
+     */
+    data class Gamma(
+        /** The `amplitude` coefficient (default 1). */
+        val amplitude: Float,
+        /** The `exponent` power (default 1). */
+        val exponent: Float,
+        /** The `offset` bias (default 0). */
+        val offset: Float,
+    ) : TransferFunction
+}
+
+/**
+ * The authored colour-transform intent of an `feColorMatrix` primitive,
+ * mirroring the four SVG `type` keyword values.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`). The
+ * projection lowers every variant to the single expanded 20-float RGBA
+ * matrix carried by [RenderEffectSpec.ColorMatrix] (see `colorMatrixFor`
+ * in `FilterProjection.kt`); the model layer stays Compose-free and
+ * re-usable (FLT-8/issue #206 lowers CSS filter-functions to these same
+ * variants without touching SVG attribute parsing).
+ *
+ * **Gotcha:** `saturate` and `hueRotate` operate on sRGB channel values,
+ * not the SVG-default linearRGB `color-interpolation-filters`. Colours
+ * near channel-mixing boundaries will differ from a spec-compliant or
+ * resvg reference (a v1 gap; see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
+ * limitations note).
+ */
+sealed interface ColorMatrixType {
+    /**
+     * `type="matrix"`: an explicit 5×4 RGBA colour matrix supplied by the
+     * author, passed through to [RenderEffectSpec.ColorMatrix.matrix] without
+     * further expansion.
+     *
+     * [values] holds exactly 20 coefficients in row-major order: four rows
+     * (R, G, B, A output), each with five elements (R, G, B, A input
+     * weight, bias). `ImmutableList<Float>` (not `FloatArray`) gives
+     * structural `equals`/`hashCode`, keeping [SvgFilter.primitives]
+     * value-comparable.
+     *
+     * **Gotcha:** [values] MUST have exactly 20 elements; the parser
+     * substitutes the identity matrix when the author supplies fewer or
+     * more values, or when any token is non-numeric. Renderers receive the
+     * already-validated list and may assume size == 20.
+     */
+    data class Matrix(
+        /** The 20 RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). */
+        val values: ImmutableList<Float>,
+    ) : ColorMatrixType
+
+    /**
+     * `type="saturate"`: a saturation adjustment that scales colour
+     * intensity around the achromatic axis.
+     *
+     * [s] = `0` desaturates to greyscale; [s] = `1` is the identity;
+     * values outside 0..1 are permitted by the spec (>1 over-saturates,
+     * <0 inverts hue). The projection expands [s] to the 20-float SVG
+     * spec §15.10 saturate matrix.
+     */
+    data class Saturate(
+        /** Saturation factor; `0` = greyscale, `1` = identity. */
+        val s: Float,
+    ) : ColorMatrixType
+
+    /**
+     * `type="hueRotate"`: a hue rotation by [degrees] around the colour
+     * wheel, leaving luminance approximately unchanged.
+     *
+     * The projection expands [degrees] to the 20-float SVG spec §15.10
+     * hueRotate matrix using the pre-computed coefficient tables
+     * (`hueRotateC0/C1/C2` in `FilterProjection.kt`). Any real-valued
+     * [degrees] is valid; 360° returns a matrix numerically close to
+     * identity (floating-point rounding may introduce tiny deviations).
+     */
+    data class HueRotate(
+        /** Hue rotation angle in degrees; any real value accepted. */
+        val degrees: Float,
+    ) : ColorMatrixType
+
+    /**
+     * `type="luminanceToAlpha"`: converts the source to a luminance mask —
+     * the output alpha channel is the perceived luminance of the input colour,
+     * and the RGB channels are zeroed.
+     *
+     * The projection maps this to the fixed 20-float matrix whose A row is
+     * `[0.2125, 0.7154, 0.0721, 0, 0]` (ITU-R BT.709 luma weights as
+     * specified in SVG §15.10). The `values` attribute is ignored by the
+     * SVG spec and is not parsed.
+     */
+    data object LuminanceToAlpha : ColorMatrixType
 }
 
 /**

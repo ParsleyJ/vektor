@@ -8,8 +8,11 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.ColorMatrixType
+import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -34,8 +37,11 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.parser.CssPolicy
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -214,9 +220,10 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
 
 /**
  * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
- * via `filter="url(#id)"`; only `feGaussianBlur` and `feDropShadow` are
- * modeled, every other `fe*` is dropped with one Info issue (see
- * [parseFilterPrimitives]).
+ * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`, `feFlood`,
+ * `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feMorphology`, and
+ * `feConvolveMatrix` are modeled; every other `fe*` is dropped with one Info
+ * issue (see [parseFilterPrimitives]).
  *
  * Filter-region attributes (`x`, `y`, `width`, `height`, `filterUnits`,
  * `primitiveUnits`) are silently ignored — approximation documented in
@@ -236,9 +243,12 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * end tag, modeled on [parseGradientStops] (typed values, NOT the
  * generic container-children dispatch).
  *
- * Only `feGaussianBlur` and `feDropShadow` are modelled; any other
- * `fe*` element produces exactly one [Severity.Info] issue and is
- * skipped. The defaults come from the plan §2.2:
+ * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feFlood`
+ * (issue #202), `feColorMatrix` (issue #197), `feComponentTransfer` (issue #198),
+ * `feOffset` (issue #199), `feMorphology` (issue #203), and `feConvolveMatrix`
+ * (issue #204). Any other
+ * `fe*` element produces exactly one [Severity.Info] issue and is skipped.
+ * The defaults come from the plan §2.2:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
 private fun parseFilterPrimitives(
@@ -258,6 +268,37 @@ private fun parseFilterPrimitives(
                     "feDropShadow" -> {
                         primitives += parseFeDropShadow(ctx)
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDropShadow")
+                    }
+
+                    "feFlood" -> {
+                        primitives += parseFeFlood(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feFlood")
+                    }
+
+                    "feColorMatrix" -> {
+                        primitives += parseFeColorMatrix(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feColorMatrix")
+                    }
+
+                    "feComponentTransfer" -> {
+                        // parseFeComponentTransfer consumes its own children to the
+                        // matching END (like parseGradientStops), so NO skipToMatchingEnd here.
+                        primitives += parseFeComponentTransfer(ctx)
+                    }
+
+                    "feOffset" -> {
+                        primitives += parseFeOffset(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feOffset")
+                    }
+
+                    "feMorphology" -> {
+                        primitives += parseFeMorphology(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feMorphology")
+                    }
+
+                    "feConvolveMatrix" -> {
+                        primitives += parseFeConvolveMatrix(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feConvolveMatrix")
                     }
 
                     else -> {
@@ -310,6 +351,466 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
 }
 
 /**
+ * Parse an `<feOffset>` primitive (issue #199). Reads `dx` and `dy`,
+ * each defaulting to `0` when absent or unparseable (SVG §15.25 lacuna).
+ *
+ * **Gotcha:** `parseSvgFloat` rejects percentage values (→ null → 0). Content
+ * authored with percentage `dx`/`dy` will silently receive a zero offset — a
+ * documented v1 gap shared with `primitiveUnits=objectBoundingBox` scaling.
+ */
+private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
+    val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
+    val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
+    return FilterPrimitive.Offset(dx = dx, dy = dy)
+}
+
+/**
+ * Parse an `<feMorphology>` primitive (issue #203).
+ *
+ * `operator`: `"dilate"` → [MorphologyOperator.Dilate]; any other value
+ * (absent, `"erode"`, or unrecognised keyword) → [MorphologyOperator.Erode],
+ * the SVG §15.21 lacuna.
+ *
+ * `radius`: parsed by [parseMorphologyRadius]; defaults to `(0, 0)` when
+ * absent or unparseable (SVG §15.21 lacuna). Negative values are preserved
+ * raw; the render seam's disable-guard rejects ≤ 0 at draw time per §15.21
+ * ("a negative or zero value in either direction disables the effect").
+ */
+private fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
+    val operator =
+        when (ctx.pull.attribute("operator")?.trim()) {
+            "dilate" -> MorphologyOperator.Dilate
+            else -> MorphologyOperator.Erode
+        }
+    val (rx, ry) = parseMorphologyRadius(ctx.pull.attribute("radius"))
+    return FilterPrimitive.Morphology(operator = operator, radiusX = rx, radiusY = ry)
+}
+
+/**
+ * Tokenise the `radius` attribute of `<feMorphology>` into a `(radiusX, radiusY)` pair.
+ *
+ * - Absent, empty, or first-token-unparseable → `(0, 0)` (§15.21 lacuna).
+ * - 1 valid token `r` → `(r, r)` (symmetric kernel).
+ * - 2 valid tokens `rx ry` → `(rx, ry)` (anisotropic kernel).
+ * - 3+ tokens → `(0, 0)` (SVG §15.21 "in-error" rule: disables the effect).
+ *
+ * **Gotcha:** negative values are preserved raw; the caller's render guard
+ * (not this parser) enforces the §15.21 disable rule for ≤ 0 radii.
+ */
+private fun parseMorphologyRadius(raw: String?): Pair<Float, Float> {
+    val tokens =
+        raw
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.split(Regex("[ ,]+"))
+            ?: return Pair(0f, 0f)
+    return when (tokens.size) {
+        1 -> {
+            val r = tokens[0].toFloatOrNull() ?: return Pair(0f, 0f)
+            Pair(r, r)
+        }
+
+        2 -> {
+            val rx = tokens[0].toFloatOrNull() ?: return Pair(0f, 0f)
+            val ry = tokens[1].toFloatOrNull() ?: return Pair(0f, 0f)
+            Pair(rx, ry)
+        }
+
+        else -> {
+            Pair(0f, 0f)
+        }
+    }
+}
+
+/**
+ * Parse an `<feConvolveMatrix>` primitive (issue #204) per SVG §15.18.
+ *
+ * Reads `order`, `kernelMatrix`, `divisor`, `bias`, `targetX`/`targetY`,
+ * `edgeMode`, and `preserveAlpha`. Any in-error condition (order ≤ 0,
+ * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
+ * `targetX`/`targetY` out of range) sets `inError=true` on the returned node;
+ * parsing continues so all fields are populated with best-effort defaults.
+ * The renderer then renders the element as transparent (SVG §15.18 in-error
+ * semantics — not a pass-through). See [FilterPrimitive.ConvolveMatrix.inError].
+ */
+private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMatrix {
+    var inError = false
+
+    // --- order ---
+    // parseConvolveOrder already returns (3, 3, true) on any error path, so
+    // orderX/orderY are safe to use as-is in subsequent parsing steps.
+    val (orderX, orderY, orderInError) = parseConvolveOrder(ctx.pull.attribute("order"))
+    if (orderInError) inError = true
+
+    // --- kernelMatrix ---
+    val (kernel, kernelInError) =
+        parseConvolveKernel(
+            ctx.pull.attribute("kernelMatrix"),
+            orderX,
+            orderY,
+        )
+    if (kernelInError) inError = true
+
+    // --- divisor ---
+    val divisorAttr = ctx.pull.attribute("divisor")
+    val divisor = resolveConvolveDivisor(divisorAttr, kernel) { inError = true }
+
+    // --- bias ---
+    val bias = ctx.pull.attribute("bias")?.toFloatOrNull() ?: 0f
+
+    // --- targetX / targetY ---
+    val targetX = resolveConvolveTarget(ctx.pull.attribute("targetX"), orderX) { inError = true }
+    val targetY = resolveConvolveTarget(ctx.pull.attribute("targetY"), orderY) { inError = true }
+
+    // --- edgeMode ---
+    val edgeMode =
+        when (ctx.pull.attribute("edgeMode")?.trim()) {
+            "wrap" -> ConvolveEdgeMode.Wrap
+            "none" -> ConvolveEdgeMode.None
+            else -> ConvolveEdgeMode.Duplicate
+        }
+
+    // --- preserveAlpha ---
+    val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == "true"
+
+    return FilterPrimitive.ConvolveMatrix(
+        orderX = orderX,
+        orderY = orderY,
+        kernel = kernel.toPersistentList(),
+        divisor = divisor,
+        bias = bias,
+        targetX = targetX,
+        targetY = targetY,
+        edgeMode = edgeMode,
+        preserveAlpha = preserveAlpha,
+        inError = inError,
+    )
+}
+
+/**
+ * Parse the `order` attribute of `<feConvolveMatrix>` into `(orderX, orderY, inError)`.
+ *
+ * - Absent / empty → `(3, 3, false)` (SVG §15.18 lacuna: default order is 3).
+ * - 1 positive-integer token `n` → `(n, n, false)` (square kernel).
+ * - 2 positive-integer tokens `nx ny` → `(nx, ny, false)` (anisotropic kernel).
+ * - Any unparseable token, or either value ≤ 0 → `(3, 3, true)` (in-error).
+ * - 3+ tokens → `(3, 3, true)` (in-error: SVG §15.18 disallows extra values).
+ *
+ * The `(3, 3, true)` fallback on error ensures subsequent parsing steps
+ * (`parseConvolveKernel`, `resolveConvolveTarget`) receive a safe, non-zero order.
+ */
+private fun parseConvolveOrder(raw: String?): Triple<Int, Int, Boolean> {
+    val tokens = tokenizeValues(raw)
+    if (tokens.isEmpty()) return Triple(3, 3, false)
+    return when (tokens.size) {
+        1 -> {
+            val n = tokens[0].toIntOrNull()
+            if (n == null || n <= 0) Triple(3, 3, true) else Triple(n, n, false)
+        }
+
+        2 -> {
+            val nx = tokens[0].toIntOrNull()
+            val ny = tokens[1].toIntOrNull()
+            if (nx == null || ny == null || nx <= 0 || ny <= 0) {
+                Triple(3, 3, true)
+            } else {
+                Triple(nx, ny, false)
+            }
+        }
+
+        else -> {
+            Triple(3, 3, true)
+        }
+    }
+}
+
+/**
+ * Parse the `kernelMatrix` attribute into `(kernel, inError)`.
+ *
+ * - Absent / empty → `(emptyList, true)` (in-error: kernelMatrix is required).
+ * - Any non-numeric token → `(floats-so-far, true)` (in-error).
+ * - `floats.size != orderX * orderY` → `(floats, true)` (in-error: length mismatch).
+ * - Correct count of numeric tokens → `(floats, false)`.
+ */
+private fun parseConvolveKernel(
+    raw: String?,
+    orderX: Int,
+    orderY: Int,
+): Pair<List<Float>, Boolean> {
+    val tokens = tokenizeValues(raw)
+    if (tokens.isEmpty()) return Pair(emptyList(), true)
+    val floats = mutableListOf<Float>()
+    for (token in tokens) {
+        val f = token.toFloatOrNull()
+        if (f == null) return Pair(floats, true)
+        floats += f
+    }
+    val expectedSize = orderX * orderY
+    return if (floats.size != expectedSize) Pair(floats, true) else Pair(floats, false)
+}
+
+/**
+ * Resolve the `divisor` attribute per SVG §15.18.
+ *
+ * - Attr present, parses to 0: calls [onError] (sets `inError`) and returns 1f.
+ * - Attr present, parses to non-zero float: returns it.
+ * - Attr present but unparseable: treated as absent (falls through to default).
+ * - Attr absent: default = `kernel.sum()` if non-zero, else 1f.
+ */
+private fun resolveConvolveDivisor(
+    raw: String?,
+    kernel: List<Float>,
+    onError: () -> Unit,
+): Float {
+    if (raw != null) {
+        val parsed = raw.toFloatOrNull()
+        if (parsed != null) {
+            if (parsed == 0f) {
+                onError()
+                return 1f
+            }
+            return parsed
+        }
+        // Present but unparseable — treat as absent and fall through.
+    }
+    val sum = kernel.sum()
+    return if (sum == 0f) 1f else sum
+}
+
+/**
+ * Resolve a `targetX` or `targetY` value per SVG §15.18.
+ *
+ * - Attr absent: `floor(order / 2)` (integer division; the kernel centre).
+ * - Attr present, in `[0, order-1]`: that value.
+ * - Attr present, out of range or unparseable: calls [onError] (sets `inError`),
+ *   returns the default.
+ */
+private fun resolveConvolveTarget(
+    raw: String?,
+    order: Int,
+    onError: () -> Unit,
+): Int {
+    val default = order / 2
+    if (raw == null) return default
+    val parsed = raw.toIntOrNull()
+    return if (parsed == null || parsed < 0 || parsed >= order) {
+        onError()
+        default
+    } else {
+        parsed
+    }
+}
+
+/** The 5×4 identity RGBA colour matrix, row-major (20 coefficients). */
+private val identity20: ImmutableList<Float> =
+    persistentListOf(
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+
+/**
+ * Parse an `<feColorMatrix>` primitive. Reads `type` (case-sensitive SVG
+ * keyword: `matrix` | `saturate` | `hueRotate` | `luminanceToAlpha`) and
+ * `values` (tokens split on `[ ,]+`), producing the matching
+ * [ColorMatrixType] variant.
+ *
+ * Defaults when `type` is absent or unknown: both fall back to the
+ * `matrix` lacuna (SVG spec §15.10), then parse `values` as 20 floats; a
+ * non-20-length or non-numeric `values` yields the identity matrix. For
+ * `saturate` the missing-`values` default is 1f (identity); for
+ * `hueRotate` it is 0°. `luminanceToAlpha` ignores `values` entirely.
+ *
+ * **Gotcha:** an unrecognised `type` keyword (e.g. a future SVG value) is
+ * silently treated as `matrix`, NOT as an error and NOT an issue is
+ * emitted — the SVG spec §15.10 lacuna value is `matrix`.
+ */
+private fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
+    val typeAttr = ctx.pull.attribute("type")?.trim()
+    val tokens = tokenizeValues(ctx.pull.attribute("values"))
+    val colorMatrixType =
+        when (typeAttr) {
+            null, "matrix" -> parseColorMatrixTypeMatrix(tokens)
+
+            "saturate" -> ColorMatrixType.Saturate(tokens.firstOrNull()?.toFloatOrNull() ?: 1f)
+
+            "hueRotate" -> ColorMatrixType.HueRotate(tokens.firstOrNull()?.toFloatOrNull() ?: 0f)
+
+            "luminanceToAlpha" -> ColorMatrixType.LuminanceToAlpha
+
+            // Unknown type attr: SVG spec §15.10 says the lacuna value is "matrix",
+            // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
+            else -> parseColorMatrixTypeMatrix(tokens)
+        }
+    return FilterPrimitive.ColorMatrix(colorMatrixType)
+}
+
+private fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(Regex("[ ,]+"))?.filter { it.isNotEmpty() } ?: emptyList()
+
+private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
+    if (tokens.size != 20) return ColorMatrixType.Matrix(identity20)
+    val floats = tokens.map { it.toFloatOrNull() }
+    if (floats.any { it == null }) return ColorMatrixType.Matrix(identity20)
+    return ColorMatrixType.Matrix(floats.filterNotNull().toPersistentList())
+}
+
+/**
+ * Parse an `<feComponentTransfer>` primitive (issue #198). Consumes its own
+ * children to the matching END tag (like [parseGradientStops], NOT the generic
+ * container-children dispatch), reading each `feFuncR`/`feFuncG`/`feFuncB`/
+ * `feFuncA` child into a per-channel [TransferFunction] via
+ * [parseTransferFunction]. When a channel is specified more than once, the last
+ * assignment wins.
+ *
+ * Defaults when a `feFunc*` child is absent, or its `type` is missing/unknown:
+ * [TransferFunction.Identity] (channel passes through unchanged). Per-type
+ * defaults from [parseTransferFunction]:
+ * - `linear`: `slope=1`, `intercept=0`.
+ * - `gamma`: `amplitude=1`, `exponent=1`, `offset=0`.
+ * - `table` / `discrete`: a non-numeric or empty `tableValues` attribute
+ *   produces an empty list, which [lutFor] resolves to identity.
+ * - Unknown `type` keyword → [TransferFunction.Identity] (SVG §15.11 lacuna).
+ */
+private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
+    if (ctx.pull.selfClose) {
+        return FilterPrimitive.ComponentTransfer(
+            r = TransferFunction.Identity,
+            g = TransferFunction.Identity,
+            b = TransferFunction.Identity,
+            a = TransferFunction.Identity,
+        )
+    }
+    var r: TransferFunction = TransferFunction.Identity
+    var g: TransferFunction = TransferFunction.Identity
+    var b: TransferFunction = TransferFunction.Identity
+    var a: TransferFunction = TransferFunction.Identity
+    while (ctx.pull.next() != XmlEvent.EOF) {
+        when (ctx.pull.event) {
+            XmlEvent.START -> {
+                val childName = ctx.pull.name
+                when (childName) {
+                    "feFuncR" -> {
+                        r = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncG" -> {
+                        g = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncB" -> {
+                        b = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncA" -> {
+                        a = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    else -> {
+                        ctx.recordIssue(
+                            Severity.Info,
+                            "skipping unsupported element <$childName> inside <feComponentTransfer>",
+                            source = ctx.currentLoc(),
+                        )
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+                }
+            }
+
+            XmlEvent.END -> {
+                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+            }
+
+            XmlEvent.TEXT -> {
+                Unit
+            }
+
+            XmlEvent.EOF -> {
+                break
+            }
+        }
+    }
+    ctx.recordIssue(
+        Severity.Warning,
+        "reached end of input without closing <feComponentTransfer>",
+        source = ctx.currentLoc(),
+    )
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+}
+
+/**
+ * Parse a `feFunc*` element's `type` attribute and associated parameters into
+ * a [TransferFunction]. Returns [TransferFunction.Identity] for absent, null,
+ * or unrecognised `type` keywords (SVG §15.11 lacuna).
+ */
+private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
+    val type = ctx.pull.attribute("type")?.trim()
+    return when (type) {
+        "identity" -> {
+            TransferFunction.Identity
+        }
+
+        "table" -> {
+            TransferFunction.Table(parseFeFuncTableValues(ctx))
+        }
+
+        "discrete" -> {
+            TransferFunction.Discrete(parseFeFuncTableValues(ctx))
+        }
+
+        "linear" -> {
+            TransferFunction.Linear(
+                slope = ctx.pull.attribute("slope")?.toFloatOrNull() ?: 1f,
+                intercept = ctx.pull.attribute("intercept")?.toFloatOrNull() ?: 0f,
+            )
+        }
+
+        "gamma" -> {
+            TransferFunction.Gamma(
+                amplitude = ctx.pull.attribute("amplitude")?.toFloatOrNull() ?: 1f,
+                exponent = ctx.pull.attribute("exponent")?.toFloatOrNull() ?: 1f,
+                offset = ctx.pull.attribute("offset")?.toFloatOrNull() ?: 0f,
+            )
+        }
+
+        else -> {
+            TransferFunction.Identity
+        }
+    }
+}
+
+/**
+ * Read the `tableValues` attribute from the current `feFunc*` element and
+ * tokenize it into a [kotlinx.collections.immutable.PersistentList] of floats.
+ * Tokens that fail [String.toFloatOrNull] are dropped; an absent attribute or
+ * a fully-invalid string produces an empty list.
+ */
+private fun parseFeFuncTableValues(ctx: ParseContext): ImmutableList<Float> {
+    val raw = ctx.pull.attribute("tableValues") ?: return persistentListOf()
+    return tokenizeValues(raw).mapNotNull { it.toFloatOrNull() }.toPersistentList()
+}
+
+/**
  * Parse an `<feDropShadow>` primitive.
  * Defaults: dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  *
@@ -333,15 +834,36 @@ private fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
 
 /**
  * Resolve a parsed [Color] to a [Color.Resolved] for use in a
- * [FilterPrimitive.DropShadow]. `currentColor` and `null` both fall
- * back to opaque black — `currentColor` is unsupported at the
- * filter-primitive scope in this subset.
+ * [FilterPrimitive.DropShadow] or [FilterPrimitive.Flood]. `currentColor`
+ * and `null` both fall back to opaque black — `currentColor` is unsupported
+ * at the filter-primitive scope in this subset.
  */
 private fun resolveFloodColor(color: Color?): Color.Resolved =
     when (color) {
         is Color.Resolved -> color
         Color.CurrentColor, null -> Color.Resolved(0f, 0f, 0f, 1f)
     }
+
+/**
+ * Parse an `<feFlood>` primitive (issue #202): reads `flood-color` and
+ * `flood-opacity`, producing a [FilterPrimitive.Flood] with the resolved colour
+ * and opacity kept SEPARATE (the projection folds them together later).
+ *
+ * `flood-color`: parsed by [resolveFloodColor]; absent → opaque black
+ * (SVG default); `currentColor` or `inherit` → opaque black (v1 gap).
+ * `flood-opacity`: parsed by [parseSvgOpacity] (accepts decimal or `%`, clamps
+ * 0..1); absent → 1 (fully opaque, SVG default).
+ *
+ * Mirrors [parseFeDropShadow] in structure and defaults.
+ */
+private fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
+    val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
+    val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    return FilterPrimitive.Flood(
+        floodColor = floodColor,
+        floodOpacity = floodOpacity,
+    )
+}
 
 // --- references (<use> / <image>) ------------------------------------------
 
