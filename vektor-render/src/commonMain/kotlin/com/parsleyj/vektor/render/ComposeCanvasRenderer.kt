@@ -30,10 +30,14 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import kotlinx.collections.immutable.ImmutableList
+import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
@@ -92,12 +96,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * foreign decoder's [ImageRef.CustomKey] this renderer does not
      * recognise (not [BitmapKey]) is treated the same way.
      *
-     * Element opacity is composited through [withGroupAlpha] — the one
-     * audited primitive paths and containers also use — with
+     * Element opacity is composited through [withGroupAlpha] with
      * [ImageLike.dst] as the group bounds and the bitmap drawn at
      * `alpha = 1f` inside the layer. (Output is unchanged from a direct
      * `drawImage(alpha = opacity)`: an image is a single primitive with
      * no self-overlap, so layer-at-k equals draw-at-k.)
+     * Images carry no `mix-blend-mode` in the projection model, so
+     * [withGroupAlpha] (opacity-only) is correct here.
      */
     private fun drawImage(
         scope: DrawScope,
@@ -155,7 +160,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     ) {
         scope.applyCtm(container.ctm) {
             withClip(container.clip, paths) {
-                withGroupLayer(container.opacity, container.bounds, container.effect) {
+                withGroupLayer(
+                    container.opacity,
+                    container.bounds,
+                    container.effect,
+                    container.blendMode,
+                    container.isolated,
+                ) {
                     for (child in container.children) drawNode(this, child, textMeasurer, paths)
                 }
             }
@@ -220,16 +231,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Draws [node]'s fill, then its stroke, onto [scope].
+     * Draws [node]'s fill and stroke onto [scope] in the sequence dictated
+     * by [PathLike.paintOrder] (fill/stroke/markers slots).
      *
-     * Paint order follows the SVG default: fill first, stroke on top,
-     * so a stroke wider than zero overlays the fill edge. Nodes whose
-     * fill is [ResolvedPaint.None] with no stroke are skipped entirely.
-     *
-     * When [PathLike.opacity] is `< 1` (a filled+stroked element with
-     * partial element opacity), fill and stroke are drawn into one
-     * offscreen layer composited at that alpha, so the stroke covers
-     * the fill edge instead of blending against it.
+     * Nodes whose fill is [ResolvedPaint.None] with no stroke are skipped
+     * entirely. When [PathLike.opacity] is `< 1` (a filled+stroked element
+     * with partial element opacity), fill and stroke are drawn into one
+     * offscreen layer composited at that alpha, so the stroke covers the fill
+     * edge instead of blending against it.
      */
     private fun drawPath(
         scope: DrawScope,
@@ -252,22 +261,44 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             }
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
-                withGroupAlpha(node.opacity, node.bounds) {
-                    drawShape(composePath, node.fill, stroke)
+                withCompositingLayer(node.opacity, node.bounds, node.blendMode, isolated = false) {
+                    drawShape(composePath, node.fill, stroke, node.paintOrder)
                 }
             }
         }
     }
 
-    /** Fill-then-stroke draw of one translated path (SVG paint order). */
+    /**
+     * Paints fill/stroke in the resolved paint-order sequence.
+     *
+     * Each slot in [paintOrder] is visited in order; the MARKERS slot is a
+     * no-op until PAI-9 (markers are unimplemented in v1). The canonical
+     * FILL→STROKE→MARKERS order produces byte-identical output to the previous
+     * hardcoded fill-then-stroke implementation.
+     */
     private fun DrawScope.drawShape(
         composePath: Path,
         fill: ResolvedPaint,
         stroke: ResolvedStroke?,
+        paintOrder: ImmutableList<PaintOrderSlot>,
     ) {
-        paintPath(composePath, fill, Fill)
-        if (stroke != null) {
-            paintPath(composePath, stroke.paint, stroke.toComposeStroke())
+        for (slot in paintOrder) {
+            when (slot) {
+                PaintOrderSlot.FILL -> {
+                    paintPath(composePath, fill, Fill)
+                }
+
+                PaintOrderSlot.STROKE -> {
+                    if (stroke != null) {
+                        paintPath(composePath, stroke.paint, stroke.toComposeStroke())
+                    }
+                }
+
+                // Markers are deferred to PAI-9; this slot is intentionally inert in v1.
+                PaintOrderSlot.MARKERS -> {
+                    Unit
+                }
+            }
         }
     }
 
@@ -391,11 +422,62 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Route [block]'s draws through an offscreen layer that composes them
-     * at [opacity] and, when [effect] is non-null, applies the filter.
+     * Composite everything [block] draws as ONE group, applying [opacity],
+     * [blendMode], and [isolated] compositing semantics.
      *
-     * - `effect == null` → delegates to [withGroupAlpha] (the existing fast path;
-     *   no extra saveLayer when opacity is also ≥ 1).
+     * A saveLayer is opened when any of the following applies:
+     * - [opacity] is strictly less than `1f` (group-compositing alpha)
+     * - [blendMode] is not [BlendMode.Normal] (non-standard compositing operator)
+     * - [isolated] is `true` (explicit `isolation:isolate` forces an isolated group)
+     *
+     * `opacity <= 0` draws nothing (subtree invisible). The no-layer fast path
+     * (opacity ≥ 1 && Normal && !isolated) is byte-identical to the pre-PAI-7
+     * behaviour for every existing fixture.
+     */
+    private inline fun DrawScope.withCompositingLayer(
+        opacity: Float,
+        bounds: Rect,
+        blendMode: BlendMode,
+        isolated: Boolean,
+        block: DrawScope.() -> Unit,
+    ) {
+        val needsLayer = opacity < 1f || blendMode != BlendMode.Normal || isolated
+        when {
+            opacity <= 0f -> {
+                Unit
+            }
+
+            !needsLayer -> {
+                block()
+            }
+
+            else -> {
+                val composeBlend = blendMode.toComposeBlendMode()
+                val canvas = drawContext.canvas
+                canvas.saveLayer(
+                    bounds.toComposeRect(),
+                    ComposePaint().apply {
+                        alpha = opacity
+                        this.blendMode = composeBlend
+                    },
+                )
+                try {
+                    block()
+                } finally {
+                    canvas.restore()
+                }
+            }
+        }
+    }
+
+    /**
+     * Route [block]'s draws through an offscreen layer that composes them
+     * at [opacity] with [blendMode] and [isolated] semantics, and, when
+     * [effect] is non-null, applies the filter.
+     *
+     * - `effect == null` → delegates to [withCompositingLayer] (the fast path;
+     *   no extra saveLayer when opacity is also ≥ 1, blend is Normal, and not
+     *   isolated).
      * - `effect != null` → routes [block]'s draws through [renderWithEffect],
      *   which fully wraps them: it opens an effect layer using [bounds] (already
      *   outset by the effect's spread at projection time — see
@@ -403,16 +485,22 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *   layer back with the filter applied. Skiko attaches the native image-filter;
      *   Android records into a `RenderNode` (or an offscreen-bitmap fallback).
      *   This guarantees the blur halo has room to spread beyond the sharp edge.
+     *
+     * v1 gap: blend on a filtered group is not composited — the effect path passes
+     * through opacity only.
      */
     private inline fun DrawScope.withGroupLayer(
         opacity: Float,
         bounds: Rect,
         effect: RenderEffectSpec?,
+        blendMode: BlendMode,
+        isolated: Boolean,
         noinline block: DrawScope.() -> Unit,
     ) {
         if (effect == null) {
-            withGroupAlpha(opacity, bounds, block)
+            withCompositingLayer(opacity, bounds, blendMode, isolated, block)
         } else {
+            // v1 gap: blend on a filtered group not composited
             renderWithEffect(this, bounds, effect, opacity, block)
         }
     }
@@ -501,6 +589,44 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             StrokeLineJoin.Bevel -> StrokeJoin.Bevel
         }
 }
+
+/**
+ * Map the VeKTor [BlendMode] to the Compose [ComposeBlendMode] constant used
+ * in [ComposePaint.blendMode] for saveLayer compositing.
+ *
+ * Coverage: all 16 CSS `mix-blend-mode` keywords. Exhaustive `when` — no `else`
+ * — so adding a new [BlendMode] member breaks here at compile time.
+ *
+ * Notable mappings:
+ * - [BlendMode.Normal] → [ComposeBlendMode.SrcOver] (plain alpha compositing)
+ * - [BlendMode.Multiply] → [ComposeBlendMode.Multiply] (Skia kMultiply;
+ *   W3C CSS compositing spec §8.1. Empirically validated against resvg: Compose
+ *   Multiply scores 99.95 SSIM vs resvg's multiply.svg; the prior Modulate
+ *   mapping scored only 55.83 — Modulate is a fundamentally different Skia
+ *   operator that multiplies all four channels including alpha.)
+ * - [BlendMode.HardLight] → [ComposeBlendMode.Hardlight] (lowercase 'l')
+ * - [BlendMode.SoftLight] → [ComposeBlendMode.Softlight] (lowercase 'l')
+ * - [BlendMode.Color] → [ComposeBlendMode.Color] (alias resolves via `ComposeBlendMode`)
+ */
+private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
+    when (this) {
+        BlendMode.Normal -> ComposeBlendMode.SrcOver
+        BlendMode.Multiply -> ComposeBlendMode.Multiply
+        BlendMode.Screen -> ComposeBlendMode.Screen
+        BlendMode.Overlay -> ComposeBlendMode.Overlay
+        BlendMode.Darken -> ComposeBlendMode.Darken
+        BlendMode.Lighten -> ComposeBlendMode.Lighten
+        BlendMode.ColorDodge -> ComposeBlendMode.ColorDodge
+        BlendMode.ColorBurn -> ComposeBlendMode.ColorBurn
+        BlendMode.HardLight -> ComposeBlendMode.Hardlight
+        BlendMode.SoftLight -> ComposeBlendMode.Softlight
+        BlendMode.Difference -> ComposeBlendMode.Difference
+        BlendMode.Exclusion -> ComposeBlendMode.Exclusion
+        BlendMode.Hue -> ComposeBlendMode.Hue
+        BlendMode.Saturation -> ComposeBlendMode.Saturation
+        BlendMode.Color -> ComposeBlendMode.Color
+        BlendMode.Luminosity -> ComposeBlendMode.Luminosity
+    }
 
 /**
  * Draw a horizontal overline rule from [startX] to [endX], colored by [color].

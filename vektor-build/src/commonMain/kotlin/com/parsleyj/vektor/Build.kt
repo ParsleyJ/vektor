@@ -297,11 +297,10 @@ object Build {
         children: ImmutableList<SvgNode>,
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        overflowVisible: Boolean = false,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, overflowVisible, style, transform, id)
+    ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style, transform, id)
 
     /**
      * Mint a fresh [SvgLinearGradient] with a new [NodeId]. Unset
@@ -541,14 +540,13 @@ object Build {
         id: String? = null,
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        overflowVisible: Boolean = false,
         transform: Affine = Affine.identity(),
         style: Style = Style(),
         block: context(ContainerScope) () -> Unit,
     ): SvgSymbol {
         val inner = ContainerScope()
         with(inner) { block() }
-        return symbol(inner.children.toPersistentList(), viewBox, preserveAspectRatio, overflowVisible, style, transform, id)
+        return symbol(inner.children.toPersistentList(), viewBox, preserveAspectRatio, style, transform, id)
     }
 
     /**

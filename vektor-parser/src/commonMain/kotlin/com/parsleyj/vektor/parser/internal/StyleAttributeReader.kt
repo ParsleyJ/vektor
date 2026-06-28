@@ -47,6 +47,12 @@ internal class StyleAttributeReader(
     fun readPresentationOnly(): Style {
         var style = Style()
         for (handler in styleHandlers) {
+            // CSS-only properties (mix-blend-mode, isolation) have no
+            // presentation-attribute form: a bare `mix-blend-mode="..."`
+            // attribute must NOT set them. Skip them here; they remain in the
+            // by-name lookup so the `style=""` path and the CSS cascade still
+            // apply them.
+            if (handler.cssOnly) continue
             val raw = attribute(handler.cssName) ?: continue
             style = handler.apply(style, raw, "${handler.cssName}=\"$raw\"")
         }
@@ -76,6 +82,16 @@ internal class StyleAttributeReader(
      */
     internal class StyleDeclHandler(
         val cssName: String,
+        /**
+         * `true` for a **CSS-only** property (`mix-blend-mode`, `isolation`):
+         * one that has NO presentation-attribute form and must be honoured only
+         * via `style=""`/CSS. [readPresentationOnly] skips these handlers so a
+         * bare `mix-blend-mode="..."` attribute never sets the property, while
+         * the by-name lookup ([lookupStyleHandler] / [styleHandlersByName])
+         * still contains them so the `style=""` path and the CSS cascade apply
+         * them normally. Defaults to `false` (a normal presentation property).
+         */
+        val cssOnly: Boolean = false,
         val apply: (acc: Style, value: String, described: String) -> Style,
     )
 
@@ -88,7 +104,8 @@ internal class StyleAttributeReader(
         cssName: String,
         set: (Style, T?) -> Style,
         parse: (String) -> T?,
-    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        cssOnly: Boolean = false,
+    ) = StyleDeclHandler(cssName, cssOnly) { acc, value, described ->
         if (isInherit(value)) {
             set(acc, null)
         } else {
@@ -292,8 +309,28 @@ internal class StyleAttributeReader(
             styleProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
             styleProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
             styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
+            // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
+            // the by-name map for `style=""`/CSS, but skipped by
+            // readPresentationOnly so a bare attribute never sets them (PAI-7 #181).
+            styleProp(
+                "mix-blend-mode",
+                { s, v -> s.copy(mixBlendMode = v) },
+                ::parseSvgMixBlendMode,
+                cssOnly = true,
+            ),
+            styleProp(
+                "isolation",
+                { s, v -> s.copy(isolation = v) },
+                ::parseSvgIsolation,
+                cssOnly = true,
+            ),
+            // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
+            // mix-blend-mode/isolation): honoured as a bare overflow="..."
+            // attribute AND via style=""/CSS (PAI-8 #183).
+            styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
+            styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),

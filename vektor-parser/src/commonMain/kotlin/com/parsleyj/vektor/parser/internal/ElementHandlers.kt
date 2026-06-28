@@ -182,18 +182,15 @@ internal fun parseDefs(ctx: ParseContext): SvgDefs =
 internal fun parseSymbol(ctx: ParseContext): SvgSymbol {
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    // The symbol viewport clips by default; `visible`/`auto` disable.
-    val overflowVisible =
-        when (ctx.pull.attribute("overflow")?.trim()) {
-            "visible", "auto" -> true
-            else -> false
-        }
+    // `overflow` is a normal presentation attribute: parseContainer's common
+    // style reader picks it up into common.style.overflow via the styleProp
+    // registration, and ExpandUses reads style.overflow at viewport synthesis.
+    // Only explicit `overflow:visible` suppresses the clip; auto/scroll/unset clip.
     return ctx.parseContainer("symbol") { children, common ->
         Build.symbol(
             children = children,
             viewBox = viewBox,
             preserveAspectRatio = preserveAspectRatio,
-            overflowVisible = overflowVisible,
             style = common.style,
             transform = common.transform,
             id = common.id,

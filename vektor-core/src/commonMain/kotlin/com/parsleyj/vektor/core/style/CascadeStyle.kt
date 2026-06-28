@@ -385,10 +385,18 @@ internal class InheritingCascadeStyle : CascadeStyle {
             wordSpacing = own.wordSpacing ?: inherited.wordSpacing,
             // baseline-shift is NOT inherited: own value only (null = Baseline via initial).
             baselineShift = own.baselineShift,
+            // mix-blend-mode is NOT inherited: own value only (null = Normal via initial).
+            mixBlendMode = own.mixBlendMode,
+            // isolation is NOT inherited: own value only (null = AUTO via initial).
+            isolation = own.isolation,
+            // overflow is NOT inherited: own value only (null = HIDDEN via initial).
+            overflow = own.overflow,
             // display is NOT inherited: own value only (null = Inline via initial).
             display = own.display,
             // visibility IS inherited: own wins, else parent's resolved value propagates.
             visibility = own.visibility ?: inherited.visibility,
+            // paint-order IS inherited: own wins, else parent's resolved value propagates.
+            paintOrder = own.paintOrder ?: inherited.paintOrder,
             // image-rendering IS inherited: own wins, else parent's resolved value propagates.
             imageRendering = own.imageRendering ?: inherited.imageRendering,
             // shape-rendering IS inherited: own wins, else parent's resolved value propagates.

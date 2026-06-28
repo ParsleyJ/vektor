@@ -49,6 +49,7 @@ import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
@@ -558,6 +559,8 @@ internal class BasicShapesProjectGeometry(
             opacity = node.style.resolved().opacity,
             clip = clip,
             effect = effect,
+            blendMode = node.style.resolved().mixBlendMode,
+            isolated = node.style.resolved().isolation == Isolation.ISOLATE,
         )
 
     private fun projectCircle(
@@ -950,6 +953,8 @@ internal class BasicShapesProjectGeometry(
             opacity = if (composite) elementOpacity else 1f,
             clip = clipDefinition,
             visible = resolved.visibility == Visibility.Visible,
+            paintOrder = resolved.paintOrder,
+            blendMode = resolved.mixBlendMode,
         )
     }
 

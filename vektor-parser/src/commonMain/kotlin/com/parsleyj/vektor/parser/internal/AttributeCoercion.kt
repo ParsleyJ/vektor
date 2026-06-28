@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.BasicShape
+import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
@@ -29,6 +30,9 @@ import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.FontVariant
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.Isolation
+import com.parsleyj.vektor.core.style.Overflow
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ShapeRadius
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.StrokeLineCap
@@ -344,6 +348,30 @@ internal fun parseSvgVisibility(raw: String): Visibility? {
     return when (trimmed) {
         "visible" -> Visibility.Visible
         "hidden", "collapse" -> Visibility.Hidden
+        else -> null
+    }
+}
+
+/**
+ * Parse an `overflow` keyword to [Overflow].
+ *
+ * Keyword mapping (case-insensitive, SVG/CSS):
+ * - `visible` → [Overflow.VISIBLE]
+ * - `hidden` → [Overflow.HIDDEN]
+ * - `scroll` → [Overflow.SCROLL]
+ * - `auto` → [Overflow.AUTO]
+ * - blank, `inherit`, or any unrecognised keyword → `null`; the caller leaves
+ *   the attribute unset so the resolved boundary defaults it to [Overflow.HIDDEN]
+ *   (the viewport clip).
+ */
+internal fun parseSvgOverflow(raw: String): Overflow? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "visible" -> Overflow.VISIBLE
+        "hidden" -> Overflow.HIDDEN
+        "scroll" -> Overflow.SCROLL
+        "auto" -> Overflow.AUTO
         else -> null
     }
 }
@@ -1075,6 +1103,62 @@ internal fun parseSvgFontVariant(raw: String): FontVariant? =
     }
 
 /**
+ * Parse a `paint-order` attribute/property value into an ordered list of
+ * [PaintOrderSlot] (a 3-permutation of fill, stroke, markers).
+ *
+ * Grammar (CSS / SVG2, case-insensitive, whitespace-separated):
+ * `normal | [ fill || stroke || markers ]`.
+ *
+ * - `normal` → the canonical order `FILL, STROKE, MARKERS`.
+ * - A SUBSET of slots (e.g. `stroke`, `stroke fill`) → the listed slots in the
+ *   given order, then the remaining canonical slots appended in canonical order
+ *   (`stroke` → `STROKE, FILL, MARKERS`).
+ * - A duplicate slot (e.g. `fill fill`) → `null` (invalid).
+ * - An unknown keyword (anything other than `fill`/`stroke`/`markers`/`normal`)
+ *   → `null` (invalid).
+ * - `inherit` / blank → `null` (unset); the caller leaves the property unset so
+ *   the cascade/initial value applies.
+ *
+ * @param raw The raw attribute/property string as it appears in the SVG source.
+ * @return The completed canonical ordering, or `null` on unset/duplicate/unknown input.
+ */
+internal fun parseSvgPaintOrder(raw: String): ImmutableList<PaintOrderSlot>? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val lower = trimmed.lowercase()
+    if (lower == "normal") return CANONICAL_PAINT_ORDER
+    if (lower == "inherit") return null
+    val tokens = lower.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val slots = mutableListOf<PaintOrderSlot>()
+    // Only three valid keywords exist, so the unknown-token and duplicate guards
+    // below transitively cap the result at exactly three distinct slots: a 4th
+    // token is necessarily either a duplicate or unknown and rejects the whole list.
+    for (token in tokens) {
+        val slot = paintOrderTokenToSlot(token) ?: return null
+        if (slot in slots) return null // duplicate
+        slots.add(slot)
+    }
+    // Append missing canonical slots in FILL, STROKE, MARKERS order.
+    for (canonical in CANONICAL_PAINT_ORDER) {
+        if (canonical !in slots) slots.add(canonical)
+    }
+    return slots.toPersistentList()
+}
+
+/** Canonical `paint-order` initial value: fill, stroke, markers. */
+private val CANONICAL_PAINT_ORDER: ImmutableList<PaintOrderSlot> =
+    persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS)
+
+/** Map a lowercase paint-order token to its [PaintOrderSlot], or `null` for unknown tokens. */
+private fun paintOrderTokenToSlot(token: String): PaintOrderSlot? =
+    when (token) {
+        "fill" -> PaintOrderSlot.FILL
+        "stroke" -> PaintOrderSlot.STROKE
+        "markers" -> PaintOrderSlot.MARKERS
+        else -> null
+    }
+
+/**
  * Parse a `font-kerning` attribute/property value into a [FontKerning].
  *
  * Grammar (CSS Fonts, case-insensitive): `auto | normal | none`.
@@ -1294,3 +1378,68 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .split(' ', ',', '\t', '\n')
         .firstOrNull { it.isNotEmpty() }
         ?.toFloatOrNull()
+
+/**
+ * Parse a `mix-blend-mode` keyword to [BlendMode].
+ *
+ * `mix-blend-mode` is **CSS-only** — it reaches this coercer solely via the
+ * `style=""`/CSS surface (the presentation-attribute loop skips it; see the
+ * `cssOnly` handler registration in `StyleAttributeReader`).
+ *
+ * Intended grammar (GREEN #181): one of the 16 CSS keywords, case-insensitive —
+ * `normal | multiply | screen | overlay | darken | lighten | color-dodge |
+ * color-burn | hard-light | soft-light | difference | exclusion | hue |
+ * saturation | color | luminosity` (the four hyphenated keywords lower to
+ * [BlendMode.ColorDodge]/[BlendMode.ColorBurn]/[BlendMode.HardLight]/
+ * [BlendMode.SoftLight]). Blank, `inherit`, or any unrecognised keyword → `null`
+ * (caller leaves the property unset so the initial [BlendMode.Normal] applies).
+ *
+ * @return the parsed [BlendMode], or `null` on blank/`inherit`/unrecognised input.
+ */
+internal fun parseSvgMixBlendMode(raw: String): BlendMode? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "normal" -> BlendMode.Normal
+        "multiply" -> BlendMode.Multiply
+        "screen" -> BlendMode.Screen
+        "overlay" -> BlendMode.Overlay
+        "darken" -> BlendMode.Darken
+        "lighten" -> BlendMode.Lighten
+        "color-dodge" -> BlendMode.ColorDodge
+        "color-burn" -> BlendMode.ColorBurn
+        "hard-light" -> BlendMode.HardLight
+        "soft-light" -> BlendMode.SoftLight
+        "difference" -> BlendMode.Difference
+        "exclusion" -> BlendMode.Exclusion
+        "hue" -> BlendMode.Hue
+        "saturation" -> BlendMode.Saturation
+        "color" -> BlendMode.Color
+        "luminosity" -> BlendMode.Luminosity
+        else -> null
+    }
+}
+
+/**
+ * Parse an `isolation` keyword to [Isolation].
+ *
+ * `isolation` is **CSS-only** — it reaches this coercer solely via the
+ * `style=""`/CSS surface (the presentation-attribute loop skips it; see the
+ * `cssOnly` handler registration in `StyleAttributeReader`).
+ *
+ * Intended grammar (GREEN #181): `auto | isolate`, case-insensitive — `auto` →
+ * [Isolation.AUTO], `isolate` → [Isolation.ISOLATE]. Blank, `inherit`, or any
+ * unrecognised keyword → `null` (caller leaves the property unset so the initial
+ * [Isolation.AUTO] applies).
+ *
+ * @return the parsed [Isolation], or `null` on blank/`inherit`/unrecognised input.
+ */
+internal fun parseSvgIsolation(raw: String): Isolation? {
+    val trimmed = raw.trim().lowercase()
+    if (trimmed.isEmpty()) return null
+    return when (trimmed) {
+        "auto" -> Isolation.AUTO
+        "isolate" -> Isolation.ISOLATE
+        else -> null
+    }
+}

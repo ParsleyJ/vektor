@@ -391,10 +391,88 @@ data class Style(
      * @see ResolvedStyle.baselineShift
      */
     val baselineShift: BaselineShift? = null,
+    /**
+     * Blend operator against the backdrop (`mix-blend-mode`). NOT inherited —
+     * only the element's own authored value is used; parent values never
+     * propagate to children through the cascade.
+     *
+     * **CSS-only:** has NO presentation-attribute form — honoured only via
+     * `style=""`/CSS, never as a bare `mix-blend-mode="..."` attribute.
+     *
+     * `null` means unset. The resolved default ([BlendMode.Normal] — no
+     * blending) is applied at the resolved boundary ([ResolvedStyle.mixBlendMode]),
+     * not here, matching the [baselineShift]/[transformOrigin] null-is-unset
+     * convention for non-inherited properties. **NOT seeded in [INITIAL].**
+     *
+     * @see SvgInitialValues.MIX_BLEND_MODE
+     * @see ResolvedStyle.mixBlendMode
+     */
+    val mixBlendMode: BlendMode? = null,
+    /**
+     * Whether this element isolates its descendants' blending (`isolation`).
+     * NOT inherited — only the element's own authored value is used; parent
+     * values never propagate to children through the cascade.
+     *
+     * **CSS-only:** has NO presentation-attribute form — honoured only via
+     * `style=""`/CSS, never as a bare `isolation="..."` attribute.
+     *
+     * `null` means unset. The resolved default ([Isolation.AUTO]) is applied at
+     * the resolved boundary ([ResolvedStyle.isolation]), not here, matching the
+     * [baselineShift]/[transformOrigin] null-is-unset convention for
+     * non-inherited properties. **NOT seeded in [INITIAL].**
+     *
+     * @see SvgInitialValues.ISOLATION
+     * @see ResolvedStyle.isolation
+     */
+    val isolation: Isolation? = null,
+    /**
+     * How a viewport-establishing element clips overflowing content
+     * (`overflow`). NOT inherited — only the element's own authored value is
+     * used; parent values never propagate to children through the cascade.
+     *
+     * **Presentation attribute** (NOT CSS-only, unlike [mixBlendMode]/
+     * [isolation]): honoured both as a bare `overflow="..."` attribute and via
+     * `style=""`/CSS.
+     *
+     * `null` means unset. The resolved default ([Overflow.HIDDEN] — the SVG UA
+     * viewport default, which CLIPS) is applied at the resolved boundary
+     * ([ResolvedStyle.overflow]), not here, matching the [baselineShift]/
+     * [mixBlendMode] null-is-unset convention for non-inherited properties.
+     * **NOT seeded in [INITIAL].**
+     *
+     * **v1 scope:** only `<symbol>` viewport instances honour this. `auto`/
+     * `scroll`/unset all clip; only explicit [Overflow.VISIBLE] suppresses
+     * the viewport clip.
+     *
+     * @see SvgInitialValues.OVERFLOW
+     * @see ResolvedStyle.overflow
+     */
+    val overflow: Overflow? = null,
     /** Box generation (`display`). NOT inherited. Initial: [Display.Inline]. */
     val display: Display? = null,
     /** Content visibility (`visibility`). Inherited. Initial: [Visibility.Visible]. */
     val visibility: Visibility? = null,
+    /**
+     * Paint sequence for fill/stroke/markers (`paint-order`). **Inherited.**
+     * Initial: the canonical order `FILL, STROKE, MARKERS`.
+     *
+     * An ordered [ImmutableList] of [PaintOrderSlot] (a 3-permutation). `null`
+     * means unset — the value propagates from the parent through the cascade.
+     * **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
+     * null-propagation precedent, chosen here for a list value to avoid
+     * copy-on-write fixture churn): the resolved boundary
+     * ([ResolvedStyle.paintOrder]) defaults `null` → the canonical order via
+     * [SvgInitialValues.PAINT_ORDER], so unset nodes preserve copy-on-write
+     * identity.
+     *
+     * **v1 gap — [PaintOrderSlot.MARKERS] is inert:** markers are unimplemented
+     * in v1 (deferred PAI-9), so the MARKERS slot is a no-op in the paint loop;
+     * the fill/stroke sequence still honours the authored order.
+     *
+     * @see SvgInitialValues.PAINT_ORDER
+     * @see ResolvedStyle.paintOrder
+     */
+    val paintOrder: ImmutableList<PaintOrderSlot>? = null,
     /** Raster resampling hint (`image-rendering`). Inherited. Initial: [ImageRendering.Smooth]. */
     val imageRendering: ImageRendering? = null,
     /** Shape edge antialiasing hint (`shape-rendering`). Inherited. Initial: [ShapeRendering.GeometricPrecision]. */
@@ -477,6 +555,12 @@ data class Style(
                 // projection time, so the initial rendering behaviour is correct.
                 // Not seeding here preserves CoW identity for nodes whose fullStyle
                 // omits visibility (the most common case — no rebuild for "unset" nodes).
+                // paint-order is inherited but NOT seeded in INITIAL either (the
+                // visibility/text-decoration null-propagation precedent, chosen for this
+                // list value to avoid CoW fixture churn): null propagates through ?:, so
+                // only explicit orderings travel through the cascade. ResolvedStyle.paintOrder
+                // defaults null → SvgInitialValues.PAINT_ORDER (FILL, STROKE, MARKERS) at the
+                // resolved boundary, so the initial paint sequence is correct.
             )
     }
 }
@@ -569,11 +653,29 @@ internal object SvgInitialValues {
     /** Initial `baseline-shift`: [BaselineShift.Baseline] — no shift. */
     val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline
 
+    /** Initial `mix-blend-mode`: [BlendMode.Normal] — plain source-over, no blending. */
+    val MIX_BLEND_MODE: BlendMode = BlendMode.Normal
+
+    /** Initial `isolation`: [Isolation.AUTO]. */
+    val ISOLATION: Isolation = Isolation.AUTO
+
+    /**
+     * Initial `overflow`: [Overflow.HIDDEN] — the SVG user-agent viewport
+     * default, which CLIPS. NOTE: this is the SVG UA default, NOT the CSS
+     * property initial (`visible`); SVG's UA stylesheet sets `overflow:hidden`
+     * on viewport-establishing elements, so unset viewports clip.
+     */
+    val OVERFLOW: Overflow = Overflow.HIDDEN
+
     /** Initial `display`. */
     val DISPLAY: Display = Display.Inline
 
     /** Initial `visibility`: [Visibility.Visible]. */
     val VISIBILITY: Visibility = Visibility.Visible
+
+    /** Initial `paint-order`: the canonical `FILL, STROKE, MARKERS` sequence. */
+    val PAINT_ORDER: ImmutableList<PaintOrderSlot> =
+        persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS)
 
     /** Initial `image-rendering`: [ImageRendering.Smooth]. */
     val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth

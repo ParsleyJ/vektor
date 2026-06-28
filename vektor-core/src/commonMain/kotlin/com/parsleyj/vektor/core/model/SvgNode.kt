@@ -278,10 +278,12 @@ data class SvgUse internal constructor(
  * referenced via `<use>`. On expansion, a non-null [viewBox] fits into
  * the use's declared `width`/`height` box via [viewBoxFit] with
  * [preserveAspectRatio]; the symbol establishes a viewport, so content
- * is clipped to that box unless `overflow="visible"`
- * ([overflowVisible]). The symbol's own `transform` attribute is
- * IGNORED on expansion (SVG 1.1 semantics, pinned by the resvg
- * oracle's structure/symbol/with-transform fixture).
+ * is clipped to that box unless the symbol's own `overflow` opts out
+ * with `overflow:visible` (read from [style] — `style.overflow`; see
+ * [com.parsleyj.vektor.core.style.Overflow]). `auto`/`scroll`/unset all
+ * clip. The symbol's own `transform` attribute is IGNORED on expansion
+ * (SVG 1.1 semantics, pinned by the resvg oracle's
+ * structure/symbol/with-transform fixture).
  *
  * The primary constructor is `internal`; mint via [Build.symbol] or
  * the `symbol(id) { ... }` DSL block.
@@ -292,7 +294,6 @@ data class SvgSymbol internal constructor(
     override val children: ImmutableList<SvgNode>,
     val viewBox: Rect? = null,
     val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-    val overflowVisible: Boolean = false,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,

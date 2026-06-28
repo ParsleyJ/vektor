@@ -37,6 +37,7 @@ import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
@@ -238,12 +239,19 @@ internal class InliningExpandUses : ExpandUses {
                         transform = fit,
                     )
                 // A symbol establishes a VIEWPORT: content outside the
-                // (width × height) box is clipped unless
-                // overflow="visible". Synthesized as a regular clipPath
-                // node + reference so projection needs no special case;
-                // a clip-path already on the use chains through the
-                // synthetic definition's own style.
-                if (box != null && !target.overflowVisible) {
+                // (width × height) box is clipped unless overflow:visible.
+                // ExpandUses runs PRE-cascade, so read the symbol's OWN
+                // authored overflow (target.style.overflow): null/HIDDEN/
+                // AUTO/SCROLL all clip; only an explicit VISIBLE suppresses
+                // the clip. v1 limitation: because this reads own pre-cascade
+                // style, an overflow:visible delivered via a `<style>` CSS
+                // selector rule (not a bare attribute or inline style="") is
+                // NOT honored here; bare-attribute and inline paths are.
+                // Synthesized as a regular clipPath node +
+                // reference so projection needs no special case; a clip-path
+                // already on the use chains through the synthetic
+                // definition's own style.
+                if (box != null && target.style.overflow != Overflow.VISIBLE) {
                     val clipId = "__vektor-use-viewport-${use.nodeId}"
                     val clipRect =
                         SvgRect(
