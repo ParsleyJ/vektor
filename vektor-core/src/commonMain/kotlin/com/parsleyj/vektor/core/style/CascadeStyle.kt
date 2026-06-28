@@ -379,6 +379,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             imageRendering = own.imageRendering ?: inherited.imageRendering,
             // shape-rendering IS inherited: own wins, else parent's resolved value propagates.
             shapeRendering = own.shapeRendering ?: inherited.shapeRendering,
+            // transform-origin is NOT inherited: own value only (null = 0 0 via initial).
+            transformOrigin = own.transformOrigin,
         )
     }
 

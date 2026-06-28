@@ -1,8 +1,10 @@
 package com.parsleyj.vektor.core.paint.internal
 
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -37,6 +39,7 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
 import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Style
@@ -143,14 +146,19 @@ private fun projectTileChild(
             buildTileContainer(node, children)
         }
 
-        // Definitional containers, filters, use, gradients, patterns, images,
-        // a11y — emit nothing.
+        is SvgImage -> {
+            projectTileImage(node)
+        }
+
+        // Definitional containers, filters, gradients, patterns, a11y — emit nothing.
+        // SvgUse stays null: by projection time ExpandUses has already replaced tile
+        // <use> with inlined shapes; a residual SvgUse is an intentionally-dropped
+        // unresolved or cyclic reference.
         is SvgClipPath,
         is SvgDefs,
         is SvgSymbol,
         is SvgFilter,
         is SvgUse,
-        is SvgImage,
         is SvgText,
         is SvgLinearGradient,
         is SvgRadialGradient,
@@ -347,6 +355,53 @@ private fun unionMappedChildBounds(children: List<Renderable>): Rect =
         .filterNot { it.isEmpty }
         .reduceOrNull(Rect::union)
         ?: Rect(0f, 0f, 0f, 0f)
+
+/**
+ * Project a tile [SvgImage] node into an [ImageLike].
+ *
+ * Intentional partial mirror of `ProjectGeometry.projectImage`: uses the
+ * node's own [SvgImage.transform] directly as [ImageLike.ctm] (tile
+ * children live in tile-local space). Sizing follows SVG2 default sizing:
+ * a single `auto` dimension derives from the declared one through the
+ * intrinsic aspect ratio; both `auto` → the intrinsic size. An unresolved
+ * source with declared dims is emitted (lenient-runtime: bounds reserved,
+ * renderer paints nothing). An unresolved source with `auto` dims returns
+ * `null` (nothing to reserve).
+ *
+ * **Gotcha:** clip, visibility, and `transform-origin` pivot are deliberately
+ * omitted. The tile container layer (`<g>`/`<svg>` wrappers via
+ * [buildTileContainer]) and the [projectTileChildren] content-units scaling
+ * handle those concerns for the tile as a whole; applying them here would
+ * double-apply. Element opacity, however, is applied directly here (mirroring
+ * [buildTileContainer]) because a bare tile image has no composite stroke/fill
+ * split that would require the container to own it.
+ */
+private fun projectTileImage(node: SvgImage): ImageLike? {
+    val intrinsic: Pair<Float, Float>? =
+        when (val ref = node.href) {
+            is ImageRef.Resolved -> ref.width.toFloat() to ref.height.toFloat()
+            is ImageRef.Unresolved -> null
+        }
+    val width =
+        node.width ?: intrinsic?.let { (iw, ih) ->
+            node.height?.let { h -> if (ih > 0f) h * iw / ih else iw } ?: iw
+        }
+    val height =
+        node.height ?: intrinsic?.let { (iw, ih) ->
+            node.width?.let { w -> if (iw > 0f) w * ih / iw else ih } ?: ih
+        }
+    if (width == null || height == null) return null
+    if (width <= 0f || height <= 0f) return null
+    val dst = Rect(node.x, node.y, width, height)
+    return ImageLike(
+        nodeId = node.nodeId,
+        ctm = node.transform,
+        source = node.href,
+        dst = dst,
+        fit = node.preserveAspectRatio,
+        opacity = node.style.resolved().opacity,
+    )
+}
 
 /** Axis-aligned bounding rect of a [Point] list; null when list is empty. */
 private fun tilePointsBound(points: List<Point>): Rect? {

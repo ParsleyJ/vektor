@@ -241,6 +241,7 @@ internal class StyleAttributeReader(
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
+            styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
         )
 
     // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).

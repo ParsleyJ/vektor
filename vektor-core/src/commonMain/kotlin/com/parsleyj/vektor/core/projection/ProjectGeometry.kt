@@ -5,8 +5,10 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -47,9 +49,11 @@ import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.TransformOrigin
 import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
@@ -409,9 +413,24 @@ internal class BasicShapesProjectGeometry(
                             clipChildLowering(ctx, parentCtm),
                         )
                 ) {
-                    ClipProjection.ClipResolution.Hidden -> null
-                    ClipProjection.ClipResolution.None -> buildContainer(node, projectedChildren, bounds, null, effect)
-                    is ClipProjection.ClipResolution.Clipped -> buildContainer(node, projectedChildren, bounds, clip.definition, effect)
+                    ClipProjection.ClipResolution.Hidden -> {
+                        null
+                    }
+
+                    ClipProjection.ClipResolution.None -> {
+                        buildContainer(node, projectedChildren, bounds, null, effect, ctx = ctx)
+                    }
+
+                    is ClipProjection.ClipResolution.Clipped -> {
+                        buildContainer(
+                            node,
+                            projectedChildren,
+                            bounds,
+                            clip.definition,
+                            effect,
+                            ctx = ctx,
+                        )
+                    }
                 }
             }
 
@@ -520,6 +539,8 @@ internal class BasicShapesProjectGeometry(
      * compositing alpha (the cascade no longer bakes products; the
      * renderer saveLayers). [effect] is the resolved post-effect, or
      * `null` when none.
+     *
+     * The `transform-origin` pivot resolves against the root viewBox via [ctx].
      */
     private fun buildContainer(
         node: SvgContainer,
@@ -527,10 +548,11 @@ internal class BasicShapesProjectGeometry(
         bounds: Rect,
         clip: ClipDefinition?,
         effect: RenderEffectSpec? = null,
+        ctx: ProjectionContext,
     ): Container =
         Container(
             nodeId = node.nodeId,
-            ctm = node.transform,
+            ctm = pivotedCtm(node.style, node.transform, ctx),
             children = children.toPersistentList(),
             bounds = bounds,
             opacity = node.style.resolved().opacity,
@@ -721,7 +743,7 @@ internal class BasicShapesProjectGeometry(
         val resolved = node.style.resolved()
         return ImageLike(
             nodeId = node.nodeId,
-            ctm = node.transform,
+            ctm = pivotedCtm(node.style, node.transform, ctx),
             source = node.href,
             dst = dst,
             fit = node.preserveAspectRatio,
@@ -752,7 +774,7 @@ internal class BasicShapesProjectGeometry(
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.resolved().textAnchor
         val estimate = TextFlattening.estimatedBounds(anchor, runs)
-        val provisional = buildTextLike(node, anchor, runs, textAnchor, estimate, null)
+        val provisional = buildTextLike(node, anchor, runs, textAnchor, estimate, null, ctx)
         val clip =
             ClipProjection.resolve(
                 ctx.doc,
@@ -764,11 +786,14 @@ internal class BasicShapesProjectGeometry(
         return when (clip) {
             ClipProjection.ClipResolution.Hidden -> null
             ClipProjection.ClipResolution.None -> provisional
-            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, estimate, clip.definition)
+            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, estimate, clip.definition, ctx)
         }
     }
 
-    /** Assemble a [TextLike] for [node] from the flattened [runs] and its once-computed [localBounds] estimate. */
+    /**
+     * Assemble a [TextLike] for [node] from the flattened [runs] and its once-computed [localBounds] estimate.
+     * The `transform-origin` pivot resolves against the root viewBox via [ctx].
+     */
     private fun buildTextLike(
         node: SvgText,
         anchor: Point,
@@ -776,10 +801,11 @@ internal class BasicShapesProjectGeometry(
         textAnchor: TextAnchor,
         localBounds: Rect,
         clip: ClipDefinition?,
+        ctx: ProjectionContext,
     ): TextLike =
         TextLike(
             nodeId = node.nodeId,
-            ctm = node.transform,
+            ctm = pivotedCtm(node.style, node.transform, ctx),
             anchor = anchor,
             runs = runs.toPersistentList(),
             textAnchor = textAnchor,
@@ -910,7 +936,7 @@ internal class BasicShapesProjectGeometry(
         val composite = elementOpacity < 1f && fillPaints && stroke != null
         return PathLike(
             nodeId = node.nodeId,
-            ctm = node.transform,
+            ctm = pivotedCtm(style, node.transform, ctx),
             path = path,
             fill = if (composite) fill else PaintProjection.scaleAlpha(fill, elementOpacity),
             fillRule = resolved.fillRule,
@@ -924,6 +950,95 @@ internal class BasicShapesProjectGeometry(
             opacity = if (composite) elementOpacity else 1f,
             clip = clipDefinition,
             visible = resolved.visibility == Visibility.Visible,
+        )
+    }
+
+    /**
+     * Resolve one [OriginComponent] axis to a concrete user-space coordinate
+     * against the SVG viewport viewBox.
+     *
+     * - [OriginComponent.Percent]: `viewBoxMin + fraction * viewBoxExtent`
+     * - [OriginComponent.Len]: `viewBoxMin + length.resolve(ctx)` where `ctx`
+     *   uses [viewBoxExtent] as the viewport reference length (percentage-lengths
+     *   inside a [Len] also resolve relative to the viewBox; physical units
+     *   are unaffected).
+     *
+     * **Gotcha:** `em`/font-relative lengths use a hard-coded `fontSize = 16f`
+     * (CSS `medium` default) because no font context is threaded to projection.
+     * px/pt/mm results are correct; em/ex results are only correct when the
+     * element's computed font size happens to be 16.
+     */
+    private fun resolveAxis(
+        component: OriginComponent,
+        viewBoxMin: Float,
+        viewBoxExtent: Float,
+    ): Float =
+        when (component) {
+            is OriginComponent.Percent -> {
+                viewBoxMin + component.fraction * viewBoxExtent
+            }
+
+            is OriginComponent.Len -> {
+                // TODO: thread the element's resolved fontSize here so that em/ex
+                //  transform-origin lengths resolve against the actual font size.
+                //  For now a default of 16f is used; physical units (px, pt, mm…)
+                //  are unaffected and all current fixtures use those.
+                val lengthCtx = LengthContext(viewportRefLength = viewBoxExtent, fontSize = 16f)
+                viewBoxMin + component.length.resolve(lengthCtx)
+            }
+        }
+
+    /**
+     * Returns the effective CTM for a node, wrapping [nodeTransform] about the
+     * pivot declared in [style.transformOrigin].
+     *
+     * **Behaviour:**
+     * - `style.transformOrigin == null` (initial value): returns [nodeTransform]
+     *   unchanged — no allocation, no viewBox lookup.
+     * - Non-null origin + viewBox present: returns `T(ox,oy) · nodeTransform · T(−ox,−oy)`
+     *   where `(ox,oy)` is the pivot resolved against the root `<svg>` viewBox via
+     *   [resolveAxis].
+     * - Non-null origin but no viewBox on the root `<svg>`: falls back to
+     *   [nodeTransform] unchanged (reference box unavailable).
+     *
+     * **Gotcha — null fast-path is load-bearing for regression safety.** The
+     * fast-path on `null` guarantees that every element without a `transform-origin`
+     * produces a CTM byte-identical to the pre-STR-5 output, even though
+     * `pivotedCtm` is now called at every leaf and container site. Do not remove or
+     * weaken this guard.
+     *
+     * **Gotcha — viewBox, not element bbox.** The pivot resolves against the root
+     * viewBox (SVG2 `transform-box: view-box` default), not the element's own
+     * bounding box. An element bbox model was implemented first and proven wrong
+     * by resvg fixtures; see ADR-0006 Decision 2.
+     *
+     * The translation components are constructed directly (not via three matrix
+     * multiplications) to preserve numerical accuracy when pivot coordinates are
+     * large relative to the residual transform terms.
+     */
+    private fun pivotedCtm(
+        style: Style,
+        nodeTransform: Affine,
+        ctx: ProjectionContext,
+    ): Affine {
+        val origin: TransformOrigin = style.transformOrigin ?: return nodeTransform
+        // SVG2 view-box reference: pivot resolves against the root <svg> viewBox.
+        // If no viewBox is declared the reference box is unavailable; fall back
+        // to no-op rather than crashing (all in-scope fixtures declare viewBox).
+        val viewBox: Rect = ctx.doc.root.viewBox ?: return nodeTransform
+        val ox = resolveAxis(origin.x, viewBox.x, viewBox.width)
+        val oy = resolveAxis(origin.y, viewBox.y, viewBox.height)
+        val m = nodeTransform
+        // Direct construction of T(ox,oy) * m * T(-ox,-oy).
+        // e and f use a numerically stable ordering to avoid catastrophic
+        // cancellation when ox or oy are large relative to the residual terms.
+        return Affine(
+            a = m.a,
+            b = m.b,
+            c = m.c,
+            d = m.d,
+            e = m.e + ((-oy * m.c + ox) + (-ox * m.a)),
+            f = m.f + ((-ox * m.b + oy) + (-oy * m.d)),
         )
     }
 

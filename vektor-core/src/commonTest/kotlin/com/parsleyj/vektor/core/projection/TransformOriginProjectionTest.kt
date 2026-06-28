@@ -1,0 +1,464 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.style.OriginComponent
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.TransformOrigin
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/**
+ * Projection tests for `transform-origin` (STR-5 #182).
+ *
+ * The semantics under test:
+ *   effective ctm = T(ox, oy) · nodeTransform · T(−ox, −oy)
+ *
+ * where (ox, oy) is the resolved pivot:
+ *   - [OriginComponent.Percent]: pivot = viewBox.min + fraction · viewBox.extent
+ *   - [OriginComponent.Len]:     pivot = viewBox.min + length.value (absolute in
+ *     viewport coords, NOT relative to the element bbox)
+ *
+ * SVG2 default `transform-box` is `view-box`, so the reference box for
+ * `transform-origin` is the nearest SVG viewport (the root `<svg>` viewBox),
+ * NOT the element's own bounding box.
+ *
+ * All tests drive [BasicShapesProjectGeometry] directly (identity cascade) so
+ * the cascade stage's state does not interfere.
+ *
+ * Expected outcomes per test:
+ *  T1 `rotate with center origin pivots about viewBox center` — RED: projector
+ *     resolves the pivot against the element bbox instead of the viewBox.
+ *  T2 `zero zero default leaves ctm equal to node transform` — GREEN (regression
+ *     lock): no transform-origin → stub returns node.transform unchanged; the
+ *     pivot wrap is never entered.
+ *  T3 `percentage origin resolves against the viewBox` — RED: projector
+ *     resolves 100% against bbox extent (80) instead of viewBox extent (200).
+ *  T4 `length origin resolves against the viewBox origin` — RED: projector
+ *     adds the length to bbox.min (10) instead of viewBox.min (0).
+ *  T5 `element without transform-origin has unchanged ctm` — GREEN (regression
+ *     lock): no transform-origin → stub returns node.transform unchanged.
+ *  T6 `keyword origin on an off-center element pivots about the viewBox not the element bbox` —
+ *     RED: projector uses bbox corner (10,10) instead of viewBox top-left (0,0).
+ *  T7 `percentage origin on an off-center element resolves to viewBox max not bbox max` —
+ *     RED: projector uses bbox max corner (30,30) instead of viewBox max (100,100).
+ */
+class TransformOriginProjectionTest {
+    private val pg = BasicShapesProjectGeometry()
+    private val eps = 1e-5f
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+
+    private fun radians(degrees: Float): Float = degrees / 180f * PI.toFloat()
+
+    private fun assertAffineEquals(
+        expected: Affine,
+        actual: Affine,
+        message: String = "",
+    ) {
+        val prefix = if (message.isEmpty()) "" else "$message — "
+        assertTrue(
+            abs(expected.a - actual.a) <= eps &&
+                abs(expected.b - actual.b) <= eps &&
+                abs(expected.c - actual.c) <= eps &&
+                abs(expected.d - actual.d) <= eps &&
+                abs(expected.e - actual.e) <= eps &&
+                abs(expected.f - actual.f) <= eps,
+            "${prefix}expected $expected but got $actual (tolerance=$eps)",
+        )
+    }
+
+    /**
+     * Apply [affine] to [point] and return the result.
+     * Named helper so there are no local funs in the tests.
+     */
+    private fun applyAffine(
+        affine: Affine,
+        point: Point,
+    ): Point = affine.apply(point)
+
+    // =========================================================================
+    // T1 — RED: center origin must pivot about the viewBox center, not the
+    //           element bbox center
+    // =========================================================================
+
+    @Test
+    fun `rotate with center origin pivots about viewBox center`() {
+        // viewBox 0 0 200 200.
+        // Rect at (10, 10, 80, 80); bbox center = (50,50), viewBox center = (100,100).
+        // transform-origin="center" → Percent(0.5) on each axis.
+        // SVG2 view-box reference: pivot = (0 + 0.5*200, 0 + 0.5*200) = (100,100).
+        // Effective ctm = T(100,100) * rotate(90°) * T(-100,-100)
+        //               = Affine.rotate(90°, 100f, 100f).
+        //
+        // FAILS because the projector currently resolves against the bbox:
+        //   pivot = (10 + 0.5*80, 10 + 0.5*80) = (50,50).
+        // Expected pivot (100,100) ≠ actual bbox pivot (50,50).
+        val rotate90 = Affine.rotate(radians(90f))
+        val centerOrigin =
+            TransformOrigin(
+                x = OriginComponent.Percent(0.5f),
+                y = OriginComponent.Percent(0.5f),
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 80f,
+                        height = 80f,
+                        transform = rotate90,
+                        style = Style(transformOrigin = centerOrigin),
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
+        // Current bbox-based code produces Affine.rotate(π/2, 50f, 50f) — different.
+        val expectedCtm = Affine.rotate(radians(90f), 100f, 100f)
+        assertAffineEquals(
+            expected = expectedCtm,
+            actual = leaf.ctm,
+            message =
+                "center transform-origin must pivot rotate(90°) about viewBox center (100,100), " +
+                    "not bbox center (50,50); expected $expectedCtm but got ${leaf.ctm}",
+        )
+
+        // Sanity-check via point mapping: corner (10,10) under Affine.rotate(90°, 100, 100):
+        //   x' = 100 + (10-100)*cos90 - (10-100)*sin90 = 100 + 0 - (-90) = 190
+        //   y' = 100 + (10-100)*sin90 + (10-100)*cos90 = 100 + (-90) + 0   = 10
+        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        assertTrue(
+            abs(corner.x - 190f) <= eps && abs(corner.y - 10f) <= eps,
+            "corner (10,10) under pivoted rotate(90° about viewBox center 100,100) must land at (190,10); got $corner",
+        )
+    }
+
+    // =========================================================================
+    // T2 — GREEN at scaffold (regression lock): null transform-origin == 0 0 == no-op
+    // =========================================================================
+
+    @Test
+    fun `zero zero default leaves ctm equal to node transform`() {
+        // No transform-origin set → null → initial 0 0.
+        // Pivot at (0,0): T(0,0)*m*T(0,0) == m, so ctm must equal node.transform exactly.
+        // The stub already satisfies this (it returns node.transform unchanged).
+        val rotate45 = Affine.rotate(radians(45f))
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 80f,
+                        height = 80f,
+                        transform = rotate45,
+                        // NO style.transformOrigin — null by default
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        // Pivot (0,0) → no change to ctm; expect exactly node.transform.
+        assertEquals(
+            rotate45,
+            leaf.ctm,
+            "null transform-origin (initial 0 0) must leave ctm == node.transform; got ${leaf.ctm}",
+        )
+    }
+
+    // =========================================================================
+    // T3 — RED: percentage origin must resolve against the viewBox, not the bbox
+    // =========================================================================
+
+    @Test
+    fun `percentage origin resolves against the viewBox`() {
+        // viewBox 0 0 200 200.
+        // Rect at (10, 10, 80, 80); bbox max corner = (90,90).
+        // transform-origin="100% 100%".
+        // SVG2 view-box reference: pivot = (0 + 1*200, 0 + 1*200) = (200,200).
+        // Effective ctm = T(200,200) * rotate(90°) * T(-200,-200)
+        //               = Affine.rotate(90°, 200f, 200f).
+        //
+        // FAILS because the projector currently resolves against the bbox:
+        //   pivot = (10 + 1*80, 10 + 1*80) = (90,90).
+        // Expected pivot (200,200) ≠ actual bbox pivot (90,90).
+        val rotate90 = Affine.rotate(radians(90f))
+        val maxCornerOrigin =
+            TransformOrigin(
+                x = OriginComponent.Percent(1f),
+                y = OriginComponent.Percent(1f),
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 80f,
+                        height = 80f,
+                        transform = rotate90,
+                        style = Style(transformOrigin = maxCornerOrigin),
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        // Expected: T(200,200) * rotate(90°) * T(-200,-200) = Affine.rotate(π/2, 200f, 200f).
+        // Current bbox-based code produces Affine.rotate(π/2, 90f, 90f) — different.
+        val expectedCtm = Affine.rotate(radians(90f), 200f, 200f)
+        assertAffineEquals(
+            expected = expectedCtm,
+            actual = leaf.ctm,
+            message =
+                "100% 100% transform-origin must pivot about viewBox max corner (200,200), " +
+                    "not bbox max corner (90,90); expected $expectedCtm but got ${leaf.ctm}",
+        )
+
+        // Sanity check: corner (10,10) under Affine.rotate(90°, 200, 200):
+        //   x' = 200 + (10-200)*cos90 - (10-200)*sin90 = 200 + 0 - (-190) = 390
+        //   y' = 200 + (10-200)*sin90 + (10-200)*cos90 = 200 + (-190) + 0   = 10
+        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        assertTrue(
+            abs(corner.x - 390f) <= eps && abs(corner.y - 10f) <= eps,
+            "corner (10,10) under 100%-origin rotate(90°) about viewBox max (200,200) must land at (390,10); got $corner",
+        )
+    }
+
+    // =========================================================================
+    // T4 — RED: length origin resolves against the viewBox origin, not bbox.min
+    // =========================================================================
+
+    @Test
+    fun `length origin resolves against the viewBox origin`() {
+        // viewBox 0 0 200 200.
+        // Rect at (10, 10, 80, 80); bbox.min = (10,10).
+        // transform-origin="10px 10px".
+        // SVG2 view-box reference: pivot = (0 + 10, 0 + 10) = (10,10).
+        // Effective ctm = T(10,10) * rotate(90°) * T(-10,-10)
+        //               = Affine.rotate(90°, 10f, 10f).
+        //
+        // FAILS because the projector currently resolves against the bbox:
+        //   pivot = (bbox.min.x + 10, bbox.min.y + 10) = (10 + 10, 10 + 10) = (20,20).
+        // Expected pivot (10,10) ≠ actual bbox pivot (20,20).
+        val rotate90 = Affine.rotate(radians(90f))
+        val lengthOrigin =
+            TransformOrigin(
+                x = OriginComponent.Len(Length(10f, LengthUnit.PX)),
+                y = OriginComponent.Len(Length(10f, LengthUnit.PX)),
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 80f,
+                        height = 80f,
+                        transform = rotate90,
+                        style = Style(transformOrigin = lengthOrigin),
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        // Expected: T(10,10) * rotate(90°) * T(-10,-10) = Affine.rotate(π/2, 10f, 10f).
+        // Current bbox-based code produces Affine.rotate(π/2, 20f, 20f) — different.
+        val expectedCtm = Affine.rotate(radians(90f), 10f, 10f)
+        assertAffineEquals(
+            expected = expectedCtm,
+            actual = leaf.ctm,
+            message =
+                "10px 10px length transform-origin must pivot about viewBox.min + 10 = (10,10), " +
+                    "not bbox.min + 10 = (20,20); expected $expectedCtm but got ${leaf.ctm}",
+        )
+
+        // Sanity check: corner (10,10) under Affine.rotate(90°, 10, 10):
+        //   x' = 10 + (10-10)*cos90 - (10-10)*sin90 = 10 + 0 - 0 = 10
+        //   y' = 10 + (10-10)*sin90 + (10-10)*cos90 = 10 + 0 + 0 = 10
+        // (the pivot point itself maps to itself, as expected)
+        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        assertTrue(
+            abs(corner.x - 10f) <= eps && abs(corner.y - 10f) <= eps,
+            "corner (10,10) is the pivot of rotate(90° about 10,10) and must stay at (10,10); got $corner",
+        )
+    }
+
+    // =========================================================================
+    // T5 — GREEN at scaffold (regression lock): plain shape, no transform-origin
+    // =========================================================================
+
+    @Test
+    fun `element without transform-origin has unchanged ctm`() {
+        // A plain rect with no transform-origin and no transform at all.
+        // The projector must emit ctm = Affine.identity() (node.transform).
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(
+                        x = 5f,
+                        y = 5f,
+                        width = 40f,
+                        height = 40f,
+                        // no transform, no transformOrigin
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        assertEquals(
+            Affine.identity(),
+            leaf.ctm,
+            "a plain rect with no transform-origin and no transform must have ctm = identity; got ${leaf.ctm}",
+        )
+    }
+
+    // =========================================================================
+    // T6 — RED (discriminating): keyword origin on an off-center element must
+    //      pivot about the viewBox corner, not the element bbox corner
+    // =========================================================================
+
+    @Test
+    fun `keyword origin on an off-center element pivots about the viewBox not the element bbox`() {
+        // viewBox 0 0 100 100.
+        // Rect at (10, 10, 20, 20) — clearly off-center; bbox = (10,10)-(30,30).
+        // transform-origin="left top" = (0%, 0%) on each axis.
+        // SVG2 view-box reference: pivot = (0 + 0*100, 0 + 0*100) = (0,0).
+        // Effective ctm = T(0,0) * rotate(90°) * T(0,0) = Affine.rotate(90°) = Affine.rotate(90°, 0f, 0f).
+        //
+        // FAILS because the projector currently resolves against the bbox:
+        //   pivot = (bbox.min.x + 0*20, bbox.min.y + 0*20) = (10,10).
+        //   Affine.rotate(90°, 10f, 10f) ≠ Affine.rotate(90°, 0f, 0f).
+        //
+        // This is the canonical discriminating case: bbox corner = (10,10),
+        // viewBox corner = (0,0) — unambiguously different.
+        val rotate90 = Affine.rotate(radians(90f))
+        val topLeftOrigin =
+            TransformOrigin(
+                x = OriginComponent.Percent(0f),
+                y = OriginComponent.Percent(0f),
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 20f,
+                        height = 20f,
+                        transform = rotate90,
+                        style = Style(transformOrigin = topLeftOrigin),
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        // Expected: T(0,0) * rotate(90°) * T(0,0) = Affine.rotate(90°, 0f, 0f).
+        // Current bbox-based code produces Affine.rotate(90°, 10f, 10f) — different.
+        val expectedCtm = Affine.rotate(radians(90f), 0f, 0f)
+        assertAffineEquals(
+            expected = expectedCtm,
+            actual = leaf.ctm,
+            message =
+                "left-top transform-origin must pivot about viewBox top-left (0,0), " +
+                    "not bbox corner (10,10); expected $expectedCtm but got ${leaf.ctm}",
+        )
+
+        // Sanity check: point (10,10) under Affine.rotate(90°, 0, 0):
+        //   rotate(90°): (x,y) → (-y, x)
+        //   (10,10) → (-10, 10)
+        val mappedCorner = applyAffine(leaf.ctm, Point(10f, 10f))
+        assertTrue(
+            abs(mappedCorner.x - (-10f)) <= eps && abs(mappedCorner.y - 10f) <= eps,
+            "point (10,10) under rotate(90° about origin 0,0) must land at (-10,10); got $mappedCorner",
+        )
+    }
+
+    // =========================================================================
+    // T7 — RED: 100% 100% on an off-center element resolves to viewBox max,
+    //           not the bbox max corner
+    // =========================================================================
+
+    @Test
+    fun `percentage origin on an off-center element resolves to viewBox max not bbox max`() {
+        // viewBox 0 0 100 100.
+        // Rect at (10, 10, 20, 20); bbox max corner = (30,30).
+        // transform-origin="100% 100%".
+        // SVG2 view-box reference: pivot = (0 + 1*100, 0 + 1*100) = (100,100).
+        // Effective ctm = T(100,100) * rotate(90°) * T(-100,-100)
+        //               = Affine.rotate(90°, 100f, 100f).
+        //
+        // FAILS because the projector currently resolves against the bbox:
+        //   pivot = (10 + 1*20, 10 + 1*20) = (30,30).
+        //   Affine.rotate(90°, 30f, 30f) ≠ Affine.rotate(90°, 100f, 100f).
+        val rotate90 = Affine.rotate(radians(90f))
+        val maxPercentOrigin =
+            TransformOrigin(
+                x = OriginComponent.Percent(1f),
+                y = OriginComponent.Percent(1f),
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 20f,
+                        height = 20f,
+                        transform = rotate90,
+                        style = Style(transformOrigin = maxPercentOrigin),
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
+        // Current bbox-based code produces Affine.rotate(π/2, 30f, 30f) — different.
+        val expectedCtm = Affine.rotate(radians(90f), 100f, 100f)
+        assertAffineEquals(
+            expected = expectedCtm,
+            actual = leaf.ctm,
+            message =
+                "100%% 100%% transform-origin must pivot about viewBox max corner (100,100), " +
+                    "not bbox max corner (30,30); expected $expectedCtm but got ${leaf.ctm}",
+        )
+
+        // Sanity check: corner (10,10) under Affine.rotate(90°, 100, 100):
+        //   x' = 100 + (10-100)*cos90 - (10-100)*sin90 = 100 + 0 - (-90) = 190
+        //   y' = 100 + (10-100)*sin90 + (10-100)*cos90 = 100 + (-90) + 0   = 10
+        val corner = applyAffine(leaf.ctm, Point(10f, 10f))
+        assertTrue(
+            abs(corner.x - 190f) <= eps && abs(corner.y - 10f) <= eps,
+            "corner (10,10) under 100%%-origin rotate(90°) about viewBox max (100,100) must land at (190,10); got $corner",
+        )
+    }
+}
