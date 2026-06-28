@@ -49,26 +49,24 @@ import kotlin.test.assertSame
 import kotlin.test.fail
 
 /**
- * RED-phase tests for issue #75: incremental re-projection memo.
+ * Tests for issue #75: incremental re-projection memo.
  *
  * Four test groups mirror the plan's §3 test specifications:
  *
  * (3c) Differential correctness: projecting WITH the cache == projecting
- *      WITHOUT the cache (a pass-through cache). These pass at scaffold —
- *      they are the master correctness net.
+ *      WITHOUT the cache (a pass-through cache). These are the master
+ *      correctness guard.
  *
  * (3a/3e) SKIP via miss counter: after a single-leaf `doc.set`, the
  *         number of projection bodies executed is O(spine depth), NOT
- *         O(N). FAILS at scaffold because `misses`/`resetMisses()` throw.
+ *         O(N).
  *
  * (3b) Reference reuse: unchanged sibling subtrees' projected
  *      `Renderable`s are `===` across a post-mutation re-projection.
- *      FAILS at scaffold because the pass-through never reuses instances.
  *
  * (3d) Definition-change invalidation: mutating a gradient / clipPath
  *      definition (while the referencing shape's subtree ref is unchanged)
  *      forces a re-projection so the output reflects the new definition.
- *      FAILS at scaffold because `computeDefsEpoch` returns constant 0.
  *
  * House rules enforced throughout:
  * - No `!!`: use `assertNotNull(...).let(::assertNotNull)`, `assertIs`,
@@ -246,13 +244,10 @@ class IncrementalProjectionTest {
     // The root SvgSvg node is always re-entered (it is the walk root), so
     // total misses on the second pass should be D + 1 == 3, independent of W.
     //
-    // NOTE for GREEN phase: confirm the exact constant below against the
-    // fixture depth. The spine from root to the mutated leaf is:
+    // NOTE: confirm the exact constant below against the fixture depth.
+    // The spine from root to the mutated leaf is:
     //   SvgSvg (root, always entered) → SvgG (rebuilt) → SvgCircle (changed)
     // = 3 nodes rebuilt on the spine; every sibling SvgCircle should HIT.
-    //
-    // These tests FAIL at scaffold because `misses` and `resetMisses()` throw
-    // NotImplementedError (via TODO).
     // -------------------------------------------------------------------------
 
     /**
@@ -610,8 +605,6 @@ class IncrementalProjectionTest {
     // So for a flat doc: expected = 2 (root + changed leaf).
     //
     // Additionally checks that N=100 and N=1000 produce the same miss count.
-    //
-    // FAILS at scaffold because `misses` and `resetMisses()` throw TODO.
     // -------------------------------------------------------------------------
 
     /**

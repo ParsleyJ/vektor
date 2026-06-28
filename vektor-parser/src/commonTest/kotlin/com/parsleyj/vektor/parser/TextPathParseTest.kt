@@ -12,14 +12,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 /**
- * Parser RED tests for `<textPath>` (TXT-8 #73).
+ * Parser tests for `<textPath>` (TXT-8 #73).
  *
- * All five tests are RED at scaffold: [parseTextPath] is a `TODO()` stub,
- * so the dispatch arm that calls it throws [NotImplementedError] instead of
- * producing a [SvgTextRun.TextPath].
- *
- * GREEN wires the full attribute-read + child-run recursion in
- * [parseTextPath].
+ * Verifies that [parseTextPath] correctly reads `href` / `xlink:href`,
+ * `startOffset` (user units and percentages), and recursively captures
+ * child runs (`<tspan>`, text nodes).
  */
 class TextPathParseTest {
     // -------------------------------------------------------------------------
@@ -34,10 +31,6 @@ class TextPathParseTest {
      * - [SvgTextRun.TextPath.startOffset] value == `30f` in user units, and
      * - its [SvgTextRun.TextPath.runs] containing exactly one [SvgTextRun.Text]
      *   with content `"abc"`.
-     *
-     * RED: [parseTextPath] is a `TODO()` stub → [NotImplementedError] is thrown
-     * during parsing, so [parse] either propagates the error or the resulting
-     * [SvgText.runs] is empty and [assertIs] fails.
      */
     @Test
     fun `textPath with href and startOffset parses to a TextPath run`() =
@@ -77,8 +70,6 @@ class TextPathParseTest {
     /**
      * `xlink:href="#p"` must be accepted as an alternative to `href="#p"` and
      * produce the same [SvgTextRun.TextPath.href] value.
-     *
-     * RED: [parseTextPath] is a `TODO()` stub.
      */
     @Test
     fun `textPath with xlink href is read as href`() =
@@ -109,8 +100,6 @@ class TextPathParseTest {
      * `startOffset="10%"` must parse to a [Length] with value `10f` and
      * unit [LengthUnit.PERCENT] (so `%` defers resolution against the
      * referenced path's total length to layout time).
-     *
-     * RED: [parseTextPath] is a `TODO()` stub.
      */
     @Test
     fun `textPath startOffset with percent parses to a PERCENT Length`() =
@@ -143,8 +132,6 @@ class TextPathParseTest {
      * A `<textPath>` with NO href attribute must still parse to a
      * [SvgTextRun.TextPath] with [SvgTextRun.TextPath.href] == `""`.
      * Resolution failure is handled in the projection stage, not here.
-     *
-     * RED: [parseTextPath] is a `TODO()` stub.
      */
     @Test
     fun `textPath with no href parses to a TextPath with empty href`() =
@@ -170,8 +157,6 @@ class TextPathParseTest {
     /**
      * A `<tspan>` nested inside a `<textPath>` must be captured as a
      * [SvgTextRun.Tspan] in [SvgTextRun.TextPath.runs], not silently dropped.
-     *
-     * RED: [parseTextPath] is a `TODO()` stub.
      */
     @Test
     fun `tspan nested inside textPath is captured in the TextPath runs`() =

@@ -22,15 +22,10 @@ import kotlin.test.assertNull
  *   separation, auto edges, auto/none keywords, malformed inputs.
  * - End-to-end round-trip through [parse]: verifies that `clip` on a
  *   presentation attribute is wired onto [SvgImage.style.clip].
- *
- * All pure-coercion tests FAIL because [parseSvgClip] throws TODO.
- * The end-to-end test also FAILS because there is no `styleProp("clip",…)`
- * entry in [StyleAttributeReader.styleHandlers] yet.
  */
 class ClipPropertyParseTest {
     // =========================================================================
     // parseSvgClip — pure coercion unit tests
-    // (ALL RED: parseSvgClip throws TODO)
     // =========================================================================
 
     @Test
@@ -99,7 +94,6 @@ class ClipPropertyParseTest {
 
     // =========================================================================
     // End-to-end: presentation attribute wired onto SvgImage.style.clip
-    // (RED: no styleProp("clip",…) in StyleAttributeReader.styleHandlers yet)
     // =========================================================================
 
     @Test

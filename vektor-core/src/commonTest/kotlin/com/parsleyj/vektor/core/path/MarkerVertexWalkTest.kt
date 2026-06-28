@@ -14,11 +14,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * RED-phase tests for [PathData.markerVertices].
- *
- * All tests FAIL against the current `TODO("GREEN #185")` stub — they throw
- * [NotImplementedError]. They specify the desired per-command vertex-walk
- * behaviour for the GREEN phase implementor.
+ * Tests for [PathData.markerVertices], verifying the per-command vertex-walk
+ * behaviour.
  *
  * Direction-vector convention used throughout:
  *   - [MarkerVertex.inDir] and [MarkerVertex.outDir] are RAW (un-normalized)
