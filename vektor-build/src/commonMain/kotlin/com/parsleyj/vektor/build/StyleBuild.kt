@@ -8,6 +8,7 @@ package com.parsleyj.vektor.build
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
@@ -149,9 +150,18 @@ fun color(value: Color) {
     scope.current = scope.current.copy(color = value)
 }
 
+/**
+ * Sets `clip-path` to the `url(#id)` reference [value] (the bare id).
+ *
+ * The DSL setter still takes a `String` id — every call site references
+ * a `<clipPath>` element by id, the only form GREEN-implemented today —
+ * and wraps it as [ClipPathValue.Ref] now that [Style.clipPath] is a
+ * [ClipPathValue] (MSK-2 #168). CSS `<basic-shape>` clip-paths have no
+ * builder setter yet; add one when the shapes land.
+ */
 context(scope: StyleScope)
 fun clipPath(value: String) {
-    scope.current = scope.current.copy(clipPath = value)
+    scope.current = scope.current.copy(clipPath = ClipPathValue.Ref(value))
 }
 
 context(scope: StyleScope)

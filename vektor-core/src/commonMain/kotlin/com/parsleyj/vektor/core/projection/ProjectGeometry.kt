@@ -685,11 +685,27 @@ internal class BasicShapesProjectGeometry(
         }
         if (width <= 0f || height <= 0f) return null
         val dst = Rect(node.x, node.y, width, height)
-        val clipDefinition =
+        val clipPathDefinition =
             when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, dst, visited, clipChildLowering(ctx, parentCtm))) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
+            }
+        // clip="rect(...)" on <image> only — v1 scope. clip on non-image viewport elements deferred to PAI-8 #183.
+        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst)
+        val clipDefinition =
+            when {
+                clipPathDefinition != null && deprecatedClip != null -> {
+                    appendIntersect(clipPathDefinition, deprecatedClip)
+                }
+
+                clipPathDefinition != null -> {
+                    clipPathDefinition
+                }
+
+                else -> {
+                    deprecatedClip
+                }
             }
         when (node.href) {
             is ImageRef.Unresolved -> {
@@ -859,8 +875,20 @@ internal class BasicShapesProjectGeometry(
     ): PathLike? {
         // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
         // the object bounding box per spec excludes stroke width.
+        // Pass the element's effective stroke width so StrokeBox can outset
+        // the reference box by half-stroke (MSK-2 #168).
         val clipDefinition =
-            when (val clip = ClipProjection.resolve(ctx.doc, style.clipPath, bounds, visited, clipChildLowering(ctx, parentCtm))) {
+            when (
+                val clip =
+                    ClipProjection.resolve(
+                        ctx.doc,
+                        style.clipPath,
+                        bounds,
+                        visited,
+                        clipChildLowering(ctx, parentCtm),
+                        strokeWidth = strokeWidthForClip(style),
+                    )
+            ) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
@@ -1100,6 +1128,27 @@ private fun outsetBoundForStroke(
 }
 
 /**
+ * The effective stroke width of [style] for clip-path reference-box resolution.
+ * Returns the stroke-width when the element has a visible stroke (Solid,
+ * CurrentColor, or Ref); returns 0f when stroke is None so StrokeBox does not
+ * outset the reference box for un-stroked elements.
+ *
+ * Mirrors the stroke-presence check in [outsetBoundForStroke].
+ * A file-level `private fun` per house rules.
+ */
+private fun strokeWidthForClip(style: Style): Float {
+    val stroke = style.stroke ?: SvgInitialValues.STROKE
+    return when (stroke) {
+        Paint.None -> 0f
+
+        is Paint.Solid,
+        Paint.CurrentColor,
+        is Paint.Ref,
+        -> style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
+    }
+}
+
+/**
  * Compute the axis-aligned bounding rect of a [Point] list (for polygon /
  * polyline cull bounds). Returns `null` when [points] is empty.
  *
@@ -1205,3 +1254,23 @@ private fun combineDefHashes(
     acc: Int,
     hash: Int,
 ): Int = DEFS_HASH_PRIME * acc + hash
+
+/**
+ * Append [extra] to the tail of [base]'s `intersect` chain, rebuilding
+ * each [ClipDefinition] link via `copy` (the type is immutable).
+ *
+ * The tail is the innermost [ClipDefinition] whose `intersect` is `null`.
+ * Preserves every existing link in the chain so that a `<clipPath>` that
+ * itself carries a `clip-path` (its `ownIntersect`) is not overwritten.
+ */
+private fun appendIntersect(
+    base: ClipDefinition,
+    extra: ClipDefinition,
+): ClipDefinition {
+    val existingIntersect = base.intersect
+    return if (existingIntersect == null) {
+        base.copy(intersect = extra)
+    } else {
+        base.copy(intersect = appendIntersect(existingIntersect, extra))
+    }
+}

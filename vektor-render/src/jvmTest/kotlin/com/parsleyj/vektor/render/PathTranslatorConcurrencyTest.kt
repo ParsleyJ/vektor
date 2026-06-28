@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
@@ -173,7 +174,7 @@ private fun cachePressureDoc(): SvgDocument {
                 y = 56f,
                 width = 28f,
                 height = 28f,
-                style = Style(fill = green, clipPath = "halfClip"),
+                style = Style(fill = green, clipPath = ClipPathValue.Ref("halfClip")),
             )
         }
     }

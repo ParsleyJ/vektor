@@ -212,12 +212,26 @@ data class Style(
     /** The color `currentColor` resolves to (`color`). Initial: black. */
     val color: Color? = null,
     /**
-     * Clip reference (`clip-path`): the bare id from `url(#id)`, or
-     * `null` for none/unset. NOT inherited — the cascade resolves it
-     * own-only; clipping a group clips its rendered output via
+     * Clip region (`clip-path`): a [ClipPathValue] — either a
+     * `url(#id)` reference ([ClipPathValue.Ref]) or a CSS
+     * `<basic-shape>` ([ClipPathValue.Shape]) — or `null` for
+     * none/unset. NOT inherited — the cascade resolves it own-only;
+     * clipping a group clips its rendered output via
      * `Renderable.Container`, not via style inheritance.
      */
-    val clipPath: String? = null,
+    val clipPath: ClipPathValue? = null,
+    /**
+     * Deprecated clip region (`clip="rect(...)"`): a [ClipValue] — the
+     * `auto` keyword ([ClipValue.Auto]) or a `rect(t, r, b, l)`
+     * rectangle ([ClipValue.Rect]) — or `null` for none/unset. NOT
+     * inherited — the cascade resolves it own-only, like [clipPath].
+     * Initial: `null` BY DESIGN (like [clipPath] and [filter]) — "no
+     * clip" has no non-null encoding.
+     *
+     * **v1 scope:** only `<image>` elements honour this property in v1;
+     * other viewport-establishing elements are deferred.
+     */
+    val clip: ClipValue? = null,
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
     val clipRule: FillRule? = null,
     /**

@@ -771,11 +771,16 @@
 # Tier-1 floor 98 (MARGIN 1).
 "masking/clipPath/with-use-child.svg" = 98
 
-# "fail" sentinels: CSS basic-shape clip-path values (circle(...)) and
-# visibility on clip children and root-svg-without-size are unsupported.
-"masking/clipPath/circle-shorthand-with-stroke-box.svg" = "fail"
+# circle-shorthand.svg: graduated (MSK-2). Live SSIM 99.98; Tier-1 margin 1 → floor 98.
+"masking/clipPath/circle-shorthand.svg" = 98
+# circle-shorthand-with-view-box.svg: live SSIM 60.39 (<95). View-box clip
+# geometry is correct (r=100), but the resvg oracle renders on a white canvas
+# while we use transparent; the large white-vs-transparent diff caps SSIM.
 "masking/clipPath/circle-shorthand-with-view-box.svg" = "fail"
-"masking/clipPath/circle-shorthand.svg" = "fail"
+# circle-shorthand-with-stroke-box.svg: live SSIM 37.77 (<95). Stroke-box
+# geometry plumbed (MSK-2 #168, r=70); same white-vs-transparent background
+# issue as view-box caps SSIM below 95.
+"masking/clipPath/circle-shorthand-with-stroke-box.svg" = "fail"
 # invisible-child-1's clip child has visibility="hidden". PAI-2 correctly does
 # NOT drop clip geometry for visibility:hidden (unlike display:none), so the
 # hidden child still contributes to the clip silhouette. The residual "fail" is
@@ -786,6 +791,12 @@
 # live 100.0; Tier-1 MARGIN 1 → floor 98.
 "masking/clipPath/invisible-child-2.svg" = 98
 "masking/clipPath/on-the-root-svg-without-size.svg" = "fail"
+
+# masking/clip — MSK-3: deprecated clip="rect(...)" on <image>.
+# Fixture: <image x=8 y=8 w=64 h=64 clip="rect(10,10,10,10)"> with embedded data-URI.
+# Reference PNG is RGBA with transparent background (not the opaque-white artifact).
+# Live SSIM 99.30 (probe 2026-06-24); Tier-1 MARGIN 1 (live ≥ 99) → floor 98.
+"masking/clip/simple-case.svg" = 98
 
 # --- <use> + <symbol> + <defs> -----------------------------------
 # Probe sweep 2026-06-12: 30/41 use and 16/16 symbol fixtures at SSIM

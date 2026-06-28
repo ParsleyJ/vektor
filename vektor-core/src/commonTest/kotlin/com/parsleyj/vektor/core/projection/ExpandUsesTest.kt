@@ -32,6 +32,7 @@ import com.parsleyj.vektor.core.projection.ExpandUses
 import com.parsleyj.vektor.core.projection.InliningExpandUses
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.testsupport.TestColors
@@ -222,7 +223,8 @@ class ExpandUsesTest {
         // and references the clip from its own style.
         assertEquals(2, wrapper.children.size)
         val clip = assertIs<SvgClipPath>(wrapper.children[0])
-        assertEquals(wrapper.style.clipPath, clip.id, "the wrapper references the synthesized clip")
+        val clipId = clip.id.let(::assertNotNull)
+        assertEquals(ClipPathValue.Ref(clipId), wrapper.style.clipPath, "the wrapper references the synthesized clip")
         val clipRect = assertIs<SvgRect>(clip.children.single())
         assertEquals(20f, clipRect.width)
         assertEquals(20f, clipRect.height)
@@ -332,7 +334,7 @@ class ExpandUsesTest {
                 svg(viewBox = null) {
                     defs { rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "r") }
                     clipPath(id = "c") { use(href = "#r") }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = "c"))
+                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
                 }
             }
         val tree = doc.renderTree()

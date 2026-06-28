@@ -1,0 +1,118 @@
+package com.parsleyj.vektor.core.style
+
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.path.PathData
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * A CSS Shapes `<basic-shape>` used as a `clip-path` region
+ * (`circle()`, `ellipse()`, `inset()`, `polygon()`, `path()`).
+ *
+ * Geometry is carried in authored, unresolved form: lengths retain their
+ * units and resolve against the [GeometryBox] reference box at render
+ * time. The closed sum enables exhaustive dispatch across all five shape
+ * kinds.
+ */
+sealed interface BasicShape {
+    /**
+     * `circle(<radius> at <cx> <cy>)`. [radius] is a [ShapeRadius]
+     * (fixed length or a `closest-side` / `farthest-side` keyword);
+     * [cx]/[cy] are the centre position.
+     */
+    data class Circle(
+        val radius: ShapeRadius,
+        val cx: Length,
+        val cy: Length,
+    ) : BasicShape
+
+    /**
+     * `ellipse(<rx> <ry> at <cx> <cy>)`. [rx]/[ry] are per-axis
+     * [ShapeRadius]; [cx]/[cy] are the centre position.
+     */
+    data class Ellipse(
+        val rx: ShapeRadius,
+        val ry: ShapeRadius,
+        val cx: Length,
+        val cy: Length,
+    ) : BasicShape
+
+    /**
+     * `inset(<top> <right> <bottom> <left> round <rx> <ry>)`: an
+     * axis-aligned rectangle inset from the reference box edges with
+     * optional corner radii.
+     */
+    data class Inset(
+        /** Inset offset from the top edge of the reference box. */
+        val top: Length,
+        /** Inset offset from the right edge of the reference box. */
+        val right: Length,
+        /** Inset offset from the bottom edge of the reference box. */
+        val bottom: Length,
+        /** Inset offset from the left edge of the reference box. */
+        val left: Length,
+        /** Horizontal corner radius; `0` means sharp (no rounding). */
+        val rx: Length,
+        /** Vertical corner radius; `0` means sharp (no rounding). */
+        val ry: Length,
+    ) : BasicShape
+
+    /**
+     * `polygon(<fill-rule>? <x> <y>, …)`: a closed polygon over the
+     * listed vertices, filled by [rule].
+     */
+    data class Polygon(
+        val rule: FillRule,
+        /** Polygon vertices as (x, y) [Length] pairs in authored order. */
+        val points: ImmutableList<Pair<Length, Length>>,
+    ) : BasicShape
+
+    /**
+     * `path(<fill-rule>? "<path-data>")`: an arbitrary path region
+     * filled by [rule].
+     */
+    data class Path(
+        val rule: FillRule,
+        /** The authored path data defining the clip region. */
+        val data: PathData,
+    ) : BasicShape
+}
+
+/**
+ * The radius argument of a `circle()` / `ellipse()` basic shape:
+ * either a fixed [Length] or one of the two CSS sizing keywords that
+ * resolve against the reference box at projection time.
+ */
+sealed interface ShapeRadius {
+    /** A fixed authored radius (resolves its [length]'s unit at projection). */
+    data class Fixed(
+        val length: Length,
+    ) : ShapeRadius
+
+    /** `closest-side`: the distance to the nearest reference-box edge. */
+    data object ClosestSide : ShapeRadius
+
+    /** `farthest-side`: the distance to the farthest reference-box edge. */
+    data object FarthestSide : ShapeRadius
+}
+
+/**
+ * The CSS reference box a `<basic-shape>` is positioned and sized
+ * against (`clip-path: <basic-shape> <geometry-box>`).
+ *
+ * Lengths and percentages within the shape resolve against the coordinate
+ * system of this box. For SVG elements each value collapses onto the
+ * element's geometry or viewport box at render time.
+ */
+enum class GeometryBox {
+    /** `border-box` — the element's border box. */
+    BorderBox,
+
+    /** `fill-box` — the element's object bounding box (the SVG default). */
+    FillBox,
+
+    /** `stroke-box` — the element's stroke bounding box. */
+    StrokeBox,
+
+    /** `view-box` — the nearest SVG viewport's coordinate box. */
+    ViewBox,
+}

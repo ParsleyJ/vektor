@@ -33,6 +33,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.replace
@@ -219,7 +220,7 @@ class IncrementalProjectionTest {
                     clipPath(id = "clip") {
                         rect(x = 10f, y = 10f, width = 40f, height = 40f)
                     }
-                    circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = "clip"))
+                    circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = ClipPathValue.Ref("clip")))
                 }
             }
 
@@ -566,7 +567,7 @@ class IncrementalProjectionTest {
                         cx = 50f,
                         cy = 50f,
                         r = 40f,
-                        style = Style(clipPath = "clip"),
+                        style = Style(clipPath = ClipPathValue.Ref("clip")),
                     )
                 }
             }

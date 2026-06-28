@@ -5,6 +5,7 @@ import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
@@ -108,7 +109,7 @@ class ClipPathParseTest {
                     result.doc.root.children
                         .single(),
                 )
-            assertEquals("c", rect.style.clipPath)
+            assertEquals(ClipPathValue.Ref("c"), rect.style.clipPath)
             assertTrue(result.issues.isEmpty(), "got ${result.issues}")
         }
 
@@ -149,7 +150,7 @@ class ClipPathParseTest {
                     """<svg><rect width="1" height="1" clip-path="url(#a)" style="clip-path: url(#b)"/></svg>""",
                 )
             assertEquals(
-                "b",
+                ClipPathValue.Ref("b"),
                 assertIs<SvgRect>(
                     result.doc.root.children
                         .single(),

@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.style
 
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ResolvedStyle
@@ -153,6 +154,6 @@ class ResolvedStyleTest {
     @Test
     fun `clipPath passes through and stays null by design`() {
         assertEquals(null, Style().resolved().clipPath)
-        assertEquals("c", Style(clipPath = "c").resolved().clipPath)
+        assertEquals(ClipPathValue.Ref("c"), Style(clipPath = ClipPathValue.Ref("c")).resolved().clipPath)
     }
 }

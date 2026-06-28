@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
@@ -124,14 +125,14 @@ class ClipPathModelTest {
         val doc =
             Build.document {
                 svg(viewBox = null) {
-                    g(style = Style(clipPath = "c")) {
+                    g(style = Style(clipPath = ClipPathValue.Ref("c"))) {
                         circle(cx = 0f, cy = 0f, r = 1f)
                     }
                 }
             }
         val out = cascade(doc, NoopIssueSink)
         val g = assertIs<SvgG>(out.root.children.single())
-        assertEquals("c", g.style.clipPath, "own value stays")
+        assertEquals(ClipPathValue.Ref("c"), g.style.clipPath, "own value stays")
         val child = stylable(g.children.single())
         assertNull(child.style.clipPath, "clip-path is not an inherited property")
     }
