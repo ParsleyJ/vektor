@@ -45,6 +45,23 @@ First public release. The repository is currently **private and unpublished**; t
   for `https://` / `file://` / platform resources (5 platform recipes included).
 - Viewport: `viewBox` + `preserveAspectRatio` (all align × meet/slice).
 - Accessibility: `<title>`, `<desc>`, `<metadata>` parsed and retained (not drawn).
+- Masking: `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`).
+- Patterns: `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`,
+  `href` inheritance, `viewBox`).
+- Markers: `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`,
+  `refX`/`refY`, and `overflow` clip.
+- Filters: `<filter>` applying a single primitive — `feGaussianBlur`,
+  `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`,
+  `feMorphology`, `feConvolveMatrix` (only the first primitive is applied; the
+  last five render on Skia and no-op on Android).
+- CSS: the `<style>` element + selector cascade (type/class/id/attribute/pseudo,
+  specificity) — enabled by default.
+- Conditional processing: `<switch>` with `requiredFeatures` /
+  `requiredExtensions` / `systemLanguage`.
+- Text on a path: `<textPath>` (`startOffset`, `href`) and `<tref>`.
+- Hyperlinks: `<a>` parsed as a transparent group (link activation deferred).
+- SVG Tiny 1.2 extras: `<view>`, `<solidColor>`,
+  `vector-effect="non-scaling-stroke"`, and `viewport-fill`.
 
 ### Tooling
 
@@ -55,10 +72,12 @@ First public release. The repository is currently **private and unpublished**; t
 
 ### Non-goals (v1)
 
-Filters, masks, patterns, markers, SMIL animation, scripting, `<foreignObject>`
-(slots replace it), the CSS `<style>` element / external CSS, `<textPath>`,
-variable fonts, ICC color management, `<cursor>`, `<a>` hyperlinks, and `<switch>`.
-No CLI binary, no batch rasterize API, no encoder other than PNG.
+SMIL animation, scripting, `<foreignObject>` (slots replace it), variable fonts,
+ICC color management, `<cursor>`, external stylesheet files, multi-primitive
+filter graphs (`in`/`result` chaining) and the remaining primitives
+(`feComposite`, `feMerge`, `feBlend`, `feTile`, `feImage`, lighting, turbulence),
+and `<a>` link *activation* (the element parses — only the interaction is
+deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
 
 ### Known limitations
 
@@ -74,6 +93,13 @@ No CLI binary, no batch rasterize API, no encoder other than PNG.
   the suite has not yet been executed on those device runners.
 - **Radial-gradient focal points** render exactly on Skia targets; the Android
   backend approximates with the plain center radial.
+- **Some filter primitives are Skia-only.** `feOffset`, `feColorMatrix`,
+  `feComponentTransfer`, `feMorphology`, and `feConvolveMatrix` render on the
+  Desktop/iOS/Web Skia backend but currently no-op on Android.
+- **Mask luminance fidelity.** Gradient / partial-alpha mask content renders
+  slightly bright versus a strict sRGB-luminance reference (a working-space gap).
+- **`<a>` link activation is not surfaced.** The element parses as a transparent
+  group; the hyperlink target is dropped pending an activation API.
 - **Text font-fallback** differs slightly between iOS/Wasm and the JVM/Android
   Skia stacks; covered by the ±5 SSIM text-heavy tolerance.
 
