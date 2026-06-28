@@ -20,18 +20,14 @@ import kotlin.test.assertTrue
  * Parser coverage for `<a>` as a transparent wrapper (issue #178).
  *
  * Container `<a>` must parse identically to `<g>`: it yields an [SvgG]
- * carrying the element's `transform` and presentation attributes while
- * silently discarding `href`/`xlink:href` (fully supported — not a
- * warning).
+ * carrying the element's `transform` and presentation attributes. A present
+ * or absent `href`/`xlink:href` records no issue; the target is dropped
+ * because surfacing link activation is a tracked v1 limitation (#237).
  *
  * Inline `<a>` inside `<text>`/`<tspan>` must parse as a transparent
  * [SvgTextRun.Tspan] with no pen controls (x/y/dx/dy all default),
  * whose `style` receives the element's presentation attributes and
  * whose `runs` are the recursively-parsed children.
- *
- * RED phase: every test below fails because `<a>` is not yet in the
- * dispatch table — it hits the unknown-element drop policy, which
- * discards the wrapper AND all its children.
  */
 class AnchorParseTest {
     // ========================================================

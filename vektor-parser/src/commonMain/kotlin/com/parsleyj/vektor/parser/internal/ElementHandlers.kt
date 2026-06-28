@@ -171,14 +171,17 @@ internal fun parseG(ctx: ParseContext): SvgG =
     }
 
 /**
- * Rasterizes `<a>` identically to `<g>`: the element is a transparent hyperlink
+ * Parses `<a>` identically to `<g>`: the element is a transparent hyperlink
  * wrapper with no visual distinction from a grouping container. Produces a plain
  * [SvgG] so presentation attributes cascade to children and `transform` applies,
  * but no clip is established and no new node type is introduced.
  *
- * `href`/`xlink:href` is consumed and discarded — VeKTor is a static rasterizer
- * with no interactivity. Unlike [parseUse] and [parseImage], a missing href is
- * NOT an error and no issue is recorded; the element is always well-formed.
+ * `href`/`xlink:href` is consumed and discarded: VeKTor's v1 model does not yet
+ * surface link activation, so the hyperlink target is not retained. This is a
+ * tracked v1 limitation (#237), not a property of the renderer — VeKTor draws
+ * into an interactive Compose tree and could expose activation later. Unlike
+ * [parseUse] and [parseImage], a missing href is NOT an error and no issue is
+ * recorded; the element is always well-formed.
  */
 internal fun parseAnchor(ctx: ParseContext): SvgG {
     // Consume href silently — <a> is a supported element; no issue is recorded
