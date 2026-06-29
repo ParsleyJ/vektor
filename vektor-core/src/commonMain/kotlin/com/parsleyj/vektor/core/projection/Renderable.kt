@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -693,6 +694,33 @@ data class TextLike(
 }
 
 /**
+ * The resolved geometry a `<textPath>` run is laid along: the referenced
+ * path's geometry baked into the projected text model so the renderer can
+ * place glyphs without document access.
+ *
+ * The text-flattening stage resolves `<textPath href="#id">` against the
+ * document during projection (where the id-map lives), pulls the referenced
+ * `<path>`'s [PathData], and captures the transform that maps that path's
+ * local coordinates into the `<text>` element's local space as
+ * [pathTransform] (the referenced path's own `transform` and any ancestor
+ * CTM delta are composed in). [startOffset] is the along-path distance to
+ * the first glyph, carried unresolved as a [Length] so a `%` value resolves
+ * against the path's total length at layout time.
+ *
+ * @property path the referenced path's geometry, in the path element's
+ *   local coordinate space.
+ * @property pathTransform maps [path]-local coordinates into the `<text>`
+ *   element's local space (referenced-path transform composed in).
+ * @property startOffset along-path distance to the first glyph; `%` resolves
+ *   against [path]'s total length.
+ */
+data class TextPathPlacement(
+    val path: PathData,
+    val pathTransform: Affine,
+    val startOffset: Length,
+)
+
+/**
  * One flattened text run: [content] plus the pen controls inherited
  * from its tspan chain — an optional ABSOLUTE reset ([x]/[y], starts
  * a new anchor chunk) and the relative [dx]/[dy] shift applied before
@@ -718,6 +746,18 @@ data class ResolvedTextRun(
      */
     val baselineShift: Float = 0f,
     val style: ResolvedTextStyle,
+    /**
+     * Resolved `<textPath>` placement for this run; `null` (the default) =
+     * the run is laid along the straight `<text>` baseline (the existing
+     * behaviour for every non-textPath run). When non-null, the renderer
+     * lays the run's glyphs along [TextPathPlacement.path] instead of along
+     * the pen baseline.
+     *
+     * Defaulted so all pre-existing `ResolvedTextRun(...)` / `copy` call sites
+     * remain source-compatible (mirrors the defaulted [direction]/[unicodeBidi]
+     * fields on [ResolvedTextStyle]).
+     */
+    val textPath: TextPathPlacement? = null,
 )
 
 /**

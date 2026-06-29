@@ -275,6 +275,54 @@ class SvgDocument internal constructor(
             -> null
         }
 
+    /**
+     * The `<path>` element carrying [svgId], or `null` when no node has that
+     * id OR the id maps to a non-path node. The single typed resolution
+     * surface for `<textPath xlink:href="#id">` — the text-flattening stage
+     * calls this during projection (where the document id-map is available)
+     * to bake the referenced geometry into the projected text model; callers
+     * branch on the `null`, never on the node's runtime type. O(1) after the
+     * first reference resolution (shares the cached [getElementById] index).
+     * Mirrors [textById] (both targets are [SvgGraphic] leaves).
+     *
+     * **v1 scope:** only `<path>` is a valid `<textPath>` reference target.
+     * SVG also permits basic shapes (`<rect>`, `<circle>`, …) as textPath
+     * references; resolving those to path geometry is out of v1 scope and a
+     * non-path id resolves to `null` here.
+     */
+    internal fun pathById(svgId: String): SvgPath? =
+        when (val target = elementsById[svgId]) {
+            is SvgPath -> target
+
+            // Every non-path node (and a missing id) resolves to null. SvgPath
+            // is a graphics leaf (SvgGraphic); the remaining SvgGraphic leaves
+            // plus all containers, definitional nodes, and a11y nodes fold onto
+            // their sealed sub-interfaces so a new graphics leaf still breaks
+            // compilation here, while a new non-graphic SvgNode leaf (uncovered)
+            // forces a compile-time decision in exactly one place. Mirrors
+            // textById.
+            null,
+            is SvgContainer,
+            is SvgUse,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgText,
+            is SvgImage,
+            is SvgFilter,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
     /** Visit every node in document order (root, then children, depth-first). */
     fun walk(visit: (SvgNode) -> Unit) {
         walkNode(root, visit)

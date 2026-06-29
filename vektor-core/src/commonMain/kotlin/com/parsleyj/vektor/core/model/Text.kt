@@ -1,6 +1,8 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -59,6 +61,37 @@ sealed interface SvgTextRun {
         val y: Float? = null,
         val dx: Float = 0f,
         val dy: Float = 0f,
+        val style: Style = Style(),
+    ) : SvgTextRun
+
+    /**
+     * A `<textPath xlink:href="#id" startOffset="...">`: lays its child
+     * [runs] along the geometry of the referenced `<path>` element rather
+     * than along the straight `<text>` baseline.
+     *
+     * [href] is the BARE id of the referenced path (the leading `#` already
+     * stripped by the parser, mirroring [Tref.href]); the path's geometry is
+     * resolved during PROJECTION — where the document id-map is available —
+     * because the renderer walks a projected tree with no document access.
+     * [startOffset] is the distance ALONG the path at which the first glyph
+     * is placed; it is a [Length] so a `%` value resolves against the path's
+     * total length (a `startOffset="50%"` starts halfway along the path).
+     * [runs] are the nested content runs (literal text and `<tspan>`s); they
+     * INHERIT the on-path placement — their own absolute `x`/`y` resets are
+     * not meaningful on a path and are folded into the along-path advance by
+     * the layout stage.
+     *
+     * @property href the bare id of the referenced `<path>` (no leading `#`).
+     * @property startOffset distance along the path to the first glyph;
+     *   `%` resolves against the referenced path's total length.
+     * @property runs the nested content laid along the path, in document order.
+     * @property style the run's own style layer, folded over the parent's
+     *   effective style during projection (per-field replacement, like [Tspan]).
+     */
+    data class TextPath(
+        val href: String,
+        val startOffset: Length = Length(0f, LengthUnit.USER),
+        val runs: ImmutableList<SvgTextRun> = persistentListOf(),
         val style: Style = Style(),
     ) : SvgTextRun
 }

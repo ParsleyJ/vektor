@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection.internal
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -12,6 +13,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
+import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
@@ -75,7 +77,16 @@ internal object TextFlattening {
         onIssue: IssueSink,
     ): List<ResolvedTextRun> =
         mutableListOf<ResolvedTextRun>().also {
-            flattenRuns(runs, rootStyle, PenCarry(), accumulatedShift = 0f, doc, onIssue, it)
+            flattenRuns(
+                runs,
+                rootStyle,
+                PenCarry(),
+                accumulatedShift = 0f,
+                doc,
+                onIssue,
+                it,
+                pathPlacement = null,
+            )
         }
 
     /**
@@ -148,6 +159,7 @@ internal object TextFlattening {
         onIssue: IssueSink,
         out: MutableList<ResolvedTextRun>,
         resolving: Set<String> = emptySet(),
+        pathPlacement: TextPathPlacement? = null,
     ) {
         for (run in runs) {
             when (run) {
@@ -162,6 +174,7 @@ internal object TextFlattening {
                             dy = carry.dy,
                             baselineShift = accumulatedShift,
                             style = resolvedTextStyle(parentStyle),
+                            textPath = pathPlacement,
                         )
                     carry.x = null
                     carry.y = null
@@ -182,7 +195,17 @@ internal object TextFlattening {
                     val ownShift = run.style.baselineShift
                     val ownFontSize = childStyle.fontSize ?: parentStyle.fontSize ?: SvgInitialValues.FONT_SIZE
                     val ownResolved = if (ownShift != null) resolveBaselineShift(ownShift, ownFontSize) else 0f
-                    flattenRuns(run.runs, childStyle, carry, accumulatedShift + ownResolved, doc, onIssue, out, resolving)
+                    flattenRuns(
+                        run.runs,
+                        childStyle,
+                        carry,
+                        accumulatedShift + ownResolved,
+                        doc,
+                        onIssue,
+                        out,
+                        resolving,
+                        pathPlacement,
+                    )
                 }
 
                 is SvgTextRun.Tref -> {
@@ -214,14 +237,77 @@ internal object TextFlattening {
                             dy = carry.dy,
                             baselineShift = accumulatedShift,
                             style = resolvedTextStyle(trefStyle),
+                            textPath = pathPlacement,
                         )
                     carry.x = null
                     carry.y = null
                     carry.dx = 0f
                     carry.dy = 0f
                 }
+
+                is SvgTextRun.TextPath -> {
+                    if (run.style.display == Display.None) continue
+                    val childStyle = foldRunStyle(parentStyle, run.style)
+                    val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue)
+                    flattenRuns(
+                        run.runs,
+                        childStyle,
+                        carry,
+                        accumulatedShift,
+                        doc,
+                        onIssue,
+                        out,
+                        resolving,
+                        resolvedPlacement,
+                    )
+                }
             }
         }
+    }
+
+    /**
+     * Resolve a `<textPath>` run's [href] against [doc]'s path index and
+     * compose the referenced path's geometry and transform into a
+     * [TextPathPlacement].
+     *
+     * On success: returns a [TextPathPlacement] carrying the referenced path's
+     * [PathData], its own [Affine] transform, and the [startOffset]. On
+     * resolution failure (empty href, unknown id, or the id refers to a non-path
+     * element): emits an [Severity.Info] issue via [onIssue] and returns `null`
+     * so child runs fall back to the straight baseline (matching resvg behaviour).
+     */
+    private fun resolveTextPathPlacement(
+        href: String,
+        startOffset: Length,
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): TextPathPlacement? {
+        if (href.isEmpty()) {
+            onIssue.report(
+                SvgIssue(
+                    Severity.Info,
+                    "textPath has no href; laying child runs on straight baseline",
+                    null,
+                ),
+            )
+            return null
+        }
+        val svgPath = doc.pathById(href)
+        if (svgPath == null) {
+            onIssue.report(
+                SvgIssue(
+                    Severity.Info,
+                    "textPath href '#$href' did not resolve to a <path>; laying child runs on straight baseline",
+                    null,
+                ),
+            )
+            return null
+        }
+        return TextPathPlacement(
+            path = svgPath.d,
+            pathTransform = svgPath.transform,
+            startOffset = startOffset,
+        )
     }
 
     /**
@@ -328,6 +414,13 @@ private fun extractTextContent(
                 if (run.href in resolving) continue
                 val target = doc.textById(run.href) ?: continue
                 sb.append(extractTextContent(target.runs, doc, resolving + run.href))
+            }
+
+            // A textPath contributes its nested child runs' character data,
+            // recursing exactly like a Tspan (its own href references the path
+            // GEOMETRY, never character data).
+            is SvgTextRun.TextPath -> {
+                sb.append(extractTextContent(run.runs, doc, resolving))
             }
         }
     }

@@ -29,8 +29,10 @@ import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
@@ -38,6 +40,7 @@ import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.ImmutableList
+import kotlin.math.PI
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -284,31 +287,74 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                         if (!placed.run.style.visible) continue
                         val fill = placed.run.style.fill ?: continue
                         val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
-                        val runStartX = placed.penX + chunk.anchorShift
-                        val runEndX =
-                            runStartX +
-                                placed.layout.size.width
-                                    .toFloat()
-                        drawText(
-                            textLayoutResult = placed.layout,
-                            color = runColor,
-                            topLeft =
-                                Offset(
-                                    runStartX,
-                                    placed.penY - placed.layout.firstBaseline,
-                                ),
-                        )
-                        if (placed.run.style.textDecoration.overline) {
-                            drawOverline(
-                                startX = runStartX,
-                                endX = runEndX,
-                                baselineY = placed.penY,
-                                firstBaseline = placed.layout.firstBaseline,
+                        val placement = placed.run.textPath
+                        if (placement != null) {
+                            drawPathRun(placed.run, placement, runColor, measurer)
+                        } else {
+                            val runStartX = placed.penX + chunk.anchorShift
+                            val runEndX =
+                                runStartX +
+                                    placed.layout.size.width
+                                        .toFloat()
+                            drawText(
+                                textLayoutResult = placed.layout,
                                 color = runColor,
+                                topLeft =
+                                    Offset(
+                                        runStartX,
+                                        placed.penY - placed.layout.firstBaseline,
+                                    ),
                             )
+                            if (placed.run.style.textDecoration.overline) {
+                                drawOverline(
+                                    startX = runStartX,
+                                    endX = runEndX,
+                                    baselineY = placed.penY,
+                                    firstBaseline = placed.layout.firstBaseline,
+                                    color = runColor,
+                                )
+                            }
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Draw a single `<textPath>` run: each glyph is translated to its
+     * arc-length position, rotated so its baseline is tangent to the curve,
+     * and vertically offset so its baseline sits on the path arc. Glyphs
+     * already outside `[0, total]` are absent from the input list and are
+     * not drawn. The per-glyph [PathPlacedGlyph.layout] carries the
+     * pre-measured advance and baseline used here; no additional measurement
+     * is performed.
+     */
+    private fun DrawScope.drawPathRun(
+        run: ResolvedTextRun,
+        placement: TextPathPlacement,
+        runColor: ComposeColor,
+        measurer: TextMeasurer,
+    ) {
+        val glyphs = placeGlyphsOnPath(run, placement, measurer)
+        for (pg in glyphs) {
+            val glyphAdv =
+                pg.layout.size.width
+                    .toFloat()
+            withTransform(
+                transformBlock = {
+                    translate(pg.point.x, pg.point.y)
+                    rotate(degrees = pg.angleRad * (180f / PI.toFloat()), pivot = Offset.Zero)
+                    // Centre glyph horizontally on the mid-advance point and
+                    // put the baseline on the path arc.
+                    translate(-glyphAdv / 2f, -pg.layout.firstBaseline)
+                },
+            ) {
+                drawText(
+                    textLayoutResult = pg.layout,
+                    color = runColor,
+                    topLeft = Offset.Zero,
+                )
             }
         }
     }

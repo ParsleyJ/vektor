@@ -2729,6 +2729,67 @@
 # external file resolution unsupported — VeKTor renders empty; resvg renders the referenced text.
 "text/tref/link-to-an-external-file-element.svg" = "skip"  # external file hrefs unsupported
 
+# --- text/textPath (TXT-8 #73) ---
+# Probe sweep 2026-06-28 (issue #73, C10). <textPath> implemented: glyph-walk places each
+# glyph along the referenced <path> arc using arc-length parameterisation; startOffset
+# (length/percent/unit), text-anchor, x/y/dx/dy on enclosing <text>/<tspan>, baseline-shift,
+# letter-spacing, underline decoration, transforms on the referenced path — all supported.
+# Tier-2 text_heavy form; jvm/desktop = margin-policy floor (≥99 → live−1; [95,99) → live−2;
+# [90,95) → live−3); android/ios/web at conventional text-heavy leeway (88/85/80).
+#
+# CORE PLACEMENT CHECK: simple-case / startOffset / m-L-Z-path / m-A-path / text-anchor
+# all score ≥99 — glyph placement is CORRECT (high SSIM confirms no placement bug).
+#
+# Graduated (≥99 → live−1 → floor 98):
+"text/textPath/simple-case.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.26
+"text/textPath/startOffset=30.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.24
+"text/textPath/startOffset=10percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.24
+"text/textPath/startOffset=5mm.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.24
+"text/textPath/startOffset=-100.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.48
+"text/textPath/startOffset=9999.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.71
+"text/textPath/m-L-Z-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.24
+"text/textPath/m-A-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.26
+"text/textPath/with-text-anchor.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/textPath/no-link.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/textPath/invalid-link.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 100.00
+"text/textPath/invalid-textPath-in-the-middle.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 100.00
+"text/textPath/path-with-subpaths-and-startOffset.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.55
+"text/textPath/side=right.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.10
+"text/textPath/method=stretch.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.24
+"text/textPath/spacing=auto.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.24
+"text/textPath/dy-with-tiny-coordinates.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.16
+"text/textPath/with-letter-spacing.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.33
+"text/textPath/with-big-letter-spacing.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.65
+"text/textPath/with-rotate.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.27
+"text/textPath/with-coordinates-on-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.20
+"text/textPath/with-coordinates-on-textPath.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.20
+"text/textPath/with-transform-on-a-referenced-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.10
+"text/textPath/with-transform-outside-a-referenced-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.60
+"text/textPath/with-underline.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.26
+"text/textPath/writing-mode=tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.06
+#
+# Graduated ([95,99) → live−2):
+"text/textPath/closed-path.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.65
+"text/textPath/mixed-children-1.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.41
+"text/textPath/two-paths.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.49
+"text/textPath/very-long-text.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.11
+"text/textPath/with-baseline-shift.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.61
+"text/textPath/with-filter.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.58
+"text/textPath/nested.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.55 — nested textPath (spec: only direct text child); renders correctly in VeKTor
+"text/textPath/path-with-ClosePath.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.55
+"text/textPath/tspan-with-absolute-position.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.62
+"text/textPath/complex.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.02
+"text/textPath/mixed-children-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.79
+"text/textPath/path-with-subpaths.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.79
+"text/textPath/with-baseline-shift-and-rotate.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.58
+"text/textPath/tspan-with-relative-position.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.52
+#
+# Skipped — genuine gaps:
+"text/textPath/link-to-rect.svg" = "skip"  # textPath href to basic shape (non-<path>) unsupported
+"text/textPath/with-path.svg" = "skip"  # textPath SVG2 path= attribute (inline path data) not implemented
+"text/textPath/with-path-and-xlink-href.svg" = "skip"  # textPath SVG2 path= attribute (inline path data) not implemented
+"text/textPath/with-invalid-path-and-xlink-href.svg" = "skip"  # textPath SVG2 path= fallback-to-href not implemented
+
 # ===========================================================================
 # structure/style — CSS <style> cascade (STR-1 #174)
 # Probed 2026-06-27; all fixtures exercise inline <style> blocks.

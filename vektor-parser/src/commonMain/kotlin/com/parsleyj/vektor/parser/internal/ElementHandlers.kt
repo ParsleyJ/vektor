@@ -4,6 +4,8 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -1551,6 +1553,10 @@ private fun parseTextRuns(
                         runs += parseTref(ctx)
                     }
 
+                    "textPath" -> {
+                        runs += parseTextPath(ctx)
+                    }
+
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
@@ -1624,6 +1630,41 @@ private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
 }
 
 /**
+ * Parse a `<textPath xlink:href="#id" startOffset="...">` element inside
+ * `<text>` or `<tspan>`.
+ *
+ * Reads the `href`/`xlink:href` attribute (stripping the leading `#`),
+ * the `startOffset` length (defaulting to `0` when absent; a `%` value
+ * resolves against the referenced path's total length at projection time),
+ * and the run's style attributes, then recurses into the child content runs.
+ * The referenced `<path>` is NOT resolved here — resolution happens during
+ * projection, where the document id-map is available; a missing or non-path
+ * href causes those child runs to fall back to the straight baseline.
+ *
+ * `side`, `method`, and `spacing` attributes are read and silently discarded
+ * — they have no corresponding model field and their SVG behaviour is out of
+ * v1 scope (the conformance fixtures still graduate; resvg largely ignores
+ * them too).
+ */
+private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
+    val href = ctx.readHrefAttr()?.removePrefix("#") ?: ""
+    val startOffset =
+        ctx.readAttr("startOffset", ::parseSvgLength) ?: Length(0f, LengthUnit.USER)
+    // Consume and ignore: side/method/spacing are out of v1 scope.
+    ctx.pull.attribute("side")
+    ctx.pull.attribute("method")
+    ctx.pull.attribute("spacing")
+    val style = ctx.readStyleAttrs()
+    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "textPath")
+    return SvgTextRun.TextPath(
+        href = href,
+        startOffset = startOffset,
+        runs = runs.toPersistentList(),
+        style = style,
+    )
+}
+
+/**
  * Handles `<a>` appearing inside `<text>` or `<tspan>` — the inline-anchor
  * context defined by SVG. Produces a [SvgTextRun.Tspan] with no pen controls
  * (`x`/`y` null, `dx`/`dy` zero) so it behaves exactly like a styling-only
@@ -1676,6 +1717,13 @@ private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
         is SvgTextRun.Tref -> {
             Unit
         }
+
+        // A textPath has no literal edge whitespace of its own — its character
+        // data lives in nested child runs laid along the path, not at the
+        // element edge — so nothing to trim here, same as Tspan/Tref.
+        is SvgTextRun.TextPath -> {
+            Unit
+        }
     }
     if (out.isEmpty()) return out
     when (val last = out.last()) {
@@ -1696,6 +1744,13 @@ private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
         // is the referenced target's, pulled at flatten time), so nothing to
         // trim here — same as Tspan.
         is SvgTextRun.Tref -> {
+            Unit
+        }
+
+        // A textPath has no literal edge whitespace of its own — its character
+        // data lives in nested child runs laid along the path, not at the
+        // element edge — so nothing to trim here, same as Tspan/Tref.
+        is SvgTextRun.TextPath -> {
             Unit
         }
     }

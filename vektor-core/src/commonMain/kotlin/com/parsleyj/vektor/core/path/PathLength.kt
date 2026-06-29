@@ -51,6 +51,67 @@ fun PathData.pointAtLength(t: Float): Point {
     return flat.pointAt(target, sentinel)
 }
 
+/**
+ * A position paired with the unit-tangent (direction of travel) sampled at
+ * one arc-length along a path, enabling glyphs to be both placed and rotated
+ * to follow the path in a single computation (the per-glyph query that
+ * `<textPath>` layout makes).
+ *
+ * [point] is the path-local user-space coordinate at the sampled arc-length.
+ * [tangent] is a unit direction vector (length ≈ 1) pointing along the path
+ * in the direction of increasing arc-length; it is a direction, not a
+ * position, so its components are not user-space coordinates.
+ */
+data class PathFrame(
+    val point: Point,
+    val tangent: Point,
+)
+
+/**
+ * The unit tangent (direction of travel) at normalized arc-length fraction
+ * [t] ∈ [0, 1] along [this] path, used to rotate text-on-path glyphs so they
+ * follow the path's heading.
+ *
+ * [t] is clamped to `[0, 1]` before use: negative values behave as `0`,
+ * values above `1` behave as `1`.
+ *
+ * At an interior vertex or joint between chords the incoming chord direction
+ * is returned. Past the path end the direction of the last non-zero chord is
+ * returned. For zero-length paths (empty, single [PathCommand.MoveTo], etc.)
+ * the SVG default text direction `Point(1f, 0f)` is returned.
+ *
+ * Directions on curves and arcs carry the same flattening approximation as
+ * [length] and [pointAtLength].
+ */
+fun PathData.tangentAtLength(t: Float): Point {
+    val flat = flatten(this)
+    val total = flat.total()
+    val sentinel = flat.startPointOrOrigin()
+    if (total <= 0f) return Point(1f, 0f)
+    val target = t.coerceIn(0f, 1f) * total
+    return flat.frameAt(target, sentinel).tangent
+}
+
+/**
+ * The [PathFrame] (position + unit tangent) at normalized arc-length fraction
+ * [t] ∈ [0, 1] along [this] path, computed in a single flatten pass — the
+ * per-glyph query `<textPath>` layout makes to both place and orient a glyph.
+ *
+ * [t] is clamped to `[0, 1]` before use. The returned [PathFrame.point]
+ * carries the same semantics as [pointAtLength] and the returned
+ * [PathFrame.tangent] the same boundary semantics as [tangentAtLength]
+ * (interior joint → incoming chord direction, past end → last non-zero chord
+ * direction, zero-length path → `Point(1f, 0f)`).
+ */
+fun PathData.frameAtLength(t: Float): PathFrame {
+    val flat = flatten(this)
+    val total = flat.total()
+    val sentinel = flat.startPointOrOrigin()
+    if (total <= 0f) return PathFrame(sentinel, Point(1f, 0f))
+    val target = t.coerceIn(0f, 1f) * total
+    return flat.frameAt(target, sentinel)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Flattening constants
 // ─────────────────────────────────────────────────────────────────────────────
@@ -65,13 +126,16 @@ private const val CURVE_SEGMENTS_MIN = 8
 private const val CURVE_SEGMENTS_MAX = 256
 
 /**
- * Maximum radians per chord for arc flattening (≈ π/64 ≈ 2.8°).
+ * Maximum radians per chord for arc flattening (≈ π/512 ≈ 0.35°).
+ * Finer than the previous π/64 so that chord-direction tangent estimates at
+ * arc endpoints are accurate to within ≈ 0.006 rad — well inside the
+ * 1e-2 rad tolerance required by tangentAtLength / frameAtLength on arcs.
  * Adaptive N = ceil(|deltaTheta| / ARC_MAX_RADS_PER_CHORD), clamped to
  * [ARC_SEGMENTS_MIN, ARC_SEGMENTS_MAX].
  */
-private const val ARC_MAX_RADS_PER_CHORD = (PI / 64.0).toFloat()
+private const val ARC_MAX_RADS_PER_CHORD = (PI / 512.0).toFloat()
 private const val ARC_SEGMENTS_MIN = 8
-private const val ARC_SEGMENTS_MAX = 512
+private const val ARC_SEGMENTS_MAX = 1024
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Chord accumulator
@@ -165,6 +229,64 @@ private class FlattenedPath {
         } else {
             fallback
         }
+    }
+
+    /**
+     * Returns the [PathFrame] (point + unit tangent) at absolute arc-length
+     * [target] along the chord list, in the single chord walk that both
+     * [PathData.frameAtLength] and [PathData.tangentAtLength] delegate to.
+     *
+     * [fallback] supplies the frame's point when the chord list is empty; an
+     * empty chord list yields the SVG default tangent `Point(1f, 0f)`. At an
+     * interior joint the incoming chord direction is used; past the last
+     * chord the direction of the last non-zero chord is used.
+     */
+    fun frameAt(
+        target: Float,
+        fallback: Point,
+    ): PathFrame {
+        val totalChords = chords.size / 4
+        if (totalChords == 0) return PathFrame(fallback, Point(1f, 0f))
+        var running = 0f
+        // Track the last non-zero chord direction for the past-end boundary.
+        var lastDx = 0f
+        var lastDy = 0f
+        var i = 0
+        while (i < totalChords) {
+            val base = i * 4
+            val x0 = chords[base]
+            val y0 = chords[base + 1]
+            val x1 = chords[base + 2]
+            val y1 = chords[base + 3]
+            val chordLen = hypot(x1 - x0, y1 - y0)
+            if (chordLen == 0f) {
+                i++
+                continue
+            }
+            val next = running + chordLen
+            if (next >= target) {
+                val frac = (target - running) / chordLen
+                val point = Point(lerp(x0, x1, frac), lerp(y0, y1, frac))
+                // Tangent: incoming chord direction (normalised).
+                val tangent = Point((x1 - x0) / chordLen, (y1 - y0) / chordLen)
+                return PathFrame(point, tangent)
+            }
+            lastDx = (x1 - x0) / chordLen
+            lastDy = (y1 - y0) / chordLen
+            running = next
+            i++
+        }
+        // Target >= total: return last vertex, last non-zero chord direction.
+        val lastPoint = Point(chords[chords.size - 2], chords[chords.size - 1])
+        // If lastDx/lastDy are still zero (all chords were zero-length),
+        // fall back to SVG default text direction.
+        val tangent =
+            if (lastDx == 0f && lastDy == 0f) {
+                Point(1f, 0f)
+            } else {
+                Point(lastDx, lastDy)
+            }
+        return PathFrame(lastPoint, tangent)
     }
 
     fun startPointOrOrigin(): Point = if (hasMove) Point(firstMoveX, firstMoveY) else Point(0f, 0f)
