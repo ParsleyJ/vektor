@@ -72,6 +72,33 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Paint & color",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Fill colors & currentColor",
+                            description =
+                                "Solid fills via hex, rgb(), hsl() and named colors; currentColor " +
+                                    "inheriting a parent's color.",
+                            path = "files/examples/paint-fill.svg",
+                        ),
+                        FileExample(
+                            title = "Fill rule",
+                            description =
+                                "The same self-intersecting star with fill-rule=\"nonzero\" vs " +
+                                    "\"evenodd\" — note the center hole.",
+                            path = "files/examples/paint-fillrule.svg",
+                        ),
+                        FileExample(
+                            title = "Paint order",
+                            description =
+                                "A thick-stroked shape painted default (fill then stroke) vs " +
+                                    "paint-order: stroke (fill on top).",
+                            path = "files/examples/paint-paintorder.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(

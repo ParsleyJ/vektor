@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <path
+    d="M50 8 L61 42 L97 42 L68 63 L79 96 L50 75 L21 96 L32 63 L3 42 L39 42 Z"
+    fill="#4A90D9"
+    fill-rule="nonzero"/>
+  <path
+    d="M150 8 L161 42 L197 42 L168 63 L179 96 L150 75 L121 96 L132 63 L103 42 L139 42 Z"
+    fill="#4A90D9"
+    fill-rule="evenodd"/>
+</svg>
