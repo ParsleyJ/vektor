@@ -1,0 +1,97 @@
+package com.parsleyj.vektor.samples
+
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+/**
+ * A named cluster of catalog [entries], rendered as one section in
+ * [CatalogScreen]. Groups have no behaviour of their own — they only label
+ * and order their entries.
+ *
+ * @property name the section heading shown above the group's rows.
+ * @property entries the ordered [Example]s in this group.
+ */
+data class ExampleGroup(
+    val name: String,
+    val entries: ImmutableList<Example>,
+)
+
+/**
+ * The single registry of catalog content. Later catalog tasks extend the
+ * app by appending [ExampleGroup]s (or entries) to [groups] — no screen or
+ * navigation changes are needed.
+ *
+ * Seeded with:
+ *  - **Getting started** — one [FileExample] proving the
+ *    file → Compose-resources → parse → render pipeline end to end;
+ *  - **Interactive** — the live demos folded out of the old `App()`, each a
+ *    [CustomExample] that owns its own Compose state (see [InteractiveDemos]).
+ */
+object Catalog {
+    val groups: ImmutableList<ExampleGroup> =
+        persistentListOf(
+            ExampleGroup(
+                name = "Getting started",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Welcome",
+                            description =
+                                "A tiny static SVG (rounded rect, circle, and a text label) loaded " +
+                                    "from a Compose resource and rendered through the Vektor string " +
+                                    "overload — the file → Res → parse → render pipeline end to end.",
+                            path = "files/examples/welcome.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
+                name = "Interactive",
+                entries =
+                    persistentListOf(
+                        CustomExample(
+                            title = "Content scale",
+                            description =
+                                "The same document rendered into a non-square frame four ways " +
+                                    "(Fit / Crop / FillBounds / None) via the ContentScale switcher.",
+                            content = { ContentScaleDemo() },
+                        ),
+                        CustomExample(
+                            title = "Painter API",
+                            description =
+                                "The same document consumed as a Compose Painter: rememberSvgPainter " +
+                                    "feeds an Image exactly like any other painter (no slot support).",
+                            content = { PainterApiDemo() },
+                        ),
+                        CustomExample(
+                            title = "Slot dispatch",
+                            description =
+                                "An id=\"slotButton\" <rect> replaced by a real Material Button via " +
+                                    "Vektor's slotResolver; clicking it increments the counter below.",
+                            content = { SlotDispatchDemo() },
+                        ),
+                        CustomExample(
+                            title = "Reactive mutation",
+                            description =
+                                "A slider drives the centre circle's radius through SvgDocument.set; " +
+                                    "the constant sibling below does not recompose during drags " +
+                                    "(structural-sharing invariant).",
+                            content = { ReactiveMutationDemo() },
+                        ),
+                        CustomExample(
+                            title = "Dash-reveal animation",
+                            description =
+                                "A stroked path self-draws each loop by animating strokeDashOffset " +
+                                    "from pathLength down to 0.",
+                            content = { DashRevealSample() },
+                        ),
+                        CustomExample(
+                            title = "Debug overlay",
+                            description =
+                                "The same document with Vektor's debug overlay enabled: node bounds, " +
+                                    "ids, and a recomposition flash drawn on top of the rendered scene.",
+                            content = { DebugOverlayDemo() },
+                        ),
+                    ),
+            ),
+        )
+}

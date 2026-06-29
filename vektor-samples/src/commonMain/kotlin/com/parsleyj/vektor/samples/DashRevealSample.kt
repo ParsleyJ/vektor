@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,44 +53,40 @@ import kotlinx.collections.immutable.persistentListOf
  */
 @Composable
 fun DashRevealSample() {
-    MaterialTheme {
-        Surface {
-            val sample = remember { buildDashRevealDocument() }
-            val pathLen = remember { sample.pathData.length() }
+    val sample = remember { buildDashRevealDocument() }
+    val pathLen = remember { sample.pathData.length() }
 
-            val transition = rememberInfiniteTransition(label = "dashReveal")
-            val progress by transition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = 2500, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    ),
-                label = "dashRevealProgress",
-            )
+    val transition = rememberInfiniteTransition(label = "dashReveal")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = 2500, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+        label = "dashRevealProgress",
+    )
 
-            val doc =
-                sample.doc.set(
-                    sample.pathId,
-                    Attributes.Style,
-                    sample.baseStyle.copy(strokeDashOffset = dashOffsetFor(pathLen, progress)),
-                )
+    val doc =
+        sample.doc.set(
+            sample.pathId,
+            Attributes.Style,
+            sample.baseStyle.copy(strokeDashOffset = dashOffsetFor(pathLen, progress)),
+        )
 
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .border(1.dp, MaterialTheme.colorScheme.outline),
-                contentAlignment = Alignment.Center,
-            ) {
-                Vektor(
-                    document = doc,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .border(1.dp, MaterialTheme.colorScheme.outline),
+        contentAlignment = Alignment.Center,
+    ) {
+        Vektor(
+            document = doc,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
