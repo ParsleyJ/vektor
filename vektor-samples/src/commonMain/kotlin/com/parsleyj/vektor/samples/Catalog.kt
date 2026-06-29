@@ -263,6 +263,22 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Markers",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Markers",
+                            description =
+                                "marker-start, marker-mid and marker-end on a path, with orient=auto " +
+                                    "rotating the arrowheads to follow each segment's direction, plus " +
+                                    "dots on the interior vertices. A second row contrasts markerUnits: " +
+                                    "the default strokeWidth scales the arrow with the stroke, while " +
+                                    "userSpaceOnUse keeps it a fixed size.",
+                            path = "files/examples/markers.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
