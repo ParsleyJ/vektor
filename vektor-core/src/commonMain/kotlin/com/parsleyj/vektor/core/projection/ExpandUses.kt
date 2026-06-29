@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -297,6 +298,7 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgDefs,
                     is SvgSymbol,
                     is SvgClipPath,
+                    is SvgMask,
                     is SvgFilter,
                     is SvgUse,
                     is SvgTitle,
@@ -314,6 +316,7 @@ internal class InliningExpandUses : ExpandUses {
             is SvgSvg,
             is SvgDefs,
             is SvgClipPath,
+            is SvgMask,
             is SvgFilter,
             is SvgTitle,
             is SvgDesc,

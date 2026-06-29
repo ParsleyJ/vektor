@@ -11,6 +11,9 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MaskContentUnits
+import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
@@ -502,6 +505,44 @@ internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? =
     when (raw.trim()) {
         "userSpaceOnUse" -> ClipPathUnits.USER_SPACE_ON_USE
         "objectBoundingBox" -> ClipPathUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/**
+ * Parse the `maskUnits` attribute keyword (the `<mask>` REGION coordinate
+ * system). Case-sensitive per the SVG enumeration. Returns `null` on
+ * anything else; the caller warns and keeps the default
+ * ([MaskUnits.OBJECT_BOUNDING_BOX]).
+ */
+internal fun parseSvgMaskUnits(raw: String): MaskUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> MaskUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> MaskUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/**
+ * Parse the `maskContentUnits` attribute keyword (the `<mask>` CHILD
+ * geometry coordinate system). Case-sensitive per the SVG enumeration.
+ * Returns `null` on anything else; the caller warns and keeps the default
+ * ([MaskContentUnits.USER_SPACE_ON_USE]).
+ */
+internal fun parseSvgMaskContentUnits(raw: String): MaskContentUnits? =
+    when (raw.trim()) {
+        "userSpaceOnUse" -> MaskContentUnits.USER_SPACE_ON_USE
+        "objectBoundingBox" -> MaskContentUnits.OBJECT_BOUNDING_BOX
+        else -> null
+    }
+
+/**
+ * Parse the `mask-type` property keyword. Case-sensitive per the SVG
+ * enumeration. Returns `null` on anything else; the caller warns and
+ * leaves the property unset (resolving to [MaskType.LUMINANCE]).
+ */
+internal fun parseSvgMaskType(raw: String): MaskType? =
+    when (raw.trim()) {
+        "luminance" -> MaskType.LUMINANCE
+        "alpha" -> MaskType.ALPHA
         else -> null
     }
 

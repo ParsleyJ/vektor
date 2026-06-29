@@ -18,6 +18,7 @@ import com.parsleyj.vektor.core.model.SvgGradient
 import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -248,6 +249,7 @@ private fun applyGeometryCssToDoc(
         is SvgG,
         is SvgSvg,
         is SvgClipPath,
+        is SvgMask,
         is SvgDefs,
         is SvgSymbol,
         -> doc

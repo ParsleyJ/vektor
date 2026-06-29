@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.MaskValue
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Style
 
@@ -221,6 +222,44 @@ internal class StyleAttributeReader(
     }
 
     /**
+     * The `mask` handler (issue #167 / MSK-1). Produces a
+     * [com.parsleyj.vektor.core.style.MaskValue]:
+     * - `url(#id)` → [com.parsleyj.vektor.core.style.MaskValue.Ref];
+     * - `none` → [com.parsleyj.vektor.core.style.MaskValue.None] (the
+     *   EXPLICIT none keyword — distinct from unset, it defeats a value
+     *   that would otherwise cascade in; no warning);
+     * - `inherit` → unset (`null`), no warning;
+     * - anything else → warn and unset.
+     *
+     * Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]. The CSS
+     * `mask` shorthand (image layers, position, etc.) is NOT supported in
+     * v1 — only the SVG `url(#id)` / `none` reference forms.
+     */
+    private fun maskProp(
+        cssName: String,
+        set: (Style, MaskValue?) -> Style,
+    ) = StyleDeclHandler(cssName) { acc, value, described ->
+        if (isInherit(value)) {
+            set(acc, null)
+        } else {
+            when (val parsed = parseSvgClipRef(value)) {
+                is ClipRefParse.Ref -> {
+                    set(acc, MaskValue.Ref(parsed.id))
+                }
+
+                ClipRefParse.None -> {
+                    set(acc, MaskValue.None)
+                }
+
+                ClipRefParse.Invalid -> {
+                    warnUnparseable(described)
+                    set(acc, null)
+                }
+            }
+        }
+    }
+
+    /**
      * The `filter` property handler. Produces a
      * [com.parsleyj.vektor.core.style.FilterValue] (FLT-8 #206):
      *
@@ -303,6 +342,11 @@ internal class StyleAttributeReader(
             clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
             styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
             filterProp("filter") { s, v -> s.copy(filter = v) },
+            // mask / mask-type (issue #167): normal presentation attributes (NOT
+            // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
+            // mask-type cascades onto the <mask> element via parseSvgMaskType.
+            maskProp("mask") { s, v -> s.copy(mask = v) },
+            styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
             styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
             styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
             styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),

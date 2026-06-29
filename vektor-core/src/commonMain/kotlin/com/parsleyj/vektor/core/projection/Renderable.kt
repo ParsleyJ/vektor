@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -72,6 +73,30 @@ sealed interface Renderable {
      */
     fun withCtm(ctm: Affine): Renderable
 }
+
+/**
+ * A resolved `<mask>` reference attached to a masked [Container]: the
+ * LOWERED mask sub-tree plus the metadata the renderer needs to turn it
+ * into per-pixel coverage.
+ *
+ * [content] is the mask's children already projected to [Renderable]s
+ * (the renderer draws them into an offscreen layer to obtain coverage).
+ * [region] is the mask clipping rectangle in the MASKED element's local
+ * coordinate space (content outside it contributes no coverage).
+ * [maskType] selects luminance (the default) vs alpha as the channel that
+ * becomes coverage.
+ *
+ * Distinct from [ClipDefinition], which carries a hard 1-bit clip region;
+ * a mask is a soft (anti-aliased, partial) coverage map.
+ */
+data class MaskSpec(
+    /** The lowered mask sub-tree — the renderables that paint the coverage map. */
+    val content: ImmutableList<Renderable>,
+    /** The mask clipping rect in masked-element-local space. */
+    val region: Rect,
+    /** Whether coverage comes from luminance (default) or alpha. */
+    val maskType: MaskType,
+)
 
 /**
  * A resolved clip region attached to a [PathLike] or [Container]:
@@ -576,6 +601,19 @@ data class Container(
      * undefined — fill is silently omitted).
      */
     val viewportRect: Rect? = null,
+    /**
+     * Resolved `mask` reference applied as a per-pixel coverage layer over
+     * this group's rendered output; `null` = unmasked (the common fast
+     * path). A `<g>`/`<svg>` with `mask=` carries the spec on its own
+     * [Container]; a masked LEAF is wrapped by projection in a synthetic
+     * single-child [Container] that carries the [MaskSpec] (mirroring the
+     * [effect] wrapping).
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. `mask == null` is the renderer's fast path — no offscreen
+     * coverage layer is required.
+     */
+    val mask: MaskSpec? = null,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds
