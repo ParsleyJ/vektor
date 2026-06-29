@@ -387,6 +387,36 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Tiny 1.2 & misc",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "solidColor, viewport-fill & non-scaling-stroke",
+                            description =
+                                "SVG Tiny 1.2 solidColor paint server and viewport-fill background, " +
+                                    "plus vector-effect non-scaling-stroke keeping stroke width " +
+                                    "constant under scale.",
+                            path = "files/examples/tiny-paint.svg",
+                        ),
+                        FileExample(
+                            title = "Embedded image",
+                            description =
+                                "A raster image element from a data URI, fitted with " +
+                                    "preserveAspectRatio: the same 8x8 PNG shown letterboxed " +
+                                    "(xMidYMid meet) and stretched (none) in non-square boxes.",
+                            path = "files/examples/image.svg",
+                        ),
+                        FileExample(
+                            title = "Title, desc & metadata",
+                            description =
+                                "title, desc and metadata are parsed for accessibility (surfaced " +
+                                    "as the content description), not painted. The visible shape " +
+                                    "carries them while the source shows the accessibility wiring.",
+                            path = "files/examples/a11y.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
