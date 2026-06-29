@@ -155,6 +155,40 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Text",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Text & tspan",
+                            description =
+                                "text-anchor start/middle/end against a common reference x, and a " +
+                                    "tspan with its own dx/dy offset and fill.",
+                            path = "files/examples/text-basic.svg",
+                        ),
+                        FileExample(
+                            title = "Text on a path",
+                            description =
+                                "A textPath laying text along a curved path (href points to a " +
+                                    "<path> in defs, shown faintly stroked).",
+                            path = "files/examples/text-textpath.svg",
+                        ),
+                        FileExample(
+                            title = "Decoration & spacing",
+                            description =
+                                "text-decoration underline/overline/line-through, plus increased " +
+                                    "letter-spacing and word-spacing.",
+                            path = "files/examples/text-decoration.svg",
+                        ),
+                        FileExample(
+                            title = "Direction & bidi",
+                            description =
+                                "direction rtl and unicode-bidi reordering right-to-left text " +
+                                    "against an ltr reference line.",
+                            path = "files/examples/text-direction.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(

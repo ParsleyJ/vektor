@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+  <defs>
+    <path id="curve" d="M 16 80 Q 60 20, 100 60 T 184 50"/>
+  </defs>
+  <use href="#curve" fill="none" stroke="#B0B0B0" stroke-width="1"/>
+  <text font-family="sans-serif" font-size="14" fill="#4A90D9">
+    <textPath href="#curve">flowing along the curve</textPath>
+  </text>
+</svg>

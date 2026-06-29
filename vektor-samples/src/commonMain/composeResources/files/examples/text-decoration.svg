@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+  <text x="14" y="22" font-family="sans-serif" font-size="14" fill="#333333" text-decoration="underline">underline</text>
+  <text x="14" y="44" font-family="sans-serif" font-size="14" fill="#333333" text-decoration="overline">overline</text>
+  <text x="14" y="66" font-family="sans-serif" font-size="14" fill="#333333" text-decoration="line-through">line-through</text>
+  <text x="14" y="88" font-family="sans-serif" font-size="14" fill="#4A90D9" letter-spacing="4">letter spacing</text>
+  <text x="14" y="110" font-family="sans-serif" font-size="14" fill="#F5A623" word-spacing="12">wide word spacing</text>
+</svg>
