@@ -324,6 +324,46 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Structure & viewport",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Use, symbol & defs",
+                            description =
+                                "A symbol defined once in defs, instantiated several times with use " +
+                                    "at different positions and sizes, plus a plain defs shape reused " +
+                                    "through use.",
+                            path = "files/examples/struct-use-symbol.svg",
+                        ),
+                        FileExample(
+                            title = "viewBox & preserveAspectRatio",
+                            description =
+                                "preserveAspectRatio meet vs slice and alignment, fitting one symbol " +
+                                    "into three non-square boxes: xMidYMid meet letterboxes the whole " +
+                                    "picture, xMidYMid slice fills and crops, and xMinYMin meet pins it " +
+                                    "to the top-left.",
+                            path = "files/examples/struct-viewbox.svg",
+                        ),
+                        FileExample(
+                            title = "Transforms",
+                            description =
+                                "translate, scale, rotate, skewX, skewY and matrix applied to copies " +
+                                    "of one shape on groups. rotate uses an explicit centre because " +
+                                    "transform-origin is modelled but not yet honoured in rendering.",
+                            path = "files/examples/struct-transform.svg",
+                        ),
+                        FileExample(
+                            title = "Display vs visibility",
+                            description =
+                                "display none removes an element so its neighbours close up, while " +
+                                    "visibility hidden makes the element invisible yet it still occupies " +
+                                    "its place, leaving a gap. Two parallel rows make the difference " +
+                                    "obvious.",
+                            path = "files/examples/struct-display-visibility.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+  <defs>
+    <!-- The same small arrow-ish quad, reused under each transform. -->
+    <polygon id="tile" points="0,0 18,0 18,12 0,12" fill="#4A90D9"/>
+  </defs>
+
+  <!-- Faint reference copies (untransformed) sit under each labelled cell. -->
+
+  <!-- translate: shifted right and down. -->
+  <g transform="translate(8 18)">
+    <use href="#tile"/>
+  </g>
+  <text x="8" y="44" font-family="sans-serif" font-size="8" fill="#1B3A57">translate</text>
+
+  <!-- scale: enlarged from the origin. -->
+  <g transform="translate(70 14) scale(1.6)">
+    <use href="#tile"/>
+  </g>
+  <text x="70" y="44" font-family="sans-serif" font-size="8" fill="#1B3A57">scale 1.6</text>
+
+  <!-- rotate about an explicit centre (transform-origin is modelled but not
+       yet honoured in rendering, so we pass cx/cy directly). -->
+  <g transform="translate(140 14) rotate(30 9 6)">
+    <use href="#tile" fill="#F5A623"/>
+  </g>
+  <text x="140" y="44" font-family="sans-serif" font-size="8" fill="#1B3A57">rotate 30</text>
+
+  <!-- skewX: slants horizontally. -->
+  <g transform="translate(8 64) skewX(25)">
+    <use href="#tile" fill="#7ED321"/>
+  </g>
+  <text x="8" y="100" font-family="sans-serif" font-size="8" fill="#1B3A57">skewX 25</text>
+
+  <!-- skewY: slants vertically. -->
+  <g transform="translate(70 60) skewY(20)">
+    <use href="#tile" fill="#7ED321"/>
+  </g>
+  <text x="70" y="100" font-family="sans-serif" font-size="8" fill="#1B3A57">skewY 20</text>
+
+  <!-- matrix: a combined scale+shear+translate in one go. -->
+  <g transform="translate(140 60) matrix(1 0.3 0.3 1 0 0)">
+    <use href="#tile" fill="#9013FE"/>
+  </g>
+  <text x="140" y="100" font-family="sans-serif" font-size="8" fill="#1B3A57">matrix</text>
+</svg>
