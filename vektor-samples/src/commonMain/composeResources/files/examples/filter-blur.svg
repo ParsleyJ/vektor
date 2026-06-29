@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <defs>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <!-- Sharp original on the left. -->
+  <circle cx="55" cy="50" r="28" fill="#4A90D9"/>
+
+  <!-- Same circle softened by feGaussianBlur on the right. -->
+  <circle cx="145" cy="50" r="28" fill="#4A90D9" filter="url(#blur)"/>
+</svg>

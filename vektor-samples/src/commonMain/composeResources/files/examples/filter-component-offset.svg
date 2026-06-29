@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <defs>
+    <!-- One primitive per filter: remap each channel through a table. -->
+    <filter id="posterize" x="-20%" y="-20%" width="140%" height="140%">
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0 0.5 1"/>
+        <feFuncG type="table" tableValues="0 0.5 1"/>
+        <feFuncB type="table" tableValues="1 0.5 0"/>
+      </feComponentTransfer>
+    </filter>
+    <!-- One primitive per filter: shift the graphic. -->
+    <filter id="shift" x="-20%" y="-20%" width="140%" height="140%">
+      <feOffset dx="14" dy="10"/>
+    </filter>
+  </defs>
+
+  <!-- Channels remapped by feComponentTransfer on the left. -->
+  <rect x="20" y="30" width="60" height="40" rx="6" fill="#7ED321"
+        filter="url(#posterize)"/>
+
+  <!-- Same shape (faint original, then offset copy) by feOffset on the right. -->
+  <rect x="120" y="30" width="60" height="40" rx="6" fill="#4A90D9"
+        opacity="0.25"/>
+  <rect x="120" y="30" width="60" height="40" rx="6" fill="#4A90D9"
+        filter="url(#shift)"/>
+</svg>

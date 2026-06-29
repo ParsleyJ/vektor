@@ -279,6 +279,51 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Filters",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Gaussian blur",
+                            description =
+                                "feGaussianBlur softens a shape (works on all platforms): a sharp " +
+                                    "circle beside a blurred copy of the same circle.",
+                            path = "files/examples/filter-blur.svg",
+                        ),
+                        FileExample(
+                            title = "Drop shadow",
+                            description =
+                                "feDropShadow casts a blurred offset shadow (works on all " +
+                                    "platforms): a plain rounded rect beside one lifted off the page " +
+                                    "by dx/dy, stdDeviation and a tinted flood-color.",
+                            path = "files/examples/filter-dropshadow.svg",
+                        ),
+                        FileExample(
+                            title = "Color matrix",
+                            description =
+                                "feColorMatrix saturate and hueRotate recolor a shape: a colorful " +
+                                    "original, a desaturated copy (saturate 0.2) and a hue-rotated copy " +
+                                    "(hueRotate 120). Note: no-op on Android.",
+                            path = "files/examples/filter-colormatrix.svg",
+                        ),
+                        FileExample(
+                            title = "Component transfer & offset",
+                            description =
+                                "feComponentTransfer remaps the R/G/B channels through tables " +
+                                    "(no-op on Android); feOffset shifts the graphic by dx/dy " +
+                                    "(all platforms), shown over a faint original.",
+                            path = "files/examples/filter-component-offset.svg",
+                        ),
+                        FileExample(
+                            title = "Morphology & convolve",
+                            description =
+                                "feMorphology dilate thickens a thin stroked star; feConvolveMatrix " +
+                                    "applies an edge-detect kernel to a filled circle. Both no-op on " +
+                                    "Android.",
+                            path = "files/examples/filter-morph-convolve.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(

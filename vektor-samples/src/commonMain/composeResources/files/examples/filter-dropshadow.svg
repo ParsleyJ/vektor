@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <defs>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="4" dy="4" stdDeviation="3"
+                    flood-color="#1B3A57" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Plain rounded rect on the left. -->
+  <rect x="20" y="30" width="60" height="40" rx="8" fill="#F5A623"/>
+
+  <!-- Same rect lifted off the page by feDropShadow on the right. -->
+  <rect x="120" y="30" width="60" height="40" rx="8" fill="#F5A623"
+        filter="url(#shadow)"/>
+</svg>
