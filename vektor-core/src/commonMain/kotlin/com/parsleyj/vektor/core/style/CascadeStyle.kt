@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
@@ -28,6 +29,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -249,6 +251,16 @@ internal class InheritingCascadeStyle : CascadeStyle {
             is SvgPattern -> {
                 node
             }
+
+            // <solidColor> (#225) and <view> (#224) are definitional and not
+            // stylable — pass through, like <filter> and the paint servers.
+            is SvgSolidColor -> {
+                node
+            }
+
+            is SvgView -> {
+                node
+            }
         }
 
     /**
@@ -407,6 +419,14 @@ internal class InheritingCascadeStyle : CascadeStyle {
             direction = own.direction ?: inherited.direction,
             // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
             unicodeBidi = own.unicodeBidi,
+            // vector-effect is NOT inherited: own value only (null = None via initial).
+            vectorEffect = own.vectorEffect,
+            // viewport-fill is NOT inherited: own value only (null = none).
+            // Rewrite Paint.CurrentColor here, mirroring the fill/stroke path, so
+            // resolveViewportFill never sees the CurrentColor sentinel.
+            viewportFill = own.viewportFill?.let { rewriteCurrentColor(it, resolvedColor) },
+            // viewport-fill-opacity is NOT inherited: own value only (null = 1 via initial).
+            viewportFillOpacity = own.viewportFillOpacity,
         )
     }
 

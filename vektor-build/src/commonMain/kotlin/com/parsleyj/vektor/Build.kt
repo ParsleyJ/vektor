@@ -38,6 +38,7 @@ import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
@@ -45,6 +46,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
@@ -274,6 +276,27 @@ object Build {
     ): SvgFilter = SvgFilter(NodeId.mint(), id, primitives, transform)
 
     /**
+     * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225, PAI-11).
+     *
+     * The produced node is a definitional paint server — it projects to
+     * nothing and is resolved only when an element references it via
+     * `fill="url(#id)"` / `stroke="url(#id)"`. Typical usage: place the node
+     * inside a `<defs>` block and reference its [id] from element paints. The
+     * imperative form, used by the parser and test fixtures. Mirrors [filter].
+     *
+     * @param id The SVG `id=` string by which paints reference this solid
+     *   colour (`url(#id)`). `null` means it is unreachable by reference.
+     * @param solidColor The `solid-color` paint colour.
+     * @param solidOpacity The `solid-opacity` alpha multiplier (0..1).
+     */
+    fun solidColor(
+        id: String? = null,
+        solidColor: Color,
+        solidOpacity: Float = 1f,
+        transform: Affine = Affine.identity(),
+    ): SvgSolidColor = SvgSolidColor(NodeId.mint(), id, solidColor, solidOpacity, transform)
+
+    /**
      * Mint a fresh [SvgUse] with a new [NodeId]. [href] accepts both
      * the authored `"#star"` form and the bare id; the model stores
      * the bare id.
@@ -301,6 +324,26 @@ object Build {
         transform: Affine = Affine.identity(),
         id: String? = null,
     ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style, transform, id)
+
+    /**
+     * Mint a fresh [SvgView] with a new [NodeId] (issue #224, STR-8).
+     *
+     * The produced node is a definitional named viewport — it projects to
+     * nothing and is consulted only when the document is rendered by a
+     * referenced view id (`file.svg#viewId`), where its [viewBox] /
+     * [preserveAspectRatio] replace the root's for the canvas fit. The
+     * imperative form, used by the parser and test fixtures. Mirrors [symbol].
+     *
+     * @param id The SVG `id=` string by which a fragment selects this view.
+     * @param viewBox The named viewport's `viewBox`, or `null` when none.
+     * @param preserveAspectRatio The named viewport's fit policy.
+     */
+    fun view(
+        id: String? = null,
+        viewBox: Rect? = null,
+        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+        transform: Affine = Affine.identity(),
+    ): SvgView = SvgView(NodeId.mint(), id, viewBox, preserveAspectRatio, transform)
 
     /**
      * Mint a fresh [SvgLinearGradient] with a new [NodeId]. Unset

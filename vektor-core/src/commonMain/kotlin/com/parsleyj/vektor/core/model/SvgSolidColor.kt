@@ -1,0 +1,36 @@
+package com.parsleyj.vektor.core.model
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.paint.Color
+
+/**
+ * The SVG Tiny 1.2 `<solidColor>` element (issue #225, PAI-11): a
+ * DEFINITIONAL PAINT-SERVER leaf defining a single solid paint —
+ * a colour ([solidColor]) multiplied by an alpha ([solidOpacity]) —
+ * referenceable as `fill="url(#id)"` / `stroke="url(#id)"`.
+ *
+ * Modeled as a leaf-ish [SvgNode] (NOT an [SvgContainer]): it has no
+ * children, mirroring the [SvgFilter] precedent. It is also NOT
+ * [SvgStylable] — a `<solidColor>` carries no rendered presentation
+ * style of its own; its `solid-color`/`solid-opacity` properties are
+ * read directly into [solidColor]/[solidOpacity] at parse time, not via
+ * the [Style] cascade.
+ *
+ * Like every paint server (gradients, patterns) it projects to nothing
+ * on its own; it is reached only when an element references it through a
+ * `url(#id)` paint, where `resolvePaintServer`
+ * ([com.parsleyj.vektor.core.paint.resolvePaintServer]) collapses it to a
+ * single `Solid` paint (colour × opacity) — a degenerate gradient.
+ *
+ * The primary constructor is `internal`; mint via [Build.solidColor].
+ */
+@ConsistentCopyVisibility
+data class SvgSolidColor internal constructor(
+    override val nodeId: NodeId,
+    override val id: String?,
+    /** The `solid-color` paint colour (before [solidOpacity] multiplication). */
+    val solidColor: Color,
+    /** The `solid-opacity` alpha multiplier (0..1) applied to [solidColor]. */
+    val solidOpacity: Float,
+    override val transform: Affine = Affine.identity(),
+) : SvgNode

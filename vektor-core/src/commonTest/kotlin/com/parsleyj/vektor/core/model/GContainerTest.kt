@@ -20,8 +20,10 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.BasicShapesProjectGeometry
 import com.parsleyj.vektor.core.projection.Container
@@ -59,6 +61,8 @@ class GContainerTest {
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
             -> fail("expected a stylable node, got ${node::class.simpleName}")
         }
 

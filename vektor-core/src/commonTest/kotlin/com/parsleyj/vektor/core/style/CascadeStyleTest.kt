@@ -24,8 +24,10 @@ import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.attribute
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -75,6 +77,8 @@ class CascadeStyleTest {
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
             -> fail("expected a stylable node, got ${node::class.simpleName}")
         }
 

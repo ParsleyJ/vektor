@@ -18,9 +18,11 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.setAttrInternal
 import com.parsleyj.vektor.core.model.withChildren
 import kotlinx.collections.immutable.ImmutableList
@@ -288,6 +290,8 @@ suspend fun loadAssets(
             }
 
             is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
             is SvgUse,
             is SvgCircle, is SvgRect, is SvgEllipse, is SvgLine, is SvgPolygon,
             is SvgPolyline, is SvgPath, is SvgText, is SvgTitle, is SvgDesc,
@@ -400,6 +404,8 @@ private suspend fun resolveTileNode(
         is SvgGradient,
         is SvgPattern,
         is SvgFilter,
+        is SvgSolidColor,
+        is SvgView,
         is SvgUse,
         is SvgTitle,
         is SvgDesc,

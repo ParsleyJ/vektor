@@ -41,6 +41,7 @@ import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
+import com.parsleyj.vektor.core.style.VectorEffect
 import com.parsleyj.vektor.core.style.Visibility
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -307,6 +308,22 @@ internal fun parseSvgFillRule(raw: String): FillRule? =
     when (raw.trim()) {
         "nonzero" -> FillRule.NonZero
         "evenodd" -> FillRule.EvenOdd
+        else -> null
+    }
+
+/**
+ * Parse a `vector-effect` keyword to [VectorEffect] (issue #226, PAI-12).
+ *
+ * Recognises the AndroidSVG-supported subset, **case-sensitively**:
+ * `non-scaling-stroke` → [VectorEffect.NonScalingStroke], `none` →
+ * [VectorEffect.None]. Every other keyword (including SVG2's out-of-scope
+ * `non-scaling-size`/`non-rotation`/`fixed-position`) → `null`; the caller
+ * warns and leaves the attribute unset. Mirrors [parseSvgFillRule].
+ */
+internal fun parseSvgVectorEffect(raw: String): VectorEffect? =
+    when (raw.trim()) {
+        "non-scaling-stroke" -> VectorEffect.NonScalingStroke
+        "none" -> VectorEffect.None
         else -> null
     }
 

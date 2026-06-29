@@ -35,7 +35,12 @@ internal class StyleAttributeReader(
     fun read(): Style {
         val style = readPresentationOnly()
         val styleRaw = attribute("style") ?: return style
-        return applyCssDeclarationsTo(style, parseStyleDeclarations(styleRaw), this, warn)
+        return applyCssDeclarationsTo(
+            style,
+            parseStyleDeclarations(stripStyleAttributeComments(styleRaw)),
+            this,
+            warn,
+        )
     }
 
     /**
@@ -62,12 +67,14 @@ internal class StyleAttributeReader(
     /**
      * Read the raw `style=""` declarations of the current element without
      * applying them. Returns an empty list when the attribute is absent.
+     * CSS block comments (`/* ... */`) are stripped before declaration
+     * splitting, matching the treatment of `<style>` block content.
      * Used by the CSS cascade to keep inline declarations separate from the
      * presentation-attribute surface.
      */
     fun readInlineDeclarations(): List<StyleDeclaration> {
         val styleRaw = attribute("style") ?: return emptyList()
-        return parseStyleDeclarations(styleRaw)
+        return parseStyleDeclarations(stripStyleAttributeComments(styleRaw))
     }
 
     /**
@@ -339,6 +346,13 @@ internal class StyleAttributeReader(
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+            // vector-effect (#226): normal presentation attribute (NOT cssOnly).
+            styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
+            // viewport-fill / viewport-fill-opacity (#227): normal presentation
+            // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
+            // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
+            paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
+            styleProp("viewport-fill-opacity", { s, v -> s.copy(viewportFillOpacity = v) }, ::parseSvgOpacity),
         )
 
     // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).

@@ -19,8 +19,10 @@ import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
@@ -53,6 +55,8 @@ class ClipPathModelTest {
             is SvgLinearGradient,
             is SvgRadialGradient,
             is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
             -> fail("expected a stylable node, got ${node::class.simpleName}")
         }
 

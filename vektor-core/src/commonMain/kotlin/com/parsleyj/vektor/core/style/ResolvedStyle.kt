@@ -128,6 +128,12 @@ value class ResolvedStyle(
     /** Resolved `unicode-bidi` (initial: [UnicodeBidi.NORMAL] — default bidi participation). */
     val unicodeBidi: UnicodeBidi get() = style.unicodeBidi ?: SvgInitialValues.UNICODE_BIDI
 
+    /** Resolved `vector-effect` (initial: [VectorEffect.None] — no effect). */
+    val vectorEffect: VectorEffect get() = style.vectorEffect ?: SvgInitialValues.VECTOR_EFFECT
+
+    /** Resolved `viewport-fill-opacity` (initial: 1). */
+    val viewportFillOpacity: Float get() = style.viewportFillOpacity ?: SvgInitialValues.VIEWPORT_FILL_OPACITY
+
     /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
     val fontFamily: String? get() = style.fontFamily
 
@@ -139,6 +145,9 @@ value class ResolvedStyle(
 
     /** Nullable BY DESIGN (initial `0 0` has no non-null encoding); passes [Style.transformOrigin] through unchanged. */
     val transformOrigin: TransformOrigin? get() = style.transformOrigin
+
+    /** Nullable BY DESIGN (initial `none` has no non-null encoding); passes [Style.viewportFill] through unchanged. */
+    val viewportFill: Paint? get() = style.viewportFill
 }
 
 /** Wrap this [Style] in a defaulting [ResolvedStyle] view. */

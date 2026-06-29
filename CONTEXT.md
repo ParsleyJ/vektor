@@ -133,3 +133,90 @@ hardcoded `kdocGateMainSourceDirs` list in the root `build.gradle.kts`.
 **Detached block twins:** every `context(ContainerScope)` DSL builder in `BuildDsl.kt` has a matching `Build.*` twin that runs the same block scope, collects its children/runs/stops, and returns the constructed node detached (not appended to any parent) — for use as `SvgDocument.append` / `replace` payloads.
 
 **Attribute DSLs (`com.parsleyj.vektor.build`):** three groups of helpers drop cleanly into unchanged `style=` / `transform=` builder parameters. `style { }` (`StyleScope` in `StyleBuild.kt`) mirrors named `Style` setters; `Color` values auto-wrap to `Paint.Solid`. `transform { }` (`TransformScope` in `TransformBuild.kt`) mirrors `Affine` companion factories as context setters that post-multiply in declaration order (first setter = leftmost / outermost SVG transform). `rgb` / `rgba` / `hex` / `color` build `Color` values; `deg` / `rad` convert or tag angle units before passing to the radian-taking `rotate`, `skewX`, and `skewY` setters.
+
+### CSS cascade (STR-1, ADR-0011)
+
+CSS is **on by default** since STR-1: `Parse.parse` passes `css = CssPolicy.Inline`
+unless the caller opts out with `CssPolicy.None`. The cascade resolves at parse
+time — `<style>` block rules are matched against each element's tag, id, class,
+attributes, and structural position, and the winning declarations are merged into
+the node's resolved `Style`, `transform`, and typed geometry fields. The
+downstream model and render pipeline see only resolved values; no selectors
+survive into `SvgDocument`. External or linked CSS (`@import`,
+`<?xml-stylesheet?>`) is out of scope — VeKTor has no CSS resolver.
+
+### Conditional processing (STR-2, ADR-0012)
+
+`<switch>` and the conditional-processing attributes (`requiredFeatures`,
+`requiredExtensions`, `systemLanguage`) are resolved at parse time — after the
+CSS cascade, before `Build.document`. The prune collapses each `<switch>` to the
+first child whose conditions pass, and drops any directly-rendered element
+(`<g>`, shapes, `<use>`, `<image>`, `<text>`, root `<svg>`) whose conditions
+fail. Definitional elements (`<clipPath>`, `<defs>`, `<symbol>`, gradients,
+`<filter>`, `<pattern>`) are **immune** — their conditional attributes are
+ignored, matching the resvg oracle. A failing root `<svg>` produces an empty
+document (blank canvas). The `systemLanguages` config defaults to `["en"]`;
+callers needing a different language environment pass it to the public `parse()`.
+
+### `<solidColor>` paint server (#225)
+
+`<solidColor>` is a definitional paint-server element (SVG Tiny 1.2 §11.8). It is
+modeled as `SvgSolidColor` — a leaf that is neither `SvgContainer` nor `SvgStylable`.
+Its two fields (`solidColor: Color`, `solidOpacity: Float`) collapse to a
+`ResolvedPaint.Solid` during paint resolution: `solidOpacity × alpha` folds into the
+color channel, and `Color.CurrentColor` resolves against the reference-site
+`currentColor`. Paint references to a `<solidColor>` id are handled in the
+`resolvePaintServer` dispatch alongside gradients and patterns. resvg v0.47 does not
+implement `<solidColor>`; acceptance is via unit tests only (ADR-0013).
+
+### `vector-effect: non-scaling-stroke` (#226)
+
+`VectorEffect` is a non-inherited style property (enum: `None` / `NonScalingStroke`).
+When `NonScalingStroke` is active, the `resolveStroke` projection step divides the
+authored stroke width by the **uniform-scale approximation** of the accumulated parent
+CTM — `√|det(CTM)|`. This is exact for `scale(k)` (the common case) and gives the
+geometric mean for non-uniform scales. The renderer's CTM then re-scales the width
+back, so the stroke appears at the authored device-pixel width regardless of transform
+scale. `VectorEffect` is NOT seeded in `Style.INITIAL`; the resolved default is
+`SvgInitialValues.VECTOR_EFFECT` (`None`). resvg v0.47 does not implement this
+effect; acceptance is via unit tests only (ADR-0013).
+
+### `viewport-fill` / `viewport-fill-opacity` (#227)
+
+`viewport-fill` and `viewport-fill-opacity` are non-inherited style properties (SVG
+Tiny 1.2 §11.12). In **v1 scope: root `<svg>` only**; nested `<svg>` and `<symbol>`
+viewports are not affected. The `Container` render-tree node carries a `viewportFill`
+paint (opacity-folded, null = no fill) and a `viewportRect` (the declared viewBox rect
+in user-space, null when the root has no viewBox). The renderer draws a filled
+rectangle covering `viewportRect` before the element's children. `viewportFill` is
+`null` BY DESIGN as its initial value (no non-null encoding of `none`); there is no
+`SvgInitialValues` constant for it. resvg v0.47 does not implement `viewport-fill`;
+acceptance is via unit tests only (ADR-0013).
+
+### `<view>` named viewport (#224)
+
+`<view>` is a definitional element (SVG Tiny 1.2 §18.5) that names an alternative
+viewport fragment. It is modeled as `SvgView` — a leaf that is neither `SvgContainer`
+nor `SvgStylable`. It carries `viewBox: Rect?` and
+`preserveAspectRatio: PreserveAspectRatio`. The element is parsed and indexed in the
+`SvgDocument.elementsById` map at parse time; it is **inert** in a default render (no
+influence on layout or painting). To render a named view, pass `viewId` to
+`rasterize(…, viewId = "myView")`: the matching `SvgView`'s `viewBox` and
+`preserveAspectRatio` replace the root's values for content-fit. A missing or
+non-`SvgView` id silently falls back to the root's own values. `<view>` is inert in
+resvg's plain render output; acceptance for parse + index uses a custom resvg fixture,
+and the `viewId` path is covered by unit tests (ADR-0013).
+
+### Custom fixture oracle and unit-test-only acceptance (ADR-0013)
+
+VeKTor maintains two acceptance paths for features outside the upstream resvg
+conformance suite:
+
+1. **Custom resvg fixtures** — hand-authored SVGs under
+   `vektor-render/test-resources/custom-fixtures/`, walked by `CustomFixtureSuiteTest`.
+   Used for features that resvg implements but the upstream suite does not cover (e.g.
+   `<view>` parse + index).
+2. **Unit-test-only** — for features resvg v0.47 does not implement (`<solidColor>`,
+   `viewport-fill`, `non-scaling-stroke`), acceptance is entirely via unit tests in
+   `vektor-core` / `vektor-parser`. AndroidSVG is used as an informal semantic
+   reference but not as a pixel oracle.

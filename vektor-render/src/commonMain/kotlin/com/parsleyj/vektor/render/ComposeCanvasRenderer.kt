@@ -37,6 +37,7 @@ import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.ImmutableList
+import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Paint as ComposePaint
@@ -167,8 +168,49 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     container.blendMode,
                     container.isolated,
                 ) {
+                    // Viewport background fill (issue #227): draw a filled rect
+                    // covering the viewport before any content, when the root
+                    // <svg> carries a `viewport-fill` property. The paint is
+                    // already opacity-folded (viewport-fill-opacity × alpha).
+                    val vFill = container.viewportFill
+                    val vRect = container.viewportRect
+                    if (vFill != null && vRect != null) {
+                        drawViewportBackground(vFill, vRect)
+                    }
                     for (child in container.children) drawNode(this, child, textMeasurer, paths)
                 }
+            }
+        }
+    }
+
+    /**
+     * Draw a filled rectangle covering [rect] with [paint] — the viewport
+     * background for issue #227. Only [ResolvedPaint.Solid] is handled;
+     * gradient/pattern viewport fills are silently omitted (a v1 gap
+     * consistent with the scope of issue #227).
+     *
+     * Called inside [drawContainer]'s group layer, after `applyCtm` and
+     * `withClip`, so [rect] is already in container-local (viewBox) space.
+     */
+    private fun DrawScope.drawViewportBackground(
+        paint: ResolvedPaint,
+        rect: Rect,
+    ) {
+        when (paint) {
+            is ResolvedPaint.Solid -> {
+                drawRect(
+                    color = ComposeColor(paint.color.r, paint.color.g, paint.color.b, paint.color.a),
+                    topLeft = Offset(rect.x, rect.y),
+                    size = ComposeSize(rect.width, rect.height),
+                )
+            }
+
+            ResolvedPaint.None,
+            is ResolvedPaint.Linear,
+            is ResolvedPaint.Radial,
+            is ResolvedPaint.Pattern,
+            -> {
+                Unit
             }
         }
     }

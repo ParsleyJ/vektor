@@ -1,0 +1,209 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.parse
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/**
+ * RED tests for issue #227 — `viewport-fill` / `viewport-fill-opacity` parse wiring.
+ *
+ * The parse wiring in [StyleAttributeReader] is already in place (`paintProp`
+ * registration for both attributes), so most of these tests are expected to be
+ * GREEN AT SCAFFOLD. They are included as regression locks.
+ *
+ * The TRULY RED test is T9 (render behavior) in [ViewportFillRenderTest] (jvmTest);
+ * the parse-side tests here confirm the data reaches the [Style] before projection.
+ */
+class ViewportFillParseTest {
+    // -------------------------------------------------------------------------
+    // T8a — viewport-fill presentation attribute parses into Style.viewportFill
+    // -------------------------------------------------------------------------
+
+    /**
+     * `viewport-fill="blue"` on a `<rect>` must set `style.viewportFill` to
+     * `Paint.Solid(Color.Resolved(0,0,1,1))`.
+     *
+     * GREEN AT SCAFFOLD: the `paintProp("viewport-fill", ...)` registration is real
+     * and was wired before the RED phase. Included as a regression lock.
+     */
+    @Test
+    fun `viewport-fill presentation attribute parses onto Style viewportFill`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
+                )
+            val rect =
+                result.doc.root.children
+                    .single() as?
+                    SvgRect
+                    ?: fail("expected SvgRect")
+            val fill = assertIs<Paint.Solid>(rect.style.viewportFill)
+            val color = assertIs<Color.Resolved>(fill.color)
+            assertEquals(0f, color.r, "viewport-fill=blue: r must be 0")
+            assertEquals(0f, color.g, "viewport-fill=blue: g must be 0")
+            assertEquals(1f, color.b, "viewport-fill=blue: b must be 1")
+        }
+
+    // -------------------------------------------------------------------------
+    // T8b — viewport-fill-opacity presentation attribute parses correctly
+    // -------------------------------------------------------------------------
+
+    /**
+     * `viewport-fill-opacity="0.5"` on a `<rect>` must set `style.viewportFillOpacity = 0.5`.
+     *
+     * GREEN AT SCAFFOLD: registration is real. Included as a regression lock.
+     */
+    @Test
+    fun `viewport-fill-opacity presentation attribute parses onto Style viewportFillOpacity`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><rect width="10" height="10" viewport-fill-opacity="0.5"/></svg>""",
+                )
+            val rect =
+                result.doc.root.children
+                    .single() as?
+                    SvgRect
+                    ?: fail("expected SvgRect")
+            assertEquals(
+                0.5f,
+                rect.style.viewportFillOpacity,
+                "viewport-fill-opacity=0.5 must parse to 0.5",
+            )
+        }
+
+    // -------------------------------------------------------------------------
+    // T8c — viewport-fill via style="" attribute is also read
+    // -------------------------------------------------------------------------
+
+    /**
+     * `style="viewport-fill:blue"` must set the same `Style.viewportFill` as the
+     * presentation-attribute form.
+     *
+     * GREEN AT SCAFFOLD: the CSS-style-property path reuses the same registration
+     * as the presentation-attribute path. Included as a regression lock.
+     */
+    @Test
+    fun `viewport-fill in style attribute sets viewportFill identically to presentation attr`() =
+        runTest {
+            val presentationResult =
+                parse(
+                    """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
+                )
+            val styleResult =
+                parse(
+                    """<svg><rect width="10" height="10" style="viewport-fill:blue"/></svg>""",
+                )
+            val presentationRect =
+                presentationResult.doc.root.children
+                    .single() as?
+                    SvgRect
+                    ?: fail("expected SvgRect (presentation)")
+            val styleRect =
+                styleResult.doc.root.children
+                    .single() as?
+                    SvgRect
+                    ?: fail("expected SvgRect (style)")
+            assertEquals(
+                presentationRect.style.viewportFill,
+                styleRect.style.viewportFill,
+                "viewport-fill via style= must produce the same Paint as the presentation-attribute form",
+            )
+        }
+
+    // -------------------------------------------------------------------------
+    // T8d — absent viewport-fill stays null (initial = none)
+    // -------------------------------------------------------------------------
+
+    /**
+     * When `viewport-fill` is not authored, `style.viewportFill` must be `null`
+     * (the `none` initial value encoded as null-by-design, per the Style KDoc).
+     *
+     * GREEN AT SCAFFOLD: a no-op. Confirms the initial-null contract is upheld.
+     */
+    @Test
+    fun `absent viewport-fill leaves viewportFill null`() =
+        runTest {
+            val result = parse("""<svg><rect width="10" height="10"/></svg>""")
+            val rect =
+                result.doc.root.children
+                    .single() as?
+                    SvgRect
+                    ?: fail("expected SvgRect")
+            assertNull(
+                rect.style.viewportFill,
+                "unset viewport-fill must leave Style.viewportFill null (initial = none)",
+            )
+        }
+
+    // -------------------------------------------------------------------------
+    // T8e — viewport-fill="currentColor" resolves to the element's color (not black)
+    // -------------------------------------------------------------------------
+
+    /**
+     * `<svg viewport-fill="currentColor" color="blue">` must project a root
+     * [Container] whose [Container.viewportFill] is a [ResolvedPaint.Solid] with
+     * blue (r=0, g=0, b=1), not the initial black.
+     *
+     * The pre-fix cascade passed `viewportFill` through raw without calling
+     * [rewriteCurrentColor], so [resolveViewportFill] hit its [Paint.CurrentColor]
+     * defensive arm and returned [SvgInitialValues.COLOR] (black).
+     */
+    @Test
+    fun `viewport-fill currentColor resolves to the element color not black`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg viewBox="0 0 100 100" viewport-fill="currentColor" color="blue">""" +
+                        """<rect x="10" y="10" width="10" height="10" fill="red"/>""" +
+                        """</svg>""",
+                )
+            val root = extractViewportFillRoot(result.doc.renderTree())
+            val vf =
+                when (val v = root.viewportFill) {
+                    is ResolvedPaint.Solid -> v
+
+                    null,
+                    ResolvedPaint.None,
+                    is ResolvedPaint.Linear,
+                    is ResolvedPaint.Radial,
+                    is ResolvedPaint.Pattern,
+                    -> fail("expected ResolvedPaint.Solid for viewport-fill=currentColor(blue), got $v")
+                }
+            assertEquals(0f, vf.color.r, "viewport-fill currentColor=blue: r must be 0")
+            assertEquals(0f, vf.color.g, "viewport-fill currentColor=blue: g must be 0")
+            assertEquals(1f, vf.color.b, "viewport-fill currentColor=blue: b must be 1")
+        }
+}
+
+// ---------------------------------------------------------------------------
+// Private helpers (file-level per no-local-fun rule)
+// ---------------------------------------------------------------------------
+
+private fun extractViewportFillRoot(tree: List<Renderable>): Container =
+    when (val root = tree.single()) {
+        is Container -> root
+
+        is PathLike,
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> fail("expected a Container at the root, got ${root::class.simpleName}")
+    }
