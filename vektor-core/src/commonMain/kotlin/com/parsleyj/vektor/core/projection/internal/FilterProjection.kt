@@ -29,7 +29,7 @@ import kotlin.math.sin
  * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
  * document's element index; [FilterValue.Inline] uses its inline primitive
  * list directly. In both cases only the **first** primitive is mapped — the
- * multi-primitive DAG compositor is FLT-1 (#196), deferred.
+ * multi-primitive DAG compositor is not yet implemented (tracked #196).
  *
  * **Filter-region approximation (documented simplification):** `filterUnits`,
  * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
@@ -47,9 +47,9 @@ internal object FilterProjection {
      * - [FilterValue.Inline] → map the first primitive of
      *   [FilterValue.Inline.primitives] directly (via `firstOrNull`).
      *
-     * **Gotcha — single-primitive limit (v1):** only the first primitive
+     * **Known limitation — single-primitive:** only the first primitive
      * renders regardless of how many are in the list. The full list is present
-     * in [FilterValue.Inline.primitives] and ready for FLT-1's multi-primitive
+     * in [FilterValue.Inline.primitives] and ready for the multi-primitive compositor
      * DAG when it lands; no re-parse is needed.
      */
     fun resolve(
@@ -189,7 +189,7 @@ internal object FilterProjection {
      *
      * **Approximation:** 3σ covers >99% of a Gaussian kernel; shadow adds the
      * absolute offset on top. All other filter-region attributes (`x`, `y`,
-     * `width`, `height`, `filterUnits`, `primitiveUnits`) are ignored in v1.
+     * `width`, `height`, `filterUnits`, `primitiveUnits`) are ignored.
      */
     fun outsetBounds(
         bounds: Rect,

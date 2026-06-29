@@ -304,7 +304,7 @@ private fun desugarOpacity(
  * own alpha channel only; `drop-shadow` has no separate opacity argument).
  *
  * **Gotcha — `currentColor`:** `currentColor` in the color position resolves
- * to opaque black in v1; the element's computed `color` value is not
+ * to opaque black; the element's computed `color` value is not
  * threaded into the filter parser.
  */
 private fun desugarDropShadow(
@@ -362,8 +362,8 @@ private fun desugarDropShadow(
 
 /**
  * Scan [tokens] for the first token accepted by [Color.parse] and return it as
- * a [Color.Resolved]. `currentColor` resolves to opaque black (v1 gap: the
- * element's computed `color` is not available here). Returns opaque black if no
+ * a [Color.Resolved]. `currentColor` resolves to opaque black (known limitation:
+ * the element's computed `color` is not available here). Returns opaque black if no
  * token parses as a color (the CSS default for `drop-shadow`).
  */
 private fun parseDropShadowColor(tokens: List<String>): Color.Resolved {

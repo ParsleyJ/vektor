@@ -88,7 +88,7 @@ class TextPathFlatteningTest {
 
     /**
      * `pathById("r")` where `"r"` refers to a `<rect>` must return `null`
-     * — only `<path>` elements are valid textPath targets in v1 scope.
+     * — only `<path>` elements are valid textPath targets.
      *
      * GREEN-at-scaffold: pathById is already real.
      */

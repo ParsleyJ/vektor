@@ -136,7 +136,7 @@ data class ClipChild(
  * [Flood], (issue #203) [Morphology], and (issue #204) [ConvolveMatrix].
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
- * **v1 subset limitations (canonical list):**
+ * **Known limitations (canonical list):**
  * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
  *   `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR — no input, fills
  *   the default filter region), `feMorphology`, and `feConvolveMatrix` are
@@ -151,21 +151,21 @@ data class ClipChild(
  *   channel-mixing boundaries (feColorMatrix/feConvolveMatrix), or transfer
  *   knots (feComponentTransfer) will differ from a spec-compliant or resvg
  *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
- *   RGB transfers at score 100; the sRGB offset is a documented v1 gap.
+ *   RGB transfers at score 100; the sRGB offset is a documented known limitation.
  *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
  * - `feComponentTransfer` alpha-channel (`feFuncA`) transfers via a
  *   non-monotonic table diverge from a spec-compliant reference: the skiko
  *   `ColorFilter.makeTableARGB` implementation applies LUTs on a **premultiplied**
  *   surface, whereas the SVG spec operates on unpremultiplied channel values.
  *   The `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is
- *   SKIPped for this reason (a documented v1 gap). RGB transfers are correct
+ *   SKIPped for this reason (a documented known limitation). RGB transfers are correct
  *   and validated.
  * - `feConvolveMatrix` [ConvolveMatrix.bias] is applied on a **premultiplied**
  *   surface by the Skia backend: the skiko `makeMatrixConvolution` `bias`
  *   parameter operates after convolution on the premultiplied channel values,
  *   whereas the SVG spec defines bias on unpremultiplied values. Fixtures with
  *   a non-zero bias (`bias=0.5`, `bias=-0.5`) diverge from resvg; this is a
- *   documented v1 gap.
+ *   documented known limitation.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
@@ -180,7 +180,7 @@ data class ClipChild(
  *   ([ConvolveMatrix.orderX] × [ConvolveMatrix.orderY]).
  *   [Container.bounds] is pre-outset accordingly so the effect is not clipped.
  *   Results diverge from spec when the authored filter region is non-default.
- * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1 to
+ * - The `primitiveUnits=objectBoundingBox` scaling is NOT applied to
  *   [Offset], [Morphology], or [ConvolveMatrix] — those values are always
  *   treated as user-coordinate units. `kernelUnitLength` on `feConvolveMatrix`
  *   is also NOT applied.
@@ -302,7 +302,7 @@ sealed interface RenderEffectSpec {
      * `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is SKIPped
      * for this reason). RGB transfers ([tableR]/[tableG]/[tableB]) are unaffected
      * and validated by the `table-on-blue-with-sRGB-interpolation` fixture at
-     * score 100. This is a documented v1 gap; a monotonic `feFuncA` transfer
+     * score 100. This is a documented known limitation; a monotonic `feFuncA` transfer
      * works correctly in practice.
      */
     data class ComponentTransfer(
@@ -392,7 +392,7 @@ sealed interface RenderEffectSpec {
      * **Gotcha (bias units):** [bias] is applied on a **premultiplied** surface by
      * the Skia backend. SVG §15.18 defines bias on unpremultiplied values. Fixtures
      * with a non-zero [bias] will diverge from a spec-compliant reference — see the
-     * v1 limitations note on the [RenderEffectSpec] sealed interface.
+     * known limitations note on the [RenderEffectSpec] sealed interface.
      */
     data class ConvolveMatrix(
         /** Kernel width in cells (= `order` X component). */
@@ -474,8 +474,8 @@ data class PathLike(
      * `FILL, STROKE, MARKERS` order so pre-existing `PathLike(...)` / `copy`
      * / `withCtm` call sites remain source-compatible.
      *
-     * **v1 gap:** the [PaintOrderSlot.MARKERS] arm is inert — markers are
-     * unimplemented in v1 (deferred PAI-9), so that slot paints nothing; only
+     * **Known limitation:** the [PaintOrderSlot.MARKERS] arm is inert — markers are
+     * not yet implemented, so that slot paints nothing; only
      * the relative order of fill and stroke is observable.
      */
     val paintOrder: ImmutableList<PaintOrderSlot> =
@@ -576,7 +576,7 @@ data class Container(
     val isolated: Boolean = false,
     /**
      * Resolved `viewport-fill` background paint for this container (issue #227,
-     * v1 scope: root `<svg>` only). When non-null, the renderer draws a filled
+     * currently only the root `<svg>`). When non-null, the renderer draws a filled
      * rectangle covering [viewportRect] BEFORE the container's children, painting
      * the SVG viewport background.
      *
@@ -584,8 +584,8 @@ data class Container(
      * for the common case. The paint is already opacity-folded
      * (`viewport-fill-opacity × composed fill alpha`).
      *
-     * **v1 scope:** only the root `<svg>` carries a non-null value. Nested `<svg>`
-     * and `<symbol>` viewports are not in scope for v1 (deferred per issue #227).
+     * **Currently** only the root `<svg>` carries a non-null value. Nested `<svg>`
+     * and `<symbol>` viewports are not currently supported (tracked #227).
      * The [SvgSvg.Style.viewportFill] KDoc documents this scope boundary.
      *
      * Defaulted so all pre-existing `Container(...)` / `copy` / `withCtm` call
@@ -781,7 +781,7 @@ data class ResolvedTextStyle(
      *
      * Defaults to [TextDecoration.NONE] (no lines). When one or more lines
      * are active, the renderer paints them using this run's [fill] colour —
-     * no separate paint, no stroke, no independent opacity (v1 gap).
+     * no separate paint, no stroke, no independent opacity (known limitation).
      * Overline is drawn manually by the renderer; underline and line-through
      * are forwarded to the platform text decoration system.
      */
@@ -799,7 +799,7 @@ data class ResolvedTextStyle(
      * one `letterSpacing` unit beyond the final glyph's ink, which shifts
      * MIDDLE/END-anchored chunks rightward and causes the core text bounding-box
      * estimate to be wider than actual ink. The `filter-bbox` fixture is skipped
-     * for this reason (v1 known gap).
+     * for this reason (known limitation).
      */
     val letterSpacing: Float = 0f,
     /**
@@ -833,7 +833,7 @@ data class ResolvedTextStyle(
      * Defaults to [UnicodeBidi.NORMAL] (the `normal` initial) so pre-existing
      * `ResolvedTextStyle(...)` / `copy` call sites remain source-compatible.
      *
-     * Carried from the OWN-only cascaded `unicode-bidi`. v1 honors only the
+     * Carried from the OWN-only cascaded `unicode-bidi`. Currently honors only the
      * `normal`/`embed`/`bidi-override` subset (best-effort given Compose's
      * paragraph-level bidi); see [UnicodeBidi].
      */

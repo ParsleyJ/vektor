@@ -20,7 +20,7 @@ data class PathData(
 /**
  * A single step in a [PathData].
  *
- * The full v1 surface lives here so the renderer's translator can
+ * The full surface lives here so the renderer's translator can
  * dispatch via an exhaustive `when` from day one. Today's projection
  * only emits [MoveTo], [CubicTo], and [Close] (for the cubic-Bézier
  * circle approximation); the other variants are placeholders for

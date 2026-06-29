@@ -31,7 +31,7 @@ import kotlin.math.sqrt
  * substituting [android.graphics.BitmapShader] for the Skia `ImageShader`.
  *
  * Text in the tile: [SvgRenderer.draw] is called with `textMeasurer = null`.
- * Text nodes draw nothing in headless tile renders (v1 limitation;
+ * Text nodes draw nothing in headless tile renders (known limitation;
  * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
  */
 

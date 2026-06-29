@@ -813,7 +813,7 @@ internal class BasicShapesProjectGeometry(
      * `null` when none.
      *
      * For [SvgSvg] nodes that carry a `viewport-fill` style property
-     * (issue #227, v1 scope: root `<svg>` only), the resolved paint and
+     * (issue #227, currently root `<svg>` only), the resolved paint and
      * the viewport rect are carried on the returned [Container] so the
      * renderer can paint the background before the children.
      *
@@ -1014,7 +1014,7 @@ internal class BasicShapesProjectGeometry(
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
-        // clip="rect(...)" on <image> only — v1 scope. clip on non-image viewport elements deferred to PAI-8 #183.
+        // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
         val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst)
         val clipDefinition =
             when {
@@ -1672,7 +1672,7 @@ private class DefsEpochAccumulator {
 
 /**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
- * container (issue #227, v1 scope). Folds [viewportFillOpacity] into the color
+ * container (issue #227). Folds [viewportFillOpacity] into the color
  * channel or gradient alpha, mirroring the fill-paint resolution in [pathLike].
  *
  * - [Paint.None]: returns `null` (no background drawn).

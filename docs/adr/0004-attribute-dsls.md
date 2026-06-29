@@ -103,5 +103,5 @@ parameters), consistent with ADR-0003's DSL house style.
   equivalent hand-written value construction.
 - Mirror-field-name setters in `StyleScope` eliminate Style↔DSL name translation but
   retain verbose enum forms (`strokeLineCap(StrokeLineCap.Round)`).
-- Explicitly **deferred** as marginal for v1: a filter-primitive DSL and a
+- Explicitly **deferred** as marginal: a filter-primitive DSL and a
   polygon/polyline `points` helper — both remain value parameters for now.

@@ -85,12 +85,12 @@ class LetterSpacingParseTest {
 
     @Test
     fun `percent resolves against the 16-unit font-size base`() {
-        // v1 best-effort: % resolves against viewportRefLength = 16 (the parser's
+        // best-effort: % resolves against viewportRefLength = 16 (the parser's
         // fixed fallback, same as parseSvgFontSize). So "5%" → 5/100 * 16 = 0.8f.
         //
         // Note: the SVG spec says % resolves against font-size (not viewport); a
         // fully correct implementation would need the parent's resolved font size.
-        // v1 approximates with 16 because the parser has no layout context.
+        // The parser approximates with 16 because the parser has no layout context.
         val result = parseSvgLetterSpacing("5%")
         assertEquals(
             0.8f,

@@ -101,7 +101,7 @@ chain available in the model.
 However, `FilterProjection.resolve` maps only the **first** primitive via
 `firstOrNull` — the same `firstOrNull` used for the `url(#id)` path. The
 multi-primitive DAG compositor (FLT-1, issue #196, chaining multiple
-`RenderEffectSpec`s in a pixel pipeline) is deferred and out of v1 scope. Once
+`RenderEffectSpec`s in a pixel pipeline) is not yet implemented. Once
 FLT-1 lands, the full list is already present in `FilterValue.Inline.primitives`
 and no re-parse is required.
 
@@ -110,8 +110,8 @@ or has malformed arguments, `parseCssFilterFunctions` returns `null` and the
 `filterProp` handler leaves `Style.filter` unset (null), matching resvg's
 behaviour. The whole filter is discarded, not truncated.
 
-**Mixed `url()` + function-list** forms (`url(#f) blur(2px)`) are out of v1
-scope; the parser's `url(`-prefix branch handles one form and the function-list
+**Mixed `url()` + function-list** forms (`url(#f) blur(2px)`) are not currently
+supported; the parser's `url(`-prefix branch handles one form and the function-list
 branch handles the other — a value that starts with `url(` is always treated as
 a `Ref`, never as a mixed list.
 
@@ -128,7 +128,7 @@ a `Ref`, never as a mixed list.
   projection and cascade site branches exhaustively with `when` and no `else` —
   adding a new arm breaks all sites at compile time.
 - **Known limitation — multi-function chains (FLT-1, deferred):**
-  Only the first primitive of a CSS function chain renders in v1. Fixture pairs
+  Only the first primitive of a CSS function chain renders. Fixture pairs
   that exercise multi-function composition (`grayscale-and-opacity.svg`,
   `two-drop-shadow-function.svg`) remain deferred pending the FLT-1 DAG.
 - **Known limitation — mixed `url()` + function (FLT-1, deferred):**
@@ -140,7 +140,7 @@ a `Ref`, never as a mixed list.
   0 and two-value `stdDeviation` (anisotropic blur) is not supported.
   Fixtures: `blur-function-two-values.svg`, `drop-shadow-function-em-values.svg`.
 - **Known limitation — `currentColor` in `drop-shadow`:**
-  `currentColor` in the shadow colour argument resolves to opaque black in v1.
+  `currentColor` in the shadow colour argument resolves to opaque black.
   The element's computed `color` is not threaded into the filter parser.
 - **Known limitation — sRGB working space:**
   VeKTor computes all filter effects in sRGB; the SVG spec default for

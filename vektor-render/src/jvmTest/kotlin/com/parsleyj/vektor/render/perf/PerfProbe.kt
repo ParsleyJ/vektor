@@ -19,7 +19,7 @@ import kotlin.system.measureNanoTime
 import kotlin.test.Test
 
 /**
- * Hand-authored micro-benchmark for the v1 soft performance targets,
+ * Hand-authored micro-benchmark for the soft performance targets,
  * measuring `renderTree` / `toCanvas` / `SvgRenderer.draw` /
  * `rasterize` (256×256) on a synthetic 100-node document, plus an approximate
  * retained-heap figure.
@@ -33,7 +33,7 @@ import kotlin.test.Test
  * ```
  *
  * Results print to stdout as `PERF …` lines and seed the x86_64-JVM reference
- * column of `docs/v1-perf-baseline.md`.
+ * column of `docs/perf-baseline.md`.
  */
 class PerfProbe {
     @Test

@@ -176,9 +176,9 @@ internal fun parseG(ctx: ParseContext): SvgG =
  * [SvgG] so presentation attributes cascade to children and `transform` applies,
  * but no clip is established and no new node type is introduced.
  *
- * `href`/`xlink:href` is consumed and discarded: VeKTor's v1 model does not yet
+ * `href`/`xlink:href` is consumed and discarded: VeKTor's model does not yet
  * surface link activation, so the hyperlink target is not retained. This is a
- * tracked v1 limitation (#237), not a property of the renderer — VeKTor draws
+ * known limitation (#237), not a property of the renderer — VeKTor draws
  * into an interactive Compose tree and could expose activation later. Unlike
  * [parseUse] and [parseImage], a missing href is NOT an error and no issue is
  * recorded; the element is always well-formed.
@@ -575,7 +575,7 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
  *
  * **Gotcha:** `parseSvgFloat` rejects percentage values (→ null → 0). Content
  * authored with percentage `dx`/`dy` will silently receive a zero offset — a
- * documented v1 gap shared with `primitiveUnits=objectBoundingBox` scaling.
+ * known limitation shared with `primitiveUnits=objectBoundingBox` scaling.
  */
 private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
@@ -1069,7 +1069,7 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
  * and opacity kept SEPARATE (the projection folds them together later).
  *
  * `flood-color`: parsed by [resolveFloodColor]; absent → opaque black
- * (SVG default); `currentColor` or `inherit` → opaque black (v1 gap).
+ * (SVG default); `currentColor` or `inherit` → opaque black (known limitation).
  * `flood-opacity`: parsed by [parseSvgOpacity] (accepts decimal or `%`, clamps
  * 0..1); absent → 1 (fully opaque, SVG default).
  *
@@ -1556,7 +1556,7 @@ private fun readPointsAttr(ctx: ParseContext): List<Point> {
 /**
  * Parse `<text>`: character data and `<tspan>` children collect
  * into [SvgTextRun]s. `x`/`y` accept coordinate LISTS per spec;
- * v1 honours the first value. Leading/trailing whitespace of the
+ * the parser honours the first value. Leading/trailing whitespace of the
  * whole element is trimmed after the default XML collapse.
  */
 internal fun parseText(ctx: ParseContext): SvgText {
@@ -1699,15 +1699,15 @@ private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
  * href causes those child runs to fall back to the straight baseline.
  *
  * `side`, `method`, and `spacing` attributes are read and silently discarded
- * — they have no corresponding model field and their SVG behaviour is out of
- * v1 scope (the conformance fixtures still graduate; resvg largely ignores
- * them too).
+ * — they have no corresponding model field and their SVG behaviour is not
+ * currently supported (the conformance fixtures still graduate; resvg largely
+ * ignores them too).
  */
 private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
     val href = ctx.readHrefAttr()?.removePrefix("#") ?: ""
     val startOffset =
         ctx.readAttr("startOffset", ::parseSvgLength) ?: Length(0f, LengthUnit.USER)
-    // Consume and ignore: side/method/spacing are out of v1 scope.
+    // Consume and ignore: side/method/spacing are not currently supported.
     ctx.pull.attribute("side")
     ctx.pull.attribute("method")
     ctx.pull.attribute("spacing")

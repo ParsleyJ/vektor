@@ -19,7 +19,7 @@ package com.parsleyj.vektor.core.style
  * Initial value: [Normal] (plain source-over alpha compositing — no
  * blending).
  *
- * **v1 note — non-separable modes:** the four non-separable HSL modes
+ * **Note — non-separable modes:** the four non-separable HSL modes
  * ([Hue], [Saturation], [Color], [Luminosity]) mix whole-pixel HSL
  * components rather than per-channel, and their rendered result may
  * DIVERGE across backends (skiko vs. Android `RenderEffect`); the

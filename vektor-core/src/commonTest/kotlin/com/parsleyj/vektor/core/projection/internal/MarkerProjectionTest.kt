@@ -26,7 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Unit tests for [MarkerProjection.expand] (PAI-9 #185, increment 4).
+ * Unit tests for [MarkerProjection.expand] (#185, increment 4).
  *
  * Verifies per-vertex marker instance synthesis: count, placement,
  * CTM encoding, markerUnits scaling, cycle guard, and NodeId freshness.

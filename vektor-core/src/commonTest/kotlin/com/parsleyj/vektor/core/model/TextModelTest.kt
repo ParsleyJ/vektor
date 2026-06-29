@@ -182,7 +182,7 @@ class TextModelTest {
             }
         val t = projectText(doc)
         assertNull(t.runs[0].style.fill)
-        assertNull(t.runs[1].style.fill, "paint-server text fills are out of v1 scope")
+        assertNull(t.runs[1].style.fill, "paint-server text fills are not currently supported")
     }
 
     @Test

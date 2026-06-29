@@ -177,7 +177,7 @@ class CssFilterFunctionsProjectionTest {
     // ---- inline multi-function → only first primitive applied ---------------
 
     /**
-     * The documented v1 subset limit: only the FIRST primitive in
+     * Known limitation: only the FIRST primitive in
      * [FilterValue.Inline.primitives] is mapped to a [RenderEffectSpec].
      * A two-primitive Inline (grayscale then blur) must project to a
      * [RenderEffectSpec.ColorMatrix] (from the first primitive), NOT a Blur.

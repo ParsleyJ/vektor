@@ -233,7 +233,7 @@ internal object PaintProjection {
  * **Uniform-scale approximation:** `√(|a·d − b·c|)` is exact for uniform
  * `scale(k)` transforms (the SVG `non-scaling-stroke` common case) and gives
  * the geometric mean for non-uniform scales (`scaleX ≠ scaleY`). This is the
- * documented v1 approximation; anisotropic scale may produce a slight inaccuracy.
+ * documented approximation; anisotropic scale may produce a slight inaccuracy.
  *
  * A zero or near-zero scale (degenerate CTM) keeps [width] unchanged to avoid
  * division by zero.

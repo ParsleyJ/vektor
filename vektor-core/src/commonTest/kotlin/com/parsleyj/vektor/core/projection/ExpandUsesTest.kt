@@ -345,7 +345,7 @@ class ExpandUsesTest {
         assertEquals(1, clip.children.size, "the expanded use is a valid shape clip child")
     }
 
-    // ---- overflow: viewport-clip gate (PAI-8 #183) ---------------------------
+    // ---- overflow: viewport-clip gate (#183) ---------------------------
 
     /**
      * `<symbol>` with `style = Style(overflow = Overflow.VISIBLE)` (directly

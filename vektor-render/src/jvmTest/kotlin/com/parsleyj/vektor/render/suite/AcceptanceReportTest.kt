@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Contracts for the v1 resvg acceptance report ([acceptanceReport]) and the
+ * Contracts for the resvg acceptance report ([acceptanceReport]) and the
  * ≥ 80% in-scope pass-rate gate.
  *
  * "In scope" = every manifest entry with a threshold ([EntryPolicy.Pass] or
@@ -95,16 +95,16 @@ class AcceptanceReportTest {
     }
 
     /**
-     * The real v1 acceptance gate: reads the project's `expected.toml`, asserts the
+     * The real acceptance gate: reads the project's `expected.toml`, asserts the
      * overall in-scope pass-rate clears 80% on the JVM surface, and writes the HTML
-     * report to `build/reports/vektor/v1-acceptance-report.html`.
+     * report to `build/reports/vektor/acceptance-report.html`.
      */
     @Test
-    fun `v1 acceptance - JVM pass-rate clears 80 percent and report is written`() {
+    fun `acceptance - JVM pass-rate clears 80 percent and report is written`() {
         val manifest = loadManifest(Path.of("test-resources/expected.toml"))
         val report = acceptanceReport(manifest.entries)
 
-        val outPath = Path.of("build/reports/vektor/v1-acceptance-report.html")
+        val outPath = Path.of("build/reports/vektor/acceptance-report.html")
         Files.createDirectories(outPath.parent)
         Files.writeString(outPath, report.toHtml(surface = "jvm"))
 
@@ -114,7 +114,7 @@ class AcceptanceReportTest {
         )
         assertTrue(
             report.overallRate >= 0.80,
-            "v1 acceptance bar: in-scope pass-rate ${"%.1f".format(report.overallPercent)}% < 80% " +
+            "acceptance bar: in-scope pass-rate ${"%.1f".format(report.overallPercent)}% < 80% " +
                 "(${report.totalPassed}/${report.totalInScope}); report at $outPath",
         )
     }

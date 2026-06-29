@@ -742,11 +742,11 @@ sealed interface FilterPrimitive {
      * returns, never calling [drawChildren].
      *
      * **Gotcha:** `flood-color="currentColor"` and `flood-color="inherit"` are
-     * unsupported at filter-primitive scope in v1 — both resolve to opaque black.
+     * unsupported at filter-primitive scope — both resolve to opaque black.
      * Mirrors [DropShadow].
      *
      * **Gotcha:** explicit filter-primitive subregion attributes (`x`, `y`,
-     * `width`, `height` on the `<feFlood>` element) are NOT honored in v1 —
+     * `width`, `height` on the `<feFlood>` element) are NOT currently honored —
      * feFlood always fills the default filter region.
      */
     data class Flood(
@@ -823,7 +823,7 @@ sealed interface FilterPrimitive {
      * unparseable.
      *
      * **Gotcha:** [dx] and [dy] are user-coordinate units. Percentage values and
-     * `primitiveUnits=objectBoundingBox` scaling are NOT applied in v1 — the
+     * `primitiveUnits=objectBoundingBox` scaling are NOT currently applied — the
      * parser treats `%` as unparseable (→ 0) and the `primitiveUnits` attribute
      * is silently ignored. Content authored in fractional OBB units will render
      * with the wrong offset until this gap is closed.
@@ -859,7 +859,7 @@ sealed interface FilterPrimitive {
      * filter entirely, even though the other axis is non-zero.
      *
      * **Gotcha:** [radiusX]/[radiusY] are user-coordinate units; the
-     * `primitiveUnits=objectBoundingBox` scaling is NOT applied in v1.
+     * `primitiveUnits=objectBoundingBox` scaling is NOT currently applied.
      *
      * **Gotcha:** an absent or unknown `operator` keyword falls back to
      * `erode` (SVG §15.21 lacuna).
@@ -887,7 +887,7 @@ sealed interface FilterPrimitive {
      *
      * Because the kernel can mix channel values arbitrarily, the sRGB-vs-linearRGB
      * colour-space gap applies — see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
-     * v1 limitations (the same category as [ColorMatrix]).
+     * Known limitations (the same category as [ColorMatrix]).
      *
      * [inError] flags an in-error primitive per SVG §15.18 (e.g. `order ≤ 0`,
      * `kernelMatrix` length ≠ `orderX × orderY`, explicit `divisor=0`, or
@@ -905,7 +905,7 @@ sealed interface FilterPrimitive {
      * (§15.18 lacuna).
      *
      * **Gotcha:** `kernelUnitLength` and `primitiveUnits=objectBoundingBox` scaling
-     * are NOT applied in v1 — a documented gap.
+     * are NOT currently applied — a documented gap.
      */
     data class ConvolveMatrix(
         /** Kernel width in cells (`order` X component). */
@@ -1090,7 +1090,7 @@ sealed interface TransferFunction {
  * **Gotcha:** `saturate` and `hueRotate` operate on sRGB channel values,
  * not the SVG-default linearRGB `color-interpolation-filters`. Colours
  * near channel-mixing boundaries will differ from a spec-compliant or
- * resvg reference (a v1 gap; see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
+ * resvg reference (a known limitation; see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
  * limitations note).
  */
 sealed interface ColorMatrixType {

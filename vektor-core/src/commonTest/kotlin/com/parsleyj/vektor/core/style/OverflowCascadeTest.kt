@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Cascade tests for `overflow` (PAI-8 #183).
+ * Cascade tests for `overflow` (#183).
  *
  * `overflow` is **NOT inherited** — the cascade resolves it own-only (the
  * `mixBlendMode`/`isolation` precedent). It is NOT seeded in [Style.INITIAL].

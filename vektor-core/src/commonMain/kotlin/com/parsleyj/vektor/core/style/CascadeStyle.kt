@@ -261,7 +261,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
                     ?.let { node.copy(stops = it) } ?: node
             }
 
-            // A pattern is not stylable and its tile is not cascaded in v1
+            // A pattern is not stylable and its tile is not cascaded
             // (ruling B pass-through; currentColor-at-definition parity for
             // tile content is deferred). TODO(#71 follow-up): if tile-content
             // currentColor parity is ever needed, cascade the tile here.

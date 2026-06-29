@@ -4,7 +4,7 @@ package com.parsleyj.vektor.parser.internal
  * The set of events emitted by [XmlPull].
  *
  * Note that the original POC also reused `END` to signal the
- * synthetic end of a self-closing element. The v1 port drops that
+ * synthetic end of a self-closing element. The port drops that
  * pattern: self-closing tags emit `START` with `selfClose = true`
  * and no follow-up `END` is fabricated — the caller is responsible
  * for not stacking the element when [XmlPull.selfClose] is set.

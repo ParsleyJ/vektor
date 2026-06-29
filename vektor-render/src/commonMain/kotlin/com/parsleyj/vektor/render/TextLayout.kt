@@ -204,7 +204,7 @@ private class PenAccumulator(
  * only nominally — measurement always passes `Density(1f)`, so one sp
  * IS one user unit. Family names map onto the CSS generic families;
  * any other name falls back to the platform default (by-name lookup
- * needs platform font APIs — out of v1 scope).
+ * needs platform font APIs — not currently supported).
  *
  * `letterSpacing` is forwarded as `.sp` at the measure density (1 user
  * unit == 1 sp), so the spacing is absorbed into the whole-run advance
@@ -215,7 +215,7 @@ private class PenAccumulator(
  * therefore wider than the actual ink by one `letterSpacing` unit.
  * This shifts MIDDLE/END-anchored chunks and inflates the core text
  * bounding-box estimate; the `filter-bbox` fixture is skipped for this
- * reason (v1 known gap).
+ * reason (known limitation).
  */
 internal fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
     TextStyle(

@@ -13,11 +13,11 @@ package com.parsleyj.vektor.core.style
  * means "unset — inherit from parent" (resolved to [Normal] at the resolved
  * boundary by [SvgInitialValues.FONT_STRETCH]).
  *
- * **v1 gap — parsed and cascaded but NOT rendered.** Compose Multiplatform's
+ * **Known limitation: parsed and cascaded but NOT rendered.** Compose Multiplatform's
  * text stack has no faceted width selection (no API to request a condensed or
- * expanded face), so this property stops at the [ResolvedStyle] boundary in v1
+ * expanded face), so this property stops at the [ResolvedStyle] boundary
  * and never reaches the renderer. It is parsed, cascaded, and resolvable for
- * round-trip fidelity; honoring it in layout is deferred.
+ * round-trip fidelity; honoring it in layout is not yet implemented.
  *
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_STRETCH
  * @see ResolvedStyle.fontStretch

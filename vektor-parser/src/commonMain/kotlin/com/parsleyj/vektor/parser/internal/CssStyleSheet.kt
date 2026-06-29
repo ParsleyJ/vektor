@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.style.Style
 /**
  * One CSS simple selector — the atoms a compound selector is built from.
  *
- * A closed set (no combinators, no pseudo-classes in the v1 subset): the
+ * A closed set (no combinators, no pseudo-classes in the supported subset): the
  * universal selector, a type (tag-name) selector, a class selector, and an
  * id selector. Modeled as a `sealed interface` so every match/specificity
  * site dispatches with an exhaustive `when`.

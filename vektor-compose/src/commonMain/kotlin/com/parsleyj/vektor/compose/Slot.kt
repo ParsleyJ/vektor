@@ -84,7 +84,7 @@ fun slotResolver(
  * parameter even though the core types it wraps are compiled without the
  * Compose compiler: an unrelated document mutation re-projects to a
  * value-equal `SlotInfo` (structural sharing keeps the slot's node,
- * bounds, and ctm equal), so the slot's `SlotBox` skips — the v1
+ * bounds, and ctm equal), so the slot's `SlotBox` skips — the
  * recomposition-skip contract. A mutation to the slot's OWN node changes
  * [node] (and usually [bounds]/[ctm]), so the box recomposes.
  */

@@ -11,11 +11,11 @@ package com.parsleyj.vektor.core.style
  * means "unset — inherit from parent" (resolved to [AUTO] at the resolved
  * boundary by [SvgInitialValues.FONT_KERNING]).
  *
- * **v1 gap — parsed and cascaded but NOT rendered.** Compose Multiplatform's
+ * **Known limitation: parsed and cascaded but NOT rendered.** Compose Multiplatform's
  * text stack offers no way to disable Skia's kerning, so this property stops at
- * the [ResolvedStyle] boundary in v1 and never reaches the renderer. It is
+ * the [ResolvedStyle] boundary and never reaches the renderer. It is
  * parsed, cascaded, and resolvable for round-trip fidelity; honoring it in
- * layout is deferred.
+ * layout is not yet implemented.
  *
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_KERNING
  * @see ResolvedStyle.fontKerning

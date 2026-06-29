@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.core.style
 
 /**
- * The `vector-effect` property (issue #226, PAI-12): selects a coordinate
+ * The `vector-effect` property (issue #226): selects a coordinate
  * effect that decouples part of an element's rendering from the current
  * transform matrix (CTM).
  *
- * **v1 scope = the AndroidSVG-supported subset:** only [None] (the SVG
+ * **Currently the AndroidSVG-supported subset:** only [None] (the SVG
  * initial value) and [NonScalingStroke] are modeled. SVG2's other keywords
  * (`non-scaling-size`, `non-rotation`, `fixed-position`) are OUT OF SCOPE —
  * AndroidSVG does not support them either, so they parse to `null` (unset).

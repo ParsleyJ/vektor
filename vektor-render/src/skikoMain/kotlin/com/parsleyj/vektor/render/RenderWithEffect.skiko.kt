@@ -216,9 +216,9 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
             // factor — the reciprocal of SVG's divisor).
             // convolveAlpha = !preserveAlpha: Skia's convolveAlpha=true means the
             // kernel IS applied to alpha; SVG's preserveAlpha=true means it is NOT.
-            // NOTE (v1 gap): Skia applies the bias on the premultiplied surface;
+            // NOTE (known limitation): Skia applies the bias on the premultiplied surface;
             // SVG §15.18 defines it on unpremultiplied values → non-zero bias
-            // diverges from resvg (see RenderEffectSpec v1 limitations).
+            // diverges from resvg (see RenderEffectSpec limitations).
             // No input filter, no crop rect. Branch edgeMode exhaustively (no `else`).
             ImageFilter.makeMatrixConvolution(
                 kernelW = spec.orderX,

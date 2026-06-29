@@ -47,7 +47,7 @@ class VectorEffectParseTest {
     // -------------------------------------------------------------------------
 
     /**
-     * [parseSvgVectorEffect] correctly maps the v1 keywords.
+     * [parseSvgVectorEffect] correctly maps the keywords.
      * This test calls the internal coercer indirectly through a parse round-trip
      * so it stays on the public-API surface and exercises the registration wiring.
      *

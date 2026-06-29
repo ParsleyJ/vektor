@@ -267,8 +267,8 @@ internal class StyleAttributeReader(
      * - anything else → warn and unset.
      *
      * Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]. The CSS
-     * `mask` shorthand (image layers, position, etc.) is NOT supported in
-     * v1 — only the SVG `url(#id)` / `none` reference forms.
+     * `mask` shorthand (image layers, position, etc.) is NOT currently
+     * supported — only the SVG `url(#id)` / `none` reference forms.
      */
     private fun maskProp(
         cssName: String,
@@ -310,7 +310,7 @@ internal class StyleAttributeReader(
      * **Gotcha — url-prefix dispatch:** only the leading `url(` token determines
      * the branch. A value that starts with `url(` is always treated as a `Ref`,
      * even if additional function tokens follow — mixed `url()+function` forms are
-     * not composited in v1.
+     * not currently composited.
      */
     private fun filterProp(
         cssName: String,

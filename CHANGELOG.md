@@ -4,10 +4,10 @@ All notable changes to VeKTor are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project aims to adhere to
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — unreleased
+## [Unreleased]
 
-First public release. The repository is currently **private and unpublished**; the
-`1.0.0` git tag and any artifact publishing happen separately.
+The first release. The repository is currently **private and unpublished**; the
+git tag and any artifact publishing happen separately.
 
 ### Added — core capabilities
 
@@ -68,9 +68,9 @@ First public release. The repository is currently **private and unpublished**; t
 - Quality gates wired into `./gradlew check`: spotless (ktlint) formatting and a
   detekt public-API KDoc gate; a GitHub Actions CI workflow.
 - Rendering correctness measured against the vendored resvg test suite via SSIM;
-  v1 acceptance is ≥ 80% of in-scope entries at SSIM ≥ 90.
+  Acceptance is ≥ 80% of in-scope entries at SSIM ≥ 90.
 
-### Non-goals (v1)
+### Not currently supported
 
 SMIL animation, scripting, `<foreignObject>` (slots replace it), variable fonts,
 ICC color management, `<cursor>`, external stylesheet files, multi-primitive
@@ -103,4 +103,4 @@ deferred). No CLI binary, no batch rasterize API, no encoder other than PNG.
 - **Text font-fallback** differs slightly between iOS/Wasm and the JVM/Android
   Skia stacks; covered by the ±5 SSIM text-heavy tolerance.
 
-[1.0.0]: https://github.com/ParsleyJ/vektor-svg
+[Unreleased]: https://github.com/ParsleyJ/vektor-svg

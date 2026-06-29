@@ -14,7 +14,7 @@ import kotlin.test.assertNull
  * Parser tests for `unicode-bidi` coercion (TXT-3 #190).
  *
  * Covers:
- * - Pure coercion via [parseSvgUnicodeBidi] for the v1-honored subset.
+ * - Pure coercion via [parseSvgUnicodeBidi] for the supported subset.
  * - Deferred keywords (`isolate`, `isolate-override`, `plaintext`) → null.
  * - Case-insensitivity.
  * - Rejection of blank / `inherit` / garbage → null.
@@ -27,7 +27,7 @@ import kotlin.test.assertNull
  */
 class UnicodeBidiParseTest {
     // =========================================================================
-    // parseSvgUnicodeBidi — keyword coercion unit tests (v1-honored subset)
+    // parseSvgUnicodeBidi — keyword coercion unit tests (supported subset)
     // =========================================================================
 
     @Test
@@ -71,7 +71,7 @@ class UnicodeBidiParseTest {
     }
 
     // =========================================================================
-    // Deferred keywords — map to null (treated as unset in v1)
+    // Deferred keywords — map to null (treated as unset)
     // =========================================================================
 
     @Test
@@ -79,7 +79,7 @@ class UnicodeBidiParseTest {
         val result = parseSvgUnicodeBidi("isolate")
         assertNull(
             result,
-            "\"isolate\" is deferred in v1 and must return null (treated as unset → NORMAL); got $result",
+            "\"isolate\" is deferred and must return null (treated as unset → NORMAL); got $result",
         )
     }
 
@@ -88,7 +88,7 @@ class UnicodeBidiParseTest {
         val result = parseSvgUnicodeBidi("isolate-override")
         assertNull(
             result,
-            "\"isolate-override\" is deferred in v1 and must return null; got $result",
+            "\"isolate-override\" is deferred and must return null; got $result",
         )
     }
 
@@ -97,7 +97,7 @@ class UnicodeBidiParseTest {
         val result = parseSvgUnicodeBidi("plaintext")
         assertNull(
             result,
-            "\"plaintext\" is deferred in v1 and must return null; got $result",
+            "\"plaintext\" is deferred and must return null; got $result",
         )
     }
 

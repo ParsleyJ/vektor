@@ -19,8 +19,8 @@ import kotlin.test.assertTrue
  * (`fontSize = 24f`, baseline at `y = 40`).
  *
  * **Strategy — direction, not magnitude.**
- * The SVG spec allows trailing-spacing gaps at the end of each run (a v1
- * known gap), so the absolute pixel position of glyphs may shift. We
+ * The SVG spec allows trailing-spacing gaps at the end of each run (a
+ * known limitation), so the absolute pixel position of glyphs may shift. We
  * assert the DIRECTION of the change, not pixel-exact offsets:
  *
  * - Positive spacing → ink spans a WIDER horizontal extent than zero spacing.

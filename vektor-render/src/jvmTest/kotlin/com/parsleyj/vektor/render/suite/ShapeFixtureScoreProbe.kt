@@ -136,7 +136,7 @@ class ShapeFixtureScoreProbe {
                 "structure/use",
                 "structure/symbol",
                 "structure/defs",
-                // linear + radial gradients (pattern stays out of v1).
+                // linear + radial gradients (pattern not currently supported).
                 "paint-servers/linearGradient",
                 "paint-servers/radialGradient",
                 "paint-servers/stop",

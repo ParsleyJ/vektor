@@ -55,7 +55,7 @@ enum class PatternContentUnits {
  * Its tile template lives in [tile] (not on [SvgContainer.children]), so
  * every exhaustive `when (SvgNode)` site is compiler-checked rather than
  * silently absorbing a pattern into container behavior. The tile children
- * are NOT id-indexed and NOT walked by `doc.walk` / `getElementById` in v1.
+ * are NOT id-indexed and NOT walked by `doc.walk` / `getElementById`.
  *
  * Geometry attributes are nullable so `href` template inheritance can
  * distinguish authored values from defaults (first-set-wins down the href
@@ -64,7 +64,7 @@ enum class PatternContentUnits {
  *
  * The primary constructor is `internal`; mint via [Build.pattern].
  *
- * **v1 limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
+ * **Known limitations:** `viewBox`/`preserveAspectRatio` inner viewport and
  * `overflow` are not supported.
  *
  * @property tile the tile template children (NOT document content — not

@@ -151,11 +151,11 @@ class FeFloodParseTest {
 
     /**
      * `<feFlood flood-color="currentColor"/>` must fall back to opaque black
-     * in v1 (no inherited color context — `resolveFloodColor` maps
+     * (no inherited color context — `resolveFloodColor` maps
      * [Color.CurrentColor] to [Color.Resolved](0,0,0,1)).
      *
-     * FORWARD LOCK: stub returns black (correct v1 behavior). Passes at
-     * scaffold and locks the documented v1 currentColor contract.
+     * FORWARD LOCK: stub returns black (correct behavior). Passes at
+     * scaffold and locks the documented currentColor contract.
      */
     @Test
     fun `feFlood with currentColor falls back to black`() =
@@ -167,7 +167,7 @@ class FeFloodParseTest {
             assertEquals(
                 Color.Resolved(0f, 0f, 0f, 1f),
                 f.floodColor,
-                "currentColor must fall back to opaque black in v1",
+                "currentColor must fall back to opaque black",
             )
         }
 

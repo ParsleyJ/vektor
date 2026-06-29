@@ -1227,7 +1227,7 @@ internal fun parseSvgFontStretch(raw: String): FontStretch? {
 /**
  * Parse a `font-variant` attribute/property value into a [FontVariant].
  *
- * Grammar (v1 subset, case-insensitive): `normal | small-caps`.
+ * Grammar (supported subset, case-insensitive): `normal | small-caps`.
  *
  * - `normal` → [FontVariant.NORMAL].
  * - `small-caps` → [FontVariant.SMALL_CAPS].
@@ -1467,9 +1467,9 @@ internal fun parseSvgWordSpacing(raw: String): Float? {
  *   via [parseSvgLength] at a fixed 16-unit [LengthContext] (same best-effort
  *   basis as [parseSvgFontSize]: unitless values and absolute units resolve
  *   correctly; `em`-suffixed lengths diverge when the font size is not 16 —
- *   v1 known limitation).
+ *   known limitation).
  * - `inherit` → `null`. `baseline-shift` is NOT inherited; explicit `inherit`
- *   on a non-inherited property is treated as unset in v1 — there is no
+ *   on a non-inherited property is treated as unset — there is no
  *   special inherit path in the style-property plumbing. This is why
  *   `inheritance-3.svg` is skipped in the test suite.
  * - Unrecognised input → `null`; the caller leaves the attribute unset so the
@@ -1512,7 +1512,7 @@ internal fun parseSvgBaselineShift(raw: String): BaselineShift? {
 
 /**
  * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`
- * x/y/dx/dy accept LISTS (per-glyph positioning); v1 honours the first
+ * x/y/dx/dy accept LISTS (per-glyph positioning); the parser honours the first
  * value only.
  */
 internal fun parseSvgFirstNumber(raw: String): Float? =
@@ -1607,10 +1607,10 @@ internal fun parseSvgDirection(raw: String): Direction? =
 /**
  * Parse a `unicode-bidi` attribute/property value into a [UnicodeBidi].
  *
- * Grammar (v1 subset, case-insensitive): `normal | embed | bidi-override` map
+ * Grammar (supported subset, case-insensitive): `normal | embed | bidi-override` map
  * to [UnicodeBidi.NORMAL]/[UnicodeBidi.EMBED]/[UnicodeBidi.BIDI_OVERRIDE]. The
  * deferred keywords `isolate`, `isolate-override`, and `plaintext` parse to
- * `null` (treated as unset in v1 — isolation is deferred; see [UnicodeBidi]).
+ * `null` (treated as unset — isolation is deferred; see [UnicodeBidi]).
  * Blank, `inherit`, or any unrecognised keyword → `null` (caller leaves the
  * property unset so the resolved boundary defaults to [UnicodeBidi.NORMAL]).
  *
