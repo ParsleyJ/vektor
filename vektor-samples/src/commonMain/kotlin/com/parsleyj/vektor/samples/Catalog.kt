@@ -209,6 +209,29 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Opacity & blend",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Opacity",
+                            description =
+                                "fill-opacity and stroke-opacity per channel, versus opacity on the " +
+                                    "whole element: a semi-transparent fill with an opaque stroke, a " +
+                                    "faded stroke over a solid fill, and a group whose opacity fades " +
+                                    "fill and stroke together, all overlapping a colored backdrop.",
+                            path = "files/examples/opacity.svg",
+                        ),
+                        FileExample(
+                            title = "Blend modes & isolation",
+                            description =
+                                "mix-blend-mode multiply/screen/overlay over a gradient backdrop, and " +
+                                    "isolation=\"isolate\" creating a fresh backdrop so the same circles " +
+                                    "blend against each other instead of the page.",
+                            path = "files/examples/blend-mode.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
