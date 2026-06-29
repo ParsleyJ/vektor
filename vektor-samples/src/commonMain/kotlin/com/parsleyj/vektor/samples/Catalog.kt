@@ -232,6 +232,37 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Clip & mask",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Clip path",
+                            description =
+                                "clipPath hard-clipping a shape; clipPathUnits userSpaceOnUse vs " +
+                                    "objectBoundingBox. Two gradient rects clipped to a circle — the " +
+                                    "first in user-space coordinates, the second in 0..1 fractional " +
+                                    "coordinates of the rect's bounding box.",
+                            path = "files/examples/clip-path.svg",
+                        ),
+                        FileExample(
+                            title = "Mask (luminance)",
+                            description =
+                                "A luminance mask: white reveals, black hides, gray partially — using " +
+                                    "a white-to-black gradient. The blue rect fades from opaque on the " +
+                                    "left to transparent on the right.",
+                            path = "files/examples/mask-luminance.svg",
+                        ),
+                        FileExample(
+                            title = "Mask (alpha)",
+                            description =
+                                "An alpha mask using mask-type alpha: the mask's alpha channel drives " +
+                                    "coverage, ignoring color. Three black bands at fill-opacity 1, " +
+                                    "0.5 and 0.15 let through full, half and faint slices of the fill.",
+                            path = "files/examples/mask-alpha.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
