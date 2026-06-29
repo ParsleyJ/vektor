@@ -45,6 +45,33 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Shapes & paths",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Rectangles",
+                            description =
+                                "<rect> with sharp and rounded (rx/ry) corners, plus fill and " +
+                                    "stroke: a plain filled rect, a rounded one, and an outlined one.",
+                            path = "files/examples/shapes-rect.svg",
+                        ),
+                        FileExample(
+                            title = "Circle, ellipse & lines",
+                            description =
+                                "<circle>, <ellipse>, <line>, <polyline> and <polygon> together — " +
+                                    "one of each, laid out so every primitive reads clearly.",
+                            path = "files/examples/shapes-basic.svg",
+                        ),
+                        FileExample(
+                            title = "Path commands",
+                            description =
+                                "A single <path> exercising line, cubic and quadratic Béziers and an " +
+                                    "elliptical arc (M L C Q A Z), filled and stroked.",
+                            path = "files/examples/shapes-path.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
