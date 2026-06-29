@@ -18,12 +18,11 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * RED-phase tests for STR-7 (#187): tile `<use>` expansion in
- * [InliningExpandUses].
+ * Tests for STR-7 (#187): tile `<use>` expansion in [InliningExpandUses].
  *
- * All tests FAIL against the current code because the `is SvgPattern ->` arm
- * in [InliningExpandUses.expandNode] returns the pattern untouched and
- * [reident] does not recurse into tile children.
+ * Verifies that [InliningExpandUses] correctly expands `<use>` elements
+ * inside `<pattern>` tile children, guards against cycles, and recurses
+ * into tile children during reident.
  *
  * House rules: no `!!`; no local funs; exhaustive `when` over sealed
  * hierarchies; no `else`.

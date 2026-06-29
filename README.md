@@ -151,13 +151,23 @@ Animation recipes:
 | Images | `<image>` (`data:` built-in; bring your own resolver for the rest) |
 | Viewport | `viewBox`, `preserveAspectRatio` (all align × meet/slice) |
 | Accessibility | `<title>`, `<desc>`, `<metadata>` (parsed, kept in the tree, not rendered) |
+| Masking | `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`) |
+| Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance, `viewBox`) |
+| Markers | `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`, `refX`/`refY`, `overflow` clip |
+| Filters | `<filter>` (first primitive only) — `feGaussianBlur`, `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`, `feMorphology`, `feConvolveMatrix`; the last five no-op on Android |
+| CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default |
+| Conditional | `<switch>` + `requiredFeatures` / `requiredExtensions` / `systemLanguage` |
+| Text on a path | `<textPath>` (`startOffset`, `href`) and `<tref>` |
+| Hyperlinks | `<a>` parsed as a transparent group (link activation not yet surfaced) |
+| Tiny 1.2 extras | `<view>`, `<solidColor>`, `vector-effect="non-scaling-stroke"`, `viewport-fill` |
 
 **Explicit non-goals for v1** (parsed-but-ignored or dropped per `UnknownPolicy`):
-filters (`<filter>`, `feGaussianBlur`, the whole `feFoo` family), `<mask>`,
-`<pattern>` fills, markers, SMIL animation (`<animate>`, …), `<script>`,
-`<foreignObject>` (use slots instead), the CSS `<style>` element / external CSS,
-`<textPath>`, variable fonts, ICC color profiles, `<cursor>`, `<a>` hyperlinks,
-and `<switch>` / `requiredFeatures` / `systemLanguage`.
+SMIL animation (`<animate>`, …), `<script>`, `<foreignObject>` (use slots instead),
+variable fonts, ICC color profiles, `<cursor>`, external stylesheet files,
+multi-primitive filter graphs (`in`/`result` chaining) and the remaining
+primitives (`feComposite`, `feMerge`, `feBlend`, `feTile`, `feImage`, lighting,
+turbulence), and `<a>` link *activation* (the element itself parses — only the
+interaction is deferred).
 
 ## Performance targets
 

@@ -23,10 +23,6 @@ import kotlin.test.assertNull
  *   cases.
  * - End-to-end round-trip through [parse] for presentation attribute and
  *   `style=""` override.
- *
- * ALL pure-coercion tests RED: [parseSvgTransformOrigin] is a stub that
- * returns `null`. The end-to-end tests are also RED because the stub makes
- * the parser produce `null` for every `transform-origin` input.
  */
 class TransformOriginParserTest {
     // =========================================================================

@@ -7,11 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 
 /**
- * RED-phase tests for [orientAngleDegrees].
- *
- * All tests FAIL against the current `TODO("GREEN #185")` stub — they throw
- * [NotImplementedError]. They specify the SVG §11.6.2 marker-orientation
- * algorithm for the GREEN phase implementor.
+ * Tests for [orientAngleDegrees] covering the SVG §11.6.2 marker-orientation
+ * algorithm.
  *
  * Angle-comparison convention:
  *   Angles are normalized to [0°, 360°) via [normalizeAngle] before
@@ -20,7 +17,7 @@ import kotlin.test.assertFalse
  *
  * Direction convention:
  *   [MarkerVertex.inDir] and [MarkerVertex.outDir] are raw (un-normalized)
- *   vectors; [orientAngleDegrees] must normalize them internally before
+ *   vectors; [orientAngleDegrees] normalizes them internally before
  *   applying atan2.
  */
 class MarkerOrientTest {

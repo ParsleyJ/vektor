@@ -26,11 +26,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * RED-phase unit tests for [MarkerProjection.expand] (PAI-9 #185, increment 4).
+ * Unit tests for [MarkerProjection.expand] (PAI-9 #185, increment 4).
  *
- * All tests FAIL against the current stub (`return emptyList()`) — the count
- * or presence assertions will report "expected 1 but was 0". They will pass
- * once the GREEN implementation synthesises per-vertex marker instances.
+ * Verifies per-vertex marker instance synthesis: count, placement,
+ * CTM encoding, markerUnits scaling, cycle guard, and NodeId freshness.
  *
  * The viewport used throughout is 200×200 starting at the origin.
  */
@@ -127,7 +126,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T1 — marker-start only: L-path produces exactly 1 instance (start vertex)
-    // RED: stub returns emptyList() → assertEquals(1, result.size) fails
     // =========================================================================
 
     @Test
@@ -151,7 +149,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T2 — marker-end only: L-path produces exactly 1 instance (end vertex)
-    // RED: stub returns emptyList() → assertEquals(1, result.size) fails
     // =========================================================================
 
     @Test
@@ -175,7 +172,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T3a — marker-mid only: 3-vertex path produces exactly 1 mid instance
-    // RED: stub returns emptyList() → assertEquals(1, result.size) fails
     // =========================================================================
 
     @Test
@@ -199,9 +195,8 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T3b — marker-mid only: 2-vertex path produces 0 instances (no interior vertex)
-    // RED: stub returns emptyList() — PASSES at stub (expected=0).
-    // Kept as a regression guard: a naive implementation might wrongly place MID.
-    // GREEN-AT-STUB — documented explicitly.
+    // Regression guard: a naive implementation might wrongly place MID on an
+    // endpoint; correct behaviour is empty output when there is no interior vertex.
     // =========================================================================
 
     @Test
@@ -228,7 +223,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T4 — all three markers: 3-vertex path produces exactly 3 instances
-    // RED: stub returns emptyList() → assertEquals(3, result.size) fails
     // =========================================================================
 
     @Test
@@ -256,7 +250,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T5 — CTM placement: start-vertex instance transform translates to (0,0)
-    // RED: stub returns emptyList() → result.single() throws NoSuchElementException
     // =========================================================================
 
     @Test
@@ -344,7 +337,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T6 — markerUnits scaling: STROKE_WIDTH=4 vs USER_SPACE_ON_USE differ in scale
-    // RED: stub returns emptyList() → both result.single() throw
     // =========================================================================
 
     @Test
@@ -398,9 +390,6 @@ class MarkerProjectionTest {
 
     // =========================================================================
     // T7 — recursion guard: already-visited marker id → emptyList() + issue emitted
-    // RED: stub returns emptyList() but emits NO issue → assertNotNull(issue) fails
-    //      (or: issue assertions pass, but there is no distinction from the stub
-    //       purely returning empty; we also verify the issue itself is emitted)
     // =========================================================================
 
     @Test
@@ -433,7 +422,6 @@ class MarkerProjectionTest {
     // =========================================================================
     // T8 — fresh NodeIds: start and end instances from the same marker have distinct
     //      child NodeIds after reident — no id collision across placements.
-    // RED: stub returns emptyList() → assertEquals(2, result.size) fails
     // =========================================================================
 
     @Test

@@ -20,11 +20,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 /**
- * RED-phase tests for [PathData.length] and [PathData.pointAtLength].
- *
- * All tests FAIL against the current TODO() stubs in PathLength.kt
- * (they throw NotImplementedError). They specify the desired behaviour
- * for the GREEN phase implementor.
+ * Tests for [PathData.length], [PathData.pointAtLength], [PathData.tangentAtLength],
+ * and [PathData.frameAtLength].
  *
  * Tolerance guide:
  *  - Lines / Close: exact via Pythagoras — use 1e-4f.
@@ -435,7 +432,7 @@ class PathLengthTest {
     }
 
     // =========================================================================
-    // tangentAtLength — RED-phase tests for #194
+    // tangentAtLength
     // =========================================================================
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -657,7 +654,7 @@ class PathLengthTest {
     }
 
     // =========================================================================
-    // frameAtLength — RED-phase tests for #194
+    // frameAtLength
     // =========================================================================
 
     // ─────────────────────────────────────────────────────────────────────────

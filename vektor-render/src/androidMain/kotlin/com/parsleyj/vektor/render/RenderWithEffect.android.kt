@@ -102,10 +102,15 @@ private fun renderViaFlood(
 /**
  * Spatial convolution path (`feConvolveMatrix`, issue #204).
  *
- * Android exposes no public convolution `RenderEffect` (there is no
+ * Android exposes no *purpose-built* convolution `RenderEffect` (no
  * `createConvolveEffect`, and `ColorMatrixColorFilter` is a per-pixel colour op,
- * not a spatial kernel). The GREEN implementation must therefore apply the
- * convolution over an offscreen bitmap on the CPU, mirroring [renderViaMorphology].
+ * not a spatial kernel) — but the GREEN impl is NOT limited to the CPU. An AGSL
+ * `RuntimeShader` via `RenderEffect.createRuntimeShaderEffect` (API ≥ 33) can
+ * sample neighbour texels to run this separable kernel on the GPU, plugging into
+ * the same `RenderNode` path as the blur; raw GLES (`android.opengl.*`, ES3) is a
+ * broader-reach option that can also cover the software-canvas tier. A CPU
+ * offscreen pass (mirroring [renderViaMorphology]) stays the deterministic,
+ * headless-safe fallback.
  *
  * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
  * FLT-6's [renderViaMorphology] stub. The behaviour is still proven absent by the
@@ -113,9 +118,9 @@ private fun renderViaFlood(
  *
  * TODO(GREEN #204): apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
  *   gain `1 / [plan].divisor`, [plan].bias, anchor [plan].targetX × [plan].targetY,
- *   [plan].edgeMode, [plan].preserveAlpha) over an offscreen bitmap on the CPU —
- *   there is no hardware convolution RenderEffect on Android — then composite at
- *   [opacity].
+ *   [plan].edgeMode, [plan].preserveAlpha) — prefer a `createRuntimeShaderEffect`
+ *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
+ *   fallback — then composite at [opacity].
  *   Honor [plan].disabled: when `true`, render transparent (RGBA 0,0,0,0) and
  *   skip convolution entirely, matching the skiko in-error path (SVG §15.18).
  */
@@ -133,19 +138,24 @@ private fun renderViaConvolveMatrix(
 /**
  * Geometric erode/dilate path (`feMorphology`, issue #203).
  *
- * Android exposes no public morphology `RenderEffect` (there is no
+ * Android exposes no *purpose-built* morphology `RenderEffect` (no
  * `createErodeEffect` / `createDilateEffect`, and `ColorMatrixColorFilter` is a
- * per-pixel colour op, not a spatial kernel). The GREEN implementation must
- * therefore apply the erode/dilate over an offscreen bitmap on the CPU.
+ * per-pixel colour op, not a spatial kernel) — but the GREEN impl is NOT limited
+ * to the CPU. An AGSL `RuntimeShader` via `RenderEffect.createRuntimeShaderEffect`
+ * (API ≥ 33) can take per-channel min/max over the neighbourhood on the GPU
+ * (separable into two 1-D passes), plugging into the same `RenderNode` path as the
+ * blur; raw GLES (`android.opengl.*`, ES3) is a broader-reach option that can also
+ * cover the software-canvas tier. A CPU offscreen pass stays the deterministic,
+ * headless-safe fallback.
  *
  * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
  * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
  * by the Skiko-graded reference render tests.
  *
  * TODO(GREEN #203): apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
- *   [plan].ry, per [plan].operator) over an offscreen bitmap on the CPU — there
- *   is no hardware morphology RenderEffect on Android — then composite at
- *   [opacity].
+ *   [plan].ry, per [plan].operator) — prefer a `createRuntimeShaderEffect`
+ *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
+ *   fallback — then composite at [opacity].
  */
 private fun renderViaMorphology(
     scope: DrawScope,
@@ -189,11 +199,13 @@ private fun renderViaOffset(
 /**
  * Per-pixel, per-channel transfer path (issue #198).
  *
- * Android exposes no public per-channel table colour filter (the platform's
- * `android.graphics.RenderEffect` has no `createTableColorFilterEffect`, and
- * `ColorMatrixColorFilter` is a 4×5 matrix, not arbitrary LUTs). The GREEN
- * implementation must therefore apply the four LUTs over an offscreen bitmap on
- * the CPU.
+ * Android exposes no purpose-built per-channel table colour filter (no
+ * `createTableColorFilterEffect`, and `ColorMatrixColorFilter` is a 4×5 matrix,
+ * not arbitrary LUTs). Unlike the spatial kernels ([renderViaMorphology],
+ * [renderViaConvolveMatrix]), this is a per-pixel O(n) op, so a CPU offscreen LUT
+ * pass is the simplest, deterministic choice; an AGSL `RuntimeShader` LUT via
+ * `RenderEffect.createRuntimeShaderEffect` (API ≥ 33) is a possible GPU
+ * alternative but rarely worth it here.
  *
  * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
  * FLT-2's pre-API-31 colour-matrix stub. The behaviour is still proven absent
@@ -201,8 +213,8 @@ private fun renderViaOffset(
  *
  * TODO(GREEN #198): apply [plan]'s four 256-entry LUTs per channel over an
  *   offscreen bitmap (read pixels, map each channel byte through its table,
- *   write back), then composite at [opacity] — there is no hardware
- *   RenderEffect for arbitrary per-channel tables on Android.
+ *   write back), then composite at [opacity]. A `createRuntimeShaderEffect`
+ *   (API ≥ 33) LUT shader is an optional GPU alternative.
  */
 private fun renderViaComponentTransfer(
     scope: DrawScope,

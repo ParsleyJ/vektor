@@ -17,24 +17,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Parser RED tests for `<marker>` element attributes (PAI-9 #185), Increment 1.
+ * Parser tests for `<marker>` element attributes (PAI-9 #185), Increment 1.
  *
- * All tests in this file fail because [parseMarker] is a TODO stub: it ignores
- * every attribute except id/style/transform and always produces default values
- * (`markerWidth=3`, `markerHeight=3`, `orient=Angle(0f)`, `markerUnits=STROKE_WIDTH`,
- * `viewBox=null`, `refX=0`, `refY=0`). The coercion helpers [parseSvgMarkerUnits]
- * and [parseSvgOrient] throw TODO. Once GREEN implements all three, every test
- * here passes.
- *
- * Tests P1–P5 exercise the full set of marker attributes; P6 is the default-
- * attribute guard. P7 pins percent-unit preservation.
+ * Tests P1–P5 exercise the full set of marker attributes; P4 is the default-
+ * attribute regression guard. P5 pins percent-unit preservation.
  */
 class SvgMarkerParseTest {
     // =========================================================================
     // P1 — all attributes populated: units, orient, viewBox, ref, size
-    // RED: parseMarker stub ignores every attr; parseSvgMarkerUnits/parseSvgOrient
-    //      throw NotImplementedError, so the whole parse crashes or falls back
-    //      to defaults everywhere.
     // =========================================================================
 
     @Test
@@ -84,7 +74,6 @@ class SvgMarkerParseTest {
 
     // =========================================================================
     // P2 — orient="45" → Angle(45f); orient="auto-start-reverse" → AutoStartReverse
-    // RED: parseSvgOrient throws NotImplementedError.
     // =========================================================================
 
     @Test
@@ -130,7 +119,6 @@ class SvgMarkerParseTest {
 
     // =========================================================================
     // P3 — markerUnits="strokeWidth" (default keyword) and "bogus" (invalid) → STROKE_WIDTH
-    // RED: parseSvgMarkerUnits throws NotImplementedError.
     // =========================================================================
 
     @Test
@@ -172,8 +160,7 @@ class SvgMarkerParseTest {
     // =========================================================================
     // P4 — default marker (no attrs): width=3, height=3, orient=Angle(0), units=STROKE_WIDTH,
     //       refX=0, refY=0, viewBox=null.
-    // This test PASSES at scaffold because the stub already returns all defaults.
-    // Kept as a regression guard — must remain GREEN after GREEN phase.
+    // Regression guard: all defaults must hold regardless of other attribute changes.
     // =========================================================================
 
     @Test
@@ -228,7 +215,6 @@ class SvgMarkerParseTest {
 
     // =========================================================================
     // P5 — markerWidth="50%" preserves PERCENT unit (no resolved value)
-    // RED: parseMarker stub always returns default 3 USER for markerWidth.
     // =========================================================================
 
     @Test
