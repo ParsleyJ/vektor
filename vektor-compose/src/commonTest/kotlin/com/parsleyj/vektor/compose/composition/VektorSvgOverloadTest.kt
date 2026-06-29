@@ -56,7 +56,7 @@ class VektorSvgOverloadTest {
     /**
      * `Vektor(svg = svgWithUnknownElement, onIssue = sink::report)` mounts
      * without throwing, and after the initial composition settles the parse
-     * `Info` issue for the unknown `<marker>` element reaches `sink`.
+     * `Info` issue for the unknown `<foreignObject>` element reaches `sink`.
      *
      * Verifies AC2 of Issue #64: the string overload's `LaunchedEffect(result)`
      * replays parse issues into `onIssue` once the `produceState` parse completes.
@@ -71,7 +71,7 @@ class VektorSvgOverloadTest {
             val sink = mutableListOf<SvgIssue>()
             setContent {
                 Vektor(
-                    svg = SVG_WITH_UNKNOWN_MARKER_COMPOSE,
+                    svg = SVG_WITH_UNKNOWN_FOREIGNOBJECT_COMPOSE,
                     modifier = Modifier.size(100.dp),
                     onIssue = { sink += it },
                 )
@@ -84,11 +84,11 @@ class VektorSvgOverloadTest {
             // Poll for the parse Info issue to land. waitUntil returns as soon
             // as the condition is met (or throws on timeout); waitForIdle() hangs.
             waitUntil(timeoutMillis = 10_000) {
-                sink.any { it.severity == Severity.Info && "marker" in it.message }
+                sink.any { it.severity == Severity.Info && "foreignObject" in it.message }
             }
             assertTrue(
-                sink.any { it.severity == Severity.Info && "marker" in it.message },
-                "onIssue must receive the parse Info issue for the unknown <marker>; got $sink",
+                sink.any { it.severity == Severity.Info && "foreignObject" in it.message },
+                "onIssue must receive the parse Info issue for the unknown <foreignObject>; got $sink",
             )
         }
 
@@ -125,7 +125,7 @@ class VektorSvgOverloadTest {
                 @Suppress("UNUSED_EXPRESSION")
                 dummyTrigger
                 Vektor(
-                    svg = SVG_WITH_UNKNOWN_MARKER_COMPOSE,
+                    svg = SVG_WITH_UNKNOWN_FOREIGNOBJECT_COMPOSE,
                     modifier = Modifier.size(100.dp),
                     onIssue = { sink += it },
                 )
@@ -133,9 +133,9 @@ class VektorSvgOverloadTest {
             // Initial mount: wait for the parse issue to land.
             waitForIdle()
             waitUntil(timeoutMillis = 10_000) {
-                sink.any { it.severity == Severity.Info && "marker" in it.message }
+                sink.any { it.severity == Severity.Info && "foreignObject" in it.message }
             }
-            val countAfterMount = sink.count { it.severity == Severity.Info && "marker" in it.message }
+            val countAfterMount = sink.count { it.severity == Severity.Info && "foreignObject" in it.message }
             assertTrue(countAfterMount >= 1, "expected at least one parse Info issue after mount; got $sink")
 
             // Force a recomposition with the SAME svg string.
@@ -150,7 +150,7 @@ class VektorSvgOverloadTest {
 
             // Allow the recomposition to propagate synchronously (no idle needed
             // for a state-only recompose on the test dispatcher).
-            val countAfterRecompose = sink.count { it.severity == Severity.Info && "marker" in it.message }
+            val countAfterRecompose = sink.count { it.severity == Severity.Info && "foreignObject" in it.message }
             assertEquals(
                 countAfterMount,
                 countAfterRecompose,
@@ -170,12 +170,12 @@ class VektorSvgOverloadTest {
 // ---------------------------------------------------------------------------
 
 /**
- * An SVG string with an unknown `<marker>` element. Under the default
+ * An SVG string with an unknown `<foreignObject>` element. Under the default
  * [com.parsleyj.vektor.parser.UnknownPolicy.Drop] policy the parser emits an
- * `Info` issue whose message contains `"marker"`. Used by M1 and M2.
+ * `Info` issue whose message contains `"foreignObject"`. Used by M1 and M2.
  */
-private val SVG_WITH_UNKNOWN_MARKER_COMPOSE: String =
+private val SVG_WITH_UNKNOWN_FOREIGNOBJECT_COMPOSE: String =
     """<svg viewBox="0 0 100 100">""" +
-        """<marker id="m"><circle cx="9" cy="9" r="1"/></marker>""" +
+        """<foreignObject id="m"><circle cx="9" cy="9" r="1"/></foreignObject>""" +
         """<circle cx="50" cy="50" r="30" fill="#00ff00"/>""" +
         """</svg>"""

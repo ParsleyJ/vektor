@@ -11,6 +11,8 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MaskUnits
@@ -545,6 +547,87 @@ internal fun parseSvgMaskType(raw: String): MaskType? =
         "alpha" -> MaskType.ALPHA
         else -> null
     }
+
+/**
+ * Parse the `markerUnits` attribute keyword (issue #185). Case-sensitive per the
+ * SVG enumeration. Returns `null` on anything else; the caller warns and keeps
+ * the default ([MarkerUnits.STROKE_WIDTH]). Mirrors [parseSvgMaskUnits].
+ */
+internal fun parseSvgMarkerUnits(raw: String): MarkerUnits? =
+    when (raw.trim()) {
+        "strokeWidth" -> MarkerUnits.STROKE_WIDTH
+        "userSpaceOnUse" -> MarkerUnits.USER_SPACE_ON_USE
+        else -> null
+    }
+
+/**
+ * Parse the `orient` attribute of a `<marker>` (issue #185) into a [MarkerOrient].
+ * Returns `null` only when the value cannot be interpreted at all; per SVG §11.6.2
+ * the absent/unparseable lacuna is [MarkerOrient.Angle] of `0f`, applied by the
+ * caller, NOT here.
+ *
+ * Dispatch: `"auto"` → [MarkerOrient.Auto]; `"auto-start-reverse"` →
+ * [MarkerOrient.AutoStartReverse]; an `<angle>` (via [parseSvgAngle]) →
+ * [MarkerOrient.Angle]; else `null`.
+ */
+internal fun parseSvgOrient(raw: String): MarkerOrient? {
+    val trimmed = raw.trim()
+    return when (trimmed) {
+        "auto" -> {
+            MarkerOrient.Auto
+        }
+
+        "auto-start-reverse" -> {
+            MarkerOrient.AutoStartReverse
+        }
+
+        else -> {
+            val deg = parseSvgAngle(trimmed) ?: return null
+            MarkerOrient.Angle(deg)
+        }
+    }
+}
+
+/**
+ * Parse an SVG `<angle>` value (issue #185) into a magnitude in DEGREES.
+ *
+ * Accepts the four CSS angle units (case-insensitive suffix):
+ * - bare number or `deg` suffix → value as-is (already in degrees)
+ * - `rad` → value × 180/π
+ * - `grad` → value × 0.9 (400 grad = 360°)
+ * - `turn` → value × 360
+ *
+ * Returns `null` when the numeric part is missing or non-numeric, or the unit
+ * suffix is not one of the above. Sign is preserved.
+ */
+internal fun parseSvgAngle(raw: String): Float? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val (numStr, unit) = splitAngleUnit(trimmed)
+    val num = numStr.toFloatOrNull() ?: return null
+    return when (unit.lowercase()) {
+        "", "deg" -> num
+        "rad" -> (num * 180.0 / kotlin.math.PI).toFloat()
+        "grad" -> num * 0.9f
+        "turn" -> num * 360f
+        else -> null
+    }
+}
+
+/**
+ * Split a trimmed angle string into its numeric prefix and unit suffix.
+ *
+ * Scans backwards from the end of [s] consuming ASCII letters to find the
+ * unit suffix; the remainder is the numeric part. A string with no trailing
+ * letters returns the whole string as the numeric part with an empty unit.
+ */
+private fun splitAngleUnit(s: String): Pair<String, String> {
+    var unitStart = s.length
+    while (unitStart > 0 && s[unitStart - 1].isLetter()) {
+        unitStart--
+    }
+    return s.substring(0, unitStart) to s.substring(unitStart)
+}
 
 /**
  * Outcome of parsing a `clip-path` property value via the `url(#ref)`

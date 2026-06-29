@@ -9,6 +9,7 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -16,6 +17,8 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -29,6 +32,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgPath
@@ -433,6 +437,50 @@ fun symbol(
             style,
             transform,
             id,
+        ).also(scope.children::add)
+}
+
+/**
+ * Append a freshly minted [SvgMarker] to the enclosing [ContainerScope] — a
+ * definitional container whose children describe a symbol painted at the
+ * vertices of a referencing shape, never rendered directly.
+ *
+ * Reference the node from a shape via `Style(markerStart = id)` /
+ * `marker-start="url(#id)"` (and the mid/end counterparts). See [Build.marker]
+ * for the full parameter contract.
+ */
+context(scope: ContainerScope)
+@Suppress("LongParameterList")
+fun marker(
+    id: String? = null,
+    refX: Length = Length(0f, LengthUnit.USER),
+    refY: Length = Length(0f, LengthUnit.USER),
+    markerWidth: Length = Length(3f, LengthUnit.USER),
+    markerHeight: Length = Length(3f, LengthUnit.USER),
+    markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
+    orient: MarkerOrient = MarkerOrient.Angle(0f),
+    viewBox: Rect? = null,
+    preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    transform: Affine = Affine.identity(),
+    style: Style = Style(),
+    block: context(ContainerScope) () -> Unit = {},
+): SvgMarker {
+    val inner = ContainerScope()
+    with(inner) { block() }
+    return Build
+        .marker(
+            children = inner.children.toPersistentList(),
+            id = id,
+            refX = refX,
+            refY = refY,
+            markerWidth = markerWidth,
+            markerHeight = markerHeight,
+            markerUnits = markerUnits,
+            orient = orient,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            style = style,
+            transform = transform,
         ).also(scope.children::add)
 }
 

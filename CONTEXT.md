@@ -271,6 +271,29 @@ skip with reason comments in `expected.toml`.
 See ADR-0015 for the full geometry spec, placement model, and conformance
 details.
 
+### `<marker>` paint — projection-time vertex expansion (#185, C11, ADR-0016)
+
+`<marker>` is supported for `marker-start`, `marker-mid`, `marker-end`, and the
+`marker` shorthand; `orient` (`auto` / `auto-start-reverse` / fixed angle);
+`markerUnits` (`strokeWidth` default / `userSpaceOnUse`); `refX`/`refY`;
+`markerWidth`/`markerHeight`; `viewBox` + `preserveAspectRatio`; and
+overflow-hidden clipping (the SVG default — unset `overflow` clips content to the
+`markerWidth` × `markerHeight` box; only explicit `overflow="visible"` disables it).
+
+Marker instances are synthesised as ordinary `SvgG` nodes at **projection time**
+(not as a pipeline pre-pass) — one `<g>` per (placement, vertex) pair — and
+re-projected through the normal walk. The renderer needs no new code path or
+`Renderable` subtype. Expansion runs at the marker-bearing leaf arms (after the
+cascade) because placement needs the shape's per-command vertices, its resolved
+`stroke-width`, and the inherited `marker-*` refs — all post-cascade, per-leaf
+data. Vertex enumeration (`PathData.markerVertices()`) walks the unflattened
+command stream; orientation follows SVG §11.6.2 (`orientAngleDegrees`). The
+overflow clip is applied as a direct `ClipDefinition` (not a document-lookup
+`clip-path` ref) because synthetic nodes are not registered in `SvgDocument`.
+`<clipPath>` children suppress marker expansion, matching SVG spec §14.
+`marker-start/mid/end` cascade as inherited properties; `null` encodes both
+"unset" and `none`. See ADR-0016 for the full geometry spec and consequence table.
+
 ### Custom fixture oracle and unit-test-only acceptance (ADR-0013)
 
 VeKTor maintains two acceptance paths for features outside the upstream resvg

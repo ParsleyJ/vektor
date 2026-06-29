@@ -400,10 +400,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     /**
      * Paints fill/stroke in the resolved paint-order sequence.
      *
-     * Each slot in [paintOrder] is visited in order; the MARKERS slot is a
-     * no-op until PAI-9 (markers are unimplemented in v1). The canonical
-     * FILL→STROKE→MARKERS order produces byte-identical output to the previous
-     * hardcoded fill-then-stroke implementation.
+     * Each slot in [paintOrder] is visited in order; the MARKERS slot stays a
+     * structural no-op here BY DESIGN (#185). Marker symbols are not painted at
+     * this draw site: the projection stage synthesises one ordinary `<g>`
+     * Renderable per marker vertex (see
+     * `com.parsleyj.vektor.core.projection.internal.MarkerProjection`), so they
+     * paint through the normal container/shape draw path — this slot never gains
+     * draw logic. The canonical FILL→STROKE→MARKERS order produces byte-identical
+     * output to the previous hardcoded fill-then-stroke implementation.
      */
     private fun DrawScope.drawShape(
         composePath: Path,
@@ -423,7 +427,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     }
                 }
 
-                // Markers are deferred to PAI-9; this slot is intentionally inert in v1.
+                // Markers paint as ordinary <g> Renderables synthesised by the
+                // projection stage (MarkerProjection, #185), NOT at this draw
+                // site — so this slot is permanently inert, not merely deferred.
                 PaintOrderSlot.MARKERS -> {
                     Unit
                 }

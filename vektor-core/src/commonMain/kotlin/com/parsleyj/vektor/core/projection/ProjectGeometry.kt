@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -22,6 +23,7 @@ import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -52,12 +54,15 @@ import com.parsleyj.vektor.core.path.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.MarkerProjection
 import com.parsleyj.vektor.core.projection.internal.MaskChildLowering
 import com.parsleyj.vektor.core.projection.internal.MaskProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.OriginComponent
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
@@ -390,6 +395,11 @@ internal class BasicShapesProjectGeometry(
             //   the referencing element carries the post-effect on its Container.
             is SvgClipPath,
             is SvgMask,
+            // <marker> (#185) is definitional like <mask>/<symbol>: its content is
+            // reached only via marker-start/mid/end and never rendered directly.
+            // MUST precede the generic SvgContainer arm so the dispatcher never
+            // descends into the marker's children. (Marker placement is GREEN #185.)
+            is SvgMarker,
             is SvgDefs,
             is SvgSymbol,
             is SvgFilter,
@@ -462,45 +472,45 @@ internal class BasicShapesProjectGeometry(
             }
 
             is SvgCircle -> {
-                wrapWithEffects(node.style, ctx, projectCircle(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                val pathLike = projectCircle(node, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgRect -> {
-                wrapWithEffects(node.style, ctx, projectRect(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                val pathLike = projectRect(node, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgEllipse -> {
-                wrapWithEffects(node.style, ctx, projectEllipse(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                val pathLike = projectEllipse(node, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgLine -> {
-                wrapWithEffects(node.style, ctx, projectLine(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                val pathLike = projectLine(node, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgPolygon -> {
-                wrapWithEffects(
-                    node.style,
-                    ctx,
-                    projectPointChain(node, node.points, node.style, closed = true, ctx, parentCtm, visited),
-                    parentCtm,
-                    visited,
-                    applyFilter,
-                )
+                val pathLike = projectPointChain(node, node.points, node.style, closed = true, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgPolyline -> {
-                wrapWithEffects(
-                    node.style,
-                    ctx,
-                    projectPointChain(node, node.points, node.style, closed = false, ctx, parentCtm, visited),
-                    parentCtm,
-                    visited,
-                    applyFilter,
-                )
+                val pathLike = projectPointChain(node, node.points, node.style, closed = false, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgPath -> {
-                wrapWithEffects(node.style, ctx, projectPath(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                val pathLike = projectPath(node, ctx, parentCtm, visited)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
             }
 
             is SvgImage -> {
@@ -559,6 +569,73 @@ internal class BasicShapesProjectGeometry(
             visited,
             applyFilter,
         )
+
+    /**
+     * Append marker [Renderable]s alongside [shapeRenderable], if [style] carries
+     * at least one of `marker-start` / `marker-mid` / `marker-end`.
+     *
+     * When no marker property is set (the common case), returns [shapeRenderable]
+     * UNCHANGED — no allocation, byte-identical output.  When markers are present
+     * but [pathLike] is `null` (the shape was culled/degenerate), also returns
+     * [shapeRenderable] unchanged (there is no geometry to attach markers to).
+     *
+     * Paint order: per SVG §12.3, markers are drawn in `paint-order` order relative
+     * to fill and stroke.  The resolved [PaintOrderSlot.MARKERS] position is read
+     * from [style]; when it precedes both [PaintOrderSlot.FILL] and
+     * [PaintOrderSlot.STROKE] the markers are placed BEFORE the shape in the
+     * [Container]'s child list; otherwise they are placed AFTER (the default
+     * `FILL, STROKE, MARKERS` order).
+     *
+     * The synthetic [Container] uses an identity CTM and carries the shape and
+     * marker renderables as children, with [Renderable.localBounds] union as its
+     * bounds.  The [shapeRenderable]'s own CTM is preserved (it remains on the
+     * shape child).
+     *
+     * A member (not a local fun) per house rules.
+     *
+     * @param applyFilter when `false`, marker expansion is skipped and [shapeRenderable]
+     *   is returned unchanged. Per SVG spec, `<clipPath>` children contribute only their
+     *   silhouette geometry — markers (like filter and mask) have no effect. Mirrors the
+     *   `if (!applyFilter) return child` guard in [maybeWrapWithMask].
+     */
+    private fun withMarkersExpanded(
+        shapeRenderable: Renderable?,
+        pathLike: PathLike?,
+        style: Style,
+        ctx: ProjectionContext,
+        parentCtm: Affine,
+        visited: Set<String>,
+        applyFilter: Boolean = true,
+    ): Renderable? {
+        if (!applyFilter) return shapeRenderable
+        val resolved = style.resolved()
+        if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
+            return shapeRenderable
+        }
+        if (pathLike == null) return shapeRenderable
+        val markerRenderables = maybeExpandMarkers(style, ctx, pathLike.path, parentCtm, visited)
+        if (markerRenderables.isEmpty()) return shapeRenderable
+        val markersFirst =
+            resolved.paintOrder.indexOf(PaintOrderSlot.MARKERS).let { markersIdx ->
+                val fillIdx = resolved.paintOrder.indexOf(PaintOrderSlot.FILL)
+                val strokeIdx = resolved.paintOrder.indexOf(PaintOrderSlot.STROKE)
+                markersIdx < fillIdx && markersIdx < strokeIdx
+            }
+        val children =
+            if (markersFirst) {
+                (markerRenderables + listOfNotNull(shapeRenderable)).toPersistentList()
+            } else {
+                (listOfNotNull(shapeRenderable) + markerRenderables).toPersistentList()
+            }
+        val bounds =
+            children.fold(Rect(0f, 0f, 0f, 0f)) { acc, child -> acc.union(child.localBounds) }
+        return Container(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            children = children,
+            bounds = bounds,
+        )
+    }
 
     /**
      * Wrap [child] in a synthetic single-child [Container] carrying the
@@ -663,6 +740,69 @@ internal class BasicShapesProjectGeometry(
             clip = null,
             effect = effect,
         )
+    }
+
+    /**
+     * Project the `<marker>` symbol instances for one marker-bearing leaf whose
+     * geometry is [shapePath] and resolved style is [style] (#185). Returns the
+     * synthesised marker [Renderable]s — one per (placement, vertex) pair — ready to
+     * be appended after the shape's own renderable so markers paint on top; or the
+     * empty list when the leaf carries no marker reference.
+     *
+     * Gated on [style] carrying at least one of `marker-start` / `marker-mid` /
+     * `marker-end`: when all three are unset (the common case) this returns empty
+     * WITHOUT touching [MarkerProjection], so un-markered shapes project
+     * byte-identically to the pre-#185 path. When a ref is present, synthesis
+     * delegates to [MarkerProjection.expand], whose synthesised `<g>` nodes are
+     * each re-projected through [project] back into [Renderable]s.
+     *
+     * A member (not a local fun) per house rules; threads [parentCtm]/[visited]
+     * forward exactly as the sibling lowering helpers do.
+     */
+    private fun maybeExpandMarkers(
+        style: Style,
+        ctx: ProjectionContext,
+        shapePath: PathData,
+        parentCtm: Affine,
+        visited: Set<String>,
+    ): List<Renderable> {
+        val resolved = style.resolved()
+        if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
+            return emptyList()
+        }
+        // Derive the viewport rect for marker length resolution: use the root
+        // viewBox when present, fall back to a unit viewport (markers with only
+        // USER/PX lengths are unaffected; % lengths would be resolved against zero).
+        val viewport = ctx.doc.root.viewBox ?: Rect(0f, 0f, 0f, 0f)
+        val syntheticNodes =
+            MarkerProjection.expandTagged(
+                doc = ctx.doc,
+                shapePath = shapePath,
+                resolvedStyle = resolved,
+                viewport = viewport,
+                visited = visited,
+                onIssue = ctx.onIssue,
+            )
+        // Project each synthetic node with visited + the markerId that produced it,
+        // so any self-referencing content inside the marker body is caught by the
+        // cycle guard on the next expansion call (recursive markers, #185).
+        // Apply the overflow clip directly rather than via a document-lookup
+        // clip-path reference, since projection-time synthetic nodes are not
+        // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
+        return syntheticNodes.mapNotNull { (g, markerId, clipBox) ->
+            val renderable = project(g, ctx, parentCtm, visited + markerId)
+            if (clipBox != null && renderable is Container) {
+                val clipChild =
+                    ClipChild(
+                        path = ShapeGeometry.sharpRectPath(clipBox.x, clipBox.y, clipBox.width, clipBox.height),
+                        ctm = Affine.identity(),
+                        fillRule = FillRule.NonZero,
+                    )
+                renderable.copy(clip = ClipDefinition(children = persistentListOf(clipChild)))
+            } else {
+                renderable
+            }
+        }
     }
 
     /**
@@ -1351,6 +1491,7 @@ private fun nodeCullBound(node: SvgNode): Rect? =
         is SvgSymbol,
         is SvgClipPath,
         is SvgMask,
+        is SvgMarker,
         is SvgFilter,
         -> {
             null
@@ -1489,31 +1630,23 @@ private class DefsEpochAccumulator {
      */
     fun visit(node: SvgNode) {
         when (node) {
-            is SvgClipPath -> combined = combineDefHashes(combined, node.hashCode())
-
-            // A <mask> is a definition node: a mutation to its children or
-            // region must bump the epoch so a masked subtree re-projects with
-            // the new coverage (cache correctness — same contract as clipPath).
-            is SvgMask -> combined = combineDefHashes(combined, node.hashCode())
-
-            is SvgLinearGradient -> combined = combineDefHashes(combined, node.hashCode())
-
-            is SvgRadialGradient -> combined = combineDefHashes(combined, node.hashCode())
-
-            // A <pattern> is a definition node: a mutation to its tile or
-            // geometry must bump the epoch so a referencing subtree re-projects
-            // (cache correctness — pinned by the defs-epoch test).
-            is SvgPattern -> combined = combineDefHashes(combined, node.hashCode())
-
-            // A <filter> is a definition node: a mutation to its primitives
-            // (stdDeviation, dx/dy, flood) must bump the epoch so a filtered
-            // subtree re-projects with the new RenderEffectSpec.
-            is SvgFilter -> combined = combineDefHashes(combined, node.hashCode())
-
-            // A <solidColor> (#225) is a paint-server definition node: a mutation
-            // to its solid-color/solid-opacity must bump the epoch so a subtree
-            // painting url(#id) re-projects — same contract as the gradients.
-            is SvgSolidColor -> combined = combineDefHashes(combined, node.hashCode())
+            // Definition nodes: a mutation to any of these must bump the epoch so
+            // referencing subtrees re-project with the updated definition.
+            // - clip-path / mask: coverage geometry changed.
+            // - gradient / pattern / solidColor: paint-server values changed.
+            // - filter: primitive parameters changed (stdDeviation, flood colour, …).
+            // - marker (#185): children, viewport, or orient changed.
+            // When a new definition type is added, it belongs here so the epoch
+            // stays consistent with the cache correctness contract.
+            is SvgClipPath,
+            is SvgMask,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgPattern,
+            is SvgFilter,
+            is SvgSolidColor,
+            is SvgMarker,
+            -> combined = combineDefHashes(combined, node.hashCode())
 
             // Non-definition nodes: their identity does not affect the epoch.
             // <view> (#224) is definitional but NOT a paint/clip/filter definition:

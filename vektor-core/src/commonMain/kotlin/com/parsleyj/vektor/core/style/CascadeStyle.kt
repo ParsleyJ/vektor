@@ -13,6 +13,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -138,6 +139,15 @@ internal class InheritingCascadeStyle : CascadeStyle {
             }
 
             is SvgMask -> {
+                cascadeContainer(node, inherited) { style, children ->
+                    node.copy(style = style, children = children)
+                }
+            }
+
+            // A <marker> is a definitional container like <mask>: cascade it as a
+            // container so its children inherit the resolved style (their paint
+            // matters when the symbol is projected at vertices).
+            is SvgMarker -> {
                 cascadeContainer(node, inherited) { style, children ->
                     node.copy(style = style, children = children)
                 }
@@ -420,6 +430,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
             visibility = own.visibility ?: inherited.visibility,
             // paint-order IS inherited: own wins, else parent's resolved value propagates.
             paintOrder = own.paintOrder ?: inherited.paintOrder,
+            // marker-start/mid/end ARE inherited (#185): own wins, else parent's resolved
+            // value propagates (replacement inheritance, like paint-order).
+            markerStart = own.markerStart ?: inherited.markerStart,
+            markerMid = own.markerMid ?: inherited.markerMid,
+            markerEnd = own.markerEnd ?: inherited.markerEnd,
             // image-rendering IS inherited: own wins, else parent's resolved value propagates.
             imageRendering = own.imageRendering ?: inherited.imageRendering,
             // shape-rendering IS inherited: own wins, else parent's resolved value propagates.

@@ -97,6 +97,7 @@ class SvgDocument internal constructor(
             is SvgDefs,
             is SvgSymbol,
             is SvgMask,
+            is SvgMarker,
             is SvgFilter,
             is SvgSolidColor,
             is SvgView,
@@ -136,6 +137,47 @@ class SvgDocument internal constructor(
             is SvgDefs,
             is SvgSymbol,
             is SvgClipPath,
+            is SvgMarker,
+            is SvgFilter,
+            is SvgSolidColor,
+            is SvgView,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            -> null
+        }
+
+    /**
+     * Return the [SvgMarker] identified by [svgId], or `null` when no node
+     * carries that SVG string id OR the id resolves to a non-marker node.
+     *
+     * The single typed resolution surface for `marker-start`/`marker-mid`/
+     * `marker-end: url(#id)` — the marker-placement stage (GREEN #185) calls
+     * this; callers branch on `null` (missing or wrong-type id) without
+     * inspecting the node's runtime type. O(1) after the first resolution
+     * (shares the lazy [elementsById] index; the index caches for the
+     * document's lifetime). Mirrors [maskById] / [clipPathById].
+     */
+    internal fun markerById(svgId: String): SvgMarker? =
+        when (val target = elementsById[svgId]) {
+            is SvgMarker -> target
+
+            // Every non-marker node (and a missing id) resolves to null.
+            // The sibling containers stay explicit so a new SvgContainer
+            // subtype — which could itself be marker-like — still breaks this
+            // branch at compile time; the rest folds onto the sealed
+            // sub-interfaces.
+            null,
+            is SvgGraphic,
+            is SvgGradient,
+            is SvgPattern,
+            is SvgUse,
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgClipPath,
+            is SvgMask,
             is SvgFilter,
             is SvgSolidColor,
             is SvgView,
@@ -605,6 +647,7 @@ private fun SvgNode.asContainerOrNull(): SvgContainer? =
         is SvgG,
         is SvgClipPath,
         is SvgMask,
+        is SvgMarker,
         is SvgDefs,
         is SvgSymbol,
         -> this
@@ -659,6 +702,7 @@ private fun SvgNode.asSvgOrError(where: String): SvgSvg =
         is SvgG,
         is SvgClipPath,
         is SvgMask,
+        is SvgMarker,
         is SvgDefs,
         is SvgSymbol,
         is SvgGraphic,
@@ -686,6 +730,7 @@ internal fun SvgContainer.withChildren(newChildren: ImmutableList<SvgNode>): Svg
         is SvgG -> this.copy(children = newChildren)
         is SvgClipPath -> this.copy(children = newChildren)
         is SvgMask -> this.copy(children = newChildren)
+        is SvgMarker -> this.copy(children = newChildren)
         is SvgDefs -> this.copy(children = newChildren)
         is SvgSymbol -> this.copy(children = newChildren)
     }

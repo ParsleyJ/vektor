@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.model
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
@@ -462,6 +463,172 @@ data class SvgSymbol internal constructor(
     companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
         val ViewBox: Attribute<SvgSymbol, Rect?> =
+            attribute(
+                get = { it.viewBox },
+                set = { node, value -> node.copy(viewBox = value) },
+            )
+    }
+}
+
+/**
+ * Coordinate-system choice for a `<marker>`'s content and stroke scaling
+ * (`markerUnits`).
+ *
+ * Selects whether the marker's [SvgMarker.markerWidth]/[SvgMarker.markerHeight]
+ * viewport and its drawn content scale with the referencing element's
+ * `stroke-width` ([STROKE_WIDTH], the SVG default) or are interpreted as plain
+ * user-space lengths ([USER_SPACE_ON_USE]).
+ *
+ * Sealed-free `enum` (matches [MaskUnits] / [ClipPathUnits]): callers branch with
+ * an exhaustive `when` (no `else`) so a new member breaks every site at compile
+ * time.
+ *
+ * **Gotcha:** the SVG default is [STROKE_WIDTH], NOT user space — the opposite
+ * default from [MaskUnits] (whose default is object-bounding-box). A marker on a
+ * zero-width stroke under [STROKE_WIDTH] therefore collapses to nothing.
+ */
+enum class MarkerUnits {
+    /**
+     * Marker content and viewport scale by the referencing element's
+     * `stroke-width`. The SVG default.
+     */
+    STROKE_WIDTH,
+
+    /** Marker content and viewport are plain user-space lengths (no stroke scaling). */
+    USER_SPACE_ON_USE,
+}
+
+/**
+ * The resolved `orient` intent of a `<marker>` — how the marker symbol is
+ * rotated at each vertex it is placed on.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`); adding a variant
+ * breaks every branch site at compile time. The parser ([parseSvgOrient]) lowers
+ * the `orient` attribute keyword/angle to one of these variants; the marker
+ * placement stage (GREEN #185) consumes them.
+ *
+ * **Gotcha:** the SVG §11.6.2 lacuna for an absent or unparseable `orient`
+ * attribute is a fixed `0°` rotation — encoded here as `Angle(0f)`, NOT a
+ * dedicated variant.
+ */
+sealed interface MarkerOrient {
+    /**
+     * `orient="auto"`: the marker is rotated so its positive x-axis points
+     * along the direction of the path at the vertex (the bisector of the
+     * incoming/outgoing tangents at interior vertices).
+     */
+    data object Auto : MarkerOrient
+
+    /**
+     * `orient="auto-start-reverse"` (SVG2): identical to [Auto] at every vertex
+     * EXCEPT the path's start vertex, where the marker is rotated an additional
+     * 180° — the convention that makes a single arrowhead marker usable as both
+     * a start and end cap.
+     */
+    data object AutoStartReverse : MarkerOrient
+
+    /**
+     * `orient="<angle>"`: a fixed rotation of [degrees] applied at every vertex,
+     * independent of path direction. The absent/unparseable lacuna is `Angle(0f)`.
+     */
+    data class Angle(
+        /** The fixed rotation in degrees (the resolved form of any `deg`/`rad`/`grad`/`turn` unit). */
+        val degrees: Float,
+    ) : MarkerOrient
+}
+
+/**
+ * The `<marker>` element: a DEFINITIONAL container — its children describe a
+ * symbol painted at the vertices of a referencing element, and are never
+ * rendered directly. Definitional like [SvgMask] / [SvgSymbol]: it projects to
+ * nothing and is reached only when a shape references it via
+ * `marker-start`/`marker-mid`/`marker-end` ([com.parsleyj.vektor.core.style.Style.markerStart]
+ * etc.); the marker-placement stage (GREEN #185) resolves the reference through
+ * [SvgDocument.markerById].
+ *
+ * **Viewport** ([refX]/[refY]/[markerWidth]/[markerHeight]/[viewBox]/
+ * [preserveAspectRatio]): the marker establishes a viewport whose content is
+ * fitted from [viewBox] (when present) into the [markerWidth] × [markerHeight]
+ * box via [preserveAspectRatio]; ([refX], [refY]) is the point of the marker
+ * content aligned onto the vertex. [markerUnits] selects whether the viewport and
+ * content scale with the referencing element's stroke width (default) or are
+ * plain user-space lengths.
+ *
+ * **Orientation** ([orient]): how the symbol is rotated at each vertex — a fixed
+ * angle, `auto` (along the path), or `auto-start-reverse` (SVG2). See
+ * [MarkerOrient]. The default is a fixed `0°` ([MarkerOrient.Angle]).
+ *
+ * **Children** still participate in the cascade; their presentation attributes
+ * are honored when the symbol is projected. The marker's own `transform`
+ * attribute is carried for model uniformity.
+ *
+ * The primary constructor is `internal`; mint via [Build.marker].
+ *
+ * @see SvgDocument.markerById
+ * @see com.parsleyj.vektor.core.style.Style.markerStart
+ */
+@ConsistentCopyVisibility
+data class SvgMarker internal constructor(
+    override val nodeId: NodeId,
+    override val id: String?,
+    override val children: ImmutableList<SvgNode>,
+    val refX: Length = Length(0f, LengthUnit.USER),
+    val refY: Length = Length(0f, LengthUnit.USER),
+    val markerWidth: Length = Length(3f, LengthUnit.USER),
+    val markerHeight: Length = Length(3f, LengthUnit.USER),
+    val markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
+    val orient: MarkerOrient = MarkerOrient.Angle(0f),
+    val viewBox: Rect? = null,
+    val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    override val style: Style = Style(),
+    override val transform: Affine = Affine.identity(),
+) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
+    companion object {
+        /** The `refX` attribute — the marker-content x aligned onto the vertex. */
+        val RefX: Attribute<SvgMarker, Length> =
+            attribute(
+                get = { it.refX },
+                set = { node, value -> node.copy(refX = value) },
+            )
+
+        /** The `refY` attribute — the marker-content y aligned onto the vertex. */
+        val RefY: Attribute<SvgMarker, Length> =
+            attribute(
+                get = { it.refY },
+                set = { node, value -> node.copy(refY = value) },
+            )
+
+        /** The `markerWidth` attribute — the viewport box width. */
+        val MarkerWidth: Attribute<SvgMarker, Length> =
+            attribute(
+                get = { it.markerWidth },
+                set = { node, value -> node.copy(markerWidth = value) },
+            )
+
+        /** The `markerHeight` attribute — the viewport box height. */
+        val MarkerHeight: Attribute<SvgMarker, Length> =
+            attribute(
+                get = { it.markerHeight },
+                set = { node, value -> node.copy(markerHeight = value) },
+            )
+
+        /** The `markerUnits` attribute. Default: [MarkerUnits.STROKE_WIDTH]. */
+        val Units: Attribute<SvgMarker, MarkerUnits> =
+            attribute(
+                get = { it.markerUnits },
+                set = { node, value -> node.copy(markerUnits = value) },
+            )
+
+        /** The `orient` attribute. Default: [MarkerOrient.Angle] of `0f`. */
+        val Orient: Attribute<SvgMarker, MarkerOrient> =
+            attribute(
+                get = { it.orient },
+                set = { node, value -> node.copy(orient = value) },
+            )
+
+        /** The `viewBox` attribute — `null` means "no viewBox declared". */
+        val ViewBox: Attribute<SvgMarker, Rect?> =
             attribute(
                 get = { it.viewBox },
                 set = { node, value -> node.copy(viewBox = value) },
@@ -1106,6 +1273,7 @@ internal fun SvgNode.withNodeId(nodeId: NodeId): SvgNode =
         is SvgSymbol -> copy(nodeId = nodeId)
         is SvgClipPath -> copy(nodeId = nodeId)
         is SvgMask -> copy(nodeId = nodeId)
+        is SvgMarker -> copy(nodeId = nodeId)
         is SvgFilter -> copy(nodeId = nodeId)
         is SvgUse -> copy(nodeId = nodeId)
         is SvgCircle -> copy(nodeId = nodeId)
@@ -1142,6 +1310,7 @@ internal fun SvgStylable.withStyle(style: Style): SvgStylable =
         is SvgSymbol -> copy(style = style)
         is SvgClipPath -> copy(style = style)
         is SvgMask -> copy(style = style)
+        is SvgMarker -> copy(style = style)
         is SvgUse -> copy(style = style)
         is SvgCircle -> copy(style = style)
         is SvgRect -> copy(style = style)
@@ -1171,6 +1340,7 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
         is SvgSymbol -> copy(transform = transform)
         is SvgClipPath -> copy(transform = transform)
         is SvgMask -> copy(transform = transform)
+        is SvgMarker -> copy(transform = transform)
         is SvgFilter -> copy(transform = transform)
         is SvgUse -> copy(transform = transform)
         is SvgCircle -> copy(transform = transform)

@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
@@ -159,6 +160,7 @@ private fun projectTileChild(
         // unresolved or cyclic reference.
         is SvgClipPath,
         is SvgMask,
+        is SvgMarker,
         is SvgDefs,
         is SvgSymbol,
         is SvgFilter,
