@@ -126,6 +126,35 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Stroke",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Stroke width & line caps",
+                            description =
+                                "stroke-width plus the three stroke-linecap values: butt, round, " +
+                                    "square. A thin reference line through the ends shows the " +
+                                    "butt-vs-square overhang.",
+                            path = "files/examples/stroke-caps.svg",
+                        ),
+                        FileExample(
+                            title = "Line joins & miter limit",
+                            description =
+                                "stroke-linejoin miter / round / bevel, plus a low " +
+                                    "stroke-miterlimit clipping a sharp corner from a miter back " +
+                                    "to a bevel.",
+                            path = "files/examples/stroke-joins.svg",
+                        ),
+                        FileExample(
+                            title = "Dash array & offset",
+                            description =
+                                "stroke-dasharray patterns (8 4, 2 6, 12 4 2 4) and a final line " +
+                                    "shifted by a non-zero stroke-dashoffset.",
+                            path = "files/examples/stroke-dash.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
