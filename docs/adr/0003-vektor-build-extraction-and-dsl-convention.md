@@ -38,7 +38,7 @@ vektor-build → vektor-core (only)
 introduced; `vektor-core` does not depend on `vektor-build`.
 
 Goal: tidiness and shrinking the core surface. Not a performance or API-stability
-driver (v1 is still private).
+driver (the project is still private).
 
 ### 2 — Receiver-free DSL house style via context parameters
 

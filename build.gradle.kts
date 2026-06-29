@@ -17,12 +17,12 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-// ---- group + version (v1.0.0) -------------------------------------
+// ---- group + version -------------------------------------
 // Publishing destination is deliberately undecided/unwired; this only stamps
 // coordinates onto built artifacts. Nothing is published from this build.
 allprojects {
     group = "com.parsleyj"
-    version = "1.0.0"
+    version = "0.0.0-SNAPSHOT"
 }
 
 // ---- spotless (ktlint, full standard ruleset) ------------------------------

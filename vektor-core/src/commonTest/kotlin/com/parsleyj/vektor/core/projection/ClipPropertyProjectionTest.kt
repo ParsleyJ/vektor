@@ -242,7 +242,7 @@ class ClipPropertyProjectionTest {
 
     /**
      * A `<rect>` element with `Style.clip` set is NOT clipped by the deprecated
-     * rect-clip — in v1 `clip` only applies to `<image>`.
+     * rect-clip — `clip` currently only applies to `<image>`.
      *
      * A `<rect>` projects to a [PathLike]; its [PathLike.clip] must remain null
      * regardless of the `Style.clip` value.
@@ -266,7 +266,7 @@ class ClipPropertyProjectionTest {
         val pathLike = assertIs<PathLike>(root.children.single())
         assertNull(
             pathLike.clip,
-            "the deprecated clip property must NOT apply to <rect> (PathLike) — v1 scope is <image> only; " +
+            "the deprecated clip property must NOT apply to <rect> (PathLike) — currently applies to <image> only; " +
                 "got clip=${pathLike.clip}",
         )
     }

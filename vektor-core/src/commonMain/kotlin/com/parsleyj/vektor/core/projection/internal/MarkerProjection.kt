@@ -122,7 +122,7 @@ internal object MarkerProjection {
      *   cycle guard on the next expansion call (#185 recursive markers).
      * - **clipBox**: the marker's viewport clip rectangle in outerCtm-source-space
      *   (`[0, 0, markerWidth, markerHeight]`), or `null` when the marker's
-     *   `overflow` is `visible` or unset (no clip; see V1-gap note in the
+     *   `overflow` is `visible` or unset (no clip; see known-limitation note in the
      *   implementation). The caller applies this as a
      *   [com.parsleyj.vektor.core.projection.ClipDefinition] on the projected
      *   [com.parsleyj.vektor.core.projection.Container] renderable, bypassing the

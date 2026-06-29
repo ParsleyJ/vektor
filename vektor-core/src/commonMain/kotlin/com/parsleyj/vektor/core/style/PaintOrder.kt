@@ -15,8 +15,8 @@ package com.parsleyj.vektor.core.style
  * `null` → the canonical `FILL, STROKE, MARKERS` order via
  * [SvgInitialValues.PAINT_ORDER].
  *
- * **v1 gap — [MARKERS] is inert.** Markers (`marker-start`/`-mid`/`-end`)
- * are unimplemented in v1 (deferred to PAI-9), so the [MARKERS] slot
+ * **Known limitation: [MARKERS] is inert.** Markers (`marker-start`/`-mid`/`-end`)
+ * are unimplemented (not yet implemented), so the [MARKERS] slot
  * paints nothing. The slot is still parsed, cascaded, and ordered for
  * round-trip fidelity, so that `paint-order` round-trips and the
  * fill/stroke sequence honours the authored order; honouring the
@@ -32,6 +32,6 @@ enum class PaintOrderSlot {
     /** The stroke layer. Second in the canonical initial order. */
     STROKE,
 
-    /** The markers layer. Last in the canonical initial order; inert in v1 (deferred PAI-9). */
+    /** The markers layer. Last in the canonical initial order; inert (not yet implemented). */
     MARKERS,
 }

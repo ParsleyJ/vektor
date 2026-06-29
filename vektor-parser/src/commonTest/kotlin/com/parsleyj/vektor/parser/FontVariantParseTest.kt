@@ -58,7 +58,7 @@ class FontVariantParseTest {
         val result = parseSvgFontVariant("unicase")
         assertNull(
             result,
-            "\"unicase\" is not a valid v1 font-variant keyword; must return null; got $result",
+            "\"unicase\" is not a valid font-variant keyword; must return null; got $result",
         )
     }
 

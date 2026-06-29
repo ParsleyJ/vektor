@@ -8,7 +8,7 @@ private const val URL_FALLBACK_PREFIX = "ignoring url() fallback in "
 private const val URL_FALLBACK_SUFFIX = "unsupported until paint servers land"
 
 /**
- * Probes a parsed asset against VeKTor's v1 supported scope, answering
+ * Probes a parsed asset against VeKTor's supported scope, answering
  * "which SVG features in this document are not yet supported?"
  *
  * This is the entry point for user story 43 (validate an asset library

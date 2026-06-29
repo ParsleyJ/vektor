@@ -135,10 +135,10 @@ enum class ImageRendering {
  * The CSS/SVG keywords collapse to these two effective modes at parse
  * time: `auto`/`geometricPrecision` → [GeometricPrecision] (antialiased,
  * the initial value); `optimizeSpeed`/`crispEdges` → [CrispEdges]
- * (antialiasing OFF). NOTE: v1 does NOT honor [CrispEdges] in the
- * renderer (Compose `DrawScope` cannot disable antialiasing without a
+ * (antialiasing OFF). NOTE: the renderer does NOT honor [CrispEdges]
+ * (Compose `DrawScope` cannot disable antialiasing without a
  * native-paint fork); the hint is parsed, cascaded, and resolvable but
- * render-honoring is deferred.
+ * render-honoring is not yet implemented.
  */
 enum class ShapeRendering {
     /** Antialiased shape edges (`auto`/`geometricPrecision`). The initial value. */
@@ -181,7 +181,7 @@ enum class FontStyle {
  * like `fill = black` could not tell "explicitly black" apart from
  * "inherit whatever the parent has".
  *
- * The full v1 field surface is declared here so node classes never
+ * The full field surface is declared here so node classes never
  * change shape again. Many properties are now parsed and cascade-resolved;
  * see [ResolvedStyle] for the defaulted projection view.
  */
@@ -229,8 +229,8 @@ data class Style(
      * Initial: `null` BY DESIGN (like [clipPath] and [filter]) — "no
      * clip" has no non-null encoding.
      *
-     * **v1 scope:** only `<image>` elements honour this property in v1;
-     * other viewport-establishing elements are deferred.
+     * **Currently** only `<image>` elements honour this property;
+     * other viewport-establishing elements are not yet supported.
      */
     val clip: ClipValue? = null,
     /** Winding rule for clipPath children (`clip-rule`). Inherited. Initial: [FillRule.NonZero]. */
@@ -249,7 +249,7 @@ data class Style(
      * third exception to the all-non-null [INITIAL] convention, alongside
      * [clipPath] and [fontFamily]).
      *
-     * **Gotcha — sum type (v1 change):** this field was `String?` before FLT-8
+     * **Gotcha — sum type (breaking change):** this field was `String?` before FLT-8
      * (#206). Any code that previously handled it as a bare url fragment id must
      * now branch on [FilterValue.Ref] vs [FilterValue.Inline]. See ADR-0007.
      */
@@ -311,7 +311,7 @@ data class Style(
      * [SvgInitialValues.FONT_STRETCH], so unset nodes preserve copy-on-write
      * identity.
      *
-     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * **Known limitation — plumb-only, NOT rendered:** parsed and cascaded but never
      * reaches the renderer (Compose MP has no faceted-width selection).
      *
      * @see SvgInitialValues.FONT_STRETCH
@@ -319,7 +319,7 @@ data class Style(
      */
     val fontStretch: FontStretch? = null,
     /**
-     * Small-caps selection (`font-variant`, v1 subset). **Inherited.** Initial:
+     * Small-caps selection (`font-variant`, the supported subset). **Inherited.** Initial:
      * [FontVariant.NORMAL].
      *
      * `null` means unset — the value propagates from the parent through the
@@ -329,7 +329,7 @@ data class Style(
      * [SvgInitialValues.FONT_VARIANT], so unset nodes preserve copy-on-write
      * identity.
      *
-     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * **Known limitation — plumb-only, NOT rendered:** parsed and cascaded but never
      * reaches the renderer (no OpenType small-caps control in Compose MP).
      *
      * @see SvgInitialValues.FONT_VARIANT
@@ -347,7 +347,7 @@ data class Style(
      * [SvgInitialValues.FONT_KERNING], so unset nodes preserve copy-on-write
      * identity.
      *
-     * **v1 gap — plumb-only, NOT rendered:** parsed and cascaded but never
+     * **Known limitation — plumb-only, NOT rendered:** parsed and cascaded but never
      * reaches the renderer (can't disable Skia kerning via Compose MP).
      *
      * @see SvgInitialValues.FONT_KERNING
@@ -474,7 +474,7 @@ data class Style(
      * [mixBlendMode] null-is-unset convention for non-inherited properties.
      * **NOT seeded in [INITIAL].**
      *
-     * **v1 scope:** only `<symbol>` viewport instances honour this. `auto`/
+     * **Currently** only `<symbol>` viewport instances honour this. `auto`/
      * `scroll`/unset all clip; only explicit [Overflow.VISIBLE] suppresses
      * the viewport clip.
      *
@@ -599,7 +599,7 @@ data class Style(
      * **Presentation attribute** (NOT CSS-only, unlike [mixBlendMode]/[isolation]):
      * honoured both as a bare `unicode-bidi="..."` attribute and via `style=""`/CSS.
      *
-     * **v1 subset:** only `normal`/`embed`/`bidi-override` are carried; the
+     * **Currently** only `normal`/`embed`/`bidi-override` are carried; the
      * deferred `isolate`/`isolate-override`/`plaintext` keywords parse to `null`
      * (unset). See [UnicodeBidi].
      *
@@ -617,7 +617,7 @@ data class Style(
      * the [baselineShift]/[mixBlendMode] null-is-unset convention for
      * non-inherited properties. **NOT seeded in [INITIAL].**
      *
-     * **v1 scope:** only `non-scaling-stroke` + `none` (see [VectorEffect]).
+     * **Currently** only `non-scaling-stroke` + `none` (see [VectorEffect]).
      *
      * @see SvgInitialValues.VECTOR_EFFECT
      * @see ResolvedStyle.vectorEffect

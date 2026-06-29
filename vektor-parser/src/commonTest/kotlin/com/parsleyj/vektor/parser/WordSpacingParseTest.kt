@@ -85,7 +85,7 @@ class WordSpacingParseTest {
 
     @Test
     fun `percent resolves against the 16 unit font size base`() {
-        // v1 best-effort: % resolves against viewportRefLength = 16 (the parser's
+        // best-effort: % resolves against viewportRefLength = 16 (the parser's
         // fixed fallback, same as parseSvgLetterSpacing). So "5%" → 5/100 * 16 = 0.8f.
         val result = parseSvgWordSpacing("5%")
         assertEquals(

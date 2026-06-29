@@ -93,8 +93,8 @@ correct there.
 `withGroupLayer` (the filter-capable group path) is updated to delegate to
 `withCompositingLayer` when `effect == null`, and passes `blendMode` /
 `isolated` through. The `effect != null` path continues to route through
-`renderWithEffect` (opacity only — blend on a filtered group is a v1 gap; no
-fixture combines them).
+`renderWithEffect` (opacity only — blend on a filtered group is a known
+limitation; no fixture combines them).
 
 ### BlendMode→Compose mapping: `Multiply` → `ComposeBlendMode.Multiply`, NOT `Modulate`
 
@@ -125,7 +125,7 @@ Other notable mappings: `HardLight` → `ComposeBlendMode.Hardlight` (lowercase
 - **Non-separable HSL modes** (`hue`, `saturation`, `color`, `luminosity`) pass
   at their floors but may carry minor cross-backend divergence between Skiko
   (jvm/ios) and Android `RenderNode`; the separable modes are portable.
-- **Blend on a filtered group is a v1 gap.** The `effect != null` path passes
+- **Known limitation: blend on a filtered group.** The `effect != null` path passes
   through opacity only; no fixture combines `filter` + `mix-blend-mode` on the
   same group.
 - **`CascadeStyleTest` `assertSame` invariant is preserved.** Neither property

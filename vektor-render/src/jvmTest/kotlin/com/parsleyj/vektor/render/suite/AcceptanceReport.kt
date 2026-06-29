@@ -24,7 +24,7 @@ data class FeatureTally(
 }
 
 /**
- * The v1 resvg acceptance tally: per-feature pass counts plus the count of
+ * The resvg acceptance tally: per-feature pass counts plus the count of
  * out-of-scope ([EntryPolicy.Skip]) entries. Produced by [acceptanceReport] and
  * rendered to HTML by [toHtml].
  *
@@ -103,7 +103,7 @@ fun AcceptanceReport.toHtml(surface: String): String =
         appendLine("<html lang=\"en\">")
         appendLine("<head>")
         appendLine("<meta charset=\"utf-8\">")
-        appendLine("<title>VeKTor v1 resvg acceptance — $surface</title>")
+        appendLine("<title>VeKTor resvg acceptance — $surface</title>")
         appendLine(
             "<style>" +
                 "body{font-family:system-ui,sans-serif;margin:2rem;color:#222}" +
@@ -116,7 +116,7 @@ fun AcceptanceReport.toHtml(surface: String): String =
         )
         appendLine("</head>")
         appendLine("<body>")
-        appendLine("<h1>VeKTor v1 resvg acceptance</h1>")
+        appendLine("<h1>VeKTor resvg acceptance</h1>")
         val cls = if (overallRate >= 0.80) "ok" else "bad"
         appendLine(
             "<p>Surface: <strong>$surface</strong> &middot; bar: in-scope pass-rate &ge; 80% &middot; " +

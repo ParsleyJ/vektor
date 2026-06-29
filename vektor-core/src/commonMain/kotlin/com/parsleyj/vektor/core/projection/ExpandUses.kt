@@ -249,7 +249,7 @@ internal class InliningExpandUses : ExpandUses {
                 // ExpandUses runs PRE-cascade, so read the symbol's OWN
                 // authored overflow (target.style.overflow): null/HIDDEN/
                 // AUTO/SCROLL all clip; only an explicit VISIBLE suppresses
-                // the clip. v1 limitation: because this reads own pre-cascade
+                // the clip. Known limitation: because this reads own pre-cascade
                 // style, an overflow:visible delivered via a `<style>` CSS
                 // selector rule (not a bare attribute or inline style="") is
                 // NOT honored here; bare-attribute and inline paths are.

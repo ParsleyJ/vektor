@@ -1,4 +1,4 @@
-# Focused public-API KDoc gate for vektor v1.
+# Focused public-API KDoc gate for vektor.
 #
 # Only the `comments` UndocumentedPublic* rules are active — this is
 # intentionally NOT a full detekt lint adoption. The root build sets

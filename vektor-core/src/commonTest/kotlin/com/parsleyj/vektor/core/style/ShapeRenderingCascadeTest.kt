@@ -17,7 +17,7 @@ import kotlin.test.assertIs
  * `shape-rendering` IS inherited — a parent's `shape-rendering:crispEdges`
  * propagates to children through the cascade. A descendant can override it
  * back to [ShapeRendering.GeometricPrecision]. These tests verify the cascade
- * contract only; render-honoring is deferred in v1.
+ * contract only; render-honoring is not yet implemented.
  */
 class ShapeRenderingCascadeTest {
     private val cascade = InheritingCascadeStyle()

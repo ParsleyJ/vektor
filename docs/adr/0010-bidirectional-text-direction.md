@@ -26,7 +26,7 @@ Three decisions were required:
 
 Introduce `enum class Direction { LTR, RTL }` (two members matching the SVG
 `ltr | rtl` keywords) and `enum class UnicodeBidi { NORMAL, EMBED,
-BIDI_OVERRIDE }` (the v1-honored subset of the CSS Writing Modes vocabulary;
+BIDI_OVERRIDE }` (the honored subset of the CSS Writing Modes vocabulary;
 see scope boundary below).
 
 Enums are chosen for both — not sealed interfaces — because neither property
@@ -100,7 +100,7 @@ the LTR arms; `MIDDLE` produces identical output in both.
   may diverge from a spec-compliant reference renderer.
 - **Deferred `unicode-bidi` keywords:** `isolate`, `isolate-override`, and
   `plaintext` are not in the `UnicodeBidi` enum and parse to `null` (unset,
-  treated as `normal`) in v1. Authored `unicode-bidi="isolate"` is a no-op.
+  treated as `normal`). Authored `unicode-bidi="isolate"` is a no-op.
 - **`writing-mode:tb`** (vertical writing) is unsupported and permanently
   skipped (`rtl-with-vertical-writing-mode.svg`). The `direction` model is
   inline-only; vertical block progression would require a separate axis.

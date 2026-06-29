@@ -146,7 +146,7 @@ internal object TextFlattening {
      * **Gotcha:** accumulation starts at `0f` at the `<text>` root (seeded
      * in [flatten]) and the root element's own `baseline-shift` is NOT folded
      * in — so a `baseline-shift` authored directly on `<text>` shifts NO run
-     * (including the text element's own direct-child text). v1 honors
+     * (including the text element's own direct-child text). Currently honors
      * `baseline-shift` only on `<tspan>`, matching the reference renderer; the
      * accumulated total grows purely from the tspans descended into.
      */
@@ -341,7 +341,7 @@ internal object TextFlattening {
 
     /**
      * Lower a run context [Style] to the no-nulls [ResolvedTextStyle].
-     * Paint-server fills on text are best-effort OUT of v1 scope: a
+     * Paint-server fills on text are not currently supported: a
      * [Paint.Ref] run is not painted (null fill).
      */
     private fun resolvedTextStyle(style: Style): ResolvedTextStyle {

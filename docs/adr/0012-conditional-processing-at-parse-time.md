@@ -124,14 +124,14 @@ outside-switch conditional removal.
   `<switch>` collapse and standalone conditional pruning match AndroidSVG's
   behavior. Extension support remains an explicit gap in both renderers.
 
-- **Known v1 narrow limitation — outside-switch prune recurses into definitional
+- **Known limitation: outside-switch prune recurses into definitional
   containers.** `applyConditionalProcessing` on the outside-switch path visits
   children of immune containers (`<defs>`, `<clipPath>`, `<symbol>`) and would
   prune a renderable child whose *own* `systemLanguage` attribute fails — even
   though resvg keeps the whole definitional subtree intact for `url()`/`<use>`
   resolution. No conformance fixture exercises this case (definitional elements
   in the suite do not carry inner elements with failing conditionals), so the
-  mismatch is latent. Documented here; fix deferred to post-v1.
+  mismatch is latent. Documented here; fix not yet implemented.
 
 - **`systemLanguages` is exposed on the public `parse` function** (default `["en"]`).
   The default covers the conformance-suite oracle environment. Callers needing a

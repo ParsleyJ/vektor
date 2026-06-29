@@ -8,9 +8,9 @@ VeKTor parses an SVG into an immutable model you can **render in Compose**,
 PNG bytes**, and **replace any node with your own `@Composable`** positioned and
 clipped to that node's place — *slot dispatch*, VeKTor's flagship feature.
 
-> ⚠️ **Status: v1.0.0 in preparation — not yet published.** The repository is
+> ⚠️ **Status: pre-release — not yet published.** The repository is
 > private and there is no published artifact or Maven coordinate yet. The
-> snippets below describe the v1 API as it will ship. See [CHANGELOG.md](CHANGELOG.md).
+> snippets below describe the API as it will ship. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quickstart — render an SVG in Compose
 
@@ -136,7 +136,7 @@ Animation recipes:
 
 ## SVG feature support
 
-**In scope for v1:**
+**Supported:**
 
 | Area | Supported |
 |---|---|
@@ -161,7 +161,7 @@ Animation recipes:
 | Hyperlinks | `<a>` parsed as a transparent group (link activation not yet surfaced) |
 | Tiny 1.2 extras | `<view>`, `<solidColor>`, `vector-effect="non-scaling-stroke"`, `viewport-fill` |
 
-**Explicit non-goals for v1** (parsed-but-ignored or dropped per `UnknownPolicy`):
+**Not currently supported** (parsed-but-ignored or dropped per `UnknownPolicy`):
 SMIL animation (`<animate>`, …), `<script>`, `<foreignObject>` (use slots instead),
 variable fonts, ICC color profiles, `<cursor>`, external stylesheet files,
 multi-primitive filter graphs (`in`/`result` chaining) and the remaining
@@ -171,8 +171,8 @@ interaction is deferred).
 
 ## Performance targets
 
-Soft v1 targets (verified manually, not CI-gated — see
-[docs/v1-perf-baseline.md](docs/v1-perf-baseline.md)) on a 100-node document:
+Soft performance targets (verified manually, not CI-gated — see
+[docs/perf-baseline.md](docs/perf-baseline.md)) on a 100-node document:
 
 | Operation | Target |
 |---|---|
@@ -189,7 +189,7 @@ output. See the resvg acceptance report under
 
 ## Migration from the POC
 
-If you used the pre-v1 `com.parsleyj.vektor.poc` API, see
+If you used the earlier `com.parsleyj.vektor.poc` API, see
 [docs/migration-from-poc.md](docs/migration-from-poc.md).
 
 ## License

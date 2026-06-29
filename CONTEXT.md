@@ -20,7 +20,7 @@ isolation in **ADR-0002** (`docs/adr/`).
 
 VeKTor's premise is **zero platform-specific demo code**: a single Compose
 `App()` in `:vektor-samples` (`commonMain`) is the only demo surface, and every
-KMP target hosts it through a thin platform entry point. As of v1.0.0 prep this
+KMP target hosts it through a thin platform entry point. As of now this
 premise held across **all** targets — Android, Desktop (JVM), iOS, and
 Web (Wasm + JS) all render the real shared `App()`.
 
@@ -184,7 +184,7 @@ effect; acceptance is via unit tests only (ADR-0013).
 ### `viewport-fill` / `viewport-fill-opacity` (#227)
 
 `viewport-fill` and `viewport-fill-opacity` are non-inherited style properties (SVG
-Tiny 1.2 §11.12). In **v1 scope: root `<svg>` only**; nested `<svg>` and `<symbol>`
+Tiny 1.2 §11.12). **Currently root `<svg>` only**; nested `<svg>` and `<symbol>`
 viewports are not affected. The `Container` render-tree node carries a `viewportFill`
 paint (opacity-folded, null = no fill) and a `viewportRect` (the declared viewBox rect
 in user-space, null when the root has no viewBox). The renderer draws a filled
@@ -262,7 +262,7 @@ skip with reason comments in `expected.toml`.
   (missing, non-path, or empty href) → falls back to plain inline text
   (matches resvg). `null` `textPath` on a `ResolvedTextRun` always means
   straight baseline.
-- **Out of scope → v1 skips:** SVG2 `path=` inline-path-data attribute
+- **Out of scope (skipped):** SVG2 `path=` inline-path-data attribute
   (`with-path`, `with-path-and-xlink-href`, `with-invalid-path-and-xlink-href`
   — score 0); `<textPath>` href to a basic shape / `link-to-rect` (only
   `<path>` is resolved). `side`/`method`/`spacing` are parsed and silently

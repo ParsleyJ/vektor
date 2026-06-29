@@ -4,8 +4,8 @@ package com.parsleyj.vektor.core.paint
  * A paint specification — what color or pattern fills (or strokes) a
  * geometric primitive.
  *
- * This is the complete v1 surface; the sealed shape is fixed, so new
- * variants wait for v2. Only [Solid] and [None] draw today:
+ * This is the complete surface; the sealed shape is fixed, so new
+ * variants wait for a later version. Only [Solid] and [None] draw today:
  * [CurrentColor] is resolved by the style cascade and
  * [Ref] by paint-server lookup before anything reaches a
  * renderer — until those land, the renderer applies the spec-correct

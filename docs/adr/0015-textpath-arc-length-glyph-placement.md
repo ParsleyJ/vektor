@@ -80,7 +80,7 @@ no document id-map.
 
 `side`, `method`, and `spacing` SVG attributes are read and silently discarded:
 they have no model field and their SVG behaviour (side=right, geometric method,
-distributed spacing) is out of v1 scope. The conformance fixtures still graduate
+distributed spacing) is not currently supported. The conformance fixtures still graduate
 because resvg also ignores these attributes for the tested cases.
 
 #### Projection — resolution in PROJECTION, not render
@@ -110,7 +110,7 @@ resolves to a non-`<path>` node) emits a `Severity.Info` issue and falls back
 to `null`, so the child runs render on the straight baseline (matching resvg
 behaviour). Only `<path>` is a valid target; SVG also permits basic shapes
 (`<rect>`, `<circle>`, …) as `<textPath>` references, but resolving those to
-path geometry is out of v1 scope — they resolve to `null` here.
+path geometry is not currently supported — they resolve to `null` here.
 
 `SvgDocument.pathById` follows the same typed-resolution pattern as
 `clipPathById`, `maskById`, `textById`, etc. — a single typed surface that
@@ -121,7 +121,7 @@ distinction.
 
 `placeGlyphsOnPath` in `TextLayout.kt` converts a `<textPath>` `ResolvedTextRun`
 into a `List<PathPlacedGlyph>`, one entry per Unicode character (not grapheme
-cluster — v1 limitation). The cursor walk:
+cluster — known limitation). The cursor walk:
 
 1. Resolve `startOffset` (`%` → fraction × total, user units → direct).
 2. Measure the full run to compute the text-anchor shift (`anchorShift`):
@@ -146,7 +146,7 @@ step (`drawPathRun` in `ComposeCanvasRenderer`) consumes this without any
 further measurement.
 
 **RTL `text-anchor` on a path:** the anchor-shift sign is NOT flipped for RTL
-text on a path in v1. The LTR and RTL `text-anchor` cases use identical shift
+text on a path. The LTR and RTL `text-anchor` cases use identical shift
 arithmetic. This is a noted gap; the fixture suite does not exercise RTL
 path-text combinations in the passing set.
 
@@ -157,17 +157,17 @@ applied). Four fixtures are honestly skipped:
 
 | Fixture | Reason |
 |---------|--------|
-| `with-path` | SVG2 `path=` inline-path-data attribute — not in AndroidSVG; out of v1 scope |
+| `with-path` | SVG2 `path=` inline-path-data attribute — not in AndroidSVG; not currently supported |
 | `with-path-and-xlink-href` | Same SVG2 `path=` attribute |
 | `with-invalid-path-and-xlink-href` | Same SVG2 `path=` attribute |
-| `link-to-rect` | `<textPath href="#rect-id">` targets a basic shape; only `<path>` is resolved in v1 |
+| `link-to-rect` | `<textPath href="#rect-id">` targets a basic shape; only `<path>` is resolved |
 
 ### Clean-room note
 
 AndroidSVG source code was referenced only as a feature-parity checklist, not
 as an implementation guide. AndroidSVG's `TextPath` model carries only
 `href` + `startOffset`, confirming that `side`, `method`, and `spacing` are
-outside the AndroidSVG v1 scope and need not be modeled.
+outside the AndroidSVG scope and need not be modeled.
 
 ## Consequences
 
@@ -176,10 +176,10 @@ outside the AndroidSVG v1 scope and need not be modeled.
 - **Glyph drop** (not clamp) outside `[0, total]` matches SVG §10.13.3.
 - **Resolution in projection** is the invariant: the renderer never touches
   `SvgDocument`; `TextPathPlacement` is the boundary.
-- **SVG2 `path=` inline path data** is not supported (out of v1 scope; the
+- **SVG2 `path=` inline path data** is not supported (the
   three `with-path` fixtures score 0 and are skipped).
 - **Basic-shape href targets** (`<rect>`, `<circle>`, …) resolve to `null`
-  and fall back to the straight baseline (out of v1 scope; `link-to-rect`
+  and fall back to the straight baseline (not currently supported; `link-to-rect`
   fixture skipped).
 - **`side` / `method` / `spacing`** are parsed and silently discarded; fixtures
   that use them still graduate because resvg also ignores them.

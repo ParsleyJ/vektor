@@ -25,9 +25,9 @@ import kotlin.test.assertNull
  * `SvgText.style.baselineShift` stays `null` instead of the expected
  * [BaselineShift.Super].
  *
- * `"inherit"` → null is a known v1 limitation: `baseline-shift` is NOT
+ * `"inherit"` → null is a known limitation: `baseline-shift` is NOT
  * inherited, so explicit-inherit on a non-inherited property is treated
- * as unset (no special handling in the styleProp plumbing for v1).
+ * as unset (no special handling in the styleProp plumbing).
  */
 class BaselineShiftParseTest {
     // =========================================================================
@@ -161,14 +161,14 @@ class BaselineShiftParseTest {
     }
 
     @Test
-    fun `inherit returns null - non-inherited property has no inherit plumbing in v1`() {
+    fun `inherit returns null - non-inherited property has no inherit plumbing`() {
         // baseline-shift is NOT inherited. The styleProp plumbing has no
-        // special "inherit" path for non-inherited props in v1, so "inherit"
+        // special "inherit" path for non-inherited props, so "inherit"
         // is treated the same as an unrecognised token — returns null (unset).
         val result = parseSvgBaselineShift("inherit")
         assertNull(
             result,
-            "\"inherit\" on a non-inherited property must return null (v1 known limitation); got $result",
+            "\"inherit\" on a non-inherited property must return null (known limitation); got $result",
         )
     }
 

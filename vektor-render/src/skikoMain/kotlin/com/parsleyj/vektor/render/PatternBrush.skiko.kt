@@ -56,7 +56,7 @@ import kotlin.math.sqrt
  * double-map tile children outside the bitmap for typical bbox positions.
  *
  * Text in the tile: [SvgRenderer.draw] is called with `textMeasurer = null`.
- * Text nodes draw nothing in headless tile renders (v1 limitation;
+ * Text nodes draw nothing in headless tile renders (known limitation;
  * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
  */
 

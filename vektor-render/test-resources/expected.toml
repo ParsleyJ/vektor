@@ -351,7 +351,7 @@
 "painting/stroke/radial-gradient.svg" = 98
 "painting/stroke/linear-gradient.svg" = 98
 
-# Pattern strokes stay out of v1; the *-on-text ones (90.2 / 92.7) are
+# Pattern strokes are not currently supported; the *-on-text ones (90.2 / 92.7) are
 # text-gated — re-check when <text> lands.
 "painting/stroke/pattern.svg" = "skip"
 "painting/stroke/linear-gradient-on-text.svg" = "skip"
@@ -624,7 +624,7 @@
 # --- painting/overflow (PAI-8 #183) — all fixtures are <marker>-based; deferred to PAI-9 ---
 #
 # All 5 fixtures exercise `overflow` on a <marker> element, which is unimplemented
-# in v1 (deferred to PAI-9).  Without <marker> support there is no renderable
+# (not yet implemented).  Without <marker> support there is no renderable
 # geometry in these SVGs, so no meaningful SSIM score is attainable.  Forced to
 # explicit "skip" for traceability; graduate to numeric floors in PAI-9 once
 # marker rendering lands.
@@ -944,9 +944,9 @@
 # Live SSIM 100.00; Tier-1 floor 99 (margin 1).
 "structure/use/display-inheritance.svg" = 99
 
-# Out-of-v1-scope "fail" sentinels:
+# Out-of-scope "fail" sentinels:
 # - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
-#   svg viewports are not in the v1 model; parser warns + drops).
+#   svg viewports are not in the model; parser warns + drops).
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
@@ -1129,7 +1129,7 @@
 # Probe sweep 2026-06-13. Raster content (PNG / JPEG / GIF, embedded
 # data: URIs and file hrefs through the suite-dir AssetResolver) lands
 # ≥ 99.5 including all preserveAspectRatio meet/slice variants and the
-# SVG2 auto-dimension sizing rules. SVG-as-image is OUT of v1 scope
+# SVG2 auto-dimension sizing rules. SVG-as-image is out of scope
 # (the decoder is raster-only): those fixtures pin as "fail".
 
 # Raster images: scores 99.57–99.93; Tier-1 floor 98 (MARGIN 1).
@@ -1172,7 +1172,7 @@
 # (MARGIN 2, [95,99) bucket).
 "structure/image/width-and-height-set-to-auto.svg" = 96
 
-# SVG-as-image: out of v1 scope (raster decoder only) — the image
+# SVG-as-image: out of scope (raster decoder only) — the image
 # area stays blank while the references render the embedded SVG.
 "structure/image/embedded-svg-without-mime.svg" = "fail"
 "structure/image/embedded-svg.svg" = "fail"
@@ -1360,7 +1360,7 @@
 "text/tspan/tspan-bbox-1.svg" = "skip"  # 98.18
 "text/tspan/tspan-bbox-2.svg" = "skip"  # 96.10
 
-# Per-glyph coordinate lists position every character; v1 keeps
+# Per-glyph coordinate lists position every character; VeKTor keeps
 # the first value only and draws one run.
 "text/text-anchor/coordinates-list.svg" = "fail"
 
@@ -1391,16 +1391,16 @@
 "text/text-decoration/underline-with-y-list.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.45 — multi-y list, first value drives the run
 "text/text-decoration/underline-with-rotate-list-3.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.36 — single rotate=15 applies to whole run, no per-glyph walk needed
 #
-# Honest skips — v1: decoration painted with run fill, no stroke
+# Honest skips — decoration painted with run fill, no stroke
 # (declared-element paint-capture deferred). The desc on each fixture
-# asks for a green-stroked decoration; v1 paints fill-only, so they diverge:
+# asks for a green-stroked decoration; VeKTor paints fill-only, so they diverge:
 "text/text-decoration/tspan-decoration.svg" = "skip"  # 95.77 — decoration should have green stroke
 "text/text-decoration/style-resolving-1.svg" = "skip"  # 94.40 — decoration should have green stroke
 "text/text-decoration/style-resolving-2.svg" = "skip"  # 94.40 — decoration should have green stroke
 "text/text-decoration/style-resolving-3.svg" = "skip"  # 94.13 — decoration should have green stroke
 "text/text-decoration/indirect-with-multiple-colors.svg" = "skip"  # 91.45 — stroked decoration across nested tspans
 #
-# Honest skips — v1: per-glyph dy/rotate not modeled (no glyph walk, TXT-7).
+# Honest skips — per-glyph dy/rotate not modeled (no glyph walk, TXT-7).
 # These add gradient fill + stroke on top of the per-glyph list, pushing
 # the divergence below the graduation band:
 "text/text-decoration/underline-with-rotate-list-4.svg" = "skip"  # 93.40 — gradient fill + stroke + rotate list
@@ -1431,10 +1431,10 @@
 "text/letter-spacing/5percent.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.61 — surprise: letter-spacing % resolves against 16-unit base, not font-size, yet still clears
 "text/letter-spacing/large-negative.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97 — surprise: extreme negative spacing (fixture UB); resvg clamps differently, yet still clears
 #
-# Honest skip — v1: trailing letter-spacing inflates the text bbox, so the
+# Honest skip — trailing letter-spacing inflates the text bbox, so the
 # object-bounding-box filter (feFlood clipped to x/y/w/h fractions) floods a
 # wider region than resvg. Per the spec letter-spacing adds no trailing
-# advance; v1's bbox includes it, collapsing the comparison:
+# advance; VeKTor's bbox includes it, collapsing the comparison:
 "text/letter-spacing/filter-bbox.svg" = "skip"  # 43.36 — trailing-spacing inflates bbox; obb filter floods wider than resvg
 
 # --- text/word-spacing (TXT-5 #192) ---
@@ -1499,14 +1499,14 @@
 "text/baseline-shift/inheritance-4.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, ignored on inner tspan (not inheritable)
 "text/baseline-shift/inheritance-5.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, inner tspan baseline → 0
 #
-# Honest skip — v1: explicit inherit on a non-inherited property not
+# Honest skip — explicit inherit on a non-inherited property not
 # expressible (styleProp inherit→unset). inheritance-3 sets
 # baseline-shift="inherit" on a <text> inside a <g baseline-shift="super">;
-# v1's inherit→unset plumbing drops the shift instead of pulling the
+# VeKTor's inherit→unset plumbing drops the shift instead of pulling the
 # parent's computed value. SSIM 96.27 happens to match inheritance-2
 # (both render at baseline here), but the semantics are wrong, so we skip
 # rather than graduate on a coincidental score:
-"text/baseline-shift/inheritance-3.svg" = "skip"  # 96.27 — v1: explicit inherit on a non-inherited property not expressible (styleProp inherit→unset)
+"text/baseline-shift/inheritance-3.svg" = "skip"  # 96.27 — explicit inherit on a non-inherited property not expressible (styleProp inherit→unset)
 
 # --- <pattern> paint server -------------------------------------------
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
@@ -1518,12 +1518,12 @@
 #
 # Deferred (children-via-xlink-href):
 #   Tile children resolved via <use xlink:href> referencing external
-#   definitions. Requires <use> inside tile resolution; out of v1 scope.
+#   definitions. Requires <use> inside tile resolution; out of scope.
 #   TODO(#71 follow-up).
 #
 # Deferred (display=none-on-child, pattern-on-text):
 #   display=none inside tile children and pattern-on-text both require
-#   features outside the v1 model. TODO(#71 follow-up).
+#   features outside the model. TODO(#71 follow-up).
 
 # Graduated (probe sweep 2026-06-21):
 #   ≥ 99   → Tier-1 MARGIN 1 → floor 98
@@ -1587,11 +1587,11 @@
 "paint-servers/pattern/preserveAspectRatio.svg" = "skip"
 "paint-servers/pattern/viewBox-via-xlink-href.svg" = "skip"
 
-# Deferred — tile children via <use xlink:href> (out of v1 scope).
+# Deferred — tile children via <use xlink:href> (out of scope).
 # TODO(#71 follow-up): graduate when <use>-in-tile resolution lands.
 "paint-servers/pattern/children-via-xlink-href.svg" = "skip"
 
-# Deferred — display:none on tile child (display prop not in v1 model).
+# Deferred — display:none on tile child (display prop not in the model).
 # TODO(#71 follow-up).
 "paint-servers/pattern/display=none-on-child.svg" = "skip"
 
@@ -1770,7 +1770,7 @@
 # painting/shape-rendering — PAI-5 (shape-rendering property)
 # ===========================================================================
 # Probe sweep 2026-06-24 (issue #177). shape-rendering is parsed and cascaded
-# but the renderer does NOT honour crispEdges in v1: antialiasing stays ON.
+# but the renderer does NOT honour crispEdges: antialiasing stays ON.
 #
 # Tier-1 Margin policy (shape fixtures):
 #   ≥ 99  → MARGIN 1 → floor = floor(live) − 1
@@ -1883,7 +1883,7 @@
 #   live [95,99) → MARGIN 2  → floor = floor(live) − 2
 #   live [85,95) → floor = floor(live) − 2
 #
-# Known v1 gap: VeKTor computes filters in sRGB; SVG spec default for
+# Known limitation: VeKTor computes filters in sRGB; SVG spec default for
 # color-interpolation-filters is linearRGB. All channel-mixing fixtures
 # carry a systematic SSIM offset from this gap.
 #
@@ -1907,59 +1907,59 @@
 # type=matrix-with-empty-values: live 95.21 — no values supplied → identity
 # matrix fallback; renders as original unfiltered gradient. [95,99) MARGIN 2
 # → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=matrix-with-empty-values.svg" = 93
 
 # type=matrix-with-not-enough-values: live 95.21 — insufficient values → identity
 # matrix fallback. [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=matrix-with-not-enough-values.svg" = 93
 
 # type=matrix-with-too-many-values: live 95.21 — excess values → identity matrix
 # fallback (extra values ignored). [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=matrix-with-too-many-values.svg" = 93
 
 # type=matrix-without-values: live 95.21 — no values attribute → identity matrix
 # fallback. [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=matrix-without-values.svg" = 93
 
 # type=saturate-without-a-coefficient: live 95.21 — missing coefficient → default
 # saturate=1.0 (identity saturation). [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=saturate-without-a-coefficient.svg" = 93
 
 # without-attributes: live 95.21 — no type, no values → full identity fallback.
 # [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/without-attributes.svg" = 93
 
 # type=hueRotate-without-an-angle: live 95.21 — missing angle → hueRotate(0)
 # which is identity. [95,99) MARGIN 2 → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=hueRotate-without-an-angle.svg" = 93
 
 # type=saturate: live 95.45 — saturate(0.5); channel-mixing. [95,99) MARGIN 2
 # → floor 93.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=saturate.svg" = 93
 
 # type=hueRotate: live 94.43 — hueRotate(45deg); channel-mixing. [85,95) MARGIN 2
 # → floor 92.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/type=hueRotate.svg" = 92
 
 # without-a-type: live 90.04 — missing type defaults to matrix; applies an
 # inversion-like transform ("-1 0 0 0 1 ..."). Active channel-mixing. [85,95)
 # MARGIN 2 → floor 88.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/without-a-type.svg" = 88
 
 # invalid-type: live 90.04 — type="qwe" (invalid keyword) now falls back to the
 # matrix lacuna (FLT-2 parser fix); SVG content and score are identical to
 # without-a-type.svg. [85,95) MARGIN 2 → floor 88.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feColorMatrix/invalid-type.svg" = 88
 
 # type=luminanceToAlpha: live 100.00 — converts to greyscale-alpha; white
@@ -2045,7 +2045,7 @@
 # mixed-types: live 91.30 — feFuncR=table, feFuncG=discrete, feFuncB=linear,
 # feFuncA=gamma on a multi-colour image; active channel-transform mix. [85,95)
 # MARGIN 2 → floor 89.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap)
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
 "filters/feComponentTransfer/mixed-types.svg" = 89
 
 # type=table-and-tableValues=100--100: live 100.00 — extreme tableValues clamping;
@@ -2112,7 +2112,7 @@
 "filters/feOffset/complex-transform.svg" = 86
 
 # with-primitiveUnits=objectBoundingBox: DEFERRED — live 57.51.
-# v1: primitiveUnits=objectBoundingBox not applied; VeKTor ignores primitiveUnits so
+# primitiveUnits=objectBoundingBox not applied; VeKTor ignores primitiveUnits so
 # dx/dy are treated as userSpaceOnUse, producing no bbox-scaled shift where resvg
 # applies the bbox factor. Score <85 → not graduated.
 
@@ -2183,7 +2183,7 @@
 "filters/feMorphology/huge-radius.svg" = 99
 
 # DEFERRED — radius=0.5-with-objectBoundingBox: live 68.75 (<85 → DEFER).
-# v1 does not apply primitiveUnits=objectBoundingBox to the morphology radius;
+# VeKTor does not apply primitiveUnits=objectBoundingBox to the morphology radius;
 # radius stays in userSpaceOnUse, producing a differently-scaled kernel vs resvg.
 # Same documented gap as filters/feOffset/with-primitiveUnits=objectBoundingBox.
 # TODO: graduate when primitiveUnits=objectBoundingBox lands.
@@ -2282,7 +2282,7 @@
 # applies bias on the PREMULTIPLIED surface; SVG §15.18 defines bias on unpremultiplied
 # values. The convolveAlpha=false path leaves alpha untouched while biasing RGB on
 # premultiplied data, causing alpha-dependent channel divergence from resvg.
-# This is a documented v1 gap (see RenderEffectSpec v1 limitations, bias-units bullet).
+# This is a known limitation (see RenderEffectSpec limitations, bias-units bullet).
 # TODO: graduate when the premultiplied-bias gap is resolved.
 # (implicit-skip — no entry)
 
@@ -2315,13 +2315,13 @@
 #
 # STILL DEFERRED (separate gaps — the region fix does not apply):
 #   Subregion fixtures (partial-subregion, subregion-with-primitiveUnits=
-#   objectBoundingBox, subregion-inheritance): v1 ignores explicit filter-primitive
+#   objectBoundingBox, subregion-inheritance): VeKTor ignores explicit filter-primitive
 #   subregion (x/y/width/height on the primitive element); the 10% default-region
 #   fix only helps when NO explicit subregion is set.
 #   complex-transform: live 61.77 (<85); also carries explicit
 #   primitiveUnits="objectBoundingBox" subregion attributes → filter-primitive
 #   subregion + transform interaction, both unimplemented.
-#   inheritance-3: live 1.34 — currentColor/inherit resolves to black in v1.
+#   inheritance-3: live 1.34 — currentColor/inherit resolves to black.
 
 # default-values: live 100.00 — opaque black flood (feFlood default); content-bbox
 # equals filter-region visually (black == canvas bg in the frame area).
@@ -2346,18 +2346,18 @@
 # feFlood under a non-trivial CTM with primitiveUnits="objectBoundingBox" and
 # explicit height="0.5" width="0.5" subregion on the feFlood primitive — both the
 # objectBoundingBox subregion scaling and the filter-region/CTM interaction are
-# unimplemented in v1.
-# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# unimplemented.
+# explicit filter-primitive subregion (x/y/width/height) not honored.
 # (implicit-skip — no entry)
 
 # DEFERRED — partial-subregion: live 5.89 (<85).
 # feFlood with explicit x/y/width/height on the primitive (partial subregion clipping).
-# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# explicit filter-primitive subregion (x/y/width/height) not honored.
 # (implicit-skip — no entry)
 
 # DEFERRED — subregion-with-primitiveUnits=objectBoundingBox: live 16.53 (<85).
 # feFlood primitive with primitiveUnits=objectBoundingBox subregion.
-# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# explicit filter-primitive subregion (x/y/width/height) not honored.
 # (implicit-skip — no entry)
 
 # DEFERRED — subregion-inheritance: live 94.81 (jumped from 62.31 post-fix), but
@@ -2365,7 +2365,7 @@
 # primitive. The 10% default-region fix does not apply when an explicit subregion is
 # set; the 94.81 score is partially correct but the explicit subregion is still
 # ignored. Keep deferred until filter-primitive subregion lands.
-# v1: explicit filter-primitive subregion (x/y/width/height) not honored.
+# explicit filter-primitive subregion (x/y/width/height) not honored.
 # (implicit-skip — no entry)
 
 # --- flood-color ---
@@ -2401,7 +2401,7 @@
 # flood-color="inherit" on feFlood, parent filter has flood-color="green" → resvg
 # resolves inherit within the filter element context and floods green; VeKTor resolves
 # inherit to black (no filter-scope inheritance chain).
-# v1: flood-color currentColor/inherit resolves to black.
+# flood-color currentColor/inherit resolves to black.
 # (implicit-skip — no entry)
 
 # --- flood-opacity ---
@@ -2421,19 +2421,19 @@
 # Multi-function chains (single-primitive render limit):
 #   grayscale-and-opacity.svg        (live 97.90 — chain of grayscale+opacity)
 #   two-drop-shadow-function.svg     (live 92.93 — chain of two drop-shadows)
-# v1: only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+# only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
 #
 # Mixed url()+function / multiple url / nested:
 #   url-and-grayscale.svg            (live 73.44)
 #   two-urls.svg                     (live 62.89)
 #   two-exact-urls.svg               (live 30.85)
 #   nested-filters.svg               (live 99.87, but deferred: nested/multi-filter composition)
-# v1: only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
+# only the first primitive of a CSS filter chain renders (FLT-1 multi-primitive DAG deferred).
 #
 # Unit gaps:
 #   blur-function-two-values.svg     (live 84.11 — two-value stdDeviation x≠y not supported; <85 → defer)
 #   drop-shadow-function-em-values.svg (live 88.51 — em length units not resolved at CSS filter parse time)
-# v1: em and two-value blur filter-function length units are not resolved at parse time (no layout context).
+# em and two-value blur filter-function length units are not resolved at parse time (no layout context).
 #
 # one-invalid-url-in-list.svg (live 86.61): below the "clearly high" threshold for
 # auto-graduation of invalid-in-list sentinels; defer.
@@ -2460,7 +2460,7 @@
 
 # ---------------------------------------------------------------------------
 # hue-rotate-function* (desugars to feColorMatrix hueRotate)
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap) — floor
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation) — floor
 # policy: ≥99 MARGIN 1.  All hue-rotate fixtures land at 99.97–100.00 on this
 # host, well above the sRGB/linearRGB band.
 # ---------------------------------------------------------------------------
@@ -2492,7 +2492,7 @@
 # ---------------------------------------------------------------------------
 # color-adjust-functions* (TEXT-HEAVY — Noto Sans labels; grayscale/sepia/invert/
 # brightness/contrast/saturate desugared to feColorMatrix / feComponentTransfer)
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 # Rich form: text_heavy = true + per_target.  Floor from live−2 (or live−1 if ≥99).
 # ---------------------------------------------------------------------------
 
@@ -2517,7 +2517,7 @@
 "filters/filter-functions/color-adjust-functions-default-value.svg" = { score = 99, text_heavy = true, per_target = { jvm = 99, android = 88, ios = 85, web = 80, desktop = 99 } }
 
 # color-adjust-functions-negative: live 89.93. Negative arguments (clamped). [85,95) MARGIN 2 → floor 87.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/color-adjust-functions-negative.svg" = { score = 87, text_heavy = true, per_target = { jvm = 87, android = 85, ios = 82, web = 78, desktop = 87 } }
 
 # ---------------------------------------------------------------------------
@@ -2552,19 +2552,19 @@
 "filters/filter-functions/drop-shadow-function-percent-values.svg" = 98
 
 # drop-shadow-function-comma-spearated: live 93.36. Comma-separated values variant. [85,95) MARGIN 2 → floor 91.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/drop-shadow-function-comma-spearated.svg" = 91
 
 # drop-shadow-function-extra-value: live 92.93. Extra/unknown value after valid args. [85,95) MARGIN 2 → floor 90.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/drop-shadow-function-extra-value.svg" = 90
 
 # drop-shadow-function-color-as-attribute: live 92.84. Color as SVG presentation attribute. [85,95) MARGIN 2 → floor 90.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/drop-shadow-function-color-as-attribute.svg" = 90
 
 # drop-shadow-function-currentColor: live 92.84. currentColor resolved for shadow colour. [85,95) MARGIN 2 → floor 90.
-# sRGB working space vs linearRGB color-interpolation-filters (v1 gap).
+# sRGB working space vs linearRGB color-interpolation-filters (known limitation).
 "filters/filter-functions/drop-shadow-function-currentColor.svg" = 90
 
 # ---------------------------------------------------------------------------

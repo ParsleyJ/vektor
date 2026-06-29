@@ -4,7 +4,7 @@ package com.parsleyj.vektor.core.style
  * The `unicode-bidi` presentation attribute: how an element participates in the
  * Unicode bidirectional algorithm relative to its [Direction] base.
  *
- * An `enum class` (keyword-only) carrying the v1-HONORED subset of the CSS
+ * An `enum class` (keyword-only) carrying the currently honored subset of the CSS
  * Writing Modes keywords: `normal | embed | bidi-override`.
  *
  * **NOT inherited** — only the element's own authored value is used; parent
@@ -19,10 +19,10 @@ package com.parsleyj.vektor.core.style
  *
  * **Deferred keywords:** the SVG/CSS values `isolate`, `isolate-override`, and
  * `plaintext` are NOT in this enum — the parser maps them to `null` (parsed as
- * unset) in v1, so an authored `unicode-bidi="isolate"` behaves as [NORMAL].
- * Honoring the isolation keywords is deferred.
+ * unset), so an authored `unicode-bidi="isolate"` behaves as [NORMAL].
+ * Honoring the isolation keywords is not yet implemented.
  *
- * **v1 best-effort note:** [BIDI_OVERRIDE] is honored only on a best-effort
+ * **Best-effort note:** [BIDI_OVERRIDE] is honored only on a best-effort
  * basis. Compose's text stack applies the Unicode bidi algorithm at the
  * paragraph level via the run's `layoutDirection`; per-run override of the
  * embedding level is approximated and may diverge from a spec-compliant

@@ -118,7 +118,7 @@ class RasterizeSvgTest {
      * (mentioning the unknown element name) in `result.issues`.
      *
      * Mirrors the parser's own contract tested in `ParseTest`: `<foreignObject>`
-     * is the canonical element outside the v1 supported set (the parser table's
+     * is the canonical element outside the supported set (the parser table's
      * `"foreignObject"` key is absent), so it is silently dropped with an `Info`
      * issue whose message contains `"foreignObject"`.
      *
@@ -376,7 +376,7 @@ private val GREEN_CIRCLE_SVG: String =
 
 /**
  * An SVG string containing a `<foreignObject>` element — the canonical unknown
- * element outside the v1 supported set. Under [UnknownPolicy.Drop] (the default),
+ * element outside the supported set. Under [UnknownPolicy.Drop] (the default),
  * the parser emits an Info issue mentioning `"foreignObject"`. The outer circle
  * is valid and renders normally. Used by R3 and R4.
  */

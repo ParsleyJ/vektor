@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * Container `<a>` must parse identically to `<g>`: it yields an [SvgG]
  * carrying the element's `transform` and presentation attributes. A present
  * or absent `href`/`xlink:href` records no issue; the target is dropped
- * because surfacing link activation is a tracked v1 limitation (#237).
+ * because surfacing link activation is a tracked limitation (#237).
  *
  * Inline `<a>` inside `<text>`/`<tspan>` must parse as a transparent
  * [SvgTextRun.Tspan] with no pen controls (x/y/dx/dy all default),

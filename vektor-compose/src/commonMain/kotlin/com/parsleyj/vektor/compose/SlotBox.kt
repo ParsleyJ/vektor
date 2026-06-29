@@ -117,7 +117,7 @@ private class SlotViewConfiguration(
  * placement decomposes `ctm · translate(bounds)`: same linear part as
  * [ctm], but its translation is `ctm · boundsTopLeft` — exactly where the
  * box origin lands. SVG skew on a slot's transform chain is dropped (the
- * discrete graphicsLayer terms carry no skew term); v1 slot placement
+ * discrete graphicsLayer terms carry no skew term); the slot placement
  * supports translation, scale, and rotation.
  */
 internal fun slotPlacement(

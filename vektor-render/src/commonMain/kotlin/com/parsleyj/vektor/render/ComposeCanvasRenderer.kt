@@ -230,8 +230,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     /**
      * Draw a filled rectangle covering [rect] with [paint] — the viewport
      * background for issue #227. Only [ResolvedPaint.Solid] is handled;
-     * gradient/pattern viewport fills are silently omitted (a v1 gap
-     * consistent with the scope of issue #227).
+     * gradient/pattern viewport fills are silently omitted (a known
+     * limitation consistent with the scope of issue #227).
      *
      * Called inside [drawContainer]'s group layer, after `applyCtm` and
      * `withClip`, so [rect] is already in container-local (viewBox) space.
@@ -621,7 +621,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      *   Android records into a `RenderNode` (or an offscreen-bitmap fallback).
      *   This guarantees the blur halo has room to spread beyond the sharp edge.
      *
-     * v1 gap: blend on a filtered group is not composited — the effect path passes
+     * Known limitation: blend on a filtered group is not composited — the effect path passes
      * through opacity only.
      */
     private inline fun DrawScope.withGroupLayer(
@@ -635,7 +635,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         if (effect == null) {
             withCompositingLayer(opacity, bounds, blendMode, isolated, block)
         } else {
-            // v1 gap: blend on a filtered group not composited
+            // Known limitation: blend on a filtered group not composited
             renderWithEffect(this, bounds, effect, opacity, block)
         }
     }
@@ -777,7 +777,7 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
  * font size.
  *
  * **Gotcha — fill only:** [color] is the run's resolved fill colour. No
- * stroke paint and no independent decoration colour are applied (v1 gap;
+ * stroke paint and no independent decoration colour are applied (known limitation;
  * mirrors [TextDecoration]'s documented paint constraint).
  *
  * @param startX run-start x in node-local pen space (after anchor shift).

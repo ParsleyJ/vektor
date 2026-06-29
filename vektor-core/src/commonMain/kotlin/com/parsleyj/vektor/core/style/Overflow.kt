@@ -4,7 +4,7 @@ package com.parsleyj.vektor.core.style
  * How a viewport-establishing element treats content painted outside its
  * viewport box (`overflow`).
  *
- * A keyword-only sum of the four CSS/SVG `overflow` values. In v1 this
+ * A keyword-only sum of the four CSS/SVG `overflow` values. This currently
  * controls the viewport-clip of `<symbol>` instances (the `<use>`-expanded
  * viewport): content outside the (width × height) box is clipped unless
  * the symbol explicitly opts out with `overflow:visible`.

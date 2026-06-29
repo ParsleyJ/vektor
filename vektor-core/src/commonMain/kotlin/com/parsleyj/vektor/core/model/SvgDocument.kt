@@ -327,9 +327,9 @@ class SvgDocument internal constructor(
      * first reference resolution (shares the cached [getElementById] index).
      * Mirrors [textById] (both targets are [SvgGraphic] leaves).
      *
-     * **v1 scope:** only `<path>` is a valid `<textPath>` reference target.
+     * Currently only `<path>` is a valid `<textPath>` reference target.
      * SVG also permits basic shapes (`<rect>`, `<circle>`, …) as textPath
-     * references; resolving those to path geometry is out of v1 scope and a
+     * references; resolving those to path geometry is not currently supported and a
      * non-path id resolves to `null` here.
      */
     internal fun pathById(svgId: String): SvgPath? =

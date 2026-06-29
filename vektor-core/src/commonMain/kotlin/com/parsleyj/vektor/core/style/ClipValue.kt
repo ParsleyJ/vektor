@@ -14,8 +14,8 @@ import com.parsleyj.vektor.core.geometry.Length
  *
  * **NOT inherited.** Applies only to elements that establish a new viewport.
  *
- * **v1 scope:** only `<image>` elements honour this property in v1; other
- * viewport-establishing elements are deferred.
+ * **Currently only `<image>` elements honour this property;** other
+ * viewport-establishing elements are not yet supported.
  */
 sealed interface ClipValue {
     /** The `auto` keyword: no clipping rectangle is established. */

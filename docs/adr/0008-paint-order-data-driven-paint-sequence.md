@@ -58,7 +58,7 @@ for (slot in paintOrder) {
     when (slot) {
         PaintOrderSlot.FILL    -> paintPath(path, fill, Fill)
         PaintOrderSlot.STROKE  -> if (stroke != null) paintPath(path, stroke.paint, stroke.toComposeStroke())
-        PaintOrderSlot.MARKERS -> { /* inert in v1 — PAI-9 */ }
+        PaintOrderSlot.MARKERS -> { /* inert — PAI-9 */ }
     }
 }
 ```
@@ -75,11 +75,11 @@ continue to pass.
 - **All 14 `painting/paint-order` resvg fixtures graduate at SSIM floors 88–93.**
   The fill/stroke reorder is the dominant signal; the negligible MARKERS and
   text-stroke gaps do not push any fixture below graduation.
-- **MARKERS slot is inert in v1.** `marker-start`/`-mid`/`-end` are
+- **MARKERS slot is inert.** `marker-start`/`-mid`/`-end` are
   unimplemented (deferred to PAI-9). The slot is parsed, cascaded, and
   positioned correctly in the permutation so that the authored paint sequence
   round-trips and is ready for PAI-9 with no model changes.
-- **Text-stroke is unimplemented in v1.** `paint-order` on `<text>`/`<tspan>`
+- **Text-stroke is unimplemented.** `paint-order` on `<text>`/`<tspan>`
   has no visible effect until text-stroke lands; both slots are dispatched but
   the stroke resolver produces `null` for text nodes.
 - **Raise fixture floors when PAI-9 lands.** The SSIM gap attributable to
