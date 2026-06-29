@@ -26,9 +26,6 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
-            // Compose resources runtime: the generated `Res` accessor reads
-            // the example `.svg` files under commonMain/composeResources.
-            implementation(libs.compose.components.resources)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -39,14 +36,4 @@ kotlin {
             implementation(compose.desktop.currentOs)
         }
     }
-}
-
-// Generate the Compose-resources `Res` accessor deterministically: a fixed
-// package and `always` generation so the import path
-// (com.parsleyj.vektor.samples.resources.Res) is stable regardless of module
-// layout heuristics.
-compose.resources {
-    publicResClass = false
-    packageOfResClass = "com.parsleyj.vektor.samples.resources"
-    generateResClass = always
 }

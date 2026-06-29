@@ -21,7 +21,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,8 +32,8 @@ import com.parsleyj.vektor.compose.Vektor
 /**
  * The detail view for one [Example]: a top bar (back button + title) over
  * the entry's body. Branches exhaustively on the sealed [Example]:
- *  - [FileExample] → loads the `.svg` text, renders it in a bordered box,
- *    shows the description, and offers a collapsible raw-source view;
+ *  - [SvgExample] → renders its inline SVG in a bordered box, shows the
+ *    description, and offers a collapsible raw-source view;
  *  - [CustomExample] → runs the entry's own composable, then the description.
  *
  * [onBack] returns to the catalog list.
@@ -55,7 +54,7 @@ fun DetailScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (example) {
-                is FileExample -> FileExampleBody(example)
+                is SvgExample -> SvgExampleBody(example)
                 is CustomExample -> CustomExampleBody(example)
             }
         }
@@ -89,16 +88,11 @@ private fun DetailTopBar(
 }
 
 /**
- * Renders a [FileExample]: loads its SVG text off the composition (keyed on
- * [FileExample.path]), shows a loading placeholder until ready, renders the
- * parsed SVG in a bordered box, then the description and a collapsible
- * "Show source" panel.
+ * Renders an [SvgExample]: renders its inline SVG in a bordered box, then the
+ * description and a collapsible "Show source" panel.
  */
 @Composable
-private fun FileExampleBody(example: FileExample) {
-    val svgText by produceState<String?>(initialValue = null, key1 = example.path) {
-        value = loadExampleSvg(example.path)
-    }
+private fun SvgExampleBody(example: SvgExample) {
     Box(
         modifier =
             Modifier
@@ -107,25 +101,17 @@ private fun FileExampleBody(example: FileExample) {
                 .border(1.dp, MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
-        val text = svgText
-        if (text == null) {
-            Text(
-                text = "Loading…",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        } else {
-            Vektor(
-                svg = text,
-                modifier = Modifier.fillMaxSize(),
-                onIssue = {},
-            )
-        }
+        Vektor(
+            svg = example.svg,
+            modifier = Modifier.fillMaxSize(),
+            onIssue = {},
+        )
     }
     Text(
         text = example.description,
         style = MaterialTheme.typography.bodyMedium,
     )
-    SourceSection(source = svgText)
+    SourceSection(source = example.svg)
 }
 
 /** Renders a [CustomExample]: its own composable body, then the description. */
@@ -139,12 +125,11 @@ private fun CustomExampleBody(example: CustomExample) {
 }
 
 /**
- * A collapsible "Show source" panel. While [source] is `null` (still
- * loading) the toggle is disabled; once loaded, tapping the header reveals
- * the raw SVG in a scrollable monospace block.
+ * A collapsible "Show source" panel. Tapping the header reveals the raw SVG
+ * [source] in a scrollable monospace block.
  */
 @Composable
-private fun SourceSection(source: String?) {
+private fun SourceSection(source: String) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -154,10 +139,10 @@ private fun SourceSection(source: String?) {
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = source != null) { expanded = !expanded }
+                    .clickable { expanded = !expanded }
                     .padding(vertical = 8.dp),
         )
-        if (expanded && source != null) {
+        if (expanded) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth(),

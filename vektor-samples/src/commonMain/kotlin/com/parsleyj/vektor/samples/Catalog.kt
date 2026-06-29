@@ -22,8 +22,8 @@ data class ExampleGroup(
  * navigation changes are needed.
  *
  * Seeded with:
- *  - **Getting started** — one [FileExample] proving the
- *    file → Compose-resources → parse → render pipeline end to end;
+ *  - **Getting started** — one [SvgExample] proving the inline-SVG → parse →
+ *    render pipeline end to end;
  *  - **Interactive** — the live demos folded out of the old `App()`, each a
  *    [CustomExample] that owns its own Compose state (see [InteractiveDemos]).
  */
@@ -34,13 +34,13 @@ object Catalog {
                 name = "Getting started",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Welcome",
                             description =
                                 "A tiny static SVG (rounded rect, circle, and a text label) loaded " +
                                     "from a Compose resource and rendered through the Vektor string " +
                                     "overload — the file → Res → parse → render pipeline end to end.",
-                            path = "files/examples/welcome.svg",
+                            svg = WELCOME_SVG,
                         ),
                     ),
             ),
@@ -48,26 +48,26 @@ object Catalog {
                 name = "Shapes & paths",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Rectangles",
                             description =
                                 "<rect> with sharp and rounded (rx/ry) corners, plus fill and " +
                                     "stroke: a plain filled rect, a rounded one, and an outlined one.",
-                            path = "files/examples/shapes-rect.svg",
+                            svg = SHAPES_RECT_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Circle, ellipse & lines",
                             description =
                                 "<circle>, <ellipse>, <line>, <polyline> and <polygon> together — " +
                                     "one of each, laid out so every primitive reads clearly.",
-                            path = "files/examples/shapes-basic.svg",
+                            svg = SHAPES_BASIC_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Path commands",
                             description =
                                 "A single <path> exercising line, cubic and quadratic Béziers and an " +
                                     "elliptical arc (M L C Q A Z), filled and stroked.",
-                            path = "files/examples/shapes-path.svg",
+                            svg = SHAPES_PATH_SVG,
                         ),
                     ),
             ),
@@ -75,26 +75,26 @@ object Catalog {
                 name = "Paint & color",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Fill colors & currentColor",
                             description =
                                 "Solid fills via hex, rgb(), hsl() and named colors; currentColor " +
                                     "inheriting a parent's color.",
-                            path = "files/examples/paint-fill.svg",
+                            svg = PAINT_FILL_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Fill rule",
                             description =
                                 "The same self-intersecting star with fill-rule=\"nonzero\" vs " +
                                     "\"evenodd\" — note the center hole.",
-                            path = "files/examples/paint-fillrule.svg",
+                            svg = PAINT_FILLRULE_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Paint order",
                             description =
                                 "A thick-stroked shape painted default (fill then stroke) vs " +
                                     "paint-order: stroke (fill on top).",
-                            path = "files/examples/paint-paintorder.svg",
+                            svg = PAINT_PAINTORDER_SVG,
                         ),
                     ),
             ),
@@ -102,26 +102,26 @@ object Catalog {
                 name = "Gradients & patterns",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Linear gradient",
                             description =
                                 "<linearGradient> with multiple color stops; a second tile shows " +
                                     "spreadMethod=\"reflect\" on a gradient that doesn't span the shape.",
-                            path = "files/examples/gradient-linear.svg",
+                            svg = GRADIENT_LINEAR_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Radial gradient",
                             description =
                                 "<radialGradient> with an off-center focal point (fx/fy) so the fill " +
                                     "reads as a lit sphere.",
-                            path = "files/examples/gradient-radial.svg",
+                            svg = GRADIENT_RADIAL_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Pattern fill",
                             description =
                                 "A repeating <pattern> tile filling a shape " +
                                     "(patternUnits=\"userSpaceOnUse\").",
-                            path = "files/examples/pattern-tile.svg",
+                            svg = PATTERN_TILE_SVG,
                         ),
                     ),
             ),
@@ -129,28 +129,28 @@ object Catalog {
                 name = "Stroke",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Stroke width & line caps",
                             description =
                                 "stroke-width plus the three stroke-linecap values: butt, round, " +
                                     "square. A thin reference line through the ends shows the " +
                                     "butt-vs-square overhang.",
-                            path = "files/examples/stroke-caps.svg",
+                            svg = STROKE_CAPS_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Line joins & miter limit",
                             description =
                                 "stroke-linejoin miter / round / bevel, plus a low " +
                                     "stroke-miterlimit clipping a sharp corner from a miter back " +
                                     "to a bevel.",
-                            path = "files/examples/stroke-joins.svg",
+                            svg = STROKE_JOINS_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Dash array & offset",
                             description =
                                 "stroke-dasharray patterns (8 4, 2 6, 12 4 2 4) and a final line " +
                                     "shifted by a non-zero stroke-dashoffset.",
-                            path = "files/examples/stroke-dash.svg",
+                            svg = STROKE_DASH_SVG,
                         ),
                     ),
             ),
@@ -158,33 +158,33 @@ object Catalog {
                 name = "Text",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Text & tspan",
                             description =
                                 "text-anchor start/middle/end against a common reference x, and a " +
                                     "tspan with its own dx/dy offset and fill.",
-                            path = "files/examples/text-basic.svg",
+                            svg = TEXT_BASIC_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Text on a path",
                             description =
                                 "A textPath laying text along a curved path (href points to a " +
                                     "<path> in defs, shown faintly stroked).",
-                            path = "files/examples/text-textpath.svg",
+                            svg = TEXT_TEXTPATH_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Decoration & spacing",
                             description =
                                 "text-decoration underline/overline/line-through, plus increased " +
                                     "letter-spacing and word-spacing.",
-                            path = "files/examples/text-decoration.svg",
+                            svg = TEXT_DECORATION_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Direction & bidi",
                             description =
                                 "direction rtl and unicode-bidi reordering right-to-left text " +
                                     "against an ltr reference line.",
-                            path = "files/examples/text-direction.svg",
+                            svg = TEXT_DIRECTION_SVG,
                         ),
                     ),
             ),
@@ -192,19 +192,19 @@ object Catalog {
                 name = "Fonts",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Font family, size, weight, style",
                             description =
                                 "font-family serif/sans-serif/monospace, font-size, font-weight, " +
                                     "font-style italic, plus font-stretch, font-variant small-caps " +
                                     "and font-kerning.",
-                            path = "files/examples/font-properties.svg",
+                            svg = FONT_PROPERTIES_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Baseline shift",
                             description =
                                 "baseline-shift super and sub for exponents and subscripts.",
-                            path = "files/examples/font-baseline.svg",
+                            svg = FONT_BASELINE_SVG,
                         ),
                     ),
             ),
@@ -212,22 +212,22 @@ object Catalog {
                 name = "Opacity & blend",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Opacity",
                             description =
                                 "fill-opacity and stroke-opacity per channel, versus opacity on the " +
                                     "whole element: a semi-transparent fill with an opaque stroke, a " +
                                     "faded stroke over a solid fill, and a group whose opacity fades " +
                                     "fill and stroke together, all overlapping a colored backdrop.",
-                            path = "files/examples/opacity.svg",
+                            svg = OPACITY_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Blend modes & isolation",
                             description =
                                 "mix-blend-mode multiply/screen/overlay over a gradient backdrop, and " +
                                     "isolation=\"isolate\" creating a fresh backdrop so the same circles " +
                                     "blend against each other instead of the page.",
-                            path = "files/examples/blend-mode.svg",
+                            svg = BLEND_MODE_SVG,
                         ),
                     ),
             ),
@@ -235,30 +235,30 @@ object Catalog {
                 name = "Clip & mask",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Clip path",
                             description =
                                 "clipPath hard-clipping a shape; clipPathUnits userSpaceOnUse vs " +
                                     "objectBoundingBox. Two gradient rects clipped to a circle — the " +
                                     "first in user-space coordinates, the second in 0..1 fractional " +
                                     "coordinates of the rect's bounding box.",
-                            path = "files/examples/clip-path.svg",
+                            svg = CLIP_PATH_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Mask (luminance)",
                             description =
                                 "A luminance mask: white reveals, black hides, gray partially — using " +
                                     "a white-to-black gradient. The blue rect fades from opaque on the " +
                                     "left to transparent on the right.",
-                            path = "files/examples/mask-luminance.svg",
+                            svg = MASK_LUMINANCE_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Mask (alpha)",
                             description =
                                 "An alpha mask using mask-type alpha: the mask's alpha channel drives " +
                                     "coverage, ignoring color. Three black bands at fill-opacity 1, " +
                                     "0.5 and 0.15 let through full, half and faint slices of the fill.",
-                            path = "files/examples/mask-alpha.svg",
+                            svg = MASK_ALPHA_SVG,
                         ),
                     ),
             ),
@@ -266,7 +266,7 @@ object Catalog {
                 name = "Markers",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Markers",
                             description =
                                 "marker-start, marker-mid and marker-end on a path, with orient=auto " +
@@ -274,7 +274,7 @@ object Catalog {
                                     "dots on the interior vertices. A second row contrasts markerUnits: " +
                                     "the default strokeWidth scales the arrow with the stroke, while " +
                                     "userSpaceOnUse keeps it a fixed size.",
-                            path = "files/examples/markers.svg",
+                            svg = MARKERS_SVG,
                         ),
                     ),
             ),
@@ -282,44 +282,44 @@ object Catalog {
                 name = "Filters",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Gaussian blur",
                             description =
                                 "feGaussianBlur softens a shape (works on all platforms): a sharp " +
                                     "circle beside a blurred copy of the same circle.",
-                            path = "files/examples/filter-blur.svg",
+                            svg = FILTER_BLUR_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Drop shadow",
                             description =
                                 "feDropShadow casts a blurred offset shadow (works on all " +
                                     "platforms): a plain rounded rect beside one lifted off the page " +
                                     "by dx/dy, stdDeviation and a tinted flood-color.",
-                            path = "files/examples/filter-dropshadow.svg",
+                            svg = FILTER_DROPSHADOW_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Color matrix",
                             description =
                                 "feColorMatrix saturate and hueRotate recolor a shape: a colorful " +
                                     "original, a desaturated copy (saturate 0.2) and a hue-rotated copy " +
                                     "(hueRotate 120). Note: no-op on Android.",
-                            path = "files/examples/filter-colormatrix.svg",
+                            svg = FILTER_COLORMATRIX_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Component transfer & offset",
                             description =
                                 "feComponentTransfer remaps the R/G/B channels through tables " +
                                     "(no-op on Android); feOffset shifts the graphic by dx/dy " +
                                     "(all platforms), shown over a faint original.",
-                            path = "files/examples/filter-component-offset.svg",
+                            svg = FILTER_COMPONENT_OFFSET_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Morphology & convolve",
                             description =
                                 "feMorphology dilate thickens a thin stroked star; feConvolveMatrix " +
                                     "applies an edge-detect kernel to a filled circle. Both no-op on " +
                                     "Android.",
-                            path = "files/examples/filter-morph-convolve.svg",
+                            svg = FILTER_MORPH_CONVOLVE_SVG,
                         ),
                     ),
             ),
@@ -327,39 +327,39 @@ object Catalog {
                 name = "Structure & viewport",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "Use, symbol & defs",
                             description =
                                 "A symbol defined once in defs, instantiated several times with use " +
                                     "at different positions and sizes, plus a plain defs shape reused " +
                                     "through use.",
-                            path = "files/examples/struct-use-symbol.svg",
+                            svg = STRUCT_USE_SYMBOL_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "viewBox & preserveAspectRatio",
                             description =
                                 "preserveAspectRatio meet vs slice and alignment, fitting one symbol " +
                                     "into three non-square boxes: xMidYMid meet letterboxes the whole " +
                                     "picture, xMidYMid slice fills and crops, and xMinYMin meet pins it " +
                                     "to the top-left.",
-                            path = "files/examples/struct-viewbox.svg",
+                            svg = STRUCT_VIEWBOX_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Transforms",
                             description =
                                 "translate, scale, rotate, skewX, skewY and matrix applied to copies " +
                                     "of one shape on groups. rotate uses an explicit centre because " +
                                     "transform-origin is modelled but not yet honoured in rendering.",
-                            path = "files/examples/struct-transform.svg",
+                            svg = STRUCT_TRANSFORM_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Display vs visibility",
                             description =
                                 "display none removes an element so its neighbours close up, while " +
                                     "visibility hidden makes the element invisible yet it still occupies " +
                                     "its place, leaving a gap. Two parallel rows make the difference " +
                                     "obvious.",
-                            path = "files/examples/struct-display-visibility.svg",
+                            svg = STRUCT_DISPLAY_VISIBILITY_SVG,
                         ),
                     ),
             ),
@@ -367,22 +367,22 @@ object Catalog {
                 name = "CSS & conditional",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "CSS style cascade",
                             description =
                                 "An embedded style element with type, class and id selectors, " +
                                     "showing the cascade and inheritance: a rect matched by type, " +
                                     "then class (class wins over type), then id (id wins over class), " +
                                     "plus text inheriting fill from its parent group.",
-                            path = "files/examples/css-style.svg",
+                            svg = CSS_STYLE_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Conditional switch",
                             description =
                                 "A switch renders the first child whose test passes; here an " +
                                     "unsupported requiredExtensions is skipped and the fallback child " +
                                     "renders, and a second switch picks the systemLanguage \"en\" branch.",
-                            path = "files/examples/switch.svg",
+                            svg = SWITCH_SVG,
                         ),
                     ),
             ),
@@ -390,29 +390,29 @@ object Catalog {
                 name = "Tiny 1.2 & misc",
                 entries =
                     persistentListOf(
-                        FileExample(
+                        SvgExample(
                             title = "solidColor, viewport-fill & non-scaling-stroke",
                             description =
                                 "SVG Tiny 1.2 solidColor paint server and viewport-fill background, " +
                                     "plus vector-effect non-scaling-stroke keeping stroke width " +
                                     "constant under scale.",
-                            path = "files/examples/tiny-paint.svg",
+                            svg = TINY_PAINT_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Embedded image",
                             description =
                                 "A raster image element from a data URI, fitted with " +
                                     "preserveAspectRatio: the same 8x8 PNG shown letterboxed " +
                                     "(xMidYMid meet) and stretched (none) in non-square boxes.",
-                            path = "files/examples/image.svg",
+                            svg = IMAGE_SVG,
                         ),
-                        FileExample(
+                        SvgExample(
                             title = "Title, desc & metadata",
                             description =
                                 "title, desc and metadata are parsed for accessibility (surfaced " +
                                     "as the content description), not painted. The visible shape " +
                                     "carries them while the source shows the accessibility wiring.",
-                            path = "files/examples/a11y.svg",
+                            svg = A11Y_SVG,
                         ),
                     ),
             ),
