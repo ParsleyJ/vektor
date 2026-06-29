@@ -189,6 +189,26 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Fonts",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Font family, size, weight, style",
+                            description =
+                                "font-family serif/sans-serif/monospace, font-size, font-weight, " +
+                                    "font-style italic, plus font-stretch, font-variant small-caps " +
+                                    "and font-kerning.",
+                            path = "files/examples/font-properties.svg",
+                        ),
+                        FileExample(
+                            title = "Baseline shift",
+                            description =
+                                "baseline-shift super and sub for exponents and subscripts.",
+                            path = "files/examples/font-baseline.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
