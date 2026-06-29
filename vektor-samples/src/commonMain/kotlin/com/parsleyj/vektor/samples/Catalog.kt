@@ -364,6 +364,29 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "CSS & conditional",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "CSS style cascade",
+                            description =
+                                "An embedded style element with type, class and id selectors, " +
+                                    "showing the cascade and inheritance: a rect matched by type, " +
+                                    "then class (class wins over type), then id (id wins over class), " +
+                                    "plus text inheriting fill from its parent group.",
+                            path = "files/examples/css-style.svg",
+                        ),
+                        FileExample(
+                            title = "Conditional switch",
+                            description =
+                                "A switch renders the first child whose test passes; here an " +
+                                    "unsupported requiredExtensions is skipped and the fallback child " +
+                                    "renders, and a second switch picks the systemLanguage \"en\" branch.",
+                            path = "files/examples/switch.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(

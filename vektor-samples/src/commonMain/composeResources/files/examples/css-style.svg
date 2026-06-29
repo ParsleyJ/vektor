@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">
+  <defs>
+    <style>
+      /* TYPE selector: every rect starts steel blue. */
+      rect { fill: #4A90D9; }
+      /* CLASS selector: beats the type rule, so .accent rects turn orange. */
+      .accent { fill: #F5A623; stroke: #1B3A57; stroke-width: 2; }
+      /* ID selector: most specific, so #hero wins even over .accent. */
+      #hero { fill: #7ED321; }
+    </style>
+  </defs>
+
+  <!-- type only: stays steel blue -->
+  <rect x="10" y="14" width="34" height="34"/>
+  <!-- type + class: class wins, so orange with a dark outline -->
+  <rect class="accent" x="54" y="14" width="34" height="34"/>
+  <!-- type + class + id: id wins, so green (not orange, not blue) -->
+  <rect id="hero" class="accent" x="98" y="14" width="34" height="34"/>
+
+  <!-- inheritance: the child text has no fill of its own and picks up
+       the dark blue fill set on its parent <g>. -->
+  <g fill="#1B3A57" font-family="sans-serif" font-size="9">
+    <text x="10" y="68">inherits fill from parent g</text>
+    <text x="10" y="84">type rect: blue</text>
+    <text x="10" y="96">.accent: orange (class &gt; type)</text>
+    <text x="98" y="96">#hero: green (id &gt; class)</text>
+  </g>
+</svg>
