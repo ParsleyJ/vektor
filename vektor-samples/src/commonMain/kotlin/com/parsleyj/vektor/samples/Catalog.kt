@@ -99,6 +99,33 @@ object Catalog {
                     ),
             ),
             ExampleGroup(
+                name = "Gradients & patterns",
+                entries =
+                    persistentListOf(
+                        FileExample(
+                            title = "Linear gradient",
+                            description =
+                                "<linearGradient> with multiple color stops; a second tile shows " +
+                                    "spreadMethod=\"reflect\" on a gradient that doesn't span the shape.",
+                            path = "files/examples/gradient-linear.svg",
+                        ),
+                        FileExample(
+                            title = "Radial gradient",
+                            description =
+                                "<radialGradient> with an off-center focal point (fx/fy) so the fill " +
+                                    "reads as a lit sphere.",
+                            path = "files/examples/gradient-radial.svg",
+                        ),
+                        FileExample(
+                            title = "Pattern fill",
+                            description =
+                                "A repeating <pattern> tile filling a shape " +
+                                    "(patternUnits=\"userSpaceOnUse\").",
+                            path = "files/examples/pattern-tile.svg",
+                        ),
+                    ),
+            ),
+            ExampleGroup(
                 name = "Interactive",
                 entries =
                     persistentListOf(
