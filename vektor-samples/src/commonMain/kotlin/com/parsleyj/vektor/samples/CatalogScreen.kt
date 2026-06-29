@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The catalog list: every [ExampleGroup] rendered as a section header
@@ -28,7 +29,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun CatalogScreen(
-    groups: List<ExampleGroup>,
+    groups: ImmutableList<ExampleGroup>,
     onSelect: (Example) -> Unit,
 ) {
     LazyColumn(
