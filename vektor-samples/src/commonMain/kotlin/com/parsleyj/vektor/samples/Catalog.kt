@@ -37,9 +37,9 @@ object Catalog {
                         SvgExample(
                             title = "Welcome",
                             description =
-                                "A tiny static SVG (rounded rect, circle, and a text label) loaded " +
-                                    "from a Compose resource and rendered through the Vektor string " +
-                                    "overload — the file → Res → parse → render pipeline end to end.",
+                                "A tiny static SVG (rounded rect, circle, and a text label) rendered " +
+                                    "through the Vektor string overload — the source → parse → render " +
+                                    "pipeline end to end.",
                             svg = WELCOME_SVG,
                         ),
                     ),

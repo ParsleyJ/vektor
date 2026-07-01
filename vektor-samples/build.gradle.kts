@@ -25,6 +25,9 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
+            // Common BackHandler (androidx.compose.ui.backhandler) ships in a
+            // separate artifact, not transitively via compose.ui.
+            implementation(libs.compose.uiBackHandler)
             implementation(libs.compose.material3)
         }
         commonTest.dependencies {
