@@ -482,6 +482,11 @@ private val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
 internal fun parseSvgPaint(raw: String): PaintParse {
     val trimmed = raw.trim()
     if (trimmed.equals("none", ignoreCase = true)) return PaintParse(Paint.None)
+    // SVG 2 context paints (issue #186): sentinels resolved at the
+    // shadow-tree boundary (marker/use expansion). Keywords are
+    // case-sensitive per the SVG 2 <paint> grammar.
+    if (trimmed == "context-fill") return PaintParse(Paint.ContextFill)
+    if (trimmed == "context-stroke") return PaintParse(Paint.ContextStroke)
     if (trimmed.startsWith("url(")) {
         val match = URL_PATTERN.matchEntire(trimmed) ?: return PaintParse(null)
         val ref = match.groups["ref"]?.value ?: return PaintParse(null)

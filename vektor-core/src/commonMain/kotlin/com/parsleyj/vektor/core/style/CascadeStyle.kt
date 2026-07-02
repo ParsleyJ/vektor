@@ -492,6 +492,16 @@ internal class InheritingCascadeStyle : CascadeStyle {
             is Paint.Ref -> {
                 paint
             }
+
+            // Context paints survive the cascade AS SENTINELS (issue #186):
+            // they are substituted later, at the shadow-tree boundary that
+            // supplies the referencing element's paints (marker expansion /
+            // use expansion) — the cascade has no context to resolve against.
+            Paint.ContextFill,
+            Paint.ContextStroke,
+            -> {
+                paint
+            }
         }
     }
 }

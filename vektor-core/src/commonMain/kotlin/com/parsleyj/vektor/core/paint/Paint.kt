@@ -37,4 +37,23 @@ sealed interface Paint {
     data class Ref(
         val id: String,
     ) : Paint
+
+    /**
+     * `fill="context-fill"` (SVG 2, issue #186): defers to the FILL of the
+     * element that references this content through a shadow tree — the
+     * marker-bearing shape for `<marker>` content (substituted at marker
+     * expansion, where the shape's resolved style is in hand) or the `<use>`
+     * element for use-shadow content (lowered to plain inheritance at
+     * expansion, since the instantiated clone inherits through the `<use>`
+     * position). With no context — reaching paint resolution un-substituted —
+     * it falls back to no paint, mirroring `none`.
+     */
+    data object ContextFill : Paint
+
+    /**
+     * `fill="context-stroke"` (SVG 2, issue #186): like [ContextFill] but
+     * defers to the referencing element's STROKE paint. Same substitution
+     * points and same no-context fallback.
+     */
+    data object ContextStroke : Paint
 }

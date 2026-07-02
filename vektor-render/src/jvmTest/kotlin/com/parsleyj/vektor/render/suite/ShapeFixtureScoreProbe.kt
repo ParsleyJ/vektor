@@ -161,6 +161,8 @@ class ShapeFixtureScoreProbe {
                 // Multi-primitive filter chains (in/result graph, FLT-1 #196):
                 // baseline scores for the graph work.
                 "filters/filter",
+                // context-fill / context-stroke (PAI-10 #186).
+                "painting/context",
             )
     }
 }

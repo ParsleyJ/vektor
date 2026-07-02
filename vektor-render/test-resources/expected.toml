@@ -647,8 +647,9 @@
 # painting/color — graduated + "fail" sentinel
 # ---------------------------------------------------------------------------
 
-# Score ≈ 27: needs <use> + context-stroke/context-fill SVG2 keywords.
-"painting/color/recursive-nested-context.svg" = "fail"
+# Graduated by PAI-10 #186 (context-fill/context-stroke through <use>):
+# live 100.00 (was a ≈27 "fail" sentinel). ≥99 MARGIN 1 → floor 99.
+"painting/color/recursive-nested-context.svg" = 99
 
 # Score 100 with <g> inheritance; Tier-1 floor 98 (MARGIN 1).
 "painting/color/inherit.svg" = 98
@@ -3386,3 +3387,32 @@
 "filters/filter/on-a-vertical-line.svg" = 87          # live 89.48
 "filters/filter/path-bbox.svg" = 87                   # live 89.64
 "filters/filter/primitiveUnits=objectBoundingBox.svg" = 90  # live 92.38 — graduates further with #235
+
+# ===========================================================================
+# painting/context — context-fill / context-stroke (PAI-10 #186)
+#
+# Probed 2026-07-02. SVG 2 context paints substitute at the shadow-tree
+# boundary: marker expansion (with the marker-bearing shape's resolved
+# paints) and use expansion (deferring to the use element's paints, or plain
+# inheritance when unset). No context → no paint (spec fallback).
+#
+# DEFERRED (implicit-skip, <85 or documented gap):
+#   with-text (84.77) — context paint on text runs; text paint-server fills
+#     are themselves unsupported, capping the score.
+#   with-pattern-in-use (76.83), with-pattern-and-transform-in-use (71.53),
+#   with-pattern-objectBoundingBox-in-use (69.26) — the substituted
+#   pattern ref resolves its objectBoundingBox against the CLONE's bbox,
+#   not the context element's geometry (documented approximation).
+# ===========================================================================
+
+"painting/context/on-shape-with-zero-size-bbox.svg" = 99   # live 100.00
+"painting/context/without-context-element.svg" = 99        # live 100.00 — no-context fallback = none
+"painting/context/in-use.svg" = 98                         # live 99.99
+"painting/context/in-nested-use.svg" = 98                  # live 99.99
+"painting/context/in-marker.svg" = 98                      # live 99.98
+"painting/context/in-nested-marker.svg" = 98               # live 99.95
+"painting/context/with-pattern-on-marker.svg" = 96         # live 98.25
+"painting/context/in-nested-use-and-marker.svg" = 95       # live 97.28
+"painting/context/with-gradient-on-marker.svg" = 93        # live 95.86
+"painting/context/with-gradient-in-use.svg" = 89           # live 91.30
+"painting/context/with-gradient-and-gradient-transform.svg" = 88  # live 90.13

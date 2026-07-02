@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.markerVertices
 import com.parsleyj.vektor.core.path.orientAngleDegrees
 import com.parsleyj.vektor.core.projection.reidentNode
+import com.parsleyj.vektor.core.projection.substituteContextPaint
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -271,8 +272,19 @@ internal object MarkerProjection {
                             Affine.translate(-refX, -refY)
                     }
 
-                // Re-identify children — fresh NodeIds per vertex instance.
-                val clonedChildren = marker.children.map { reidentNode(it) }.toPersistentList()
+                // Re-identify children — fresh NodeIds per vertex instance —
+                // and substitute SVG 2 context paints with the marker-bearing
+                // shape's resolved fill/stroke (issue #186): the marker shadow
+                // tree is the primary context-paint resolution boundary.
+                val clonedChildren =
+                    marker.children
+                        .map {
+                            substituteContextPaint(
+                                reidentNode(it),
+                                contextFill = resolvedStyle.fill,
+                                contextStroke = resolvedStyle.stroke,
+                            )
+                        }.toPersistentList()
 
                 val instance =
                     SvgG(

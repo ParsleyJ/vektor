@@ -624,6 +624,13 @@ internal object TextFlattening {
                 is Paint.Ref -> {
                     null
                 }
+
+                // Un-substituted context paints resolve to no paint (issue #186).
+                Paint.ContextFill,
+                Paint.ContextStroke,
+                -> {
+                    null
+                }
             }
         return ResolvedTextStyle(
             fontFamily = resolved.fontFamily,

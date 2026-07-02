@@ -84,7 +84,12 @@ internal object PaintProjection {
         val resolved = style.resolved()
         val strokePaint = resolved.stroke
         when (strokePaint) {
-            Paint.None -> return null
+            // Un-substituted context paints have no referencing context here —
+            // the SVG 2 fallback is no paint, same as `none` (issue #186).
+            Paint.None,
+            Paint.ContextFill,
+            Paint.ContextStroke,
+            -> return null
 
             is Paint.Solid,
             is Paint.Ref,
@@ -190,6 +195,16 @@ internal object PaintProjection {
             Paint.CurrentColor -> {
                 val base = resolveColorForCurrentColor(resolved)
                 ResolvedPaint.Solid(base.copy(a = base.a * alpha))
+            }
+
+            // Un-substituted context paints (no referencing shadow-tree
+            // context reached this element): SVG 2 fallback is no paint
+            // (issue #186). Marker expansion and use expansion substitute
+            // these BEFORE paint resolution in the supported cases.
+            Paint.ContextFill,
+            Paint.ContextStroke,
+            -> {
+                ResolvedPaint.None
             }
         }
 

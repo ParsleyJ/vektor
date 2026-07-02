@@ -1546,7 +1546,11 @@ private fun outsetBoundForStroke(
 ): Rect {
     val stroke = style.stroke ?: SvgInitialValues.STROKE
     return when (stroke) {
-        Paint.None -> {
+        // Un-substituted context paints resolve to no paint (issue #186).
+        Paint.None,
+        Paint.ContextFill,
+        Paint.ContextStroke,
+        -> {
             bound
         }
 
@@ -1572,7 +1576,11 @@ private fun outsetBoundForStroke(
 private fun strokeWidthForClip(style: Style): Float {
     val stroke = style.stroke ?: SvgInitialValues.STROKE
     return when (stroke) {
-        Paint.None -> 0f
+        // Un-substituted context paints resolve to no paint (issue #186).
+        Paint.None,
+        Paint.ContextFill,
+        Paint.ContextStroke,
+        -> 0f
 
         is Paint.Solid,
         Paint.CurrentColor,
@@ -1735,6 +1743,14 @@ private fun resolveViewportFill(
                     onIssue = ctx.onIssue,
                     visited = emptySet(),
                 )
+            }
+
+            // Context paints are meaningless on viewport-fill (no referencing
+            // shadow-tree context): no paint (issue #186).
+            Paint.ContextFill,
+            Paint.ContextStroke,
+            -> {
+                return null
             }
         }
     return if (resolved == ResolvedPaint.None) null else resolved

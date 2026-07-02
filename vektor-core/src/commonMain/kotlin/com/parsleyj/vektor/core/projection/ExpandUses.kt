@@ -31,14 +31,18 @@ import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.withChildren
 import com.parsleyj.vektor.core.model.withNodeId
+import com.parsleyj.vektor.core.model.withStyle
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Overflow
@@ -227,7 +231,14 @@ internal class InliningExpandUses : ExpandUses {
                 val expanded =
                     expandChildren(target.children, doc, onIssue, nextStack)
                         ?.let { target.copy(children = it) } ?: target
-                useWrapper(use, outerTransform, listOf(reident(expanded)))
+                // Context paints in the shadow tree defer to the use element's
+                // paints (issue #186); an unset use paint lowers the sentinel to
+                // plain inheritance through the wrapper.
+                useWrapper(
+                    use,
+                    outerTransform,
+                    listOf(substituteContextPaint(reident(expanded), use.style.fill, use.style.stroke)),
+                )
             }
 
             is SvgSymbol -> {
@@ -240,7 +251,10 @@ internal class InliningExpandUses : ExpandUses {
                 val inner =
                     SvgG(
                         nodeId = NodeId.mint(),
-                        children = expandedChildren.map(::reident).toPersistentList(),
+                        children =
+                            expandedChildren
+                                .map { substituteContextPaint(reident(it), use.style.fill, use.style.stroke) }
+                                .toPersistentList(),
                         style = target.style,
                         transform = fit,
                     )
@@ -290,9 +304,13 @@ internal class InliningExpandUses : ExpandUses {
                 when (val expanded = expandUse(target, doc, onIssue, nextStack)) {
                     // The inner use was dropped (cycle / unresolved): this
                     // use's content is empty — drop it too.
-                    null -> null
+                    null -> {
+                        null
+                    }
 
-                    is SvgGraphic -> inlineShape(use, expanded, outerTransform)
+                    is SvgGraphic -> {
+                        inlineShape(use, expanded, outerTransform)
+                    }
 
                     is SvgG,
                     is SvgSvg,
@@ -311,7 +329,13 @@ internal class InliningExpandUses : ExpandUses {
                     is SvgPattern,
                     is SvgSolidColor,
                     is SvgView,
-                    -> useWrapper(use, outerTransform, listOf(reident(expanded)))
+                    -> {
+                        useWrapper(
+                            use,
+                            outerTransform,
+                            listOf(substituteContextPaint(reident(expanded), use.style.fill, use.style.stroke)),
+                        )
+                    }
                 }
             }
 
@@ -526,6 +550,116 @@ internal fun reidentNode(node: SvgNode): SvgNode {
 }
 
 /**
+ * Substitute the SVG 2 context-paint sentinels ([Paint.ContextFill] /
+ * [Paint.ContextStroke], issue #186) throughout [node]'s subtree with the
+ * referencing element's paints: [contextFill] and [contextStroke]. A `null`
+ * replacement REMOVES the property (the clone then inherits through its
+ * instantiation position — how `<use>` shadow content picks up the use
+ * element's computed paints). Recurses through container children and
+ * `<text>` run styles; nodes without a context sentinel are returned as-is.
+ *
+ * Shared by [InliningExpandUses] (use shadow trees, null replacements) and
+ * [com.parsleyj.vektor.core.projection.internal.MarkerProjection] (marker
+ * content, replaced with the marker-bearing shape's resolved paints).
+ */
+internal fun substituteContextPaint(
+    node: SvgNode,
+    contextFill: Paint?,
+    contextStroke: Paint?,
+): SvgNode {
+    val restyled: SvgNode =
+        if (node is SvgStylable) {
+            val s = node.style
+            val newFill = resolveContextPaint(s.fill, contextFill, contextStroke)
+            val newStroke = resolveContextPaint(s.stroke, contextFill, contextStroke)
+            if (newFill != s.fill || newStroke != s.stroke) {
+                node.withStyle(s.copy(fill = newFill, stroke = newStroke))
+            } else {
+                node
+            }
+        } else {
+            node
+        }
+    val withRuns =
+        if (restyled is SvgText) {
+            restyled.copy(
+                runs =
+                    restyled.runs
+                        .map { substituteRunContextPaint(it, contextFill, contextStroke) }
+                        .toPersistentList(),
+            )
+        } else {
+            restyled
+        }
+    return when (withRuns) {
+        is SvgContainer -> {
+            withRuns.withChildren(
+                withRuns.children
+                    .map { substituteContextPaint(it, contextFill, contextStroke) }
+                    .toPersistentList(),
+            )
+        }
+
+        else -> {
+            withRuns
+        }
+    }
+}
+
+/** Map a context-paint sentinel to its replacement; all other paints pass through. */
+private fun resolveContextPaint(
+    paint: Paint?,
+    contextFill: Paint?,
+    contextStroke: Paint?,
+): Paint? =
+    when (paint) {
+        Paint.ContextFill -> contextFill
+        Paint.ContextStroke -> contextStroke
+        else -> paint
+    }
+
+/** Apply [resolveContextPaint] to a style's fill and stroke; identity when neither is a sentinel. */
+private fun rewriteStyleContextPaint(
+    style: Style,
+    contextFill: Paint?,
+    contextStroke: Paint?,
+): Style {
+    val newFill = resolveContextPaint(style.fill, contextFill, contextStroke)
+    val newStroke = resolveContextPaint(style.stroke, contextFill, contextStroke)
+    return if (newFill != style.fill || newStroke != style.stroke) style.copy(fill = newFill, stroke = newStroke) else style
+}
+
+/** Recurse [substituteContextPaint]'s style rewrite through a `<text>` run tree. */
+private fun substituteRunContextPaint(
+    run: SvgTextRun,
+    contextFill: Paint?,
+    contextStroke: Paint?,
+): SvgTextRun =
+    when (run) {
+        is SvgTextRun.Text -> {
+            run
+        }
+
+        is SvgTextRun.Tspan -> {
+            run.copy(
+                style = rewriteStyleContextPaint(run.style, contextFill, contextStroke),
+                runs = run.runs.map { substituteRunContextPaint(it, contextFill, contextStroke) }.toPersistentList(),
+            )
+        }
+
+        is SvgTextRun.Tref -> {
+            run.copy(style = rewriteStyleContextPaint(run.style, contextFill, contextStroke))
+        }
+
+        is SvgTextRun.TextPath -> {
+            run.copy(
+                style = rewriteStyleContextPaint(run.style, contextFill, contextStroke),
+                runs = run.runs.map { substituteRunContextPaint(it, contextFill, contextStroke) }.toPersistentList(),
+            )
+        }
+    }
+
+/**
  * Fold a `<use>`'s style UNDER this (the target's own) style — the
  * use acts as one extra cascade layer between the target and the
  * use-site parent:
@@ -538,11 +672,15 @@ internal fun reidentNode(node: SvgNode): SvgNode {
  *   applies only when the target has none (with shape-only content
  *   the use's content bounds equal the shape's, so resolving the
  *   region against the clone is equivalent).
+ * - context paints (issue #186): a target `context-fill`/`context-stroke`
+ *   defers to the USE's corresponding paint (which may itself be unset —
+ *   the clone then inherits the use element's computed value through its
+ *   instantiation position).
  */
 internal fun Style.foldUseLayer(use: Style): Style =
     Style(
-        fill = fill ?: use.fill,
-        stroke = stroke ?: use.stroke,
+        fill = resolveContextPaint(fill, use.fill, use.stroke) ?: use.fill,
+        stroke = resolveContextPaint(stroke, use.fill, use.stroke) ?: use.stroke,
         strokeWidth = strokeWidth ?: use.strokeWidth,
         strokeLineCap = strokeLineCap ?: use.strokeLineCap,
         strokeLineJoin = strokeLineJoin ?: use.strokeLineJoin,
