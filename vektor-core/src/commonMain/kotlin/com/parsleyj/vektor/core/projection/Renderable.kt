@@ -831,6 +831,14 @@ data class ResolvedTextRun(
      * fields on [ResolvedTextStyle]).
      */
     val textPath: TextPathPlacement? = null,
+    /**
+     * Per-character rotation in degrees clockwise (SVG `rotate`, issue #201),
+     * applied by the renderer about the run's pen point. `null` (the default)
+     * = no rotation. Non-null only on runs emitted by the flattener's
+     * per-character mode, where each run is a single character; rotation does
+     * not affect the pen advance (SVG 1.1 §10.5).
+     */
+    val rotate: Float? = null,
 )
 
 /**

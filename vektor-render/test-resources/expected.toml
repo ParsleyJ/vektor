@@ -1335,7 +1335,7 @@
 "text/text-anchor/inheritance-2.svg" = "skip"  # 97.55
 "text/text-anchor/inheritance-3.svg" = "skip"  # 94.78
 "text/text/complex-grapheme-split-by-tspan.svg" = "skip"  # 96.68
-"text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # 86.52
+"text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # 89.63 post-#201 (was 86.52); compound-emoji cluster addressing still splits surrogate pairs
 "text/text/compound-emojis.svg" = "skip"  # 97.81
 "text/text/emojis.svg" = "skip"  # 88.70
 "text/text/escaped-text-1.svg" = "skip"  # 96.31
@@ -1344,14 +1344,16 @@
 "text/text/filter-bbox.svg" = "skip"  # 72.76
 "text/text/real-text-height.svg" = "skip"  # 93.56
 "text/text/rotate-with-multiple-values-underline-and-pattern.svg" = "skip"  # 93.16
-"text/text/x-and-y-with-multiple-values-and-tspan.svg" = "skip"  # 94.07
+# Graduated by TXT-11 #201 (per-character coordinate lists): live 94.36.
+"text/text/x-and-y-with-multiple-values-and-tspan.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }
 "text/text/xml-lang=ja.svg" = "skip"  # 98.97
 "text/tspan/bidi-reordering.svg" = "skip"  # 98.07
 "text/tspan/mixed-xml-space-1.svg" = "skip"  # 95.77
 "text/tspan/mixed-xml-space-2.svg" = "skip"  # 95.17
 "text/tspan/mixed-xml-space-3.svg" = "skip"  # 98.11
 "text/tspan/mixed.svg" = "skip"  # 94.33
-"text/tspan/nested-rotate.svg" = "skip"  # 89.53
+# Graduated by TXT-11 #201 (nested per-character rotate): live 90.58.
+"text/tspan/nested-rotate.svg" = { score = 88, text_heavy = true, per_target = { jvm = 88, android = 85, ios = 82, web = 78, desktop = 88 } }
 "text/tspan/nested.svg" = "skip"  # 93.22
 "text/tspan/sequential.svg" = "skip"  # 94.33
 "text/tspan/style-override.svg" = "skip"  # 90.98

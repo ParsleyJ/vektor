@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
@@ -308,15 +309,34 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                 runStartX +
                                     placed.layout.size.width
                                         .toFloat()
-                            drawText(
-                                textLayoutResult = placed.layout,
-                                color = runColor,
-                                topLeft =
-                                    Offset(
-                                        runStartX,
-                                        placed.penY - placed.layout.firstBaseline,
-                                    ),
-                            )
+                            // Per-character rotate (issue #201): spin the glyph about
+                            // its pen point (the baseline start), leaving the pen
+                            // advance untouched per SVG 1.1 §10.5. No-rotation runs
+                            // take the plain path (no transform save/restore cost).
+                            val rotation = placed.run.rotate
+                            if (rotation != null && rotation != 0f) {
+                                rotate(degrees = rotation, pivot = Offset(runStartX, placed.penY)) {
+                                    drawText(
+                                        textLayoutResult = placed.layout,
+                                        color = runColor,
+                                        topLeft =
+                                            Offset(
+                                                runStartX,
+                                                placed.penY - placed.layout.firstBaseline,
+                                            ),
+                                    )
+                                }
+                            } else {
+                                drawText(
+                                    textLayoutResult = placed.layout,
+                                    color = runColor,
+                                    topLeft =
+                                        Offset(
+                                            runStartX,
+                                            placed.penY - placed.layout.firstBaseline,
+                                        ),
+                                )
+                            }
                             if (placed.run.style.textDecoration.overline) {
                                 drawOverline(
                                     startX = runStartX,

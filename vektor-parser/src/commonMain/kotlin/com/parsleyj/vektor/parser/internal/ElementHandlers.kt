@@ -1594,23 +1594,33 @@ private fun readPointsAttr(ctx: ParseContext): List<Point> {
 
 /**
  * Parse `<text>`: character data and `<tspan>` children collect
- * into [SvgTextRun]s. `x`/`y` accept coordinate LISTS per spec;
- * the parser honours the first value. Leading/trailing whitespace of the
+ * into [SvgTextRun]s. `x`/`y`/`dx`/`dy`/`rotate` accept per-character
+ * coordinate LISTS per spec (issue #201): the scalar `x`/`y` fields carry
+ * the first value (the pen origin), the full lists ride alongside for the
+ * flattener's per-character mode. Leading/trailing whitespace of the
  * whole element is trimmed after the default XML collapse.
  */
 internal fun parseText(ctx: ParseContext): SvgText {
-    val x = ctx.readAttr("x", ::parseSvgFirstNumber) ?: 0f
-    val y = ctx.readAttr("y", ::parseSvgFirstNumber) ?: 0f
+    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
+    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
+    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
+    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
+    val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
     val common = ctx.readCommonStylable()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "text")
     val node =
         Build.text(
-            x = x,
-            y = y,
+            x = xs.firstOrNull() ?: 0f,
+            y = ys.firstOrNull() ?: 0f,
             runs = trimRunEdges(runs).toPersistentList(),
             style = common.style,
             transform = common.transform,
             id = common.id,
+            xList = xs.toPersistentList(),
+            yList = ys.toPersistentList(),
+            dxList = dxs.toPersistentList(),
+            dyList = dys.toPersistentList(),
+            rotate = rotate.toPersistentList(),
         )
     ctx.recordMatchKeyFor(node.nodeId, "text")
     return node
@@ -1682,19 +1692,25 @@ private fun parseTextRuns(
 }
 
 private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
-    val x = ctx.readAttr("x", ::parseSvgFirstNumber)
-    val y = ctx.readAttr("y", ::parseSvgFirstNumber)
-    val dx = ctx.readAttr("dx", ::parseSvgFirstNumber) ?: 0f
-    val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
+    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
+    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
+    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
+    val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
     val style = ctx.readStyleAttrs()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "tspan")
     return SvgTextRun.Tspan(
-        x = x,
-        y = y,
-        dx = dx,
-        dy = dy,
+        x = xs.firstOrNull(),
+        y = ys.firstOrNull(),
+        dx = dxs.firstOrNull() ?: 0f,
+        dy = dys.firstOrNull() ?: 0f,
         runs = runs.toPersistentList(),
         style = style,
+        xList = xs.toPersistentList(),
+        yList = ys.toPersistentList(),
+        dxList = dxs.toPersistentList(),
+        dyList = dys.toPersistentList(),
+        rotate = rotate.toPersistentList(),
     )
 }
 

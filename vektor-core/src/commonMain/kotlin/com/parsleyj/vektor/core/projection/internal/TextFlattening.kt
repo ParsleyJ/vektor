@@ -7,6 +7,7 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -90,6 +91,62 @@ internal object TextFlattening {
         }
 
     /**
+     * Flatten an [SvgText] element, honouring its per-character coordinate
+     * lists (issue #201). Dispatches between two modes:
+     *
+     * - **Whole-run mode** (the pre-#201 path, byte-identical): no element in
+     *   the tree carries a ≥ 2-entry `x`/`y`/`dx`/`dy` list or any `rotate`
+     *   list — delegates to [flatten].
+     * - **Per-character mode:** every character becomes its OWN
+     *   [ResolvedTextRun], with its `x`/`y`/`dx`/`dy`/`rotate` looked up from
+     *   the innermost enclosing element whose list still has an entry at that
+     *   element's running character index (all enclosing counters advance per
+     *   character). A character with an absolute `x` naturally opens a new
+     *   anchor chunk downstream in the layout pen walk — SVG's per-character
+     *   `text-anchor` chunking falls out of the existing chunk rule.
+     *
+     * **Known limitation (documented):** per-character mode measures each
+     * character separately, so cross-character kerning/ligatures are lost —
+     * the same trade resvg makes for positioned characters (an addressed
+     * index inside a ligature breaks the ligature).
+     */
+    fun flatten(
+        text: SvgText,
+        doc: SvgDocument,
+        onIssue: IssueSink,
+    ): List<ResolvedTextRun> {
+        val rootEngages =
+            text.xList.size > 1 ||
+                text.yList.size > 1 ||
+                text.dxList.size > 1 ||
+                text.dyList.size > 1 ||
+                text.rotate.isNotEmpty()
+        if (!rootEngages && !anyRunEngagesPerCharacter(text.runs)) {
+            return flatten(text.runs, text.style, doc, onIssue)
+        }
+        val rootCtx =
+            CharPositioning(
+                x = text.xList,
+                y = text.yList,
+                dx = text.dxList,
+                dy = text.dyList,
+                rotate = text.rotate,
+            )
+        return mutableListOf<ResolvedTextRun>().also {
+            flattenRunsPerChar(
+                text.runs,
+                text.style,
+                stack = mutableListOf(rootCtx),
+                accumulatedShift = 0f,
+                doc = doc,
+                onIssue = onIssue,
+                out = it,
+                pathPlacement = null,
+            )
+        }
+    }
+
+    /**
      * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s extent
      * (`2·width × 4·maxFont`, anchored). Core cannot measure (R5); used only
      * where some box is structurally required: container bounds unions and the
@@ -125,6 +182,207 @@ internal object TextFlattening {
         var dx: Float = 0f,
         var dy: Float = 0f,
     )
+
+    /**
+     * One element's per-character positioning lists plus its running consumed
+     * counter (issue #201). The counter advances for EVERY character emitted
+     * inside the element's subtree, whether or not this element supplied that
+     * character's value — SVG addresses characters by index relative to each
+     * declaring element.
+     */
+    private class CharPositioning(
+        val x: List<Float>,
+        val y: List<Float>,
+        val dx: List<Float>,
+        val dy: List<Float>,
+        val rotate: List<Float>,
+    ) {
+        var consumed: Int = 0
+    }
+
+    /** True when [runs] contains an element whose lists demand per-character flattening. */
+    private fun anyRunEngagesPerCharacter(runs: List<SvgTextRun>): Boolean =
+        runs.any { run ->
+            when (run) {
+                is SvgTextRun.Tspan -> {
+                    run.xList.size > 1 ||
+                        run.yList.size > 1 ||
+                        run.dxList.size > 1 ||
+                        run.dyList.size > 1 ||
+                        run.rotate.isNotEmpty() ||
+                        anyRunEngagesPerCharacter(run.runs)
+                }
+
+                is SvgTextRun.TextPath -> {
+                    anyRunEngagesPerCharacter(run.runs)
+                }
+
+                is SvgTextRun.Text -> {
+                    false
+                }
+
+                is SvgTextRun.Tref -> {
+                    false
+                }
+            }
+        }
+
+    /**
+     * Per-character sibling of [flattenRuns]: walks the same tree with the
+     * same style-fold and baseline-shift accumulation, but positions every
+     * character individually from the [stack] of enclosing
+     * [CharPositioning] contexts instead of a [PenCarry].
+     *
+     * A tspan with EMPTY lists still contributes a context built from its
+     * scalar `x`/`y`/`dx`/`dy` (single-entry lists), so single-value tspans
+     * keep their reset/shift semantics inside per-character mode.
+     */
+    private fun flattenRunsPerChar(
+        runs: List<SvgTextRun>,
+        parentStyle: Style,
+        stack: MutableList<CharPositioning>,
+        accumulatedShift: Float,
+        doc: SvgDocument,
+        onIssue: IssueSink,
+        out: MutableList<ResolvedTextRun>,
+        resolving: Set<String> = emptySet(),
+        pathPlacement: TextPathPlacement? = null,
+    ) {
+        for (run in runs) {
+            when (run) {
+                is SvgTextRun.Text -> {
+                    emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement)
+                }
+
+                is SvgTextRun.Tspan -> {
+                    if (run.style.display == Display.None) continue
+                    val childStyle = foldRunStyle(parentStyle, run.style)
+                    val ownShift = run.style.baselineShift
+                    val ownFontSize = childStyle.fontSize ?: parentStyle.fontSize ?: SvgInitialValues.FONT_SIZE
+                    val ownResolved = if (ownShift != null) resolveBaselineShift(ownShift, ownFontSize) else 0f
+                    stack += positioningFor(run)
+                    flattenRunsPerChar(
+                        run.runs,
+                        childStyle,
+                        stack,
+                        accumulatedShift + ownResolved,
+                        doc,
+                        onIssue,
+                        out,
+                        resolving,
+                        pathPlacement,
+                    )
+                    stack.removeAt(stack.lastIndex)
+                }
+
+                is SvgTextRun.Tref -> {
+                    if (run.style.display == Display.None) continue
+                    if (run.href in resolving) {
+                        onIssue.report(
+                            SvgIssue(
+                                Severity.Warning,
+                                "tref cycle detected: '${run.href}' is already being resolved",
+                                null,
+                            ),
+                        )
+                        continue
+                    }
+                    val target = doc.textById(run.href) ?: continue
+                    val content = extractTextContent(target.runs, doc, resolving + run.href)
+                    if (content.isEmpty()) continue
+                    val trefStyle = foldRunStyle(parentStyle, run.style)
+                    stack +=
+                        CharPositioning(
+                            x = run.x?.let { listOf(it) } ?: emptyList(),
+                            y = run.y?.let { listOf(it) } ?: emptyList(),
+                            dx = if (run.dx != 0f) listOf(run.dx) else emptyList(),
+                            dy = if (run.dy != 0f) listOf(run.dy) else emptyList(),
+                            rotate = emptyList(),
+                        )
+                    emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement)
+                    stack.removeAt(stack.lastIndex)
+                }
+
+                is SvgTextRun.TextPath -> {
+                    if (run.style.display == Display.None) continue
+                    val childStyle = foldRunStyle(parentStyle, run.style)
+                    val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue)
+                    flattenRunsPerChar(
+                        run.runs,
+                        childStyle,
+                        stack,
+                        accumulatedShift,
+                        doc,
+                        onIssue,
+                        out,
+                        resolving,
+                        resolvedPlacement,
+                    )
+                }
+            }
+        }
+    }
+
+    /** Build a tspan's [CharPositioning]: full lists, or single-entry lists from the scalars. */
+    private fun positioningFor(run: SvgTextRun.Tspan): CharPositioning =
+        CharPositioning(
+            x = run.xList.ifEmpty { run.x?.let { listOf(it) } ?: emptyList() },
+            y = run.yList.ifEmpty { run.y?.let { listOf(it) } ?: emptyList() },
+            dx = run.dxList.ifEmpty { if (run.dx != 0f) listOf(run.dx) else emptyList() },
+            dy = run.dyList.ifEmpty { if (run.dy != 0f) listOf(run.dy) else emptyList() },
+            rotate = run.rotate,
+        )
+
+    /**
+     * Emit one [ResolvedTextRun] per character of [content], resolving each
+     * character's positioning from the innermost enclosing context whose list
+     * still has an unconsumed entry, then advancing EVERY context's counter.
+     *
+     * `rotate` differs from the coordinate lists (SVG 1.1 §10.5): the LAST
+     * value persists for characters beyond the list length, from the innermost
+     * element that declares a `rotate` at all.
+     */
+    private fun emitCharacters(
+        content: String,
+        style: Style,
+        stack: List<CharPositioning>,
+        accumulatedShift: Float,
+        out: MutableList<ResolvedTextRun>,
+        pathPlacement: TextPathPlacement?,
+    ) {
+        if (content.isEmpty()) return
+        val runStyle = resolvedTextStyle(style)
+        for (ch in content) {
+            var xVal: Float? = null
+            var yVal: Float? = null
+            var dxVal: Float? = null
+            var dyVal: Float? = null
+            var rotVal: Float? = null
+            for (i in stack.indices.reversed()) {
+                val ctx = stack[i]
+                if (xVal == null) xVal = ctx.x.getOrNull(ctx.consumed)
+                if (yVal == null) yVal = ctx.y.getOrNull(ctx.consumed)
+                if (dxVal == null) dxVal = ctx.dx.getOrNull(ctx.consumed)
+                if (dyVal == null) dyVal = ctx.dy.getOrNull(ctx.consumed)
+                if (rotVal == null && ctx.rotate.isNotEmpty()) {
+                    rotVal = ctx.rotate[minOf(ctx.consumed, ctx.rotate.size - 1)]
+                }
+            }
+            out +=
+                ResolvedTextRun(
+                    content = ch.toString(),
+                    x = xVal,
+                    y = yVal,
+                    dx = dxVal ?: 0f,
+                    dy = dyVal ?: 0f,
+                    baselineShift = accumulatedShift,
+                    style = runStyle,
+                    textPath = pathPlacement,
+                    rotate = rotVal,
+                )
+            for (ctx in stack) ctx.consumed++
+        }
+    }
 
     /**
      * Walk the tspan tree, accumulating `baseline-shift` across nested tspans

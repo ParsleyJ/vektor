@@ -231,7 +231,12 @@ object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id)
+        xList: ImmutableList<Float> = persistentListOf(),
+        yList: ImmutableList<Float> = persistentListOf(),
+        dxList: ImmutableList<Float> = persistentListOf(),
+        dyList: ImmutableList<Float> = persistentListOf(),
+        rotate: ImmutableList<Float> = persistentListOf(),
+    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id, xList, yList, dxList, dyList, rotate)
 
     /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given

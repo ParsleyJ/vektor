@@ -29,6 +29,14 @@ sealed interface SvgTextRun {
      * nested [runs], and a [style] layer folded over the parent's
      * effective style during projection (replacement per field, like
      * the inheritance cascade).
+     *
+     * **Per-character lists (issue #201):** SVG allows `x`/`y`/`dx`/`dy` to
+     * carry a LIST of values — one per addressed character — plus a `rotate`
+     * list. The scalar fields keep the FIRST value (the parser maintains the
+     * invariant `x == xList.firstOrNull()` etc.) so single-value content and
+     * every pre-#201 consumer behave unchanged; the full lists engage the
+     * flattener's per-character mode only when a list has ≥ 2 entries or
+     * [rotate] is non-empty.
      */
     data class Tspan(
         val x: Float? = null,
@@ -37,6 +45,20 @@ sealed interface SvgTextRun {
         val dy: Float = 0f,
         val runs: ImmutableList<SvgTextRun> = persistentListOf(),
         val style: Style = Style(),
+        /** Full authored `x` list; index 0 equals [x] when non-empty. */
+        val xList: ImmutableList<Float> = persistentListOf(),
+        /** Full authored `y` list; index 0 equals [y] when non-empty. */
+        val yList: ImmutableList<Float> = persistentListOf(),
+        /** Full authored `dx` list; index 0 equals [dx] when non-empty. */
+        val dxList: ImmutableList<Float> = persistentListOf(),
+        /** Full authored `dy` list; index 0 equals [dy] when non-empty. */
+        val dyList: ImmutableList<Float> = persistentListOf(),
+        /**
+         * Authored `rotate` list, degrees clockwise per character. Unlike the
+         * coordinate lists, the LAST value persists for all characters beyond
+         * the list's length (SVG 1.1 §10.5).
+         */
+        val rotate: ImmutableList<Float> = persistentListOf(),
     ) : SvgTextRun
 
     /**
@@ -114,6 +136,20 @@ data class SvgText internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    /**
+     * Full authored `x` list (issue #201); index 0 equals [x] when non-empty.
+     * A ≥ 2-entry list engages per-character flattening — see
+     * [SvgTextRun.Tspan]'s per-character-lists note.
+     */
+    val xList: ImmutableList<Float> = persistentListOf(),
+    /** Full authored `y` list; index 0 equals [y] when non-empty. */
+    val yList: ImmutableList<Float> = persistentListOf(),
+    /** Full authored `dx` list. */
+    val dxList: ImmutableList<Float> = persistentListOf(),
+    /** Full authored `dy` list. */
+    val dyList: ImmutableList<Float> = persistentListOf(),
+    /** Authored `rotate` list, degrees clockwise; last value persists (SVG 1.1 §10.5). */
+    val rotate: ImmutableList<Float> = persistentListOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {

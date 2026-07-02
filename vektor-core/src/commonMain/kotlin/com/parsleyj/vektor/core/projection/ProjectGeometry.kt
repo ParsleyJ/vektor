@@ -1084,7 +1084,7 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
     ): TextLike? {
-        val runs = TextFlattening.flatten(node.runs, node.style, ctx.doc, ctx.onIssue)
+        val runs = TextFlattening.flatten(node, ctx.doc, ctx.onIssue)
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.resolved().textAnchor
