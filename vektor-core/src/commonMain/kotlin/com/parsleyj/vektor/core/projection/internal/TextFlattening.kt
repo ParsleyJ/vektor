@@ -4,8 +4,10 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
@@ -14,6 +16,7 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
+import com.parsleyj.vektor.core.projection.TextLengthGroup
 import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.Display
@@ -21,6 +24,8 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Fraction of the declaring element's `font-size` used as the magnitude of
@@ -114,15 +119,16 @@ internal object TextFlattening {
         text: SvgText,
         doc: SvgDocument,
         onIssue: IssueSink,
-    ): List<ResolvedTextRun> {
+    ): FlattenedText {
         val rootEngages =
             text.xList.size > 1 ||
                 text.yList.size > 1 ||
                 text.dxList.size > 1 ||
                 text.dyList.size > 1 ||
-                text.rotate.isNotEmpty()
+                text.rotate.isNotEmpty() ||
+                text.textLength != null
         if (!rootEngages && !anyRunEngagesPerCharacter(text.runs)) {
-            return flatten(text.runs, text.style, doc, onIssue)
+            return FlattenedText(flatten(text.runs, text.style, doc, onIssue), persistentListOf())
         }
         val rootCtx =
             CharPositioning(
@@ -132,19 +138,44 @@ internal object TextFlattening {
                 dy = text.dyList,
                 rotate = text.rotate,
             )
-        return mutableListOf<ResolvedTextRun>().also {
-            flattenRunsPerChar(
-                text.runs,
-                text.style,
-                stack = mutableListOf(rootCtx),
-                accumulatedShift = 0f,
-                doc = doc,
-                onIssue = onIssue,
-                out = it,
-                pathPlacement = null,
-            )
-        }
+        val groups = mutableListOf<TextLengthGroup>()
+        val viewportRef = doc.root.viewBox?.width ?: 0f
+        val rootGroup =
+            text.textLength?.let {
+                groups +=
+                    TextLengthGroup(
+                        targetLength =
+                            it.resolve(
+                                LengthContext(viewportRefLength = viewportRef, fontSize = text.style.resolved().fontSize),
+                            ),
+                        adjust = text.lengthAdjust,
+                    )
+                groups.lastIndex
+            }
+        val runs =
+            mutableListOf<ResolvedTextRun>().also {
+                flattenRunsPerChar(
+                    text.runs,
+                    text.style,
+                    stack = mutableListOf(rootCtx),
+                    accumulatedShift = 0f,
+                    doc = doc,
+                    onIssue = onIssue,
+                    out = it,
+                    pathPlacement = null,
+                    groups = groups,
+                    currentGroup = rootGroup,
+                    viewportRef = viewportRef,
+                )
+            }
+        return FlattenedText(runs, groups.toPersistentList())
     }
+
+    /** The per-element flatten result: ordered runs plus the `textLength` groups they index. */
+    data class FlattenedText(
+        val runs: List<ResolvedTextRun>,
+        val lengthGroups: kotlinx.collections.immutable.ImmutableList<TextLengthGroup>,
+    )
 
     /**
      * A deliberately GENEROUS glyph-less estimate of a [TextLike]'s extent
@@ -247,11 +278,14 @@ internal object TextFlattening {
         out: MutableList<ResolvedTextRun>,
         resolving: Set<String> = emptySet(),
         pathPlacement: TextPathPlacement? = null,
+        groups: MutableList<TextLengthGroup> = mutableListOf(),
+        currentGroup: Int? = null,
+        viewportRef: Float = 0f,
     ) {
         for (run in runs) {
             when (run) {
                 is SvgTextRun.Text -> {
-                    emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement)
+                    emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement, currentGroup)
                 }
 
                 is SvgTextRun.Tspan -> {
@@ -260,6 +294,17 @@ internal object TextFlattening {
                     val ownShift = run.style.baselineShift
                     val ownFontSize = childStyle.fontSize ?: parentStyle.fontSize ?: SvgInitialValues.FONT_SIZE
                     val ownResolved = if (ownShift != null) resolveBaselineShift(ownShift, ownFontSize) else 0f
+                    // A tspan textLength opens its own adjustment group for the
+                    // characters it covers (innermost wins, issue #200).
+                    val childGroup =
+                        run.textLength?.let {
+                            groups +=
+                                TextLengthGroup(
+                                    targetLength = it.resolve(LengthContext(viewportRefLength = viewportRef, fontSize = ownFontSize)),
+                                    adjust = run.lengthAdjust,
+                                )
+                            groups.lastIndex
+                        } ?: currentGroup
                     stack += positioningFor(run)
                     flattenRunsPerChar(
                         run.runs,
@@ -271,6 +316,9 @@ internal object TextFlattening {
                         out,
                         resolving,
                         pathPlacement,
+                        groups,
+                        childGroup,
+                        viewportRef,
                     )
                     stack.removeAt(stack.lastIndex)
                 }
@@ -299,7 +347,7 @@ internal object TextFlattening {
                             dy = if (run.dy != 0f) listOf(run.dy) else emptyList(),
                             rotate = emptyList(),
                         )
-                    emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement)
+                    emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement, currentGroup)
                     stack.removeAt(stack.lastIndex)
                 }
 
@@ -317,6 +365,9 @@ internal object TextFlattening {
                         out,
                         resolving,
                         resolvedPlacement,
+                        groups,
+                        currentGroup,
+                        viewportRef,
                     )
                 }
             }
@@ -349,6 +400,7 @@ internal object TextFlattening {
         accumulatedShift: Float,
         out: MutableList<ResolvedTextRun>,
         pathPlacement: TextPathPlacement?,
+        currentGroup: Int? = null,
     ) {
         if (content.isEmpty()) return
         val runStyle = resolvedTextStyle(style)
@@ -379,6 +431,7 @@ internal object TextFlattening {
                     style = runStyle,
                     textPath = pathPlacement,
                     rotate = rotVal,
+                    lengthGroup = currentGroup,
                 )
             for (ctx in stack) ctx.consumed++
         }
@@ -595,6 +648,9 @@ internal object TextFlattening {
             direction = own.direction ?: parent.direction,
             // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
             unicodeBidi = own.unicodeBidi,
+            // dominant-baseline IS inherited; alignment-baseline is own-only (issue #195).
+            dominantBaseline = own.dominantBaseline ?: parent.dominantBaseline,
+            alignmentBaseline = own.alignmentBaseline,
         )
 
     /**
@@ -643,6 +699,8 @@ internal object TextFlattening {
             wordSpacing = resolved.wordSpacing,
             direction = resolved.direction,
             unicodeBidi = resolved.unicodeBidi,
+            dominantBaseline = resolved.dominantBaseline,
+            alignmentBaseline = resolved.alignmentBaseline,
             fill = base?.let { it.copy(a = it.a * resolved.fillOpacity) },
             visible = resolved.visibility == Visibility.Visible,
         )

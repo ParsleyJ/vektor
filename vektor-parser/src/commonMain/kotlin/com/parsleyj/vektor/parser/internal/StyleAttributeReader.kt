@@ -418,6 +418,8 @@ internal class StyleAttributeReader(
             // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
             // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (TXT-3 #190).
             styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
+            styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
+            styleProp("alignment-baseline", { s, v -> s.copy(alignmentBaseline = v) }, ::parseSvgAlignmentBaseline),
             styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),

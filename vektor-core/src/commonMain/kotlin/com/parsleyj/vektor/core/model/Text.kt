@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.model
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -59,6 +60,13 @@ sealed interface SvgTextRun {
          * the list's length (SVG 1.1 §10.5).
          */
         val rotate: ImmutableList<Float> = persistentListOf(),
+        /**
+         * The exact advance this tspan's text must occupy (`textLength`,
+         * issue #200); `null` = natural advance. Resolved at flatten time.
+         */
+        val textLength: Length? = null,
+        /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */
+        val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
     ) : SvgTextRun
 
     /**
@@ -150,6 +158,13 @@ data class SvgText internal constructor(
     val dyList: ImmutableList<Float> = persistentListOf(),
     /** Authored `rotate` list, degrees clockwise; last value persists (SVG 1.1 §10.5). */
     val rotate: ImmutableList<Float> = persistentListOf(),
+    /**
+     * The exact advance the element's text must occupy (`textLength`,
+     * issue #200); `null` = natural advance.
+     */
+    val textLength: Length? = null,
+    /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */
+    val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {

@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.BlendMode
@@ -29,6 +30,7 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontKerning
 import com.parsleyj.vektor.core.style.FontStretch
@@ -1526,6 +1528,47 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .split(' ', ',', '\t', '\n')
         .firstOrNull { it.isNotEmpty() }
         ?.toFloatOrNull()
+
+/**
+ * Parse a `dominant-baseline` keyword (issue #195). Returns `null` on
+ * unknown keywords (the cascade/initial value applies).
+ */
+internal fun parseSvgDominantBaseline(raw: String): DominantBaseline? =
+    when (raw.trim()) {
+        "auto" -> DominantBaseline.AUTO
+        "use-script" -> DominantBaseline.USE_SCRIPT
+        "no-change" -> DominantBaseline.NO_CHANGE
+        "reset-size" -> DominantBaseline.RESET_SIZE
+        "ideographic" -> DominantBaseline.IDEOGRAPHIC
+        "alphabetic" -> DominantBaseline.ALPHABETIC
+        "hanging" -> DominantBaseline.HANGING
+        "mathematical" -> DominantBaseline.MATHEMATICAL
+        "central" -> DominantBaseline.CENTRAL
+        "middle" -> DominantBaseline.MIDDLE
+        "text-before-edge", "text-top" -> DominantBaseline.TEXT_BEFORE_EDGE
+        "text-after-edge", "text-bottom" -> DominantBaseline.TEXT_AFTER_EDGE
+        else -> null
+    }
+
+/**
+ * Parse an `alignment-baseline` keyword (issue #195). Returns `null` on
+ * unknown keywords (the initial value applies).
+ */
+internal fun parseSvgAlignmentBaseline(raw: String): AlignmentBaseline? =
+    when (raw.trim()) {
+        "baseline" -> AlignmentBaseline.BASELINE
+        "before-edge" -> AlignmentBaseline.BEFORE_EDGE
+        "text-before-edge", "text-top" -> AlignmentBaseline.TEXT_BEFORE_EDGE
+        "middle" -> AlignmentBaseline.MIDDLE
+        "central" -> AlignmentBaseline.CENTRAL
+        "after-edge" -> AlignmentBaseline.AFTER_EDGE
+        "text-after-edge", "text-bottom" -> AlignmentBaseline.TEXT_AFTER_EDGE
+        "ideographic" -> AlignmentBaseline.IDEOGRAPHIC
+        "alphabetic" -> AlignmentBaseline.ALPHABETIC
+        "hanging" -> AlignmentBaseline.HANGING
+        "mathematical" -> AlignmentBaseline.MATHEMATICAL
+        else -> null
+    }
 
 /**
  * Full whitespace/comma-separated number list — `<text>`/`<tspan>`

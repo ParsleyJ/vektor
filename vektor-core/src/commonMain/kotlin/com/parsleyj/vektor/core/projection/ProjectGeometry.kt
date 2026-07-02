@@ -1098,12 +1098,13 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
     ): TextLike? {
-        val runs = TextFlattening.flatten(node, ctx.doc, ctx.onIssue)
+        val flattened = TextFlattening.flatten(node, ctx.doc, ctx.onIssue)
+        val runs = flattened.runs
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.resolved().textAnchor
         val estimate = TextFlattening.estimatedBounds(anchor, runs)
-        val provisional = buildTextLike(node, anchor, runs, textAnchor, estimate, null, ctx)
+        val provisional = buildTextLike(node, anchor, flattened, textAnchor, estimate, null, ctx)
         val clip =
             ClipProjection.resolve(
                 ctx.doc,
@@ -1116,7 +1117,7 @@ internal class BasicShapesProjectGeometry(
         return when (clip) {
             ClipProjection.ClipResolution.Hidden -> null
             ClipProjection.ClipResolution.None -> provisional
-            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, estimate, clip.definition, ctx)
+            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, flattened, textAnchor, estimate, clip.definition, ctx)
         }
     }
 
@@ -1127,7 +1128,7 @@ internal class BasicShapesProjectGeometry(
     private fun buildTextLike(
         node: SvgText,
         anchor: Point,
-        runs: List<ResolvedTextRun>,
+        flattened: TextFlattening.FlattenedText,
         textAnchor: TextAnchor,
         localBounds: Rect,
         clip: ClipDefinition?,
@@ -1137,11 +1138,12 @@ internal class BasicShapesProjectGeometry(
             nodeId = node.nodeId,
             ctm = pivotedCtm(node.style, node.transform, ctx),
             anchor = anchor,
-            runs = runs.toPersistentList(),
+            runs = flattened.runs.toPersistentList(),
             textAnchor = textAnchor,
             localBounds = localBounds,
             opacity = node.style.resolved().opacity,
             clip = clip,
+            lengthGroups = flattened.lengthGroups.toPersistentList(),
         )
 
     private fun projectLine(

@@ -175,6 +175,11 @@ class ShapeFixtureScoreProbe {
                 "filters/feMorphology",
                 "filters/feGaussianBlur",
                 "filters/feDropShadow",
+                // textLength/lengthAdjust + baselines (T2: #200 #195).
+                "text/textLength",
+                "text/lengthAdjust",
+                "text/dominant-baseline",
+                "text/alignment-baseline",
             )
     }
 }

@@ -21,8 +21,11 @@ import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.TextPathPlacement
+import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.Direction
+import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import kotlin.math.atan2
@@ -39,12 +42,17 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
  * @property penY pen y, which is the SVG BASELINE (not the glyph
  *   top-left) — a draw step gets the top-left as
  *   `penY − [TextLayoutResult.firstBaseline]`.
+ * @property scaleX horizontal glyph scale from a
+ *   `lengthAdjust="spacingAndGlyphs"` group (issue #200): the draw step
+ *   scales the run about its pen point `(penX + anchorShift, penY)` and
+ *   the pen advance already accounts for it. `1` (the default) = natural.
  */
 internal data class PlacedRun(
     val run: ResolvedTextRun,
     val layout: TextLayoutResult,
     val penX: Float,
     val penY: Float,
+    val scaleX: Float = 1f,
 )
 
 /**
@@ -84,22 +92,136 @@ internal data class TextLayout(
 internal fun layoutText(
     node: TextLike,
     measurer: TextMeasurer,
-): TextLayout =
-    PenAccumulator(node.anchor)
+): TextLayout {
+    val measured =
+        node.runs.map { run ->
+            MeasuredRun(
+                run,
+                measurer.measure(
+                    text = run.style.toComposeAnnotatedString(run.content),
+                    style = run.style.toComposeTextStyle(),
+                    softWrap = false,
+                    density = MEASURE_DENSITY,
+                    layoutDirection = directionToLayout(run.style.direction),
+                ),
+            )
+        }
+    val adjustments = resolveLengthAdjustments(node, measured)
+    return PenAccumulator(node.anchor)
         .also { accumulator ->
-            for (run in node.runs) {
-                accumulator.place(
-                    run,
-                    measurer.measure(
-                        text = run.style.toComposeAnnotatedString(run.content),
-                        style = run.style.toComposeTextStyle(),
-                        softWrap = false,
-                        density = MEASURE_DENSITY,
-                        layoutDirection = directionToLayout(run.style.direction),
-                    ),
-                )
+            measured.forEachIndexed { i, m ->
+                accumulator.place(m.run, m.layout, adjustments[i])
             }
         }.finish()
+}
+
+/** One run with its pre-measured Compose layout, paired once in [layoutText]. */
+private data class MeasuredRun(
+    val run: ResolvedTextRun,
+    val layout: TextLayoutResult,
+)
+
+/**
+ * A run's `textLength` correction (issue #200), resolved BEFORE the pen
+ * walk so [PenAccumulator.place] can fold it in one pass.
+ *
+ * @property extraAdvance extra pen advance AFTER the run
+ *   (`lengthAdjust="spacing"`: the group delta split over its inter-glyph
+ *   gaps; zero on the group's last run).
+ * @property scaleX horizontal glyph scale (`spacingAndGlyphs`: the ratio
+ *   `textLength / natural advance`, applied to glyphs AND advances).
+ */
+private data class RunAdjustment(
+    val extraAdvance: Float,
+    val scaleX: Float,
+) {
+    companion object {
+        val NONE = RunAdjustment(extraAdvance = 0f, scaleX = 1f)
+    }
+}
+
+/**
+ * Natural extent of one `textLength` group, accumulated by the
+ * [resolveLengthAdjustments] pre-pass: the pen x where the group's first
+ * glyph starts, the pen x after its last glyph's natural advance, how many
+ * runs it covers, and the index of its last run (SPACING adds no gap
+ * after it).
+ */
+private class GroupExtent(
+    val startX: Float,
+) {
+    var endX: Float = startX
+    var count: Int = 0
+    var lastIndex: Int = -1
+}
+
+/**
+ * Resolve the per-run `textLength` corrections for [node] (issue #200).
+ *
+ * A dry pen walk (x only — `textLength` is a horizontal correction)
+ * replays absolute-`x` resets, `dx` shifts and natural advances to find
+ * each group's natural extent `endX − startX`; the delta vs the group's
+ * [TextLengthGroup.targetLength] then becomes per-run corrections:
+ *
+ * - [LengthAdjust.SPACING]: the delta splits evenly over the group's
+ *   `count − 1` inter-glyph gaps (per-character runs = one glyph each) as
+ *   [RunAdjustment.extraAdvance]; a single-glyph group has no gap and is
+ *   left at its natural advance (matching resvg).
+ * - [LengthAdjust.SPACING_AND_GLYPHS]: every run in the group gets
+ *   [RunAdjustment.scaleX] `= target / natural`, scaling glyphs and
+ *   advances together (internal `dx` shifts stay unscaled — documented
+ *   approximation; the resvg fixtures do not combine both).
+ *
+ * Fast path: no groups → all [RunAdjustment.NONE] (zero-cost for the
+ * overwhelmingly common `textLength`-less text).
+ */
+private fun resolveLengthAdjustments(
+    node: TextLike,
+    measured: List<MeasuredRun>,
+): List<RunAdjustment> {
+    if (node.lengthGroups.isEmpty()) return List(measured.size) { RunAdjustment.NONE }
+    val extents = arrayOfNulls<GroupExtent>(node.lengthGroups.size)
+    var penX = node.anchor.x
+    measured.forEachIndexed { i, m ->
+        m.run.x?.let { penX = it }
+        penX += m.run.dx
+        val width =
+            m.layout.size.width
+                .toFloat()
+        val group = m.run.lengthGroup
+        if (group != null && group in node.lengthGroups.indices) {
+            val extent = extents[group] ?: GroupExtent(startX = penX).also { extents[group] = it }
+            extent.endX = penX + width
+            extent.count++
+            extent.lastIndex = i
+        }
+        penX += width
+    }
+    return measured.mapIndexed { i, m ->
+        val group = m.run.lengthGroup ?: return@mapIndexed RunAdjustment.NONE
+        val extent = extents.getOrNull(group) ?: return@mapIndexed RunAdjustment.NONE
+        val spec = node.lengthGroups[group]
+        val natural = extent.endX - extent.startX
+        when (spec.adjust) {
+            LengthAdjust.SPACING -> {
+                val gaps = extent.count - 1
+                if (gaps <= 0 || i == extent.lastIndex) {
+                    RunAdjustment.NONE
+                } else {
+                    RunAdjustment(extraAdvance = (spec.targetLength - natural) / gaps, scaleX = 1f)
+                }
+            }
+
+            LengthAdjust.SPACING_AND_GLYPHS -> {
+                if (natural <= 0f) {
+                    RunAdjustment.NONE
+                } else {
+                    RunAdjustment(extraAdvance = 0f, scaleX = spec.targetLength / natural)
+                }
+            }
+        }
+    }
+}
 
 /**
  * Running pen state for [layoutText]: contains the only mutation in the
@@ -125,18 +247,26 @@ private class PenAccumulator(
      * [PlacedRun] to the current chunk (or opening a new chunk if [run] carries
      * an absolute `x` reset).
      *
-     * The run is placed at `penY − run.baselineShift`: SVG Y grows downward,
-     * so the upward-positive shift subtracts from the pen's Y coordinate. The
-     * running [penY] field is NOT modified by the shift — the offset applies
-     * only to the placed run and does not propagate to subsequent runs. Horizontal
-     * advance ([penX]) is unaffected by the shift.
+     * The run is placed at `penY − run.baselineShift + baselineOffset`: SVG Y
+     * grows downward, so the upward-positive shift subtracts from the pen's Y
+     * coordinate, while the dominant/alignment-baseline offset (issue #195,
+     * see [baselineOffsetFor]) adds — a named baseline ABOVE the alphabetic
+     * one pushes the glyphs DOWN so that baseline lands on the pen. The
+     * running [penY] field is NOT modified by either — the offsets apply
+     * only to the placed run and do not propagate to subsequent runs.
+     *
+     * Horizontal advance folds the run's `textLength` correction (issue
+     * #200): the natural width scales by [RunAdjustment.scaleX] and
+     * [RunAdjustment.extraAdvance] appends the spacing share.
      *
      * @param run the resolved text run to place.
      * @param layout the pre-measured Compose layout result for [run].
+     * @param adjustment the run's pre-resolved `textLength` correction.
      */
     fun place(
         run: ResolvedTextRun,
         layout: TextLayoutResult,
+        adjustment: RunAdjustment,
     ) {
         val startsChunk = chunks.isEmpty() || run.x != null
         run.x?.let { penX = it }
@@ -144,12 +274,9 @@ private class PenAccumulator(
         penX += run.dx
         penY += run.dy
         if (startsChunk) chunks += mutableListOf<PlacedRun>()
-        // Apply baseline-shift to the PLACED penY only — the running penY is
-        // not modified so the shift does not propagate to the next run.
-        // SVG Y grows downward; upward-positive shift subtracts from penY.
-        // Horizontal advance (penX) is unaffected.
-        chunks.last() += PlacedRun(run, layout, penX, penY - run.baselineShift)
-        penX += layout.size.width.toFloat()
+        val baselineOffset = baselineOffsetFor(run.style, layout)
+        chunks.last() += PlacedRun(run, layout, penX, penY - run.baselineShift + baselineOffset, adjustment.scaleX)
+        penX += layout.size.width.toFloat() * adjustment.scaleX + adjustment.extraAdvance
     }
 
     /**
@@ -173,7 +300,7 @@ private class PenAccumulator(
                     (
                         last.penX +
                             last.layout.size.width
-                                .toFloat()
+                                .toFloat() * last.scaleX
                     ) - first.penX
                 val direction = first.run.style.direction
                 val anchorShift =
@@ -198,6 +325,78 @@ private class PenAccumulator(
             },
         )
 }
+
+/**
+ * Approximate the dominant/alignment-baseline offset for one run (issue
+ * #195): the amount to ADD to the pen's `y` (SVG Y grows downward) so the
+ * run's effective baseline lands on the pen.
+ *
+ * `alignment-baseline` other than its `baseline` initial wins for the run;
+ * otherwise `dominant-baseline` applies (its `auto` initial = alphabetic in
+ * horizontal writing = offset `0`, the pre-#195 behaviour).
+ *
+ * Compose exposes no font baseline table, so the named baselines are
+ * DOCUMENTED APPROXIMATIONS from the measured layout box:
+ * ascent = [TextLayoutResult.firstBaseline], descent = height − ascent;
+ * `hanging` ≈ 80% of ascent above alphabetic, `mathematical` ≈ 50% of
+ * ascent, `middle` ≈ half the x-height with x-height ≈ half the font size,
+ * `central` = the layout-box centre, the edge baselines = the layout-box
+ * edges. Floors in `expected.toml` are pinned at what these achieve.
+ */
+private fun baselineOffsetFor(
+    style: ResolvedTextStyle,
+    layout: TextLayoutResult,
+): Float {
+    val ascent = layout.firstBaseline
+    val descent = layout.size.height.toFloat() - ascent
+    return when (style.alignmentBaseline) {
+        AlignmentBaseline.BASELINE -> dominantBaselineOffset(style.dominantBaseline, style.fontSize, ascent, descent)
+        AlignmentBaseline.ALPHABETIC -> 0f
+        AlignmentBaseline.BEFORE_EDGE, AlignmentBaseline.TEXT_BEFORE_EDGE -> ascent
+        AlignmentBaseline.AFTER_EDGE, AlignmentBaseline.TEXT_AFTER_EDGE, AlignmentBaseline.IDEOGRAPHIC -> -descent
+        AlignmentBaseline.MIDDLE -> style.fontSize * X_HEIGHT_FRACTION / 2f
+        AlignmentBaseline.CENTRAL -> (ascent - descent) / 2f
+        AlignmentBaseline.HANGING -> ascent * HANGING_ASCENT_FRACTION
+        AlignmentBaseline.MATHEMATICAL -> ascent * MATHEMATICAL_ASCENT_FRACTION
+    }
+}
+
+/** The `dominant-baseline` arm of [baselineOffsetFor] — same approximations. */
+private fun dominantBaselineOffset(
+    baseline: DominantBaseline,
+    fontSize: Float,
+    ascent: Float,
+    descent: Float,
+): Float =
+    when (baseline) {
+        DominantBaseline.AUTO,
+        DominantBaseline.ALPHABETIC,
+        DominantBaseline.USE_SCRIPT,
+        DominantBaseline.NO_CHANGE,
+        DominantBaseline.RESET_SIZE,
+        -> 0f
+
+        DominantBaseline.IDEOGRAPHIC, DominantBaseline.TEXT_AFTER_EDGE -> -descent
+
+        DominantBaseline.HANGING -> ascent * HANGING_ASCENT_FRACTION
+
+        DominantBaseline.MATHEMATICAL -> ascent * MATHEMATICAL_ASCENT_FRACTION
+
+        DominantBaseline.CENTRAL -> (ascent - descent) / 2f
+
+        DominantBaseline.MIDDLE -> fontSize * X_HEIGHT_FRACTION / 2f
+
+        DominantBaseline.TEXT_BEFORE_EDGE -> ascent
+    }
+
+/** x-height ≈ half the font size (no font metrics table on Compose). */
+private const val X_HEIGHT_FRACTION = 0.5f
+
+/** The hanging baseline sits ≈ 80% of the ascent above the alphabetic one. */
+private const val HANGING_ASCENT_FRACTION = 0.8f
+
+/** The mathematical baseline sits ≈ 50% of the ascent above the alphabetic one. */
+private const val MATHEMATICAL_ASCENT_FRACTION = 0.5f
 
 /**
  * Lower a run style to a Compose [TextStyle]. Font sizes are in SP

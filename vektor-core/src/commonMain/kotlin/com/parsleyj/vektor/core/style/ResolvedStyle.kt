@@ -126,6 +126,12 @@ value class ResolvedStyle(
     /** Resolved `direction` (initial: [Direction.LTR] — left-to-right). */
     val direction: Direction get() = style.direction ?: SvgInitialValues.DIRECTION
 
+    /** Resolved `dominant-baseline` (initial: [DominantBaseline.AUTO], issue #195). */
+    val dominantBaseline: DominantBaseline get() = style.dominantBaseline ?: DominantBaseline.AUTO
+
+    /** Resolved `alignment-baseline` (initial: [AlignmentBaseline.BASELINE], issue #195). */
+    val alignmentBaseline: AlignmentBaseline get() = style.alignmentBaseline ?: AlignmentBaseline.BASELINE
+
     /** Resolved `unicode-bidi` (initial: [UnicodeBidi.NORMAL] — default bidi participation). */
     val unicodeBidi: UnicodeBidi get() = style.unicodeBidi ?: SvgInitialValues.UNICODE_BIDI
 

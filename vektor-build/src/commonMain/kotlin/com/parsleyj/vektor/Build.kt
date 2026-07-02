@@ -58,6 +58,7 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -237,7 +238,9 @@ object Build {
         dxList: ImmutableList<Float> = persistentListOf(),
         dyList: ImmutableList<Float> = persistentListOf(),
         rotate: ImmutableList<Float> = persistentListOf(),
-    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id, xList, yList, dxList, dyList, rotate)
+        textLength: Length? = null,
+        lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
+    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id, xList, yList, dxList, dyList, rotate, textLength, lengthAdjust)
 
     /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given

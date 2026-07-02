@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
@@ -308,14 +307,23 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             val runEndX =
                                 runStartX +
                                     placed.layout.size.width
-                                        .toFloat()
-                            // Per-character rotate (issue #201): spin the glyph about
+                                        .toFloat() * placed.scaleX
+                            // Per-character rotate (issue #201) spins the glyph about
                             // its pen point (the baseline start), leaving the pen
-                            // advance untouched per SVG 1.1 §10.5. No-rotation runs
-                            // take the plain path (no transform save/restore cost).
+                            // advance untouched per SVG 1.1 §10.5; a spacingAndGlyphs
+                            // textLength scale (issue #200) squeezes/stretches the
+                            // glyph horizontally about the same pivot. Plain runs
+                            // take the fast path (no transform save/restore cost).
                             val rotation = placed.run.rotate
-                            if (rotation != null && rotation != 0f) {
-                                rotate(degrees = rotation, pivot = Offset(runStartX, placed.penY)) {
+                            val rotates = rotation != null && rotation != 0f
+                            if (rotates || placed.scaleX != 1f) {
+                                withTransform(
+                                    transformBlock = {
+                                        val pivot = Offset(runStartX, placed.penY)
+                                        if (rotates && rotation != null) rotate(degrees = rotation, pivot = pivot)
+                                        if (placed.scaleX != 1f) scale(scaleX = placed.scaleX, scaleY = 1f, pivot = pivot)
+                                    },
+                                ) {
                                     drawText(
                                         textLayoutResult = placed.layout,
                                         color = runColor,

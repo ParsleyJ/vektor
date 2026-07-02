@@ -55,6 +55,7 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -1851,6 +1852,12 @@ internal fun parseText(ctx: ParseContext): SvgText {
     val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
     val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
     val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
+    val textLength = ctx.readAttr("textLength", ::parseSvgLength)
+    val lengthAdjust =
+        when (ctx.pull.attribute("lengthAdjust")?.trim()) {
+            "spacingAndGlyphs" -> LengthAdjust.SPACING_AND_GLYPHS
+            else -> LengthAdjust.SPACING
+        }
     val common = ctx.readCommonStylable()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "text")
     val node =
@@ -1866,6 +1873,8 @@ internal fun parseText(ctx: ParseContext): SvgText {
             dxList = dxs.toPersistentList(),
             dyList = dys.toPersistentList(),
             rotate = rotate.toPersistentList(),
+            textLength = textLength,
+            lengthAdjust = lengthAdjust,
         )
     ctx.recordMatchKeyFor(node.nodeId, "text")
     return node
@@ -1942,6 +1951,12 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
     val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
     val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
     val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
+    val textLength = ctx.readAttr("textLength", ::parseSvgLength)
+    val lengthAdjust =
+        when (ctx.pull.attribute("lengthAdjust")?.trim()) {
+            "spacingAndGlyphs" -> LengthAdjust.SPACING_AND_GLYPHS
+            else -> LengthAdjust.SPACING
+        }
     val style = ctx.readStyleAttrs()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "tspan")
     return SvgTextRun.Tspan(
@@ -1956,6 +1971,8 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
         dxList = dxs.toPersistentList(),
         dyList = dys.toPersistentList(),
         rotate = rotate.toPersistentList(),
+        textLength = textLength,
+        lengthAdjust = lengthAdjust,
     )
 }
 

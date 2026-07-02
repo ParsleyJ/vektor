@@ -21,11 +21,14 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Direction
+import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
@@ -819,6 +822,17 @@ data class ImageLike(
 }
 
 /**
+ * One `textLength` group (issue #200): the exact advance the group's runs
+ * must occupy and how the delta vs the natural advance is absorbed.
+ */
+data class TextLengthGroup(
+    /** Target advance in user units (resolved `textLength`). */
+    val targetLength: Float,
+    /** Spacing-only vs spacing-and-glyph-scaling absorption. */
+    val adjust: LengthAdjust,
+)
+
+/**
  * Text content projected from a `<text>` source node.
  *
  * [localBounds] is the generous, GLYPH-LESS core estimate, computed
@@ -835,6 +849,11 @@ data class ImageLike(
 data class TextLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
+    /**
+     * The `textLength` adjustment groups of this element (issue #200), indexed
+     * by [ResolvedTextRun.lengthGroup]. Empty for text without `textLength`.
+     */
+    val lengthGroups: ImmutableList<TextLengthGroup> = persistentListOf(),
     val anchor: Point,
     val runs: ImmutableList<ResolvedTextRun>,
     val textAnchor: TextAnchor,
@@ -924,6 +943,12 @@ data class ResolvedTextRun(
      * not affect the pen advance (SVG 1.1 §10.5).
      */
     val rotate: Float? = null,
+    /**
+     * Index into [TextLike.lengthGroups] when this run participates in a
+     * `textLength` adjustment (issue #200); `null` = natural advance. Only
+     * set on runs emitted by the flattener's per-character mode.
+     */
+    val lengthGroup: Int? = null,
 )
 
 /**
@@ -952,6 +977,19 @@ data class ResolvedTextStyle(
      * are forwarded to the platform text decoration system.
      */
     val textDecoration: TextDecoration = TextDecoration.NONE,
+    /**
+     * Resolved `dominant-baseline` for this run (issue #195): which font
+     * baseline the pen's `y` anchors. The renderer approximates the named
+     * baselines from measured ascent/descent (no full baseline table on
+     * Compose — documented approximation). Defaulted for source compatibility.
+     */
+    val dominantBaseline: DominantBaseline = DominantBaseline.AUTO,
+    /**
+     * Resolved `alignment-baseline` for this run (issue #195): which of THIS
+     * run's baselines aligns to the pen. [AlignmentBaseline.BASELINE] defers
+     * to [dominantBaseline]. Defaulted for source compatibility.
+     */
+    val alignmentBaseline: AlignmentBaseline = AlignmentBaseline.BASELINE,
     /**
      * Resolved inter-character spacing in user units for this run (`letter-spacing`).
      * Defaults to `0f` (the `normal` initial). Negative values tighten gaps.

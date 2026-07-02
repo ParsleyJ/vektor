@@ -1511,6 +1511,77 @@
 # rather than graduate on a coincidental score:
 "text/baseline-shift/inheritance-3.svg" = "skip"  # 96.27 — explicit inherit on a non-inherited property not expressible (styleProp inherit→unset)
 
+# --- text/textLength + text/lengthAdjust (TXT-10 #200) ---
+# Probe sweep 2026-07-02 (T2 wave). textLength groups resolved by the
+# flattener (per-character mode), delta distributed by TextLayout:
+# spacing → even share over the inter-glyph gaps; spacingAndGlyphs →
+# uniform horizontal glyph+advance scale. Tier-2 rich text_heavy form;
+# jvm = margin-policy floor (live ≥99 → live−1; [85,99) → live−2),
+# android/ios/web standard cross-surface leeway (88/85/80), desktop = jvm.
+"text/textLength/150.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/textLength/150-on-parent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.12
+"text/textLength/150-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.19
+"text/textLength/40mm.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/textLength/75percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/textLength/arabic.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.98
+"text/textLength/arabic-with-lengthAdjust.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.91
+"text/textLength/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.12
+"text/textLength/negative.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.25 — invalid negative ignored
+"text/textLength/on-a-single-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
+"text/textLength/on-text-and-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28 — innermost group wins
+"text/textLength/zero.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.48
+"text/lengthAdjust/spacingAndGlyphs.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
+"text/lengthAdjust/text-on-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35 — textLength on textPath ignored (matches resvg)
+"text/lengthAdjust/vertical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.50
+"text/lengthAdjust/with-underline.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.51
+
+# --- text/dominant-baseline + text/alignment-baseline (TXT-9 #195) ---
+# Probe sweep 2026-07-02 (T2 wave). Named baselines approximated from the
+# measured layout box in TextLayout.baselineOffsetFor (no font baseline
+# table on Compose): hanging ≈ 0.8·ascent, mathematical ≈ 0.5·ascent,
+# middle ≈ fontSize/4, central = box centre, edges = box edges.
+# Tier-2 rich text_heavy form, same floor policy as above.
+"text/dominant-baseline/alignment-baseline-and-baseline-shift-on-tspans.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.21
+"text/dominant-baseline/alignment-baseline=baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/dominant-baseline/alphabetic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.80
+"text/dominant-baseline/auto.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.80
+"text/dominant-baseline/central.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.69
+"text/dominant-baseline/complex.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.58
+"text/dominant-baseline/different-alignment-baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.53
+"text/dominant-baseline/dummy-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/dominant-baseline/equal-alignment-baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.88
+"text/dominant-baseline/hanging.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.93
+"text/dominant-baseline/ideographic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/dominant-baseline/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.66
+"text/dominant-baseline/mathematical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/dominant-baseline/middle.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.66
+"text/dominant-baseline/nested.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.22
+"text/dominant-baseline/no-change.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.22 — approximated as AUTO
+"text/dominant-baseline/reset-size.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97 — approximated as AUTO
+"text/dominant-baseline/sequential.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.38
+"text/dominant-baseline/text-after-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/dominant-baseline/text-before-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/dominant-baseline/use-script.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.15 — approximated as AUTO
+"text/alignment-baseline/after-edge.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/alphabetic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.49
+"text/alignment-baseline/auto.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.49
+"text/alignment-baseline/baseline.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/before-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/alignment-baseline/central.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.69
+"text/alignment-baseline/hanging.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.74
+"text/alignment-baseline/hanging-and-baseline-shift-eq-20-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.48
+"text/alignment-baseline/hanging-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.46
+"text/alignment-baseline/hanging-on-vertical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.98
+"text/alignment-baseline/hanging-with-underline.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.75
+"text/alignment-baseline/ideographic.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.89
+"text/alignment-baseline/mathematical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
+"text/alignment-baseline/middle.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.66
+"text/alignment-baseline/middle-on-textPath.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.18
+"text/alignment-baseline/text-after-edge.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/text-before-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/alignment-baseline/two-textPath-with-middle-on-first.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.57
+
 # --- <pattern> paint server -------------------------------------------
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
 # PatternBrush.skiko.kt / PatternBrush.android.kt.

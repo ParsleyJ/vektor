@@ -443,6 +443,10 @@ internal class InheritingCascadeStyle : CascadeStyle {
             transformOrigin = own.transformOrigin,
             // direction IS inherited: own wins, else parent's resolved value propagates.
             direction = own.direction ?: inherited.direction,
+            // dominant-baseline IS inherited (issue #195).
+            dominantBaseline = own.dominantBaseline ?: inherited.dominantBaseline,
+            // alignment-baseline is NOT inherited: own value only.
+            alignmentBaseline = own.alignmentBaseline,
             // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
             unicodeBidi = own.unicodeBidi,
             // vector-effect is NOT inherited: own value only (null = None via initial).
