@@ -104,12 +104,19 @@ The per-vertex content-to-user CTM is:
 
 ```
 translate(vertex.point) · rotate(orientAngle) · scale(unitsScale)
-    · (viewBoxFit, when viewBox present) · translate(-refX·sx, -refY·sy)
+    · translate(-refX·sx, -refY·sy) · (viewBoxFit, when viewBox present)
 ```
 
 When `viewBox` is absent the fit affine is omitted and the refX/refY translate
 uses scale `1`. When `viewBox` is present, `refX`/`refY` are scaled by the fit
-affine's diagonal so the anchor point maps correctly into viewBox space.
+affine's diagonal (`sx`, `sy`) so the anchor point maps correctly into viewBox
+space. The anchor translate is applied to the **already-fitted** content — it
+sits to the LEFT of `viewBoxFit` in the product — mirroring resvg's
+`pre_translate(-refX·sx, -refY·sy)` followed by `pre_concat(vbox_ts)`. Placing
+it to the right of the fit instead leaves the anchor at
+`(refX·sx·(1-sx), refY·sy·(1-sy))`, an offset that scales with `unitsScale` and
+drifts arrowheads off their vertices (regression fixed 2026-07-01; guarded by
+`MarkerProjectionTest.viewBox marker anchors refX refY onto the vertex`).
 
 ### 5 — `<clipPath>` children suppress marker expansion
 

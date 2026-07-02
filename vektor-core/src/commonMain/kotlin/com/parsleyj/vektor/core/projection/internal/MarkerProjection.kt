@@ -75,9 +75,11 @@ internal object MarkerProjection {
      *     `translate(vertex.point) · rotate(orientAngleDegrees(…)) · scale(unitsScale)`,
      *     where `unitsScale = if (marker.markerUnits == USER_SPACE_ON_USE) 1 else
      *     resolvedStyle.strokeWidth`.
-     *  4. Fit the marker viewport: when `marker.viewBox != null`, append
-     *     `viewBoxFit(viewBox, Size(markerWidth, markerHeight), preserveAspectRatio)`
-     *     then `translate(-refX*sx, -refY*sy)` to anchor (refX, refY) onto the vertex.
+     *  4. Fit the marker viewport: when `marker.viewBox != null`, `viewBoxFit`
+     *     maps content → the markerWidth×markerHeight viewport, then
+     *     `translate(-refX*sx, -refY*sy)` (applied to the ALREADY-FITTED content,
+     *     i.e. left of the fit affine) anchors (refX, refY) onto the vertex —
+     *     matching resvg's `pre_translate` then `pre_concat(vbox_ts)` order.
      *     When no viewBox: inner = identity, outer translate = `(-refX, -refY)`.
      *  5. Synthesise the overflow clip exactly like `ExpandUses`' `<symbol>`
      *     viewport: default-hidden (`overflow != visible` ⇒ a synthesised
@@ -226,11 +228,18 @@ internal object MarkerProjection {
                         // fit scales so refX/refY anchor correctly in viewBox space.
                         val sx = fitAffine.a
                         val sy = fitAffine.d
+                        // The anchor translate maps the marker viewport point
+                        // (refX·sx, refY·sy) to the origin, so it must be applied to the
+                        // ALREADY-FITTED content — i.e. LEFT of fitAffine (resvg's
+                        // `pre_translate(-refX·sx, -refY·sy)` then `pre_concat(vbox_ts)`).
+                        // Placing it right of fitAffine instead leaves the anchor at
+                        // (refX·sx·(1-sx), refY·sy·(1-sy)), an offset that grows with the
+                        // markerUnits scale — visible as arrowheads drifting off the vertices.
                         Affine.translate(vertex.point.x, vertex.point.y) *
                             Affine.rotate(angleRad) *
                             Affine.scale(unitsScale, unitsScale) *
-                            fitAffine *
-                            Affine.translate(-refX * sx, -refY * sy)
+                            Affine.translate(-refX * sx, -refY * sy) *
+                            fitAffine
                     } else {
                         Affine.translate(vertex.point.x, vertex.point.y) *
                             Affine.rotate(angleRad) *

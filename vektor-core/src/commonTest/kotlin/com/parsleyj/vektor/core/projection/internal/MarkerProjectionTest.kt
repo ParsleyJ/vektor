@@ -8,7 +8,11 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -98,6 +102,33 @@ class MarkerProjectionTest {
                             ),
                     ) {
                         rect(x = 0f, y = 0f, width = 3f, height = 3f)
+                    }
+                }
+            }
+        }
+
+    /**
+     * Build a document with a `<marker id="m">` that carries a `viewBox`
+     * (`0 0 10 10`) fitted into a 6×6 viewport (fit scale 0.6) with the
+     * reference point at the arrowhead tip (`refX=9, refY=5`). Mirrors the
+     * samples' `#arrow` marker — the fixture that exposes the viewBox
+     * refX/refY anchoring order.
+     */
+    private fun docWithViewBoxMarker() =
+        Build.document {
+            svg(viewBox = viewport) {
+                defs {
+                    marker(
+                        id = "m",
+                        refX = Length(9f, LengthUnit.USER),
+                        refY = Length(5f, LengthUnit.USER),
+                        markerWidth = Length(6f, LengthUnit.USER),
+                        markerHeight = Length(6f, LengthUnit.USER),
+                        markerUnits = MarkerUnits.STROKE_WIDTH,
+                        orient = MarkerOrient.Angle(0f),
+                        viewBox = Rect(0f, 0f, 10f, 10f),
+                    ) {
+                        rect(x = 0f, y = 0f, width = 10f, height = 10f)
                     }
                 }
             }
@@ -333,6 +364,42 @@ class MarkerProjectionTest {
             absoluteTolerance = 0.01f,
             message = "end instance y-translation must be ≈ vertex.y = 10",
         )
+    }
+
+    // =========================================================================
+    // T5b — viewBox refX/refY anchoring: the marker's (refX, refY) content point
+    // must map to the vertex under the instance CTM, regardless of markerUnits
+    // scale. Guards the fitAffine/anchor-translate ORDER (resvg parity): the
+    // anchor translate is applied to the already-fitted content (left of
+    // fitAffine). The earlier order (right of fitAffine) left the anchor at
+    // (refX·sx·(1-sx), refY·sy·(1-sy)) — an offset that grew with strokeWidth,
+    // drifting arrowheads off their vertices.
+    // =========================================================================
+
+    @Test
+    fun `viewBox marker anchors refX refY onto the vertex across strokeWidth scaling`() {
+        // Marker viewBox 0..10, viewport 6×6 → fit scale sx=sy=0.6. refX=9,refY=5
+        // is the arrowhead tip (as in the samples' #arrow). STROKE_WIDTH units with
+        // strokeWidth=4 makes any anchoring error 4× larger than at scale 1.
+        val doc = docWithViewBoxMarker()
+        val sink = CollectingIssueSink()
+
+        val result =
+            MarkerProjection.expand(
+                doc = doc,
+                shapePath = twoVertexPath,
+                resolvedStyle = styleWithMarkerEnd(strokeWidth = 4f),
+                viewport = viewport,
+                visited = emptySet(),
+                onIssue = sink.asIssueSink(),
+            )
+
+        val g = assertIs<SvgG>(result.single(), "instance must be an SvgG")
+        // The instance CTM maps marker CONTENT (viewBox) coords → user space.
+        // Applying it to (refX, refY) must land on the END vertex (10, 0).
+        val anchored = g.transform.apply(Point(9f, 5f))
+        assertEquals(10f, anchored.x, absoluteTolerance = 0.01f, message = "refX must anchor onto vertex.x=10")
+        assertEquals(0f, anchored.y, absoluteTolerance = 0.01f, message = "refY must anchor onto vertex.y=0")
     }
 
     // =========================================================================
