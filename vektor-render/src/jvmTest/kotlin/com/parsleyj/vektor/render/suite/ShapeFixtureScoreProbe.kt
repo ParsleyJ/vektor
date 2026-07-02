@@ -180,6 +180,8 @@ class ShapeFixtureScoreProbe {
                 "text/lengthAdjust",
                 "text/dominant-baseline",
                 "text/alignment-baseline",
+                // Nested <svg> viewports (S2: #179).
+                "structure/svg",
             )
     }
 }

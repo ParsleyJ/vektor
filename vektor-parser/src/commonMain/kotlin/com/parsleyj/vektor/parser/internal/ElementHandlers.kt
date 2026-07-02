@@ -5,10 +5,14 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.CompositeOperator
@@ -55,9 +59,13 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.Overflow
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
@@ -89,8 +97,8 @@ internal class ElementHandler(
  */
 internal val elementHandlersList: List<ElementHandler> =
     listOf(
-        // nested <svg>: warn + fall through to the unknown policy, as today.
-        ElementHandler("svg") { ctx -> handleNestedSvg(ctx) },
+        // nested <svg>: a viewport-establishing group (issue #179).
+        ElementHandler("svg") { ctx -> parseNestedSvg(ctx) },
         ElementHandler("g") { ctx -> listOf(parseG(ctx)) },
         ElementHandler("a") { ctx -> listOf(parseAnchor(ctx)) },
         ElementHandler("switch") { ctx -> listOf(parseSwitch(ctx)) },
@@ -135,23 +143,149 @@ internal val elementHandlers: Map<String, ElementHandler> =
 // --- containers ------------------------------------------------------------
 
 /**
- * Nested `<svg>`: record the "nested <svg> not yet supported" Warning,
- * then fall through to the unknown policy. Preserves both the warning AND
- * the policy-driven recursion/drop, exactly as the old `"svg"` arm did.
- * Do NOT route to [parseSvg].
+ * Nested (non-root) `<svg>` (issue #179, STR-4): establishes a new
+ * viewport — a coordinate system at (`x`,`y`) of size (`width`,`height`),
+ * its `viewBox` mapped in via `preserveAspectRatio`, contents clipped to
+ * the viewport unless `overflow:visible`.
+ *
+ * Lowered AT PARSE TIME to the same shape `ExpandUses` synthesizes for
+ * `<symbol>` viewports (the design decision the issue left open — reuse
+ * the symbol synthesis SHAPE rather than add a viewport node type): an
+ * outer [SvgG] carrying `transform · translate(x,y)` plus a synthetic
+ * `<clipPath>` reference, holding an inner [SvgG] whose transform is the
+ * [viewBoxFit]. Projection needs no new cases.
+ *
+ * `%` on `x`/`width` resolve against the PARENT viewport width, `y`/
+ * `height` against its height ([ParseContext.currentViewport], SVG §7.10);
+ * missing `width`/`height` default to 100%. The children parse with THIS
+ * element's viewport pushed, so their own percentages resolve against the
+ * nested viewport (its `viewBox` when present, else its resolved size).
+ *
+ * Divergences followed deliberately (matching resvg):
+ * - an authored size ≤ 0 disables rendering (the subtree is consumed and
+ *   dropped, SVG §5.1.2);
+ * - the viewport clip applies only when a `width` or `height` was
+ *   AUTHORED — a nested `<svg>` with only a `viewBox` is not clipped
+ *   (resvg `structure/svg/nested-svg-one-with-rect-and-one-with-viewBox`).
  */
-internal fun handleNestedSvg(ctx: ParseContext): List<SvgNode> {
-    ctx.recordIssue(
-        Severity.Warning,
-        "nested <svg> not yet supported; treating as unknown",
-        source = ctx.currentLoc(),
+internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
+    val parent = ctx.currentViewport()
+    val xAttr = ctx.readLengthAttr("x")
+    val yAttr = ctx.readLengthAttr("y")
+    val widthAttr = ctx.readLengthAttr("width")
+    val heightAttr = ctx.readLengthAttr("height")
+    val viewBox = readViewBoxAttr(ctx)
+    val par = readPreserveAspectRatioAttr(ctx)
+    val originX = resolveViewportLength(xAttr, parent?.width) ?: 0f
+    val originY = resolveViewportLength(yAttr, parent?.height) ?: 0f
+    val width = resolveViewportLength(widthAttr, parent?.width) ?: parent?.width
+    val height = resolveViewportLength(heightAttr, parent?.height) ?: parent?.height
+    val sizeAuthored = widthAttr != null || heightAttr != null
+    val disabled = sizeAuthored && (width == null || height == null || width <= 0f || height <= 0f)
+    val viewport = if (width != null && height != null && width > 0f && height > 0f) Size(width, height) else null
+    // Children resolve their own percentages against THIS viewport: the
+    // viewBox when present, else the resolved size, else the parent's.
+    val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
+    childViewport?.let(ctx::pushViewport)
+    val wrapper =
+        ctx.parseContainer("svg") { children, common ->
+            buildNestedSvgWrapper(
+                children = children,
+                common = common,
+                originX = originX,
+                originY = originY,
+                fit = if (viewBox != null && viewport != null) viewBoxFit(viewBox, viewport, par) else Affine.identity(),
+                viewport = viewport,
+                clipViewport = sizeAuthored,
+            )
+        }
+    childViewport?.let { ctx.popViewport() }
+    return if (disabled) emptyList() else listOf(wrapper)
+}
+
+/**
+ * Assemble the parse-time lowering of one nested `<svg>` (see
+ * [parseNestedSvg]): `outer G(authored style, transform·translate(x,y))
+ * → viewport G(synthetic clip-path ref) → [clipPath def, inner
+ * G(viewBoxFit) → children]`. The clip is synthesized as a regular
+ * `<clipPath>` node + `clip-path` reference — the symbol-viewport shape
+ * from `ExpandUses` — so projection needs no new cases; an authored
+ * `clip-path` on the `<svg>` stays on the OUTER wrapper and composes
+ * naturally around the viewport clip.
+ *
+ * The synthetic clip ref deliberately lives on its own match-key-less
+ * middle group, NOT on the outer wrapper: the outer carries the
+ * element's captured match info, and the author-CSS cascade REBUILDS a
+ * match-keyed node's style from its captured attributes — a synthetic
+ * `clip-path` on it would be wiped. The middle group is invisible to
+ * the cascade.
+ *
+ * The clip is suppressed when [clipViewport] is false (no authored size,
+ * matching resvg) or `overflow:visible` (pre-cascade authored overflow,
+ * same known limitation as the symbol path: CSS-delivered overflow is
+ * not seen).
+ */
+private fun buildNestedSvgWrapper(
+    children: PersistentList<SvgNode>,
+    common: StylableAttrs,
+    originX: Float,
+    originY: Float,
+    fit: Affine,
+    viewport: Size?,
+    clipViewport: Boolean,
+): SvgG {
+    val inner = Build.g(children, transform = fit)
+    val outerTransform = common.transform * Affine.translate(originX, originY)
+    // overflow:auto behaves as VISIBLE on SVG viewport elements (SVG 2
+    // §14.3.3; resvg structure/svg/nested-svg-with-overflow-auto agrees) —
+    // only the unset default / hidden / scroll clip.
+    val overflowClips = common.style.overflow != Overflow.VISIBLE && common.style.overflow != Overflow.AUTO
+    if (viewport == null || !clipViewport || !overflowClips) {
+        return Build.g(persistentListOf(inner), style = common.style, transform = outerTransform, id = common.id)
+    }
+    val clipRect = Build.rect(x = 0f, y = 0f, width = viewport.width, height = viewport.height)
+    val clipId = "__vektor-nested-svg-viewport-${clipRect.nodeId}"
+    val clipNode = Build.clipPath(children = persistentListOf(clipRect), id = clipId)
+    val viewportG =
+        Build.g(
+            persistentListOf(clipNode, inner),
+            style = Style(clipPath = ClipPathValue.Ref(clipId)),
+        )
+    return Build.g(
+        persistentListOf(viewportG),
+        style = common.style,
+        transform = outerTransform,
+        id = common.id,
     )
-    return ctx.handleUnknownStart()
+}
+
+/**
+ * Resolve a nested-`<svg>` geometry [length] against one axis of the
+ * parent viewport: `%` scales [parentRef] (`null` ref → unresolvable →
+ * `null`); user units and `px` pass through; physical units resolve at
+ * 96 dpi; font-relative units use the 16px parse-time default (the same
+ * trade as the other parse-time resolution sites — see issue #234).
+ */
+private fun resolveViewportLength(
+    length: Length?,
+    parentRef: Float?,
+): Float? {
+    if (length == null) return null
+    if (length.unit == LengthUnit.PERCENT) {
+        val ref = parentRef ?: return null
+        return length.value / 100f * ref
+    }
+    return length.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
 }
 
 /**
  * The document-root `<svg>`. Called directly from `SvgParser.parse()`, NOT
- * via the dispatch table (the `"svg"` table key is [handleNestedSvg]).
+ * via the dispatch table (the `"svg"` table key is [parseNestedSvg]).
+ *
+ * Seeds the parse-time viewport stack (issue #179) for percentage
+ * resolution inside the document: the `viewBox` size when present, else
+ * the root's absolute `width`/`height` (percentages on the root itself
+ * have no parent viewport and yield no seed).
  */
 internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // pull.event = START, pull.name = "svg".
@@ -159,16 +293,41 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // to keep warning ordering unchanged.
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    return ctx.parseContainer("svg") { children, common ->
-        Build.svg(
-            viewBox,
-            children,
-            preserveAspectRatio,
-            style = common.style,
-            transform = common.transform,
-            id = common.id,
-        )
-    }
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
+    val rootViewport = rootViewportSize(viewBox, width, height)
+    rootViewport?.let(ctx::pushViewport)
+    val svg =
+        ctx.parseContainer("svg") { children, common ->
+            Build.svg(
+                viewBox,
+                children,
+                preserveAspectRatio,
+                style = common.style,
+                transform = common.transform,
+                id = common.id,
+            )
+        }
+    rootViewport?.let { ctx.popViewport() }
+    return svg
+}
+
+/**
+ * The root `<svg>`'s viewport for the parse-time stack: the `viewBox` size
+ * when present, else its non-percent `width`/`height` pair, else `null`
+ * (no viewport established — percentages inside stay unresolvable, the
+ * pre-#179 behaviour).
+ */
+private fun rootViewportSize(
+    viewBox: Rect?,
+    width: Length?,
+    height: Length?,
+): Size? {
+    if (viewBox != null) return Size(viewBox.width, viewBox.height)
+    val w = width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    val h = height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    if (w == null || h == null || w <= 0f || h <= 0f) return null
+    return Size(w, h)
 }
 
 internal fun parseG(ctx: ParseContext): SvgG =
@@ -1712,9 +1871,9 @@ internal fun parsePath(ctx: ParseContext): SvgPath {
 }
 
 internal fun parseCircle(ctx: ParseContext): SvgCircle {
-    val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
-    val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
-    val r = ctx.readAttr("r", ::parseSvgFloat) ?: 0f
+    val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
+    val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
+    val r = ctx.readCoordAttr("r", ViewportAxis.DIAGONAL) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("circle")
     val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
@@ -1723,14 +1882,14 @@ internal fun parseCircle(ctx: ParseContext): SvgCircle {
 }
 
 internal fun parseRect(ctx: ParseContext): SvgRect {
-    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
-    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
-    val width = ctx.readAttr("width", ::parseSvgFloat) ?: 0f
-    val height = ctx.readAttr("height", ::parseSvgFloat) ?: 0f
+    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL) ?: 0f
+    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL) ?: 0f
     ctx.warnIfNegative("width", width)
     ctx.warnIfNegative("height", height)
-    val rx = ctx.readAttr("rx", ::parseSvgFloat)
-    val ry = ctx.readAttr("ry", ::parseSvgFloat)
+    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
+    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("rect")
     val node =
@@ -1750,10 +1909,10 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
 }
 
 internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
-    val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
-    val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
-    val rx = ctx.readAttr("rx", ::parseSvgFloat) ?: 0f
-    val ry = ctx.readAttr("ry", ::parseSvgFloat) ?: 0f
+    val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
+    val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
+    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL) ?: 0f
+    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL) ?: 0f
     ctx.warnIfNegative("rx", rx)
     ctx.warnIfNegative("ry", ry)
     val common = ctx.readCommonStylable()
@@ -1773,10 +1932,10 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
 }
 
 internal fun parseLine(ctx: ParseContext): SvgLine {
-    val x1 = ctx.readAttr("x1", ::parseSvgFloat) ?: 0f
-    val y1 = ctx.readAttr("y1", ::parseSvgFloat) ?: 0f
-    val x2 = ctx.readAttr("x2", ::parseSvgFloat) ?: 0f
-    val y2 = ctx.readAttr("y2", ::parseSvgFloat) ?: 0f
+    val x1 = ctx.readCoordAttr("x1", ViewportAxis.HORIZONTAL) ?: 0f
+    val y1 = ctx.readCoordAttr("y1", ViewportAxis.VERTICAL) ?: 0f
+    val x2 = ctx.readCoordAttr("x2", ViewportAxis.HORIZONTAL) ?: 0f
+    val y2 = ctx.readCoordAttr("y2", ViewportAxis.VERTICAL) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("line")
     val node =

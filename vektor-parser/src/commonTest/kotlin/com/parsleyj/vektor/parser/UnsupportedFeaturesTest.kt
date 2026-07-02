@@ -30,26 +30,35 @@ class UnsupportedFeaturesTest {
     // -----------------------------------------------------------------------
 
     /**
-     * A document containing two distinct unsupported features:
+     * A document containing two distinct unsupported elements:
      * - <foreignObject> → unknown element → "element:foreignObject"
-     * - nested <svg> → "element:svg-nested"
+     * - <script> → unknown element → "element:script"
      *
-     * GREEN must verify: handleNestedSvg emits TWO issues
-     * ("nested <svg> not yet supported; treating as unknown" AND
-     * "skipping unsupported element <svg>" from handleUnknownStart).
-     * The expected set here pins "element:svg-nested" as the
-     * canonical entry; if the GREEN impl maps "skipping unsupported
-     * element <svg>" to a SEPARATE "element:svg" entry, expand the
-     * expected set accordingly before removing this comment.
+     * A nested <svg> was the second feature here historically
+     * ("element:svg-nested"); it is SUPPORTED since issue #179 and no
+     * longer contributes an entry, so the fixture pins two still-unknown
+     * elements instead.
      */
     @Test
     fun `aggregates distinct unsupported features into a set`() =
         runTest {
-            val result = parse("""<svg><foreignObject/><svg></svg></svg>""")
+            val result = parse("""<svg><foreignObject/><script></script></svg>""")
             assertEquals(
-                setOf("element:foreignObject", "element:svg-nested"),
+                setOf("element:foreignObject", "element:script"),
                 result.unsupportedFeatures(),
             )
+        }
+
+    /**
+     * A nested <svg> is supported (issue #179): it contributes NO
+     * scope-gap entry — the historical "element:svg-nested" string is
+     * retired from live emission.
+     */
+    @Test
+    fun `nested svg is no longer an unsupported feature`() =
+        runTest {
+            val result = parse("""<svg><svg></svg></svg>""")
+            assertEquals(emptySet(), result.unsupportedFeatures())
         }
 
     // -----------------------------------------------------------------------

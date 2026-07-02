@@ -5,6 +5,8 @@ import com.parsleyj.vektor.core.SourceLoc
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
@@ -15,6 +17,24 @@ import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.math.sqrt
+
+/**
+ * The viewport reference axis for percentage coordinate resolution
+ * (SVG §7.10): x-coordinates and widths scale the viewport WIDTH,
+ * y-coordinates and heights the HEIGHT, radii/other distances the
+ * normalized diagonal `sqrt((w² + h²) / 2)`.
+ */
+internal enum class ViewportAxis {
+    /** x-coordinates and widths → viewport width. */
+    HORIZONTAL,
+
+    /** y-coordinates and heights → viewport height. */
+    VERTICAL,
+
+    /** Radii and other distances → `sqrt((w² + h²) / 2)`. */
+    DIAGONAL,
+}
 
 /**
  * The id/style/transform triple shared by every stylable SVG element.
@@ -73,6 +93,13 @@ internal class ParseContext(
 ) {
     val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
+
+    /**
+     * The parse-time viewport stack (issue #179): innermost last. Seeded by
+     * the root `<svg>`, pushed/popped around each nested `<svg>`'s children.
+     * See [currentViewport]/[pushViewport]/[popViewport]/[readCoordAttr].
+     */
+    private val viewportStack = ArrayDeque<Size>()
     val styleReader: StyleAttributeReader =
         StyleAttributeReader(pull::attribute) { message ->
             recordIssue(Severity.Warning, message, currentLoc())
@@ -550,6 +577,77 @@ internal class ParseContext(
 
     /** Read a length-valued presentation attribute [name]. */
     fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
+
+    // --- the parse-time viewport stack (issue #179) ---
+
+    /**
+     * The innermost established viewport size, or `null` when none is known
+     * (a root `<svg>` with neither `viewBox` nor absolute `width`/`height`).
+     * Percentage shape coordinates and nested-`<svg>` geometry resolve
+     * against it — the PARENT viewport, per SVG §7.10.
+     */
+    fun currentViewport(): Size? = viewportStack.lastOrNull()
+
+    /**
+     * Establish [size] as the current viewport for the children about to be
+     * parsed. The root `<svg>` seeds the stack (its `viewBox`, else its
+     * absolute `width`/`height`); each nested `<svg>` pushes its own
+     * viewport (its `viewBox`, else its resolved size) around its
+     * children's parse. Every push MUST be paired with a [popViewport].
+     */
+    fun pushViewport(size: Size) {
+        viewportStack.addLast(size)
+    }
+
+    /** Undo the matching [pushViewport] once the element's children are parsed. */
+    fun popViewport() {
+        viewportStack.removeLastOrNull()
+    }
+
+    /**
+     * Read a coordinate attribute [name] resolved against the current
+     * viewport (issue #179): `%` scales the [axis] reference of
+     * [currentViewport] (SVG §7.10 — width for x-coordinates, height for
+     * y-coordinates, the normalized diagonal for radii); bare numbers and
+     * `px` pass through. Other units (physical, font-relative) return
+     * `null` — the caller's default applies, preserving the pre-#179
+     * behaviour those fixtures pin (`shapes/rect/mm-values` et al stay
+     * red until a units issue picks them up).
+     */
+    fun readCoordAttr(
+        name: String,
+        axis: ViewportAxis,
+    ): Float? {
+        val length = readLengthAttr(name) ?: return null
+        return when (length.unit) {
+            LengthUnit.USER, LengthUnit.PX -> {
+                length.value
+            }
+
+            LengthUnit.PERCENT -> {
+                val viewport = currentViewport() ?: return null
+                val ref =
+                    when (axis) {
+                        ViewportAxis.HORIZONTAL -> {
+                            viewport.width
+                        }
+
+                        ViewportAxis.VERTICAL -> {
+                            viewport.height
+                        }
+
+                        ViewportAxis.DIAGONAL -> {
+                            sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
+                        }
+                    }
+                length.value / 100f * ref
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
 
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */
     fun readHrefAttr(): String? = pull.attribute("href") ?: pull.attribute("xlink:href")

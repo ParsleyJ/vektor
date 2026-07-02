@@ -3,7 +3,6 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.core.SvgIssue
 
 private const val UNKNOWN_ELEMENT_PREFIX = "skipping unsupported element <"
-private const val NESTED_SVG_PREFIX = "nested <svg> not yet supported"
 private const val URL_FALLBACK_PREFIX = "ignoring url() fallback in "
 private const val URL_FALLBACK_SUFFIX = "unsupported until paint servers land"
 
@@ -23,7 +22,10 @@ private const val URL_FALLBACK_SUFFIX = "unsupported until paint servers land"
  * ### Stable feature vocabulary
  * - `"element:<tag>"` — an unsupported or unknown SVG element by tag name
  *   (e.g. `"element:switch"`, `"element:foreignObject"`).
- * - `"element:svg-nested"` — a nested `<svg>` (VeKTor's root-only constraint).
+ * - `"element:svg-nested"` — HISTORICAL: a nested `<svg>` under VeKTor's
+ *   former root-only constraint. No longer emitted — nested `<svg>` is
+ *   supported since issue #179; the string remains reserved in the
+ *   vocabulary so stored allowlists keep their meaning.
  * - `"paint:url-fallback"` — a `url()` paint reference with a fallback colour,
  *   before paint servers land.
  *
@@ -55,10 +57,6 @@ fun ParseResult.unsupportedFeatures(): Set<String> = issues.mapNotNullTo(mutable
 private fun featureOf(issue: SvgIssue): String? {
     val msg = issue.message
     return when {
-        msg.startsWith(NESTED_SVG_PREFIX) -> {
-            "element:svg-nested"
-        }
-
         msg.startsWith(UNKNOWN_ELEMENT_PREFIX) -> {
             val tag =
                 msg
@@ -66,7 +64,7 @@ private fun featureOf(issue: SvgIssue): String? {
                     .substringBefore('>')
                     .substringBefore(' ')
                     .trim()
-            if (tag == "svg") "element:svg-nested" else "element:$tag"
+            "element:$tag"
         }
 
         msg.startsWith(URL_FALLBACK_PREFIX) && msg.endsWith(URL_FALLBACK_SUFFIX) -> {

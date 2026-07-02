@@ -105,8 +105,11 @@
 "shapes/ellipse/missing-rx-attribute.svg" = "fail"
 "shapes/ellipse/missing-ry-attribute.svg" = "fail"
 
-# Score ≈ 70–71: percentage Length units not implemented.
-"shapes/ellipse/percent-values.svg" = "fail"
+# Graduated by S2 #179 (percent coordinates resolve against the parse-time
+# viewport): live 99.95 → Tier-1 floor 98 (MARGIN 1).
+"shapes/ellipse/percent-values.svg" = 98
+# Score ≈ 71: percent now resolves but the missing-ry auto-mirroring
+# (SVG2 rx/ry lacuna) is still not modeled.
 "shapes/ellipse/percent-values-missing-ry.svg" = "fail"
 
 # ---------------------------------------------------------------------------
@@ -131,9 +134,9 @@
 # line — skip / "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score 90.68: coincidental near-match due to percent units being
-# unimplemented; do not graduate a lucky score — skip until % lands.
-"shapes/line/percent-units.svg" = "skip"
+# Graduated by S2 #179 (percent coordinates resolve against the parse-time
+# viewport): live 100.00 → Tier-1 floor 98 (MARGIN 1).
+"shapes/line/percent-units.svg" = 98
 
 # Score 100 (re-probe 2026-06-18); floor 98 (MARGIN 1).
 "shapes/line/with-transform.svg" = 98
@@ -223,9 +226,10 @@
 "shapes/rect/vw-and-vh-values.svg" = "fail"
 "shapes/rect/vmin-and-vmax-values.svg" = "fail"
 
-# Scores ≈ 36–42: percentage Length units not implemented.
-"shapes/rect/percentage-values-1.svg" = "fail"
-"shapes/rect/percentage-values-2.svg" = "fail"
+# Graduated by S2 #179 (percent coordinates resolve against the parse-time
+# viewport): live 99.97 / 99.99 → Tier-1 floor 98 (MARGIN 1).
+"shapes/rect/percentage-values-1.svg" = 98
+"shapes/rect/percentage-values-2.svg" = 98
 
 # Score 100: the old ≈34 was the green rect's <g> wrapper
 # being dropped as unknown, not coercion strictness — x="inherit"
@@ -945,21 +949,90 @@
 # Live SSIM 100.00; Tier-1 floor 99 (margin 1).
 "structure/use/display-inheritance.svg" = 99
 
+# Graduated by S2 #179: <use> referencing a nested <svg> works via the
+# parse-time viewport-group lowering (the wrapper is a plain <g> target).
+# Margin policy: live 99.98 / 99.97 → 98; live 95.14 → 93.
+"structure/use/xlink-to-svg-element.svg" = 98
+"structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = 98
+"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = 93
+"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = 93
+#
 # Out-of-scope "fail" sentinels:
-# - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
-#   svg viewports are not in the model; parser warns + drops).
+# - xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}
+#   (live 75.87 / 53.55 / 68.66): SVG lets width/height on the <use>
+#   override the referenced <svg>'s size; the parse-time lowering bakes
+#   the nested viewport before the <use> is resolved, so the override
+#   (and the re-fit it implies) does not apply.
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
-"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = "fail"
 "structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
 "structure/use/xlink-to-an-external-file.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-rect.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-viewBox.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-width-height-on-use.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = "fail"
-"structure/use/xlink-to-svg-element.svg" = "fail"
+
+# --- nested <svg> viewports (S2: STR-4 #179) ----------------------
+# Probe sweep 2026-07-02. Nested <svg> lowers at parse time to the
+# symbol-expansion shape: outer <g> (translate(x,y)) -> viewport <g>
+# (synthetic clipPath) -> inner <g> (viewBoxFit); percentages resolve
+# against the parse-time parent viewport (ParseContext viewport stack).
+# Margin policy: live >= 99 -> floor -1; [85, 99) -> floor -2.
+"structure/svg/nested-svg.svg" = 98
+"structure/svg/nested-svg-with-viewBox.svg" = 98
+"structure/svg/nested-svg-with-overflow-visible.svg" = 98
+"structure/svg/nested-svg-with-overflow-auto.svg" = 98
+"structure/svg/nested-svg-one-with-rect-and-one-with-viewBox.svg" = 98
+"structure/svg/nested-svg-with-viewBox-and-percent-values.svg" = 98
+"structure/svg/deeply-nested-svg.svg" = 98
+"structure/svg/nested-svg-with-rect.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-1.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-2.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-3.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-and-percent-values.svg" = 98
+"structure/svg/nested-svg-with-rect-and-percent-values.svg" = 98
+"structure/svg/nested-svg-with-relative-width-and-height.svg" = 98
+"structure/svg/no-children.svg" = 98
+#
+# Root-level viewport behaviour that was already correct, pinned now that
+# the directory is probed (all live 100.00 -> floor 98):
+"structure/svg/preserveAspectRatio-with-viewBox-not-at-zero-pos.svg" = 98
+"structure/svg/preserveAspectRatio=none.svg" = 98
+"structure/svg/preserveAspectRatio=xMaxYMax-slice.svg" = 98
+"structure/svg/preserveAspectRatio=xMaxYMax.svg" = 98
+"structure/svg/preserveAspectRatio=xMidYMid-slice.svg" = 98
+"structure/svg/preserveAspectRatio=xMidYMid.svg" = 98
+"structure/svg/preserveAspectRatio=xMinYMin-slice.svg" = 98
+"structure/svg/preserveAspectRatio=xMinYMin.svg" = 98
+"structure/svg/proportional-viewBox.svg" = 98
+"structure/svg/viewBox-not-at-zero-pos.svg" = 98
+"structure/svg/rect-inside-a-non-SVG-element.svg" = 98
+"structure/svg/funcIRI-parsing.svg" = 98
+"structure/svg/not-UTF-8-encoding.svg" = 98
+# live 92.55: xmlns:x prefixed duplicates render; minor divergence.
+"structure/svg/mixed-namespaces.svg" = 90
+# live 94.63: partial ENTITY tolerance (content renders, entity dropped).
+"structure/svg/elements-via-ENTITY-reference-2.svg" = 92
+"structure/svg/elements-via-ENTITY-reference-3.svg" = 92
+#
+# XML-robustness tail — explicitly OUT of #179's geometry scope (the
+# issue calls these out for a separate parser-infrastructure issue):
+"structure/svg/attribute-value-via-ENTITY-reference.svg" = "skip"  # 31.09 - XML ENTITY expansion not supported
+"structure/svg/elements-via-ENTITY-reference-1.svg" = "skip"  # 31.09 - XML ENTITY expansion not supported
+"structure/svg/explicit-svg-namespace.svg" = "skip"  # 31.09 - namespace-prefixed <svg:*> elements not handled
+"structure/svg/xmlns-validation.svg" = "skip"  # 31.09 - xmlns URI validation not modeled
+"structure/svg/invalid-id-attribute-1.svg" = "skip"  # 31.09 - id syntax validation not modeled
+"structure/svg/invalid-id-attribute-2.svg" = "skip"  # 31.09 - id syntax validation not modeled
+"structure/svg/funcIRI-with-quotes.svg" = "skip"  # 31.12 - quoted url('#id') robustness not modeled
+"structure/svg/funcIRI-with-invalid-characters.svg" = "skip"  # 31.17 - funcIRI error recovery not modeled
+#
+# Root-svg sizing semantics: the harness rasterizes at the expected
+# PNG's size regardless of the root's width/height, so these pin
+# harness behaviour, not renderer conformance - skip, do not graduate
+# coincidental scores:
+"structure/svg/no-size.svg" = "skip"  # 33.30 - root sizing out of scope
+"structure/svg/zero-size.svg" = "skip"  # 88.41 - zero root size should render nothing
+"structure/svg/negative-size.svg" = "skip"  # 88.41 - negative root size should render nothing
 
 # --- <linearGradient> + <radialGradient> + <stop> -----------------
 # Probe sweep 2026-06-13. Two suite-wide findings shape these pins:
