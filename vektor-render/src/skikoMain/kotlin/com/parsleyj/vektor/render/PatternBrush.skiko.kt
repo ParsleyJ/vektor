@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.geometry.Affine
@@ -29,19 +31,26 @@ import kotlin.math.sqrt
  * `Image.makeShader` with `FilterTileMode.REPEAT` on both axes and
  * `localMatrix = effectiveLocalMatrix(pattern)`.
  *
- * **Coordinate model**: the tile bitmap represents user-space coordinates
- * directly (no additional pre-transform applied to children). Tile children
- * carry CTMs in user space; [SvgRenderer.draw] places them at their absolute
- * user-space pixel coordinates. The Skia REPEAT mode handles periodicity
- * automatically. The `localMatrix` encodes the tile-start offset plus any
- * OBB/patternTransform, so the shader maps canvas positions back to bitmap
- * coordinates correctly.
+ * **Coordinate model**: the tile bitmap represents user-space coordinates,
+ * additionally scaled by [renderScale] so children fill the whole (possibly
+ * higher-resolution) bitmap rather than just their original,
+ * pre-`renderScale` footprint. Tile children carry CTMs in that pre-scale
+ * user space (already aligned to `tileRect.{width,height} × scaleX/scaleY`
+ * BEFORE the `× renderScale` factor below — 1:1 for userSpaceOnUse, or the
+ * OBB-bbox pixel footprint for objectBoundingBox); [SvgRenderer.draw] places
+ * them at those coordinates, and the enclosing `scale(renderScale,
+ * renderScale)` grows that footprint to match the bitmap's actual size. The
+ * Skia REPEAT mode handles periodicity automatically. The `localMatrix`
+ * encodes the tile-start offset plus any OBB/patternTransform, so the shader
+ * maps canvas positions back to bitmap coordinates correctly.
  *
  * **Bitmap size**: `max(1, ceil(tileRect.w × scaleX)) × max(1, ceil(tileRect.h × scaleY))`
- * where `scaleX = ||(transform.a, transform.b)||` (the x-column magnitude of
- * `transform`). For `patternUnits=userSpaceOnUse` with no patternTransform this
- * yields `ceil(tileRect.w) × ceil(tileRect.h)` (1:1 with user-space units).
- * For `patternUnits=objectBoundingBox` this expands fractions to physical pixel
+ * where `scaleX = ||(transform.a, transform.b)|| × renderScale` (the x-column
+ * magnitude of `transform`, scaled by the caller's accumulated device-pixel
+ * factor — see [renderScale]). For `patternUnits=userSpaceOnUse` with no
+ * patternTransform and `renderScale=1` this yields `ceil(tileRect.w) ×
+ * ceil(tileRect.h)` (1:1 with user-space units). For
+ * `patternUnits=objectBoundingBox` this expands fractions to physical pixel
  * counts (e.g., fraction 0.2 of a 160-unit bbox → 32 pixels).
  *
  * **localMatrix** = `transform × translate(tileRect.x, tileRect.y) × scale(tileRect.w/bitmapW, tileRect.h/bitmapH)`.
@@ -63,14 +72,20 @@ import kotlin.math.sqrt
 /** Maximum tile-bitmap side length in pixels; guards against adversarial SVGs. */
 private const val MAX_TILE_PX = 8192
 
-internal actual fun patternBrush(pattern: ResolvedPaint.Pattern): Brush {
+internal actual fun patternBrush(
+    pattern: ResolvedPaint.Pattern,
+    renderScale: Float,
+): Brush {
     val tileRect = pattern.tileRect
     val transform = pattern.transform
 
     // Scale factors from the transform's column magnitudes — the user-space
-    // extent of one tile-local unit in each axis.
-    val scaleX = sqrt(transform.a * transform.a + transform.b * transform.b)
-    val scaleY = sqrt(transform.c * transform.c + transform.d * transform.d)
+    // extent of one tile-local unit in each axis — further scaled by the
+    // caller's accumulated device-pixel factor so the tile bitmap resolves
+    // at the actual on-screen pixel density, not just at the pattern's own
+    // local transform.
+    val scaleX = sqrt(transform.a * transform.a + transform.b * transform.b) * renderScale
+    val scaleY = sqrt(transform.c * transform.c + transform.d * transform.d) * renderScale
 
     // Tile bitmap dimensions in pixels (at density 1), capped to prevent an
     // adversarial patternTransform/size from allocating an unbounded tile bitmap
@@ -78,9 +93,16 @@ internal actual fun patternBrush(pattern: ResolvedPaint.Pattern): Brush {
     val bitmapW = max(1, ceil(tileRect.width * scaleX).toInt()).coerceAtMost(MAX_TILE_PX)
     val bitmapH = max(1, ceil(tileRect.height * scaleY).toInt()).coerceAtMost(MAX_TILE_PX)
 
-    // Render tile children into an offscreen ARGB_8888 bitmap.
-    // Children's CTMs are in user space; no additional pre-transform is applied —
-    // the Skia REPEAT mode wraps children to their correct modular bitmap positions.
+    // Render tile children into an offscreen ARGB_8888 bitmap. Children were
+    // already aligned (via their CTMs) to the pre-renderScale bitmap
+    // footprint `tileRect.{width,height} × scaleX_original/scaleY_original`
+    // (1:1 for userSpaceOnUse, or the OBB-bbox pixel footprint for
+    // objectBoundingBox). `renderScale` is the ADDITIONAL factor this bitmap
+    // just grew by, so scaling children by exactly `renderScale` (not
+    // `bitmapW/tileRect.width` — tileRect.width is a tiny OBB *fraction* in
+    // the objectBoundingBox case, not the pixel footprint children are
+    // aligned to) grows their content to match, instead of leaving them in
+    // the original, smaller corner with the rest of the bitmap blank.
     val bitmap = ImageBitmap(bitmapW, bitmapH, ImageBitmapConfig.Argb8888)
     val canvas = Canvas(bitmap)
     CanvasDrawScope().draw(
@@ -89,7 +111,9 @@ internal actual fun patternBrush(pattern: ResolvedPaint.Pattern): Brush {
         canvas = canvas,
         size = Size(bitmapW.toFloat(), bitmapH.toFloat()),
     ) {
-        SvgRenderer.draw(this, pattern.tile, null)
+        scale(renderScale, renderScale, pivot = Offset.Zero) {
+            SvgRenderer.draw(this, pattern.tile, null)
+        }
     }
 
     // localMatrix: maps bitmap pixel (px,py) → user-space canvas position.

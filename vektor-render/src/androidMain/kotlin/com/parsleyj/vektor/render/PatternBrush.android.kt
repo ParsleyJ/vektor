@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
 import android.graphics.Matrix
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.geometry.Affine
@@ -38,12 +40,18 @@ import kotlin.math.sqrt
 /** Maximum tile-bitmap side length in pixels; guards against adversarial SVGs. */
 private const val MAX_TILE_PX = 8192
 
-internal actual fun patternBrush(pattern: ResolvedPaint.Pattern): Brush {
+internal actual fun patternBrush(
+    pattern: ResolvedPaint.Pattern,
+    renderScale: Float,
+): Brush {
     val tileRect = pattern.tileRect
     val transform = pattern.transform
 
-    val scaleX = sqrt(transform.a * transform.a + transform.b * transform.b)
-    val scaleY = sqrt(transform.c * transform.c + transform.d * transform.d)
+    // Scaled by the caller's accumulated device-pixel factor so the tile
+    // bitmap resolves at the actual on-screen pixel density, not just at
+    // the pattern's own local transform (see [patternBrush] KDoc).
+    val scaleX = sqrt(transform.a * transform.a + transform.b * transform.b) * renderScale
+    val scaleY = sqrt(transform.c * transform.c + transform.d * transform.d) * renderScale
 
     // Capped to prevent an adversarial patternTransform/size from allocating an
     // unbounded tile bitmap (the shader still tiles correctly; an overscaled tile
@@ -51,6 +59,12 @@ internal actual fun patternBrush(pattern: ResolvedPaint.Pattern): Brush {
     val bitmapW = max(1, ceil(tileRect.width * scaleX).toInt()).coerceAtMost(MAX_TILE_PX)
     val bitmapH = max(1, ceil(tileRect.height * scaleY).toInt()).coerceAtMost(MAX_TILE_PX)
 
+    // Children's CTMs are already aligned to the pre-renderScale bitmap
+    // footprint (1:1 for userSpaceOnUse, or the OBB-bbox pixel footprint for
+    // objectBoundingBox); scale by exactly renderScale — NOT
+    // bitmapW/tileRect.width, which is a tiny OBB *fraction* in the
+    // objectBoundingBox case, not the pixel footprint children are aligned
+    // to — to grow them to fill the new bitmap. See PatternBrush.skiko.kt.
     val bitmap = ImageBitmap(bitmapW, bitmapH, ImageBitmapConfig.Argb8888)
     val canvas = Canvas(bitmap)
     CanvasDrawScope().draw(
@@ -59,7 +73,9 @@ internal actual fun patternBrush(pattern: ResolvedPaint.Pattern): Brush {
         canvas = canvas,
         size = Size(bitmapW.toFloat(), bitmapH.toFloat()),
     ) {
-        SvgRenderer.draw(this, pattern.tile, null)
+        scale(renderScale, renderScale, pivot = Offset.Zero) {
+            SvgRenderer.draw(this, pattern.tile, null)
+        }
     }
 
     val twOverBW = tileRect.width / bitmapW.toFloat()

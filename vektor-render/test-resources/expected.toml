@@ -1570,9 +1570,14 @@
 # pattern-on-child: 99.386406 → floor 98 (MARGIN 1, ≥ 99 bucket).
 "paint-servers/pattern/pattern-on-child.svg" = 98
 
+# Graduated by threading render-scale into the pattern-tile bitmap size
+# (previously fixed-resolution regardless of on-screen scale — pixelated
+# tiles at any zoom/density above 1:1; the fix incidentally sharpened this
+# error-recovery fixture's tile too).
+# invalid-patternUnits-and-patternContentUnits: 99.99932 → floor 98 (MARGIN 1, ≥ 99 bucket).
+"paint-servers/pattern/invalid-patternUnits-and-patternContentUnits.svg" = 98
+
 # Remaining "fail" sentinels: scored < 90 — not yet passing.
-# invalid-patternUnits-and-patternContentUnits: error-recovery; scored < 90.
-"paint-servers/pattern/invalid-patternUnits-and-patternContentUnits.svg" = "fail"
 # tiny-pattern-upscaled: 1×1 tile scaled up; scored < 90.
 "paint-servers/pattern/tiny-pattern-upscaled.svg" = "fail"
 # patternUnits=userSpaceOnUse-with-percent: percent units on pattern attributes; scored < 90.

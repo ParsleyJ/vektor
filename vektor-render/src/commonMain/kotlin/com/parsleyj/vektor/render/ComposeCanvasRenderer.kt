@@ -41,6 +41,8 @@ import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sqrt
 import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -68,7 +70,10 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         textMeasurer: TextMeasurer?,
     ) {
         val paths = PathTranslator()
-        for (node in tree) drawNode(scope, node, textMeasurer, paths)
+        // ambientScale starts at 1f: the root fit is already composed into
+        // each root Renderable's own ctm by `toCanvas` (see ToCanvas.kt), so
+        // drawNode's node.ctm handling picks it up without a separate seed.
+        for (node in tree) drawNode(scope, node, textMeasurer, paths, ambientScale = 1f)
     }
 
     private fun drawNode(
@@ -76,11 +81,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         node: Renderable,
         textMeasurer: TextMeasurer?,
         paths: PathTranslator,
+        ambientScale: Float,
     ) {
         when (node) {
-            is PathLike -> drawPath(scope, node, paths)
+            is PathLike -> drawPath(scope, node, paths, ambientScale)
 
-            is Container -> drawContainer(scope, node, textMeasurer, paths)
+            is Container -> drawContainer(scope, node, textMeasurer, paths, ambientScale)
 
             is ImageLike -> drawImage(scope, node, paths)
 
@@ -162,13 +168,18 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         container: Container,
         textMeasurer: TextMeasurer?,
         paths: PathTranslator,
+        ambientScale: Float,
     ) {
+        // The scale a child (or mask content, drawn in the same coordinate
+        // frame — see withMask) sees once container.ctm is applied.
+        val childScale = ambientScale * container.ctm.scaleFactor()
         scope.applyCtm(container.ctm) {
             withClip(container.clip, paths) {
                 withMask(
                     mask = container.mask,
                     paths = paths,
                     textMeasurer = textMeasurer,
+                    ambientScale = childScale,
                     drawMasked = {
                         withGroupLayer(
                             container.opacity,
@@ -186,7 +197,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             if (vFill != null && vRect != null) {
                                 drawViewportBackground(vFill, vRect)
                             }
-                            for (child in container.children) drawNode(this, child, textMeasurer, paths)
+                            for (child in container.children) drawNode(this, child, textMeasurer, paths, childScale)
                         }
                     },
                 )
@@ -207,6 +218,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         mask: MaskSpec?,
         paths: PathTranslator,
         textMeasurer: TextMeasurer?,
+        ambientScale: Float,
         crossinline drawMasked: DrawScope.() -> Unit,
     ) {
         if (mask == null) {
@@ -220,7 +232,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             maskType = mask.maskType,
             drawMaskContent = {
                 for (maskChild in maskContent) {
-                    drawNode(this, maskChild, textMeasurer, paths)
+                    drawNode(this, maskChild, textMeasurer, paths, ambientScale)
                 }
             },
             drawMaskedContent = { drawMasked() },
@@ -373,6 +385,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         scope: DrawScope,
         node: PathLike,
         paths: PathTranslator,
+        ambientScale: Float,
     ) {
         if (!node.visible) return
         val stroke = node.stroke
@@ -388,10 +401,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 addPath(paths.translate(node.path))
                 fillType = node.fillRule.toPathFillType()
             }
+        // Total device-pixels-per-user-unit factor at this shape, for
+        // pattern-tile bitmap resolution (see paintPath / patternBrush).
+        val renderScale = ambientScale * node.ctm.scaleFactor()
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
                 withCompositingLayer(node.opacity, node.bounds, node.blendMode, isolated = false) {
-                    drawShape(composePath, node.fill, stroke, node.paintOrder)
+                    drawShape(composePath, node.fill, stroke, node.paintOrder, renderScale)
                 }
             }
         }
@@ -414,16 +430,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         fill: ResolvedPaint,
         stroke: ResolvedStroke?,
         paintOrder: ImmutableList<PaintOrderSlot>,
+        renderScale: Float,
     ) {
         for (slot in paintOrder) {
             when (slot) {
                 PaintOrderSlot.FILL -> {
-                    paintPath(composePath, fill, Fill)
+                    paintPath(composePath, fill, Fill, renderScale)
                 }
 
                 PaintOrderSlot.STROKE -> {
                     if (stroke != null) {
-                        paintPath(composePath, stroke.paint, stroke.toComposeStroke())
+                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale)
                     }
                 }
 
@@ -456,6 +473,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         composePath: Path,
         paint: ResolvedPaint,
         style: androidx.compose.ui.graphics.drawscope.DrawStyle,
+        renderScale: Float,
     ) {
         when (paint) {
             ResolvedPaint.None -> {
@@ -488,7 +506,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // no alpha channel, so the group-alpha cannot be baked in).
                 drawPath(
                     path = composePath,
-                    brush = patternBrush(paint),
+                    brush = patternBrush(paint, renderScale),
                     alpha = paint.alpha,
                     style = style,
                 )
@@ -667,6 +685,21 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     PathEffect.dashPathEffect(dashArray.toFloatArray(), dashOffset)
                 },
         )
+
+    /**
+     * The uniform area-scale factor `sqrt(|det|)` of this transform — the
+     * device-pixels-per-user-unit factor it contributes regardless of any
+     * rotation component.
+     *
+     * Unlike the column-magnitude `scaleX`/`scaleY` used elsewhere (e.g.
+     * [patternBrush]'s own tile-cell scale), the determinant-based factor is
+     * exactly multiplicative under composition — `sqrt(|det(A∘B)|) ==
+     * sqrt(|det A|) * sqrt(|det B|)` — so accumulating it node-by-node while
+     * walking the tree (see [drawContainer] / [drawPath]) yields the exact
+     * total ancestor scale at any depth, even through rotated groups, without
+     * needing an explicit composed-matrix stack.
+     */
+    private fun Affine.scaleFactor(): Float = sqrt(abs(a * d - b * c))
 
     /**
      * Apply [transform] to [this] draw scope for the duration of
