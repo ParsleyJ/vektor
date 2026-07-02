@@ -403,6 +403,79 @@ class MarkerProjectionTest {
     }
 
     // =========================================================================
+    // T5c — overflow clip box space (#232): for a viewBox marker the clip box
+    // returned by expandTagged must be expressed in CONTENT (viewBox) space —
+    // the pre-image of the viewport box under the viewBox fit — because the
+    // caller attaches it with an identity ClipChild CTM under the instance CTM
+    // (which ends in fitAffine). The pre-#232 code returned the raw viewport
+    // box [0, 0, markerWidth, markerHeight], which the container CTM then
+    // pushed through fitAffine a second time (mis-scaled/mis-positioned clip).
+    // =========================================================================
+
+    @Test
+    fun `viewBox marker clip box is the viewport box pre-imaged into content space`() {
+        // viewBox (3, 6, 14, 20) fitted into a 7×10 viewport: uniform MEET scale
+        // = min(7/14, 10/20) = 0.5 on both axes, no letterbox offset. The
+        // pre-image of the viewport box [0, 0, 7, 10] under that fit is exactly
+        // the viewBox rect (3, 6, 14, 20).
+        val doc =
+            Build.document {
+                svg(viewBox = viewport) {
+                    defs {
+                        marker(
+                            id = "m",
+                            markerWidth = Length(7f, LengthUnit.USER),
+                            markerHeight = Length(10f, LengthUnit.USER),
+                            markerUnits = MarkerUnits.USER_SPACE_ON_USE,
+                            orient = MarkerOrient.Angle(0f),
+                            viewBox = Rect(3f, 6f, 14f, 20f),
+                        ) {
+                            rect(x = 3f, y = 6f, width = 14f, height = 20f)
+                        }
+                    }
+                }
+            }
+        val sink = CollectingIssueSink()
+
+        val tagged =
+            MarkerProjection.expandTagged(
+                doc = doc,
+                shapePath = twoVertexPath,
+                resolvedStyle = styleWithMarkerStart(),
+                viewport = viewport,
+                visited = emptySet(),
+                onIssue = sink.asIssueSink(),
+            )
+
+        val clipBox = tagged.single().third.let(::assertNotNull)
+        assertEquals(3f, clipBox.x, absoluteTolerance = 0.001f, message = "clip x must be the viewBox min-x (content space)")
+        assertEquals(6f, clipBox.y, absoluteTolerance = 0.001f, message = "clip y must be the viewBox min-y (content space)")
+        assertEquals(14f, clipBox.width, absoluteTolerance = 0.001f, message = "clip width must be the viewBox width (content space)")
+        assertEquals(20f, clipBox.height, absoluteTolerance = 0.001f, message = "clip height must be the viewBox height (content space)")
+    }
+
+    @Test
+    fun `no-viewBox marker clip box stays the raw viewport box`() {
+        // The dominant path (#232 regression guard): without a viewBox, content
+        // space IS viewport space, so the clip box is [0, 0, markerWidth, markerHeight].
+        val doc = docWithMarker()
+        val sink = CollectingIssueSink()
+
+        val tagged =
+            MarkerProjection.expandTagged(
+                doc = doc,
+                shapePath = twoVertexPath,
+                resolvedStyle = styleWithMarkerStart(),
+                viewport = viewport,
+                visited = emptySet(),
+                onIssue = sink.asIssueSink(),
+            )
+
+        val clipBox = tagged.single().third.let(::assertNotNull)
+        assertEquals(Rect(0f, 0f, 3f, 3f), clipBox, "no-viewBox marker clip must be the untransformed viewport box")
+    }
+
+    // =========================================================================
     // T6 — markerUnits scaling: STROKE_WIDTH=4 vs USER_SPACE_ON_USE differ in scale
     // =========================================================================
 

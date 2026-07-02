@@ -3245,3 +3245,51 @@
 # VeKTor's asset-resolver does not walk parent directories from the fixture
 # path, so the image is blank and SSIM drops to 84.78.
 "painting/marker/with-an-image-child.svg" = "skip"             # relative-path image child (../../../resources/image.svg) not resolved by VeKTor's asset resolver; score 84.78
+
+# ===========================================================================
+# filters/enable-background — WONTFIX (ADR-0017, closes #216)
+#
+# enable-background is deprecated in SVG 2 and the BackgroundImage /
+# BackgroundAlpha filter inputs were removed from Filter Effects Level 1;
+# resvg (the oracle) does not implement the accumulation either. VeKTor will
+# not build the backdrop buffer this feature needs — see
+# docs/adr/0017-enable-background-wontfix.md.
+#
+# Probed 2026-07-02 (ShapeFixtureScoreProbe). Fixtures where BOTH renderers
+# ignore the property the same way graduate as regression sentinels (the pin
+# asserts oracle parity, not feature support); the rest are explicit skips.
+# The filters/filter/in=Background* fixtures are NOT listed here — they stay
+# in FLT-1 (#196) scope, where the transparent-black input stub of ADR-0017
+# Decision 2 is expected to graduate some of them.
+# ===========================================================================
+
+# Both renderers ignore the property identically — live 100.00; ≥99 MARGIN 1 → floor 99.
+"filters/enable-background/accumulate.svg" = 99
+"filters/enable-background/filter-on-shape.svg" = 99
+"filters/enable-background/new-with-invalid-region-1.svg" = 99
+"filters/enable-background/new-with-invalid-region-2.svg" = 99
+"filters/enable-background/new-with-invalid-region-3.svg" = 99
+
+# new-with-region: live 97.21; [95,99) MARGIN 2 → floor 95.
+"filters/enable-background/new-with-region.svg" = 95
+
+# stop-on-the-first-new-2: live 95.25; [95,99) MARGIN 2 → floor 93.
+"filters/enable-background/stop-on-the-first-new-2.svg" = 93
+
+# Divergent fixtures — resvg's partial fallback differs from VeKTor's where a
+# filter actually reads BackgroundImage/BackgroundAlpha; closing the gap is
+# the work ADR-0017 declines. Live scores from the 2026-07-02 probe.
+"filters/enable-background/inherit.svg" = "skip"                        # wontfix ADR-0017; live 79.81
+"filters/enable-background/with-filter.svg" = "skip"                    # wontfix ADR-0017; live 83.35
+"filters/enable-background/with-mask.svg" = "skip"                      # wontfix ADR-0017; live 87.36
+"filters/enable-background/with-opacity-1.svg" = "skip"                 # wontfix ADR-0017; live 87.38
+"filters/enable-background/with-opacity-2.svg" = "skip"                 # wontfix ADR-0017; live 87.38
+"filters/enable-background/with-opacity-3.svg" = "skip"                 # wontfix ADR-0017; live 87.38
+"filters/enable-background/with-opacity-4.svg" = "skip"                 # wontfix ADR-0017; live 88.40
+"filters/enable-background/with-transform.svg" = "skip"                 # wontfix ADR-0017; live 89.74
+"filters/enable-background/accumulate-with-new.svg" = "skip"            # wontfix ADR-0017; live 89.75
+"filters/enable-background/new.svg" = "skip"                            # wontfix ADR-0017; live 89.75
+"filters/enable-background/shapes-after-filter.svg" = "skip"            # wontfix ADR-0017; live 89.75
+"filters/enable-background/stop-on-the-first-new-1.svg" = "skip"        # wontfix ADR-0017; live 89.75
+"filters/enable-background/with-filter-on-the-same-element.svg" = "skip" # wontfix ADR-0017; live 89.75
+"filters/enable-background/with-clip-path.svg" = "skip"                 # wontfix ADR-0017; live 94.65

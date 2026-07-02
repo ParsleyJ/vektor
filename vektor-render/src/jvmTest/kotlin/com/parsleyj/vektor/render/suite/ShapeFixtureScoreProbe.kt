@@ -154,6 +154,13 @@ class ShapeFixtureScoreProbe {
                 "text/font-size",
                 "text/font-weight",
                 "text/font-style",
+                // enable-background (wontfix per ADR-0017: deprecated, removed
+                // from Filter Effects L1) — probed so the explicit skips in
+                // expected.toml carry live scores.
+                "filters/enable-background",
+                // Multi-primitive filter chains (in/result graph, FLT-1 #196):
+                // baseline scores for the graph work.
+                "filters/filter",
             )
     }
 }

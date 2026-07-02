@@ -113,6 +113,9 @@ internal object MaskProjection {
      * @param visited Cycle-guard set of SVG string ids on the current
      *   reference-resolution chain.
      * @param lower Callback that projects one mask child into a [Renderable].
+     * @param fontSize The masked element's cascaded font-size, so `em`/`ex`
+     *   region lengths resolve against the real computed value (issue #234).
+     *   Defaults to the CSS `medium` 16 for callers with no font context.
      */
     fun resolve(
         doc: SvgDocument,
@@ -120,6 +123,7 @@ internal object MaskProjection {
         targetBounds: Rect,
         visited: Set<String>,
         lower: MaskChildLowering,
+        fontSize: Float = 16f,
     ): MaskResolution {
         val refId =
             when (mask) {
@@ -129,7 +133,7 @@ internal object MaskProjection {
         if (refId in visited) return MaskResolution.None
         val maskNode = doc.maskById(refId) ?: return MaskResolution.None
         val nextVisited = visited + refId
-        val region = computeRegion(maskNode, targetBounds)
+        val region = computeRegion(maskNode, targetBounds, fontSize)
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
         val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, lower)
         if (renderables.isEmpty()) return MaskResolution.Hidden
@@ -145,6 +149,7 @@ internal object MaskProjection {
     private fun computeRegion(
         maskNode: SvgMask,
         targetBounds: Rect,
+        fontSize: Float,
     ): Rect {
         val defaultX = targetBounds.x - 0.1f * targetBounds.width
         val defaultY = targetBounds.y - 0.1f * targetBounds.height
@@ -152,18 +157,18 @@ internal object MaskProjection {
         val defaultH = 1.2f * targetBounds.height
         return when (maskNode.maskUnits) {
             MaskUnits.OBJECT_BOUNDING_BOX -> {
-                val rx = resolveRegionLengthObb(maskNode.x, targetBounds.width, targetBounds.x, defaultX)
-                val ry = resolveRegionLengthObb(maskNode.y, targetBounds.height, targetBounds.y, defaultY)
-                val rw = resolveRegionSizeObb(maskNode.width, targetBounds.width, defaultW)
-                val rh = resolveRegionSizeObb(maskNode.height, targetBounds.height, defaultH)
+                val rx = resolveRegionLengthObb(maskNode.x, targetBounds.width, targetBounds.x, defaultX, fontSize)
+                val ry = resolveRegionLengthObb(maskNode.y, targetBounds.height, targetBounds.y, defaultY, fontSize)
+                val rw = resolveRegionSizeObb(maskNode.width, targetBounds.width, defaultW, fontSize)
+                val rh = resolveRegionSizeObb(maskNode.height, targetBounds.height, defaultH, fontSize)
                 Rect(x = rx, y = ry, width = rw, height = rh)
             }
 
             MaskUnits.USER_SPACE_ON_USE -> {
-                val rx = resolveRegionLengthUser(maskNode.x, targetBounds.width, defaultX)
-                val ry = resolveRegionLengthUser(maskNode.y, targetBounds.height, defaultY)
-                val rw = resolveRegionSizeUser(maskNode.width, targetBounds.width, defaultW)
-                val rh = resolveRegionSizeUser(maskNode.height, targetBounds.height, defaultH)
+                val rx = resolveRegionLengthUser(maskNode.x, targetBounds.width, defaultX, fontSize)
+                val ry = resolveRegionLengthUser(maskNode.y, targetBounds.height, defaultY, fontSize)
+                val rw = resolveRegionSizeUser(maskNode.width, targetBounds.width, defaultW, fontSize)
+                val rh = resolveRegionSizeUser(maskNode.height, targetBounds.height, defaultH, fontSize)
                 Rect(x = rx, y = ry, width = rw, height = rh)
             }
         }
@@ -178,13 +183,10 @@ internal object MaskProjection {
         axisLength: Float,
         origin: Float,
         default: Float,
+        fontSize: Float,
     ): Float {
         length ?: return default
-        // TODO: em/ex region lengths resolve against a fixed 16px here (as do the
-        // sibling resolveRegion* helpers); the masked element's cascaded font-size
-        // is not threaded in. Region lengths are almost always % or user units, so
-        // no fixture exercises this — revisit if an em/ex mask region appears.
-        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = 16f))
+        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
         return if (length.unit == LengthUnit.PERCENT) origin + resolved else origin + resolved * axisLength
     }
 
@@ -196,9 +198,10 @@ internal object MaskProjection {
         length: Length?,
         axisLength: Float,
         default: Float,
+        fontSize: Float,
     ): Float {
         length ?: return default
-        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = 16f))
+        val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
         return if (length.unit == LengthUnit.PERCENT) resolved else resolved * axisLength
     }
 
@@ -210,9 +213,10 @@ internal object MaskProjection {
         length: Length?,
         axisLength: Float,
         default: Float,
+        fontSize: Float,
     ): Float {
         length ?: return default
-        return length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = 16f))
+        return length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
     }
 
     /**
@@ -223,9 +227,10 @@ internal object MaskProjection {
         length: Length?,
         axisLength: Float,
         default: Float,
+        fontSize: Float,
     ): Float {
         length ?: return default
-        return length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = 16f))
+        return length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
     }
 
     /**

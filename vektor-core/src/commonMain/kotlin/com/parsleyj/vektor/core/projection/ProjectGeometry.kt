@@ -447,6 +447,7 @@ internal class BasicShapesProjectGeometry(
                                 childBounds,
                                 visited,
                                 clipChildLowering(ctx, parentCtm),
+                                fontSize = node.style.resolved().fontSize,
                             )
                     ) {
                         ClipProjection.ClipResolution.Hidden -> return null
@@ -462,6 +463,7 @@ internal class BasicShapesProjectGeometry(
                                 childBounds,
                                 visited,
                                 maskChildLowering(ctx, parentCtm),
+                                fontSize = node.style.resolved().fontSize,
                             )
                     ) {
                         MaskProjection.MaskResolution.Hidden -> return null
@@ -686,6 +688,7 @@ internal class BasicShapesProjectGeometry(
                         childBounds,
                         visited,
                         maskChildLowering(ctx, parentCtm),
+                        fontSize = style.resolved().fontSize,
                     )
             ) {
                 MaskProjection.MaskResolution.None -> return child
@@ -1008,14 +1011,25 @@ internal class BasicShapesProjectGeometry(
         }
         if (width <= 0f || height <= 0f) return null
         val dst = Rect(node.x, node.y, width, height)
+        val imageFontSize = node.style.resolved().fontSize
         val clipPathDefinition =
-            when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, dst, visited, clipChildLowering(ctx, parentCtm))) {
+            when (
+                val clip =
+                    ClipProjection.resolve(
+                        ctx.doc,
+                        node.style.clipPath,
+                        dst,
+                        visited,
+                        clipChildLowering(ctx, parentCtm),
+                        fontSize = imageFontSize,
+                    )
+            ) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
         // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
-        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst)
+        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst, imageFontSize)
         val clipDefinition =
             when {
                 clipPathDefinition != null && deprecatedClip != null -> {
@@ -1083,6 +1097,7 @@ internal class BasicShapesProjectGeometry(
                 estimate,
                 visited,
                 clipChildLowering(ctx, parentCtm),
+                fontSize = node.style.resolved().fontSize,
             )
         return when (clip) {
             ClipProjection.ClipResolution.Hidden -> null
@@ -1214,6 +1229,7 @@ internal class BasicShapesProjectGeometry(
                         visited,
                         clipChildLowering(ctx, parentCtm),
                         strokeWidth = strokeWidthForClip(style),
+                        fontSize = style.resolved().fontSize,
                     )
             ) {
                 ClipProjection.ClipResolution.Hidden -> return null
@@ -1264,17 +1280,15 @@ internal class BasicShapesProjectGeometry(
      * - [OriginComponent.Len]: `viewBoxMin + length.resolve(ctx)` where `ctx`
      *   uses [viewBoxExtent] as the viewport reference length (percentage-lengths
      *   inside a [Len] also resolve relative to the viewBox; physical units
-     *   are unaffected).
-     *
-     * **Gotcha:** `em`/font-relative lengths use a hard-coded `fontSize = 16f`
-     * (CSS `medium` default) because no font context is threaded to projection.
-     * px/pt/mm results are correct; em/ex results are only correct when the
-     * element's computed font size happens to be 16.
+     *   are unaffected) and [fontSize] as the font-relative reference, so
+     *   `em`/`ex` pivot lengths resolve against the element's cascaded
+     *   font-size (issue #234).
      */
     private fun resolveAxis(
         component: OriginComponent,
         viewBoxMin: Float,
         viewBoxExtent: Float,
+        fontSize: Float,
     ): Float =
         when (component) {
             is OriginComponent.Percent -> {
@@ -1282,11 +1296,7 @@ internal class BasicShapesProjectGeometry(
             }
 
             is OriginComponent.Len -> {
-                // TODO: thread the element's resolved fontSize here so that em/ex
-                //  transform-origin lengths resolve against the actual font size.
-                //  For now a default of 16f is used; physical units (px, pt, mm…)
-                //  are unaffected and all current fixtures use those.
-                val lengthCtx = LengthContext(viewportRefLength = viewBoxExtent, fontSize = 16f)
+                val lengthCtx = LengthContext(viewportRefLength = viewBoxExtent, fontSize = fontSize)
                 viewBoxMin + component.length.resolve(lengthCtx)
             }
         }
@@ -1329,8 +1339,9 @@ internal class BasicShapesProjectGeometry(
         // If no viewBox is declared the reference box is unavailable; fall back
         // to no-op rather than crashing (all in-scope fixtures declare viewBox).
         val viewBox: Rect = ctx.doc.root.viewBox ?: return nodeTransform
-        val ox = resolveAxis(origin.x, viewBox.x, viewBox.width)
-        val oy = resolveAxis(origin.y, viewBox.y, viewBox.height)
+        val fontSize = style.resolved().fontSize
+        val ox = resolveAxis(origin.x, viewBox.x, viewBox.width, fontSize)
+        val oy = resolveAxis(origin.y, viewBox.y, viewBox.height, fontSize)
         val m = nodeTransform
         // Direct construction of T(ox,oy) * m * T(-ox,-oy).
         // e and f use a numerically stable ordering to avoid catastrophic
