@@ -361,10 +361,6 @@ private fun docWithMaskContentUnits(
     return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
-/**
- * Build a document whose root svg contains a `<mask id=[id]>` with explicit
- * region `x`/`y`/`w`/`h` Lengths and a single child rect.
- */
 /** A mask document whose region lengths are authored in `em` units (issue #234). */
 private fun docWithEmRegion(
     id: String,
@@ -387,6 +383,10 @@ private fun docWithEmRegion(
     return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
+/**
+ * Build a document whose root svg contains a `<mask id=[id]>` with explicit
+ * region `x`/`y`/`w`/`h` Lengths and a single child rect.
+ */
 private fun docWithExplicitRegion(
     id: String,
     maskUnits: MaskUnits,
