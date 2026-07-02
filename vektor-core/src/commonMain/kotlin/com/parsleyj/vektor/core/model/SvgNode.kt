@@ -982,6 +982,143 @@ sealed interface FilterPrimitive {
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
+
+    /**
+     * `feBlend` (issue #207): blend the [input] image over the [input2]
+     * backdrop with a CSS blend [mode] — the legacy SVG 1.1 set
+     * (normal/multiply/screen/darken/lighten) plus the full CSS
+     * Compositing-and-Blending set (Filter Effects L1 §9.7). The
+     * two-input primitive requires the #196 graph.
+     *
+     * **Gotcha:** an absent or unrecognised `mode` keyword falls back to
+     * `normal` (§15.12 lacuna). The mode enum is the shared
+     * [com.parsleyj.vektor.core.style.BlendMode] (same keyword set as
+     * `mix-blend-mode`, ADR-0009).
+     */
+    data class Blend(
+        /** The blend operator (`mode`); [com.parsleyj.vektor.core.style.BlendMode.Normal] lacuna. */
+        val mode: com.parsleyj.vektor.core.style.BlendMode,
+        /** The backdrop input (`in2` attribute verbatim; same resolution rules as [input]). */
+        val input2: String? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feComposite` (issue #208): combine [input] with [input2] via a
+     * Porter-Duff [operator], or — for [CompositeOperator.Arithmetic] — the
+     * per-channel formula `k1·i1·i2 + k2·i1 + k3·i2 + k4` on premultiplied
+     * values, clamped to [0, 1] (SVG §15.13). Two-input; requires #196.
+     */
+    data class Composite(
+        /** The compositing operator; [CompositeOperator.Over] lacuna. */
+        val operator: CompositeOperator,
+        /** Arithmetic coefficient k1 (ignored for Porter-Duff operators). */
+        val k1: Float = 0f,
+        /** Arithmetic coefficient k2. */
+        val k2: Float = 0f,
+        /** Arithmetic coefficient k3. */
+        val k3: Float = 0f,
+        /** Arithmetic coefficient k4. */
+        val k4: Float = 0f,
+        /** The second input (`in2` attribute verbatim). */
+        val input2: String? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feMerge` (issue #209): stack N inputs — one per `feMergeNode` child —
+     * compositing each `over` the previous in document order (the FIRST node
+     * is the bottom layer, SVG §15.20). The canonical N-input graph consumer;
+     * requires #196.
+     *
+     * [nodeInputs] carries each `feMergeNode`'s `in` attribute verbatim, in
+     * document order; a `null` entry follows the standard unset-`in`
+     * resolution rules of the enclosing merge primitive.
+     */
+    data class Merge(
+        /** Each `feMergeNode`'s `in` reference, bottom-to-top document order. */
+        val nodeInputs: ImmutableList<String?>,
+        /** Carried for uniformity; `feMerge` itself has no `in` attribute effect. */
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feDisplacementMap` (issue #211): displace each pixel of [input] by an
+     * offset read from [input2]'s colour channels —
+     * `P'(x,y) = P(x + scale·(XC(x,y) − 0.5), y + scale·(YC(x,y) − 0.5))`
+     * where XC/YC are the [xChannelSelector]/[yChannelSelector] channels of
+     * the displacement map (SVG §15.15). Two-input; requires #196.
+     *
+     * **Gotcha:** the channel-selector lacuna is [DisplacementChannel.A]
+     * (alpha), and the `scale` lacuna is `0` (identity displacement).
+     */
+    data class DisplacementMap(
+        /** Displacement magnitude in user units (`scale`); 0 = identity. */
+        val scale: Float,
+        /** Channel of [input2] driving the X offset; [DisplacementChannel.A] lacuna. */
+        val xChannelSelector: DisplacementChannel,
+        /** Channel of [input2] driving the Y offset; [DisplacementChannel.A] lacuna. */
+        val yChannelSelector: DisplacementChannel,
+        /** The displacement-map input (`in2` attribute verbatim). */
+        val input2: String? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+}
+
+/**
+ * The `operator` keyword of an `feComposite` primitive (SVG §15.13): the five
+ * Porter-Duff operators plus `arithmetic`.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
+ *
+ * **Gotcha:** the §15.13 lacuna for an absent or unrecognised `operator` is
+ * [Over].
+ */
+sealed interface CompositeOperator {
+    /** `operator="over"` (the lacuna): source over destination. */
+    data object Over : CompositeOperator
+
+    /** `operator="in"`: source where the destination has coverage. */
+    data object In : CompositeOperator
+
+    /** `operator="out"`: source where the destination has NO coverage. */
+    data object Out : CompositeOperator
+
+    /** `operator="atop"`: source atop the destination's coverage. */
+    data object Atop : CompositeOperator
+
+    /** `operator="xor"`: coverage where exactly one input covers. */
+    data object Xor : CompositeOperator
+
+    /** `operator="arithmetic"`: `k1·i1·i2 + k2·i1 + k3·i2 + k4` per channel. */
+    data object Arithmetic : CompositeOperator
+}
+
+/**
+ * The `xChannelSelector`/`yChannelSelector` keyword of an `feDisplacementMap`
+ * primitive (SVG §15.15): which channel of the displacement map drives an
+ * axis offset.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
+ *
+ * **Gotcha:** the §15.15 lacuna is [A] (alpha), not [R].
+ */
+sealed interface DisplacementChannel {
+    /** The red channel. */
+    data object R : DisplacementChannel
+
+    /** The green channel. */
+    data object G : DisplacementChannel
+
+    /** The blue channel. */
+    data object B : DisplacementChannel
+
+    /** The alpha channel (also the §15.15 lacuna). */
+    data object A : DisplacementChannel
 }
 
 /**

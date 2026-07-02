@@ -3416,3 +3416,53 @@
 "painting/context/with-gradient-on-marker.svg" = 93        # live 95.86
 "painting/context/with-gradient-in-use.svg" = 89           # live 91.30
 "painting/context/with-gradient-and-gradient-transform.svg" = 88  # live 90.13
+
+# ===========================================================================
+# filters/feBlend + feComposite + feMerge + feDisplacementMap — the two/N-input
+# primitives on the #196 graph (F2 wave: #207 #208 #209 #211).
+#
+# Probed 2026-07-02. The feBlend mode fixtures and the feComposite Porter-Duff/
+# arithmetic families sit in the [85,95) sRGB band (blending is spec-defined in
+# linearRGB; the colour-space flip is the F5 wave) → MARGIN 2 floors, re-pinned
+# upward in F5.
+#
+# DEFERRED (implicit-skip, <85 — all the feFlood-with-primitive-subregion
+# pattern, unimplemented until the F3 region/units wave):
+#   feBlend/with-subregion-on-input-1/-2 (59.13);
+#   feComposite/operator=over (54.45), default-operator (65.93),
+#   invalid-operator (67.99), with-subregion-on-input-1 (62.84),
+#   with-subregion-on-input-2 (55.41).
+# ===========================================================================
+
+# feBlend (#207)
+"filters/feBlend/empty.svg" = 99                       # live 100.00
+"filters/feBlend/mode=normal.svg" = 91                 # live 93.13
+"filters/feBlend/mode=multiply.svg" = 90               # live 92.60
+"filters/feBlend/mode=screen.svg" = 90                 # live 92.93
+"filters/feBlend/mode=darken.svg" = 90                 # live 92.61
+"filters/feBlend/mode=lighten.svg" = 92                # live 94.67
+"filters/feBlend/mode=hue.svg" = 92                    # live 94.51
+"filters/feBlend/mode=color-burn.svg" = 92             # live 94.67
+
+# feComposite (#208)
+"filters/feComposite/empty.svg" = 99                   # live 100.00
+"filters/feComposite/operator=in.svg" = 99             # live 100.00
+"filters/feComposite/operator=atop.svg" = 99           # live 100.00
+"filters/feComposite/operator=out.svg" = 91            # live 93.13
+"filters/feComposite/operator=xor.svg" = 91            # live 93.13
+"filters/feComposite/operator=arithmetic.svg" = 87     # live 89.84
+"filters/feComposite/operator=arithmetic-with-opacity.svg" = 88      # live 90.47
+"filters/feComposite/operator=arithmetic-with-some-k1-4.svg" = 89    # live 91.99
+"filters/feComposite/operator=arithmetic-and-invalid-k1-4.svg" = 90  # live 92.48
+"filters/feComposite/operator=arithmetic-on-sRGB.svg" = 91           # live 93.10
+"filters/feComposite/operator=arithmetic-with-opacity-on-sRGB.svg" = 91  # live 93.11
+"filters/feComposite/operator=arithmetic-with-large-k1-4.svg" = 91   # live 93.70
+"filters/feComposite/operator=arithmetic-without-k1-4.svg" = 99      # live 100.00
+
+# feMerge (#209)
+"filters/feMerge/color-interpolation-filters=linearRGB.svg" = 98  # live 99.54
+"filters/feMerge/color-interpolation-filters=sRGB.svg" = 98       # live 99.77
+"filters/feMerge/complex-transform.svg" = 98                      # live 99.58
+
+# feDisplacementMap (#211)
+"filters/feDisplacementMap/simple-case.svg" = 99       # live 100.00

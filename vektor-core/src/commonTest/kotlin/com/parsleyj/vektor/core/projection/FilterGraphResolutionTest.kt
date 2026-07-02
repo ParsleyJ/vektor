@@ -172,6 +172,67 @@ class FilterGraphResolutionTest {
     }
 
     @Test
+    fun `two-input primitives resolve in and in2 independently`() {
+        val graph =
+            resolve(
+                FilterPrimitive.GaussianBlur(stdDeviation = 2f, result = "blurred"),
+                FilterPrimitive.Blend(
+                    mode = com.parsleyj.vektor.core.style.BlendMode.Multiply,
+                    input = "SourceGraphic",
+                    input2 = "blurred",
+                ),
+            )
+        val blend = graph.nodes[1]
+        assertEquals(2, blend.inputs.size, "a two-input primitive must carry two resolved inputs")
+        assertEquals(FilterInputSpec.SourceGraphic, blend.inputs[0], "in resolves first")
+        assertEquals(FilterInputSpec.Node(0), blend.inputs[1], "in2 resolves the named result")
+    }
+
+    @Test
+    fun `unset in2 follows the same default rules as in`() {
+        val graph =
+            resolve(
+                FilterPrimitive.GaussianBlur(stdDeviation = 2f),
+                FilterPrimitive.Composite(operator = com.parsleyj.vektor.core.model.CompositeOperator.Over),
+            )
+        val composite = graph.nodes[1]
+        assertEquals(FilterInputSpec.Node(0), composite.inputs[0], "unset in defaults to the previous node")
+        assertEquals(FilterInputSpec.Node(0), composite.inputs[1], "unset in2 follows the same §9.6 default")
+    }
+
+    @Test
+    fun `feMerge resolves one input per merge node in document order`() {
+        val graph =
+            resolve(
+                FilterPrimitive.GaussianBlur(stdDeviation = 2f, result = "a"),
+                FilterPrimitive.Offset(dx = 1f, dy = 1f, result = "b"),
+                FilterPrimitive.Merge(
+                    nodeInputs = persistentListOf("a", "b", "SourceGraphic"),
+                ),
+            )
+        val merge = graph.nodes[2]
+        assertEquals(3, merge.inputs.size)
+        assertEquals(FilterInputSpec.Node(0), merge.inputs[0])
+        assertEquals(FilterInputSpec.Node(1), merge.inputs[1])
+        assertEquals(FilterInputSpec.SourceGraphic, merge.inputs[2])
+        assertIs<RenderEffectSpec.Merge>(merge.op)
+    }
+
+    @Test
+    fun `displacement map pads the outset by half its scale`() {
+        val graph =
+            resolve(
+                FilterPrimitive.DisplacementMap(
+                    scale = 20f,
+                    xChannelSelector = com.parsleyj.vektor.core.model.DisplacementChannel.R,
+                    yChannelSelector = com.parsleyj.vektor.core.model.DisplacementChannel.G,
+                ),
+            )
+        val outset = FilterProjection.outsetBounds(Rect(0f, 0f, 100f, 100f), graph)
+        assertEquals(Rect(-10f, -10f, 120f, 120f), outset, "max displacement is scale/2 per axis")
+    }
+
+    @Test
     fun `singleOp unwraps a one-node graph and is null for chains`() {
         val single = resolve(FilterPrimitive.GaussianBlur(stdDeviation = 2f))
         assertIs<RenderEffectSpec.Blur>(single.singleOp)

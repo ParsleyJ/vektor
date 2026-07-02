@@ -94,6 +94,12 @@ internal actual fun renderWithEffect(
         is AndroidEffectPlan.ConvolveMatrix -> {
             renderViaConvolveMatrix(scope, bounds, plan, opacity, drawChildren)
         }
+
+        AndroidEffectPlan.Unsupported -> {
+            // Two/N-input graph ops (issues #207/#208/#209/#211): documented
+            // degraded output on Android — render the children unfiltered.
+            scope.drawChildren()
+        }
     }
 }
 

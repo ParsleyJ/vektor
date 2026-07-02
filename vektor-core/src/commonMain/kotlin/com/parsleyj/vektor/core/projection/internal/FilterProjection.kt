@@ -97,6 +97,11 @@ internal object FilterProjection {
      * Lower [primitives] to the ordered [FilterNodeSpec] list, resolving each
      * primitive's `in` name against the `result` names of earlier primitives
      * (last-definition-wins). Returns `null` for an empty list.
+     *
+     * Two-input primitives (feBlend/feComposite/feDisplacementMap, issues
+     * #207/#208/#211) resolve `in2` with the SAME rules as `in` (Filter
+     * Effects §9.6); feMerge (#209) resolves one input per `feMergeNode`,
+     * in document order.
      */
     private fun buildGraph(
         primitives: ImmutableList<FilterPrimitive>,
@@ -106,8 +111,40 @@ internal object FilterProjection {
         val byResult = mutableMapOf<String, Int>()
         val nodes = mutableListOf<FilterNodeSpec>()
         for ((index, primitive) in primitives.withIndex()) {
-            val input = resolveInput(primitive.input, index, byResult, onIssue)
-            nodes += FilterNodeSpec(op = primitiveToSpec(primitive), inputs = persistentListOf(input))
+            val inputs =
+                when (primitive) {
+                    is FilterPrimitive.Blend -> {
+                        persistentListOf(
+                            resolveInput(primitive.input, index, byResult, onIssue),
+                            resolveInput(primitive.input2, index, byResult, onIssue),
+                        )
+                    }
+
+                    is FilterPrimitive.Composite -> {
+                        persistentListOf(
+                            resolveInput(primitive.input, index, byResult, onIssue),
+                            resolveInput(primitive.input2, index, byResult, onIssue),
+                        )
+                    }
+
+                    is FilterPrimitive.DisplacementMap -> {
+                        persistentListOf(
+                            resolveInput(primitive.input, index, byResult, onIssue),
+                            resolveInput(primitive.input2, index, byResult, onIssue),
+                        )
+                    }
+
+                    is FilterPrimitive.Merge -> {
+                        primitive.nodeInputs
+                            .map { resolveInput(it, index, byResult, onIssue) }
+                            .toPersistentList()
+                    }
+
+                    else -> {
+                        persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
+                    }
+                }
+            nodes += FilterNodeSpec(op = primitiveToSpec(primitive), inputs = inputs)
             primitive.result?.let { byResult[it] = index }
         }
         return FilterGraphSpec(nodes = nodes.toPersistentList())
@@ -275,6 +312,32 @@ internal object FilterProjection {
                     disabled = primitive.inError,
                 )
             }
+
+            is FilterPrimitive.Blend -> {
+                RenderEffectSpec.Blend(mode = primitive.mode)
+            }
+
+            is FilterPrimitive.Composite -> {
+                RenderEffectSpec.Composite(
+                    operator = primitive.operator,
+                    k1 = primitive.k1,
+                    k2 = primitive.k2,
+                    k3 = primitive.k3,
+                    k4 = primitive.k4,
+                )
+            }
+
+            is FilterPrimitive.Merge -> {
+                RenderEffectSpec.Merge
+            }
+
+            is FilterPrimitive.DisplacementMap -> {
+                RenderEffectSpec.DisplacementMap(
+                    scale = primitive.scale,
+                    xChannelSelector = primitive.xChannelSelector,
+                    yChannelSelector = primitive.yChannelSelector,
+                )
+            }
         }
 
     /**
@@ -400,6 +463,26 @@ internal object FilterProjection {
             // primitive applies no effect, so it needs no outset (issue #204).
             is RenderEffectSpec.ConvolveMatrix -> {
                 if (spec.disabled) Pair(0f, 0f) else Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
+            }
+
+            // Compositing ops combine inputs in place; each input's own spread
+            // is already summed into the chain aggregate (issues #207/#208/#209).
+            is RenderEffectSpec.Blend -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.Composite -> {
+                Pair(0f, 0f)
+            }
+
+            RenderEffectSpec.Merge -> {
+                Pair(0f, 0f)
+            }
+
+            // The maximum displacement per axis is scale/2 in either direction
+            // (channel value 0 or 1 vs the 0.5 zero point, SVG §15.15).
+            is RenderEffectSpec.DisplacementMap -> {
+                Pair(abs(spec.scale) / 2f, abs(spec.scale) / 2f)
             }
         }
 }

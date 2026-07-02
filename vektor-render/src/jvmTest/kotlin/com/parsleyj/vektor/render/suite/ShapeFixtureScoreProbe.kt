@@ -163,6 +163,11 @@ class ShapeFixtureScoreProbe {
                 "filters/filter",
                 // context-fill / context-stroke (PAI-10 #186).
                 "painting/context",
+                // Two/N-input filter primitives (F2: #207 #208 #209 #211).
+                "filters/feBlend",
+                "filters/feComposite",
+                "filters/feMerge",
+                "filters/feDisplacementMap",
             )
     }
 }

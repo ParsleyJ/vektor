@@ -3,12 +3,16 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.skiaCanvas
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.CompositeOperator
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
+import com.parsleyj.vektor.core.model.DisplacementChannel
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.style.BlendMode
+import org.jetbrains.skia.ColorChannel
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
@@ -91,8 +95,8 @@ internal actual fun renderWithEffect(
     // to null and downstream consumers naturally read the source.
     val memo = arrayOfNulls<ImageFilter?>(nodes.size)
     for ((index, node) in nodes.withIndex()) {
-        val inputFilter = node.inputs.firstOrNull()?.let { lowerInput(it, memo) }
-        memo[index] = skiaImageFilterFor(node.op, inputFilter)
+        val inputFilters = node.inputs.map { lowerInput(it, memo) }
+        memo[index] = skiaImageFilterFor(node.op, inputFilters)
     }
     val composed = memo[nodes.size - 1]
 
@@ -183,9 +187,13 @@ private val SOURCE_ALPHA_MATRIX =
  */
 private fun skiaImageFilterFor(
     spec: RenderEffectSpec,
-    input: ImageFilter?,
-): ImageFilter? =
-    when (spec) {
+    inputs: List<ImageFilter?>,
+): ImageFilter? {
+    // Every current single-input op reads the first resolved input; the
+    // multi-input arms below index further entries. An absent entry means
+    // the layer source (Skia's null-input convention).
+    val input = inputs.firstOrNull()
+    return when (spec) {
         is RenderEffectSpec.Blur -> {
             // SVG spec: feGaussianBlur with σ ≤ 0 disables the filter — pass
             // the input through unchanged. Guard before handing to Skia, which
@@ -303,6 +311,115 @@ private fun skiaImageFilterFor(
                 crop = null,
             )
         }
+
+        is RenderEffectSpec.Blend -> {
+            // feBlend (issue #207): blend in (fg) over in2 (bg) with the CSS
+            // blend mode. Skia's makeBlend draws fg onto bg with the mode.
+            ImageFilter.makeBlend(
+                blendMode = skiaBlendModeFor(spec.mode),
+                bg = inputs.getOrNull(1),
+                fg = input,
+                crop = null,
+            )
+        }
+
+        is RenderEffectSpec.Composite -> {
+            // feComposite (issue #208): Porter-Duff via makeBlend; arithmetic
+            // via makeArithmetic. Skia's arithmetic formula
+            // k1·fg·bg + k2·fg + k3·bg + k4 matches SVG §15.13 with fg = in
+            // (i1) and bg = in2 (i2); enforcePMColor applies the spec's
+            // premultiplied [0, 1] clamp.
+            when (spec.operator) {
+                CompositeOperator.Arithmetic -> {
+                    ImageFilter.makeArithmetic(
+                        k1 = spec.k1,
+                        k2 = spec.k2,
+                        k3 = spec.k3,
+                        k4 = spec.k4,
+                        enforcePMColor = true,
+                        bg = inputs.getOrNull(1),
+                        fg = input,
+                        crop = null,
+                    )
+                }
+
+                CompositeOperator.Over,
+                CompositeOperator.In,
+                CompositeOperator.Out,
+                CompositeOperator.Atop,
+                CompositeOperator.Xor,
+                -> {
+                    ImageFilter.makeBlend(
+                        blendMode = skiaPorterDuffFor(spec.operator),
+                        bg = inputs.getOrNull(1),
+                        fg = input,
+                        crop = null,
+                    )
+                }
+            }
+        }
+
+        RenderEffectSpec.Merge -> {
+            // feMerge (issue #209): stack all inputs bottom-to-top with over.
+            // Skia draws the array in order — first entry first — which is
+            // exactly SVG's first-feMergeNode-at-the-bottom document order.
+            ImageFilter.makeMerge(inputs.toTypedArray(), null)
+        }
+
+        is RenderEffectSpec.DisplacementMap -> {
+            // feDisplacementMap (issue #211): displacement = in2 drives the
+            // per-pixel offset of color = in.
+            ImageFilter.makeDisplacementMap(
+                x = skiaColorChannelFor(spec.xChannelSelector),
+                y = skiaColorChannelFor(spec.yChannelSelector),
+                scale = spec.scale,
+                displacement = inputs.getOrNull(1),
+                color = input,
+                crop = null,
+            )
+        }
+    }
+}
+
+/** Map the shared core [BlendMode] to Skia's blend-mode enum for feBlend. */
+private fun skiaBlendModeFor(mode: BlendMode): org.jetbrains.skia.BlendMode =
+    when (mode) {
+        BlendMode.Normal -> org.jetbrains.skia.BlendMode.SRC_OVER
+        BlendMode.Multiply -> org.jetbrains.skia.BlendMode.MULTIPLY
+        BlendMode.Screen -> org.jetbrains.skia.BlendMode.SCREEN
+        BlendMode.Overlay -> org.jetbrains.skia.BlendMode.OVERLAY
+        BlendMode.Darken -> org.jetbrains.skia.BlendMode.DARKEN
+        BlendMode.Lighten -> org.jetbrains.skia.BlendMode.LIGHTEN
+        BlendMode.ColorDodge -> org.jetbrains.skia.BlendMode.COLOR_DODGE
+        BlendMode.ColorBurn -> org.jetbrains.skia.BlendMode.COLOR_BURN
+        BlendMode.HardLight -> org.jetbrains.skia.BlendMode.HARD_LIGHT
+        BlendMode.SoftLight -> org.jetbrains.skia.BlendMode.SOFT_LIGHT
+        BlendMode.Difference -> org.jetbrains.skia.BlendMode.DIFFERENCE
+        BlendMode.Exclusion -> org.jetbrains.skia.BlendMode.EXCLUSION
+        BlendMode.Hue -> org.jetbrains.skia.BlendMode.HUE
+        BlendMode.Saturation -> org.jetbrains.skia.BlendMode.SATURATION
+        BlendMode.Color -> org.jetbrains.skia.BlendMode.COLOR
+        BlendMode.Luminosity -> org.jetbrains.skia.BlendMode.LUMINOSITY
+    }
+
+/** Map a Porter-Duff [CompositeOperator] to Skia's blend-mode enum (feComposite). */
+private fun skiaPorterDuffFor(operator: CompositeOperator): org.jetbrains.skia.BlendMode =
+    when (operator) {
+        CompositeOperator.Over -> org.jetbrains.skia.BlendMode.SRC_OVER
+        CompositeOperator.In -> org.jetbrains.skia.BlendMode.SRC_IN
+        CompositeOperator.Out -> org.jetbrains.skia.BlendMode.SRC_OUT
+        CompositeOperator.Atop -> org.jetbrains.skia.BlendMode.SRC_ATOP
+        CompositeOperator.Xor -> org.jetbrains.skia.BlendMode.XOR
+        CompositeOperator.Arithmetic -> error("arithmetic lowers via makeArithmetic, not a blend mode")
+    }
+
+/** Map a [DisplacementChannel] to Skia's [ColorChannel] (feDisplacementMap). */
+private fun skiaColorChannelFor(channel: DisplacementChannel): ColorChannel =
+    when (channel) {
+        DisplacementChannel.R -> ColorChannel.R
+        DisplacementChannel.G -> ColorChannel.G
+        DisplacementChannel.B -> ColorChannel.B
+        DisplacementChannel.A -> ColorChannel.A
     }
 
 /**

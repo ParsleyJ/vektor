@@ -6,7 +6,9 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.CompositeOperator
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
+import com.parsleyj.vektor.core.model.DisplacementChannel
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MorphologyOperator
@@ -210,11 +212,13 @@ sealed interface FilterInputSpec {
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **Known limitations (canonical list):**
- * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
- *   `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR — no input, fills
- *   the default filter region), `feMorphology`, and `feConvolveMatrix` are
- *   supported; all other `fe*` primitives are dropped at parse time (the parser
- *   reports each unsupported primitive as an Info issue).
+ * - Supported primitives: `feGaussianBlur`, the `feDropShadow` shorthand,
+ *   `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR —
+ *   no input, fills the default filter region), `feMorphology`,
+ *   `feConvolveMatrix`, and — on the #196 graph — the two/N-input `feBlend`,
+ *   `feComposite`, `feMerge`, and `feDisplacementMap` (F2: issues
+ *   #207/#208/#209/#211). All other `fe*` primitives are dropped at parse time
+ *   (the parser reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
  * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
@@ -496,6 +500,63 @@ sealed interface RenderEffectSpec {
          * NOT a pass-through of the source.
          */
         val disabled: Boolean,
+    ) : RenderEffectSpec
+
+    /**
+     * Blend the node's first input over its second with a CSS blend mode
+     * (`feBlend`, issue #207). Inputs ride on [FilterNodeSpec.inputs]
+     * (`[in, in2]`); this op carries only the operator. Lowered to Skia
+     * `ImageFilter.makeBlend(mode, bg = in2, fg = in)`.
+     */
+    data class Blend(
+        /** The blend operator; the shared `mix-blend-mode` enum (ADR-0009). */
+        val mode: BlendMode,
+    ) : RenderEffectSpec
+
+    /**
+     * Porter-Duff or arithmetic combination of the node's two inputs
+     * (`feComposite`, issue #208). Inputs ride on [FilterNodeSpec.inputs]
+     * (`[in, in2]`). Porter-Duff operators lower to Skia
+     * `makeBlend(SRC_OVER/SRC_IN/SRC_OUT/SRC_ATOP/XOR)`;
+     * [CompositeOperator.Arithmetic] lowers to `makeArithmetic(k1..k4)`
+     * (identical premultiplied formula, `enforcePMColor = true` for the
+     * spec's [0, 1] clamp).
+     */
+    data class Composite(
+        /** The compositing operator. */
+        val operator: CompositeOperator,
+        /** Arithmetic k1 (ignored for Porter-Duff operators). */
+        val k1: Float,
+        /** Arithmetic k2. */
+        val k2: Float,
+        /** Arithmetic k3. */
+        val k3: Float,
+        /** Arithmetic k4. */
+        val k4: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * Stack the node's N inputs bottom-to-top with `over` (`feMerge`,
+     * issue #209). Inputs ride on [FilterNodeSpec.inputs] in document order
+     * (first = bottom); the op itself carries nothing. Lowered to Skia
+     * `ImageFilter.makeMerge` (array order = draw order = bottom-to-top).
+     */
+    data object Merge : RenderEffectSpec
+
+    /**
+     * Displace the node's first input by offsets read from its second
+     * (`feDisplacementMap`, issue #211):
+     * `P'(x,y) = P(x + scale·(XC − 0.5), y + scale·(YC − 0.5))`. Inputs ride
+     * on [FilterNodeSpec.inputs] (`[in, in2]`). Lowered to Skia
+     * `makeDisplacementMap(xChan, yChan, scale, displacement = in2, color = in)`.
+     */
+    data class DisplacementMap(
+        /** Displacement magnitude in user units; 0 = identity. */
+        val scale: Float,
+        /** Channel of in2 driving the X offset. */
+        val xChannelSelector: DisplacementChannel,
+        /** Channel of in2 driving the Y offset. */
+        val yChannelSelector: DisplacementChannel,
     ) : RenderEffectSpec
 }
 
