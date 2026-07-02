@@ -146,6 +146,14 @@ data class ClipChild(
 data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
     val nodes: ImmutableList<FilterNodeSpec>,
+    /**
+     * The resolved user-space filter region (the F3 region wave): explicit
+     * `x`/`y`/`width`/`height` on `<filter>` resolved against `filterUnits`,
+     * or the −10%/+120% default of the subject bbox. The renderer's
+     * `saveLayer` rect and the projection's bounds outset both use it; `null`
+     * only for graphs built without a subject bbox (defensive callers).
+     */
+    val region: Rect? = null,
 ) {
     /**
      * The op of a SINGLE-node graph, or `null` for a multi-node chain — the
@@ -171,6 +179,13 @@ data class FilterNodeSpec(
     val op: RenderEffectSpec,
     /** Resolved inputs, in SVG attribute order (`in`, then `in2`/merge nodes). */
     val inputs: ImmutableList<FilterInputSpec>,
+    /**
+     * The resolved user-space primitive subregion (SVG §15.7.5), or `null`
+     * when the primitive authored none — the renderer then leaves the node
+     * uncropped (the filter region still bounds the whole graph). Unset
+     * components fall back to the filter-region edges at resolution time.
+     */
+    val subregion: Rect? = null,
 )
 
 /**
@@ -558,6 +573,15 @@ sealed interface RenderEffectSpec {
         /** Channel of in2 driving the Y offset. */
         val yChannelSelector: DisplacementChannel,
     ) : RenderEffectSpec
+
+    /**
+     * Tile the input's subregion across this node's subregion (`feTile`,
+     * issue #215). The source and destination rects come from the RESOLVED
+     * subregions on [FilterNodeSpec] (the input node's and this node's,
+     * each falling back to the filter region); the op itself carries
+     * nothing. Lowered to Skia `ImageFilter.makeTile(src, dst, input)`.
+     */
+    data object Tile : RenderEffectSpec
 }
 
 /**

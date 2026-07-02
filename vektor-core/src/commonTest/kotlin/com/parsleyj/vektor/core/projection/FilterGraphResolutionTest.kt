@@ -233,6 +233,127 @@ class FilterGraphResolutionTest {
     }
 
     @Test
+    fun `explicit OBB filter region resolves against the subject bbox`() {
+        val filter =
+            com.parsleyj.vektor.Build.filter(
+                id = "f",
+                primitives =
+                    persistentListOf<FilterPrimitive>(FilterPrimitive.GaussianBlur(stdDeviation = 2f)),
+                x =
+                    com.parsleyj.vektor.core.geometry
+                        .Length(-0.2f, com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                width =
+                    com.parsleyj.vektor.core.geometry
+                        .Length(140f, com.parsleyj.vektor.core.geometry.LengthUnit.PERCENT),
+            )
+        val doc =
+            com.parsleyj.vektor.Build.document(
+                com.parsleyj.vektor.Build
+                    .svg(viewBox = null, children = persistentListOf(filter)),
+            )
+        val graph =
+            FilterProjection
+                .resolve(
+                    doc,
+                    com.parsleyj.vektor.core.style.FilterValue
+                        .Ref("f"),
+                    NoopIssueSink,
+                    subjectBounds = Rect(10f, 20f, 100f, 50f),
+                ).let(::assertNotNull)
+        val region = graph.region.let(::assertNotNull)
+        assertEquals(10f + -0.2f * 100f, region.x, "OBB x is a bbox fraction offset from bbox.x")
+        assertEquals(1.4f * 100f, region.width, "OBB width %: 140% of bbox width")
+        assertEquals(20f - 0.1f * 50f, region.y, "unset y takes the −10% default")
+        assertEquals(1.2f * 50f, region.height, "unset height takes the 120% default")
+    }
+
+    @Test
+    fun `primitiveUnits objectBoundingBox scales offset lengths by the bbox`() {
+        val filter =
+            com.parsleyj.vektor.Build.filter(
+                id = "f",
+                primitives = persistentListOf<FilterPrimitive>(FilterPrimitive.Offset(dx = 0.25f, dy = 0.5f)),
+                primitiveUnits = com.parsleyj.vektor.core.model.FilterUnits.OBJECT_BOUNDING_BOX,
+            )
+        val doc =
+            com.parsleyj.vektor.Build.document(
+                com.parsleyj.vektor.Build
+                    .svg(viewBox = null, children = persistentListOf(filter)),
+            )
+        val graph =
+            FilterProjection
+                .resolve(
+                    doc,
+                    com.parsleyj.vektor.core.style.FilterValue
+                        .Ref("f"),
+                    NoopIssueSink,
+                    subjectBounds = Rect(0f, 0f, 200f, 100f),
+                ).let(::assertNotNull)
+        val offset = assertIs<RenderEffectSpec.Offset>(graph.nodes.single().op)
+        assertEquals(50f, offset.dx, "dx scales by bbox width (0.25 × 200)")
+        assertEquals(50f, offset.dy, "dy scales by bbox height (0.5 × 100)")
+    }
+
+    @Test
+    fun `generator subregion default is the whole region not the chained input`() {
+        val red =
+            com.parsleyj.vektor.core.paint.Color
+                .Resolved(1f, 0f, 0f, 1f)
+        val filter =
+            com.parsleyj.vektor.Build.filter(
+                id = "f",
+                primitives =
+                    persistentListOf<FilterPrimitive>(
+                        FilterPrimitive.Flood(
+                            floodColor = red,
+                            floodOpacity = 1f,
+                            subregion =
+                                com.parsleyj.vektor.core.model.FilterSubregion(
+                                    x =
+                                        com.parsleyj.vektor.core.geometry
+                                            .Length(50f, com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                                    y =
+                                        com.parsleyj.vektor.core.geometry
+                                            .Length(50f, com.parsleyj.vektor.core.geometry.LengthUnit.USER),
+                                    width =
+                                        com.parsleyj.vektor.core.geometry.Length(
+                                            10f,
+                                            com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                        ),
+                                    height =
+                                        com.parsleyj.vektor.core.geometry.Length(
+                                            10f,
+                                            com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                                        ),
+                                ),
+                        ),
+                        FilterPrimitive.Flood(floodColor = red, floodOpacity = 1f),
+                        FilterPrimitive.Offset(dx = 1f, dy = 1f),
+                    ),
+            )
+        val doc =
+            com.parsleyj.vektor.Build.document(
+                com.parsleyj.vektor.Build
+                    .svg(viewBox = null, children = persistentListOf(filter)),
+            )
+        val graph =
+            FilterProjection
+                .resolve(
+                    doc,
+                    com.parsleyj.vektor.core.style.FilterValue
+                        .Ref("f"),
+                    NoopIssueSink,
+                    subjectBounds = Rect(0f, 0f, 100f, 100f),
+                ).let(::assertNotNull)
+        assertEquals(Rect(50f, 50f, 10f, 10f), graph.nodes[0].subregion, "authored subregion resolves")
+        assertNull(graph.nodes[1].subregion, "a generator's default subregion is the whole region (no crop)")
+        assertNull(
+            graph.nodes[2].subregion,
+            "the offset chains from the second flood, whose effective subregion is the whole region → no crop",
+        )
+    }
+
+    @Test
     fun `singleOp unwraps a one-node graph and is null for chains`() {
         val single = resolve(FilterPrimitive.GaussianBlur(stdDeviation = 2f))
         assertIs<RenderEffectSpec.Blur>(single.singleOp)

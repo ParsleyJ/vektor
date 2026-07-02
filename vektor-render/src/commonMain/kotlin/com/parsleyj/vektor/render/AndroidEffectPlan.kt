@@ -296,6 +296,7 @@ internal fun planAndroidEffect(
         is RenderEffectSpec.Composite,
         RenderEffectSpec.Merge,
         is RenderEffectSpec.DisplacementMap,
+        RenderEffectSpec.Tile,
         -> {
             return AndroidEffectPlan.Unsupported
         }

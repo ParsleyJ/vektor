@@ -16,6 +16,8 @@ import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.DisplacementChannel
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterSubregion
+import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
@@ -368,11 +370,32 @@ internal fun parseMarker(ctx: ParseContext): SvgMarker {
  */
 internal fun parseFilter(ctx: ParseContext): SvgFilter {
     val id = ctx.readIdAttr()
-    // Silently drop filter-region attrs — x/y/width/height/filterUnits/
-    // primitiveUnits are not modelled in this subset (approximation: layer
-    // rect is outset by 3σ at render time; see RenderEffectSpec).
+    // Filter region + unit spaces (the F3 region wave: #196/#235/#215).
+    val x = ctx.readAttr("x", ::parseSvgLength)
+    val y = ctx.readAttr("y", ::parseSvgLength)
+    val width = ctx.readAttr("width", ::parseSvgLength)
+    val height = ctx.readAttr("height", ::parseSvgLength)
+    val filterUnits =
+        when (ctx.pull.attribute("filterUnits")?.trim()) {
+            "userSpaceOnUse" -> FilterUnits.USER_SPACE_ON_USE
+            else -> FilterUnits.OBJECT_BOUNDING_BOX
+        }
+    val primitiveUnits =
+        when (ctx.pull.attribute("primitiveUnits")?.trim()) {
+            "objectBoundingBox" -> FilterUnits.OBJECT_BOUNDING_BOX
+            else -> FilterUnits.USER_SPACE_ON_USE
+        }
     val primitives = if (ctx.pull.selfClose) emptyList() else parseFilterPrimitives(ctx, "filter")
-    return Build.filter(id, primitives.toPersistentList())
+    return Build.filter(
+        id,
+        primitives.toPersistentList(),
+        x = x,
+        y = y,
+        width = width,
+        height = height,
+        filterUnits = filterUnits,
+        primitiveUnits = primitiveUnits,
+    )
 }
 
 /**
@@ -545,6 +568,11 @@ private fun parseFilterPrimitives(
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDisplacementMap")
                     }
 
+                    "feTile" -> {
+                        primitives += parseFeTile(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feTile")
+                    }
+
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
@@ -599,6 +627,20 @@ private fun filterIoAttrs(ctx: ParseContext): Pair<String?, String?> {
 }
 
 /**
+ * Read a primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
+ * §15.7.5), or `null` when none of the four attributes are present — the F3
+ * region wave (#215/#235).
+ */
+private fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
+    val x = ctx.readAttr("x", ::parseSvgLength)
+    val y = ctx.readAttr("y", ::parseSvgLength)
+    val width = ctx.readAttr("width", ::parseSvgLength)
+    val height = ctx.readAttr("height", ::parseSvgLength)
+    if (x == null && y == null && width == null && height == null) return null
+    return FilterSubregion(x = x, y = y, width = width, height = height)
+}
+
+/**
  * Parse an `<feGaussianBlur>` primitive. Reads `stdDeviation` (first
  * number when two are present; SVG allows "sx sy" — the optional second
  * y-σ is ignored in this subset). Defaults to 0 when absent or
@@ -606,6 +648,7 @@ private fun filterIoAttrs(ctx: ParseContext): Pair<String?, String?> {
  */
 private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val rawStdDev = ctx.pull.attribute("stdDeviation")
     val stdDeviation =
         rawStdDev
@@ -613,7 +656,7 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
             ?.split(Regex("[ ,]+"))
             ?.firstOrNull()
             ?.toFloatOrNull() ?: 0f
-    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, input = input, result = result)
+    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = input, result = result)
 }
 
 /**
@@ -626,9 +669,10 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
  */
 private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
-    return FilterPrimitive.Offset(dx = dx, dy = dy, input = input, result = result)
+    return FilterPrimitive.Offset(dx = dx, dy = dy, subregion = subregion, input = input, result = result)
 }
 
 /**
@@ -645,13 +689,21 @@ private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
  */
 private fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val operator =
         when (ctx.pull.attribute("operator")?.trim()) {
             "dilate" -> MorphologyOperator.Dilate
             else -> MorphologyOperator.Erode
         }
     val (rx, ry) = parseMorphologyRadius(ctx.pull.attribute("radius"))
-    return FilterPrimitive.Morphology(operator = operator, radiusX = rx, radiusY = ry, input = input, result = result)
+    return FilterPrimitive.Morphology(
+        operator = operator,
+        radiusX = rx,
+        radiusY = ry,
+        subregion = subregion,
+        input = input,
+        result = result,
+    )
 }
 
 /**
@@ -742,6 +794,7 @@ private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMa
     val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == "true"
 
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.ConvolveMatrix(
         orderX = orderX,
         orderY = orderY,
@@ -753,6 +806,7 @@ private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMa
         edgeMode = edgeMode,
         preserveAlpha = preserveAlpha,
         inError = inError,
+        subregion = subregion,
         input = input,
         result = result,
     )
@@ -931,7 +985,8 @@ private fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
             else -> parseColorMatrixTypeMatrix(tokens)
         }
     val (input, result) = filterIoAttrs(ctx)
-    return FilterPrimitive.ColorMatrix(colorMatrixType, input = input, result = result)
+    val subregion = filterSubregionAttrs(ctx)
+    return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = input, result = result)
 }
 
 private fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(Regex("[ ,]+"))?.filter { it.isNotEmpty() } ?: emptyList()
@@ -964,12 +1019,14 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
     // Read the element's own attributes BEFORE consuming children — the pull
     // parser moves past the start tag as soon as next() is called.
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     if (ctx.pull.selfClose) {
         return FilterPrimitive.ComponentTransfer(
             r = TransferFunction.Identity,
             g = TransferFunction.Identity,
             b = TransferFunction.Identity,
             a = TransferFunction.Identity,
+            subregion = subregion,
             input = input,
             result = result,
         )
@@ -1015,7 +1072,7 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
             }
 
             XmlEvent.END -> {
-                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, input = input, result = result)
+                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
             }
 
             XmlEvent.TEXT -> {
@@ -1032,7 +1089,7 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
         "reached end of input without closing <feComponentTransfer>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, input = input, result = result)
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
 }
 
 /**
@@ -1101,12 +1158,14 @@ private fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.DropShadow(
         dx = dx,
         dy = dy,
         stdDeviation = stdDeviation,
         floodColor = floodColor,
         floodOpacity = floodOpacity,
+        subregion = subregion,
         input = input,
         result = result,
     )
@@ -1138,11 +1197,13 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
  */
 private fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
     return FilterPrimitive.Flood(
         floodColor = floodColor,
         floodOpacity = floodOpacity,
+        subregion = subregion,
         input = input,
         result = result,
     )
@@ -1155,6 +1216,7 @@ private fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
  */
 private fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val input2 =
         ctx.pull
             .attribute("in2")
@@ -1172,6 +1234,7 @@ private fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
  */
 private fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val input2 =
         ctx.pull
             .attribute("in2")
@@ -1193,6 +1256,7 @@ private fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
         k3 = ctx.readAttr("k3", ::parseSvgFloat) ?: 0f,
         k4 = ctx.readAttr("k4", ::parseSvgFloat) ?: 0f,
         input2 = input2,
+        subregion = subregion,
         input = input,
         result = result,
     )
@@ -1207,6 +1271,7 @@ private fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
  */
 private fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     if (ctx.pull.selfClose) {
         return FilterPrimitive.Merge(nodeInputs = persistentListOf(), input = input, result = result)
     }
@@ -1235,6 +1300,7 @@ private fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
             XmlEvent.END -> {
                 return FilterPrimitive.Merge(
                     nodeInputs = nodeInputs.toPersistentList(),
+                    subregion = subregion,
                     input = input,
                     result = result,
                 )
@@ -1265,6 +1331,7 @@ private fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
  */
 private fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.DisplacementMap {
     val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val input2 =
         ctx.pull
             .attribute("in2")
@@ -1275,9 +1342,21 @@ private fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.Displacem
         xChannelSelector = parseDisplacementChannel(ctx.pull.attribute("xChannelSelector")),
         yChannelSelector = parseDisplacementChannel(ctx.pull.attribute("yChannelSelector")),
         input2 = input2,
+        subregion = subregion,
         input = input,
         result = result,
     )
+}
+
+/**
+ * Parse an `<feTile>` primitive (issue #215): pure graph wiring — `in`,
+ * `result`, and the subregion pair (source = the input node's subregion,
+ * destination = this node's own) are everything the op needs.
+ */
+private fun parseFeTile(ctx: ParseContext): FilterPrimitive.Tile {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    return FilterPrimitive.Tile(subregion = subregion, input = input, result = result)
 }
 
 /** Map a channel-selector keyword to [DisplacementChannel]; absent/unknown → A (§15.15 lacuna). */

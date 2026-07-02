@@ -3,10 +3,17 @@ package com.parsleyj.vektor.core.projection.internal
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterSubregion
+import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
@@ -66,6 +73,8 @@ internal object FilterProjection {
         doc: SvgDocument,
         filter: FilterValue?,
         onIssue: IssueSink,
+        subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
+        viewport: Rect? = null,
     ): FilterGraphSpec? =
         when (filter) {
             null -> {
@@ -84,14 +93,141 @@ internal object FilterProjection {
                     )
                     null
                 } else {
-                    buildGraph(svgFilter.primitives, onIssue)
+                    buildGraph(
+                        svgFilter.primitives,
+                        onIssue,
+                        UnitsContext(
+                            bbox = subjectBounds,
+                            viewport = viewport,
+                            primitiveUnits = svgFilter.primitiveUnits,
+                            region = resolveFilterRegion(svgFilter, subjectBounds, viewport),
+                        ),
+                    )
                 }
             }
 
             is FilterValue.Inline -> {
-                buildGraph(filter.primitives, onIssue)
+                // CSS filter functions carry no region/units surface: default
+                // region approximation, userSpaceOnUse primitive lengths.
+                buildGraph(
+                    filter.primitives,
+                    onIssue,
+                    UnitsContext(
+                        bbox = subjectBounds,
+                        viewport = viewport,
+                        primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
+                        region = null,
+                    ),
+                )
             }
         }
+
+    /**
+     * Everything length resolution inside one filter needs (the F3 region
+     * wave): the subject bbox, the viewport for `%` in user space, the
+     * `primitiveUnits` mode, and the resolved explicit filter region (or
+     * `null` when the filter authored none — the pre-F3 heuristic outset then
+     * approximates the default region, keeping all pre-F3 floors intact).
+     */
+    private class UnitsContext(
+        val bbox: Rect,
+        val viewport: Rect?,
+        val primitiveUnits: FilterUnits,
+        val region: Rect?,
+    )
+
+    /**
+     * Resolve the explicit filter region of [filter] against [bbox] /
+     * [viewport], or `null` when none of `x`/`y`/`width`/`height` are
+     * authored. Unset components resolve to the −10%/120% spec defaults in
+     * the declared `filterUnits` space (SVG §15.7.2).
+     */
+    private fun resolveFilterRegion(
+        filter: SvgFilter,
+        bbox: Rect,
+        viewport: Rect?,
+    ): Rect? {
+        if (filter.x == null && filter.y == null && filter.width == null && filter.height == null) return null
+        return when (filter.filterUnits) {
+            FilterUnits.OBJECT_BOUNDING_BOX -> {
+                Rect(
+                    x = bbox.x + obbFraction(filter.x, -0.1f) * bbox.width,
+                    y = bbox.y + obbFraction(filter.y, -0.1f) * bbox.height,
+                    width = obbFraction(filter.width, 1.2f) * bbox.width,
+                    height = obbFraction(filter.height, 1.2f) * bbox.height,
+                )
+            }
+
+            FilterUnits.USER_SPACE_ON_USE -> {
+                val vpW = viewport?.width ?: bbox.width
+                val vpH = viewport?.height ?: bbox.height
+                Rect(
+                    x = filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: (bbox.x - 0.1f * bbox.width),
+                    y = filter.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: (bbox.y - 0.1f * bbox.height),
+                    width = filter.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: (1.2f * bbox.width),
+                    height = filter.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: (1.2f * bbox.height),
+                )
+            }
+        }
+    }
+
+    /**
+     * An objectBoundingBox length as a bbox fraction: a `%` divides by 100,
+     * any other value IS the fraction (SVG §15.7.2); `null` takes [default].
+     */
+    private fun obbFraction(
+        length: Length?,
+        default: Float,
+    ): Float =
+        when {
+            length == null -> default
+            length.unit == LengthUnit.PERCENT -> length.value / 100f
+            else -> length.value
+        }
+
+    /**
+     * Resolve a primitive's authored [FilterSubregion] to a user-space rect
+     * (SVG §15.7.5): components resolve in `primitiveUnits` space; unset
+     * components fall back to the filter region (or the default-region
+     * approximation of [UnitsContext.bbox] when no explicit region exists).
+     */
+    private fun resolveSubregion(
+        sub: FilterSubregion?,
+        ctx: UnitsContext,
+        inheritedDefault: Rect? = null,
+    ): Rect? {
+        sub ?: return null
+        val fallback =
+            inheritedDefault
+                ?: ctx.region
+                ?: Rect(
+                    ctx.bbox.x - 0.1f * ctx.bbox.width,
+                    ctx.bbox.y - 0.1f * ctx.bbox.height,
+                    1.2f * ctx.bbox.width,
+                    1.2f * ctx.bbox.height,
+                )
+        return when (ctx.primitiveUnits) {
+            FilterUnits.OBJECT_BOUNDING_BOX -> {
+                Rect(
+                    x = sub.x?.let { ctx.bbox.x + obbFraction(it, 0f) * ctx.bbox.width } ?: fallback.x,
+                    y = sub.y?.let { ctx.bbox.y + obbFraction(it, 0f) * ctx.bbox.height } ?: fallback.y,
+                    width = sub.width?.let { obbFraction(it, 1f) * ctx.bbox.width } ?: fallback.width,
+                    height = sub.height?.let { obbFraction(it, 1f) * ctx.bbox.height } ?: fallback.height,
+                )
+            }
+
+            FilterUnits.USER_SPACE_ON_USE -> {
+                val vpW = ctx.viewport?.width ?: ctx.bbox.width
+                val vpH = ctx.viewport?.height ?: ctx.bbox.height
+                Rect(
+                    x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: fallback.x,
+                    y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: fallback.y,
+                    width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: fallback.width,
+                    height = sub.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: fallback.height,
+                )
+            }
+        }
+    }
 
     /**
      * Lower [primitives] to the ordered [FilterNodeSpec] list, resolving each
@@ -106,10 +242,19 @@ internal object FilterProjection {
     private fun buildGraph(
         primitives: ImmutableList<FilterPrimitive>,
         onIssue: IssueSink,
+        ctx: UnitsContext,
     ): FilterGraphSpec? {
         if (primitives.isEmpty()) return null
         val byResult = mutableMapOf<String, Int>()
         val nodes = mutableListOf<FilterNodeSpec>()
+        // Effective subregion per node (SVG §15.7.5): an unset subregion (or
+        // unset components) defaults to the UNION of the referenced nodes'
+        // effective subregions; a standard input (SourceGraphic/SourceAlpha)
+        // anywhere makes that union the whole filter region. `null` = "the
+        // whole region, nothing authored upstream" — no crop is applied, which
+        // keeps every pre-F3 fixture byte-identical. feTile's own default is
+        // the whole region (it FILLS the region by tiling its input's tile).
+        val effective = arrayOfNulls<Rect?>(primitives.size)
         for ((index, primitive) in primitives.withIndex()) {
             val inputs =
                 when (primitive) {
@@ -144,10 +289,49 @@ internal object FilterProjection {
                         persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
                     }
                 }
-            nodes += FilterNodeSpec(op = primitiveToSpec(primitive), inputs = inputs)
+            val inheritedDefault =
+                when (primitive) {
+                    // feTile FILLS the region by tiling; generators (feFlood)
+                    // have no referenced input at all — both default to the
+                    // whole filter region per §15.7.5 (the implicit chained
+                    // input a generator carries is ignored).
+                    is FilterPrimitive.Tile, is FilterPrimitive.Flood -> null
+
+                    else -> unionOfInputSubregions(inputs, effective)
+                }
+            val subregion = resolveSubregion(primitive.subregion, ctx, inheritedDefault) ?: inheritedDefault
+            effective[index] = subregion
+            nodes +=
+                FilterNodeSpec(
+                    op = primitiveToSpec(primitive, ctx),
+                    inputs = inputs,
+                    subregion = subregion,
+                )
             primitive.result?.let { byResult[it] = index }
         }
-        return FilterGraphSpec(nodes = nodes.toPersistentList())
+        return FilterGraphSpec(nodes = nodes.toPersistentList(), region = ctx.region)
+    }
+
+    /**
+     * The §15.7.5 default subregion: the union of the referenced nodes'
+     * effective subregions — or `null` ("the whole filter region") when any
+     * referenced input is a standard input or an upstream node without an
+     * authored subregion.
+     */
+    private fun unionOfInputSubregions(
+        inputs: ImmutableList<FilterInputSpec>,
+        effective: Array<Rect?>,
+    ): Rect? {
+        var union: Rect? = null
+        for (input in inputs) {
+            val rect =
+                when (input) {
+                    is FilterInputSpec.Node -> effective[input.index] ?: return null
+                    FilterInputSpec.SourceGraphic, FilterInputSpec.SourceAlpha -> return null
+                }
+            union = union?.union(rect) ?: rect
+        }
+        return union
     }
 
     /**
@@ -245,10 +429,21 @@ internal object FilterProjection {
      *   kernel fields passed through unchanged; the model's `inError` flag maps to
      *   `disabled`; [spreadPadding] accounts for the kernel-extent outset.
      */
-    private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
-        when (primitive) {
+    private fun primitiveToSpec(
+        primitive: FilterPrimitive,
+        ctx: UnitsContext,
+    ): RenderEffectSpec {
+        // primitiveUnits=objectBoundingBox (issue #235): length-valued
+        // primitive attributes scale by the subject bbox — X lengths by its
+        // width, Y lengths by its height, non-axis lengths (blur σ,
+        // displacement scale) by the spec diagonal √((w²+h²)/2) (SVG §7.10).
+        val obb = ctx.primitiveUnits == FilterUnits.OBJECT_BOUNDING_BOX
+        val fx = if (obb) ctx.bbox.width else 1f
+        val fy = if (obb) ctx.bbox.height else 1f
+        val fDiag = if (obb) kotlin.math.sqrt((ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f) else 1f
+        return when (primitive) {
             is FilterPrimitive.GaussianBlur -> {
-                RenderEffectSpec.Blur(radius = primitive.stdDeviation)
+                RenderEffectSpec.Blur(radius = primitive.stdDeviation * fDiag)
             }
 
             is FilterPrimitive.DropShadow -> {
@@ -256,9 +451,9 @@ internal object FilterProjection {
                 val c = primitive.floodColor
                 val alpha = c.a * primitive.floodOpacity
                 RenderEffectSpec.DropShadow(
-                    dx = primitive.dx,
-                    dy = primitive.dy,
-                    radius = primitive.stdDeviation,
+                    dx = primitive.dx * fx,
+                    dy = primitive.dy * fy,
+                    radius = primitive.stdDeviation * fDiag,
                     color = Color.Resolved(c.r, c.g, c.b, alpha),
                 )
             }
@@ -287,14 +482,14 @@ internal object FilterProjection {
             }
 
             is FilterPrimitive.Offset -> {
-                RenderEffectSpec.Offset(dx = primitive.dx, dy = primitive.dy)
+                RenderEffectSpec.Offset(dx = primitive.dx * fx, dy = primitive.dy * fy)
             }
 
             is FilterPrimitive.Morphology -> {
                 RenderEffectSpec.Morphology(
                     operator = primitive.operator,
-                    rx = primitive.radiusX,
-                    ry = primitive.radiusY,
+                    rx = primitive.radiusX * fx,
+                    ry = primitive.radiusY * fy,
                 )
             }
 
@@ -333,12 +528,17 @@ internal object FilterProjection {
 
             is FilterPrimitive.DisplacementMap -> {
                 RenderEffectSpec.DisplacementMap(
-                    scale = primitive.scale,
+                    scale = primitive.scale * fDiag,
                     xChannelSelector = primitive.xChannelSelector,
                     yChannelSelector = primitive.yChannelSelector,
                 )
             }
+
+            is FilterPrimitive.Tile -> {
+                RenderEffectSpec.Tile
+            }
         }
+    }
 
     /**
      * Expand [bounds] by the graph's aggregated spread so parent layers and the
@@ -365,6 +565,11 @@ internal object FilterProjection {
         bounds: Rect,
         graph: FilterGraphSpec,
     ): Rect {
+        // An explicit filter region (the F3 region wave) IS the layer rect —
+        // resvg clips the filter output to it, and so does the saveLayer the
+        // renderer opens over these bounds. The heuristic outset below only
+        // approximates the DEFAULT region for filters that author none.
+        graph.region?.let { return it }
         var padX = 0f
         var padY = 0f
         for (node in graph.nodes) {
@@ -483,6 +688,12 @@ internal object FilterProjection {
             // (channel value 0 or 1 vs the 0.5 zero point, SVG §15.15).
             is RenderEffectSpec.DisplacementMap -> {
                 Pair(abs(spec.scale) / 2f, abs(spec.scale) / 2f)
+            }
+
+            // feTile fills its own subregion; the explicit region (which every
+            // tile fixture authors) bounds the graph, so no extra outset.
+            RenderEffectSpec.Tile -> {
+                Pair(0f, 0f)
             }
         }
 }

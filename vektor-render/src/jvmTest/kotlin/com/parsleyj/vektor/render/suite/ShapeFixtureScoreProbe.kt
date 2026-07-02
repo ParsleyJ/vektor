@@ -168,6 +168,13 @@ class ShapeFixtureScoreProbe {
                 "filters/feComposite",
                 "filters/feMerge",
                 "filters/feDisplacementMap",
+                // Filter regions/subregions + feTile (F3: #215 #235).
+                "filters/feTile",
+                "filters/feFlood",
+                "filters/feOffset",
+                "filters/feMorphology",
+                "filters/feGaussianBlur",
+                "filters/feDropShadow",
             )
     }
 }

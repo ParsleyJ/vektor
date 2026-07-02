@@ -3466,3 +3466,64 @@
 
 # feDisplacementMap (#211)
 "filters/feDisplacementMap/simple-case.svg" = 99       # live 100.00
+
+# ===========================================================================
+# Filter regions, primitive subregions, primitiveUnits, feTile — the F3
+# region/units wave (#215, #235; extends the #196 graph).
+#
+# Probed 2026-07-02. Explicit filter regions clip the layer rect exactly;
+# primitive subregions lower to per-node crops with the §15.7.5 union
+# default (generators and feTile default to the whole region);
+# primitiveUnits=objectBoundingBox scales primitive lengths by the subject
+# bbox (X by width, Y by height, non-axis by the §7.10 diagonal).
+#
+# DEFERRED (implicit-skip, <85):
+#   feTile/empty-region (63.86 — zero-sized region edge case),
+#   feTile/complex-transform (78.59 — region under non-uniform transform),
+#   feFlood/partial-subregion (79.78, was 4.90 — negative-origin subregion
+#     crop interaction),
+#   filters/filter/subregion-bigger-that-region (63.62),
+#   filters/filter/region-with-stroke (81.60 — region vs stroke-outset bbox),
+#   filters/filter/on-group-with-child-outside-of-canvas (72.39),
+#   filters/filter/with-transform-outside-of-canvas (72.39).
+# ===========================================================================
+
+# feTile (#215)
+"filters/feTile/simple-case.svg" = 84                  # live 86.75
+"filters/feTile/with-region.svg" = 95                  # live 97.63
+"filters/feTile/with-subregion-1.svg" = 83             # live 85.73
+"filters/feTile/with-subregion-2.svg" = 84             # live 86.24
+"filters/feTile/with-subregion-3.svg" = 83             # live 85.73
+
+# primitiveUnits=objectBoundingBox (#235) — the Wave 0 audit backlog.
+"filters/feOffset/with-primitiveUnits=objectBoundingBox.svg" = 95      # live 97.48 (was 57.51)
+"filters/feMorphology/radius=0.5-with-objectBoundingBox.svg" = 98      # live 99.56 (was 68.75)
+
+# feFlood subregions (previously deferred in the feFlood section).
+"filters/feFlood/subregion-with-primitiveUnits=objectBoundingBox.svg" = 99  # live 100.00
+"filters/feFlood/subregion-inheritance.svg" = 91       # live 93.13 — generator default = whole region
+
+# filters/filter region/subregion cluster (deferred by the F1 section).
+"filters/filter/with-region.svg" = 88                  # live 90.71 (was 50.18)
+"filters/filter/with-region-and-subregion.svg" = 89    # live 91.06 (was 58.33)
+"filters/filter/with-region-and-filterUnits=userSpaceOnUse.svg" = 92   # live 94.89 (was 39.96)
+"filters/filter/with-region-outside-the-viewbox.svg" = 99              # live 100.00 (was 21.00)
+"filters/filter/with-subregion-1.svg" = 95             # live 97.85 (was 30.65)
+"filters/filter/with-subregion-2.svg" = 91             # live 93.33 (was 55.47)
+"filters/filter/with-subregion-3.svg" = 98             # live 99.67 (was 41.27)
+"filters/filter/subregion-and-primitiveUnits=objectBoundingBox-1.svg" = 92  # live 94.89 (was 38.77)
+"filters/filter/subregion-and-primitiveUnits=objectBoundingBox-2.svg" = 92  # live 94.89 (was 38.77)
+"filters/filter/invalid-region.svg" = 99               # live 100.00 (was 27.19)
+"filters/filter/invalid-subregion.svg" = 96            # live 98.28 (was 1.32)
+"filters/filter/zero-sized-subregion.svg" = 99         # live 100.00 (was 1.32)
+"filters/filter/negative-subregion.svg" = 88           # live 90.70 (was 70.10)
+"filters/filter/transform-on-shape-with-filter-region.svg" = 95        # live 97.40 (was 71.50)
+
+# F2's feFlood-with-subregion deferrals, now green.
+"filters/feComposite/operator=over.svg" = 99           # live 100.00 (was 54.45)
+"filters/feComposite/default-operator.svg" = 99        # live 100.00 (was 65.93)
+"filters/feComposite/invalid-operator.svg" = 99        # live 100.00 (was 67.99)
+"filters/feComposite/with-subregion-on-input-1.svg" = 96  # live 98.28
+"filters/feComposite/with-subregion-on-input-2.svg" = 99  # live 100.00
+"filters/feBlend/with-subregion-on-input-1.svg" = 96   # live 98.33
+"filters/feBlend/with-subregion-on-input-2.svg" = 96   # live 98.33

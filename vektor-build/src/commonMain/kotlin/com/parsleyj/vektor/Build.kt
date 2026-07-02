@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
@@ -363,7 +364,13 @@ object Build {
         id: String? = null,
         primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
         transform: Affine = Affine.identity(),
-    ): SvgFilter = SvgFilter(NodeId.mint(), id, primitives, transform)
+        x: Length? = null,
+        y: Length? = null,
+        width: Length? = null,
+        height: Length? = null,
+        filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
+        primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
+    ): SvgFilter = SvgFilter(NodeId.mint(), id, primitives, transform, x, y, width, height, filterUnits, primitiveUnits)
 
     /**
      * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225, PAI-11).

@@ -436,7 +436,14 @@ internal class BasicShapesProjectGeometry(
                 // halo is not clipped by the parent layer; clip still resolves
                 // against the un-outset geometry bounds (childBounds) per spec.
                 val childBounds = unionMappedBounds(projectedChildren)
-                val effect = FilterProjection.resolve(ctx.doc, node.style.filter, ctx.onIssue)
+                val effect =
+                    FilterProjection.resolve(
+                        ctx.doc,
+                        node.style.filter,
+                        ctx.onIssue,
+                        subjectBounds = childBounds,
+                        viewport = ctx.doc.root.viewBox,
+                    )
                 val bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds
                 val clipDefinition =
                     when (
@@ -730,8 +737,15 @@ internal class BasicShapesProjectGeometry(
     ): Renderable? {
         child ?: return null
         if (!applyFilter) return child
-        val effect = FilterProjection.resolve(ctx.doc, style.filter, ctx.onIssue) ?: return child
         val childBounds = child.localBounds
+        val effect =
+            FilterProjection.resolve(
+                ctx.doc,
+                style.filter,
+                ctx.onIssue,
+                subjectBounds = childBounds,
+                viewport = ctx.doc.root.viewBox,
+            ) ?: return child
         val wrapperBounds = FilterProjection.outsetBounds(childBounds, effect)
         val wrappedChild = child.withCtm(Affine.identity())
         return Container(

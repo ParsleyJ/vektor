@@ -16,6 +16,7 @@ import org.jetbrains.skia.ColorChannel
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Shader
 import org.jetbrains.skia.Paint as SkiaPaint
@@ -70,7 +71,8 @@ internal actual fun renderWithEffect(
     // Single-node feFlood fast path (pre-#196 parity): a GENERATOR that paints
     // the bounds rect directly with the flood colour and returns, without a
     // saveLayer and without drawing the source.
-    val soleOp = nodes.singleOrNull()?.op
+    val soleNode = nodes.singleOrNull()
+    val soleOp = soleNode?.op
     if (soleOp is RenderEffectSpec.Flood) {
         val skCanvas = scope.drawContext.canvas.skiaCanvas
         val c = soleOp.color
@@ -78,12 +80,15 @@ internal actual fun renderWithEffect(
             SkiaPaint().apply {
                 color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
             }
+        // An authored primitive subregion (F3, SVG §15.7.5) bounds the flood;
+        // otherwise it fills the whole filter region ([bounds]).
+        val floodBounds = soleNode.subregion ?: bounds
         val floodRect =
             SkiaRect.makeLTRB(
-                l = bounds.x,
-                t = bounds.y,
-                r = bounds.x + bounds.width,
-                b = bounds.y + bounds.height,
+                l = floodBounds.x,
+                t = floodBounds.y,
+                r = floodBounds.x + floodBounds.width,
+                b = floodBounds.y + floodBounds.height,
             )
         skCanvas.drawRect(floodRect, floodPaint)
         return
@@ -96,7 +101,16 @@ internal actual fun renderWithEffect(
     val memo = arrayOfNulls<ImageFilter?>(nodes.size)
     for ((index, node) in nodes.withIndex()) {
         val inputFilters = node.inputs.map { lowerInput(it, memo) }
-        memo[index] = skiaImageFilterFor(node.op, inputFilters)
+        // feTile (issue #215) needs its INPUT node's resolved subregion as the
+        // source tile; every other op takes its own subregion as a crop.
+        val tileSrc =
+            if (node.op is RenderEffectSpec.Tile) {
+                val producer = node.inputs.firstOrNull() as? FilterInputSpec.Node
+                producer?.let { nodes[it.index].subregion } ?: effect.region ?: bounds
+            } else {
+                null
+            }
+        memo[index] = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds)
     }
     val composed = memo[nodes.size - 1]
 
@@ -188,11 +202,17 @@ private val SOURCE_ALPHA_MATRIX =
 private fun skiaImageFilterFor(
     spec: RenderEffectSpec,
     inputs: List<ImageFilter?>,
+    subregion: Rect?,
+    tileSrc: Rect?,
+    region: Rect,
 ): ImageFilter? {
     // Every current single-input op reads the first resolved input; the
     // multi-input arms below index further entries. An absent entry means
     // the layer source (Skia's null-input convention).
     val input = inputs.firstOrNull()
+    // The primitive subregion (F3, SVG §15.7.5) becomes the factory's crop
+    // rect: Skia crops both the op's sampling and its output to it.
+    val crop = subregion?.toIRect()
     return when (spec) {
         is RenderEffectSpec.Blur -> {
             // SVG spec: feGaussianBlur with σ ≤ 0 disables the filter — pass
@@ -206,7 +226,7 @@ private fun skiaImageFilterFor(
                     sigmaY = spec.radius,
                     mode = FilterTileMode.DECAL,
                     input = input,
-                    crop = null,
+                    crop = crop,
                 )
             }
         }
@@ -222,16 +242,16 @@ private fun skiaImageFilterFor(
                 sigmaY = sigma,
                 color = spec.color.toArgb(),
                 input = input,
-                crop = null,
+                crop = crop,
             )
         }
 
         is RenderEffectSpec.Flood -> {
             // Inside a chain (the single-node case is fast-pathed in
             // renderWithEffect), feFlood becomes a constant-colour shader node.
-            // The shader fills the whole layer clip — the closest approximation
-            // of the default filter region until explicit subregions land (F3).
-            ImageFilter.makeShader(Shader.makeColor(spec.color.toArgb()), crop = null)
+            // The primitive subregion (F3) bounds the flood; without one the
+            // shader fills the whole layer clip (the filter region).
+            ImageFilter.makeShader(Shader.makeColor(spec.color.toArgb()), crop = crop)
         }
 
         is RenderEffectSpec.ColorMatrix -> {
@@ -241,7 +261,7 @@ private fun skiaImageFilterFor(
             ImageFilter.makeColorFilter(
                 ColorFilter.makeMatrix(ColorMatrix(spec.matrix.toFloatArray())),
                 input,
-                null,
+                crop,
             )
         }
 
@@ -256,13 +276,13 @@ private fun skiaImageFilterFor(
                     spec.tableB.toByteLut(),
                 ),
                 input,
-                null,
+                crop,
             )
         }
 
         is RenderEffectSpec.Offset -> {
             // Pure translation: shift the input by (dx, dy).
-            ImageFilter.makeOffset(spec.dx, spec.dy, input, null)
+            ImageFilter.makeOffset(spec.dx, spec.dy, input, crop)
         }
 
         is RenderEffectSpec.Morphology -> {
@@ -274,8 +294,8 @@ private fun skiaImageFilterFor(
                 // Geometric erode/dilate by the kernel radius. Branch the
                 // operator exhaustively (no `else`).
                 when (spec.operator) {
-                    is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, input, null)
-                    is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, input, null)
+                    is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, input, crop)
+                    is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, input, crop)
                 }
             }
         }
@@ -308,7 +328,7 @@ private fun skiaImageFilterFor(
                     },
                 convolveAlpha = !spec.preserveAlpha,
                 input = input,
-                crop = null,
+                crop = crop,
             )
         }
 
@@ -319,7 +339,7 @@ private fun skiaImageFilterFor(
                 blendMode = skiaBlendModeFor(spec.mode),
                 bg = inputs.getOrNull(1),
                 fg = input,
-                crop = null,
+                crop = crop,
             )
         }
 
@@ -339,7 +359,7 @@ private fun skiaImageFilterFor(
                         enforcePMColor = true,
                         bg = inputs.getOrNull(1),
                         fg = input,
-                        crop = null,
+                        crop = crop,
                     )
                 }
 
@@ -353,7 +373,7 @@ private fun skiaImageFilterFor(
                         blendMode = skiaPorterDuffFor(spec.operator),
                         bg = inputs.getOrNull(1),
                         fg = input,
-                        crop = null,
+                        crop = crop,
                     )
                 }
             }
@@ -363,7 +383,7 @@ private fun skiaImageFilterFor(
             // feMerge (issue #209): stack all inputs bottom-to-top with over.
             // Skia draws the array in order — first entry first — which is
             // exactly SVG's first-feMergeNode-at-the-bottom document order.
-            ImageFilter.makeMerge(inputs.toTypedArray(), null)
+            ImageFilter.makeMerge(inputs.toTypedArray(), crop)
         }
 
         is RenderEffectSpec.DisplacementMap -> {
@@ -375,11 +395,32 @@ private fun skiaImageFilterFor(
                 scale = spec.scale,
                 displacement = inputs.getOrNull(1),
                 color = input,
-                crop = null,
+                crop = crop,
+            )
+        }
+
+        RenderEffectSpec.Tile -> {
+            // feTile (issue #215): tile the input's subregion (src) across this
+            // node's own subregion (dst), each falling back to the filter region.
+            val src = tileSrc ?: region
+            val dst = subregion ?: region
+            ImageFilter.makeTile(
+                src = SkiaRect.makeXYWH(src.x, src.y, src.width, src.height),
+                dst = SkiaRect.makeXYWH(dst.x, dst.y, dst.width, dst.height),
+                input = input,
             )
         }
     }
 }
+
+/** Round a user-space rect outward to the integer crop rect Skia's factories take. */
+private fun Rect.toIRect(): IRect =
+    IRect.makeLTRB(
+        kotlin.math.floor(x).toInt(),
+        kotlin.math.floor(y).toInt(),
+        kotlin.math.ceil(x + width).toInt(),
+        kotlin.math.ceil(y + height).toInt(),
+    )
 
 /** Map the shared core [BlendMode] to Skia's blend-mode enum for feBlend. */
 private fun skiaBlendModeFor(mode: BlendMode): org.jetbrains.skia.BlendMode =

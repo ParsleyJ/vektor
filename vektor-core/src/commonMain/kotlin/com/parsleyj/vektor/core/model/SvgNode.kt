@@ -671,7 +671,49 @@ data class SvgFilter internal constructor(
     override val id: String?,
     val primitives: ImmutableList<FilterPrimitive>,
     override val transform: Affine = Affine.identity(),
+    /** Filter-region `x` ([Length]); `null` = the −10% default (issue #196 F3). */
+    val x: Length? = null,
+    /** Filter-region `y`; `null` = the −10% default. */
+    val y: Length? = null,
+    /** Filter-region `width`; `null` = the 120% default. */
+    val width: Length? = null,
+    /** Filter-region `height`; `null` = the 120% default. */
+    val height: Length? = null,
+    /** Unit space of the region lengths; OBJECT_BOUNDING_BOX lacuna (SVG §15.7.2). */
+    val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
+    /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
+    val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
 ) : SvgNode
+
+/**
+ * The `filterUnits` / `primitiveUnits` keyword of a `<filter>` (SVG §15.7.2/§15.7.4):
+ * whether region and primitive lengths resolve in user space or as fractions of
+ * the filtered element's bounding box.
+ */
+enum class FilterUnits {
+    /** Lengths are user-space coordinates (`%` against the viewport). */
+    USER_SPACE_ON_USE,
+
+    /** Lengths are fractions of the filtered element's bounding box. */
+    OBJECT_BOUNDING_BOX,
+}
+
+/**
+ * The optional per-primitive subregion (`x`/`y`/`width`/`height` on an `fe*`
+ * element, SVG §15.7.5): the rect the primitive's result is clipped to.
+ * Components are independent — an unset component falls back to the
+ * corresponding filter-region edge at resolution time.
+ */
+data class FilterSubregion(
+    /** Subregion `x`, or `null` (falls back to the filter region's x). */
+    val x: Length? = null,
+    /** Subregion `y`, or `null`. */
+    val y: Length? = null,
+    /** Subregion `width`, or `null`. */
+    val width: Length? = null,
+    /** Subregion `height`, or `null`. */
+    val height: Length? = null,
+)
 
 /**
  * One supported `<filter>` primitive in the issue #70 subset.
@@ -703,6 +745,14 @@ sealed interface FilterPrimitive {
     val result: String?
 
     /**
+     * The primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
+     * §15.7.5), or `null` when none of the four attributes are present.
+     * Resolved against `primitiveUnits` at projection time (issue #215/#235,
+     * the F3 region wave); unset components fall back to the filter region.
+     */
+    val subregion: FilterSubregion?
+
+    /**
      * `feGaussianBlur`: a symmetric Gaussian blur with standard deviation
      * [stdDeviation] in user units (the SVG σ).
      *
@@ -712,6 +762,7 @@ sealed interface FilterPrimitive {
     data class GaussianBlur(
         /** Gaussian σ in user units — the blur radius as defined by SVG. */
         val stdDeviation: Float,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -740,6 +791,7 @@ sealed interface FilterPrimitive {
         val floodColor: Color.Resolved,
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -778,6 +830,7 @@ sealed interface FilterPrimitive {
         val floodColor: Color.Resolved,
         /** Flood alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
+        override val subregion: FilterSubregion? = null,
         /** Carried for uniformity; a GENERATOR ignores its input per §15.14. */
         override val input: String? = null,
         override val result: String? = null,
@@ -803,6 +856,7 @@ sealed interface FilterPrimitive {
     data class ColorMatrix(
         /** The `type`-selected colour transform (see [ColorMatrixType]). */
         val type: ColorMatrixType,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -835,6 +889,7 @@ sealed interface FilterPrimitive {
         val b: TransferFunction,
         /** Transfer function for the alpha channel (`feFuncA`). */
         val a: TransferFunction,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -864,6 +919,7 @@ sealed interface FilterPrimitive {
         val dx: Float,
         /** Y offset in user units. */
         val dy: Float,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -904,6 +960,7 @@ sealed interface FilterPrimitive {
         val radiusX: Float,
         /** Kernel half-extent on the Y axis, in user units. */
         val radiusY: Float,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -979,6 +1036,7 @@ sealed interface FilterPrimitive {
          * disable used by [Blur] / [Morphology].
          */
         val inError: Boolean,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -1000,6 +1058,7 @@ sealed interface FilterPrimitive {
         val mode: com.parsleyj.vektor.core.style.BlendMode,
         /** The backdrop input (`in2` attribute verbatim; same resolution rules as [input]). */
         val input2: String? = null,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -1023,6 +1082,7 @@ sealed interface FilterPrimitive {
         val k4: Float = 0f,
         /** The second input (`in2` attribute verbatim). */
         val input2: String? = null,
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
@@ -1040,6 +1100,7 @@ sealed interface FilterPrimitive {
     data class Merge(
         /** Each `feMergeNode`'s `in` reference, bottom-to-top document order. */
         val nodeInputs: ImmutableList<String?>,
+        override val subregion: FilterSubregion? = null,
         /** Carried for uniformity; `feMerge` itself has no `in` attribute effect. */
         override val input: String? = null,
         override val result: String? = null,
@@ -1064,6 +1125,21 @@ sealed interface FilterPrimitive {
         val yChannelSelector: DisplacementChannel,
         /** The displacement-map input (`in2` attribute verbatim). */
         val input2: String? = null,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feTile` (issue #215): fill this primitive's subregion by tiling the
+     * INPUT's primitive subregion (SVG §15.16). The one primitive whose
+     * correctness depends entirely on subregion support (the F3 region wave):
+     * the source tile is the input node's resolved subregion, the destination
+     * is this node's own resolved subregion (each falling back to the filter
+     * region when unset).
+     */
+    data class Tile(
+        override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
