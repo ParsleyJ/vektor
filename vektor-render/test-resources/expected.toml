@@ -3293,3 +3293,94 @@
 "filters/enable-background/stop-on-the-first-new-1.svg" = "skip"        # wontfix ADR-0017; live 89.75
 "filters/enable-background/with-filter-on-the-same-element.svg" = "skip" # wontfix ADR-0017; live 89.75
 "filters/enable-background/with-clip-path.svg" = "skip"                 # wontfix ADR-0017; live 94.65
+
+# ===========================================================================
+# filters/filter — multi-primitive graph plumbing (FLT-1 #196)
+#
+# Probed 2026-07-02 after the in/result graph landed (sRGB-first; ADR-0018).
+# Tier-1 margins: ≥99 MARGIN 1; [85,99) MARGIN 2 (same banding as the
+# feConvolveMatrix section). The graph is evaluated in encoded sRGB — the
+# linearRGB color-interpolation-filters default flips in a later step, which
+# is the ONE PR allowed to re-pin these floors.
+#
+# DEFERRED (implicit-skip, <85):
+#   Filter region/subregion cluster (filterUnits/x/y/width/height on <filter>
+#   and per-primitive subregions are not yet honored — F3 wave: #235 + #215):
+#     invalid-subregion (1.32), zero-sized-subregion (1.32),
+#     with-region-outside-the-viewbox (21.00), invalid-region (27.19),
+#     with-subregion-1 (30.65), subregion-and-primitiveUnits=
+#     objectBoundingBox-1/-2 (38.77), with-region-and-filterUnits=
+#     userSpaceOnUse (39.96), with-subregion-3 (41.27), with-region (50.18),
+#     with-subregion-2 (55.47), with-region-and-subregion (58.33),
+#     negative-subregion (70.10), transform-on-shape-with-filter-region
+#     (71.50), subregion-bigger-that-region (72.39), region-with-stroke
+#     (81.60), on-group-with-child-outside-of-canvas (72.39),
+#     with-transform-outside-of-canvas (72.39).
+#   xlink:href filter-attribute inheritance (not implemented):
+#     some-attributes-via-xlink-href (57.48), everything-via-xlink-href
+#     (63.04), complex-order-and-xlink-href (73.13).
+#   in=FillPaint (unsupported paint-server input, warns + default input):
+#     in=FillPaint (62.99), in=FillPaint-with-gradient (62.09),
+#     in=FillPaint-with-pattern (73.42), in=FillPaint-with-target-on-g (73.42).
+#   Other: on-the-root-svg (21.00 — filter on the root <svg> element),
+#     invalid-primitive-2 (21.00), no-children (30.85),
+#     on-an-empty-group-1 (30.85), invalid-FuncIRI (31.08).
+# ===========================================================================
+
+# Multi-primitive default chaining — the core FLT-1 deliverable.
+"filters/filter/multiple-primitives-1.svg" = 96      # live 98.22
+"filters/filter/multiple-primitives-2.svg" = 96      # live 98.22
+"filters/filter/multiple-primitives-3.svg" = 94      # live 96.62
+"filters/filter/multiple-primitives-4.svg" = 96      # live 98.49
+
+# in= keyword resolution.
+"filters/filter/in=SourceAlpha.svg" = 99              # live 100.00
+"filters/filter/in-to-invalid-1.svg" = 98             # live 99.92 — unknown in → default input + warning
+"filters/filter/in-to-invalid-2.svg" = 89             # live 91.11
+"filters/filter/in=BackgroundImage.svg" = 98          # live 99.96 — ADR-0017 default-input fallback
+"filters/filter/in=BackgroundAlpha.svg" = 83          # live 85.83 — ADR-0017 default-input fallback
+"filters/filter/in=BackgroundAlpha-with-enable-background.svg" = 99  # live 100.00
+"filters/filter/in=BackgroundImage-with-enable-background.svg" = 83  # live 85.81
+"filters/filter/in=StrokePaint.svg" = 90              # live 92.33 — unsupported paint input → default + warning
+"filters/filter/in=FillPaint-on-g-without-children.svg" = 99  # live 100.00 — empty target, nothing to filter
+
+# color-interpolation-filters: sRGB matches exactly; the linearRGB default
+# lands within the sRGB band on this fixture pair (flips properly in F5).
+"filters/filter/color-interpolation-filters=sRGB.svg" = 99    # live 100.00
+"filters/filter/default-color-interpolation-filters.svg" = 96 # live 98.51
+
+# Structure / lenient-error sentinels.
+"filters/filter/simple-case.svg" = 98                 # live 99.92
+"filters/filter/none.svg" = 99                        # live 100.00 — filter="none" renders unfiltered
+"filters/filter/invalid-filterUnits.svg" = 98         # live 99.92
+"filters/filter/invalid-primitive-1.svg" = 98         # live 99.92
+"filters/filter/invalid-xlink-href.svg" = 98          # live 99.92
+"filters/filter/recursive-xlink-href.svg" = 98        # live 99.92
+"filters/filter/self-recursive-xlink-href.svg" = 98   # live 99.92
+"filters/filter/unresolved-xlink-href.svg" = 98       # live 99.92
+"filters/filter/on-an-empty-group-2.svg" = 99         # live 100.00
+"filters/filter/on-zero-sized-shape.svg" = 99         # live 100.00
+
+# Transforms and regions that happen to cover the default region already.
+"filters/filter/initial-transform.svg" = 98           # live 99.36
+"filters/filter/global-transform.svg" = 98            # live 99.95
+"filters/filter/transform-on-filter.svg" = 98         # live 99.92 — transform on <filter> is ignored per spec
+"filters/filter/transform-on-shape.svg" = 98          # live 99.92
+"filters/filter/with-multiple-transforms-1.svg" = 98  # live 99.85
+"filters/filter/with-multiple-transforms-2.svg" = 98  # live 99.97
+"filters/filter/huge-region.svg" = 98                 # live 99.95
+"filters/filter/with-region-outside-the-canvas.svg" = 98  # live 99.92
+"filters/filter/without-region-and-filterUnits=userSpaceOnUse.svg" = 98  # live 99.92
+"filters/filter/content-outside-the-canvas.svg" = 98  # live 99.99
+"filters/filter/content-outside-the-canvas-2.svg" = 98  # live 99.99
+
+# Interactions with clip/mask (the sub-95 ones carry the approximated filter
+# region as the visible gap — improves with F3).
+"filters/filter/with-mask-on-parent.svg" = 99         # live 100.00
+"filters/filter/with-mask.svg" = 92                   # live 94.68
+"filters/filter/with-clip-path.svg" = 87              # live 89.89
+"filters/filter/with-clip-path-and-mask.svg" = 87     # live 89.98
+"filters/filter/on-a-thin-rect.svg" = 90              # live 92.99
+"filters/filter/on-a-vertical-line.svg" = 87          # live 89.48
+"filters/filter/path-bbox.svg" = 87                   # live 89.64
+"filters/filter/primitiveUnits=objectBoundingBox.svg" = 90  # live 92.38 — graduates further with #235

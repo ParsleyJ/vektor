@@ -126,6 +126,79 @@ data class ClipChild(
 )
 
 /**
+ * The projection-time lowering of one `<filter>` (issue #196): an ordered list
+ * of [FilterNodeSpec]s whose inputs are already resolved to [FilterInputSpec]
+ * references — the renderer never sees `in`/`result` name strings.
+ *
+ * **Ordering invariant:** document order is a valid topological order (SVG
+ * only lets `in` reference the `result` of an EARLIER primitive), so
+ * [FilterInputSpec.Node] indices always point backwards and the LAST node is
+ * the filter's output. Renderers lower the list front-to-back, memoizing each
+ * node's platform filter, and composite the last node's output.
+ *
+ * **Colour space:** the graph is evaluated in encoded sRGB — the
+ * `color-interpolation-filters` linearRGB default is a documented known
+ * limitation (see [RenderEffectSpec]); the flip is staged separately so graph
+ * regressions and colour-space regressions stay attributable (ADR-0018).
+ */
+data class FilterGraphSpec(
+    /** The lowered primitives in document order; never empty; last = output. */
+    val nodes: ImmutableList<FilterNodeSpec>,
+) {
+    /**
+     * The op of a SINGLE-node graph, or `null` for a multi-node chain — the
+     * common shape (one primitive, default wiring) that renderer fast paths
+     * and assertions unwrap without walking [nodes].
+     */
+    val singleOp: RenderEffectSpec? get() = nodes.singleOrNull()?.op
+}
+
+/**
+ * One lowered filter primitive inside a [FilterGraphSpec]: the platform-neutral
+ * op ([op], the pre-#196 [RenderEffectSpec] payload unchanged) plus its
+ * resolved [inputs].
+ *
+ * [inputs] carries exactly one entry for every current single-input op
+ * (generators like [RenderEffectSpec.Flood] also carry their resolved input
+ * but ignore it, mirroring the SVG attribute surface). Multi-input primitives
+ * (feBlend/feComposite/feDisplacementMap: 2, feMerge: N) extend this list when
+ * they land (#207/#208/#209/#211).
+ */
+data class FilterNodeSpec(
+    /** The effect payload — same sealed type the single-effect model used. */
+    val op: RenderEffectSpec,
+    /** Resolved inputs, in SVG attribute order (`in`, then `in2`/merge nodes). */
+    val inputs: ImmutableList<FilterInputSpec>,
+)
+
+/**
+ * A resolved filter-primitive input (issue #196): where a [FilterNodeSpec]
+ * reads its pixels from. Produced by `FilterProjection`'s name resolution
+ * (last-definition-wins over `result` names; unset `in` = previous node's
+ * output, or [SourceGraphic] for the first primitive; an unknown name — which
+ * per Filter Effects §9.4 includes the removed `BackgroundImage` /
+ * `BackgroundAlpha` keywords, ADR-0017 — warns and falls back to the same
+ * default).
+ */
+sealed interface FilterInputSpec {
+    /** The element's own rendered pixels (`in="SourceGraphic"` / Skia `null` input). */
+    data object SourceGraphic : FilterInputSpec
+
+    /**
+     * The element's alpha channel as greyscale coverage
+     * (`in="SourceAlpha"`): RGB forced to 0, alpha preserved. Renderers lower
+     * this as a colour-matrix over [SourceGraphic].
+     */
+    data object SourceAlpha : FilterInputSpec
+
+    /** The output of an earlier node in the same graph (always `index < ` this node's index). */
+    data class Node(
+        /** Position of the producing node in [FilterGraphSpec.nodes]; always before the consumer. */
+        val index: Int,
+    ) : FilterInputSpec
+}
+
+/**
  * Platform-neutral, Compose-free spec of a post-effect applied to a
  * [Container]'s rendered output. The render module maps it to a platform
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
@@ -532,23 +605,23 @@ data class Container(
      */
     val clip: ClipDefinition? = null,
     /**
-     * Resolved `filter` post-effect applied to this group's rendered
+     * Resolved `filter` post-effect graph applied to this group's rendered
      * output; `null` = no filter (the common fast path).
      *
-     * A `<g>`/`<svg>` with `filter=` carries the spec directly on its own
+     * A `<g>`/`<svg>` with `filter=` carries the graph directly on its own
      * [Container]. A filtered LEAF (rect/circle/path/text/image) is wrapped
      * by projection in a synthetic single-child [Container] that carries
      * the effect — the leaf itself is unmodified.
      *
-     * When non-null, [bounds] is already outset by the effect's spread
-     * (per the [RenderEffectSpec] approximation) so parent layers and the
-     * canvas-fit pass do not clip the halo.
+     * When non-null, [bounds] is already outset by the graph's aggregated
+     * spread (per the [RenderEffectSpec] approximation) so parent layers and
+     * the canvas-fit pass do not clip the halo.
      *
      * Defaulted, so [withCtm] and `copy` preserve it without a signature
      * change. `effect == null` is the renderer's fast path — no offscreen
      * layer is required.
      */
-    val effect: RenderEffectSpec? = null,
+    val effect: FilterGraphSpec? = null,
     /**
      * Resolved `mix-blend-mode` for this group — the operator the renderer
      * uses to composite the group's rendered output against the backdrop

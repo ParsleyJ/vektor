@@ -553,12 +553,34 @@ private fun parseFilterPrimitives(
 }
 
 /**
+ * Read the graph-wiring attributes shared by every filter primitive
+ * (issue #196): `in` (the input reference) and `result` (the output name).
+ * Blank values normalise to `null` (unset). Name→node resolution happens at
+ * projection time; the parser carries the raw strings on the
+ * [FilterPrimitive].
+ */
+private fun filterIoAttrs(ctx: ParseContext): Pair<String?, String?> {
+    val input =
+        ctx.pull
+            .attribute("in")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    val result =
+        ctx.pull
+            .attribute("result")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    return Pair(input, result)
+}
+
+/**
  * Parse an `<feGaussianBlur>` primitive. Reads `stdDeviation` (first
  * number when two are present; SVG allows "sx sy" — the optional second
  * y-σ is ignored in this subset). Defaults to 0 when absent or
  * unparseable.
  */
 private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
+    val (input, result) = filterIoAttrs(ctx)
     val rawStdDev = ctx.pull.attribute("stdDeviation")
     val stdDeviation =
         rawStdDev
@@ -566,7 +588,7 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
             ?.split(Regex("[ ,]+"))
             ?.firstOrNull()
             ?.toFloatOrNull() ?: 0f
-    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation)
+    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, input = input, result = result)
 }
 
 /**
@@ -578,9 +600,10 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
  * known limitation shared with `primitiveUnits=objectBoundingBox` scaling.
  */
 private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
+    val (input, result) = filterIoAttrs(ctx)
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
-    return FilterPrimitive.Offset(dx = dx, dy = dy)
+    return FilterPrimitive.Offset(dx = dx, dy = dy, input = input, result = result)
 }
 
 /**
@@ -596,13 +619,14 @@ private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
  * ("a negative or zero value in either direction disables the effect").
  */
 private fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
+    val (input, result) = filterIoAttrs(ctx)
     val operator =
         when (ctx.pull.attribute("operator")?.trim()) {
             "dilate" -> MorphologyOperator.Dilate
             else -> MorphologyOperator.Erode
         }
     val (rx, ry) = parseMorphologyRadius(ctx.pull.attribute("radius"))
-    return FilterPrimitive.Morphology(operator = operator, radiusX = rx, radiusY = ry)
+    return FilterPrimitive.Morphology(operator = operator, radiusX = rx, radiusY = ry, input = input, result = result)
 }
 
 /**
@@ -692,6 +716,7 @@ private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMa
     // --- preserveAlpha ---
     val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == "true"
 
+    val (input, result) = filterIoAttrs(ctx)
     return FilterPrimitive.ConvolveMatrix(
         orderX = orderX,
         orderY = orderY,
@@ -703,6 +728,8 @@ private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMa
         edgeMode = edgeMode,
         preserveAlpha = preserveAlpha,
         inError = inError,
+        input = input,
+        result = result,
     )
 }
 
@@ -878,7 +905,8 @@ private fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
             // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
             else -> parseColorMatrixTypeMatrix(tokens)
         }
-    return FilterPrimitive.ColorMatrix(colorMatrixType)
+    val (input, result) = filterIoAttrs(ctx)
+    return FilterPrimitive.ColorMatrix(colorMatrixType, input = input, result = result)
 }
 
 private fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(Regex("[ ,]+"))?.filter { it.isNotEmpty() } ?: emptyList()
@@ -908,12 +936,17 @@ private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Ma
  * - Unknown `type` keyword → [TransferFunction.Identity] (SVG §15.11 lacuna).
  */
 private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
+    // Read the element's own attributes BEFORE consuming children — the pull
+    // parser moves past the start tag as soon as next() is called.
+    val (input, result) = filterIoAttrs(ctx)
     if (ctx.pull.selfClose) {
         return FilterPrimitive.ComponentTransfer(
             r = TransferFunction.Identity,
             g = TransferFunction.Identity,
             b = TransferFunction.Identity,
             a = TransferFunction.Identity,
+            input = input,
+            result = result,
         )
     }
     var r: TransferFunction = TransferFunction.Identity
@@ -957,7 +990,7 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
             }
 
             XmlEvent.END -> {
-                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, input = input, result = result)
             }
 
             XmlEvent.TEXT -> {
@@ -974,7 +1007,7 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
         "reached end of input without closing <feComponentTransfer>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, input = input, result = result)
 }
 
 /**
@@ -1042,12 +1075,15 @@ private fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
     val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFloat) ?: 2f
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    val (input, result) = filterIoAttrs(ctx)
     return FilterPrimitive.DropShadow(
         dx = dx,
         dy = dy,
         stdDeviation = stdDeviation,
         floodColor = floodColor,
         floodOpacity = floodOpacity,
+        input = input,
+        result = result,
     )
 }
 
@@ -1076,11 +1112,14 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
  * Mirrors [parseFeDropShadow] in structure and defaults.
  */
 private fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
+    val (input, result) = filterIoAttrs(ctx)
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
     return FilterPrimitive.Flood(
         floodColor = floodColor,
         floodOpacity = floodOpacity,
+        input = input,
+        result = result,
     )
 }
 

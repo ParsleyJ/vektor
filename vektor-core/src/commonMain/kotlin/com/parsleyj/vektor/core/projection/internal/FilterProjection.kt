@@ -9,6 +9,9 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.FilterInputSpec
+import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.ImmutableList
@@ -23,13 +26,14 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Resolves a [FilterValue] against an [SvgDocument] into a [RenderEffectSpec]
+ * Resolves a [FilterValue] against an [SvgDocument] into a [FilterGraphSpec]
  * consumed by the renderer, or `null` when no filter applies.
  *
  * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
  * document's element index; [FilterValue.Inline] uses its inline primitive
- * list directly. In both cases only the **first** primitive is mapped — the
- * multi-primitive DAG compositor is not yet implemented (tracked #196).
+ * list directly. Every primitive in the list becomes one [FilterNodeSpec]
+ * (issue #196): `in`/`result` names are resolved here to [FilterInputSpec]
+ * references, so the renderer never sees name strings.
  *
  * **Filter-region approximation (documented simplification):** `filterUnits`,
  * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
@@ -38,25 +42,31 @@ import kotlin.math.sin
 internal object FilterProjection {
     /**
      * Resolve [filter] against [doc] and return the corresponding
-     * [RenderEffectSpec], or `null` when no renderable filter applies.
+     * [FilterGraphSpec], or `null` when no renderable filter applies.
      *
      * - `null` → `null` (no filter; element renders unfiltered).
      * - [FilterValue.Ref] → look up the named `<filter>` in [doc]'s element
-     *   index and map its first supported primitive. An unresolvable id emits
-     *   one [Severity.Warning] into [onIssue] and returns `null`.
-     * - [FilterValue.Inline] → map the first primitive of
-     *   [FilterValue.Inline.primitives] directly (via `firstOrNull`).
+     *   index and lower its primitive list. An unresolvable id emits one
+     *   [Severity.Warning] into [onIssue] and returns `null`.
+     * - [FilterValue.Inline] → lower [FilterValue.Inline.primitives] directly.
      *
-     * **Known limitation — single-primitive:** only the first primitive
-     * renders regardless of how many are in the list. The full list is present
-     * in [FilterValue.Inline.primitives] and ready for the multi-primitive compositor
-     * DAG when it lands; no re-parse is needed.
+     * An empty primitive list resolves to `null` (nothing to apply).
+     *
+     * **Name resolution (Filter Effects §9.4):**
+     * - unset `in` → previous node's output; [FilterInputSpec.SourceGraphic]
+     *   for the first primitive;
+     * - `result` names scope last-definition-wins and only reach LATER
+     *   primitives (document order is therefore already topological);
+     * - an unknown `in` name warns and falls back to the unset-`in` default —
+     *   including `BackgroundImage`/`BackgroundAlpha` (removed from Filter
+     *   Effects L1; ADR-0017) and the unsupported `FillPaint`/`StrokePaint`,
+     *   which get their own Warning text.
      */
     fun resolve(
         doc: SvgDocument,
         filter: FilterValue?,
         onIssue: IssueSink,
-    ): RenderEffectSpec? =
+    ): FilterGraphSpec? =
         when (filter) {
             null -> {
                 null
@@ -74,14 +84,106 @@ internal object FilterProjection {
                     )
                     null
                 } else {
-                    svgFilter.primitives.firstOrNull()?.let(::primitiveToSpec)
+                    buildGraph(svgFilter.primitives, onIssue)
                 }
             }
 
             is FilterValue.Inline -> {
-                filter.primitives.firstOrNull()?.let(::primitiveToSpec)
+                buildGraph(filter.primitives, onIssue)
             }
         }
+
+    /**
+     * Lower [primitives] to the ordered [FilterNodeSpec] list, resolving each
+     * primitive's `in` name against the `result` names of earlier primitives
+     * (last-definition-wins). Returns `null` for an empty list.
+     */
+    private fun buildGraph(
+        primitives: ImmutableList<FilterPrimitive>,
+        onIssue: IssueSink,
+    ): FilterGraphSpec? {
+        if (primitives.isEmpty()) return null
+        val byResult = mutableMapOf<String, Int>()
+        val nodes = mutableListOf<FilterNodeSpec>()
+        for ((index, primitive) in primitives.withIndex()) {
+            val input = resolveInput(primitive.input, index, byResult, onIssue)
+            nodes += FilterNodeSpec(op = primitiveToSpec(primitive), inputs = persistentListOf(input))
+            primitive.result?.let { byResult[it] = index }
+        }
+        return FilterGraphSpec(nodes = nodes.toPersistentList())
+    }
+
+    /**
+     * Resolve one primitive's `in` [name] to a [FilterInputSpec], given the
+     * primitive's [index] and the `result`→node map of earlier primitives
+     * ([byResult], last-definition-wins).
+     */
+    private fun resolveInput(
+        name: String?,
+        index: Int,
+        byResult: Map<String, Int>,
+        onIssue: IssueSink,
+    ): FilterInputSpec =
+        when (name) {
+            null -> {
+                defaultInput(index)
+            }
+
+            "SourceGraphic" -> {
+                FilterInputSpec.SourceGraphic
+            }
+
+            "SourceAlpha" -> {
+                FilterInputSpec.SourceAlpha
+            }
+
+            "BackgroundImage", "BackgroundAlpha" -> {
+                // ADR-0017: enable-background is wontfix. Filter Effects L1
+                // removed these keywords entirely, so per §9.4 the reference is
+                // "non-existent" and treated as if `in` were unspecified — the
+                // default input chain. This also matches the resvg oracle
+                // (filters/enable-background/filter-on-shape.svg pins it).
+                onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "in=\"$name\" is unsupported (enable-background is wontfix, ADR-0017); using the default input",
+                        null,
+                    ),
+                )
+                defaultInput(index)
+            }
+
+            "FillPaint", "StrokePaint" -> {
+                onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "in=\"$name\" is unsupported; using the default input",
+                        null,
+                    ),
+                )
+                defaultInput(index)
+            }
+
+            else -> {
+                val node = byResult[name]
+                if (node != null) {
+                    FilterInputSpec.Node(node)
+                } else {
+                    onIssue.report(
+                        SvgIssue(
+                            Severity.Warning,
+                            "in=\"$name\" does not match any earlier result; falling back to the default input",
+                            null,
+                        ),
+                    )
+                    defaultInput(index)
+                }
+            }
+        }
+
+    /** The Filter Effects §9.4 unset-`in` default: previous node, or SourceGraphic for the first. */
+    private fun defaultInput(index: Int): FilterInputSpec =
+        if (index == 0) FilterInputSpec.SourceGraphic else FilterInputSpec.Node(index - 1)
 
     /**
      * Map a [FilterPrimitive] to a [RenderEffectSpec].
@@ -176,11 +278,16 @@ internal object FilterProjection {
         }
 
     /**
-     * Expand [bounds] by the effect's spread so parent layers and the canvas-fit
-     * pass do not clip the rendered output. Used for both [Container.bounds] and
-     * the `saveLayer` rect in the renderer.
+     * Expand [bounds] by the graph's aggregated spread so parent layers and the
+     * canvas-fit pass do not clip the rendered output. Used for both
+     * [Container.bounds] and the `saveLayer` rect in the renderer.
      *
-     * For most effects the expansion is [spreadPadding] (a constant axis pad).
+     * The aggregate is the **sum** of every node's [spreadPadding] — a
+     * conservative superset of any actual input chain (a chained
+     * blur-then-offset genuinely needs both pads; parallel branches need at
+     * most the larger, which the sum covers). For a single-node graph this is
+     * exactly the pre-#196 per-effect outset.
+     *
      * `feFlood` is special-cased here: the SVG default filter region is
      * **bbox-relative** (−10%/+10% of [bounds] width and height), so its outset
      * must be computed against the actual bbox dimensions rather than as a
@@ -193,17 +300,23 @@ internal object FilterProjection {
      */
     fun outsetBounds(
         bounds: Rect,
-        spec: RenderEffectSpec,
+        graph: FilterGraphSpec,
     ): Rect {
-        // feFlood fills the SVG default filter region: bbox outset by 10% on
-        // every side (x=-10% y=-10% width=120% height=120%).  The outset is
-        // proportional to the bbox dimensions — available here but NOT in
-        // spreadPadding — so it is special-cased before the generic path.
-        val (padX, padY) =
-            when (spec) {
-                is RenderEffectSpec.Flood -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
-                else -> spreadPadding(spec)
-            }
+        var padX = 0f
+        var padY = 0f
+        for (node in graph.nodes) {
+            // feFlood fills the SVG default filter region: bbox outset by 10% on
+            // every side (x=-10% y=-10% width=120% height=120%). The outset is
+            // proportional to the bbox dimensions — available here but NOT in
+            // spreadPadding — so it is special-cased before the generic path.
+            val (nx, ny) =
+                when (node.op) {
+                    is RenderEffectSpec.Flood -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+                    else -> spreadPadding(node.op)
+                }
+            padX += nx
+            padY += ny
+        }
         return Rect(
             bounds.x - padX,
             bounds.y - padY,

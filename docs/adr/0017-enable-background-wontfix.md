@@ -39,13 +39,21 @@ with a pointer to this ADR.
 
 ### Decision 2 — spec-sanctioned fallback in the filter graph (FLT-1)
 
-When the filter graph (#196) parses primitive `in`/`in2` references, the
-`BackgroundImage` and `BackgroundAlpha` keywords are accepted and resolved to
-**transparent black**, with a `Warning`-severity issue reported through the
-usual sink. This is the fallback the Filter Effects spec prescribes for
-unsupported background inputs, and it matches what resvg produces for the
-`filters/filter/in=BackgroundAlpha-with-enable-background.svg` fixture
-(probed SSIM 100.00 against the oracle without any special handling).
+When the filter graph (#196) resolves primitive `in`/`in2` references, the
+`BackgroundImage` and `BackgroundAlpha` keywords are treated as
+**non-existent references**: Filter Effects Level 1 removed the keywords, and
+its §9.4 rule for a reference that does not match any result is "as if no
+value were specified" — i.e. the **default input chain** (previous primitive's
+output, or SourceGraphic for the first primitive). A `Warning`-severity issue
+is reported through the usual sink.
+
+This also matches the resvg oracle: in
+`filters/enable-background/filter-on-shape.svg` an
+`<feOffset in="BackgroundImage">` visibly offsets the SOURCE graphic in the
+reference PNG (VeKTor scores 100.00 with the default-input fallback and 89.75
+with a transparent-black fallback, which was this ADR's original wording —
+corrected during FLT-1 implementation when the graph made the difference
+observable).
 
 ### Decision 3 — fixture disposition in `expected.toml`
 
@@ -72,5 +80,6 @@ when the graph lands.
   issue #216.
 - The renderer keeps a single offscreen compositing model (saveLayer stack);
   no backdrop buffer is introduced on its behalf.
-- FLT-1's input model carries a `TransparentBlack` input arm from day one, so
-  the parser never has to special-case the background keywords.
+- FLT-1's input model needs no dedicated arm for the background keywords —
+  they route through the same unknown-reference fallback as any other
+  unresolvable `in` name.

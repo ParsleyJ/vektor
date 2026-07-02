@@ -85,7 +85,7 @@ class FeConvolveMatrixProjectionTest {
 
         val wrapper = resolveWrapper(doc)
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a ConvolveMatrix effect")
-        val convEffect = assertIs<RenderEffectSpec.ConvolveMatrix>(effect)
+        val convEffect = assertIs<RenderEffectSpec.ConvolveMatrix>(effect.singleOp)
 
         assertTrue(!convEffect.disabled, "disabled must be false when inError=false")
         assertTrue(

@@ -6,121 +6,109 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Shader
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
 
 /**
  * {@inheritDoc}
  *
- * Skiko path: opens a `saveLayer` with the [effect] baked into an
- * `ImageFilter` and [opacity] set on the layer paint, draws children, then
- * restores — the filter is applied at composite time.
+ * Skiko path: opens a `saveLayer` with the graph's composed `ImageFilter`
+ * chain and [opacity] set on the layer paint, draws children, then restores —
+ * the filters are applied at composite time.
  *
- * **Gotcha:** most [RenderEffectSpec] variants filter the recorded children
- * via a Skia `ImageFilter`. [RenderEffectSpec.Flood] is the exception: it is a
- * GENERATOR that paints the [bounds] rect directly with the flood colour and
- * returns, without opening a `saveLayer` and without calling [drawChildren].
+ * **Graph lowering (issue #196):** nodes lower front-to-back into memoized
+ * Skia `ImageFilter`s; each node's resolved [FilterInputSpec]s become the
+ * `input` parameters of the corresponding `makeXxx` factory (`null` = the
+ * layer source, i.e. SourceGraphic). The last node's filter lands on the
+ * layer paint.
  *
- * **Gotcha:** [RenderEffectSpec.Blur] with σ ≤ 0 disables the effect entirely
- * (the element renders without filtering), per SVG spec. For
- * [RenderEffectSpec.DropShadow] with σ ≤ 0, the shadow is still drawn but
- * unblurred (sigma is clamped to a small positive value to satisfy Skia).
+ * **Single-node fast paths (zero-regression guarantees, pre-#196 parity):**
+ * - [RenderEffectSpec.Flood] as the ONLY node paints the [bounds] rect
+ *   directly with the flood colour and returns — no `saveLayer`, no
+ *   `ImageFilter`. Inside a longer chain it becomes a colour-shader filter
+ *   node instead.
+ * - [RenderEffectSpec.Blur] with σ ≤ 0 and [RenderEffectSpec.Morphology] with
+ *   any radius ≤ 0 lower to a PASS-THROUGH of their input (SVG disable
+ *   semantics); a single-node graph then draws the children unfiltered.
+ * - a [RenderEffectSpec.ConvolveMatrix] with `disabled` ANYWHERE in the graph
+ *   suppresses the element entirely (SVG §15.18 in-error semantics — the
+ *   filter as a whole is in error).
+ * - [RenderEffectSpec.DropShadow] with σ ≤ 0 still draws an unblurred shadow
+ *   (σ clamped to a small positive value to satisfy Skia).
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
     bounds: Rect,
-    effect: RenderEffectSpec,
+    effect: FilterGraphSpec,
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    // Dispatch on the sealed type exhaustively (no `else`) so adding a new
-    // subtype breaks here at compile time.
-    //
-    // SVG spec: feGaussianBlur with σ ≤ 0 disables the filter entirely — the
-    // element renders without effect. Guard before handing to Skia, which
-    // rejects σ ≤ 0 with a native nullptr crash.
-    when (effect) {
-        is RenderEffectSpec.Blur -> {
-            if (effect.radius <= 0f) {
-                scope.drawChildren()
-                return
+    val nodes = effect.nodes
+    if (nodes.isEmpty()) {
+        scope.drawChildren()
+        return
+    }
+
+    // SVG §15.18: an in-error feConvolveMatrix anywhere in the filter makes the
+    // whole filtered element fully transparent — nothing is drawn.
+    if (nodes.any { (it.op as? RenderEffectSpec.ConvolveMatrix)?.disabled == true }) {
+        return
+    }
+
+    // Single-node feFlood fast path (pre-#196 parity): a GENERATOR that paints
+    // the bounds rect directly with the flood colour and returns, without a
+    // saveLayer and without drawing the source.
+    val soleOp = nodes.singleOrNull()?.op
+    if (soleOp is RenderEffectSpec.Flood) {
+        val skCanvas = scope.drawContext.canvas.skiaCanvas
+        val c = soleOp.color
+        val floodPaint =
+            SkiaPaint().apply {
+                color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
             }
-        }
+        val floodRect =
+            SkiaRect.makeLTRB(
+                l = bounds.x,
+                t = bounds.y,
+                r = bounds.x + bounds.width,
+                b = bounds.y + bounds.height,
+            )
+        skCanvas.drawRect(floodRect, floodPaint)
+        return
+    }
 
-        is RenderEffectSpec.DropShadow -> {
-            // σ ≤ 0 clamped in skiaImageFilterFor; no early-out here.
-        }
+    // Lower the graph: memoize each node's composed ImageFilter, front-to-back.
+    // `null` means "the layer source" (SourceGraphic) — Skia's convention for
+    // an absent input — so a disabled node whose input is SourceGraphic memoizes
+    // to null and downstream consumers naturally read the source.
+    val memo = arrayOfNulls<ImageFilter?>(nodes.size)
+    for ((index, node) in nodes.withIndex()) {
+        val inputFilter = node.inputs.firstOrNull()?.let { lowerInput(it, memo) }
+        memo[index] = skiaImageFilterFor(node.op, inputFilter)
+    }
+    val composed = memo[nodes.size - 1]
 
-        is RenderEffectSpec.Flood -> {
-            // GENERATOR (feFlood, issue #202): fill the bounds rect with the flood
-            // colour and DO NOT draw the source — feFlood ignores its input and
-            // produces a constant-colour rectangle. The element's group-compositing
-            // `opacity` folds into the final alpha (effect.color already carries
-            // flood-opacity pre-multiplied; multiply the element opacity on top).
-            // This branch does the full work and returns; it never reaches the
-            // saveLayer/imageFilter path below (so Flood never hits skiaImageFilterFor).
-            val skCanvas = scope.drawContext.canvas.skiaCanvas
-            val c = effect.color
-            val floodPaint =
-                SkiaPaint().apply {
-                    color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
-                }
-            val floodRect =
-                SkiaRect.makeLTRB(
-                    l = bounds.x,
-                    t = bounds.y,
-                    r = bounds.x + bounds.width,
-                    b = bounds.y + bounds.height,
-                )
-            skCanvas.drawRect(floodRect, floodPaint)
-            return
-        }
-
-        is RenderEffectSpec.ColorMatrix -> {
-            // Per-pixel colour op; no σ, no disable case.
-        }
-
-        is RenderEffectSpec.ComponentTransfer -> {
-            // Per-pixel, per-channel op; no σ, no disable case.
-        }
-
-        is RenderEffectSpec.Offset -> {
-            // Pure translation; no σ, no disable case.
-        }
-
-        is RenderEffectSpec.Morphology -> {
-            // SVG spec §15.21: a non-positive radius disables the filter — the
-            // element renders unchanged. Guard before handing to Skia, which
-            // rejects radius ≤ 0 (mirrors the Blur σ ≤ 0 early-out above).
-            if (effect.rx <= 0f || effect.ry <= 0f) {
-                scope.drawChildren()
-                return
-            }
-        }
-
-        is RenderEffectSpec.ConvolveMatrix -> {
-            // SVG spec §15.18: an in-error feConvolveMatrix makes the entire
-            // filtered element fully transparent (RGBA 0,0,0,0). Distinct from
-            // Blur/Morphology's "disabled = pass-through input" semantics: those
-            // disable the *effect* while still rendering the element; an in-error
-            // ConvolveMatrix is a filter *error*, so the element is suppressed
-            // entirely (nothing is drawn → transparent black region).
-            if (effect.disabled) {
-                return
-            }
-        }
+    if (composed == null) {
+        // The whole chain lowered to a pass-through (e.g. a single disabled
+        // blur/morphology reading SourceGraphic): draw unfiltered, preserving
+        // the pre-#196 disable-guard behaviour exactly.
+        scope.drawChildren()
+        return
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
     val skiaPaint =
         SkiaPaint().apply {
             setAlphaf(opacity)
-            imageFilter = skiaImageFilterFor(effect)
+            imageFilter = composed
         }
     val skiaRect =
         SkiaRect.makeLTRB(
@@ -137,14 +125,82 @@ internal actual fun renderWithEffect(
     }
 }
 
-private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
+/**
+ * Lower a resolved [FilterInputSpec] to the Skia `input` parameter of a
+ * filter factory. `null` = the layer source (SourceGraphic in Skia terms).
+ */
+private fun lowerInput(
+    input: FilterInputSpec,
+    memo: Array<ImageFilter?>,
+): ImageFilter? =
+    when (input) {
+        FilterInputSpec.SourceGraphic -> {
+            null
+        }
+
+        // SourceAlpha: RGB forced to 0, alpha preserved — a colour matrix over
+        // the layer source. Skia colour matrices operate on unpremultiplied
+        // RGBA, so zeroing the RGB rows and keeping the A row yields
+        // black-at-source-coverage, per SVG §15.7.3.
+        FilterInputSpec.SourceAlpha -> {
+            ImageFilter.makeColorFilter(ColorFilter.makeMatrix(ColorMatrix(SOURCE_ALPHA_MATRIX)), null, null)
+        }
+
+        is FilterInputSpec.Node -> {
+            memo[input.index]
+        }
+    }
+
+/** RGB rows zeroed, alpha preserved — the SourceAlpha lowering matrix. */
+private val SOURCE_ALPHA_MATRIX =
+    floatArrayOf(
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+
+/**
+ * Lower one graph node's op to a Skia `ImageFilter`, consuming [input] (`null`
+ * = the layer source). Returns [input] itself (a PASS-THROUGH) for the SVG
+ * disable cases: blur with σ ≤ 0 and morphology with any radius ≤ 0.
+ */
+private fun skiaImageFilterFor(
+    spec: RenderEffectSpec,
+    input: ImageFilter?,
+): ImageFilter? =
     when (spec) {
         is RenderEffectSpec.Blur -> {
-            ImageFilter.makeBlur(
-                sigmaX = spec.radius,
-                sigmaY = spec.radius,
-                mode = FilterTileMode.DECAL,
-            )
+            // SVG spec: feGaussianBlur with σ ≤ 0 disables the filter — pass
+            // the input through unchanged. Guard before handing to Skia, which
+            // rejects σ ≤ 0 with a native nullptr crash.
+            if (spec.radius <= 0f) {
+                input
+            } else {
+                ImageFilter.makeBlur(
+                    sigmaX = spec.radius,
+                    sigmaY = spec.radius,
+                    mode = FilterTileMode.DECAL,
+                    input = input,
+                    crop = null,
+                )
+            }
         }
 
         is RenderEffectSpec.DropShadow -> {
@@ -157,16 +213,17 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                 sigmaX = sigma,
                 sigmaY = sigma,
                 color = spec.color.toArgb(),
+                input = input,
+                crop = null,
             )
         }
 
         is RenderEffectSpec.Flood -> {
-            // Unreachable: feFlood is a GENERATOR that paints the bounds rect
-            // directly in renderWithEffect and returns before the saveLayer/
-            // imageFilter path. This arm exists only to keep the `when`
-            // exhaustive with no `else` — a new RenderEffectSpec subtype will
-            // break here at compile time.
-            error("feFlood is painted directly in renderWithEffect and never reaches skiaImageFilterFor")
+            // Inside a chain (the single-node case is fast-pathed in
+            // renderWithEffect), feFlood becomes a constant-colour shader node.
+            // The shader fills the whole layer clip — the closest approximation
+            // of the default filter region until explicit subregions land (F3).
+            ImageFilter.makeShader(Shader.makeColor(spec.color.toArgb()), crop = null)
         }
 
         is RenderEffectSpec.ColorMatrix -> {
@@ -175,7 +232,7 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
             // it from the FloatArray (its primary constructor), not via spread.
             ImageFilter.makeColorFilter(
                 ColorFilter.makeMatrix(ColorMatrix(spec.matrix.toFloatArray())),
-                null,
+                input,
                 null,
             )
         }
@@ -190,28 +247,35 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                     spec.tableG.toByteLut(),
                     spec.tableB.toByteLut(),
                 ),
-                null,
+                input,
                 null,
             )
         }
 
         is RenderEffectSpec.Offset -> {
-            // Pure translation: shift the source by (dx, dy). No input filter,
-            // no crop rect.
-            ImageFilter.makeOffset(spec.dx, spec.dy, null, null)
+            // Pure translation: shift the input by (dx, dy).
+            ImageFilter.makeOffset(spec.dx, spec.dy, input, null)
         }
 
         is RenderEffectSpec.Morphology -> {
-            // Geometric erode/dilate by the kernel radius. No input filter, no
-            // crop rect. Branch the operator exhaustively (no `else`).
-            when (spec.operator) {
-                is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, null, null)
-                is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, null, null)
+            // SVG spec §15.21: a non-positive radius disables the filter — pass
+            // the input through unchanged (mirrors the Blur σ ≤ 0 guard).
+            if (spec.rx <= 0f || spec.ry <= 0f) {
+                input
+            } else {
+                // Geometric erode/dilate by the kernel radius. Branch the
+                // operator exhaustively (no `else`).
+                when (spec.operator) {
+                    is MorphologyOperator.Erode -> ImageFilter.makeErode(spec.rx, spec.ry, input, null)
+                    is MorphologyOperator.Dilate -> ImageFilter.makeDilate(spec.rx, spec.ry, input, null)
+                }
             }
         }
 
         is RenderEffectSpec.ConvolveMatrix -> {
-            // Spatial convolution by the kernel.
+            // Spatial convolution by the kernel. The `disabled` (in-error) case
+            // never reaches here — renderWithEffect suppresses the whole
+            // element first (SVG §15.18 in-error semantics).
             // gain = 1 / divisor (Skia's gain is the post-convolution normalisation
             // factor — the reciprocal of SVG's divisor).
             // convolveAlpha = !preserveAlpha: Skia's convolveAlpha=true means the
@@ -219,7 +283,7 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
             // NOTE (known limitation): Skia applies the bias on the premultiplied surface;
             // SVG §15.18 defines it on unpremultiplied values → non-zero bias
             // diverges from resvg (see RenderEffectSpec limitations).
-            // No input filter, no crop rect. Branch edgeMode exhaustively (no `else`).
+            // Branch edgeMode exhaustively (no `else`).
             ImageFilter.makeMatrixConvolution(
                 kernelW = spec.orderX,
                 kernelH = spec.orderY,
@@ -235,7 +299,7 @@ private fun skiaImageFilterFor(spec: RenderEffectSpec): ImageFilter =
                         is ConvolveEdgeMode.None -> FilterTileMode.DECAL
                     },
                 convolveAlpha = !spec.preserveAlpha,
-                input = null,
+                input = input,
                 crop = null,
             )
         }

@@ -827,7 +827,7 @@ internal class BasicShapesProjectGeometry(
         children: List<Renderable>,
         bounds: Rect,
         clip: ClipDefinition?,
-        effect: RenderEffectSpec? = null,
+        effect: FilterGraphSpec? = null,
         mask: MaskSpec? = null,
         ctx: ProjectionContext,
     ): Container {

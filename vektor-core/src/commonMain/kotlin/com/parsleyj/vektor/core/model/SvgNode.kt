@@ -683,6 +683,26 @@ data class SvgFilter internal constructor(
  */
 sealed interface FilterPrimitive {
     /**
+     * The primitive's `in` attribute verbatim (issue #196): the name of the
+     * input this primitive consumes — a well-known keyword (`SourceGraphic`,
+     * `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`,
+     * `StrokePaint`) or the `result` name of an EARLIER primitive in the same
+     * filter. `null` = unset, which per Filter Effects §9.4 defaults to the
+     * previous primitive's output (or `SourceGraphic` for the first
+     * primitive). Name→node resolution happens at projection time in
+     * `FilterProjection`; the model carries the raw string.
+     */
+    val input: String?
+
+    /**
+     * The primitive's `result` attribute verbatim (issue #196): the name under
+     * which this primitive's output can be referenced by a LATER primitive's
+     * `in`/`in2`. `null` = unnamed (only implicitly consumable as "previous
+     * output"). Scoping is last-definition-wins, resolved at projection time.
+     */
+    val result: String?
+
+    /**
      * `feGaussianBlur`: a symmetric Gaussian blur with standard deviation
      * [stdDeviation] in user units (the SVG σ).
      *
@@ -692,6 +712,8 @@ sealed interface FilterPrimitive {
     data class GaussianBlur(
         /** Gaussian σ in user units — the blur radius as defined by SVG. */
         val stdDeviation: Float,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -718,6 +740,8 @@ sealed interface FilterPrimitive {
         val floodColor: Color.Resolved,
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -754,6 +778,9 @@ sealed interface FilterPrimitive {
         val floodColor: Color.Resolved,
         /** Flood alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
+        /** Carried for uniformity; a GENERATOR ignores its input per §15.14. */
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -776,6 +803,8 @@ sealed interface FilterPrimitive {
     data class ColorMatrix(
         /** The `type`-selected colour transform (see [ColorMatrixType]). */
         val type: ColorMatrixType,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -806,6 +835,8 @@ sealed interface FilterPrimitive {
         val b: TransferFunction,
         /** Transfer function for the alpha channel (`feFuncA`). */
         val a: TransferFunction,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -833,6 +864,8 @@ sealed interface FilterPrimitive {
         val dx: Float,
         /** Y offset in user units. */
         val dy: Float,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -871,6 +904,8 @@ sealed interface FilterPrimitive {
         val radiusX: Float,
         /** Kernel half-extent on the Y axis, in user units. */
         val radiusY: Float,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -944,6 +979,8 @@ sealed interface FilterPrimitive {
          * disable used by [Blur] / [Morphology].
          */
         val inError: Boolean,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 }
 

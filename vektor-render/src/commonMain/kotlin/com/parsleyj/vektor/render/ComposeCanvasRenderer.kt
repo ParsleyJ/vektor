@@ -24,10 +24,10 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.SlotMarker
@@ -645,7 +645,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     private inline fun DrawScope.withGroupLayer(
         opacity: Float,
         bounds: Rect,
-        effect: RenderEffectSpec?,
+        effect: FilterGraphSpec?,
         blendMode: BlendMode,
         isolated: Boolean,
         noinline block: DrawScope.() -> Unit,

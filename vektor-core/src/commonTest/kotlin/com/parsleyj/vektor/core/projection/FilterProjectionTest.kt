@@ -95,7 +95,7 @@ class FilterProjectionTest {
         val group = assertIs<Container>(kids.single())
         val effect =
             assertNotNull(group.effect, "effect must be non-null for a filtered <g>")
-        val blur = assertIs<RenderEffectSpec.Blur>(effect)
+        val blur = assertIs<RenderEffectSpec.Blur>(effect.singleOp)
         // sigma is passed through unchanged (stdDeviation == radius per the plan §4)
         assertEquals(3f, blur.radius, "blur radius must equal stdDeviation")
     }
@@ -143,7 +143,7 @@ class FilterProjectionTest {
         val group = assertIs<Container>(children(doc).single())
         val effect =
             assertNotNull(group.effect, "effect must be non-null for a filtered <g>")
-        val shadow = assertIs<RenderEffectSpec.DropShadow>(effect)
+        val shadow = assertIs<RenderEffectSpec.DropShadow>(effect.singleOp)
         assertEquals(4f, shadow.dx)
         assertEquals(4f, shadow.dy)
         assertEquals(2f, shadow.radius, "radius == stdDeviation")
@@ -182,7 +182,7 @@ class FilterProjectionTest {
                 "a filtered leaf must project to a wrapping Container",
             )
         val effect = assertNotNull(wrapper.effect, "wrapper Container must carry the Blur effect")
-        assertIs<RenderEffectSpec.Blur>(effect)
+        assertIs<RenderEffectSpec.Blur>(effect.singleOp)
         // The wrapper encloses exactly one PathLike.
         assertEquals(
             1,
