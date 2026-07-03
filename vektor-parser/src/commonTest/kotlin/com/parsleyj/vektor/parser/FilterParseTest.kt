@@ -179,7 +179,7 @@ class FilterParseTest {
                 parse(
                     """<svg>
                     <filter id="f">
-                        <feImage href="texture.png"/>
+                        <feFancyNoise/>
                     </filter>
                 </svg>""",
                 )
@@ -199,7 +199,7 @@ class FilterParseTest {
                 "exactly one Info issue expected; got ${result.issues}",
             )
             assertTrue(
-                infoIssues.single().message.contains("feImage"),
+                infoIssues.single().message.contains("feFancyNoise"),
                 "issue message must name the unsupported element; got '${infoIssues.single().message}'",
             )
         }
@@ -208,12 +208,12 @@ class FilterParseTest {
     fun `unsupported primitive message contains skipping and filter context`() =
         runTest {
             val result =
-                parse("""<svg><filter id="f"><feTurbulence/></filter></svg>""")
+                parse("""<svg><filter id="f"><feFancyNoise/></filter></svg>""")
             val infoIssues = result.issues.filter { it.severity == Severity.Info }
             assertEquals(1, infoIssues.size, "got ${result.issues}")
             val msg = infoIssues.single().message
             assertTrue(
-                "feTurbulence" in msg,
+                "feFancyNoise" in msg,
                 "message must name the element; got '$msg'",
             )
             assertTrue(

@@ -683,7 +683,17 @@ data class SvgFilter internal constructor(
     val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
     /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
     val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
-) : SvgNode
+) : SvgNode {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
+    companion object {
+        /** The primitive list — replaced whole by the asset pass (raster `feImage`, issue #214). */
+        val Primitives: Attribute<SvgFilter, ImmutableList<FilterPrimitive>> =
+            attribute(
+                get = { it.primitives },
+                set = { node, value -> node.copy(primitives = value) },
+            )
+    }
+}
 
 /**
  * The `filterUnits` / `primitiveUnits` keyword of a `<filter>` (SVG §15.7.2/§15.7.4):
@@ -1143,6 +1153,139 @@ sealed interface FilterPrimitive {
         override val input: String? = null,
         override val result: String? = null,
     ) : FilterPrimitive
+
+    /**
+     * `feDiffuseLighting` (issue #212): light [input]'s alpha channel as a
+     * bump map with the Phong diffuse term `kd · N·L · lightColor`
+     * (SVG §15.14). Carries exactly one [light] source child; a missing or
+     * unrecognised light source disables the primitive (renders nothing —
+     * matching resvg).
+     */
+    data class DiffuseLighting(
+        /** Bump-map height scale (`surfaceScale`, lacuna 1). */
+        val surfaceScale: Float,
+        /** Diffuse reflection constant kd (`diffuseConstant`, lacuna 1). */
+        val diffuseConstant: Float,
+        /** Resolved `lighting-color` (lacuna white). */
+        val lightingColor: Color.Resolved,
+        /** The single light-source child; `null` = none parsed (disabled). */
+        val light: LightSource?,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feSpecularLighting` (issue #212): the Phong specular term
+     * `ks · (N·H)^specularExponent · lightColor` over [input]'s alpha bump
+     * map (SVG §15.25). Same light-source rules as [DiffuseLighting].
+     */
+    data class SpecularLighting(
+        /** Bump-map height scale (`surfaceScale`, lacuna 1). */
+        val surfaceScale: Float,
+        /** Specular reflection constant ks (`specularConstant`, lacuna 1). */
+        val specularConstant: Float,
+        /** Phong shininess exponent (`specularExponent`, lacuna 1, clamped 1..128). */
+        val specularExponent: Float,
+        /** Resolved `lighting-color` (lacuna white). */
+        val lightingColor: Color.Resolved,
+        /** The single light-source child; `null` = none parsed (disabled). */
+        val light: LightSource?,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feTurbulence` (issue #213): a Perlin turbulence / fractal-noise
+     * GENERATOR filling the primitive's subregion (SVG §15.24). Like
+     * [Flood], it consumes no input.
+     */
+    data class Turbulence(
+        /** X base frequency (`baseFrequency` first value, lacuna 0). */
+        val baseFrequencyX: Float,
+        /** Y base frequency (second value; mirrors X when single-valued). */
+        val baseFrequencyY: Float,
+        /** Octave count (`numOctaves`, lacuna 1). */
+        val numOctaves: Int,
+        /** Noise seed (`seed`, lacuna 0). */
+        val seed: Float,
+        /** `stitchTiles="stitch"` — tile-seam stitching. */
+        val stitchTiles: Boolean,
+        /** `type="fractalNoise"` vs the `turbulence` lacuna. */
+        val fractalNoise: Boolean,
+        /** Carried for uniformity; a GENERATOR ignores its input. */
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feImage` (issue #214): a GENERATOR that draws an external raster
+     * (`href` to a decodable image) or a document fragment (`href="#id"`)
+     * into the primitive's subregion (SVG §15.17).
+     *
+     * [href] is carried verbatim; resolution happens downstream — raster
+     * hrefs load through the same [com.parsleyj.vektor.core.ImageRef]
+     * pipeline as `<image>` (the [image] slot is populated by the asset
+     * pass), fragment hrefs re-enter projection with a recursion guard.
+     */
+    data class Image(
+        /** The `href`/`xlink:href` attribute verbatim. */
+        val href: String,
+        /** The `preserveAspectRatio` fit policy for raster hrefs. */
+        val preserveAspectRatio: PreserveAspectRatio,
+        /** Decoded raster bytes reference; [com.parsleyj.vektor.core.ImageRef.Unresolved] until the asset pass runs. */
+        val image: com.parsleyj.vektor.core.ImageRef,
+        override val subregion: FilterSubregion? = null,
+        /** Carried for uniformity; a GENERATOR ignores its input. */
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+}
+
+/**
+ * The light source of a lighting primitive (issue #212): exactly one of
+ * `feDistantLight` / `fePointLight` / `feSpotLight` (SVG §15.8.2).
+ */
+sealed interface LightSource {
+    /** `feDistantLight`: parallel light from ([azimuth], [elevation]) degrees. */
+    data class Distant(
+        /** Direction angle in the XY plane, degrees clockwise from +x. */
+        val azimuth: Float,
+        /** Direction angle from the XY plane towards +z, degrees. */
+        val elevation: Float,
+    ) : LightSource
+
+    /** `fePointLight`: an omnidirectional light at ([x], [y], [z]) user units. */
+    data class Point(
+        /** Light X position in user units. */
+        val x: Float,
+        /** Light Y position in user units. */
+        val y: Float,
+        /** Light Z position in user units (towards the viewer). */
+        val z: Float,
+    ) : LightSource
+
+    /** `feSpotLight`: a cone light at ([x], [y], [z]) aimed at the pointsAt target. */
+    data class Spot(
+        /** Light X position in user units. */
+        val x: Float,
+        /** Light Y position in user units. */
+        val y: Float,
+        /** Light Z position in user units. */
+        val z: Float,
+        /** Cone target X (`pointsAtX`, lacuna 0). */
+        val pointsAtX: Float,
+        /** Cone target Y (`pointsAtY`, lacuna 0). */
+        val pointsAtY: Float,
+        /** Cone target Z (`pointsAtZ`, lacuna 0). */
+        val pointsAtZ: Float,
+        /** Cone falloff exponent (`specularExponent`, lacuna 1). */
+        val specularExponent: Float,
+        /** Hard cone cutoff angle in degrees; `null` = no cutoff (90° effective). */
+        val limitingConeAngle: Float?,
+    ) : LightSource
 }
 
 /**

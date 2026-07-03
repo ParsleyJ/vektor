@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import kotlin.math.roundToInt
 
 /**
@@ -37,6 +38,7 @@ internal actual fun renderWithEffect(
     bounds: Rect,
     effect: FilterGraphSpec,
     opacity: Float,
+    drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
     val nodes = effect.nodes

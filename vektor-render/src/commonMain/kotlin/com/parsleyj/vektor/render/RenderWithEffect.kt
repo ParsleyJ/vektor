@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.Renderable
 
 /**
  * Render [drawChildren] through an offscreen effect layer applying the filter
@@ -28,11 +29,16 @@ import com.parsleyj.vektor.core.projection.FilterGraphSpec
  * [bounds] is already outset by the graph's aggregated spread (projection
  * pre-outsets it), so the effect halo has room without being clipped by the
  * parent layer.
+ *
+ * [drawNodes] draws a list of projected [Renderable]s through the caller's
+ * normal node dispatch — the seam `feImage` fragment nodes (issue #214) use
+ * to rasterize their projected content into an offscreen image.
  */
 internal expect fun renderWithEffect(
     scope: DrawScope,
     bounds: Rect,
     effect: FilterGraphSpec,
     opacity: Float,
+    drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 )

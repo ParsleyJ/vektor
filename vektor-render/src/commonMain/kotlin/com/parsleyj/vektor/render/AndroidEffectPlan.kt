@@ -290,13 +290,19 @@ internal fun planAndroidEffect(
             )
         }
 
-        // Two/N-input graph ops (issues #207/#208/#209/#211): not implemented
-        // on Android — pass-through stub (documented degraded output).
+        // Two/N-input graph ops (issues #207/#208/#209/#211), lighting,
+        // turbulence and feImage (issues #212/#213/#214): not implemented on
+        // Android — pass-through stub (documented degraded output).
         is RenderEffectSpec.Blend,
         is RenderEffectSpec.Composite,
         RenderEffectSpec.Merge,
         is RenderEffectSpec.DisplacementMap,
         RenderEffectSpec.Tile,
+        is RenderEffectSpec.DiffuseLighting,
+        is RenderEffectSpec.SpecularLighting,
+        is RenderEffectSpec.Turbulence,
+        is RenderEffectSpec.ImageRaster,
+        is RenderEffectSpec.ImageFragment,
         -> {
             return AndroidEffectPlan.Unsupported
         }

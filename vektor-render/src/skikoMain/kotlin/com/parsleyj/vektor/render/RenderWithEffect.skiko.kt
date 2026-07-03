@@ -1,24 +1,45 @@
 package com.parsleyj.vektor.render
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.skiaCanvas
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.CompositeOperator
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.DisplacementChannel
+import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.BlendMode
 import org.jetbrains.skia.ColorChannel
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.IRect
+import org.jetbrains.skia.ISize
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Shader
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
 
@@ -54,6 +75,7 @@ internal actual fun renderWithEffect(
     bounds: Rect,
     effect: FilterGraphSpec,
     opacity: Float,
+    drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
     val nodes = effect.nodes
@@ -98,6 +120,18 @@ internal actual fun renderWithEffect(
     // `null` means "the layer source" (SourceGraphic) — Skia's convention for
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
     // to null and downstream consumers naturally read the source.
+    // feImage fragments (issue #214) rasterize their projected content at the
+    // canvas's CURRENT device scale so the offscreen stays crisp under the
+    // root viewBox fit.
+    val deviceScale =
+        scope.drawContext.canvas.skiaCanvas
+            .localToDeviceAsMatrix33
+            .mat[0]
+            .takeIf { it.isFinite() && it > 0f } ?: 1f
+    val fragmentRasterizer =
+        FragmentRasterizer { content, region, dx, dy ->
+            rasterizeFragment(content, region, dx, dy, deviceScale, drawNodes)
+        }
     val memo = arrayOfNulls<ImageFilter?>(nodes.size)
     for ((index, node) in nodes.withIndex()) {
         val inputFilters = node.inputs.map { lowerInput(it, memo) }
@@ -110,7 +144,7 @@ internal actual fun renderWithEffect(
             } else {
                 null
             }
-        memo[index] = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds)
+        memo[index] = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
     }
     val composed = memo[nodes.size - 1]
 
@@ -205,6 +239,7 @@ private fun skiaImageFilterFor(
     subregion: Rect?,
     tileSrc: Rect?,
     region: Rect,
+    fragments: FragmentRasterizer,
 ): ImageFilter? {
     // Every current single-input op reads the first resolved input; the
     // multi-input arms below index further entries. An absent entry means
@@ -410,7 +445,253 @@ private fun skiaImageFilterFor(
                 input = input,
             )
         }
+
+        is RenderEffectSpec.DiffuseLighting -> {
+            // feDiffuseLighting (issue #212): the Skia lit-diffuse family maps
+            // 1:1 onto the SVG Phong diffuse term.
+            val color = spec.lightingColor.toArgb()
+            when (val light = spec.light) {
+                is LightSource.Distant -> {
+                    val (dx, dy, dz) = distantDirection(light)
+                    ImageFilter.makeDistantLitDiffuse(
+                        x = dx,
+                        y = dy,
+                        z = dz,
+                        lightColor = color,
+                        surfaceScale = spec.surfaceScale,
+                        kd = spec.diffuseConstant,
+                        input = input,
+                        crop = crop,
+                    )
+                }
+
+                is LightSource.Point -> {
+                    ImageFilter.makePointLitDiffuse(
+                        x = light.x,
+                        y = light.y,
+                        z = light.z,
+                        lightColor = color,
+                        surfaceScale = spec.surfaceScale,
+                        kd = spec.diffuseConstant,
+                        input = input,
+                        crop = crop,
+                    )
+                }
+
+                is LightSource.Spot -> {
+                    ImageFilter.makeSpotLitDiffuse(
+                        x0 = light.x,
+                        y0 = light.y,
+                        z0 = light.z,
+                        x1 = light.pointsAtX,
+                        y1 = light.pointsAtY,
+                        z1 = light.pointsAtZ,
+                        falloffExponent = light.specularExponent,
+                        cutoffAngle = light.limitingConeAngle ?: SPOT_NO_CUTOFF_DEGREES,
+                        lightColor = color,
+                        surfaceScale = spec.surfaceScale,
+                        kd = spec.diffuseConstant,
+                        input = input,
+                        crop = crop,
+                    )
+                }
+            }
+        }
+
+        is RenderEffectSpec.SpecularLighting -> {
+            // feSpecularLighting (issue #212): the specular family adds the
+            // shininess exponent on top of the diffuse parameter set.
+            val color = spec.lightingColor.toArgb()
+            when (val light = spec.light) {
+                is LightSource.Distant -> {
+                    val (dx, dy, dz) = distantDirection(light)
+                    ImageFilter.makeDistantLitSpecular(
+                        x = dx,
+                        y = dy,
+                        z = dz,
+                        lightColor = color,
+                        surfaceScale = spec.surfaceScale,
+                        ks = spec.specularConstant,
+                        shininess = spec.specularExponent,
+                        input = input,
+                        crop = crop,
+                    )
+                }
+
+                is LightSource.Point -> {
+                    ImageFilter.makePointLitSpecular(
+                        x = light.x,
+                        y = light.y,
+                        z = light.z,
+                        lightColor = color,
+                        surfaceScale = spec.surfaceScale,
+                        ks = spec.specularConstant,
+                        shininess = spec.specularExponent,
+                        input = input,
+                        crop = crop,
+                    )
+                }
+
+                is LightSource.Spot -> {
+                    ImageFilter.makeSpotLitSpecular(
+                        x0 = light.x,
+                        y0 = light.y,
+                        z0 = light.z,
+                        x1 = light.pointsAtX,
+                        y1 = light.pointsAtY,
+                        z1 = light.pointsAtZ,
+                        falloffExponent = light.specularExponent,
+                        cutoffAngle = light.limitingConeAngle ?: SPOT_NO_CUTOFF_DEGREES,
+                        lightColor = color,
+                        surfaceScale = spec.surfaceScale,
+                        ks = spec.specularConstant,
+                        shininess = spec.specularExponent,
+                        input = input,
+                        crop = crop,
+                    )
+                }
+            }
+        }
+
+        is RenderEffectSpec.Turbulence -> {
+            // feTurbulence (issue #213): Skia's Perlin noise shader implements
+            // the SVG §15.24 reference algorithm. stitchTiles supplies the
+            // subregion (or region) as the stitch tile size.
+            val tile =
+                if (spec.stitchTiles) {
+                    val r = subregion ?: region
+                    ISize.make(ceil(r.width).toInt().coerceAtLeast(1), ceil(r.height).toInt().coerceAtLeast(1))
+                } else {
+                    null
+                }
+            val tileSize = tile ?: ISize.make(0, 0)
+            val shader =
+                if (spec.fractalNoise) {
+                    Shader.makeFractalNoise(spec.baseFrequencyX, spec.baseFrequencyY, spec.numOctaves, spec.seed, tileSize)
+                } else {
+                    Shader.makeTurbulence(spec.baseFrequencyX, spec.baseFrequencyY, spec.numOctaves, spec.seed, tileSize)
+                }
+            ImageFilter.makeShader(shader, crop = crop ?: region.toIRect())
+        }
+
+        is RenderEffectSpec.ImageRaster -> {
+            // Raster feImage (issue #214): fit the decoded bitmap into the
+            // RESOLVED placement rect (authored subregion components; unset
+            // ones default to position 0 / natural size) per
+            // preserveAspectRatio; the authored subregion also crops.
+            val bitmap = (spec.image.key as? BitmapKey)?.bitmap
+            if (bitmap == null) {
+                // Foreign decoder key this renderer cannot draw: empty output.
+                ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
+            } else {
+                val dst = subregion ?: region
+                val imageRect = Rect(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+                val fit =
+                    Affine.translate(dst.x, dst.y) *
+                        viewBoxFit(imageRect, Size(dst.width, dst.height), spec.fit)
+                val p0 = fit.apply(Point(0f, 0f))
+                val p1 = fit.apply(Point(imageRect.width, imageRect.height))
+                val imageFilter =
+                    ImageFilter.makeImage(
+                        image = Image.makeFromBitmap(bitmap.asSkiaBitmap()),
+                        src = SkiaRect.makeXYWH(0f, 0f, imageRect.width, imageRect.height),
+                        dst = SkiaRect.makeLTRB(p0.x, p0.y, p1.x, p1.y),
+                        mode = SamplingMode.LINEAR,
+                    )
+                // makeImage has no crop parameter: apply the subregion crop via
+                // an identity offset wrapper when one is authored.
+                if (crop != null) ImageFilter.makeOffset(0f, 0f, imageFilter, crop) else imageFilter
+            }
+        }
+
+        is RenderEffectSpec.ImageFragment -> {
+            // Fragment feImage (issue #214): the projected content rasterizes
+            // into an offscreen over the filter region — translated by the
+            // authored subregion origin (SVG §15.17) — which then acts as a
+            // generator image for the graph.
+            val rasterized = fragments.rasterize(spec.content, region, spec.dx, spec.dy)
+            if (rasterized == null) {
+                ImageFilter.makeShader(Shader.makeColor(0), crop = crop ?: region.toIRect())
+            } else {
+                val imageFilter =
+                    ImageFilter.makeImage(
+                        image = rasterized,
+                        src = SkiaRect.makeXYWH(0f, 0f, rasterized.width.toFloat(), rasterized.height.toFloat()),
+                        dst = SkiaRect.makeXYWH(region.x, region.y, region.width, region.height),
+                        mode = SamplingMode.LINEAR,
+                    )
+                if (crop != null) ImageFilter.makeOffset(0f, 0f, imageFilter, crop) else imageFilter
+            }
+        }
     }
+}
+
+/** Rasterizes feImage fragment content into a Skia [Image], or `null` for degenerate regions. */
+private fun interface FragmentRasterizer {
+    /** Rasterize [content] over [region] (user space), translated by ([dx], [dy]), or `null`. */
+    fun rasterize(
+        content: List<Renderable>,
+        region: Rect,
+        dx: Float,
+        dy: Float,
+    ): Image?
+}
+
+/** feSpotLight without limitingConeAngle: no cutoff — 90 degrees covers the lit half-space. */
+private const val SPOT_NO_CUTOFF_DEGREES = 90f
+
+/** Offscreen cap so a runaway region cannot allocate an unbounded bitmap. */
+private const val MAX_FRAGMENT_DIM = 4096
+
+/**
+ * The SVG §15.8.2 feDistantLight direction vector from azimuth/elevation
+ * degrees: `(cos(az)·cos(el), sin(az)·cos(el), sin(el))`.
+ */
+private fun distantDirection(light: LightSource.Distant): Triple<Float, Float, Float> {
+    val az = light.azimuth * (PI.toFloat() / 180f)
+    val el = light.elevation * (PI.toFloat() / 180f)
+    return Triple(cos(az) * cos(el), sin(az) * cos(el), sin(el))
+}
+
+/**
+ * Rasterize feImage fragment [content] (issue #214) into an offscreen image
+ * covering [region] at [deviceScale] pixels per user unit: the projected
+ * nodes draw through [drawNodes] with the region's origin translated to the
+ * bitmap origin. Returns `null` for degenerate regions.
+ */
+private fun rasterizeFragment(
+    content: List<Renderable>,
+    region: Rect,
+    dx: Float,
+    dy: Float,
+    deviceScale: Float,
+    drawNodes: DrawScope.(List<Renderable>) -> Unit,
+): Image? {
+    val w = ceil(region.width * deviceScale).toInt().coerceAtMost(MAX_FRAGMENT_DIM)
+    val h = ceil(region.height * deviceScale).toInt().coerceAtMost(MAX_FRAGMENT_DIM)
+    if (w <= 0 || h <= 0) return null
+    val bitmap = ImageBitmap(w, h)
+    val canvas = Canvas(bitmap)
+    CanvasDrawScope().draw(
+        density = Density(1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = canvas,
+        size =
+            androidx.compose.ui.geometry
+                .Size(w.toFloat(), h.toFloat()),
+    ) {
+        withTransform(
+            transformBlock = {
+                scale(deviceScale, deviceScale, pivot = Offset.Zero)
+                translate(dx - region.x, dy - region.y)
+            },
+        ) {
+            drawNodes(content)
+        }
+    }
+    // The offscreen is deviceScale x the user-space region: hand back an image
+    // whose src rect the caller maps onto the region, undoing the scale.
+    return Image.makeFromBitmap(bitmap.asSkiaBitmap())
 }
 
 /** Round a user-space rect outward to the integer crop rect Skia's factories take. */

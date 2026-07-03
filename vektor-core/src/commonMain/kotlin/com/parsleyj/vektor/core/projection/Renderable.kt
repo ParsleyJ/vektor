@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.CompositeOperator
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.DisplacementChannel
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.NodeId
@@ -585,6 +586,99 @@ sealed interface RenderEffectSpec {
      * nothing. Lowered to Skia `ImageFilter.makeTile(src, dst, input)`.
      */
     data object Tile : RenderEffectSpec
+
+    /**
+     * Phong diffuse lighting over the input's alpha bump map
+     * (`feDiffuseLighting`, issue #212). Lowered to the Skia
+     * `make{Distant,Point,Spot}LitDiffuse` family by [light] kind.
+     */
+    data class DiffuseLighting(
+        /** Bump-map height scale. */
+        val surfaceScale: Float,
+        /** Diffuse constant kd. */
+        val diffuseConstant: Float,
+        /** Resolved `lighting-color`. */
+        val lightingColor: Color.Resolved,
+        /** The light source (units already resolved by the projection). */
+        val light: LightSource,
+    ) : RenderEffectSpec
+
+    /**
+     * Phong specular lighting over the input's alpha bump map
+     * (`feSpecularLighting`, issue #212). Lowered to the Skia
+     * `make{Distant,Point,Spot}LitSpecular` family by [light] kind.
+     */
+    data class SpecularLighting(
+        /** Bump-map height scale. */
+        val surfaceScale: Float,
+        /** Specular constant ks. */
+        val specularConstant: Float,
+        /** Phong shininess exponent. */
+        val specularExponent: Float,
+        /** Resolved `lighting-color`. */
+        val lightingColor: Color.Resolved,
+        /** The light source (units already resolved by the projection). */
+        val light: LightSource,
+    ) : RenderEffectSpec
+
+    /**
+     * Perlin turbulence / fractal-noise generator (`feTurbulence`,
+     * issue #213). A GENERATOR — ignores its input; the noise fills the
+     * node's resolved subregion (or the filter region). Lowered to Skia
+     * `Shader.makeTurbulence`/`makeFractalNoise` wrapped in
+     * `ImageFilter.makeShader` (Skia's Perlin shader implements the SVG
+     * §15.24 reference algorithm).
+     */
+    data class Turbulence(
+        /** X base frequency (cycles per user unit). */
+        val baseFrequencyX: Float,
+        /** Y base frequency. */
+        val baseFrequencyY: Float,
+        /** Octave count. */
+        val numOctaves: Int,
+        /** Noise seed. */
+        val seed: Float,
+        /** `stitchTiles="stitch"` tile-seam stitching. */
+        val stitchTiles: Boolean,
+        /** `fractalNoise` vs `turbulence` noise type. */
+        val fractalNoise: Boolean,
+    ) : RenderEffectSpec
+
+    /**
+     * Raster `feImage` (issue #214): draw the decoded [image] fitted into
+     * the node's resolved subregion (or the filter region) via [fit]. A
+     * GENERATOR — ignores its input. Lowered to Skia
+     * `ImageFilter.makeImage(image, src, dst, sampling)`; the bitmap rides
+     * in the [ImageRef.Resolved] key exactly as for [ImageLike].
+     */
+    data class ImageRaster(
+        /** The decoded image reference (asset pass already ran). */
+        val image: ImageRef.Resolved,
+        /**
+         * The resolved destination rect in user space: the AUTHORED subregion
+         * components, unset ones defaulting like `<image>` — position 0 and
+         * the image's natural size (feImage placement, resvg-aligned).
+         */
+        val dst: Rect,
+        /** The `preserveAspectRatio` fit policy. */
+        val fit: PreserveAspectRatio,
+    ) : RenderEffectSpec
+
+    /**
+     * Fragment `feImage` (issue #214): draw a projected document fragment
+     * (`href="#id"`) as the node's output. A GENERATOR — ignores its
+     * input. [content] is the referenced element already projected to
+     * renderables (recursion-guarded); the renderer rasterizes it into an
+     * offscreen at the filter region and feeds it as an image filter.
+     */
+    data class ImageFragment(
+        /** The projected fragment content. */
+        val content: ImmutableList<Renderable>,
+        /** X translation from an AUTHORED subregion `x` (SVG §15.17), else 0. */
+        val dx: Float = 0f,
+        /** Y translation from an AUTHORED subregion `y`, else 0. */
+        val dy: Float = 0f,
+    ) : RenderEffectSpec
 }
 
 /**

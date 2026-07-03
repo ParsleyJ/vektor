@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -267,6 +268,7 @@ suspend fun loadAssets(
 ): SvgDocument {
     val pending = mutableListOf<Pair<NodeId, String>>()
     val pendingPatterns = mutableListOf<SvgPattern>()
+    val pendingFilters = mutableListOf<SvgFilter>()
     doc.walk { node ->
         when (node) {
             is SvgImage -> {
@@ -289,7 +291,18 @@ suspend fun loadAssets(
                 pendingPatterns += node
             }
 
-            is SvgFilter,
+            // Collect filters with raster feImage primitives (issue #214);
+            // fragment (#id) hrefs resolve at projection, not here.
+            is SvgFilter -> {
+                if (node.primitives.any {
+                        it is FilterPrimitive.Image && it.image is ImageRef.Unresolved && it.href.isNotEmpty() &&
+                            !it.href.startsWith("#")
+                    }
+                ) {
+                    pendingFilters += node
+                }
+            }
+
             is SvgSolidColor,
             is SvgView,
             is SvgUse,
@@ -340,7 +353,57 @@ suspend fun loadAssets(
             out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
         }
     }
+    // Resolve raster feImage primitives (issue #214). Primitives are typed
+    // values inside SvgFilter (not container children), so the resolved list
+    // is written back whole via the SvgFilter.Primitives lens — the same
+    // pattern as pattern tiles above.
+    for (filter in pendingFilters) {
+        val resolved = resolveFeImagePrimitives(filter.primitives, resolver, decoder, onIssue)
+        if (resolved !== filter.primitives) {
+            out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
+        }
+    }
     return out
+}
+
+/**
+ * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
+ * [primitives] through [resolver]/[decoder] (issue #214). Failures warn
+ * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
+ * projection disables it). Returns the input list reference-equal when
+ * nothing resolved.
+ */
+private suspend fun resolveFeImagePrimitives(
+    primitives: ImmutableList<FilterPrimitive>,
+    resolver: AssetResolver,
+    decoder: ImageDecoder,
+    onIssue: (SvgIssue) -> Unit,
+): ImmutableList<FilterPrimitive> {
+    var changed = false
+    val out =
+        primitives.map { primitive ->
+            if (primitive !is FilterPrimitive.Image ||
+                primitive.image !is ImageRef.Unresolved ||
+                primitive.href.isEmpty() ||
+                primitive.href.startsWith("#")
+            ) {
+                return@map primitive
+            }
+            val href = primitive.href
+            val bytes = resolver.resolve(href)
+            if (bytes == null) {
+                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
+                return@map primitive
+            }
+            val decoded = decoder.decode(bytes)
+            if (decoded == null) {
+                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' resolved but did not decode; primitive disabled", null))
+                return@map primitive
+            }
+            changed = true
+            primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+        }
+    return if (changed) out.toPersistentList() else primitives
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal
 
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
@@ -12,6 +13,7 @@ import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
+import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.TransferFunction
@@ -31,6 +33,18 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/**
+ * Lowers an `feImage` fragment reference (issue #214) to projected
+ * renderables: given the target element id (no `#`), returns the projected
+ * content, or `null` when the id is unknown, unrenderable, or would recurse
+ * (the implementor carries the visited-set guard). Supplied by
+ * `ProjectGeometry`, which owns the projection machinery.
+ */
+internal fun interface FragmentLowering {
+    /** Project the element with [id] to renderables, or `null`. */
+    fun lower(id: String): kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.Renderable>?
+}
 
 /**
  * Resolves a [FilterValue] against an [SvgDocument] into a [FilterGraphSpec]
@@ -75,6 +89,7 @@ internal object FilterProjection {
         onIssue: IssueSink,
         subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
         viewport: Rect? = null,
+        fragments: FragmentLowering? = null,
     ): FilterGraphSpec? =
         when (filter) {
             null -> {
@@ -102,6 +117,7 @@ internal object FilterProjection {
                             primitiveUnits = svgFilter.primitiveUnits,
                             region = resolveFilterRegion(svgFilter, subjectBounds, viewport),
                         ),
+                        fragments,
                     )
                 }
             }
@@ -118,6 +134,7 @@ internal object FilterProjection {
                         primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
                         region = null,
                     ),
+                    fragments,
                 )
             }
         }
@@ -243,6 +260,7 @@ internal object FilterProjection {
         primitives: ImmutableList<FilterPrimitive>,
         onIssue: IssueSink,
         ctx: UnitsContext,
+        fragments: FragmentLowering?,
     ): FilterGraphSpec? {
         if (primitives.isEmpty()) return null
         val byResult = mutableMapOf<String, Int>()
@@ -295,7 +313,11 @@ internal object FilterProjection {
                     // have no referenced input at all — both default to the
                     // whole filter region per §15.7.5 (the implicit chained
                     // input a generator carries is ignored).
-                    is FilterPrimitive.Tile, is FilterPrimitive.Flood -> null
+                    is FilterPrimitive.Tile,
+                    is FilterPrimitive.Flood,
+                    is FilterPrimitive.Turbulence,
+                    is FilterPrimitive.Image,
+                    -> null
 
                     else -> unionOfInputSubregions(inputs, effective)
                 }
@@ -303,7 +325,7 @@ internal object FilterProjection {
             effective[index] = subregion
             nodes +=
                 FilterNodeSpec(
-                    op = primitiveToSpec(primitive, ctx),
+                    op = primitiveToSpec(primitive, ctx, onIssue, fragments),
                     inputs = inputs,
                     subregion = subregion,
                 )
@@ -432,6 +454,8 @@ internal object FilterProjection {
     private fun primitiveToSpec(
         primitive: FilterPrimitive,
         ctx: UnitsContext,
+        onIssue: IssueSink,
+        fragments: FragmentLowering?,
     ): RenderEffectSpec {
         // primitiveUnits=objectBoundingBox (issue #235): length-valued
         // primitive attributes scale by the subject bbox — X lengths by its
@@ -537,8 +561,197 @@ internal object FilterProjection {
             is FilterPrimitive.Tile -> {
                 RenderEffectSpec.Tile
             }
+
+            is FilterPrimitive.DiffuseLighting -> {
+                val light = primitive.light
+                if (light == null) {
+                    onIssue.report(
+                        SvgIssue(Severity.Warning, "feDiffuseLighting has no light-source child; primitive disabled", null),
+                    )
+                    DISABLED_GENERATOR
+                } else if (primitive.diffuseConstant < 0f) {
+                    // Negative kd is an error (SVG 15.14): the primitive renders
+                    // nothing (Skia rejects it with a native crash).
+                    DISABLED_GENERATOR
+                } else {
+                    RenderEffectSpec.DiffuseLighting(
+                        surfaceScale = primitive.surfaceScale,
+                        diffuseConstant = primitive.diffuseConstant,
+                        lightingColor = primitive.lightingColor,
+                        light = scaleLight(light, fx, fy, fDiag),
+                    )
+                }
+            }
+
+            is FilterPrimitive.SpecularLighting -> {
+                val light = primitive.light
+                if (light == null) {
+                    onIssue.report(
+                        SvgIssue(Severity.Warning, "feSpecularLighting has no light-source child; primitive disabled", null),
+                    )
+                    DISABLED_GENERATOR
+                } else if (primitive.specularConstant < 0f || primitive.specularExponent < 1f) {
+                    // ks < 0 and exponent outside [1, 128] are errors (SVG 15.25):
+                    // render nothing. Values ABOVE 128 clamp instead (resvg parity).
+                    DISABLED_GENERATOR
+                } else {
+                    RenderEffectSpec.SpecularLighting(
+                        surfaceScale = primitive.surfaceScale,
+                        specularConstant = primitive.specularConstant,
+                        specularExponent = primitive.specularExponent.coerceAtMost(128f),
+                        lightingColor = primitive.lightingColor,
+                        light = scaleLight(light, fx, fy, fDiag),
+                    )
+                }
+            }
+
+            is FilterPrimitive.Turbulence -> {
+                RenderEffectSpec.Turbulence(
+                    baseFrequencyX = primitive.baseFrequencyX,
+                    baseFrequencyY = primitive.baseFrequencyY,
+                    // Skia rejects negative octave counts with a native crash;
+                    // 0 renders the same empty noise as resvg.
+                    numOctaves = primitive.numOctaves.coerceAtLeast(0),
+                    seed = primitive.seed,
+                    stitchTiles = primitive.stitchTiles,
+                    fractalNoise = primitive.fractalNoise,
+                )
+            }
+
+            is FilterPrimitive.Image -> {
+                imageToSpec(primitive, ctx, onIssue, fragments)
+            }
         }
     }
+
+    /**
+     * A primitive that must render NOTHING (missing light source, unresolvable
+     * feImage href): a fully transparent flood, which composes as empty output
+     * anywhere in the graph — matching resvg's disabled-primitive behaviour.
+     */
+    private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(0f, 0f, 0f, 0f))
+
+    /**
+     * Resolve one `feImage` (issue #214) to its spec: a fragment reference
+     * (`#id`) lowers the referenced element through [fragments] (recursion-
+     * guarded by the caller — a cycle or unknown id returns `null`); any other
+     * href expects the asset pass to have populated [FilterPrimitive.Image.image].
+     * Unresolvable either way -> warn + [DISABLED_GENERATOR].
+     */
+    private fun imageToSpec(
+        primitive: FilterPrimitive.Image,
+        ctx: UnitsContext,
+        onIssue: IssueSink,
+        fragments: FragmentLowering?,
+    ): RenderEffectSpec {
+        val href = primitive.href
+        if (href.startsWith("#")) {
+            val content = fragments?.lower(href.drop(1))
+            return if (content == null || content.isEmpty()) {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "feImage href '$href' does not reference a renderable element; primitive disabled", null),
+                )
+                DISABLED_GENERATOR
+            } else {
+                RenderEffectSpec.ImageFragment(
+                    content = content,
+                    dx = subComponent(primitive.subregion?.x, ctx, horizontal = true) ?: 0f,
+                    dy = subComponent(primitive.subregion?.y, ctx, horizontal = false) ?: 0f,
+                )
+            }
+        }
+        return when (val ref = primitive.image) {
+            is ImageRef.Resolved -> {
+                // feImage places its raster like <image>: AUTHORED subregion
+                // components win; unset ones default to position 0 and the
+                // image's NATURAL size (not the filter region - resvg parity).
+                RenderEffectSpec.ImageRaster(
+                    image = ref,
+                    dst =
+                        Rect(
+                            x = subComponent(primitive.subregion?.x, ctx, horizontal = true) ?: 0f,
+                            y = subComponent(primitive.subregion?.y, ctx, horizontal = false) ?: 0f,
+                            width = subComponent(primitive.subregion?.width, ctx, horizontal = true) ?: ref.width.toFloat(),
+                            height = subComponent(primitive.subregion?.height, ctx, horizontal = false) ?: ref.height.toFloat(),
+                        ),
+                    fit = primitive.preserveAspectRatio,
+                )
+            }
+
+            is ImageRef.Unresolved -> {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "feImage href '$href' is not a loaded image; primitive disabled", null),
+                )
+                DISABLED_GENERATOR
+            }
+        }
+    }
+
+    /**
+     * Resolve ONE authored subregion component in `primitiveUnits` space
+     * (feImage placement, issue #214), or `null` when unauthored — the
+     * caller supplies the feImage-specific default.
+     */
+    private fun subComponent(
+        length: Length?,
+        ctx: UnitsContext,
+        horizontal: Boolean,
+    ): Float? {
+        length ?: return null
+        return when (ctx.primitiveUnits) {
+            FilterUnits.OBJECT_BOUNDING_BOX -> {
+                val extent = if (horizontal) ctx.bbox.width else ctx.bbox.height
+                val origin = if (horizontal) ctx.bbox.x else ctx.bbox.y
+                origin + obbFraction(length, 0f) * extent
+            }
+
+            FilterUnits.USER_SPACE_ON_USE -> {
+                val vp = if (horizontal) ctx.viewport?.width else ctx.viewport?.height
+                length.resolve(LengthContext(viewportRefLength = vp ?: 0f, fontSize = 16f))
+            }
+        }
+    }
+
+    /**
+     * Scale a light source's user-space positions for
+     * `primitiveUnits="objectBoundingBox"` (issue #235 rules): x by the bbox
+     * width, y by its height, z by the spec diagonal. [LightSource.Distant]
+     * is angles-only and passes through.
+     */
+    private fun scaleLight(
+        light: LightSource,
+        fx: Float,
+        fy: Float,
+        fDiag: Float,
+    ): LightSource =
+        when (light) {
+            is LightSource.Distant -> {
+                light
+            }
+
+            is LightSource.Point -> {
+                if (fx == 1f && fy == 1f && fDiag == 1f) {
+                    light
+                } else {
+                    LightSource.Point(light.x * fx, light.y * fy, light.z * fDiag)
+                }
+            }
+
+            is LightSource.Spot -> {
+                if (fx == 1f && fy == 1f && fDiag == 1f) {
+                    light
+                } else {
+                    light.copy(
+                        x = light.x * fx,
+                        y = light.y * fy,
+                        z = light.z * fDiag,
+                        pointsAtX = light.pointsAtX * fx,
+                        pointsAtY = light.pointsAtY * fy,
+                        pointsAtZ = light.pointsAtZ * fDiag,
+                    )
+                }
+            }
+        }
 
     /**
      * Expand [bounds] by the graph's aggregated spread so parent layers and the
@@ -579,7 +792,18 @@ internal object FilterProjection {
             // spreadPadding — so it is special-cased before the generic path.
             val (nx, ny) =
                 when (node.op) {
-                    is RenderEffectSpec.Flood -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+                    // Region-filling ops: feFlood plus the F4 generators and
+                    // lighting primitives (#212/#213/#214) all fill the SVG
+                    // default filter region — bbox outset by 10% per side —
+                    // so their outset is bbox-proportional like Flood's.
+                    is RenderEffectSpec.Flood,
+                    is RenderEffectSpec.DiffuseLighting,
+                    is RenderEffectSpec.SpecularLighting,
+                    is RenderEffectSpec.Turbulence,
+                    is RenderEffectSpec.ImageRaster,
+                    is RenderEffectSpec.ImageFragment,
+                    -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+
                     else -> spreadPadding(node.op)
                 }
             padX += nx
@@ -681,6 +905,29 @@ internal object FilterProjection {
             }
 
             RenderEffectSpec.Merge -> {
+                Pair(0f, 0f)
+            }
+
+            // Lighting reads a 3x3 neighbourhood for the surface normal —
+            // no meaningful geometric outset (issue #212).
+            is RenderEffectSpec.DiffuseLighting -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.SpecularLighting -> {
+                Pair(0f, 0f)
+            }
+
+            // Generators fill their region in place (issues #213/#214).
+            is RenderEffectSpec.Turbulence -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.ImageRaster -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.ImageFragment -> {
                 Pair(0f, 0f)
             }
 

@@ -2566,6 +2566,122 @@
 # region gap closed. ≥99 MARGIN 1 → floor 99.
 "filters/flood-opacity/50percent.svg" = 99
 
+# --- F4 heavy filter leaves: lighting (#212), feTurbulence (#213), feImage (#214) ---
+# Probe sweep 2026-07-03. Lighting lowers to the Skia make*Lit* family;
+# turbulence to Skia's Perlin shader (the SVG 15.24 reference algorithm);
+# feImage rasters via makeImage (subregion placement, <image> fit) and
+# fragments by rasterizing the projected content over the filter region
+# (recursion-guarded, ADR-0020). Tier-1 margin policy (>=99 -> -1;
+# [85,99) -> -2). The dominant skip reason is the linearRGB
+# color-interpolation-filters default (evaluated in sRGB until F5).
+#
+# feDiffuseLighting (#212):
+"filters/feDiffuseLighting/diffuseConstant=-1.svg" = 99
+"filters/feDiffuseLighting/diffuseConstant=0.svg" = 99
+"filters/feDiffuseLighting/lighting-color=currentColor-without-color.svg" = 99
+"filters/feDiffuseLighting/no-light-source.svg" = 99
+"filters/feDiffuseLighting/diffuseConstant=5.svg" = 90
+"filters/feDiffuseLighting/lighting-color=hsla.svg" = 89
+"filters/feDiffuseLighting/lighting-color=seagreen.svg" = 87
+"filters/feDiffuseLighting/surfaceScale=0.svg" = 88
+"filters/feDiffuseLighting/surfaceScale=1.33.svg" = 88
+"filters/feDiffuseLighting/surfaceScale=5.svg" = 84
+# linearRGB default (F5 lifts these; sRGB evaluation is ~20 SSIM shy):
+"filters/feDiffuseLighting/single-light-source.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/single-light-source-with-comment.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/single-light-source-with-desc.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/single-light-source-with-invalid-child.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/single-light-source-with-title.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/single-light-source-with-title-and-desc.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/multiple-light-sources.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/surfaceScale=-10.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/lighting-color=inherit.svg" = "skip"  # 80.17 - linearRGB (F5)
+"filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = "skip"  # 77.66 - linearRGB (F5)
+"filters/feDiffuseLighting/complex-transform.svg" = "skip"  # 22.69 - Skia lighting under a rotated CTM diverges
+"filters/feDiffuseLighting/lighting-color=currentColor.svg" = "skip"  # 1.35 - cascaded `color` not visible at filter scope (initial black used)
+#
+# feSpecularLighting (#212):
+"filters/feSpecularLighting/specularExponent=0.svg" = 99
+"filters/feSpecularLighting/specularExponent=256.svg" = 98
+"filters/feSpecularLighting/with-feSpotLight.svg" = 94
+"filters/feSpecularLighting/lighting-color=hsla.svg" = 90
+"filters/feSpecularLighting/with-feDistantLight.svg" = 86
+"filters/feSpecularLighting/with-feSpotLight-and-specular-and-exponent.svg" = 86
+"filters/feSpecularLighting/with-fePointLight.svg" = "skip"  # 81.29 - linearRGB (F5)
+"filters/feSpecularLighting/with-feSpotLight-and-specularConstant=5.svg" = "skip"  # 71.40 - linearRGB + spot falloff divergence
+#
+# feDistantLight / fePointLight / feSpotLight (#212):
+"filters/feDistantLight/negative-azimuth-and-elevation.svg" = 99
+"filters/feDistantLight/only-elevation.svg" = 88
+"filters/feDistantLight/default-attributes.svg" = 87
+"filters/feDistantLight/only-azimuth.svg" = 87
+"filters/fePointLight/default-attributes.svg" = 90
+"filters/fePointLight/complex-transform.svg" = "skip"  # 22.56 - Skia lighting under a rotated CTM diverges
+"filters/fePointLight/custom-attributes.svg" = "skip"  # 50.20 - Skia point-light z/eye model diverges from the spec reference
+"filters/fePointLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 78.49 - linearRGB (F5)
+"filters/feSpotLight/default-attributes.svg" = 99
+"filters/feSpotLight/limitingConeAngle=0.svg" = 99
+"filters/feSpotLight/limitingConeAngle=30.svg" = 90
+"filters/feSpotLight/limitingConeAngle=-30.svg" = 90
+"filters/feSpotLight/limitingConeAngle-anti-aliasing.svg" = 90
+"filters/feSpotLight/complex-transform.svg" = 83
+"filters/feSpotLight/custom-attributes.svg" = "skip"  # 64.52 - Skia spot falloff model diverges
+"filters/feSpotLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 68.91 - linearRGB + falloff
+"filters/feSpotLight/specularExponent=10.svg" = "skip"  # 74.83 - Skia spot falloff exponent diverges
+"filters/feSpotLight/specularExponent=-10.svg" = "skip"  # 77.16 - negative falloff handling diverges
+"filters/feSpotLight/specularExponent=0.5.svg" = "skip"  # 78.76 - Skia spot falloff exponent diverges
+"filters/feSpotLight/with-all-pointsAt.svg" = "skip"  # 75.51 - Skia spot aim/falloff diverges
+#
+# feTurbulence (#213):
+"filters/feTurbulence/baseFrequency=-0.05.svg" = 99
+"filters/feTurbulence/no-attributes.svg" = 99
+"filters/feTurbulence/numOctaves=-1.svg" = 99
+"filters/feTurbulence/numOctaves=0.svg" = 99
+"filters/feTurbulence/color-interpolation-filters=sRGB.svg" = 98
+"filters/feTurbulence/type=fractalNoise.svg" = 93
+"filters/feTurbulence/complex-transform.svg" = 88
+"filters/feTurbulence/baseFrequency=0.05-0.01.svg" = 86
+"filters/feTurbulence/baseFrequency=0.05-0.svg" = 85
+"filters/feTurbulence/seed=20.svg" = 85
+"filters/feTurbulence/baseFrequency=0.01.svg" = 85
+"filters/feTurbulence/seed=-20.svg" = 84
+"filters/feTurbulence/baseFrequency=0.05-0.05.svg" = 84
+"filters/feTurbulence/primitiveUnits=objectBoundingBox.svg" = 84
+"filters/feTurbulence/seed=1.5.svg" = 84
+"filters/feTurbulence/type=invalid.svg" = 84
+"filters/feTurbulence/numOctaves=5.svg" = 83
+"filters/feTurbulence/stitchTiles=stitch.svg" = "skip"  # 75.25 - Skia stitch tile-size semantics diverge
+"filters/feTurbulence/baseFrequency=0.05--0.01.svg" = "skip"  # 80.85 - negative y-frequency handling diverges
+#
+# feImage (#214):
+"filters/feImage/with-x-y.svg" = 99
+"filters/feImage/with-x-y-and-protruding-subregion-1.svg" = 99
+"filters/feImage/with-x-y-and-protruding-subregion-2.svg" = 99
+"filters/feImage/empty.svg" = 99
+"filters/feImage/link-to-an-invalid-element.svg" = 99
+"filters/feImage/recursive-links-1.svg" = 99
+"filters/feImage/recursive-links-2.svg" = 99
+"filters/feImage/self-recursive.svg" = 99
+"filters/feImage/embedded-png.svg" = 98
+"filters/feImage/simple-case.svg" = 98
+"filters/feImage/preserveAspectRatio=none.svg" = 98
+"filters/feImage/with-subregion-1.svg" = 98
+"filters/feImage/with-subregion-2.svg" = 98
+"filters/feImage/with-subregion-3.svg" = 98
+"filters/feImage/with-subregion-4.svg" = 98
+"filters/feImage/with-subregion-5.svg" = 98
+"filters/feImage/link-to-an-element-outside-defs-2.svg" = 93
+"filters/feImage/link-on-an-element-with-transform.svg" = 91
+"filters/feImage/link-to-an-element-with-opacity.svg" = 91
+"filters/feImage/link-to-an-element.svg" = 90
+"filters/feImage/link-to-g.svg" = 90
+"filters/feImage/link-to-use.svg" = 90
+"filters/feImage/link-to-an-element-with-transform.svg" = 88
+"filters/feImage/svg.svg" = "skip"  # 52.95 - SVG-in-image decoding (#184a)
+"filters/feImage/link-to-an-element-outside-defs-1.svg" = "skip"  # 82.64 - fragment raster crispness under the region crop
+"filters/feImage/link-on-an-element-with-complex-transform.svg" = "skip"  # 83.78 - fragment raster under a rotated CTM
+"filters/feImage/chained-feImage.svg" = "skip"  # 83.83 - chained fragment re-rasterization softness
+
 # --- filters/filter-functions (FLT-8 #206) ---
 #
 # DEFERRED fixtures (no entry):

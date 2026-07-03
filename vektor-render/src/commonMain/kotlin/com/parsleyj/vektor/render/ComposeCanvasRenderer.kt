@@ -187,6 +187,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.effect,
                             container.blendMode,
                             container.isolated,
+                            drawNodes = { nodes -> for (n in nodes) drawNode(this, n, textMeasurer, paths, childScale) },
                         ) {
                             // Viewport background fill (issue #227): draw a filled rect
                             // covering the viewport before any content, when the root
@@ -676,13 +677,14 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         effect: FilterGraphSpec?,
         blendMode: BlendMode,
         isolated: Boolean,
+        noinline drawNodes: DrawScope.(List<Renderable>) -> Unit,
         noinline block: DrawScope.() -> Unit,
     ) {
         if (effect == null) {
             withCompositingLayer(opacity, bounds, blendMode, isolated, block)
         } else {
             // Known limitation: blend on a filtered group not composited
-            renderWithEffect(this, bounds, effect, opacity, block)
+            renderWithEffect(this, bounds, effect, opacity, drawNodes, block)
         }
     }
 

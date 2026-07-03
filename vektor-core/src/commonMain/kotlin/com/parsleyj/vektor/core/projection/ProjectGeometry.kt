@@ -54,6 +54,7 @@ import com.parsleyj.vektor.core.path.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.FragmentLowering
 import com.parsleyj.vektor.core.projection.internal.MarkerProjection
 import com.parsleyj.vektor.core.projection.internal.MaskChildLowering
 import com.parsleyj.vektor.core.projection.internal.MaskProjection
@@ -443,6 +444,7 @@ internal class BasicShapesProjectGeometry(
                         ctx.onIssue,
                         subjectBounds = childBounds,
                         viewport = ctx.doc.root.viewBox,
+                        fragments = filterFragmentLowering(ctx, parentCtm, visited),
                     )
                 val bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds
                 val clipDefinition =
@@ -573,7 +575,7 @@ internal class BasicShapesProjectGeometry(
         maybeWrapWithMask(
             style,
             ctx,
-            maybeWrapWithFilter(style, ctx, raw, applyFilter),
+            maybeWrapWithFilter(style, ctx, raw, applyFilter, parentCtm, visited),
             parentCtm,
             visited,
             applyFilter,
@@ -734,6 +736,8 @@ internal class BasicShapesProjectGeometry(
         ctx: ProjectionContext,
         child: Renderable?,
         applyFilter: Boolean = true,
+        parentCtm: Affine = Affine.identity(),
+        visited: Set<String> = emptySet(),
     ): Renderable? {
         child ?: return null
         if (!applyFilter) return child
@@ -745,6 +749,7 @@ internal class BasicShapesProjectGeometry(
                 ctx.onIssue,
                 subjectBounds = childBounds,
                 viewport = ctx.doc.root.viewBox,
+                fragments = filterFragmentLowering(ctx, parentCtm, visited),
             ) ?: return child
         val wrapperBounds = FilterProjection.outsetBounds(childBounds, effect)
         val wrappedChild = child.withCtm(Affine.identity())
@@ -758,6 +763,35 @@ internal class BasicShapesProjectGeometry(
             effect = effect,
         )
     }
+
+    /**
+     * Build the `feImage` fragment lowering (issue #214) for one filter
+     * resolution: looks the target id up in the document, guards recursion
+     * through the shared [visited] set (a repeated id — self-recursive or
+     * mutually-recursive feImage chains — returns `null`, disabling the
+     * primitive), and projects the referenced element in its own user space.
+     */
+    private fun filterFragmentLowering(
+        ctx: ProjectionContext,
+        parentCtm: Affine,
+        visited: Set<String>,
+    ): FragmentLowering =
+        FragmentLowering { id ->
+            if (id in visited) {
+                ctx.onIssue.report(
+                    SvgIssue(Severity.Warning, "feImage href '#$id' is recursive; primitive disabled", null),
+                )
+                null
+            } else {
+                val target = ctx.doc.elementsById[id]
+                if (target == null) {
+                    null
+                } else {
+                    project(target, ctx, parentCtm, visited + id)
+                        ?.let { persistentListOf(it) }
+                }
+            }
+        }
 
     /**
      * Project the `<marker>` symbol instances for one marker-bearing leaf whose

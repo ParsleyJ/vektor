@@ -182,6 +182,14 @@ class ShapeFixtureScoreProbe {
                 "text/alignment-baseline",
                 // Nested <svg> viewports (S2: #179).
                 "structure/svg",
+                // Heavy filter leaves (F4: #212 #213 #214).
+                "filters/feDiffuseLighting",
+                "filters/feSpecularLighting",
+                "filters/feDistantLight",
+                "filters/fePointLight",
+                "filters/feSpotLight",
+                "filters/feTurbulence",
+                "filters/feImage",
             )
     }
 }
