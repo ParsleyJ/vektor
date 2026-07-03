@@ -1,0 +1,134 @@
+package com.parsleyj.vektor.render
+
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DecodedImage
+import com.parsleyj.vektor.core.ImageDecoder
+import com.parsleyj.vektor.core.geometry.LengthContext
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.rasterize
+import kotlin.math.ceil
+
+/**
+ * An [ImageDecoder] that decodes SVG documents referenced by `<image>`
+ * (issue #184a) on top of a [platform] raster codec: payloads the codec
+ * rejects are sniffed for SVG markup, parsed, and rasterized off-screen at
+ * [SVG_IMAGE_RASTER_SCALE]× their intrinsic size. The reported
+ * [DecodedImage] dimensions are the INTRINSIC user units (so `<image>`
+ * auto-sizing behaves like a raster with that natural size) while the
+ * backing bitmap is the oversampled render (the draw-time fit rescales).
+ *
+ * **Recursion guard (ADR-0020 policy, keyed by content):** [seen] carries
+ * the content hashes of every SVG payload currently being decoded up the
+ * chain. A payload whose hash is already present — a self- or mutually-
+ * recursive image reference — refuses to decode (`null` → the `<image>`
+ * stays unresolved and paints nothing, matching resvg), as does any chain
+ * deeper than [MAX_SVG_IMAGE_DEPTH]. The inner rasterize re-enters through
+ * a new decoder carrying the grown set.
+ *
+ * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
+ * available in this tier (documented limitation; the fixtures stay
+ * explicit skips).
+ */
+internal class SvgAwareImageDecoder(
+    private val platform: ImageDecoder,
+    private val resolver: AssetResolver,
+    private val seen: Set<Int> = emptySet(),
+) : ImageDecoder {
+    override suspend fun decode(bytes: ByteArray): DecodedImage? {
+        platform.decode(bytes)?.let { return it }
+        val text = svgTextOrNull(bytes) ?: return null
+        val hash = bytes.contentHashCode()
+        if (hash in seen || seen.size >= MAX_SVG_IMAGE_DEPTH) return null
+        val doc =
+            try {
+                parse(text).doc
+            } catch (_: Exception) {
+                return null
+            }
+        val (w, h) = intrinsicSizeOf(doc)
+        if (w <= 0f || h <= 0f) return null
+        // Oversampling relies on the viewBox fit to scale content into the
+        // larger canvas; a viewBox-less document draws 1:1 user units, so it
+        // must rasterize at exactly its intrinsic size.
+        val scale = if (doc.root.viewBox != null) SVG_IMAGE_RASTER_SCALE else 1f
+        val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = 16f)
+        val hasIntrinsic =
+            doc.root.width
+                ?.takeIf { it.unit != LengthUnit.PERCENT }
+                ?.resolve(ctxLen) != null &&
+                doc.root.height
+                    ?.takeIf { it.unit != LengthUnit.PERCENT }
+                    ?.resolve(ctxLen) != null
+        val bitmap =
+            rasterize(
+                doc,
+                IntSize(
+                    ceil(w * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
+                    ceil(h * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
+                ),
+                assetResolver = resolver,
+                imageDecoder = SvgAwareImageDecoder(platform, resolver, seen + hash),
+            ).bitmap
+        return DecodedImage(ceil(w).toInt(), ceil(h).toInt(), BitmapKey(bitmap), hasIntrinsicSize = hasIntrinsic)
+    }
+}
+
+/**
+ * Sniff [bytes] for SVG markup: decoded as UTF-8, the payload must contain
+ * an `<svg` start tag within its first non-whitespace region (XML prologs,
+ * comments and DOCTYPEs allowed before it). Returns the text, or `null`
+ * for non-SVG payloads (including gzip'd SVGZ, which starts 0x1F 0x8B).
+ */
+private fun svgTextOrNull(bytes: ByteArray): String? {
+    if (bytes.size < 4) return null
+    // Quick binary rejections: gzip magic, PNG/JPEG/GIF signatures.
+    if (bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()) return null
+    val text =
+        try {
+            bytes.decodeToString(throwOnInvalidSequence = true)
+        } catch (_: Exception) {
+            return null
+        }
+    val head = text.take(SVG_SNIFF_WINDOW)
+    return if ("<svg" in head) text else null
+}
+
+/**
+ * The document's intrinsic size in user units (SVG-in-image sizing,
+ * issue #184): the root's absolute `width`/`height` when authored
+ * (percentages have no containing block here and are ignored), else the
+ * `viewBox` dimensions, else the CSS 100×100 fallback resvg uses.
+ */
+private fun intrinsicSizeOf(doc: SvgDocument): Pair<Float, Float> {
+    val root = doc.root
+    val ctx = LengthContext(viewportRefLength = 0f, fontSize = 16f)
+    val w = root.width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(ctx)
+    val h = root.height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(ctx)
+    if (w != null && h != null) return Pair(w, h)
+    root.viewBox?.let { vb ->
+        // One authored absolute dimension keeps the viewBox aspect.
+        if (w != null) return Pair(w, w * vb.height / vb.width)
+        if (h != null) return Pair(h * vb.width / vb.height, h)
+        return Pair(vb.width, vb.height)
+    }
+    return Pair(w ?: DEFAULT_INTRINSIC, h ?: DEFAULT_INTRINSIC)
+}
+
+/** Oversampling factor for the off-screen SVG raster (crispness under upscale). */
+private const val SVG_IMAGE_RASTER_SCALE = 2.5f
+
+/** Recursion-depth cap for SVG-in-image chains (ADR-0020). */
+private const val MAX_SVG_IMAGE_DEPTH = 4
+
+/** Hard cap on the off-screen raster's pixel dimensions. */
+private const val MAX_SVG_IMAGE_DIM = 4096
+
+/** Sniff window for the `<svg` start tag. */
+private const val SVG_SNIFF_WINDOW = 1024
+
+/** Intrinsic fallback when neither size nor viewBox is authored (resvg parity). */
+private const val DEFAULT_INTRINSIC = 100f

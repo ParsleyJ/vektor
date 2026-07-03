@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.chain
@@ -43,6 +44,7 @@ import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
 import com.parsleyj.vektor.render.RenderKoin
+import com.parsleyj.vektor.render.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.platformTextMeasurer
@@ -104,6 +106,7 @@ suspend fun rasterize(
     viewId: String? = null,
     assetResolver: AssetResolver = DataUriAssetResolver(),
     onIssue: (SvgIssue) -> Unit = {},
+    imageDecoder: ImageDecoder? = null,
 ): RasterizeResult {
     val collector = IssueCollector(onIssue)
     val geo = computeOutputGeometry(size, density, padding, LayoutDirection.Ltr)
@@ -141,7 +144,10 @@ suspend fun rasterize(
         )
     val tree =
         cache.get(cacheKey) ?: run {
-            val loaded = loadAssets(document, assetResolver, DefaultImageDecoder, collector::report)
+            // SVG-in-image (issue #184a): the default decoder falls back to
+            // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
+            val decoder = imageDecoder ?: SvgAwareImageDecoder(DefaultImageDecoder, assetResolver)
+            val loaded = loadAssets(document, assetResolver, decoder, collector::report)
             val computed = loaded.renderTree(onIssue = collector::report)
             cache.put(cacheKey, computed)
             computed

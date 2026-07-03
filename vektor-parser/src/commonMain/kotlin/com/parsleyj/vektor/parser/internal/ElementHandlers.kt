@@ -307,6 +307,8 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
                 style = common.style,
                 transform = common.transform,
                 id = common.id,
+                width = width,
+                height = height,
             )
         }
     rootViewport?.let { ctx.popViewport() }

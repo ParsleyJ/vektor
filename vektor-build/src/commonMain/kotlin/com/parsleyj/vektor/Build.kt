@@ -607,6 +607,8 @@ object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
+        width: Length? = null,
+        height: Length? = null,
     ): SvgSvg =
         SvgSvg(
             nodeId = NodeId.mint(),
@@ -616,6 +618,8 @@ object Build {
             style = style,
             transform = transform,
             id = id,
+            width = width,
+            height = height,
         )
 
     /**

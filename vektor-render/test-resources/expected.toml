@@ -1246,25 +1246,29 @@
 # (MARGIN 2, [95,99) bucket).
 "structure/image/width-and-height-set-to-auto.svg" = 96
 
-# SVG-as-image: out of scope (raster decoder only) — the image
-# area stays blank while the references render the embedded SVG.
-"structure/image/embedded-svg-without-mime.svg" = "fail"
-"structure/image/embedded-svg.svg" = "fail"
+# SVG-as-image (S3 #184a, probe 2026-07-03): SvgAwareImageDecoder
+# parses + off-screen rasterizes SVG payloads at 2.5x their intrinsic
+# size, recursion-guarded by content hash (ADR-0020 policy). Margin
+# policy floors.
+"structure/image/embedded-svg.svg" = 95
+"structure/image/embedded-svg-without-mime.svg" = 95
+"structure/image/external-svg.svg" = 95
+"structure/image/external-svg-with-transform.svg" = 95
+"structure/image/embedded-svg-with-text.svg" = 98  # live 99.94 - real render now, not the old lucky near-miss
+"structure/image/preserveAspectRatio=none-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMaxYMax-meet-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMidYMid-meet-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMinYMin-meet-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMidYMid-slice-on-svg.svg" = 94
+"structure/image/preserveAspectRatio=xMaxYMax-slice-on-svg.svg" = 92
+"structure/image/preserveAspectRatio=xMinYMin-slice-on-svg.svg" = 91
+#
+# SVGZ needs a gzip inflater, unavailable cross-platform in this tier
+# (documented limitation in SvgImageDecoding.kt):
 "structure/image/embedded-svgz.svg" = "fail"
-"structure/image/external-svg-with-transform.svg" = "fail"
-"structure/image/external-svg.svg" = "fail"
 "structure/image/external-svgz.svg" = "fail"
-"structure/image/preserveAspectRatio=none-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMaxYMax-meet-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMaxYMax-slice-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMidYMid-meet-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMidYMid-slice-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMinYMin-meet-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMinYMin-slice-on-svg.svg" = "fail"
+# External network URL: the harness never fetches (by design).
 "structure/image/url-to-svg.svg" = "fail"
-# SVG-as-image scoring 97.68 only because the fixture is mostly
-# background — a lucky near-miss, not a render; do not pin.
-"structure/image/embedded-svg-with-text.svg" = "skip"
 
 # External network URL: the harness never fetches (by design).
 "structure/image/url-to-png.svg" = "fail"

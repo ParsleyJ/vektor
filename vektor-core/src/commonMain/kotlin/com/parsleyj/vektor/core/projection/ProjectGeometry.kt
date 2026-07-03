@@ -1031,9 +1031,13 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
     ): ImageLike? {
+        // Content without a TRUE intrinsic size (an SVG payload whose root
+        // has no absolute width/height, issue #184a) must not feed the
+        // auto-sizing derivation — resvg renders nothing for an auto-sized
+        // <image> over such content.
         val intrinsic: Pair<Float, Float>? =
             when (val ref = node.href) {
-                is ImageRef.Resolved -> ref.width.toFloat() to ref.height.toFloat()
+                is ImageRef.Resolved -> if (ref.hasIntrinsicSize) ref.width.toFloat() to ref.height.toFloat() else null
                 is ImageRef.Unresolved -> null
             }
         // SVG2 default sizing: a single auto dimension derives from the

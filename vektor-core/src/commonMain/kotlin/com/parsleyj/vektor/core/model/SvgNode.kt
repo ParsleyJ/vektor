@@ -108,6 +108,10 @@ data class SvgSvg internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    /** Authored root `width`, or `null` — the SVG-in-image intrinsic size (issue #184). */
+    val width: Length? = null,
+    /** Authored root `height`, or `null`. */
+    val height: Length? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {

@@ -206,7 +206,7 @@ class ImageAssetsTest {
         }
 
     @Test
-    fun `nested svg-in-image emits an actionable issue and stays unresolved`() =
+    fun `nested svg-in-image flows to the decoder instead of being rejected`() =
         runTest {
             val doc =
                 Build.document {
@@ -221,34 +221,21 @@ class ImageAssetsTest {
                     }
                 }
             val issues = mutableListOf<SvgIssue>()
-            // stubDecoder() happily decodes any bytes — so a generic decode-failure
-            // warning cannot be what fires. The issue must be emitted by mediatype
-            // detection before resolve/decode; until that code exists the node ends
-            // up Resolved and no issue is emitted, failing both assertions below.
+            // Since #184a the mediatype gate is GONE: svg+xml payloads resolve
+            // and reach the decoder, which decides (the render tier's
+            // SvgAwareImageDecoder rasterizes them; this stub happily decodes).
             val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
-            assertIs<ImageRef.Unresolved>(
+            assertIs<ImageRef.Resolved>(
                 assertIs<SvgImage>(out.root.children.single()).href,
             )
-            val issue = issues.single()
-            assertEquals(Severity.Warning, issue.severity)
-            assertNull(issue.source)
-            assertTrue(
-                "svg+xml" in issue.message,
-                "issue message must name the mediatype; got: ${issue.message}",
-            )
-            assertTrue(
-                "<use>" in issue.message && "inline" in issue.message,
-                "issue message must state the remedy (<use> / inline); got: ${issue.message}",
-            )
+            assertTrue(issues.isEmpty(), "no rejection issue anymore; got $issues")
         }
 
     @Test
-    fun `base64 nested svg-in-image is also detected before decode`() =
+    fun `base64 nested svg-in-image also flows to the decoder`() =
         runTest {
-            // data:image/svg+xml;base64,PHN2Zz4= — base64 mediatype is also svg+xml.
-            // Today this resolves (base64-decode succeeds) and stubDecoder returns
-            // DecodedImage, so the node ends up Resolved with no issue. After the fix,
-            // loadAssets must detect the svg+xml mediatype first and emit the warning.
+            // data:image/svg+xml;base64,PHN2Zz4= — base64 svg+xml payloads
+            // resolve and reach the decoder too (#184a).
             val doc =
                 Build.document {
                     svg(viewBox = null) {
@@ -263,13 +250,10 @@ class ImageAssetsTest {
                 }
             val issues = mutableListOf<SvgIssue>()
             val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
-            assertIs<ImageRef.Unresolved>(
+            assertIs<ImageRef.Resolved>(
                 assertIs<SvgImage>(out.root.children.single()).href,
             )
-            assertTrue(
-                "svg+xml" in issues.single().message,
-                "issue message must name the mediatype; got: ${issues.single().message}",
-            )
+            assertTrue(issues.isEmpty(), "no rejection issue anymore; got $issues")
         }
 
     @Test

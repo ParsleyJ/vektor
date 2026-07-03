@@ -57,6 +57,14 @@ sealed interface ImageRef {
         val key: Key,
         val width: Int,
         val height: Int,
+        /**
+         * `false` for decoded content WITHOUT a true intrinsic size — an
+         * SVG payload whose root has no absolute `width`/`height`
+         * (issue #184a). [width]/[height] then only describe the backing
+         * raster; `<image>` auto-sizing must NOT derive from them
+         * (resvg renders nothing for that combination).
+         */
+        val hasIntrinsicSize: Boolean = true,
     ) : ImageRef
 
     /**
@@ -121,20 +129,6 @@ private fun parseMeta(meta: String): DataUriMeta {
             .orEmpty()
     val isBase64 = parts.drop(1).any { it.trim().lowercase() == "base64" }
     return DataUriMeta(mediaType, isBase64)
-}
-
-private const val SVG_XML_MEDIATYPE = "image/svg+xml"
-
-/**
- * Returns `true` when [href] is a `data:` URI whose mediatype is
- * `image/svg+xml`. Reuses [parseMeta] so the detection is consistent
- * with the resolver's own base64 flag.
- */
-private fun isNestedSvgDataUri(href: String): Boolean {
-    if (!href.startsWith("data:")) return false
-    val comma = href.indexOf(',')
-    if (comma < 0) return false
-    return parseMeta(href.substring("data:".length, comma)).mediaType == SVG_XML_MEDIATYPE
 }
 
 /**
@@ -223,6 +217,8 @@ data class DecodedImage(
     val width: Int,
     val height: Int,
     val key: ImageRef.Key,
+    /** See [ImageRef.Resolved.hasIntrinsicSize]; raster codecs always `true`. */
+    val hasIntrinsicSize: Boolean = true,
 )
 
 /**
@@ -316,18 +312,6 @@ suspend fun loadAssets(
     }
     var out = doc
     for ((nodeId, href) in pending) {
-        if (isNestedSvgDataUri(href)) {
-            onIssue(
-                SvgIssue(
-                    Severity.Warning,
-                    "image href '$href' is a nested SVG (image/svg+xml); " +
-                        "nested SVG-in-<image> is not supported — reference it with <use> " +
-                        "or inline the SVG markup; leaving unresolved",
-                    null,
-                ),
-            )
-            continue
-        }
         val bytes = resolver.resolve(href)
         if (bytes == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
@@ -338,7 +322,12 @@ suspend fun loadAssets(
             onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
             continue
         }
-        out = out.setAttrInternal(nodeId, SvgImage.Href, ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+        out =
+            out.setAttrInternal(
+                nodeId,
+                SvgImage.Href,
+                ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize),
+            )
     }
     // Resolve <image> nodes inside pattern tiles.
     // Tile nodes live outside the document container-tree (SvgPattern.tile,
@@ -497,18 +486,6 @@ private suspend fun resolveTileImage(
             is ImageRef.Resolved -> return node
             is ImageRef.Unresolved -> ref.href
         }
-    if (isNestedSvgDataUri(href)) {
-        onIssue(
-            SvgIssue(
-                Severity.Warning,
-                "image href '$href' is a nested SVG (image/svg+xml); " +
-                    "nested SVG-in-<image> is not supported — reference it with <use> " +
-                    "or inline the SVG markup; leaving unresolved",
-                null,
-            ),
-        )
-        return node
-    }
     val bytes = resolver.resolve(href)
     if (bytes == null) {
         onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
@@ -519,5 +496,5 @@ private suspend fun resolveTileImage(
         onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
         return node
     }
-    return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+    return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))
 }
