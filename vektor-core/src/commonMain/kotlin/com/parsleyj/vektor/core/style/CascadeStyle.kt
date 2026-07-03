@@ -443,6 +443,8 @@ internal class InheritingCascadeStyle : CascadeStyle {
             transformOrigin = own.transformOrigin,
             // direction IS inherited: own wins, else parent's resolved value propagates.
             direction = own.direction ?: inherited.direction,
+            // writing-mode IS inherited (issue #205).
+            writingMode = own.writingMode ?: inherited.writingMode,
             // dominant-baseline IS inherited (issue #195).
             dominantBaseline = own.dominantBaseline ?: inherited.dominantBaseline,
             // alignment-baseline is NOT inherited: own value only.

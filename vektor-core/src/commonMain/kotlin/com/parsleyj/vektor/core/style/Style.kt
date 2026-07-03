@@ -587,6 +587,11 @@ data class Style(
      */
     val direction: Direction? = null,
     /**
+     * The block-flow direction of text layout (`writing-mode`, issue #205).
+     * **Inherited.** `null` → [WritingMode.HORIZONTAL_TB] via [ResolvedStyle].
+     */
+    val writingMode: WritingMode? = null,
+    /**
      * Which font baseline the pen anchors (`dominant-baseline`, issue #195).
      * **Inherited.** `null` → [DominantBaseline.AUTO] via [ResolvedStyle].
      */

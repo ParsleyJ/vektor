@@ -182,6 +182,9 @@ class ShapeFixtureScoreProbe {
                 "text/alignment-baseline",
                 // Nested <svg> viewports (S2: #179).
                 "structure/svg",
+                // Vertical writing-mode (T3: #205).
+                "text/writing-mode",
+                "text/direction",
                 // Heavy filter leaves (F4: #212 #213 #214).
                 "filters/feDiffuseLighting",
                 "filters/feSpecularLighting",

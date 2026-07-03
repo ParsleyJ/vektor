@@ -1178,6 +1178,7 @@ internal class BasicShapesProjectGeometry(
             anchor = anchor,
             runs = flattened.runs.toPersistentList(),
             textAnchor = textAnchor,
+            writingMode = node.style.resolved().writingMode,
             localBounds = localBounds,
             opacity = node.style.resolved().opacity,
             clip = clip,

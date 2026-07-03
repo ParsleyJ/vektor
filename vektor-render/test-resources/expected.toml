@@ -2924,6 +2924,37 @@
 # as-property: live 99.91. isolation set via CSS property. ≥99 MARGIN 1 → floor 98.
 "painting/isolation/as-property.svg" = 98
 
+# --- text/writing-mode (TXT-12 #205) ---
+# Probe sweep 2026-07-03 (T3 wave). Vertical writing modes lay out through
+# layoutVerticalText: per-glyph stacking down the block axis, CJK-class
+# glyphs upright with a 1-em advance, Latin-class rotated 90deg clockwise
+# about the column (central baseline on the column line). vertical-rl and
+# vertical-lr are identical single-column layouts (documented stage-1
+# scope). Tier-2 rich text_heavy form, margin-policy jvm floors.
+"text/writing-mode/horizontal-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/invalid-value.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/lr.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/lr-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/rl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/rl-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/tb.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/tb-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/inheritance.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/vertical-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/vertical-lr.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/japanese-with-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.37
+"text/writing-mode/tb-with-dx-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.47
+"text/writing-mode/tb-with-dx-on-second-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.30
+"text/writing-mode/on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
+"text/writing-mode/tb-and-punctuation.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.23
+"text/writing-mode/mixed-languages-with-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.00
+"text/writing-mode/mixed-languages-with-tb-and-underline.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.17
+"text/writing-mode/arabic-with-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.99
+"text/writing-mode/tb-with-alignment.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.99
+"text/writing-mode/tb-with-rotate.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.08
+"text/writing-mode/tb-with-rotate-and-underline.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.10
+"text/writing-mode/tb-with-dy-on-second-tspan.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.50
+
 # --- text/direction + unicode-bidi (TXT-3 #190) ---
 # Probe sweep 2026-06-26 (issue #92). direction="rtl" sets the Compose/Skia paragraph
 # base direction (LayoutDirection.Rtl + TextStyle.textDirection) and flips the RTL
@@ -2936,9 +2967,9 @@
 # Live SSIM 99.14 → ≥99 MARGIN 1 → jvm/desktop floor 98.
 "text/direction/rtl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.14 — Arabic RTL text renders correctly with direction="rtl"
 
-# rtl-with-vertical-writing-mode.svg: writing-mode="tb" combined with direction="rtl".
-# VeKTor does not implement writing-mode:tb → permanent skip.
-"text/direction/rtl-with-vertical-writing-mode.svg" = "skip"  # no writing-mode:tb support in VeKTor
+# rtl-with-vertical-writing-mode.svg: graduated by T3 #205 (vertical
+# writing modes landed): live 97.01 -> floor 95.
+"text/direction/rtl-with-vertical-writing-mode.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }
 
 # bidi-override.svg: unicode-bidi="bidi-override" direction="rtl" with mixed Latin+Arabic.
 # Live SSIM 99.03 → ≥99 MARGIN 1 → jvm/desktop floor 98. Graduated because the output

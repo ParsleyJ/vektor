@@ -39,6 +39,7 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.PI
 import kotlin.math.abs
@@ -292,6 +293,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paths: PathTranslator,
     ) {
         val measurer = textMeasurer ?: return
+        // Vertical writing modes (issue #205) take a dedicated per-glyph
+        // stacking path; the horizontal pen walk below is untouched.
+        if (node.writingMode != WritingMode.HORIZONTAL_TB) {
+            drawVerticalTextNode(scope, node, measurer, paths)
+            return
+        }
         val layout = layoutText(node, measurer)
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
@@ -353,6 +360,70 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                     baselineY = placed.penY,
                                     firstBaseline = placed.layout.firstBaseline,
                                     color = runColor,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Draw a vertical-writing-mode [TextLike] (issue #205): glyphs come
+     * pre-stacked from [layoutVerticalText]. Upright (CJK-class) glyphs
+     * draw centred on the column with their em box starting at the pen;
+     * rotated (Latin-class) glyphs turn 90° clockwise about the pen point
+     * so their baseline runs down the column. A per-character `rotate`
+     * (issue #201) composes on top.
+     */
+    private fun drawVerticalTextNode(
+        scope: DrawScope,
+        node: TextLike,
+        measurer: TextMeasurer,
+        paths: PathTranslator,
+    ) {
+        val chunks = layoutVerticalText(node, measurer)
+        scope.applyCtm(node.ctm) {
+            withClip(node.clip, paths) {
+                for (chunk in chunks) {
+                    for (g in chunk.glyphs) {
+                        if (!g.run.style.visible) continue
+                        val fill = g.run.style.fill ?: continue
+                        val color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
+                        val y = g.y + chunk.anchorShift
+                        val extraRotate = g.run.rotate ?: 0f
+                        val w =
+                            g.layout.size.width
+                                .toFloat()
+                        if (g.upright) {
+                            // Column-centred, em box top at the pen.
+                            if (extraRotate != 0f) {
+                                withTransform(
+                                    transformBlock = { rotate(degrees = extraRotate, pivot = Offset(g.x, y + g.run.style.fontSize / 2f)) },
+                                ) {
+                                    drawText(textLayoutResult = g.layout, color = color, topLeft = Offset(g.x - w / 2f, y))
+                                }
+                            } else {
+                                drawText(textLayoutResult = g.layout, color = color, topLeft = Offset(g.x - w / 2f, y))
+                            }
+                        } else {
+                            // Rotate 90° clockwise about the pen point: the glyph's
+                            // horizontal baseline run becomes a downward column run.
+                            // Drawing at topLeft.y = pen − height/2 puts the glyph's
+                            // CENTRAL baseline on the column line (vertical text
+                            // anchors the central baseline, SVG §10.7.3) — ink
+                            // straddles the column instead of hanging off one side.
+                            val h =
+                                g.layout.size.height
+                                    .toFloat()
+                            withTransform(
+                                transformBlock = { rotate(degrees = 90f + extraRotate, pivot = Offset(g.x, y)) },
+                            ) {
+                                drawText(
+                                    textLayoutResult = g.layout,
+                                    color = color,
+                                    topLeft = Offset(g.x, y - h / 2f),
                                 )
                             }
                         }

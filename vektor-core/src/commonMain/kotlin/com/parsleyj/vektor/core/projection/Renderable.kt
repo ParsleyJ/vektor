@@ -34,6 +34,7 @@ import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -959,6 +960,11 @@ data class TextLike(
     val anchor: Point,
     val runs: ImmutableList<ResolvedTextRun>,
     val textAnchor: TextAnchor,
+    /**
+     * Resolved `writing-mode` of the `<text>` element (issue #205):
+     * vertical modes stack glyphs down the block axis at draw time.
+     */
+    val writingMode: WritingMode = WritingMode.HORIZONTAL_TB,
     /**
      * Generous glyph-less estimate, computed once at projection (core
      * cannot measure glyphs — R5; the rendering adapter may re-measure

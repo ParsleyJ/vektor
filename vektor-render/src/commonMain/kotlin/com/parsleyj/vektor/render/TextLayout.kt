@@ -668,3 +668,148 @@ private class GlyphWalker(
     /** Return the collected glyphs as an immutable snapshot. */
     fun result(): List<PathPlacedGlyph> = glyphs.toList()
 }
+
+/**
+ * One glyph placed in a VERTICAL text column (issue #205): its column
+ * centre [x], the pen [y] at the glyph's block-start edge, the glyph
+ * text with its pre-measured layout, whether it draws [upright]
+ * (CJK-class) or rotated 90° clockwise (Latin-class), and the run it
+ * came from (fill/visibility at draw time).
+ */
+internal data class VerticalPlacedGlyph(
+    val run: ResolvedTextRun,
+    val layout: TextLayoutResult,
+    val x: Float,
+    val y: Float,
+    val upright: Boolean,
+)
+
+/**
+ * One vertical anchor chunk: its glyphs and the y-shift resolved from
+ * the first run's `text-anchor` along the BLOCK axis (START 0,
+ * MIDDLE −h/2, END −h).
+ */
+internal data class VerticalTextChunk(
+    val glyphs: List<VerticalPlacedGlyph>,
+    val anchorShift: Float,
+)
+
+/**
+ * Lay out a vertical-writing-mode [TextLike] (issue #205) — PURE,
+ * mirroring [layoutText]. The pen advances DOWN the block axis from the
+ * element anchor: each glyph is measured individually; CJK-class glyphs
+ * stack upright with a 1-em advance, everything else rotates 90°
+ * clockwise and advances by its measured horizontal width. A run's
+ * absolute `y` resets the pen (opening a new anchor chunk); `x` moves
+ * the column; `dx`/`dy` shift. `text-anchor` shifts each chunk along the
+ * block axis (START/MIDDLE/END → 0/−h/2/−h) — vertical text has no RTL
+ * inline flip.
+ *
+ * Stage-1 scope (documented): `vertical-rl` and `vertical-lr` lay out
+ * identically (multi-column flow direction differs only across multiple
+ * columns, which the resvg fixtures do not exercise); `textLength`
+ * groups and baseline offsets are not applied in vertical mode.
+ */
+internal fun layoutVerticalText(
+    node: TextLike,
+    measurer: TextMeasurer,
+): List<VerticalTextChunk> {
+    val accumulator = VerticalPenAccumulator(node.anchor)
+    for (run in node.runs) {
+        accumulator.startRun(run)
+        for (ch in run.content) {
+            val glyph = ch.toString()
+            val layout =
+                measurer.measure(
+                    text = run.style.toComposeAnnotatedString(glyph),
+                    style = run.style.toComposeTextStyle(),
+                    softWrap = false,
+                    density = MEASURE_DENSITY,
+                    layoutDirection = directionToLayout(run.style.direction),
+                )
+            accumulator.place(run, glyph, layout)
+        }
+    }
+    return accumulator.finish()
+}
+
+/**
+ * Running pen state for [layoutVerticalText] — the vertical mirror of
+ * [PenAccumulator], confining the walk's mutation to private members
+ * (no-closure house rule).
+ */
+private class VerticalPenAccumulator(
+    start: Point,
+) {
+    private var penX = start.x
+    private var penY = start.y
+    private val chunks = mutableListOf<MutableList<VerticalPlacedGlyph>>()
+
+    /** Apply [run]'s pen controls (x column move, y reset = new chunk, dx/dy shifts). */
+    fun startRun(run: ResolvedTextRun) {
+        val startsChunk = chunks.isEmpty() || run.y != null
+        run.x?.let { penX = it }
+        run.y?.let { penY = it }
+        penX += run.dx
+        penY += run.dy
+        if (startsChunk) chunks += mutableListOf<VerticalPlacedGlyph>()
+    }
+
+    /** Stack one measured [glyph]: upright CJK advances 1 em, rotated Latin by its width. */
+    fun place(
+        run: ResolvedTextRun,
+        glyph: String,
+        layout: TextLayoutResult,
+    ) {
+        if (chunks.isEmpty()) chunks += mutableListOf<VerticalPlacedGlyph>()
+        val upright = isUprightInVerticalText(glyph[0])
+        chunks.last() += VerticalPlacedGlyph(run, layout, penX, penY, upright)
+        penY +=
+            if (upright) {
+                run.style.fontSize
+            } else {
+                layout.size.width.toFloat()
+            }
+    }
+
+    /** Fold each chunk's block-axis anchor shift and return the layout. */
+    fun finish(): List<VerticalTextChunk> =
+        chunks.filter { it.isNotEmpty() }.map { chunk ->
+            val first = chunk.first()
+            val last = chunk.last()
+            val lastAdvance =
+                if (last.upright) {
+                    last.run.style.fontSize
+                } else {
+                    last.layout.size.width
+                        .toFloat()
+                }
+            val height = (last.y + lastAdvance) - first.y
+            val anchorShift =
+                when (first.run.style.textAnchor) {
+                    TextAnchor.START -> 0f
+                    TextAnchor.MIDDLE -> -height / 2f
+                    TextAnchor.END -> -height
+                }
+            VerticalTextChunk(chunk.toList(), anchorShift)
+        }
+
+    private companion object
+}
+
+/**
+ * CSS `text-orientation: mixed` approximation (issue #205): CJK and
+ * other East-Asian-wide characters stay upright in vertical text;
+ * everything else (Latin, digits, most punctuation) rotates 90°.
+ */
+private fun isUprightInVerticalText(ch: Char): Boolean {
+    val code = ch.code
+    return code in 0x1100..0x11FF || // Hangul Jamo
+        code in 0x2E80..0x303F || // CJK radicals, Kangxi, CJK punctuation
+        code in 0x3040..0x30FF || // Hiragana, Katakana
+        code in 0x3130..0x318F || // Hangul compatibility Jamo
+        code in 0x31F0..0x9FFF || // Katakana ext, CJK unified
+        code in 0xAC00..0xD7AF || // Hangul syllables
+        code in 0xF900..0xFAFF || // CJK compatibility ideographs
+        code in 0xFF00..0xFF60 // fullwidth forms
+}

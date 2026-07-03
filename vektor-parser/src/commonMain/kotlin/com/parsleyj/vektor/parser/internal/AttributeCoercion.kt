@@ -50,6 +50,7 @@ import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
 import com.parsleyj.vektor.core.style.VectorEffect
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -1528,6 +1529,20 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .split(' ', ',', '\t', '\n')
         .firstOrNull { it.isNotEmpty() }
         ?.toFloatOrNull()
+
+/**
+ * Parse a `writing-mode` keyword (issue #205): the CSS values plus the
+ * SVG 1.1 legacy aliases (`lr`/`lr-tb`/`rl`/`rl-tb` are horizontal —
+ * inline direction is the separate `direction` property; `tb`/`tb-rl`
+ * alias `vertical-rl`). Unknown keywords return `null` (initial applies).
+ */
+internal fun parseSvgWritingMode(raw: String): WritingMode? =
+    when (raw.trim()) {
+        "horizontal-tb", "lr", "lr-tb", "rl", "rl-tb" -> WritingMode.HORIZONTAL_TB
+        "vertical-rl", "tb", "tb-rl" -> WritingMode.VERTICAL_RL
+        "vertical-lr" -> WritingMode.VERTICAL_LR
+        else -> null
+    }
 
 /**
  * Parse a `dominant-baseline` keyword (issue #195). Returns `null` on
