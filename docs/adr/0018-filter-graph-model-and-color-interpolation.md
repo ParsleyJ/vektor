@@ -95,3 +95,41 @@ between the two changes.
   separate, currently-unscheduled gap.
 - `FilterProjection.resolve` returns `FilterGraphSpec?`; `singleOp` unwraps
   the common one-node shape for fast paths and assertions.
+
+
+## Addendum (2026-07-03) — the F5 linearRGB flip, as landed
+
+Step two shipped: `color-interpolation-filters` is read on the `<filter>`
+element (`sRGB` opts out; absent/`auto`/`linearRGB` = the linear default)
+and rides `FilterGraphSpec.linearRgb`. CSS filter functions stay sRGB (the
+spec defines them there).
+
+The renderer brackets nodes with 256-entry sRGB↔linear transfer LUTs
+(`ColorFilter.makeTableARGB`, exact γ-2.4 piecewise curves, alpha
+identity):
+
+- **colour-MIXING ops** (blur, drop-shadow, colour matrix, component
+  transfer, convolve, blend, composite, merge, displacement) linearize
+  every input and re-encode their output;
+- **working-space GENERATORS** (turbulence, lighting) produce linear
+  values directly and only encode;
+- **pure-geometry ops** (offset, tile) and **sRGB content generators**
+  (flood, feImage) pass through untouched — downstream linear nodes
+  linearize them at their own inputs, and a terminal one is already in
+  the surface encoding;
+- **morphology** skips the round-trip: per-channel min/max commutes with
+  the monotone transfer, so linear and sRGB evaluation agree;
+- **disabled pass-throughs** (blur σ ≤ 0, morphology radius ≤ 0) skip
+  bracketing entirely so a whole-graph pass-through still lowers to
+  `null` and the element draws unfiltered.
+
+Known limitations: per-PRIMITIVE `color-interpolation-filters` overrides
+are not modeled (filter-level only — the resvg fixtures exercising them
+happen to be insensitive and still pass); chained linear nodes pay an
+8-bit LUT round-trip per node (visible on none of the pinned fixtures).
+
+Re-pin outcome: ONE render change needed a fix (the disabled-blur guard
+above); no floor was lowered, 16 floors ROSE 2–13 points (the turbulence
+tranche, arithmetic composites, two `filters/filter/` chains) and
+`feDiffuseLighting/linearRGB-color-interpolation` graduated from skip.
+Issue #196 closes with this step.

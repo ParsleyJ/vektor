@@ -118,6 +118,7 @@ internal object FilterProjection {
                             region = resolveFilterRegion(svgFilter, subjectBounds, viewport),
                         ),
                         fragments,
+                        linearRgb = svgFilter.colorInterpolationLinear,
                     )
                 }
             }
@@ -135,6 +136,9 @@ internal object FilterProjection {
                         region = null,
                     ),
                     fragments,
+                    // CSS filter functions are defined in sRGB (Filter Effects
+                    // L1 §2): color-interpolation-filters does not apply.
+                    linearRgb = false,
                 )
             }
         }
@@ -261,6 +265,7 @@ internal object FilterProjection {
         onIssue: IssueSink,
         ctx: UnitsContext,
         fragments: FragmentLowering?,
+        linearRgb: Boolean,
     ): FilterGraphSpec? {
         if (primitives.isEmpty()) return null
         val byResult = mutableMapOf<String, Int>()
@@ -331,7 +336,7 @@ internal object FilterProjection {
                 )
             primitive.result?.let { byResult[it] = index }
         }
-        return FilterGraphSpec(nodes = nodes.toPersistentList(), region = ctx.region)
+        return FilterGraphSpec(nodes = nodes.toPersistentList(), region = ctx.region, linearRgb = linearRgb)
     }
 
     /**

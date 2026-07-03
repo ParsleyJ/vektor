@@ -132,4 +132,23 @@ class FilterHeavyPrimitivesParseTest {
             val p = assertIs<FilterPrimitive.Image>(firstPrimitive("""<feImage/>"""))
             assertEquals("", p.href, "no-href feImage must survive as an empty-output primitive, not vanish")
         }
+
+    @Test
+    fun `color-interpolation-filters defaults to linearRGB and sRGB opts out`() =
+        runTest {
+            val linear =
+                assertIs<SvgFilter>(
+                    parse("""<svg><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
+                        .doc.root.children
+                        .single(),
+                )
+            assertTrue(linear.colorInterpolationLinear, "absent attribute = the linearRGB SVG default (issue #196 F5)")
+            val srgb =
+                assertIs<SvgFilter>(
+                    parse("""<svg><filter id="f" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
+                        .doc.root.children
+                        .single(),
+                )
+            assertTrue(!srgb.colorInterpolationLinear, "authored sRGB opts out of the linear working space")
+        }
 }

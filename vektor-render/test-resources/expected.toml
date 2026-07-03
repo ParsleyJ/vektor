@@ -2587,16 +2587,17 @@
 "filters/feDiffuseLighting/surfaceScale=1.33.svg" = 88
 "filters/feDiffuseLighting/surfaceScale=5.svg" = 84
 # linearRGB default (F5 lifts these; sRGB evaluation is ~20 SSIM shy):
-"filters/feDiffuseLighting/single-light-source.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/single-light-source-with-comment.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/single-light-source-with-desc.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/single-light-source-with-invalid-child.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/single-light-source-with-title.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/single-light-source-with-title-and-desc.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/multiple-light-sources.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/surfaceScale=-10.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/lighting-color=inherit.svg" = "skip"  # 80.17 - linearRGB (F5)
-"filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = "skip"  # 77.66 - linearRGB (F5)
+"filters/feDiffuseLighting/single-light-source.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-comment.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-desc.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-invalid-child.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-title.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-title-and-desc.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/multiple-light-sources.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/surfaceScale=-10.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/lighting-color=inherit.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+# Graduated by F5 (the linearRGB flip): live 86.32 -> floor 84.
+"filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = 84
 "filters/feDiffuseLighting/complex-transform.svg" = "skip"  # 22.69 - Skia lighting under a rotated CTM diverges
 "filters/feDiffuseLighting/lighting-color=currentColor.svg" = "skip"  # 1.35 - cascaded `color` not visible at filter scope (initial black used)
 #
@@ -2607,7 +2608,7 @@
 "filters/feSpecularLighting/lighting-color=hsla.svg" = 90
 "filters/feSpecularLighting/with-feDistantLight.svg" = 86
 "filters/feSpecularLighting/with-feSpotLight-and-specular-and-exponent.svg" = 86
-"filters/feSpecularLighting/with-fePointLight.svg" = "skip"  # 81.29 - linearRGB (F5)
+"filters/feSpecularLighting/with-fePointLight.svg" = "skip"  # 81.29 - Skia point-light shading diverges
 "filters/feSpecularLighting/with-feSpotLight-and-specularConstant=5.svg" = "skip"  # 71.40 - linearRGB + spot falloff divergence
 #
 # feDistantLight / fePointLight / feSpotLight (#212):
@@ -2618,7 +2619,7 @@
 "filters/fePointLight/default-attributes.svg" = 90
 "filters/fePointLight/complex-transform.svg" = "skip"  # 22.56 - Skia lighting under a rotated CTM diverges
 "filters/fePointLight/custom-attributes.svg" = "skip"  # 50.20 - Skia point-light z/eye model diverges from the spec reference
-"filters/fePointLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 78.49 - linearRGB (F5)
+"filters/fePointLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 78.49 - Skia point-light shading diverges
 "filters/feSpotLight/default-attributes.svg" = 99
 "filters/feSpotLight/limitingConeAngle=0.svg" = 99
 "filters/feSpotLight/limitingConeAngle=30.svg" = 90
@@ -2638,18 +2639,18 @@
 "filters/feTurbulence/numOctaves=-1.svg" = 99
 "filters/feTurbulence/numOctaves=0.svg" = 99
 "filters/feTurbulence/color-interpolation-filters=sRGB.svg" = 98
-"filters/feTurbulence/type=fractalNoise.svg" = 93
-"filters/feTurbulence/complex-transform.svg" = 88
-"filters/feTurbulence/baseFrequency=0.05-0.01.svg" = 86
-"filters/feTurbulence/baseFrequency=0.05-0.svg" = 85
-"filters/feTurbulence/seed=20.svg" = 85
-"filters/feTurbulence/baseFrequency=0.01.svg" = 85
-"filters/feTurbulence/seed=-20.svg" = 84
-"filters/feTurbulence/baseFrequency=0.05-0.05.svg" = 84
-"filters/feTurbulence/primitiveUnits=objectBoundingBox.svg" = 84
-"filters/feTurbulence/seed=1.5.svg" = 84
-"filters/feTurbulence/type=invalid.svg" = 84
-"filters/feTurbulence/numOctaves=5.svg" = 83
+"filters/feTurbulence/type=fractalNoise.svg" = 96  # F5 re-pin: live 98.91
+"filters/feTurbulence/complex-transform.svg" = 98  # F5 re-pin: live 99.23
+"filters/feTurbulence/baseFrequency=0.05-0.01.svg" = 96  # F5 re-pin: live 98.02
+"filters/feTurbulence/baseFrequency=0.05-0.svg" = 95  # F5 re-pin: live 97.25
+"filters/feTurbulence/seed=20.svg" = 95  # F5 re-pin: live 97.36
+"filters/feTurbulence/baseFrequency=0.01.svg" = 98  # F5 re-pin: live 99.41
+"filters/feTurbulence/seed=-20.svg" = 95  # F5 re-pin: live 97.15
+"filters/feTurbulence/baseFrequency=0.05-0.05.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/primitiveUnits=objectBoundingBox.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/seed=1.5.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/type=invalid.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/numOctaves=5.svg" = 88  # F5 re-pin: live 90.98
 "filters/feTurbulence/stitchTiles=stitch.svg" = "skip"  # 75.25 - Skia stitch tile-size semantics diverge
 "filters/feTurbulence/baseFrequency=0.05--0.01.svg" = "skip"  # 80.85 - negative y-frequency handling diverges
 #
@@ -3645,8 +3646,8 @@
 "filters/filter/with-clip-path-and-mask.svg" = 87     # live 89.98
 "filters/filter/on-a-thin-rect.svg" = 90              # live 92.99
 "filters/filter/on-a-vertical-line.svg" = 87          # live 89.48
-"filters/filter/path-bbox.svg" = 87                   # live 89.64
-"filters/filter/primitiveUnits=objectBoundingBox.svg" = 90  # live 92.38 — graduates further with #235
+"filters/filter/path-bbox.svg" = 97  # F5 re-pin: live 99.82                   # live 89.64
+"filters/filter/primitiveUnits=objectBoundingBox.svg" = 98  # F5 re-pin: live 99.99  # live 92.38 — graduates further with #235
 
 # ===========================================================================
 # painting/context — context-fill / context-stroke (PAI-10 #186)
@@ -3710,8 +3711,8 @@
 "filters/feComposite/operator=atop.svg" = 99           # live 100.00
 "filters/feComposite/operator=out.svg" = 91            # live 93.13
 "filters/feComposite/operator=xor.svg" = 91            # live 93.13
-"filters/feComposite/operator=arithmetic.svg" = 87     # live 89.84
-"filters/feComposite/operator=arithmetic-with-opacity.svg" = 88      # live 90.47
+"filters/feComposite/operator=arithmetic.svg" = 90  # F5 re-pin: live 92.94     # live 89.84
+"filters/feComposite/operator=arithmetic-with-opacity.svg" = 90  # F5 re-pin: live 92.98      # live 90.47
 "filters/feComposite/operator=arithmetic-with-some-k1-4.svg" = 89    # live 91.99
 "filters/feComposite/operator=arithmetic-and-invalid-k1-4.svg" = 90  # live 92.48
 "filters/feComposite/operator=arithmetic-on-sRGB.svg" = 91           # live 93.10

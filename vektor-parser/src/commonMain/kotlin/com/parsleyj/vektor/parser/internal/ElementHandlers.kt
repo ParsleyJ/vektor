@@ -546,6 +546,9 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
             "objectBoundingBox" -> FilterUnits.OBJECT_BOUNDING_BOX
             else -> FilterUnits.USER_SPACE_ON_USE
         }
+    // color-interpolation-filters (issue #196 F5): only an explicit sRGB
+    // opts out of the linearRGB SVG default (`auto` = linearRGB).
+    val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != "sRGB"
     val primitives = if (ctx.pull.selfClose) emptyList() else parseFilterPrimitives(ctx, "filter")
     return Build.filter(
         id,
@@ -556,6 +559,7 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
         height = height,
         filterUnits = filterUnits,
         primitiveUnits = primitiveUnits,
+        colorInterpolationLinear = colorInterpolationLinear,
     )
 }
 

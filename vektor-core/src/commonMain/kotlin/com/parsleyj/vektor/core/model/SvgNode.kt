@@ -683,6 +683,13 @@ data class SvgFilter internal constructor(
     val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
     /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
     val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
+    /**
+     * `color-interpolation-filters` (issue #196 F5): `true` = the linearRGB
+     * SVG default working space; `false` = authored `sRGB`. Read on the
+     * `<filter>` element; per-primitive overrides are a documented
+     * limitation (ADR-0018).
+     */
+    val colorInterpolationLinear: Boolean = true,
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {

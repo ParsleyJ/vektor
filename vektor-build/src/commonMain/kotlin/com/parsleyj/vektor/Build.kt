@@ -373,7 +373,21 @@ object Build {
         height: Length? = null,
         filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
         primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
-    ): SvgFilter = SvgFilter(NodeId.mint(), id, primitives, transform, x, y, width, height, filterUnits, primitiveUnits)
+        colorInterpolationLinear: Boolean = true,
+    ): SvgFilter =
+        SvgFilter(
+            NodeId.mint(),
+            id,
+            primitives,
+            transform,
+            x,
+            y,
+            width,
+            height,
+            filterUnits,
+            primitiveUnits,
+            colorInterpolationLinear,
+        )
 
     /**
      * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225, PAI-11).

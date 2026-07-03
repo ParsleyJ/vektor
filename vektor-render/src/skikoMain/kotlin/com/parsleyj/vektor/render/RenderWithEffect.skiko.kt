@@ -39,6 +39,8 @@ import org.jetbrains.skia.Shader
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
@@ -134,7 +136,21 @@ internal actual fun renderWithEffect(
         }
     val memo = arrayOfNulls<ImageFilter?>(nodes.size)
     for ((index, node) in nodes.withIndex()) {
-        val inputFilters = node.inputs.map { lowerInput(it, memo) }
+        // linearRGB working space (issue #196 F5): colour-MIXING nodes
+        // linearize their (sRGB-encoded) inputs and re-encode their output;
+        // working-space GENERATORS (turbulence, lighting) produce linear
+        // values directly and only encode. Pure-geometry ops and sRGB
+        // content generators pass through untouched — later linear nodes
+        // linearize them at their own inputs.
+        // A DISABLED op (blur σ ≤ 0, morphology radius ≤ 0) is a pure
+        // pass-through per SVG semantics: it must not pay the LUT round-trip
+        // (and a whole-graph pass-through must stay null so the element
+        // draws unfiltered, exactly as pre-F5).
+        val disabled = isDisabledPassThrough(node.op)
+        val mixes = effect.linearRgb && !disabled && opMixesColor(node.op)
+        val generates = effect.linearRgb && !disabled && opGeneratesWorkingSpace(node.op)
+        val rawInputs = node.inputs.map { lowerInput(it, memo) }
+        val inputFilters = if (mixes) rawInputs.map { linearizeFilter(it) } else rawInputs
         // feTile (issue #215) needs its INPUT node's resolved subregion as the
         // source tile; every other op takes its own subregion as a crop.
         val tileSrc =
@@ -144,7 +160,8 @@ internal actual fun renderWithEffect(
             } else {
                 null
             }
-        memo[index] = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
+        val lowered = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
+        memo[index] = if ((mixes || generates) && lowered != null) encodeFilter(lowered) else lowered
     }
     val composed = memo[nodes.size - 1]
 
@@ -751,3 +768,83 @@ private fun skiaColorChannelFor(channel: DisplacementChannel): ColorChannel =
  * Skia-only representation, so the conversion stays at this render boundary.
  */
 private fun List<Int>.toByteLut(): ByteArray = ByteArray(256) { this[it].toByte() }
+
+/** Ops that MIX colour values and therefore evaluate in the working space (F5). */
+private fun opMixesColor(op: RenderEffectSpec): Boolean =
+    when (op) {
+        is RenderEffectSpec.Blur,
+        is RenderEffectSpec.DropShadow,
+        is RenderEffectSpec.ColorMatrix,
+        is RenderEffectSpec.ComponentTransfer,
+        is RenderEffectSpec.ConvolveMatrix,
+        is RenderEffectSpec.Blend,
+        is RenderEffectSpec.Composite,
+        RenderEffectSpec.Merge,
+        is RenderEffectSpec.DisplacementMap,
+        -> true
+
+        // Morphology is per-channel min/max — monotone transfers commute with
+        // it, so linear and sRGB evaluation agree; skip the LUT round-trip.
+        // Offset/Tile move pixels without mixing. Flood/feImage emit sRGB
+        // content that downstream linear nodes linearize at their inputs.
+        is RenderEffectSpec.Morphology,
+        is RenderEffectSpec.Offset,
+        RenderEffectSpec.Tile,
+        is RenderEffectSpec.Flood,
+        is RenderEffectSpec.ImageRaster,
+        is RenderEffectSpec.ImageFragment,
+        is RenderEffectSpec.Turbulence,
+        is RenderEffectSpec.DiffuseLighting,
+        is RenderEffectSpec.SpecularLighting,
+        -> false
+    }
+
+/** Working-space GENERATORS: their computed values ARE working-space values (F5). */
+private fun opGeneratesWorkingSpace(op: RenderEffectSpec): Boolean =
+    when (op) {
+        is RenderEffectSpec.Turbulence,
+        is RenderEffectSpec.DiffuseLighting,
+        is RenderEffectSpec.SpecularLighting,
+        -> true
+
+        else -> false
+    }
+
+/** Wrap [input] (`null` = SourceGraphic) with the sRGB→linear transfer LUT. */
+private fun linearizeFilter(input: ImageFilter?): ImageFilter = ImageFilter.makeColorFilter(SRGB_TO_LINEAR_FILTER, input, null)
+
+/** Wrap [filter] with the linear→sRGB encode LUT. */
+private fun encodeFilter(filter: ImageFilter): ImageFilter = ImageFilter.makeColorFilter(LINEAR_TO_SRGB_FILTER, filter, null)
+
+/** The exact sRGB EOTF (γ 2.4 piecewise), quantised to a 256-entry byte LUT. */
+private val SRGB_TO_LINEAR_LUT: ByteArray =
+    ByteArray(256) { v ->
+        val c = v / 255f
+        val lin = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+        (lin * 255f).roundToInt().coerceIn(0, 255).toByte()
+    }
+
+/** The inverse sRGB OETF, quantised to a 256-entry byte LUT. */
+private val LINEAR_TO_SRGB_LUT: ByteArray =
+    ByteArray(256) { v ->
+        val c = v / 255f
+        val enc = if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1f / 2.4f) - 0.055f
+        (enc * 255f).roundToInt().coerceIn(0, 255).toByte()
+    }
+
+/** Identity LUT for the alpha channel (transfers apply to RGB only). */
+private val IDENTITY_LUT: ByteArray = ByteArray(256) { it.toByte() }
+
+private val SRGB_TO_LINEAR_FILTER: ColorFilter =
+    ColorFilter.makeTableARGB(IDENTITY_LUT, SRGB_TO_LINEAR_LUT, SRGB_TO_LINEAR_LUT, SRGB_TO_LINEAR_LUT)
+
+private val LINEAR_TO_SRGB_FILTER: ColorFilter =
+    ColorFilter.makeTableARGB(IDENTITY_LUT, LINEAR_TO_SRGB_LUT, LINEAR_TO_SRGB_LUT, LINEAR_TO_SRGB_LUT)
+
+/** SVG disable semantics: the op passes its input through unchanged. */
+private fun isDisabledPassThrough(op: RenderEffectSpec): Boolean =
+    when (op) {
+        is RenderEffectSpec.Blur -> op.radius <= 0f
+        is RenderEffectSpec.Morphology -> op.rx <= 0f || op.ry <= 0f
+        else -> false
+    }

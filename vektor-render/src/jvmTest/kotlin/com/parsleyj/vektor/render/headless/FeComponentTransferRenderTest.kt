@@ -62,6 +62,11 @@ class FeComponentTransferRenderTest {
                                     a = TransferFunction.Identity,
                                 ),
                             ),
+                        // Pin the transfer math itself, not the working space:
+                        // under the linearRGB default (issue #196 F5) slope 0.5
+                        // halves the LINEAR value, which encodes back to ~0.74
+                        // and would defeat the darkening assertion.
+                        colorInterpolationLinear = false,
                     )
                     rect(
                         x = 16f,

@@ -158,6 +158,14 @@ data class FilterGraphSpec(
      * only for graphs built without a subject bbox (defensive callers).
      */
     val region: Rect? = null,
+    /**
+     * `true` when the graph evaluates in the linearRGB working space (the
+     * `color-interpolation-filters` SVG default, issue #196 F5): renderers
+     * bracket colour-mixing nodes with sRGB↔linear transfer LUTs. `false`
+     * for authored `sRGB` filters and CSS filter functions (which the spec
+     * defines in sRGB).
+     */
+    val linearRgb: Boolean = false,
 ) {
     /**
      * The op of a SINGLE-node graph, or `null` for a multi-node chain — the

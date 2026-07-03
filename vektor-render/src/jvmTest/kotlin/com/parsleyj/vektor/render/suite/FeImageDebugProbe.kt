@@ -32,9 +32,8 @@ class FeImageDebugProbe {
         Files.createDirectories(outDir)
         val fixtures =
             listOf(
-                "filters/feImage/simple-case.svg",
-                "filters/feImage/with-subregion-3.svg",
-                "filters/feImage/with-x-y.svg",
+                "filters/feDiffuseLighting/single-light-source.svg",
+                "filters/feTurbulence/baseFrequency=0.05-0.05.svg",
             )
         for (rel in fixtures) {
             val svg = suiteRoot.resolve(rel)
