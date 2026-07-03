@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.ClipDefinition
@@ -83,11 +84,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         textMeasurer: TextMeasurer?,
         paths: PathTranslator,
         ambientScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         when (node) {
-            is PathLike -> drawPath(scope, node, paths, ambientScale)
+            is PathLike -> drawPath(scope, node, paths, ambientScale, srgbGradients)
 
-            is Container -> drawContainer(scope, node, textMeasurer, paths, ambientScale)
+            is Container -> drawContainer(scope, node, textMeasurer, paths, ambientScale, srgbGradients)
 
             is ImageLike -> drawImage(scope, node, paths)
 
@@ -170,6 +172,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         textMeasurer: TextMeasurer?,
         paths: PathTranslator,
         ambientScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         // The scale a child (or mask content, drawn in the same coordinate
         // frame — see withMask) sees once container.ctm is applied.
@@ -199,7 +202,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             if (vFill != null && vRect != null) {
                                 drawViewportBackground(vFill, vRect)
                             }
-                            for (child in container.children) drawNode(this, child, textMeasurer, paths, childScale)
+                            for (child in container.children) drawNode(this, child, textMeasurer, paths, childScale, srgbGradients)
                         }
                     },
                 )
@@ -228,13 +231,19 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             return
         }
         val maskContent = mask.content
+        // Luminance-mask fidelity (issue #229): the resvg oracle evaluates
+        // mask luminance over an sRGB-INTERPOLATED buffer, while VeKTor's
+        // on-screen gradients oversample a linear-light ramp. Mask content
+        // therefore draws its gradients with plain unpremultiplied sRGB
+        // interpolation so `luma(buffer)` reproduces the oracle's coverage.
+        val srgbMaskGradients = mask.maskType == MaskType.LUMINANCE
         renderWithMask(
             scope = this,
             region = mask.region,
             maskType = mask.maskType,
             drawMaskContent = {
                 for (maskChild in maskContent) {
-                    drawNode(this, maskChild, textMeasurer, paths, ambientScale)
+                    drawNode(this, maskChild, textMeasurer, paths, ambientScale, srgbGradients = srgbMaskGradients)
                 }
             },
             drawMaskedContent = { drawMasked() },
@@ -486,6 +495,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         node: PathLike,
         paths: PathTranslator,
         ambientScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         if (!node.visible) return
         val stroke = node.stroke
@@ -507,7 +517,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
                 withCompositingLayer(node.opacity, node.bounds, node.blendMode, isolated = false) {
-                    drawShape(composePath, node.fill, stroke, node.paintOrder, renderScale)
+                    drawShape(composePath, node.fill, stroke, node.paintOrder, renderScale, srgbGradients)
                 }
             }
         }
@@ -531,16 +541,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         stroke: ResolvedStroke?,
         paintOrder: ImmutableList<PaintOrderSlot>,
         renderScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         for (slot in paintOrder) {
             when (slot) {
                 PaintOrderSlot.FILL -> {
-                    paintPath(composePath, fill, Fill, renderScale)
+                    paintPath(composePath, fill, Fill, renderScale, srgbGradients)
                 }
 
                 PaintOrderSlot.STROKE -> {
                     if (stroke != null) {
-                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale)
+                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale, srgbGradients)
                     }
                 }
 
@@ -574,6 +585,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paint: ResolvedPaint,
         style: androidx.compose.ui.graphics.drawscope.DrawStyle,
         renderScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         when (paint) {
             ResolvedPaint.None -> {
@@ -594,7 +606,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // (the fill/stroke-opacity product; NOT baked into the stops).
                 drawPath(
                     path = composePath,
-                    brush = gradientBrush(paint),
+                    brush = gradientBrush(paint, srgbInterpolation = srgbGradients),
                     alpha = paint.alpha,
                     style = style,
                 )

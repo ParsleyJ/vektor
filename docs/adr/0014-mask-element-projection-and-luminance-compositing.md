@@ -172,3 +172,29 @@ with explicit reason comments:
   correct but slower than ideal. A `RenderNode` path is deferred.
 - **Conformance suite**: 19/39 `masking/mask` fixtures pass; the remaining
   20 skip for the reasons documented above.
+
+
+## Addendum (2026-07-03) — the #229 gradient-luminance fix, as landed (F6)
+
+The C9 disposition deferred gradient-content luminance masks: solid/image
+mask content matched the oracle exactly, but gradients with partial alpha
+rendered ~5–10 SSIM too bright because the mask buffer held VeKTor's
+LINEAR-LIGHT gradient ramp (`linearLightStops`, which the 57 paint-server
+floors require) while `ColorFilter.luma` reads the buffer as sRGB — the
+oracle interpolates mask gradients in plain sRGB.
+
+The landed fix is narrower than the "linear working-space offscreen"
+sketched in #229, and measured better: **mask CONTENT draws its gradients
+with plain UNPREMULTIPLIED sRGB interpolation** (`srgbUnpremulStops`, an
+oversampled unpremul-sRGB ramp — the oversampling is still required
+because Skia lerps stops premultiplied, which is what collapsed the naive
+raw-stops attempt to ~40). A `srgbGradients` flag threads from `withMask`
+(luminance masks only) through the node-draw dispatch to `gradientBrush`;
+on-screen paint keeps `linearLightStops` untouched.
+
+Outcome: the 14 deferred gradient-mask fixtures graduate at live
+99.65–99.99 (`simple-case` 89.7 → 99.97); zero movement across the
+paint-server tranche and the solid/image mask floors — the hard gate the
+issue set. Remaining skips are unrelated structural gaps (mask-on-self,
+region-under-rotation, `color-interpolation=linearRGB` on the mask
+element) with corrected reasons in `expected.toml`.

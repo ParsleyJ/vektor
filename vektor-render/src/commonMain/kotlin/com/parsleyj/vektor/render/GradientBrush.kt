@@ -25,7 +25,10 @@ private const val STOP_OFFSET_MERGE_EPSILON = 1e-4f
  *   Android API has no two-point conical shader). Documented
  *   divergence; the JVM oracle grades the exact path.
  */
-internal expect fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush
+internal expect fun gradientBrush(
+    gradient: ResolvedPaint.Gradient,
+    srgbInterpolation: Boolean = false,
+): Brush
 
 /** ARGB packing shared by the per-platform shader builders. */
 internal fun Color.Resolved.toArgb(): Int = (argbChannel(a) shl 24) or (argbChannel(r) shl 16) or (argbChannel(g) shl 8) or argbChannel(b)
@@ -61,6 +64,40 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
                 ResolvedStop(
                     offset = a.offset + (b.offset - a.offset) * t,
                     color = lerpLinearLight(a.color, b.color, t),
+                )
+        }
+    }
+    out += stops.last()
+    return out
+}
+
+/**
+ * Oversampled UNPREMULTIPLIED plain-sRGB interpolation (issue #229):
+ * dense stops sampled from the unpremul sRGB lerp so Skia's native
+ * PREMULTIPLIED lerp between adjacent dense stops tracks the resvg
+ * oracle's mask-buffer curve. Used ONLY for luminance-mask content —
+ * on-screen paint keeps [linearLightStops].
+ */
+internal fun ResolvedPaint.Gradient.srgbUnpremulStops(): List<ResolvedStop> {
+    if (stops.size < 2) return stops
+    val out = ArrayList<ResolvedStop>(stops.size + (stops.size - 1) * (SEGMENTS_PER_SPAN - 1))
+    for (i in 0 until stops.size - 1) {
+        val a = stops[i]
+        val b = stops[i + 1]
+        out += a
+        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) continue
+        for (k in 1 until SEGMENTS_PER_SPAN) {
+            val t = k / SEGMENTS_PER_SPAN.toFloat()
+            out +=
+                ResolvedStop(
+                    offset = a.offset + (b.offset - a.offset) * t,
+                    color =
+                        Color.Resolved(
+                            a.color.r + (b.color.r - a.color.r) * t,
+                            a.color.g + (b.color.g - a.color.g) * t,
+                            a.color.b + (b.color.b - a.color.b) * t,
+                            a.color.a + (b.color.a - a.color.a) * t,
+                        ),
                 )
         }
     }
