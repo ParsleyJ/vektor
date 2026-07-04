@@ -2189,11 +2189,13 @@
 # ≥ 99 MARGIN 1 → floor 99.
 "filters/feComponentTransfer/type=gamma-on-blue.svg" = 99
 
-# mixed-types: live 91.30 — feFuncR=table, feFuncG=discrete, feFuncB=linear,
-# feFuncA=gamma on a multi-colour image; active channel-transform mix. [85,95)
-# MARGIN 2 → floor 89.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feComponentTransfer/mixed-types.svg" = 89
+# mixed-types: live 93.21 (was 91.30) — feFuncR=table, feFuncG=discrete,
+# feFuncB=linear, feFuncA=gamma on an opacity=0.8 rect. The #198 fix corrected the
+# interior alpha (element opacity now post-filter); the residual gap is VeKTor's
+# affects-transparent-black halo covering the full clip where resvg crops it to
+# the default filter region (region attributes are a documented limitation).
+# [85,95) MARGIN 2 → floor 91.
+"filters/feComponentTransfer/mixed-types.svg" = 91
 
 # type=table-and-tableValues=100--100: live 100.00 — extreme tableValues clamping;
 # reference PNG renders clamped result matching VeKTor clamp. ≥ 99 MARGIN 1 → floor 99.
