@@ -75,6 +75,29 @@ class PreparedSvg internal constructor(
 }
 
 /**
+ * Resolve [document]'s `<image>` assets through [resolver] (plus the platform
+ * [DefaultImageDecoder], with SVG-in-`<image>` support) and return the loaded
+ * document — the asset half of [prepareSvg], without the projection.
+ *
+ * Returns the **same instance** when nothing is pending: only
+ * `ImageRef.Unresolved` hrefs trigger work, so a document whose images are
+ * already resolved passes through as a cheap walk. This makes it suitable for
+ * loading a base document ONCE and then deriving per-frame variants via
+ * `set(...)` — the derived documents inherit the resolved refs and re-preparing
+ * them does no asset work.
+ *
+ * Lenient: asset problems report through [onIssue] and never throw. `suspend`
+ * because asset resolution is asynchronous.
+ *
+ * @see prepareSvg
+ */
+suspend fun loadSvgAssets(
+    document: SvgDocument,
+    resolver: AssetResolver,
+    onIssue: (SvgIssue) -> Unit = {},
+): SvgDocument = loadAssets(document, resolver, SvgAwareImageDecoder(DefaultImageDecoder, resolver), onIssue)
+
+/**
  * Prepare [document] for drawing: resolve `<image>` assets through [resolver]
  * (plus the platform [DefaultImageDecoder]) and project to a viewBox-space
  * renderable tree.
@@ -93,7 +116,7 @@ suspend fun prepareSvg(
     onIssue: (SvgIssue) -> Unit = {},
     isSlot: (SvgNode) -> Boolean = { false },
 ): PreparedSvg {
-    val loaded = loadAssets(document, resolver, SvgAwareImageDecoder(DefaultImageDecoder, resolver), onIssue)
+    val loaded = loadSvgAssets(document, resolver, onIssue)
     val tree = loaded.renderTree(isSlot, onIssue = onIssue)
     return PreparedSvg(loaded.root.viewBox, tree, loaded)
 }

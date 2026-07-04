@@ -124,8 +124,10 @@ so the Gradle **configuration cache** can serialize them cleanly. A benign
 targets is expected (KGP behavior, not an error).
 
 **Consumers** that need `implementation(projects.vektorBuild)`: `:vektor-parser`
-and `:vektor-samples` `commonMain`; the test source sets of `:vektor-core`,
-`:vektor-render`, and `:vektor-compose`.
+and `:vektor-samples` `commonMain`; the test source sets of `:vektor-core` and
+`:vektor-render`. `:vektor-compose` `commonMain` uses `api(projects.vektorBuild)`
+instead (its `AnimatedVektor` binding DSL exposes `@VektorDsl` and the `set`/`get`
+lenses in its public surface).
 
 **Gate-list wrinkle:** `vektor-build` is included in the detekt KDoc gate's
 hardcoded `kdocGateMainSourceDirs` list in the root `build.gradle.kts`.
@@ -133,6 +135,24 @@ hardcoded `kdocGateMainSourceDirs` list in the root `build.gradle.kts`.
 **Detached block twins:** every `context(ContainerScope)` DSL builder in `BuildDsl.kt` has a matching `Build.*` twin that runs the same block scope, collects its children/runs/stops, and returns the constructed node detached (not appended to any parent) — for use as `SvgDocument.append` / `replace` payloads.
 
 **Attribute DSLs (`com.parsleyj.vektor.build`):** three groups of helpers drop cleanly into unchanged `style=` / `transform=` builder parameters. `style { }` (`StyleScope` in `StyleBuild.kt`) mirrors named `Style` setters; `Color` values auto-wrap to `Paint.Solid`. `transform { }` (`TransformScope` in `TransformBuild.kt`) mirrors `Affine` companion factories as context setters that post-multiply in declaration order (first setter = leftmost / outermost SVG transform). `rgb` / `rgba` / `hex` / `color` build `Color` values; `deg` / `rad` convert or tag angle units before passing to the radian-taking `rotate`, `skewX`, and `skewY` setters.
+
+### `AnimatedVektor` — Compose-native animation bindings (#166)
+
+`@Composable AnimatedVektor(document, …, bindings)` in `:vektor-compose` is the
+Level 1 animation layer: a sibling of `Vektor` whose trailing
+`context(AnimationBindingScope) () -> Unit` block declares `(target, Attribute)`
+bindings via four `animate` overloads — (`NodeId` | svg-id `String`) × (direct
+value | `(V) -> V` transform). Per recomposition the block is re-collected and
+folded over the base document with `set(...)` into a plain `val` (the
+`mutableStateOf` footgun from the dash-reveal recipe is unrepresentable), then
+delegated to `Vektor` verbatim. Compose owns all timing; the composable adds no
+frame clock. Bindings fold in declaration order (last wins; transforms read the
+folded value). Missing or type-mismatched targets warn through `onIssue` and are
+skipped (`AnimationBindings.kt`), matching the lenient-runtime contract. The base
+document's `<image>` assets are preloaded once per `(document, assetResolver)`
+through `loadSvgAssets` (public seam in `:vektor-render`'s `PreparedSvg.kt`), so
+per-frame derived documents never re-trigger asset resolution. Sample:
+`AnimatedVektorSample.kt`; recipe: `docs/recipes/animated-vektor-bindings.md`.
 
 ### CSS cascade (STR-1, ADR-0011)
 
