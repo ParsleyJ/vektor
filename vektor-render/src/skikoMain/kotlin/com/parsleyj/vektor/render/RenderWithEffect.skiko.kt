@@ -192,7 +192,12 @@ internal actual fun renderWithEffect(
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
-    withGroupAlphaLayer(scope, skiaRect, opacity) {
+    // The group-alpha layer is UNBOUNDED (null bounds): a colour filter that
+    // affects transparent black (e.g. a feFuncA table mapping 0 → 1, or a
+    // gamma with an offset) paints the whole clip at the filter layer's
+    // restore, well beyond [bounds] — a bounds hint on the enclosing layer
+    // would crop that halo away (caught by feComponentTransfer/mixed-types).
+    withGroupAlphaLayer(scope, layerRect = null, opacity) {
         val filterPaint = SkiaPaint().apply { imageFilter = composed }
         skCanvas.saveLayer(skiaRect, filterPaint)
         try {
@@ -213,10 +218,15 @@ internal actual fun renderWithEffect(
  * content BEFORE the `ImageFilter` runs (issue #198 residual) — a separate
  * layer is the only ordering-safe placement. At full opacity [block] runs
  * directly, without the layer cost.
+ *
+ * [layerRect] is the layer-bounds hint; pass `null` (unbounded) when
+ * [block] opens a filter layer whose `ImageFilter` output can exceed the
+ * element bounds (affects-transparent-black colour filters fill the whole
+ * clip) — a bounded group layer would crop it.
  */
 private inline fun withGroupAlphaLayer(
     scope: DrawScope,
-    layerRect: SkiaRect,
+    layerRect: SkiaRect?,
     opacity: Float,
     block: DrawScope.() -> Unit,
 ) {
