@@ -32,6 +32,14 @@ import kotlin.math.roundToInt
  * The Skiko backends are the resvg-graded reference; Android parity for full
  * chains is future work. The SVG §15.18 in-error rule still applies to the
  * whole graph: a disabled `feConvolveMatrix` ANYWHERE suppresses the element.
+ *
+ * **Opacity ordering:** the real paths already honour the seam contract —
+ * [opacity] multiplies the FILTERED result (`RenderNode.alpha` / the
+ * composite paint), never the filter input. The unfiltered pass-through
+ * early-outs below (empty graph, blur σ ≤ 0, morphology radius ≤ 0) still
+ * DROP [opacity]; the skiko reference wraps those in a group-alpha layer.
+ * TODO(GREEN #198/#204 parity): apply the group alpha on the pass-through
+ * paths when the Android GREEN work lands.
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,

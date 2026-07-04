@@ -371,4 +371,126 @@ class FeComponentTransferRenderTest {
                 "got blue=${centre.blue} at $centre",
         )
     }
+
+    // ---- T7: element opacity applies AFTER the filter (issue #198) ----------
+
+    /**
+     * The `type=table-on-alpha.svg` scenario: a red fill with element
+     * `opacity=0.5` through a [TransferFunction.Table] `[1, 0, 0, 1]` on feFuncA.
+     *
+     * SVG rendering model (resvg-verified): the filter reads the element's
+     * INTRINSIC alpha (1.0 → table end value 1.0 → still opaque), and group
+     * opacity multiplies the FILTERED result → half-transparent red over
+     * white → centre ≈ (1.0, 0.5, 0.5).
+     *
+     * Ordering defect (pre-fix): opacity folded into the filter input →
+     * table reads α=0.5 → k=1.5 → lerp(v1=0, v2=0)=0 → fully transparent →
+     * centre white (green=1.0) → FAILS the closeness assert.
+     */
+    @Test
+    fun `element opacity multiplies the filtered result not the filter input`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    filter(
+                        id = "alpha-table",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.ComponentTransfer(
+                                    r = TransferFunction.Identity,
+                                    g = TransferFunction.Identity,
+                                    b = TransferFunction.Identity,
+                                    a = TransferFunction.Table(persistentListOf(1f, 0f, 0f, 1f)),
+                                ),
+                            ),
+                    )
+                    rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style =
+                            Style(
+                                fill = Paint.Solid(TestColors.RED),
+                                opacity = 0.5f,
+                                filter = FilterValue.Ref("alpha-table"),
+                            ),
+                    )
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val centre = px[32, 32]
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            centre.green,
+            message =
+                "feFuncA [1,0,0,1] + opacity=0.5: filter must read intrinsic α=1 " +
+                    "(stays opaque), THEN opacity halves the result; got $centre",
+        )
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            centre.blue,
+            message = "expected half-red over white at centre; got $centre",
+        )
+        assertTrue(centre.red > 0.8f, "red fill over white must keep red high; got $centre")
+    }
+
+    // ---- T8: seam contract — opacity neither dropped nor double-applied -----
+
+    /**
+     * An all-[TransferFunction.Identity] feComponentTransfer (lowers to a REAL
+     * filter node, so the filtered layer path runs) with element `opacity=0.5`.
+     *
+     * Expected: exactly a plain half-opacity red over white → (1.0, 0.5, 0.5).
+     * Catches both failure modes of the group-alpha layer: opacity dropped
+     * (green ≈ 0.0) and opacity applied twice (green ≈ 0.75) — both outside
+     * the ±0.15 closeness epsilon.
+     */
+    @Test
+    fun `identity filter composites element opacity like an unfiltered group`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    filter(
+                        id = "identity",
+                        primitives =
+                            persistentListOf(
+                                FilterPrimitive.ComponentTransfer(
+                                    r = TransferFunction.Identity,
+                                    g = TransferFunction.Identity,
+                                    b = TransferFunction.Identity,
+                                    a = TransferFunction.Identity,
+                                ),
+                            ),
+                    )
+                    rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style =
+                            Style(
+                                fill = Paint.Solid(TestColors.RED),
+                                opacity = 0.5f,
+                                filter = FilterValue.Ref("identity"),
+                            ),
+                    )
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val centre = px[32, 32]
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            centre.green,
+            message =
+                "identity filter + opacity=0.5 must equal a plain 0.5-alpha red " +
+                    "(dropped → 0.0, double-applied → 0.75); got $centre",
+        )
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            centre.blue,
+            message = "expected half-red over white at centre; got $centre",
+        )
+        assertTrue(centre.red > 0.8f, "red fill over white must keep red high; got $centre")
+    }
 }

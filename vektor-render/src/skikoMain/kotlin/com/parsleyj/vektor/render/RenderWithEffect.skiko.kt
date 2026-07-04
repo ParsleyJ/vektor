@@ -49,8 +49,15 @@ import org.jetbrains.skia.Rect as SkiaRect
  * {@inheritDoc}
  *
  * Skiko path: opens a `saveLayer` with the graph's composed `ImageFilter`
- * chain and [opacity] set on the layer paint, draws children, then restores —
- * the filters are applied at composite time.
+ * chain (at full alpha), draws children, then restores — the filters are
+ * applied at composite time. The element's group [opacity] is applied by a
+ * separate ENCLOSING alpha-only layer, so it multiplies the FILTERED result
+ * (SVG rendering model: filter, then clip/mask/group opacity; resvg-verified
+ * by `filters/feComponentTransfer/type=table-on-alpha.svg`). Putting
+ * `setAlphaf(opacity)` on the same layer paint as the `ImageFilter` is NOT
+ * equivalent: Skia folds the paint alpha into the layer content BEFORE the
+ * image filter runs, so alpha-sensitive primitives (a `feFuncA` table)
+ * would read the multiplied alpha (issue #198 residual).
  *
  * **Graph lowering (issue #196):** nodes lower front-to-back into memoized
  * Skia `ImageFilter`s; each node's resolved [FilterInputSpec]s become the
@@ -81,8 +88,15 @@ internal actual fun renderWithEffect(
     drawChildren: DrawScope.() -> Unit,
 ) {
     val nodes = effect.nodes
+    val skiaRect =
+        SkiaRect.makeLTRB(
+            l = bounds.x,
+            t = bounds.y,
+            r = bounds.x + bounds.width,
+            b = bounds.y + bounds.height,
+        )
     if (nodes.isEmpty()) {
-        scope.drawChildren()
+        withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
         return
     }
 
@@ -100,6 +114,9 @@ internal actual fun renderWithEffect(
     if (soleOp is RenderEffectSpec.Flood) {
         val skCanvas = scope.drawContext.canvas.skiaCanvas
         val c = soleOp.color
+        // Element opacity multiplies the GENERATED flood directly — for a
+        // uniform fill this is arithmetically identical to the post-filter
+        // group-alpha layer the general path opens, without the layer cost.
         val floodPaint =
             SkiaPaint().apply {
                 color = Color.Resolved(c.r, c.g, c.b, c.a * opacity).toArgb()
@@ -168,27 +185,49 @@ internal actual fun renderWithEffect(
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
         // blur/morphology reading SourceGraphic): draw unfiltered, preserving
-        // the pre-#196 disable-guard behaviour exactly.
-        scope.drawChildren()
+        // the pre-#196 disable-guard behaviour — but still honour the
+        // element's group opacity, which is this seam's responsibility.
+        withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
         return
     }
 
     val skCanvas = scope.drawContext.canvas.skiaCanvas
-    val skiaPaint =
-        SkiaPaint().apply {
-            setAlphaf(opacity)
-            imageFilter = composed
+    withGroupAlphaLayer(scope, skiaRect, opacity) {
+        val filterPaint = SkiaPaint().apply { imageFilter = composed }
+        skCanvas.saveLayer(skiaRect, filterPaint)
+        try {
+            scope.drawChildren()
+        } finally {
+            skCanvas.restore()
         }
-    val skiaRect =
-        SkiaRect.makeLTRB(
-            l = bounds.x,
-            t = bounds.y,
-            r = bounds.x + bounds.width,
-            b = bounds.y + bounds.height,
-        )
-    skCanvas.saveLayer(skiaRect, skiaPaint)
+    }
+}
+
+/**
+ * Run [block] inside an alpha-only `saveLayer` carrying [opacity] as GROUP
+ * alpha — the SVG rendering-model position for element `opacity` on a
+ * filtered element: it multiplies the FILTERED RESULT (resvg-verified), so
+ * the enclosing alpha layer must resolve AFTER any filter layer opened
+ * inside [block]. Per-draw alpha would double-composite overlapping child
+ * draws, and alpha on the filter layer's own paint is folded into the layer
+ * content BEFORE the `ImageFilter` runs (issue #198 residual) — a separate
+ * layer is the only ordering-safe placement. At full opacity [block] runs
+ * directly, without the layer cost.
+ */
+private inline fun withGroupAlphaLayer(
+    scope: DrawScope,
+    layerRect: SkiaRect,
+    opacity: Float,
+    block: DrawScope.() -> Unit,
+) {
+    if (opacity >= 1f) {
+        scope.block()
+        return
+    }
+    val skCanvas = scope.drawContext.canvas.skiaCanvas
+    skCanvas.saveLayer(layerRect, SkiaPaint().apply { setAlphaf(opacity) })
     try {
-        scope.drawChildren()
+        scope.block()
     } finally {
         skCanvas.restore()
     }
