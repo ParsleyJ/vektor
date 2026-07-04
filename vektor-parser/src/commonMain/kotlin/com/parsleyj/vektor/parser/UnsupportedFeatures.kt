@@ -22,10 +22,6 @@ private const val URL_FALLBACK_SUFFIX = "unsupported until paint servers land"
  * ### Stable feature vocabulary
  * - `"element:<tag>"` — an unsupported or unknown SVG element by tag name
  *   (e.g. `"element:switch"`, `"element:foreignObject"`).
- * - `"element:svg-nested"` — HISTORICAL: a nested `<svg>` under VeKTor's
- *   former root-only constraint. No longer emitted — nested `<svg>` is
- *   supported since issue #179; the string remains reserved in the
- *   vocabulary so stored allowlists keep their meaning.
  * - `"paint:url-fallback"` — a `url()` paint reference with a fallback colour,
  *   before paint servers land.
  *
