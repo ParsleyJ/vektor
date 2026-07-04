@@ -730,6 +730,14 @@ internal class BasicShapesProjectGeometry(
      * and uses an identity transform for the child itself (the child already
      * carries its own CTM); bounds are the child's local bounds outset by
      * the effect's spread.
+     *
+     * **Element opacity hoist (issue #198):** a filtered [PathLike]'s
+     * compositing [PathLike.opacity] (carried instead of paint-folded when a
+     * filter is referenced — see [pathLike]) moves onto the wrapper's
+     * [Container.opacity], mirroring how a filtered `<g>` carries opacity and
+     * effect on the same container. The render seam then applies it to the
+     * FILTERED result (SVG rendering model: filter, then group opacity), so
+     * alpha-sensitive primitives read the element's intrinsic alpha.
      */
     private fun maybeWrapWithFilter(
         style: Style,
@@ -753,12 +761,21 @@ internal class BasicShapesProjectGeometry(
             ) ?: return child
         val wrapperBounds = FilterProjection.outsetBounds(childBounds, effect)
         val wrappedChild = child.withCtm(Affine.identity())
+        val groupOpacity: Float
+        val filteredChild: Renderable
+        if (wrappedChild is PathLike && wrappedChild.opacity < 1f) {
+            groupOpacity = wrappedChild.opacity
+            filteredChild = wrappedChild.copy(opacity = 1f)
+        } else {
+            groupOpacity = 1f
+            filteredChild = wrappedChild
+        }
         return Container(
             nodeId = child.nodeId,
             ctm = child.ctm,
-            children = persistentListOf(wrappedChild),
+            children = persistentListOf(filteredChild),
             bounds = wrapperBounds,
-            opacity = 1f,
+            opacity = groupOpacity,
             clip = null,
             effect = effect,
         )
@@ -1255,7 +1272,12 @@ internal class BasicShapesProjectGeometry(
      * - both paint and `opacity < 1` → paint alphas stay unmultiplied
      *   and [PathLike.opacity] carries the compositing alpha for the
      *   renderer's `saveLayer` (the stroke must cover the fill edge,
-     *   not blend against it).
+     *   not blend against it);
+     * - a `filter` reference forces the carry regardless of paint count
+     *   (issue #198): element opacity is GROUP alpha and multiplies the
+     *   FILTERED result, so it must not contaminate the paint alphas the
+     *   filter reads as SourceGraphic — [maybeWrapWithFilter] then hoists
+     *   [PathLike.opacity] onto the effect wrapper for the render seam.
      *
      * When a stroke is present, [bounds] is outset (via
      * [ShapeGeometry.outset]) by `stroke.width / 2` so the returned
@@ -1305,7 +1327,7 @@ internal class BasicShapesProjectGeometry(
                 is ResolvedPaint.Pattern,
                 -> true
             }
-        val composite = elementOpacity < 1f && fillPaints && stroke != null
+        val composite = elementOpacity < 1f && (style.filter != null || (fillPaints && stroke != null))
         return PathLike(
             nodeId = node.nodeId,
             ctm = pivotedCtm(style, node.transform, ctx),

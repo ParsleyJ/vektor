@@ -196,6 +196,9 @@ class ShapeFixtureScoreProbe {
                 "filters/feSpotLight",
                 "filters/feTurbulence",
                 "filters/feImage",
+                // FLT-3/FLT-7 residual dispositions (#198 #204).
+                "filters/feComponentTransfer",
+                "filters/feConvolveMatrix",
             )
     }
 }

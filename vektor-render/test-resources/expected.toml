@@ -2130,15 +2130,6 @@
 # LUT-math cross-check: type=table-on-blue-with-sRGB-interpolation.svg live 100.00
 # — explicitly sets color-interpolation-filters="sRGB" = VeKTor's working space.
 # Perfect score confirms LUT math is correct.
-#
-# DEFERRED (implicit-skip — do not add entries):
-#   type=table-on-alpha.svg (live 30.95)
-#     — feFuncA type="table" with tableValues="1 0 0 1" on a 50%-opacity rect.
-#       The alpha-channel table remaps alpha=0.5 → 0 (transparent band). VeKTor
-#       does not yet apply per-channel LUTs to the alpha channel; renders the
-#       rect as opaque, causing structural mismatch. This is an alpha-channel
-#       application gap distinct from the RGB LUT math (all RGB channel-transform
-#       fixtures score ≥99.75). Below 85 → DEFER.
 # ---------------------------------------------------------------------------
 
 # no-children: live 100.00 — feComponentTransfer with no feFuncX children = identity
@@ -2198,11 +2189,13 @@
 # ≥ 99 MARGIN 1 → floor 99.
 "filters/feComponentTransfer/type=gamma-on-blue.svg" = 99
 
-# mixed-types: live 91.30 — feFuncR=table, feFuncG=discrete, feFuncB=linear,
-# feFuncA=gamma on a multi-colour image; active channel-transform mix. [85,95)
-# MARGIN 2 → floor 89.
-# sRGB working space vs linearRGB color-interpolation-filters (known limitation)
-"filters/feComponentTransfer/mixed-types.svg" = 89
+# mixed-types: live 93.21 (was 91.30) — feFuncR=table, feFuncG=discrete,
+# feFuncB=linear, feFuncA=gamma on an opacity=0.8 rect. The #198 fix corrected the
+# interior alpha (element opacity now post-filter); the residual gap is VeKTor's
+# affects-transparent-black halo covering the full clip where resvg crops it to
+# the default filter region (region attributes are a documented limitation).
+# [85,95) MARGIN 2 → floor 91.
+"filters/feComponentTransfer/mixed-types.svg" = 91
 
 # type=table-and-tableValues=100--100: live 100.00 — extreme tableValues clamping;
 # reference PNG renders clamped result matching VeKTor clamp. ≥ 99 MARGIN 1 → floor 99.
@@ -2227,6 +2220,14 @@
 # type=linear-with-invalid-values: live 100.00 — linear with invalid slope/intercept;
 # clamped/fallback result matches reference. ≥ 99 MARGIN 1 → floor 99.
 "filters/feComponentTransfer/type=linear-with-invalid-values.svg" = 99
+
+# type=table-on-alpha: live 100.00 (was 30.95). GRADUATED by the #198 fix: element
+# opacity now multiplies the FILTERED result instead of contaminating the filter
+# input, so the feFuncA table [1 0 0 1] reads the rect's intrinsic alpha (1.0 → 1.0)
+# and opacity=0.5 halves the filtered output — matching resvg. The historical skip
+# blamed a premultiplied-LUT gap; the actual defect was opacity ordering.
+# ≥ 99 MARGIN 1 → floor 99.
+"filters/feComponentTransfer/type=table-on-alpha.svg" = 99
 
 # --- filters/feOffset (FLT-4 #199) ---
 # feOffset is a geometric shift (no color-space conversion) so no sRGB-vs-linearRGB
@@ -2363,12 +2364,11 @@
 # match resvg's output for these cases — resvg renders a filtered (non-source) result
 # instead of disabling. All error-disable fixtures score ~62.92 (far below 85) →
 # DEFER all. The divergence is a resvg-specific behaviour, not a VeKTor bug.
-# bias=9999: extreme overflow (huge additive bias saturates output); resvg vs VeKTor
-# differ in clamp behaviour → 0.01 → DEFER.
-# kernelMatrix-with-zero-sum-and-no-divisor: laplacian-like kernel (zero sum → divisor=1
-# per SVG spec), result strongly edge-enhanced; scoring 78.82 (<85) → DEFER.
-# bias=0.5 and bias=-0.5: additive bias shifts all channels; scoring 62.62-62.65 (<85) →
-# DEFER; likely a normalisation or clamping gap in bias channel handling.
+# bias family (bias=0.5 / bias=-0.5 / bias=9999): permanent wontfix, ADR-0021 —
+# Skia applies bias on the premultiplied surface, SVG §15.18 on unpremultiplied
+# values; the fixture is UB-marked in the suite. Explicit skips below.
+# kernelMatrix-with-zero-sum-and-no-divisor: explicit skip below (precision, not
+# colour-space: unchanged at 78.82 after the F5 linearRGB flip).
 #
 # Margin policy (sRGB-gap band for active convolutions, same as feColorMatrix):
 #   ≥ 99   → MARGIN 1 → floor = floor(live) − 1
@@ -2433,35 +2433,23 @@
 "filters/feConvolveMatrix/targetX=-1.svg" = 99
 "filters/feConvolveMatrix/targetX=3.svg" = 99
 
-# DEFERRED — bias=0.5: live 62.62 (<85).
-# Additive bias shifts all channels post-convolution. Skia's makeMatrixConvolution
-# applies bias on the PREMULTIPLIED surface; SVG §15.18 defines bias on unpremultiplied
-# values. The convolveAlpha=false path leaves alpha untouched while biasing RGB on
-# premultiplied data, causing alpha-dependent channel divergence from resvg.
-# This is a known limitation (see RenderEffectSpec limitations, bias-units bullet).
-# TODO: graduate when the premultiplied-bias gap is resolved.
-# (implicit-skip — no entry)
+# bias family — permanent wontfix (issue #204, ADR-0021). Skia's
+# makeMatrixConvolution applies bias on the PREMULTIPLIED surface; SVG §15.18
+# defines it on unpremultiplied values → alpha-dependent channel divergence.
+# The fixture is UB-marked in the resvg suite (reference implementations
+# disagree) and the corner is rare; a spec-exact reimplementation was
+# deliberately declined. Live scores from the 2026-07-04 probe.
+"filters/feConvolveMatrix/bias=0.5.svg" = "skip"    # wontfix ADR-0021; live 62.61
+"filters/feConvolveMatrix/bias=-0.5.svg" = "skip"   # wontfix ADR-0021; live 62.65
+"filters/feConvolveMatrix/bias=9999.svg" = "skip"   # wontfix ADR-0021; premul bias amplified to clamp/saturation divergence; live 0.01
 
-# DEFERRED — bias=-0.5: live 62.65 (<85).
-# Negative bias darkens output; same premultiplied-surface bias-units gap as bias=0.5
-# (Skia applies bias on premultiplied data; SVG §15.18 requires unpremultiplied).
-# TODO: graduate when the premultiplied-bias gap is resolved.
-# (implicit-skip — no entry)
-
-# DEFERRED — kernelMatrix-with-zero-sum-and-no-divisor: live 78.82 (<85).
-# Zero-sum kernel (laplacian-like edge enhancer) → SVG spec mandates divisor=1 when
-# kernelMatrix sum is zero. Result is strongly edge-enhanced and very sensitive to
-# sRGB-vs-linearRGB and floating-point precision differences in the convolution path.
-# TODO: graduate when convolution precision / colour-space handling is tightened.
-# (implicit-skip — no entry)
-
-# DEFERRED — bias=9999: live 0.01 (<85).
-# Extreme bias saturates all channels. The premultiplied-surface bias-units gap
-# (Skia applies bias on premultiplied values; SVG §15.18 requires unpremultiplied)
-# is amplified to near-total divergence at this scale: clamp/overflow behaviour
-# on the premultiplied path differs fundamentally from resvg.
-# TODO: investigate once the premultiplied-bias gap is resolved.
-# (implicit-skip — no entry)
+# kernelMatrix-with-zero-sum-and-no-divisor: live 78.82 (<85) — NOT bias family.
+# Zero-sum kernel (laplacian-like edge enhancer) → divisor=1 per SVG spec. Re-probed
+# 2026-07-04 after the F5 linearRGB flip on the theory the sRGB gap explained it:
+# unchanged at exactly 78.82, so the divergence is floating-point/edge-enhancement
+# precision, not colour-space. Explicit skip; graduates if a future precision pass
+# clears 85 (independent of ADR-0021).
+"filters/feConvolveMatrix/kernelMatrix-with-zero-sum-and-no-divisor.svg" = "skip"  # precision; live 78.82
 
 # --- filters/feFlood + flood-color + flood-opacity (FLT-5 #202) ---
 #
@@ -2492,11 +2480,10 @@
 # region gap closed. ≥99 MARGIN 1 → floor 99.
 "filters/feFlood/with-opacity.svg" = 99
 
-# with-opacity-on-target-element: live 86.88 (was 61.69 pre-fix). Element-level
-# opacity × flood-opacity interaction; partially recovered — the region is now correct
-# but the opacity-fold compositing leaves a residual gap vs resvg. [85,95) MARGIN 2
-# → floor 84.
-"filters/feFlood/with-opacity-on-target-element.svg" = 84
+# with-opacity-on-target-element: live 100.00 (was 86.88; 61.69 pre-region-fix).
+# The #198 opacity-ordering fix closed the residual: element opacity now multiplies
+# the flood result exactly once (post-filter), matching resvg. ≥99 MARGIN 1 → floor 99.
+"filters/feFlood/with-opacity-on-target-element.svg" = 99
 
 # DEFERRED — complex-transform: live 61.77 (<85).
 # feFlood under a non-trivial CTM with primitiveUnits="objectBoundingBox" and

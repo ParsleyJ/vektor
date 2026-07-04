@@ -258,19 +258,20 @@ sealed interface FilterInputSpec {
  *   reference. The `table-on-blue-with-sRGB-interpolation` fixture validates
  *   RGB transfers at score 100; the sRGB offset is a documented known limitation.
  *   [Morphology] is a monotonic min/max op and has NO sRGB/linearRGB gap.
- * - `feComponentTransfer` alpha-channel (`feFuncA`) transfers via a
- *   non-monotonic table diverge from a spec-compliant reference: the skiko
- *   `ColorFilter.makeTableARGB` implementation applies LUTs on a **premultiplied**
- *   surface, whereas the SVG spec operates on unpremultiplied channel values.
- *   The `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is
- *   SKIPped for this reason (a documented known limitation). RGB transfers are correct
- *   and validated.
+ * - Element `opacity` on a filtered element multiplies the FILTERED RESULT
+ *   (SVG rendering model: filter, then clip/mask/group opacity), never the
+ *   filter's input — so a `feFuncA` transfer reads the element's intrinsic
+ *   alpha, not the group-opacity-multiplied alpha. (The historical
+ *   `type=table-on-alpha.svg` skip blamed a premultiplied-LUT gap; the actual
+ *   defect was this ordering — fixed and graduated under issue #198.)
  * - `feConvolveMatrix` [ConvolveMatrix.bias] is applied on a **premultiplied**
  *   surface by the Skia backend: the skiko `makeMatrixConvolution` `bias`
  *   parameter operates after convolution on the premultiplied channel values,
  *   whereas the SVG spec defines bias on unpremultiplied values. Fixtures with
- *   a non-zero bias (`bias=0.5`, `bias=-0.5`) diverge from resvg; this is a
- *   documented known limitation.
+ *   a non-zero bias (`bias=0.5`, `bias=-0.5`, `bias=9999`) diverge from resvg;
+ *   this is a **permanent documented deviation** (wontfix, issue #204,
+ *   ADR-0021) — the bias corner is rare, UB-marked in the resvg suite, and a
+ *   spec-exact reimplementation is not worth its cost.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
  *   non-inherited.
  * - SVG's filter-region attributes (`x`, `y`, `width`, `height`,
@@ -399,16 +400,14 @@ sealed interface RenderEffectSpec {
      * geometric spread — it requires no layer-rect outset and the source
      * [Container.bounds] remains unchanged.
      *
-     * **Gotcha (alpha channel / premultiply):** the skiko renderer applies LUTs
-     * via `ColorFilter.makeTableARGB` on a **premultiplied** surface. The SVG
-     * spec (§15.11) mandates unpremultiplied channel values for `feFuncA`.
-     * Consequently, an alpha-channel transfer ([tableA]) using a non-monotonic
-     * table will diverge from a spec-compliant reference (the
-     * `filters/feComponentTransfer/type=table-on-alpha.svg` fixture is SKIPped
-     * for this reason). RGB transfers ([tableR]/[tableG]/[tableB]) are unaffected
-     * and validated by the `table-on-blue-with-sRGB-interpolation` fixture at
-     * score 100. This is a documented known limitation; a monotonic `feFuncA` transfer
-     * works correctly in practice.
+     * **Gotcha (alpha channel / element opacity):** [tableA] reads the
+     * element's INTRINSIC alpha — `ColorFilter.makeTableARGB` operates on
+     * unpremultiplied channel values as SVG §15.11 requires (pixel-verified:
+     * a `[1, 0]` alpha table drives an opaque fill fully transparent). What
+     * it must NOT see is the element's group `opacity`, which the render
+     * seam applies to the filtered result AFTER the graph runs (SVG
+     * rendering model; issue #198 — the historical `type=table-on-alpha.svg`
+     * skip was this ordering defect, misdiagnosed as a premultiply gap).
      */
     data class ComponentTransfer(
         /** Red-channel LUT: 256 entries, each `0..255`. Identity is the ramp `table[i] == i`. */
@@ -496,8 +495,9 @@ sealed interface RenderEffectSpec {
      *
      * **Gotcha (bias units):** [bias] is applied on a **premultiplied** surface by
      * the Skia backend. SVG §15.18 defines bias on unpremultiplied values. Fixtures
-     * with a non-zero [bias] will diverge from a spec-compliant reference — see the
-     * known limitations note on the [RenderEffectSpec] sealed interface.
+     * with a non-zero [bias] diverge from a spec-compliant reference — a permanent
+     * documented deviation (wontfix, issue #204, ADR-0021); see the known
+     * limitations note on the [RenderEffectSpec] sealed interface.
      */
     data class ConvolveMatrix(
         /** Kernel width in cells (= `order` X component). */
@@ -709,11 +709,15 @@ sealed interface RenderEffectSpec {
  * [opacity] is the element's group-compositing alpha. It is `1` for
  * almost every leaf: when at most one of fill/stroke paints, the
  * projection folds element opacity into that paint's alpha exactly
- * (no layer cost). Only a leaf painting BOTH fill and stroke at
+ * (no layer cost). A leaf painting BOTH fill and stroke at
  * `opacity < 1` carries it here — the renderer must then draw fill and
  * stroke into one offscreen layer and composite the layer at [opacity]
  * (`saveLayer`), so the stroke covers the fill edge instead of blending
- * against it. Paint alphas exclude element opacity in that case.
+ * against it. Paint alphas exclude element opacity in that case. A leaf
+ * referencing a `filter` also refuses the paint fold (issue #198): the
+ * filter must read the element's intrinsic alpha as SourceGraphic, so
+ * the projection carries opacity here and the filter wrapper hoists it
+ * onto its [Container.opacity] for the render seam to apply POST-filter.
  */
 data class PathLike(
     override val nodeId: NodeId,

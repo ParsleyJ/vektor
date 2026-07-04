@@ -234,4 +234,57 @@ class FilterRenderTest {
             "no filter: pixel at (40,40) must be white (shape ends at x=32); got ${px[40, 40]}",
         )
     }
+
+    // ---- opacity ordering on the disabled pass-through path (issue #198) ----
+
+    /**
+     * A blur with stdDeviation=0 lowers to a whole-graph PASS-THROUGH (the
+     * composed `ImageFilter` is null), taking the unfiltered early-out in the
+     * render seam. Element `opacity=0.5` must still apply — the seam owns the
+     * group alpha even when the filter chain collapses.
+     *
+     * Expected: a plain half-opacity red over white → centre ≈ (1.0, 0.5, 0.5).
+     * Defect mode (pre-#198): the early-out dropped opacity entirely →
+     * fully-opaque red (green ≈ 0.0) → FAILS the closeness assert.
+     */
+    @Test
+    fun `disabled blur pass-through still applies element opacity`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    filter(
+                        id = "noop-blur",
+                        primitives =
+                            persistentListOf(FilterPrimitive.GaussianBlur(stdDeviation = 0f)),
+                    )
+                    rect(
+                        x = 16f,
+                        y = 16f,
+                        width = 32f,
+                        height = 32f,
+                        style =
+                            Style(
+                                fill = Paint.Solid(TestColors.RED),
+                                opacity = 0.5f,
+                                filter = FilterValue.Ref("noop-blur"),
+                            ),
+                    )
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc)
+        val centre = px[32, 32]
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            centre.green,
+            message =
+                "σ=0 pass-through + opacity=0.5 must equal a plain 0.5-alpha red " +
+                    "(dropped opacity → 0.0); got $centre",
+        )
+        RenderTestSupport.assertChannelClose(
+            0.5f,
+            centre.blue,
+            message = "expected half-red over white at centre; got $centre",
+        )
+        assertTrue(centre.red > 0.8f, "red fill over white must keep red high; got $centre")
+    }
 }

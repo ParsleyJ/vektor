@@ -9,11 +9,21 @@ import com.parsleyj.vektor.core.projection.Renderable
  * Render [drawChildren] through an offscreen effect layer applying the filter
  * graph [effect] (issue #196) and composite the result back at [opacity].
  *
+ * **Opacity ordering (contract, issue #198):** [opacity] is the element's
+ * group opacity and multiplies the FILTERED RESULT — SVG's rendering model
+ * orders filter, then clip/mask/group opacity, and resvg agrees
+ * (`filters/feComponentTransfer/type=table-on-alpha.svg`). Implementations
+ * must NOT fold [opacity] into the filter's input: alpha-sensitive
+ * primitives (a `feFuncA` table) would read the multiplied alpha. This
+ * includes the unfiltered pass-through paths (empty/disabled graphs), which
+ * still owe the caller the group-alpha composite.
+ *
  * The seam is `expect/actual` because the two platforms apply filters by
  * fundamentally different mechanisms:
- * - **Skiko** (JVM/iOS/web): a Skia native `saveLayer` carrying both opacity
- *   and a composed `ImageFilter` chain lowered from [effect]'s nodes; children
- *   draw inside the layer and the filters apply on `restore`.
+ * - **Skiko** (JVM/iOS/web): a Skia native `saveLayer` carrying a composed
+ *   `ImageFilter` chain lowered from [effect]'s nodes; children draw inside
+ *   the layer and the filters apply on `restore`, then an enclosing
+ *   alpha-only layer applies [opacity] to the filtered result.
  * - **Android**: filtered children must be RECORDED into a
  *   `android.graphics.RenderNode` before the effect can be attached — a
  *   `saveLayer`-only seam cannot satisfy that requirement. On API < 31 or a
