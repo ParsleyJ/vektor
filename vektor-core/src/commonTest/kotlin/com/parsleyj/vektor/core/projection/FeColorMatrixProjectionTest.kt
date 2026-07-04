@@ -300,7 +300,7 @@ class FeColorMatrixProjectionTest {
         val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val wrapper = assertIs<Container>(rootContainer.children.single())
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a ColorMatrix effect")
-        assertIs<RenderEffectSpec.ColorMatrix>(effect)
+        assertIs<RenderEffectSpec.ColorMatrix>(effect.singleOp)
         // The wrapper bounds must equal the rect bounds (no outset for a colour op).
         // Rect x=5, y=5, w=20, h=10 → bounds.width=20, bounds.height=10.
         assertTrue(
@@ -345,7 +345,7 @@ private fun resolveMatrix(doc: SvgDocument): kotlinx.collections.immutable.Immut
             "filtered rect must project to a wrapping Container",
         )
     val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect")
-    val colorMatrix = assertIs<RenderEffectSpec.ColorMatrix>(effect)
+    val colorMatrix = assertIs<RenderEffectSpec.ColorMatrix>(effect.singleOp)
     return colorMatrix.matrix
 }
 

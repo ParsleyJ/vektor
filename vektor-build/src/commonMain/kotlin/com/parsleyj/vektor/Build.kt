@@ -15,6 +15,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
@@ -57,6 +58,7 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -231,7 +233,14 @@ object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id)
+        xList: ImmutableList<Float> = persistentListOf(),
+        yList: ImmutableList<Float> = persistentListOf(),
+        dxList: ImmutableList<Float> = persistentListOf(),
+        dyList: ImmutableList<Float> = persistentListOf(),
+        rotate: ImmutableList<Float> = persistentListOf(),
+        textLength: Length? = null,
+        lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
+    ): SvgText = SvgText(NodeId.mint(), x, y, runs, style, transform, id, xList, yList, dxList, dyList, rotate, textLength, lengthAdjust)
 
     /**
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
@@ -358,7 +367,27 @@ object Build {
         id: String? = null,
         primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
         transform: Affine = Affine.identity(),
-    ): SvgFilter = SvgFilter(NodeId.mint(), id, primitives, transform)
+        x: Length? = null,
+        y: Length? = null,
+        width: Length? = null,
+        height: Length? = null,
+        filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
+        primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
+        colorInterpolationLinear: Boolean = true,
+    ): SvgFilter =
+        SvgFilter(
+            NodeId.mint(),
+            id,
+            primitives,
+            transform,
+            x,
+            y,
+            width,
+            height,
+            filterUnits,
+            primitiveUnits,
+            colorInterpolationLinear,
+        )
 
     /**
      * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225, PAI-11).
@@ -578,6 +607,8 @@ object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
+        width: Length? = null,
+        height: Length? = null,
     ): SvgSvg =
         SvgSvg(
             nodeId = NodeId.mint(),
@@ -587,6 +618,8 @@ object Build {
             style = style,
             transform = transform,
             id = id,
+            width = width,
+            height = height,
         )
 
     /**

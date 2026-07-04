@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
@@ -126,7 +127,7 @@ class CssFilterFunctionsProjectionTest {
             )
         val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect for inline filter")
         assertIs<RenderEffectSpec.ColorMatrix>(
-            effect,
+            effect.singleOp,
             "inline grayscale (Matrix type) must produce a ColorMatrix effect",
         )
     }
@@ -169,25 +170,21 @@ class CssFilterFunctionsProjectionTest {
                 "inline-filtered rect must project to a wrapping Container",
             )
         val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect for inline GaussianBlur")
-        val blur = assertIs<RenderEffectSpec.Blur>(effect, "inline blur must produce a Blur effect")
+        val blur = assertIs<RenderEffectSpec.Blur>(effect.singleOp, "inline blur must produce a Blur effect")
         val diff = kotlin.math.abs(3f - blur.radius)
         assertTrue(diff <= 0.001f, "Blur radius must equal stdDeviation=3; got ${blur.radius}")
     }
 
-    // ---- inline multi-function → only first primitive applied ---------------
+    // ---- inline multi-function → full chain with default wiring (issue #196)
 
     /**
-     * Known limitation: only the FIRST primitive in
-     * [FilterValue.Inline.primitives] is mapped to a [RenderEffectSpec].
-     * A two-primitive Inline (grayscale then blur) must project to a
-     * [RenderEffectSpec.ColorMatrix] (from the first primitive), NOT a Blur.
-     *
-     * This is a RED test: if [FilterProjection.resolve] ever breaks the
-     * first-primitive-only contract (e.g. by folding all primitives) this
-     * test will fail.
+     * A two-primitive Inline (grayscale then blur) must project to a TWO-node
+     * [FilterGraphSpec] with default chaining: node 0 (ColorMatrix) reads
+     * SourceGraphic, node 1 (Blur) reads node 0's output, and node 1 is the
+     * graph output. Replaces the pre-#196 first-primitive-only contract.
      */
     @Test
-    fun `inline multi-function filter renders only the first primitive`() {
+    fun `inline multi-function filter projects the full chain in order`() {
         val grayMatrix =
             persistentListOf(
                 0.2126f,
@@ -239,11 +236,18 @@ class CssFilterFunctionsProjectionTest {
                 "inline-filtered rect must project to a wrapping Container",
             )
         val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect")
-        // Only the FIRST primitive (ColorMatrix) must be projected — not the second (GaussianBlur).
-        assertIs<RenderEffectSpec.ColorMatrix>(
-            effect,
-            "multi-function inline filter must project only the first primitive (ColorMatrix, not Blur); " +
-                "got $effect",
+        assertEquals(2, effect.nodes.size, "a two-function inline filter must lower to a two-node graph")
+        assertIs<RenderEffectSpec.ColorMatrix>(effect.nodes[0].op, "node 0 must be the ColorMatrix")
+        assertIs<RenderEffectSpec.Blur>(effect.nodes[1].op, "node 1 must be the Blur")
+        assertEquals(
+            FilterInputSpec.SourceGraphic,
+            effect.nodes[0].inputs.single(),
+            "node 0 must read SourceGraphic (default first-primitive input)",
+        )
+        assertEquals(
+            FilterInputSpec.Node(0),
+            effect.nodes[1].inputs.single(),
+            "node 1 must chain from node 0 (default unset-in wiring)",
         )
     }
 
@@ -282,7 +286,7 @@ class CssFilterFunctionsProjectionTest {
                 "url-ref-filtered rect must project to a wrapping Container",
             )
         val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect from the url ref")
-        assertIs<RenderEffectSpec.Blur>(effect, "url(#ref) still resolves to a Blur via document index")
+        assertIs<RenderEffectSpec.Blur>(effect.singleOp, "url(#ref) still resolves to a Blur via document index")
     }
 }
 

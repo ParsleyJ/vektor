@@ -72,6 +72,37 @@ class MaskResolutionUnitTest {
     }
 
     @Test
+    fun `em region lengths resolve against the threaded fontSize not a fixed 16`() {
+        // Issue #234: userSpaceOnUse region with em lengths must scale by the
+        // masked element's cascaded font-size passed to resolve(), not the
+        // hardcoded CSS-medium 16. With fontSize=32: x=1em → 32, y=0.5em → 16,
+        // w=2em → 64, h=3em → 96. (Pre-#234 code produced 16/8/32/48.)
+        val doc =
+            docWithEmRegion(
+                id = "m",
+                x = Length(1f, LengthUnit.EM),
+                y = Length(0.5f, LengthUnit.EM),
+                w = Length(2f, LengthUnit.EM),
+                h = Length(3f, LengthUnit.EM),
+            )
+        val spec =
+            extractMasked(
+                MaskProjection.resolve(
+                    doc = doc,
+                    mask = MaskValue.Ref("m"),
+                    targetBounds = targetBounds,
+                    visited = emptySet(),
+                    lower = alwaysLower,
+                    fontSize = 32f,
+                ),
+            )
+        assertCloseTo(32f, spec.region.x, "em region.x at fontSize=32")
+        assertCloseTo(16f, spec.region.y, "em region.y at fontSize=32")
+        assertCloseTo(64f, spec.region.width, "em region.width at fontSize=32")
+        assertCloseTo(96f, spec.region.height, "em region.height at fontSize=32")
+    }
+
+    @Test
     fun `userSpaceOnUse mask with explicit region uses that rect verbatim`() {
         val doc =
             docWithExplicitRegion(
@@ -326,6 +357,28 @@ private fun docWithMaskContentUnits(
             children = persistentListOf(child),
             id = id,
             maskContentUnits = maskContentUnits,
+        )
+    return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
+}
+
+/** A mask document whose region lengths are authored in `em` units (issue #234). */
+private fun docWithEmRegion(
+    id: String,
+    x: Length,
+    y: Length,
+    w: Length,
+    h: Length,
+): SvgDocument {
+    val child = Build.rect(x = 0f, y = 0f, width = 1f, height = 1f)
+    val mask =
+        Build.mask(
+            children = persistentListOf(child),
+            id = id,
+            maskUnits = MaskUnits.USER_SPACE_ON_USE,
+            x = x,
+            y = y,
+            width = w,
+            height = h,
         )
     return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
 }

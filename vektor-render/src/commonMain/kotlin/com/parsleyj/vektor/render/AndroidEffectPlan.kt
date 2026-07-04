@@ -175,6 +175,14 @@ internal sealed interface AndroidEffectPlan {
         val preserveAlpha: Boolean,
         val disabled: Boolean,
     ) : AndroidEffectPlan
+
+    /**
+     * A graph op Android does not implement yet (the two/N-input primitives
+     * of issues #207/#208/#209/#211): the actual renders the children
+     * UNFILTERED (documented degraded output; the Skiko backends are the
+     * resvg-graded reference — mirrors the Morphology/ConvolveMatrix stubs).
+     */
+    data object Unsupported : AndroidEffectPlan
 }
 
 /**
@@ -280,6 +288,23 @@ internal fun planAndroidEffect(
                 preserveAlpha = effect.preserveAlpha,
                 disabled = effect.disabled,
             )
+        }
+
+        // Two/N-input graph ops (issues #207/#208/#209/#211), lighting,
+        // turbulence and feImage (issues #212/#213/#214): not implemented on
+        // Android — pass-through stub (documented degraded output).
+        is RenderEffectSpec.Blend,
+        is RenderEffectSpec.Composite,
+        RenderEffectSpec.Merge,
+        is RenderEffectSpec.DisplacementMap,
+        RenderEffectSpec.Tile,
+        is RenderEffectSpec.DiffuseLighting,
+        is RenderEffectSpec.SpecularLighting,
+        is RenderEffectSpec.Turbulence,
+        is RenderEffectSpec.ImageRaster,
+        is RenderEffectSpec.ImageFragment,
+        -> {
+            return AndroidEffectPlan.Unsupported
         }
     }
     return if (hardwareAccelerated && apiLevel >= 31) {

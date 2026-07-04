@@ -152,6 +152,49 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
+    // T1b — em pivot lengths resolve against the element's cascaded font-size
+    //       (issue #234), not the fixed CSS-medium 16.
+    // =========================================================================
+
+    @Test
+    fun `em length origin resolves against the cascaded font-size`() {
+        // viewBox 0 0 200 200; element fontSize=32.
+        // transform-origin="2em 2em" → pivot = (0 + 2·32, 0 + 2·32) = (64,64).
+        // Pre-#234 code used fontSize=16 → pivot (32,32).
+        val rotate90 = Affine.rotate(radians(90f))
+        val emOrigin =
+            TransformOrigin(
+                x = OriginComponent.Len(Length(2f, LengthUnit.EM)),
+                y = OriginComponent.Len(Length(2f, LengthUnit.EM)),
+            )
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                    rect(
+                        x = 10f,
+                        y = 10f,
+                        width = 80f,
+                        height = 80f,
+                        transform = rotate90,
+                        style = Style(transformOrigin = emOrigin, fontSize = 32f),
+                    )
+                }
+            }
+
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        val leaf = assertIs<PathLike>(root.children.single())
+
+        val expectedCtm = Affine.rotate(radians(90f), 64f, 64f)
+        assertAffineEquals(
+            expected = expectedCtm,
+            actual = leaf.ctm,
+            message =
+                "2em transform-origin at fontSize=32 must pivot about (64,64) — the cascaded " +
+                    "font-size — not (32,32) from the fixed 16px fallback",
+        )
+    }
+
+    // =========================================================================
     // T2 — GREEN at scaffold (regression lock): null transform-origin == 0 0 == no-op
     // =========================================================================
 

@@ -21,9 +21,11 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.markerVertices
 import com.parsleyj.vektor.core.path.orientAngleDegrees
 import com.parsleyj.vektor.core.projection.reidentNode
+import com.parsleyj.vektor.core.projection.substituteContextPaint
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
@@ -122,10 +124,14 @@ internal object MarkerProjection {
      *   The caller MUST project the node with `visited + markerId` in the
      *   visited set so that self-referencing marker content is caught by the
      *   cycle guard on the next expansion call (#185 recursive markers).
-     * - **clipBox**: the marker's viewport clip rectangle in outerCtm-source-space
-     *   (`[0, 0, markerWidth, markerHeight]`), or `null` when the marker's
-     *   `overflow` is `visible` or unset (no clip; see known-limitation note in the
-     *   implementation). The caller applies this as a
+     * - **clipBox**: the marker's viewport clip rectangle expressed in the
+     *   synthetic node's CONTENT space (the space the marker children draw in),
+     *   or `null` when the marker's `overflow` is `visible` (no clip). Without a
+     *   `viewBox` the content space IS the viewport space, so the box is
+     *   `[0, 0, markerWidth, markerHeight]`; with a `viewBox` the viewport box is
+     *   pre-mapped through the inverse of the viewBox fit (issue #232 — the box
+     *   must not be pushed through `fitAffine` a second time by the container's
+     *   CTM). The caller applies this as a
      *   [com.parsleyj.vektor.core.projection.ClipDefinition] on the projected
      *   [com.parsleyj.vektor.core.projection.Container] renderable, bypassing the
      *   document-lookup path that cannot see projection-time synthetic nodes.
@@ -167,9 +173,13 @@ internal object MarkerProjection {
             // Select the vertices for this placement.
             val placementVertices = selectVerticesForPlacement(vertices, placement)
 
-            // Resolve marker geometry lengths against the viewport.
-            val viewportCtxW = LengthContext(viewportRefLength = viewport.width, fontSize = 16f)
-            val viewportCtxH = LengthContext(viewportRefLength = viewport.height, fontSize = 16f)
+            // Resolve marker geometry lengths against the viewport. em/ex lengths
+            // resolve against the <marker> element's own cascaded font-size — the
+            // element the attributes are authored on (issue #234); resolved()
+            // falls back to the CSS medium 16 when the marker carries none.
+            val markerFontSize = marker.style.resolved().fontSize
+            val viewportCtxW = LengthContext(viewportRefLength = viewport.width, fontSize = markerFontSize)
+            val viewportCtxH = LengthContext(viewportRefLength = viewport.height, fontSize = markerFontSize)
             val refX = marker.refX.resolve(viewportCtxW)
             val refY = marker.refY.resolve(viewportCtxH)
             val markerWidth = marker.markerWidth.resolve(viewportCtxW)
@@ -184,11 +194,33 @@ internal object MarkerProjection {
                     MarkerUnits.USER_SPACE_ON_USE -> 1f
                 }
 
-            // Overflow clip box in outerCtm-source-space: [0, 0, markerWidth, markerHeight].
-            // Null when overflow=visible (no clip). The caller (ProjectGeometry) applies
+            // The viewBox fit is per-marker (independent of the vertex), so compute it
+            // once here: the outer CTM composes it per vertex, and the overflow clip
+            // box must be expressed THROUGH ITS INVERSE (issue #232, below).
+            val viewBox = marker.viewBox
+            val fitAffine: Affine? =
+                viewBox?.let {
+                    viewBoxFit(
+                        it,
+                        Size(markerWidth, markerHeight),
+                        marker.preserveAspectRatio,
+                    )
+                }
+
+            // Overflow clip box in the synthetic node's CONTENT space. Null when
+            // overflow=visible (no clip). The caller (ProjectGeometry) applies
             // this directly as a ClipDefinition rather than via a document-lookup clip-path
             // reference, since projection-time synthetic SvgClipPath nodes are not
             // registered in the SvgDocument's markerById / clipPathById indexes.
+            //
+            // The clip is the marker VIEWPORT box [0, 0, markerWidth, markerHeight],
+            // but the ClipChild the caller builds rides the container's CTM (which ends
+            // in fitAffine when a viewBox is present), so the box must be pre-mapped
+            // through fitAffine⁻¹ into content (viewBox) space — otherwise it is
+            // scaled/offset by the fit a second time, clipping to markerWidth·sx
+            // instead of markerWidth (issue #232, painting/marker/with-viewBox-2.svg).
+            // fitAffine is a pure scale+translate, so the inverse image of the
+            // axis-aligned viewport box is itself an axis-aligned rect — exact.
             //
             // The SVG UA stylesheet sets `overflow: hidden` on `<marker>` (SVG 1.1
             // §11.6.2 / SVG2 §7.13), so an UNSET overflow clips to the marker viewport
@@ -205,7 +237,7 @@ internal object MarkerProjection {
                     Overflow.HIDDEN,
                     Overflow.AUTO,
                     Overflow.SCROLL,
-                    -> Rect(0f, 0f, markerWidth, markerHeight)
+                    -> viewportClipBoxInContentSpace(markerWidth, markerHeight, fitAffine)
                 }
 
             for (vertex in placementVertices) {
@@ -215,15 +247,8 @@ internal object MarkerProjection {
                 // Build the outer CTM: translate(vertex.point) · rotate(angle) · scale(unitsScale)
                 // · (viewBox fit, when present) · translate(-refX, -refY) anchoring (refX, refY)
                 // onto the vertex. When a viewBox is declared, refX/refY scale with the fit.
-                val viewBox = marker.viewBox
                 val outerCtm: Affine =
-                    if (viewBox != null) {
-                        val fitAffine =
-                            viewBoxFit(
-                                viewBox,
-                                Size(markerWidth, markerHeight),
-                                marker.preserveAspectRatio,
-                            )
+                    if (fitAffine != null) {
                         // fitAffine is a pure scale+translate; its diagonal gives the effective
                         // fit scales so refX/refY anchor correctly in viewBox space.
                         val sx = fitAffine.a
@@ -247,8 +272,19 @@ internal object MarkerProjection {
                             Affine.translate(-refX, -refY)
                     }
 
-                // Re-identify children — fresh NodeIds per vertex instance.
-                val clonedChildren = marker.children.map { reidentNode(it) }.toPersistentList()
+                // Re-identify children — fresh NodeIds per vertex instance —
+                // and substitute SVG 2 context paints with the marker-bearing
+                // shape's resolved fill/stroke (issue #186): the marker shadow
+                // tree is the primary context-paint resolution boundary.
+                val clonedChildren =
+                    marker.children
+                        .map {
+                            substituteContextPaint(
+                                reidentNode(it),
+                                contextFill = resolvedStyle.fill,
+                                contextStroke = resolvedStyle.stroke,
+                            )
+                        }.toPersistentList()
 
                 val instance =
                     SvgG(
@@ -263,6 +299,39 @@ internal object MarkerProjection {
 
         return result
     }
+}
+
+/**
+ * Map the marker viewport box `[0, 0, markerWidth, markerHeight]` into the
+ * marker CONTENT space the synthesised group's children draw in (issue #232).
+ *
+ * Without a viewBox ([fitAffine] == null) content space IS viewport space, so
+ * the box passes through unchanged — the dominant, previously-correct path.
+ * With a viewBox, the caller attaches the clip with an identity ClipChild CTM
+ * under a container CTM that ends in [fitAffine], so the box must be pre-imaged
+ * through `fitAffine⁻¹` to land back on the viewport after the fit is applied.
+ * [fitAffine] is a pure scale+translate (`b = c = 0`), so the pre-image of the
+ * axis-aligned box is the axis-aligned rect computed here — exact, no
+ * approximation. When the fit is degenerate (zero scale on either axis) the
+ * marker content collapses anyway; return the unmapped viewport box rather
+ * than dividing by zero.
+ *
+ * A file-level `private fun` (not a local fun) per house rules.
+ */
+private fun viewportClipBoxInContentSpace(
+    markerWidth: Float,
+    markerHeight: Float,
+    fitAffine: Affine?,
+): Rect {
+    if (fitAffine == null || fitAffine.a == 0f || fitAffine.d == 0f) {
+        return Rect(0f, 0f, markerWidth, markerHeight)
+    }
+    return Rect(
+        x = (0f - fitAffine.e) / fitAffine.a,
+        y = (0f - fitAffine.f) / fitAffine.d,
+        width = markerWidth / fitAffine.a,
+        height = markerHeight / fitAffine.d,
+    )
 }
 
 /**

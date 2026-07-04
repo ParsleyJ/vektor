@@ -20,14 +20,15 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.SlotMarker
@@ -39,6 +40,7 @@ import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.PI
 import kotlin.math.abs
@@ -82,11 +84,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         textMeasurer: TextMeasurer?,
         paths: PathTranslator,
         ambientScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         when (node) {
-            is PathLike -> drawPath(scope, node, paths, ambientScale)
+            is PathLike -> drawPath(scope, node, paths, ambientScale, srgbGradients)
 
-            is Container -> drawContainer(scope, node, textMeasurer, paths, ambientScale)
+            is Container -> drawContainer(scope, node, textMeasurer, paths, ambientScale, srgbGradients)
 
             is ImageLike -> drawImage(scope, node, paths)
 
@@ -169,6 +172,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         textMeasurer: TextMeasurer?,
         paths: PathTranslator,
         ambientScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         // The scale a child (or mask content, drawn in the same coordinate
         // frame — see withMask) sees once container.ctm is applied.
@@ -187,6 +191,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.effect,
                             container.blendMode,
                             container.isolated,
+                            drawNodes = { nodes -> for (n in nodes) drawNode(this, n, textMeasurer, paths, childScale) },
                         ) {
                             // Viewport background fill (issue #227): draw a filled rect
                             // covering the viewport before any content, when the root
@@ -197,7 +202,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             if (vFill != null && vRect != null) {
                                 drawViewportBackground(vFill, vRect)
                             }
-                            for (child in container.children) drawNode(this, child, textMeasurer, paths, childScale)
+                            for (child in container.children) drawNode(this, child, textMeasurer, paths, childScale, srgbGradients)
                         }
                     },
                 )
@@ -226,13 +231,19 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             return
         }
         val maskContent = mask.content
+        // Luminance-mask fidelity (issue #229): the resvg oracle evaluates
+        // mask luminance over an sRGB-INTERPOLATED buffer, while VeKTor's
+        // on-screen gradients oversample a linear-light ramp. Mask content
+        // therefore draws its gradients with plain unpremultiplied sRGB
+        // interpolation so `luma(buffer)` reproduces the oracle's coverage.
+        val srgbMaskGradients = mask.maskType == MaskType.LUMINANCE
         renderWithMask(
             scope = this,
             region = mask.region,
             maskType = mask.maskType,
             drawMaskContent = {
                 for (maskChild in maskContent) {
-                    drawNode(this, maskChild, textMeasurer, paths, ambientScale)
+                    drawNode(this, maskChild, textMeasurer, paths, ambientScale, srgbGradients = srgbMaskGradients)
                 }
             },
             drawMaskedContent = { drawMasked() },
@@ -291,6 +302,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paths: PathTranslator,
     ) {
         val measurer = textMeasurer ?: return
+        // Vertical writing modes (issue #205) take a dedicated per-glyph
+        // stacking path; the horizontal pen walk below is untouched.
+        if (node.writingMode != WritingMode.HORIZONTAL_TB) {
+            drawVerticalTextNode(scope, node, measurer, paths)
+            return
+        }
         val layout = layoutText(node, measurer)
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
@@ -307,16 +324,44 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             val runEndX =
                                 runStartX +
                                     placed.layout.size.width
-                                        .toFloat()
-                            drawText(
-                                textLayoutResult = placed.layout,
-                                color = runColor,
-                                topLeft =
-                                    Offset(
-                                        runStartX,
-                                        placed.penY - placed.layout.firstBaseline,
-                                    ),
-                            )
+                                        .toFloat() * placed.scaleX
+                            // Per-character rotate (issue #201) spins the glyph about
+                            // its pen point (the baseline start), leaving the pen
+                            // advance untouched per SVG 1.1 §10.5; a spacingAndGlyphs
+                            // textLength scale (issue #200) squeezes/stretches the
+                            // glyph horizontally about the same pivot. Plain runs
+                            // take the fast path (no transform save/restore cost).
+                            val rotation = placed.run.rotate
+                            val rotates = rotation != null && rotation != 0f
+                            if (rotates || placed.scaleX != 1f) {
+                                withTransform(
+                                    transformBlock = {
+                                        val pivot = Offset(runStartX, placed.penY)
+                                        if (rotates && rotation != null) rotate(degrees = rotation, pivot = pivot)
+                                        if (placed.scaleX != 1f) scale(scaleX = placed.scaleX, scaleY = 1f, pivot = pivot)
+                                    },
+                                ) {
+                                    drawText(
+                                        textLayoutResult = placed.layout,
+                                        color = runColor,
+                                        topLeft =
+                                            Offset(
+                                                runStartX,
+                                                placed.penY - placed.layout.firstBaseline,
+                                            ),
+                                    )
+                                }
+                            } else {
+                                drawText(
+                                    textLayoutResult = placed.layout,
+                                    color = runColor,
+                                    topLeft =
+                                        Offset(
+                                            runStartX,
+                                            placed.penY - placed.layout.firstBaseline,
+                                        ),
+                                )
+                            }
                             if (placed.run.style.textDecoration.overline) {
                                 drawOverline(
                                     startX = runStartX,
@@ -324,6 +369,70 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                     baselineY = placed.penY,
                                     firstBaseline = placed.layout.firstBaseline,
                                     color = runColor,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Draw a vertical-writing-mode [TextLike] (issue #205): glyphs come
+     * pre-stacked from [layoutVerticalText]. Upright (CJK-class) glyphs
+     * draw centred on the column with their em box starting at the pen;
+     * rotated (Latin-class) glyphs turn 90° clockwise about the pen point
+     * so their baseline runs down the column. A per-character `rotate`
+     * (issue #201) composes on top.
+     */
+    private fun drawVerticalTextNode(
+        scope: DrawScope,
+        node: TextLike,
+        measurer: TextMeasurer,
+        paths: PathTranslator,
+    ) {
+        val chunks = layoutVerticalText(node, measurer)
+        scope.applyCtm(node.ctm) {
+            withClip(node.clip, paths) {
+                for (chunk in chunks) {
+                    for (g in chunk.glyphs) {
+                        if (!g.run.style.visible) continue
+                        val fill = g.run.style.fill ?: continue
+                        val color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
+                        val y = g.y + chunk.anchorShift
+                        val extraRotate = g.run.rotate ?: 0f
+                        val w =
+                            g.layout.size.width
+                                .toFloat()
+                        if (g.upright) {
+                            // Column-centred, em box top at the pen.
+                            if (extraRotate != 0f) {
+                                withTransform(
+                                    transformBlock = { rotate(degrees = extraRotate, pivot = Offset(g.x, y + g.run.style.fontSize / 2f)) },
+                                ) {
+                                    drawText(textLayoutResult = g.layout, color = color, topLeft = Offset(g.x - w / 2f, y))
+                                }
+                            } else {
+                                drawText(textLayoutResult = g.layout, color = color, topLeft = Offset(g.x - w / 2f, y))
+                            }
+                        } else {
+                            // Rotate 90° clockwise about the pen point: the glyph's
+                            // horizontal baseline run becomes a downward column run.
+                            // Drawing at topLeft.y = pen − height/2 puts the glyph's
+                            // CENTRAL baseline on the column line (vertical text
+                            // anchors the central baseline, SVG §10.7.3) — ink
+                            // straddles the column instead of hanging off one side.
+                            val h =
+                                g.layout.size.height
+                                    .toFloat()
+                            withTransform(
+                                transformBlock = { rotate(degrees = 90f + extraRotate, pivot = Offset(g.x, y)) },
+                            ) {
+                                drawText(
+                                    textLayoutResult = g.layout,
+                                    color = color,
+                                    topLeft = Offset(g.x, y - h / 2f),
                                 )
                             }
                         }
@@ -386,6 +495,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         node: PathLike,
         paths: PathTranslator,
         ambientScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         if (!node.visible) return
         val stroke = node.stroke
@@ -407,7 +517,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         scope.applyCtm(node.ctm) {
             withClip(node.clip, paths) {
                 withCompositingLayer(node.opacity, node.bounds, node.blendMode, isolated = false) {
-                    drawShape(composePath, node.fill, stroke, node.paintOrder, renderScale)
+                    drawShape(composePath, node.fill, stroke, node.paintOrder, renderScale, srgbGradients)
                 }
             }
         }
@@ -431,16 +541,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         stroke: ResolvedStroke?,
         paintOrder: ImmutableList<PaintOrderSlot>,
         renderScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         for (slot in paintOrder) {
             when (slot) {
                 PaintOrderSlot.FILL -> {
-                    paintPath(composePath, fill, Fill, renderScale)
+                    paintPath(composePath, fill, Fill, renderScale, srgbGradients)
                 }
 
                 PaintOrderSlot.STROKE -> {
                     if (stroke != null) {
-                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale)
+                        paintPath(composePath, stroke.paint, stroke.toComposeStroke(), renderScale, srgbGradients)
                     }
                 }
 
@@ -474,6 +585,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paint: ResolvedPaint,
         style: androidx.compose.ui.graphics.drawscope.DrawStyle,
         renderScale: Float,
+        srgbGradients: Boolean = false,
     ) {
         when (paint) {
             ResolvedPaint.None -> {
@@ -494,7 +606,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // (the fill/stroke-opacity product; NOT baked into the stops).
                 drawPath(
                     path = composePath,
-                    brush = gradientBrush(paint),
+                    brush = gradientBrush(paint, srgbInterpolation = srgbGradients),
                     alpha = paint.alpha,
                     style = style,
                 )
@@ -645,16 +757,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     private inline fun DrawScope.withGroupLayer(
         opacity: Float,
         bounds: Rect,
-        effect: RenderEffectSpec?,
+        effect: FilterGraphSpec?,
         blendMode: BlendMode,
         isolated: Boolean,
+        noinline drawNodes: DrawScope.(List<Renderable>) -> Unit,
         noinline block: DrawScope.() -> Unit,
     ) {
         if (effect == null) {
             withCompositingLayer(opacity, bounds, blendMode, isolated, block)
         } else {
             // Known limitation: blend on a filtered group not composited
-            renderWithEffect(this, bounds, effect, opacity, block)
+            renderWithEffect(this, bounds, effect, opacity, drawNodes, block)
         }
     }
 

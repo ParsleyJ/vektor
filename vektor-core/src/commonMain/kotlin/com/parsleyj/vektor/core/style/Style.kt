@@ -587,6 +587,22 @@ data class Style(
      */
     val direction: Direction? = null,
     /**
+     * The block-flow direction of text layout (`writing-mode`, issue #205).
+     * **Inherited.** `null` → [WritingMode.HORIZONTAL_TB] via [ResolvedStyle].
+     */
+    val writingMode: WritingMode? = null,
+    /**
+     * Which font baseline the pen anchors (`dominant-baseline`, issue #195).
+     * **Inherited.** `null` → [DominantBaseline.AUTO] via [ResolvedStyle].
+     */
+    val dominantBaseline: DominantBaseline? = null,
+    /**
+     * Which of THIS run's baselines aligns to the parent's dominant baseline
+     * (`alignment-baseline`, issue #195). **Not inherited.** `null` →
+     * [AlignmentBaseline.BASELINE] via [ResolvedStyle].
+     */
+    val alignmentBaseline: AlignmentBaseline? = null,
+    /**
      * Bidi participation relative to [direction] (`unicode-bidi`). NOT inherited
      * — only the element's own authored value is used; parent values never
      * propagate to children through the cascade. Initial: [UnicodeBidi.NORMAL].

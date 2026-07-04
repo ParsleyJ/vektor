@@ -6,8 +6,11 @@ import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.CompositeOperator
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
+import com.parsleyj.vektor.core.model.DisplacementChannel
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.NodeId
@@ -19,15 +22,19 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Direction
+import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -126,6 +133,102 @@ data class ClipChild(
 )
 
 /**
+ * The projection-time lowering of one `<filter>` (issue #196): an ordered list
+ * of [FilterNodeSpec]s whose inputs are already resolved to [FilterInputSpec]
+ * references — the renderer never sees `in`/`result` name strings.
+ *
+ * **Ordering invariant:** document order is a valid topological order (SVG
+ * only lets `in` reference the `result` of an EARLIER primitive), so
+ * [FilterInputSpec.Node] indices always point backwards and the LAST node is
+ * the filter's output. Renderers lower the list front-to-back, memoizing each
+ * node's platform filter, and composite the last node's output.
+ *
+ * **Colour space:** the graph is evaluated in encoded sRGB — the
+ * `color-interpolation-filters` linearRGB default is a documented known
+ * limitation (see [RenderEffectSpec]); the flip is staged separately so graph
+ * regressions and colour-space regressions stay attributable (ADR-0018).
+ */
+data class FilterGraphSpec(
+    /** The lowered primitives in document order; never empty; last = output. */
+    val nodes: ImmutableList<FilterNodeSpec>,
+    /**
+     * The resolved user-space filter region (the F3 region wave): explicit
+     * `x`/`y`/`width`/`height` on `<filter>` resolved against `filterUnits`,
+     * or the −10%/+120% default of the subject bbox. The renderer's
+     * `saveLayer` rect and the projection's bounds outset both use it; `null`
+     * only for graphs built without a subject bbox (defensive callers).
+     */
+    val region: Rect? = null,
+    /**
+     * `true` when the graph evaluates in the linearRGB working space (the
+     * `color-interpolation-filters` SVG default, issue #196 F5): renderers
+     * bracket colour-mixing nodes with sRGB↔linear transfer LUTs. `false`
+     * for authored `sRGB` filters and CSS filter functions (which the spec
+     * defines in sRGB).
+     */
+    val linearRgb: Boolean = false,
+) {
+    /**
+     * The op of a SINGLE-node graph, or `null` for a multi-node chain — the
+     * common shape (one primitive, default wiring) that renderer fast paths
+     * and assertions unwrap without walking [nodes].
+     */
+    val singleOp: RenderEffectSpec? get() = nodes.singleOrNull()?.op
+}
+
+/**
+ * One lowered filter primitive inside a [FilterGraphSpec]: the platform-neutral
+ * op ([op], the pre-#196 [RenderEffectSpec] payload unchanged) plus its
+ * resolved [inputs].
+ *
+ * [inputs] carries exactly one entry for every current single-input op
+ * (generators like [RenderEffectSpec.Flood] also carry their resolved input
+ * but ignore it, mirroring the SVG attribute surface). Multi-input primitives
+ * (feBlend/feComposite/feDisplacementMap: 2, feMerge: N) extend this list when
+ * they land (#207/#208/#209/#211).
+ */
+data class FilterNodeSpec(
+    /** The effect payload — same sealed type the single-effect model used. */
+    val op: RenderEffectSpec,
+    /** Resolved inputs, in SVG attribute order (`in`, then `in2`/merge nodes). */
+    val inputs: ImmutableList<FilterInputSpec>,
+    /**
+     * The resolved user-space primitive subregion (SVG §15.7.5), or `null`
+     * when the primitive authored none — the renderer then leaves the node
+     * uncropped (the filter region still bounds the whole graph). Unset
+     * components fall back to the filter-region edges at resolution time.
+     */
+    val subregion: Rect? = null,
+)
+
+/**
+ * A resolved filter-primitive input (issue #196): where a [FilterNodeSpec]
+ * reads its pixels from. Produced by `FilterProjection`'s name resolution
+ * (last-definition-wins over `result` names; unset `in` = previous node's
+ * output, or [SourceGraphic] for the first primitive; an unknown name — which
+ * per Filter Effects §9.4 includes the removed `BackgroundImage` /
+ * `BackgroundAlpha` keywords, ADR-0017 — warns and falls back to the same
+ * default).
+ */
+sealed interface FilterInputSpec {
+    /** The element's own rendered pixels (`in="SourceGraphic"` / Skia `null` input). */
+    data object SourceGraphic : FilterInputSpec
+
+    /**
+     * The element's alpha channel as greyscale coverage
+     * (`in="SourceAlpha"`): RGB forced to 0, alpha preserved. Renderers lower
+     * this as a colour-matrix over [SourceGraphic].
+     */
+    data object SourceAlpha : FilterInputSpec
+
+    /** The output of an earlier node in the same graph (always `index < ` this node's index). */
+    data class Node(
+        /** Position of the producing node in [FilterGraphSpec.nodes]; always before the consumer. */
+        val index: Int,
+    ) : FilterInputSpec
+}
+
+/**
  * Platform-neutral, Compose-free spec of a post-effect applied to a
  * [Container]'s rendered output. The render module maps it to a platform
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
@@ -137,11 +240,13 @@ data class ClipChild(
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **Known limitations (canonical list):**
- * - Only `feGaussianBlur`, the `feDropShadow` shorthand, `feColorMatrix`,
- *   `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR — no input, fills
- *   the default filter region), `feMorphology`, and `feConvolveMatrix` are
- *   supported; all other `fe*` primitives are dropped at parse time (the parser
- *   reports each unsupported primitive as an Info issue).
+ * - Supported primitives: `feGaussianBlur`, the `feDropShadow` shorthand,
+ *   `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR —
+ *   no input, fills the default filter region), `feMorphology`,
+ *   `feConvolveMatrix`, and — on the #196 graph — the two/N-input `feBlend`,
+ *   `feComposite`, `feMerge`, and `feDisplacementMap` (F2: issues
+ *   #207/#208/#209/#211). All other `fe*` primitives are dropped at parse time
+ *   (the parser reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
  * - Blur, `feColorMatrix` channel-mixing types (`saturate`, `hueRotate`,
@@ -424,6 +529,165 @@ sealed interface RenderEffectSpec {
          */
         val disabled: Boolean,
     ) : RenderEffectSpec
+
+    /**
+     * Blend the node's first input over its second with a CSS blend mode
+     * (`feBlend`, issue #207). Inputs ride on [FilterNodeSpec.inputs]
+     * (`[in, in2]`); this op carries only the operator. Lowered to Skia
+     * `ImageFilter.makeBlend(mode, bg = in2, fg = in)`.
+     */
+    data class Blend(
+        /** The blend operator; the shared `mix-blend-mode` enum (ADR-0009). */
+        val mode: BlendMode,
+    ) : RenderEffectSpec
+
+    /**
+     * Porter-Duff or arithmetic combination of the node's two inputs
+     * (`feComposite`, issue #208). Inputs ride on [FilterNodeSpec.inputs]
+     * (`[in, in2]`). Porter-Duff operators lower to Skia
+     * `makeBlend(SRC_OVER/SRC_IN/SRC_OUT/SRC_ATOP/XOR)`;
+     * [CompositeOperator.Arithmetic] lowers to `makeArithmetic(k1..k4)`
+     * (identical premultiplied formula, `enforcePMColor = true` for the
+     * spec's [0, 1] clamp).
+     */
+    data class Composite(
+        /** The compositing operator. */
+        val operator: CompositeOperator,
+        /** Arithmetic k1 (ignored for Porter-Duff operators). */
+        val k1: Float,
+        /** Arithmetic k2. */
+        val k2: Float,
+        /** Arithmetic k3. */
+        val k3: Float,
+        /** Arithmetic k4. */
+        val k4: Float,
+    ) : RenderEffectSpec
+
+    /**
+     * Stack the node's N inputs bottom-to-top with `over` (`feMerge`,
+     * issue #209). Inputs ride on [FilterNodeSpec.inputs] in document order
+     * (first = bottom); the op itself carries nothing. Lowered to Skia
+     * `ImageFilter.makeMerge` (array order = draw order = bottom-to-top).
+     */
+    data object Merge : RenderEffectSpec
+
+    /**
+     * Displace the node's first input by offsets read from its second
+     * (`feDisplacementMap`, issue #211):
+     * `P'(x,y) = P(x + scale·(XC − 0.5), y + scale·(YC − 0.5))`. Inputs ride
+     * on [FilterNodeSpec.inputs] (`[in, in2]`). Lowered to Skia
+     * `makeDisplacementMap(xChan, yChan, scale, displacement = in2, color = in)`.
+     */
+    data class DisplacementMap(
+        /** Displacement magnitude in user units; 0 = identity. */
+        val scale: Float,
+        /** Channel of in2 driving the X offset. */
+        val xChannelSelector: DisplacementChannel,
+        /** Channel of in2 driving the Y offset. */
+        val yChannelSelector: DisplacementChannel,
+    ) : RenderEffectSpec
+
+    /**
+     * Tile the input's subregion across this node's subregion (`feTile`,
+     * issue #215). The source and destination rects come from the RESOLVED
+     * subregions on [FilterNodeSpec] (the input node's and this node's,
+     * each falling back to the filter region); the op itself carries
+     * nothing. Lowered to Skia `ImageFilter.makeTile(src, dst, input)`.
+     */
+    data object Tile : RenderEffectSpec
+
+    /**
+     * Phong diffuse lighting over the input's alpha bump map
+     * (`feDiffuseLighting`, issue #212). Lowered to the Skia
+     * `make{Distant,Point,Spot}LitDiffuse` family by [light] kind.
+     */
+    data class DiffuseLighting(
+        /** Bump-map height scale. */
+        val surfaceScale: Float,
+        /** Diffuse constant kd. */
+        val diffuseConstant: Float,
+        /** Resolved `lighting-color`. */
+        val lightingColor: Color.Resolved,
+        /** The light source (units already resolved by the projection). */
+        val light: LightSource,
+    ) : RenderEffectSpec
+
+    /**
+     * Phong specular lighting over the input's alpha bump map
+     * (`feSpecularLighting`, issue #212). Lowered to the Skia
+     * `make{Distant,Point,Spot}LitSpecular` family by [light] kind.
+     */
+    data class SpecularLighting(
+        /** Bump-map height scale. */
+        val surfaceScale: Float,
+        /** Specular constant ks. */
+        val specularConstant: Float,
+        /** Phong shininess exponent. */
+        val specularExponent: Float,
+        /** Resolved `lighting-color`. */
+        val lightingColor: Color.Resolved,
+        /** The light source (units already resolved by the projection). */
+        val light: LightSource,
+    ) : RenderEffectSpec
+
+    /**
+     * Perlin turbulence / fractal-noise generator (`feTurbulence`,
+     * issue #213). A GENERATOR — ignores its input; the noise fills the
+     * node's resolved subregion (or the filter region). Lowered to Skia
+     * `Shader.makeTurbulence`/`makeFractalNoise` wrapped in
+     * `ImageFilter.makeShader` (Skia's Perlin shader implements the SVG
+     * §15.24 reference algorithm).
+     */
+    data class Turbulence(
+        /** X base frequency (cycles per user unit). */
+        val baseFrequencyX: Float,
+        /** Y base frequency. */
+        val baseFrequencyY: Float,
+        /** Octave count. */
+        val numOctaves: Int,
+        /** Noise seed. */
+        val seed: Float,
+        /** `stitchTiles="stitch"` tile-seam stitching. */
+        val stitchTiles: Boolean,
+        /** `fractalNoise` vs `turbulence` noise type. */
+        val fractalNoise: Boolean,
+    ) : RenderEffectSpec
+
+    /**
+     * Raster `feImage` (issue #214): draw the decoded [image] fitted into
+     * the node's resolved subregion (or the filter region) via [fit]. A
+     * GENERATOR — ignores its input. Lowered to Skia
+     * `ImageFilter.makeImage(image, src, dst, sampling)`; the bitmap rides
+     * in the [ImageRef.Resolved] key exactly as for [ImageLike].
+     */
+    data class ImageRaster(
+        /** The decoded image reference (asset pass already ran). */
+        val image: ImageRef.Resolved,
+        /**
+         * The resolved destination rect in user space: the AUTHORED subregion
+         * components, unset ones defaulting like `<image>` — position 0 and
+         * the image's natural size (feImage placement, resvg-aligned).
+         */
+        val dst: Rect,
+        /** The `preserveAspectRatio` fit policy. */
+        val fit: PreserveAspectRatio,
+    ) : RenderEffectSpec
+
+    /**
+     * Fragment `feImage` (issue #214): draw a projected document fragment
+     * (`href="#id"`) as the node's output. A GENERATOR — ignores its
+     * input. [content] is the referenced element already projected to
+     * renderables (recursion-guarded); the renderer rasterizes it into an
+     * offscreen at the filter region and feeds it as an image filter.
+     */
+    data class ImageFragment(
+        /** The projected fragment content. */
+        val content: ImmutableList<Renderable>,
+        /** X translation from an AUTHORED subregion `x` (SVG §15.17), else 0. */
+        val dx: Float = 0f,
+        /** Y translation from an AUTHORED subregion `y`, else 0. */
+        val dy: Float = 0f,
+    ) : RenderEffectSpec
 }
 
 /**
@@ -532,23 +796,23 @@ data class Container(
      */
     val clip: ClipDefinition? = null,
     /**
-     * Resolved `filter` post-effect applied to this group's rendered
+     * Resolved `filter` post-effect graph applied to this group's rendered
      * output; `null` = no filter (the common fast path).
      *
-     * A `<g>`/`<svg>` with `filter=` carries the spec directly on its own
+     * A `<g>`/`<svg>` with `filter=` carries the graph directly on its own
      * [Container]. A filtered LEAF (rect/circle/path/text/image) is wrapped
      * by projection in a synthetic single-child [Container] that carries
      * the effect — the leaf itself is unmodified.
      *
-     * When non-null, [bounds] is already outset by the effect's spread
-     * (per the [RenderEffectSpec] approximation) so parent layers and the
-     * canvas-fit pass do not clip the halo.
+     * When non-null, [bounds] is already outset by the graph's aggregated
+     * spread (per the [RenderEffectSpec] approximation) so parent layers and
+     * the canvas-fit pass do not clip the halo.
      *
      * Defaulted, so [withCtm] and `copy` preserve it without a signature
      * change. `effect == null` is the renderer's fast path — no offscreen
      * layer is required.
      */
-    val effect: RenderEffectSpec? = null,
+    val effect: FilterGraphSpec? = null,
     /**
      * Resolved `mix-blend-mode` for this group — the operator the renderer
      * uses to composite the group's rendered output against the backdrop
@@ -661,6 +925,17 @@ data class ImageLike(
 }
 
 /**
+ * One `textLength` group (issue #200): the exact advance the group's runs
+ * must occupy and how the delta vs the natural advance is absorbed.
+ */
+data class TextLengthGroup(
+    /** Target advance in user units (resolved `textLength`). */
+    val targetLength: Float,
+    /** Spacing-only vs spacing-and-glyph-scaling absorption. */
+    val adjust: LengthAdjust,
+)
+
+/**
  * Text content projected from a `<text>` source node.
  *
  * [localBounds] is the generous, GLYPH-LESS core estimate, computed
@@ -677,9 +952,19 @@ data class ImageLike(
 data class TextLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
+    /**
+     * The `textLength` adjustment groups of this element (issue #200), indexed
+     * by [ResolvedTextRun.lengthGroup]. Empty for text without `textLength`.
+     */
+    val lengthGroups: ImmutableList<TextLengthGroup> = persistentListOf(),
     val anchor: Point,
     val runs: ImmutableList<ResolvedTextRun>,
     val textAnchor: TextAnchor,
+    /**
+     * Resolved `writing-mode` of the `<text>` element (issue #205):
+     * vertical modes stack glyphs down the block axis at draw time.
+     */
+    val writingMode: WritingMode = WritingMode.HORIZONTAL_TB,
     /**
      * Generous glyph-less estimate, computed once at projection (core
      * cannot measure glyphs — R5; the rendering adapter may re-measure
@@ -758,6 +1043,20 @@ data class ResolvedTextRun(
      * fields on [ResolvedTextStyle]).
      */
     val textPath: TextPathPlacement? = null,
+    /**
+     * Per-character rotation in degrees clockwise (SVG `rotate`, issue #201),
+     * applied by the renderer about the run's pen point. `null` (the default)
+     * = no rotation. Non-null only on runs emitted by the flattener's
+     * per-character mode, where each run is a single character; rotation does
+     * not affect the pen advance (SVG 1.1 §10.5).
+     */
+    val rotate: Float? = null,
+    /**
+     * Index into [TextLike.lengthGroups] when this run participates in a
+     * `textLength` adjustment (issue #200); `null` = natural advance. Only
+     * set on runs emitted by the flattener's per-character mode.
+     */
+    val lengthGroup: Int? = null,
 )
 
 /**
@@ -786,6 +1085,19 @@ data class ResolvedTextStyle(
      * are forwarded to the platform text decoration system.
      */
     val textDecoration: TextDecoration = TextDecoration.NONE,
+    /**
+     * Resolved `dominant-baseline` for this run (issue #195): which font
+     * baseline the pen's `y` anchors. The renderer approximates the named
+     * baselines from measured ascent/descent (no full baseline table on
+     * Compose — documented approximation). Defaulted for source compatibility.
+     */
+    val dominantBaseline: DominantBaseline = DominantBaseline.AUTO,
+    /**
+     * Resolved `alignment-baseline` for this run (issue #195): which of THIS
+     * run's baselines aligns to the pen. [AlignmentBaseline.BASELINE] defers
+     * to [dominantBaseline]. Defaulted for source compatibility.
+     */
+    val alignmentBaseline: AlignmentBaseline = AlignmentBaseline.BASELINE,
     /**
      * Resolved inter-character spacing in user units for this run (`letter-spacing`).
      * Defaults to `0f` (the `normal` initial). Negative values tighten gaps.

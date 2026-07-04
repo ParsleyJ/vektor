@@ -5,16 +5,25 @@ import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.Size
+import com.parsleyj.vektor.core.geometry.resolve
+import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.ColorMatrixType
+import com.parsleyj.vektor.core.model.CompositeOperator
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
+import com.parsleyj.vektor.core.model.DisplacementChannel
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterSubregion
+import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.GradientUnits
+import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits
@@ -50,8 +59,14 @@ import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.LengthAdjust
+import com.parsleyj.vektor.core.style.Overflow
+import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
@@ -83,8 +98,8 @@ internal class ElementHandler(
  */
 internal val elementHandlersList: List<ElementHandler> =
     listOf(
-        // nested <svg>: warn + fall through to the unknown policy, as today.
-        ElementHandler("svg") { ctx -> handleNestedSvg(ctx) },
+        // nested <svg>: a viewport-establishing group (issue #179).
+        ElementHandler("svg") { ctx -> parseNestedSvg(ctx) },
         ElementHandler("g") { ctx -> listOf(parseG(ctx)) },
         ElementHandler("a") { ctx -> listOf(parseAnchor(ctx)) },
         ElementHandler("switch") { ctx -> listOf(parseSwitch(ctx)) },
@@ -129,23 +144,149 @@ internal val elementHandlers: Map<String, ElementHandler> =
 // --- containers ------------------------------------------------------------
 
 /**
- * Nested `<svg>`: record the "nested <svg> not yet supported" Warning,
- * then fall through to the unknown policy. Preserves both the warning AND
- * the policy-driven recursion/drop, exactly as the old `"svg"` arm did.
- * Do NOT route to [parseSvg].
+ * Nested (non-root) `<svg>` (issue #179, STR-4): establishes a new
+ * viewport — a coordinate system at (`x`,`y`) of size (`width`,`height`),
+ * its `viewBox` mapped in via `preserveAspectRatio`, contents clipped to
+ * the viewport unless `overflow:visible`.
+ *
+ * Lowered AT PARSE TIME to the same shape `ExpandUses` synthesizes for
+ * `<symbol>` viewports (the design decision the issue left open — reuse
+ * the symbol synthesis SHAPE rather than add a viewport node type): an
+ * outer [SvgG] carrying `transform · translate(x,y)` plus a synthetic
+ * `<clipPath>` reference, holding an inner [SvgG] whose transform is the
+ * [viewBoxFit]. Projection needs no new cases.
+ *
+ * `%` on `x`/`width` resolve against the PARENT viewport width, `y`/
+ * `height` against its height ([ParseContext.currentViewport], SVG §7.10);
+ * missing `width`/`height` default to 100%. The children parse with THIS
+ * element's viewport pushed, so their own percentages resolve against the
+ * nested viewport (its `viewBox` when present, else its resolved size).
+ *
+ * Divergences followed deliberately (matching resvg):
+ * - an authored size ≤ 0 disables rendering (the subtree is consumed and
+ *   dropped, SVG §5.1.2);
+ * - the viewport clip applies only when a `width` or `height` was
+ *   AUTHORED — a nested `<svg>` with only a `viewBox` is not clipped
+ *   (resvg `structure/svg/nested-svg-one-with-rect-and-one-with-viewBox`).
  */
-internal fun handleNestedSvg(ctx: ParseContext): List<SvgNode> {
-    ctx.recordIssue(
-        Severity.Warning,
-        "nested <svg> not yet supported; treating as unknown",
-        source = ctx.currentLoc(),
+internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
+    val parent = ctx.currentViewport()
+    val xAttr = ctx.readLengthAttr("x")
+    val yAttr = ctx.readLengthAttr("y")
+    val widthAttr = ctx.readLengthAttr("width")
+    val heightAttr = ctx.readLengthAttr("height")
+    val viewBox = readViewBoxAttr(ctx)
+    val par = readPreserveAspectRatioAttr(ctx)
+    val originX = resolveViewportLength(xAttr, parent?.width) ?: 0f
+    val originY = resolveViewportLength(yAttr, parent?.height) ?: 0f
+    val width = resolveViewportLength(widthAttr, parent?.width) ?: parent?.width
+    val height = resolveViewportLength(heightAttr, parent?.height) ?: parent?.height
+    val sizeAuthored = widthAttr != null || heightAttr != null
+    val disabled = sizeAuthored && (width == null || height == null || width <= 0f || height <= 0f)
+    val viewport = if (width != null && height != null && width > 0f && height > 0f) Size(width, height) else null
+    // Children resolve their own percentages against THIS viewport: the
+    // viewBox when present, else the resolved size, else the parent's.
+    val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
+    childViewport?.let(ctx::pushViewport)
+    val wrapper =
+        ctx.parseContainer("svg") { children, common ->
+            buildNestedSvgWrapper(
+                children = children,
+                common = common,
+                originX = originX,
+                originY = originY,
+                fit = if (viewBox != null && viewport != null) viewBoxFit(viewBox, viewport, par) else Affine.identity(),
+                viewport = viewport,
+                clipViewport = sizeAuthored,
+            )
+        }
+    childViewport?.let { ctx.popViewport() }
+    return if (disabled) emptyList() else listOf(wrapper)
+}
+
+/**
+ * Assemble the parse-time lowering of one nested `<svg>` (see
+ * [parseNestedSvg]): `outer G(authored style, transform·translate(x,y))
+ * → viewport G(synthetic clip-path ref) → [clipPath def, inner
+ * G(viewBoxFit) → children]`. The clip is synthesized as a regular
+ * `<clipPath>` node + `clip-path` reference — the symbol-viewport shape
+ * from `ExpandUses` — so projection needs no new cases; an authored
+ * `clip-path` on the `<svg>` stays on the OUTER wrapper and composes
+ * naturally around the viewport clip.
+ *
+ * The synthetic clip ref deliberately lives on its own match-key-less
+ * middle group, NOT on the outer wrapper: the outer carries the
+ * element's captured match info, and the author-CSS cascade REBUILDS a
+ * match-keyed node's style from its captured attributes — a synthetic
+ * `clip-path` on it would be wiped. The middle group is invisible to
+ * the cascade.
+ *
+ * The clip is suppressed when [clipViewport] is false (no authored size,
+ * matching resvg) or `overflow:visible` (pre-cascade authored overflow,
+ * same known limitation as the symbol path: CSS-delivered overflow is
+ * not seen).
+ */
+private fun buildNestedSvgWrapper(
+    children: PersistentList<SvgNode>,
+    common: StylableAttrs,
+    originX: Float,
+    originY: Float,
+    fit: Affine,
+    viewport: Size?,
+    clipViewport: Boolean,
+): SvgG {
+    val inner = Build.g(children, transform = fit)
+    val outerTransform = common.transform * Affine.translate(originX, originY)
+    // overflow:auto behaves as VISIBLE on SVG viewport elements (SVG 2
+    // §14.3.3; resvg structure/svg/nested-svg-with-overflow-auto agrees) —
+    // only the unset default / hidden / scroll clip.
+    val overflowClips = common.style.overflow != Overflow.VISIBLE && common.style.overflow != Overflow.AUTO
+    if (viewport == null || !clipViewport || !overflowClips) {
+        return Build.g(persistentListOf(inner), style = common.style, transform = outerTransform, id = common.id)
+    }
+    val clipRect = Build.rect(x = 0f, y = 0f, width = viewport.width, height = viewport.height)
+    val clipId = "__vektor-nested-svg-viewport-${clipRect.nodeId}"
+    val clipNode = Build.clipPath(children = persistentListOf(clipRect), id = clipId)
+    val viewportG =
+        Build.g(
+            persistentListOf(clipNode, inner),
+            style = Style(clipPath = ClipPathValue.Ref(clipId)),
+        )
+    return Build.g(
+        persistentListOf(viewportG),
+        style = common.style,
+        transform = outerTransform,
+        id = common.id,
     )
-    return ctx.handleUnknownStart()
+}
+
+/**
+ * Resolve a nested-`<svg>` geometry [length] against one axis of the
+ * parent viewport: `%` scales [parentRef] (`null` ref → unresolvable →
+ * `null`); user units and `px` pass through; physical units resolve at
+ * 96 dpi; font-relative units use the 16px parse-time default (the same
+ * trade as the other parse-time resolution sites — see issue #234).
+ */
+private fun resolveViewportLength(
+    length: Length?,
+    parentRef: Float?,
+): Float? {
+    if (length == null) return null
+    if (length.unit == LengthUnit.PERCENT) {
+        val ref = parentRef ?: return null
+        return length.value / 100f * ref
+    }
+    return length.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
 }
 
 /**
  * The document-root `<svg>`. Called directly from `SvgParser.parse()`, NOT
- * via the dispatch table (the `"svg"` table key is [handleNestedSvg]).
+ * via the dispatch table (the `"svg"` table key is [parseNestedSvg]).
+ *
+ * Seeds the parse-time viewport stack (issue #179) for percentage
+ * resolution inside the document: the `viewBox` size when present, else
+ * the root's absolute `width`/`height` (percentages on the root itself
+ * have no parent viewport and yield no seed).
  */
 internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // pull.event = START, pull.name = "svg".
@@ -153,16 +294,43 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     // to keep warning ordering unchanged.
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    return ctx.parseContainer("svg") { children, common ->
-        Build.svg(
-            viewBox,
-            children,
-            preserveAspectRatio,
-            style = common.style,
-            transform = common.transform,
-            id = common.id,
-        )
-    }
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
+    val rootViewport = rootViewportSize(viewBox, width, height)
+    rootViewport?.let(ctx::pushViewport)
+    val svg =
+        ctx.parseContainer("svg") { children, common ->
+            Build.svg(
+                viewBox,
+                children,
+                preserveAspectRatio,
+                style = common.style,
+                transform = common.transform,
+                id = common.id,
+                width = width,
+                height = height,
+            )
+        }
+    rootViewport?.let { ctx.popViewport() }
+    return svg
+}
+
+/**
+ * The root `<svg>`'s viewport for the parse-time stack: the `viewBox` size
+ * when present, else its non-percent `width`/`height` pair, else `null`
+ * (no viewport established — percentages inside stay unresolvable, the
+ * pre-#179 behaviour).
+ */
+private fun rootViewportSize(
+    viewBox: Rect?,
+    width: Length?,
+    height: Length?,
+): Size? {
+    if (viewBox != null) return Size(viewBox.width, viewBox.height)
+    val w = width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    val h = height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    if (w == null || h == null || w <= 0f || h <= 0f) return null
+    return Size(w, h)
 }
 
 internal fun parseG(ctx: ParseContext): SvgG =
@@ -365,11 +533,36 @@ internal fun parseMarker(ctx: ParseContext): SvgMarker {
  */
 internal fun parseFilter(ctx: ParseContext): SvgFilter {
     val id = ctx.readIdAttr()
-    // Silently drop filter-region attrs — x/y/width/height/filterUnits/
-    // primitiveUnits are not modelled in this subset (approximation: layer
-    // rect is outset by 3σ at render time; see RenderEffectSpec).
+    // Filter region + unit spaces (the F3 region wave: #196/#235/#215).
+    val x = ctx.readAttr("x", ::parseSvgLength)
+    val y = ctx.readAttr("y", ::parseSvgLength)
+    val width = ctx.readAttr("width", ::parseSvgLength)
+    val height = ctx.readAttr("height", ::parseSvgLength)
+    val filterUnits =
+        when (ctx.pull.attribute("filterUnits")?.trim()) {
+            "userSpaceOnUse" -> FilterUnits.USER_SPACE_ON_USE
+            else -> FilterUnits.OBJECT_BOUNDING_BOX
+        }
+    val primitiveUnits =
+        when (ctx.pull.attribute("primitiveUnits")?.trim()) {
+            "objectBoundingBox" -> FilterUnits.OBJECT_BOUNDING_BOX
+            else -> FilterUnits.USER_SPACE_ON_USE
+        }
+    // color-interpolation-filters (issue #196 F5): only an explicit sRGB
+    // opts out of the linearRGB SVG default (`auto` = linearRGB).
+    val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != "sRGB"
     val primitives = if (ctx.pull.selfClose) emptyList() else parseFilterPrimitives(ctx, "filter")
-    return Build.filter(id, primitives.toPersistentList())
+    return Build.filter(
+        id,
+        primitives.toPersistentList(),
+        x = x,
+        y = y,
+        width = width,
+        height = height,
+        filterUnits = filterUnits,
+        primitiveUnits = primitiveUnits,
+        colorInterpolationLinear = colorInterpolationLinear,
+    )
 }
 
 /**
@@ -520,6 +713,53 @@ private fun parseFilterPrimitives(
                         if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feConvolveMatrix")
                     }
 
+                    "feBlend" -> {
+                        primitives += parseFeBlend(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feBlend")
+                    }
+
+                    "feComposite" -> {
+                        primitives += parseFeComposite(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feComposite")
+                    }
+
+                    "feMerge" -> {
+                        // parseFeMerge consumes its own feMergeNode children to the
+                        // matching END (like parseFeComponentTransfer), so NO
+                        // skipToMatchingEnd here.
+                        primitives += parseFeMerge(ctx)
+                    }
+
+                    "feDisplacementMap" -> {
+                        primitives += parseFeDisplacementMap(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDisplacementMap")
+                    }
+
+                    "feTile" -> {
+                        primitives += parseFeTile(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feTile")
+                    }
+
+                    "feDiffuseLighting" -> {
+                        // parseFeLighting consumes its own light-source child to the
+                        // matching END, so NO skipToMatchingEnd here.
+                        primitives += parseFeLighting(ctx, diffuse = true)
+                    }
+
+                    "feSpecularLighting" -> {
+                        primitives += parseFeLighting(ctx, diffuse = false)
+                    }
+
+                    "feTurbulence" -> {
+                        primitives += parseFeTurbulence(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feTurbulence")
+                    }
+
+                    "feImage" -> {
+                        primitives += parseFeImage(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feImage")
+                    }
+
                     else -> {
                         ctx.recordIssue(
                             Severity.Info,
@@ -553,12 +793,49 @@ private fun parseFilterPrimitives(
 }
 
 /**
+ * Read the graph-wiring attributes shared by every filter primitive
+ * (issue #196): `in` (the input reference) and `result` (the output name).
+ * Blank values normalise to `null` (unset). Name→node resolution happens at
+ * projection time; the parser carries the raw strings on the
+ * [FilterPrimitive].
+ */
+private fun filterIoAttrs(ctx: ParseContext): Pair<String?, String?> {
+    val input =
+        ctx.pull
+            .attribute("in")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    val result =
+        ctx.pull
+            .attribute("result")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    return Pair(input, result)
+}
+
+/**
+ * Read a primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
+ * §15.7.5), or `null` when none of the four attributes are present — the F3
+ * region wave (#215/#235).
+ */
+private fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
+    val x = ctx.readAttr("x", ::parseSvgLength)
+    val y = ctx.readAttr("y", ::parseSvgLength)
+    val width = ctx.readAttr("width", ::parseSvgLength)
+    val height = ctx.readAttr("height", ::parseSvgLength)
+    if (x == null && y == null && width == null && height == null) return null
+    return FilterSubregion(x = x, y = y, width = width, height = height)
+}
+
+/**
  * Parse an `<feGaussianBlur>` primitive. Reads `stdDeviation` (first
  * number when two are present; SVG allows "sx sy" — the optional second
  * y-σ is ignored in this subset). Defaults to 0 when absent or
  * unparseable.
  */
 private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val rawStdDev = ctx.pull.attribute("stdDeviation")
     val stdDeviation =
         rawStdDev
@@ -566,7 +843,7 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
             ?.split(Regex("[ ,]+"))
             ?.firstOrNull()
             ?.toFloatOrNull() ?: 0f
-    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation)
+    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = input, result = result)
 }
 
 /**
@@ -578,9 +855,11 @@ private fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur
  * known limitation shared with `primitiveUnits=objectBoundingBox` scaling.
  */
 private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
-    return FilterPrimitive.Offset(dx = dx, dy = dy)
+    return FilterPrimitive.Offset(dx = dx, dy = dy, subregion = subregion, input = input, result = result)
 }
 
 /**
@@ -596,13 +875,22 @@ private fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
  * ("a negative or zero value in either direction disables the effect").
  */
 private fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val operator =
         when (ctx.pull.attribute("operator")?.trim()) {
             "dilate" -> MorphologyOperator.Dilate
             else -> MorphologyOperator.Erode
         }
     val (rx, ry) = parseMorphologyRadius(ctx.pull.attribute("radius"))
-    return FilterPrimitive.Morphology(operator = operator, radiusX = rx, radiusY = ry)
+    return FilterPrimitive.Morphology(
+        operator = operator,
+        radiusX = rx,
+        radiusY = ry,
+        subregion = subregion,
+        input = input,
+        result = result,
+    )
 }
 
 /**
@@ -692,6 +980,8 @@ private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMa
     // --- preserveAlpha ---
     val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == "true"
 
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.ConvolveMatrix(
         orderX = orderX,
         orderY = orderY,
@@ -703,6 +993,9 @@ private fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveMa
         edgeMode = edgeMode,
         preserveAlpha = preserveAlpha,
         inError = inError,
+        subregion = subregion,
+        input = input,
+        result = result,
     )
 }
 
@@ -878,7 +1171,9 @@ private fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
             // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
             else -> parseColorMatrixTypeMatrix(tokens)
         }
-    return FilterPrimitive.ColorMatrix(colorMatrixType)
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = input, result = result)
 }
 
 private fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(Regex("[ ,]+"))?.filter { it.isNotEmpty() } ?: emptyList()
@@ -908,12 +1203,19 @@ private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Ma
  * - Unknown `type` keyword → [TransferFunction.Identity] (SVG §15.11 lacuna).
  */
 private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
+    // Read the element's own attributes BEFORE consuming children — the pull
+    // parser moves past the start tag as soon as next() is called.
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     if (ctx.pull.selfClose) {
         return FilterPrimitive.ComponentTransfer(
             r = TransferFunction.Identity,
             g = TransferFunction.Identity,
             b = TransferFunction.Identity,
             a = TransferFunction.Identity,
+            subregion = subregion,
+            input = input,
+            result = result,
         )
     }
     var r: TransferFunction = TransferFunction.Identity
@@ -957,7 +1259,7 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
             }
 
             XmlEvent.END -> {
-                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
             }
 
             XmlEvent.TEXT -> {
@@ -974,7 +1276,7 @@ private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compone
         "reached end of input without closing <feComponentTransfer>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a)
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
 }
 
 /**
@@ -1042,12 +1344,17 @@ private fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
     val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFloat) ?: 2f
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.DropShadow(
         dx = dx,
         dy = dy,
         stdDeviation = stdDeviation,
         floodColor = floodColor,
         floodOpacity = floodOpacity,
+        subregion = subregion,
+        input = input,
+        result = result,
     )
 }
 
@@ -1076,13 +1383,369 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
  * Mirrors [parseFeDropShadow] in structure and defaults.
  */
 private fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
     return FilterPrimitive.Flood(
         floodColor = floodColor,
         floodOpacity = floodOpacity,
+        subregion = subregion,
+        input = input,
+        result = result,
     )
 }
+
+/**
+ * Parse an `<feDiffuseLighting>` or `<feSpecularLighting>` primitive
+ * (issue #212): the surface/reflection constants, `lighting-color`
+ * (absent/`currentColor` → opaque white per SVG §15.22 initial), and
+ * exactly one light-source child (`feDistantLight`/`fePointLight`/
+ * `feSpotLight`; the FIRST recognised child wins, later ones are
+ * skipped). Consumes children to the matching END tag.
+ */
+private fun parseFeLighting(
+    ctx: ParseContext,
+    diffuse: Boolean,
+): FilterPrimitive {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    val surfaceScale = ctx.readAttr("surfaceScale", ::parseSvgFloat) ?: 1f
+    val diffuseConstant = ctx.readAttr("diffuseConstant", ::parseSvgFloat) ?: 1f
+    val specularConstant = ctx.readAttr("specularConstant", ::parseSvgFloat) ?: 1f
+    val specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f
+    val lightingColor =
+        when (val c = ctx.readAttr("lighting-color", ::parseSvgColor)) {
+            is Color.Resolved -> c
+
+            // currentColor resolves to the `color` property, whose initial is
+            // black; the cascaded value is not visible at filter scope (known
+            // limitation, mirrors flood-color).
+            Color.CurrentColor -> Color.Resolved(0f, 0f, 0f, 1f)
+
+            // Absent -> the lighting-color initial, white (SVG 15.22).
+            null -> Color.Resolved(1f, 1f, 1f, 1f)
+        }
+    val selfClose = ctx.pull.selfClose
+    val light = if (selfClose) null else parseLightSourceChildren(ctx, if (diffuse) "feDiffuseLighting" else "feSpecularLighting")
+    return if (diffuse) {
+        FilterPrimitive.DiffuseLighting(
+            surfaceScale = surfaceScale,
+            diffuseConstant = diffuseConstant,
+            lightingColor = lightingColor,
+            light = light,
+            subregion = subregion,
+            input = input,
+            result = result,
+        )
+    } else {
+        FilterPrimitive.SpecularLighting(
+            surfaceScale = surfaceScale,
+            specularConstant = specularConstant,
+            specularExponent = specularExponent,
+            lightingColor = lightingColor,
+            light = light,
+            subregion = subregion,
+            input = input,
+            result = result,
+        )
+    }
+}
+
+/**
+ * Consume a lighting primitive's children to its matching END, returning
+ * the FIRST recognised light source (SVG §15.8.2 — a lighting primitive
+ * holds exactly one; extras are skipped silently like unknown children).
+ */
+private fun parseLightSourceChildren(
+    ctx: ParseContext,
+    parentName: String,
+): LightSource? {
+    var light: LightSource? = null
+    while (ctx.pull.next() != XmlEvent.EOF) {
+        when (ctx.pull.event) {
+            XmlEvent.START -> {
+                val childName = ctx.pull.name
+                val parsed =
+                    when (childName) {
+                        "feDistantLight" -> {
+                            LightSource.Distant(
+                                azimuth = ctx.readAttr("azimuth", ::parseSvgFloat) ?: 0f,
+                                elevation = ctx.readAttr("elevation", ::parseSvgFloat) ?: 0f,
+                            )
+                        }
+
+                        "fePointLight" -> {
+                            LightSource.Point(
+                                x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f,
+                                y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f,
+                                z = ctx.readAttr("z", ::parseSvgFloat) ?: 0f,
+                            )
+                        }
+
+                        "feSpotLight" -> {
+                            LightSource.Spot(
+                                x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f,
+                                y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f,
+                                z = ctx.readAttr("z", ::parseSvgFloat) ?: 0f,
+                                pointsAtX = ctx.readAttr("pointsAtX", ::parseSvgFloat) ?: 0f,
+                                pointsAtY = ctx.readAttr("pointsAtY", ::parseSvgFloat) ?: 0f,
+                                pointsAtZ = ctx.readAttr("pointsAtZ", ::parseSvgFloat) ?: 0f,
+                                specularExponent = ctx.readAttr("specularExponent", ::parseSvgFloat) ?: 1f,
+                                limitingConeAngle = ctx.readAttr("limitingConeAngle", ::parseSvgFloat),
+                            )
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+                if (parsed != null && light == null) light = parsed
+                if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+            }
+
+            XmlEvent.END -> {
+                return light
+            }
+
+            XmlEvent.TEXT -> {
+                Unit
+            }
+
+            XmlEvent.EOF -> {
+                break
+            }
+        }
+    }
+    ctx.recordIssue(
+        Severity.Warning,
+        "reached end of input without closing <$parentName>",
+        source = ctx.currentLoc(),
+    )
+    return light
+}
+
+/**
+ * Parse an `<feTurbulence>` primitive (issue #213): `baseFrequency` (one
+ * or two numbers; a single value mirrors to both axes; negative values
+ * disable via 0), `numOctaves`, `seed`, `stitchTiles`, `type`.
+ */
+private fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    val baseFrequency =
+        ctx.pull
+            .attribute("baseFrequency")
+            ?.let(::parseSvgNumberList)
+            .orEmpty()
+    val fx = baseFrequency.getOrNull(0) ?: 0f
+    val fy = baseFrequency.getOrNull(1) ?: fx
+    val numOctaves = ctx.readAttr("numOctaves", ::parseSvgFloat)?.toInt() ?: 1
+    val seed = ctx.readAttr("seed", ::parseSvgFloat) ?: 0f
+    val stitchTiles = ctx.pull.attribute("stitchTiles")?.trim() == "stitch"
+    val fractalNoise = ctx.pull.attribute("type")?.trim() == "fractalNoise"
+    return FilterPrimitive.Turbulence(
+        baseFrequencyX = maxOf(fx, 0f),
+        baseFrequencyY = maxOf(fy, 0f),
+        numOctaves = numOctaves,
+        seed = seed,
+        stitchTiles = stitchTiles,
+        fractalNoise = fractalNoise,
+        subregion = subregion,
+        input = input,
+        result = result,
+    )
+}
+
+/**
+ * Parse an `<feImage>` primitive (issue #214): `href`/`xlink:href` (kept
+ * verbatim — fragment refs resolve at projection, raster refs through the
+ * asset pass) and `preserveAspectRatio`. A missing href warns and drops
+ * the primitive (nothing to draw).
+ */
+private fun parseFeImage(ctx: ParseContext): FilterPrimitive.Image {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    val par = ctx.readAttr("preserveAspectRatio", ::parseSvgPreserveAspectRatio) ?: PreserveAspectRatio.DEFAULT
+    val href = ctx.readHrefAttr()
+    if (href == null) {
+        ctx.recordIssue(
+            Severity.Warning,
+            "feImage with no href; the primitive renders nothing",
+            source = ctx.currentLoc(),
+        )
+    }
+    // A missing href KEEPS the primitive (empty href never resolves, so the
+    // projection disables it): a filter whose only primitive is an empty
+    // feImage must yield EMPTY output, not pass the element through unfiltered.
+    return FilterPrimitive.Image(
+        href = href.orEmpty(),
+        preserveAspectRatio = par,
+        image = ImageRef.Unresolved(href.orEmpty()),
+        subregion = subregion,
+        input = input,
+        result = result,
+    )
+}
+
+/**
+ * Parse an `<feBlend>` primitive (issue #207). Reads `mode` (the shared
+ * `mix-blend-mode` keyword set via [parseSvgMixBlendMode]; absent or
+ * unrecognised → `normal`, the §15.12 lacuna) and `in2` (same rules as `in`).
+ */
+private fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    val input2 =
+        ctx.pull
+            .attribute("in2")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    val mode = ctx.pull.attribute("mode")?.let { parseSvgMixBlendMode(it) } ?: BlendMode.Normal
+    return FilterPrimitive.Blend(mode = mode, input2 = input2, input = input, result = result)
+}
+
+/**
+ * Parse an `<feComposite>` primitive (issue #208). Reads `operator` (the five
+ * Porter-Duff keywords plus `arithmetic`; absent/unrecognised → `over`, the
+ * §15.13 lacuna), the `k1`..`k4` arithmetic coefficients (each defaulting to
+ * 0), and `in2`.
+ */
+private fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    val input2 =
+        ctx.pull
+            .attribute("in2")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    val operator =
+        when (ctx.pull.attribute("operator")?.trim()) {
+            "in" -> CompositeOperator.In
+            "out" -> CompositeOperator.Out
+            "atop" -> CompositeOperator.Atop
+            "xor" -> CompositeOperator.Xor
+            "arithmetic" -> CompositeOperator.Arithmetic
+            else -> CompositeOperator.Over
+        }
+    return FilterPrimitive.Composite(
+        operator = operator,
+        k1 = ctx.readAttr("k1", ::parseSvgFloat) ?: 0f,
+        k2 = ctx.readAttr("k2", ::parseSvgFloat) ?: 0f,
+        k3 = ctx.readAttr("k3", ::parseSvgFloat) ?: 0f,
+        k4 = ctx.readAttr("k4", ::parseSvgFloat) ?: 0f,
+        input2 = input2,
+        subregion = subregion,
+        input = input,
+        result = result,
+    )
+}
+
+/**
+ * Parse an `<feMerge>` primitive (issue #209). Consumes its own `feMergeNode`
+ * children to the matching END tag (like [parseFeComponentTransfer]), reading
+ * each child's `in` attribute into [FilterPrimitive.Merge.nodeInputs] in
+ * document order (bottom-to-top stacking, SVG §15.20). Non-feMergeNode
+ * children are skipped with an Info issue.
+ */
+private fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    if (ctx.pull.selfClose) {
+        return FilterPrimitive.Merge(nodeInputs = persistentListOf(), input = input, result = result)
+    }
+    val nodeInputs = mutableListOf<String?>()
+    while (ctx.pull.next() != XmlEvent.EOF) {
+        when (ctx.pull.event) {
+            XmlEvent.START -> {
+                val childName = ctx.pull.name
+                if (childName == "feMergeNode") {
+                    nodeInputs +=
+                        ctx.pull
+                            .attribute("in")
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                } else {
+                    ctx.recordIssue(
+                        Severity.Info,
+                        "skipping unsupported element <$childName> inside <feMerge>",
+                        source = ctx.currentLoc(),
+                    )
+                    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                }
+            }
+
+            XmlEvent.END -> {
+                return FilterPrimitive.Merge(
+                    nodeInputs = nodeInputs.toPersistentList(),
+                    subregion = subregion,
+                    input = input,
+                    result = result,
+                )
+            }
+
+            XmlEvent.TEXT -> {
+                Unit
+            }
+
+            XmlEvent.EOF -> {
+                break
+            }
+        }
+    }
+    ctx.recordIssue(
+        Severity.Warning,
+        "reached end of input without closing <feMerge>",
+        source = ctx.currentLoc(),
+    )
+    return FilterPrimitive.Merge(nodeInputs = nodeInputs.toPersistentList(), input = input, result = result)
+}
+
+/**
+ * Parse an `<feDisplacementMap>` primitive (issue #211). Reads `scale`
+ * (default 0 — identity displacement), the `xChannelSelector` /
+ * `yChannelSelector` keywords (absent/unrecognised → `A`, the §15.15
+ * lacuna), and `in2` (the displacement map).
+ */
+private fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.DisplacementMap {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    val input2 =
+        ctx.pull
+            .attribute("in2")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    return FilterPrimitive.DisplacementMap(
+        scale = ctx.readAttr("scale", ::parseSvgFloat) ?: 0f,
+        xChannelSelector = parseDisplacementChannel(ctx.pull.attribute("xChannelSelector")),
+        yChannelSelector = parseDisplacementChannel(ctx.pull.attribute("yChannelSelector")),
+        input2 = input2,
+        subregion = subregion,
+        input = input,
+        result = result,
+    )
+}
+
+/**
+ * Parse an `<feTile>` primitive (issue #215): pure graph wiring — `in`,
+ * `result`, and the subregion pair (source = the input node's subregion,
+ * destination = this node's own) are everything the op needs.
+ */
+private fun parseFeTile(ctx: ParseContext): FilterPrimitive.Tile {
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    return FilterPrimitive.Tile(subregion = subregion, input = input, result = result)
+}
+
+/** Map a channel-selector keyword to [DisplacementChannel]; absent/unknown → A (§15.15 lacuna). */
+private fun parseDisplacementChannel(raw: String?): DisplacementChannel =
+    when (raw?.trim()) {
+        "R" -> DisplacementChannel.R
+        "G" -> DisplacementChannel.G
+        "B" -> DisplacementChannel.B
+        else -> DisplacementChannel.A
+    }
 
 // --- references (<use> / <image>) ------------------------------------------
 
@@ -1427,9 +2090,9 @@ internal fun parsePath(ctx: ParseContext): SvgPath {
 }
 
 internal fun parseCircle(ctx: ParseContext): SvgCircle {
-    val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
-    val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
-    val r = ctx.readAttr("r", ::parseSvgFloat) ?: 0f
+    val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
+    val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
+    val r = ctx.readCoordAttr("r", ViewportAxis.DIAGONAL) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("circle")
     val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
@@ -1438,14 +2101,14 @@ internal fun parseCircle(ctx: ParseContext): SvgCircle {
 }
 
 internal fun parseRect(ctx: ParseContext): SvgRect {
-    val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
-    val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
-    val width = ctx.readAttr("width", ::parseSvgFloat) ?: 0f
-    val height = ctx.readAttr("height", ::parseSvgFloat) ?: 0f
+    val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
+    val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
+    val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL) ?: 0f
+    val height = ctx.readCoordAttr("height", ViewportAxis.VERTICAL) ?: 0f
     ctx.warnIfNegative("width", width)
     ctx.warnIfNegative("height", height)
-    val rx = ctx.readAttr("rx", ::parseSvgFloat)
-    val ry = ctx.readAttr("ry", ::parseSvgFloat)
+    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
+    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("rect")
     val node =
@@ -1465,10 +2128,10 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
 }
 
 internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
-    val cx = ctx.readAttr("cx", ::parseSvgFloat) ?: 0f
-    val cy = ctx.readAttr("cy", ::parseSvgFloat) ?: 0f
-    val rx = ctx.readAttr("rx", ::parseSvgFloat) ?: 0f
-    val ry = ctx.readAttr("ry", ::parseSvgFloat) ?: 0f
+    val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
+    val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
+    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL) ?: 0f
+    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL) ?: 0f
     ctx.warnIfNegative("rx", rx)
     ctx.warnIfNegative("ry", ry)
     val common = ctx.readCommonStylable()
@@ -1488,10 +2151,10 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
 }
 
 internal fun parseLine(ctx: ParseContext): SvgLine {
-    val x1 = ctx.readAttr("x1", ::parseSvgFloat) ?: 0f
-    val y1 = ctx.readAttr("y1", ::parseSvgFloat) ?: 0f
-    val x2 = ctx.readAttr("x2", ::parseSvgFloat) ?: 0f
-    val y2 = ctx.readAttr("y2", ::parseSvgFloat) ?: 0f
+    val x1 = ctx.readCoordAttr("x1", ViewportAxis.HORIZONTAL) ?: 0f
+    val y1 = ctx.readCoordAttr("y1", ViewportAxis.VERTICAL) ?: 0f
+    val x2 = ctx.readCoordAttr("x2", ViewportAxis.HORIZONTAL) ?: 0f
+    val y2 = ctx.readCoordAttr("y2", ViewportAxis.VERTICAL) ?: 0f
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("line")
     val node =
@@ -1555,23 +2218,41 @@ private fun readPointsAttr(ctx: ParseContext): List<Point> {
 
 /**
  * Parse `<text>`: character data and `<tspan>` children collect
- * into [SvgTextRun]s. `x`/`y` accept coordinate LISTS per spec;
- * the parser honours the first value. Leading/trailing whitespace of the
+ * into [SvgTextRun]s. `x`/`y`/`dx`/`dy`/`rotate` accept per-character
+ * coordinate LISTS per spec (issue #201): the scalar `x`/`y` fields carry
+ * the first value (the pen origin), the full lists ride alongside for the
+ * flattener's per-character mode. Leading/trailing whitespace of the
  * whole element is trimmed after the default XML collapse.
  */
 internal fun parseText(ctx: ParseContext): SvgText {
-    val x = ctx.readAttr("x", ::parseSvgFirstNumber) ?: 0f
-    val y = ctx.readAttr("y", ::parseSvgFirstNumber) ?: 0f
+    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
+    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
+    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
+    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
+    val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
+    val textLength = ctx.readAttr("textLength", ::parseSvgLength)
+    val lengthAdjust =
+        when (ctx.pull.attribute("lengthAdjust")?.trim()) {
+            "spacingAndGlyphs" -> LengthAdjust.SPACING_AND_GLYPHS
+            else -> LengthAdjust.SPACING
+        }
     val common = ctx.readCommonStylable()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "text")
     val node =
         Build.text(
-            x = x,
-            y = y,
+            x = xs.firstOrNull() ?: 0f,
+            y = ys.firstOrNull() ?: 0f,
             runs = trimRunEdges(runs).toPersistentList(),
             style = common.style,
             transform = common.transform,
             id = common.id,
+            xList = xs.toPersistentList(),
+            yList = ys.toPersistentList(),
+            dxList = dxs.toPersistentList(),
+            dyList = dys.toPersistentList(),
+            rotate = rotate.toPersistentList(),
+            textLength = textLength,
+            lengthAdjust = lengthAdjust,
         )
     ctx.recordMatchKeyFor(node.nodeId, "text")
     return node
@@ -1643,19 +2324,33 @@ private fun parseTextRuns(
 }
 
 private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
-    val x = ctx.readAttr("x", ::parseSvgFirstNumber)
-    val y = ctx.readAttr("y", ::parseSvgFirstNumber)
-    val dx = ctx.readAttr("dx", ::parseSvgFirstNumber) ?: 0f
-    val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
+    val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
+    val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
+    val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
+    val dys = ctx.readAttr("dy", ::parseSvgNumberList) ?: emptyList()
+    val rotate = ctx.readAttr("rotate", ::parseSvgNumberList) ?: emptyList()
+    val textLength = ctx.readAttr("textLength", ::parseSvgLength)
+    val lengthAdjust =
+        when (ctx.pull.attribute("lengthAdjust")?.trim()) {
+            "spacingAndGlyphs" -> LengthAdjust.SPACING_AND_GLYPHS
+            else -> LengthAdjust.SPACING
+        }
     val style = ctx.readStyleAttrs()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "tspan")
     return SvgTextRun.Tspan(
-        x = x,
-        y = y,
-        dx = dx,
-        dy = dy,
+        x = xs.firstOrNull(),
+        y = ys.firstOrNull(),
+        dx = dxs.firstOrNull() ?: 0f,
+        dy = dys.firstOrNull() ?: 0f,
         runs = runs.toPersistentList(),
         style = style,
+        xList = xs.toPersistentList(),
+        yList = ys.toPersistentList(),
+        dxList = dxs.toPersistentList(),
+        dyList = dys.toPersistentList(),
+        rotate = rotate.toPersistentList(),
+        textLength = textLength,
+        lengthAdjust = lengthAdjust,
     )
 }
 

@@ -54,6 +54,7 @@ import com.parsleyj.vektor.core.path.pathTightBounds
 import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.FragmentLowering
 import com.parsleyj.vektor.core.projection.internal.MarkerProjection
 import com.parsleyj.vektor.core.projection.internal.MaskChildLowering
 import com.parsleyj.vektor.core.projection.internal.MaskProjection
@@ -436,7 +437,15 @@ internal class BasicShapesProjectGeometry(
                 // halo is not clipped by the parent layer; clip still resolves
                 // against the un-outset geometry bounds (childBounds) per spec.
                 val childBounds = unionMappedBounds(projectedChildren)
-                val effect = FilterProjection.resolve(ctx.doc, node.style.filter, ctx.onIssue)
+                val effect =
+                    FilterProjection.resolve(
+                        ctx.doc,
+                        node.style.filter,
+                        ctx.onIssue,
+                        subjectBounds = childBounds,
+                        viewport = ctx.doc.root.viewBox,
+                        fragments = filterFragmentLowering(ctx, parentCtm, visited),
+                    )
                 val bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds
                 val clipDefinition =
                     when (
@@ -447,6 +456,7 @@ internal class BasicShapesProjectGeometry(
                                 childBounds,
                                 visited,
                                 clipChildLowering(ctx, parentCtm),
+                                fontSize = node.style.resolved().fontSize,
                             )
                     ) {
                         ClipProjection.ClipResolution.Hidden -> return null
@@ -462,6 +472,7 @@ internal class BasicShapesProjectGeometry(
                                 childBounds,
                                 visited,
                                 maskChildLowering(ctx, parentCtm),
+                                fontSize = node.style.resolved().fontSize,
                             )
                     ) {
                         MaskProjection.MaskResolution.Hidden -> return null
@@ -564,7 +575,7 @@ internal class BasicShapesProjectGeometry(
         maybeWrapWithMask(
             style,
             ctx,
-            maybeWrapWithFilter(style, ctx, raw, applyFilter),
+            maybeWrapWithFilter(style, ctx, raw, applyFilter, parentCtm, visited),
             parentCtm,
             visited,
             applyFilter,
@@ -686,6 +697,7 @@ internal class BasicShapesProjectGeometry(
                         childBounds,
                         visited,
                         maskChildLowering(ctx, parentCtm),
+                        fontSize = style.resolved().fontSize,
                     )
             ) {
                 MaskProjection.MaskResolution.None -> return child
@@ -724,11 +736,21 @@ internal class BasicShapesProjectGeometry(
         ctx: ProjectionContext,
         child: Renderable?,
         applyFilter: Boolean = true,
+        parentCtm: Affine = Affine.identity(),
+        visited: Set<String> = emptySet(),
     ): Renderable? {
         child ?: return null
         if (!applyFilter) return child
-        val effect = FilterProjection.resolve(ctx.doc, style.filter, ctx.onIssue) ?: return child
         val childBounds = child.localBounds
+        val effect =
+            FilterProjection.resolve(
+                ctx.doc,
+                style.filter,
+                ctx.onIssue,
+                subjectBounds = childBounds,
+                viewport = ctx.doc.root.viewBox,
+                fragments = filterFragmentLowering(ctx, parentCtm, visited),
+            ) ?: return child
         val wrapperBounds = FilterProjection.outsetBounds(childBounds, effect)
         val wrappedChild = child.withCtm(Affine.identity())
         return Container(
@@ -741,6 +763,35 @@ internal class BasicShapesProjectGeometry(
             effect = effect,
         )
     }
+
+    /**
+     * Build the `feImage` fragment lowering (issue #214) for one filter
+     * resolution: looks the target id up in the document, guards recursion
+     * through the shared [visited] set (a repeated id — self-recursive or
+     * mutually-recursive feImage chains — returns `null`, disabling the
+     * primitive), and projects the referenced element in its own user space.
+     */
+    private fun filterFragmentLowering(
+        ctx: ProjectionContext,
+        parentCtm: Affine,
+        visited: Set<String>,
+    ): FragmentLowering =
+        FragmentLowering { id ->
+            if (id in visited) {
+                ctx.onIssue.report(
+                    SvgIssue(Severity.Warning, "feImage href '#$id' is recursive; primitive disabled", null),
+                )
+                null
+            } else {
+                val target = ctx.doc.elementsById[id]
+                if (target == null) {
+                    null
+                } else {
+                    project(target, ctx, parentCtm, visited + id)
+                        ?.let { persistentListOf(it) }
+                }
+            }
+        }
 
     /**
      * Project the `<marker>` symbol instances for one marker-bearing leaf whose
@@ -824,7 +875,7 @@ internal class BasicShapesProjectGeometry(
         children: List<Renderable>,
         bounds: Rect,
         clip: ClipDefinition?,
-        effect: RenderEffectSpec? = null,
+        effect: FilterGraphSpec? = null,
         mask: MaskSpec? = null,
         ctx: ProjectionContext,
     ): Container {
@@ -980,9 +1031,13 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
     ): ImageLike? {
+        // Content without a TRUE intrinsic size (an SVG payload whose root
+        // has no absolute width/height, issue #184a) must not feed the
+        // auto-sizing derivation — resvg renders nothing for an auto-sized
+        // <image> over such content.
         val intrinsic: Pair<Float, Float>? =
             when (val ref = node.href) {
-                is ImageRef.Resolved -> ref.width.toFloat() to ref.height.toFloat()
+                is ImageRef.Resolved -> if (ref.hasIntrinsicSize) ref.width.toFloat() to ref.height.toFloat() else null
                 is ImageRef.Unresolved -> null
             }
         // SVG2 default sizing: a single auto dimension derives from the
@@ -1008,14 +1063,25 @@ internal class BasicShapesProjectGeometry(
         }
         if (width <= 0f || height <= 0f) return null
         val dst = Rect(node.x, node.y, width, height)
+        val imageFontSize = node.style.resolved().fontSize
         val clipPathDefinition =
-            when (val clip = ClipProjection.resolve(ctx.doc, node.style.clipPath, dst, visited, clipChildLowering(ctx, parentCtm))) {
+            when (
+                val clip =
+                    ClipProjection.resolve(
+                        ctx.doc,
+                        node.style.clipPath,
+                        dst,
+                        visited,
+                        clipChildLowering(ctx, parentCtm),
+                        fontSize = imageFontSize,
+                    )
+            ) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
         // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
-        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst)
+        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst, imageFontSize)
         val clipDefinition =
             when {
                 clipPathDefinition != null && deprecatedClip != null -> {
@@ -1070,12 +1136,13 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
     ): TextLike? {
-        val runs = TextFlattening.flatten(node.runs, node.style, ctx.doc, ctx.onIssue)
+        val flattened = TextFlattening.flatten(node, ctx.doc, ctx.onIssue)
+        val runs = flattened.runs
         if (runs.isEmpty()) return null
         val anchor = Point(node.x, node.y)
         val textAnchor = node.style.resolved().textAnchor
         val estimate = TextFlattening.estimatedBounds(anchor, runs)
-        val provisional = buildTextLike(node, anchor, runs, textAnchor, estimate, null, ctx)
+        val provisional = buildTextLike(node, anchor, flattened, textAnchor, estimate, null, ctx)
         val clip =
             ClipProjection.resolve(
                 ctx.doc,
@@ -1083,11 +1150,12 @@ internal class BasicShapesProjectGeometry(
                 estimate,
                 visited,
                 clipChildLowering(ctx, parentCtm),
+                fontSize = node.style.resolved().fontSize,
             )
         return when (clip) {
             ClipProjection.ClipResolution.Hidden -> null
             ClipProjection.ClipResolution.None -> provisional
-            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, runs, textAnchor, estimate, clip.definition, ctx)
+            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, flattened, textAnchor, estimate, clip.definition, ctx)
         }
     }
 
@@ -1098,7 +1166,7 @@ internal class BasicShapesProjectGeometry(
     private fun buildTextLike(
         node: SvgText,
         anchor: Point,
-        runs: List<ResolvedTextRun>,
+        flattened: TextFlattening.FlattenedText,
         textAnchor: TextAnchor,
         localBounds: Rect,
         clip: ClipDefinition?,
@@ -1108,11 +1176,13 @@ internal class BasicShapesProjectGeometry(
             nodeId = node.nodeId,
             ctm = pivotedCtm(node.style, node.transform, ctx),
             anchor = anchor,
-            runs = runs.toPersistentList(),
+            runs = flattened.runs.toPersistentList(),
             textAnchor = textAnchor,
+            writingMode = node.style.resolved().writingMode,
             localBounds = localBounds,
             opacity = node.style.resolved().opacity,
             clip = clip,
+            lengthGroups = flattened.lengthGroups.toPersistentList(),
         )
 
     private fun projectLine(
@@ -1214,6 +1284,7 @@ internal class BasicShapesProjectGeometry(
                         visited,
                         clipChildLowering(ctx, parentCtm),
                         strokeWidth = strokeWidthForClip(style),
+                        fontSize = style.resolved().fontSize,
                     )
             ) {
                 ClipProjection.ClipResolution.Hidden -> return null
@@ -1264,17 +1335,15 @@ internal class BasicShapesProjectGeometry(
      * - [OriginComponent.Len]: `viewBoxMin + length.resolve(ctx)` where `ctx`
      *   uses [viewBoxExtent] as the viewport reference length (percentage-lengths
      *   inside a [Len] also resolve relative to the viewBox; physical units
-     *   are unaffected).
-     *
-     * **Gotcha:** `em`/font-relative lengths use a hard-coded `fontSize = 16f`
-     * (CSS `medium` default) because no font context is threaded to projection.
-     * px/pt/mm results are correct; em/ex results are only correct when the
-     * element's computed font size happens to be 16.
+     *   are unaffected) and [fontSize] as the font-relative reference, so
+     *   `em`/`ex` pivot lengths resolve against the element's cascaded
+     *   font-size (issue #234).
      */
     private fun resolveAxis(
         component: OriginComponent,
         viewBoxMin: Float,
         viewBoxExtent: Float,
+        fontSize: Float,
     ): Float =
         when (component) {
             is OriginComponent.Percent -> {
@@ -1282,11 +1351,7 @@ internal class BasicShapesProjectGeometry(
             }
 
             is OriginComponent.Len -> {
-                // TODO: thread the element's resolved fontSize here so that em/ex
-                //  transform-origin lengths resolve against the actual font size.
-                //  For now a default of 16f is used; physical units (px, pt, mm…)
-                //  are unaffected and all current fixtures use those.
-                val lengthCtx = LengthContext(viewportRefLength = viewBoxExtent, fontSize = 16f)
+                val lengthCtx = LengthContext(viewportRefLength = viewBoxExtent, fontSize = fontSize)
                 viewBoxMin + component.length.resolve(lengthCtx)
             }
         }
@@ -1329,8 +1394,9 @@ internal class BasicShapesProjectGeometry(
         // If no viewBox is declared the reference box is unavailable; fall back
         // to no-op rather than crashing (all in-scope fixtures declare viewBox).
         val viewBox: Rect = ctx.doc.root.viewBox ?: return nodeTransform
-        val ox = resolveAxis(origin.x, viewBox.x, viewBox.width)
-        val oy = resolveAxis(origin.y, viewBox.y, viewBox.height)
+        val fontSize = style.resolved().fontSize
+        val ox = resolveAxis(origin.x, viewBox.x, viewBox.width, fontSize)
+        val oy = resolveAxis(origin.y, viewBox.y, viewBox.height, fontSize)
         val m = nodeTransform
         // Direct construction of T(ox,oy) * m * T(-ox,-oy).
         // e and f use a numerically stable ordering to avoid catastrophic
@@ -1535,7 +1601,11 @@ private fun outsetBoundForStroke(
 ): Rect {
     val stroke = style.stroke ?: SvgInitialValues.STROKE
     return when (stroke) {
-        Paint.None -> {
+        // Un-substituted context paints resolve to no paint (issue #186).
+        Paint.None,
+        Paint.ContextFill,
+        Paint.ContextStroke,
+        -> {
             bound
         }
 
@@ -1561,7 +1631,11 @@ private fun outsetBoundForStroke(
 private fun strokeWidthForClip(style: Style): Float {
     val stroke = style.stroke ?: SvgInitialValues.STROKE
     return when (stroke) {
-        Paint.None -> 0f
+        // Un-substituted context paints resolve to no paint (issue #186).
+        Paint.None,
+        Paint.ContextFill,
+        Paint.ContextStroke,
+        -> 0f
 
         is Paint.Solid,
         Paint.CurrentColor,
@@ -1724,6 +1798,14 @@ private fun resolveViewportFill(
                     onIssue = ctx.onIssue,
                     visited = emptySet(),
                 )
+            }
+
+            // Context paints are meaningless on viewport-fill (no referencing
+            // shadow-tree context): no paint (issue #186).
+            Paint.ContextFill,
+            Paint.ContextStroke,
+            -> {
+                return null
             }
         }
     return if (resolved == ResolvedPaint.None) null else resolved

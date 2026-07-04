@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -56,6 +57,14 @@ sealed interface ImageRef {
         val key: Key,
         val width: Int,
         val height: Int,
+        /**
+         * `false` for decoded content WITHOUT a true intrinsic size — an
+         * SVG payload whose root has no absolute `width`/`height`
+         * (issue #184a). [width]/[height] then only describe the backing
+         * raster; `<image>` auto-sizing must NOT derive from them
+         * (resvg renders nothing for that combination).
+         */
+        val hasIntrinsicSize: Boolean = true,
     ) : ImageRef
 
     /**
@@ -120,20 +129,6 @@ private fun parseMeta(meta: String): DataUriMeta {
             .orEmpty()
     val isBase64 = parts.drop(1).any { it.trim().lowercase() == "base64" }
     return DataUriMeta(mediaType, isBase64)
-}
-
-private const val SVG_XML_MEDIATYPE = "image/svg+xml"
-
-/**
- * Returns `true` when [href] is a `data:` URI whose mediatype is
- * `image/svg+xml`. Reuses [parseMeta] so the detection is consistent
- * with the resolver's own base64 flag.
- */
-private fun isNestedSvgDataUri(href: String): Boolean {
-    if (!href.startsWith("data:")) return false
-    val comma = href.indexOf(',')
-    if (comma < 0) return false
-    return parseMeta(href.substring("data:".length, comma)).mediaType == SVG_XML_MEDIATYPE
 }
 
 /**
@@ -222,6 +217,8 @@ data class DecodedImage(
     val width: Int,
     val height: Int,
     val key: ImageRef.Key,
+    /** See [ImageRef.Resolved.hasIntrinsicSize]; raster codecs always `true`. */
+    val hasIntrinsicSize: Boolean = true,
 )
 
 /**
@@ -267,6 +264,7 @@ suspend fun loadAssets(
 ): SvgDocument {
     val pending = mutableListOf<Pair<NodeId, String>>()
     val pendingPatterns = mutableListOf<SvgPattern>()
+    val pendingFilters = mutableListOf<SvgFilter>()
     doc.walk { node ->
         when (node) {
             is SvgImage -> {
@@ -289,7 +287,18 @@ suspend fun loadAssets(
                 pendingPatterns += node
             }
 
-            is SvgFilter,
+            // Collect filters with raster feImage primitives (issue #214);
+            // fragment (#id) hrefs resolve at projection, not here.
+            is SvgFilter -> {
+                if (node.primitives.any {
+                        it is FilterPrimitive.Image && it.image is ImageRef.Unresolved && it.href.isNotEmpty() &&
+                            !it.href.startsWith("#")
+                    }
+                ) {
+                    pendingFilters += node
+                }
+            }
+
             is SvgSolidColor,
             is SvgView,
             is SvgUse,
@@ -303,18 +312,6 @@ suspend fun loadAssets(
     }
     var out = doc
     for ((nodeId, href) in pending) {
-        if (isNestedSvgDataUri(href)) {
-            onIssue(
-                SvgIssue(
-                    Severity.Warning,
-                    "image href '$href' is a nested SVG (image/svg+xml); " +
-                        "nested SVG-in-<image> is not supported — reference it with <use> " +
-                        "or inline the SVG markup; leaving unresolved",
-                    null,
-                ),
-            )
-            continue
-        }
         val bytes = resolver.resolve(href)
         if (bytes == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
@@ -325,7 +322,12 @@ suspend fun loadAssets(
             onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
             continue
         }
-        out = out.setAttrInternal(nodeId, SvgImage.Href, ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+        out =
+            out.setAttrInternal(
+                nodeId,
+                SvgImage.Href,
+                ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize),
+            )
     }
     // Resolve <image> nodes inside pattern tiles.
     // Tile nodes live outside the document container-tree (SvgPattern.tile,
@@ -340,7 +342,57 @@ suspend fun loadAssets(
             out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
         }
     }
+    // Resolve raster feImage primitives (issue #214). Primitives are typed
+    // values inside SvgFilter (not container children), so the resolved list
+    // is written back whole via the SvgFilter.Primitives lens — the same
+    // pattern as pattern tiles above.
+    for (filter in pendingFilters) {
+        val resolved = resolveFeImagePrimitives(filter.primitives, resolver, decoder, onIssue)
+        if (resolved !== filter.primitives) {
+            out = out.setAttrInternal(filter.nodeId, SvgFilter.Primitives, resolved)
+        }
+    }
     return out
+}
+
+/**
+ * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
+ * [primitives] through [resolver]/[decoder] (issue #214). Failures warn
+ * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
+ * projection disables it). Returns the input list reference-equal when
+ * nothing resolved.
+ */
+private suspend fun resolveFeImagePrimitives(
+    primitives: ImmutableList<FilterPrimitive>,
+    resolver: AssetResolver,
+    decoder: ImageDecoder,
+    onIssue: (SvgIssue) -> Unit,
+): ImmutableList<FilterPrimitive> {
+    var changed = false
+    val out =
+        primitives.map { primitive ->
+            if (primitive !is FilterPrimitive.Image ||
+                primitive.image !is ImageRef.Unresolved ||
+                primitive.href.isEmpty() ||
+                primitive.href.startsWith("#")
+            ) {
+                return@map primitive
+            }
+            val href = primitive.href
+            val bytes = resolver.resolve(href)
+            if (bytes == null) {
+                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' did not resolve; primitive disabled", null))
+                return@map primitive
+            }
+            val decoded = decoder.decode(bytes)
+            if (decoded == null) {
+                onIssue(SvgIssue(Severity.Warning, "feImage href '$href' resolved but did not decode; primitive disabled", null))
+                return@map primitive
+            }
+            changed = true
+            primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+        }
+    return if (changed) out.toPersistentList() else primitives
 }
 
 /**
@@ -434,18 +486,6 @@ private suspend fun resolveTileImage(
             is ImageRef.Resolved -> return node
             is ImageRef.Unresolved -> ref.href
         }
-    if (isNestedSvgDataUri(href)) {
-        onIssue(
-            SvgIssue(
-                Severity.Warning,
-                "image href '$href' is a nested SVG (image/svg+xml); " +
-                    "nested SVG-in-<image> is not supported — reference it with <use> " +
-                    "or inline the SVG markup; leaving unresolved",
-                null,
-            ),
-        )
-        return node
-    }
     val bytes = resolver.resolve(href)
     if (bytes == null) {
         onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))
@@ -456,5 +496,5 @@ private suspend fun resolveTileImage(
         onIssue(SvgIssue(Severity.Warning, "image href '$href' resolved but did not decode; leaving unresolved", null))
         return node
     }
-    return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
+    return node.copy(href = ImageRef.Resolved(decoded.key, decoded.width, decoded.height, decoded.hasIntrinsicSize))
 }

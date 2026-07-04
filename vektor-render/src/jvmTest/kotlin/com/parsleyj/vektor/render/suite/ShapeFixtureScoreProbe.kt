@@ -154,6 +154,48 @@ class ShapeFixtureScoreProbe {
                 "text/font-size",
                 "text/font-weight",
                 "text/font-style",
+                // enable-background (wontfix per ADR-0017: deprecated, removed
+                // from Filter Effects L1) — probed so the explicit skips in
+                // expected.toml carry live scores.
+                "filters/enable-background",
+                // Multi-primitive filter chains (in/result graph, FLT-1 #196):
+                // baseline scores for the graph work.
+                "filters/filter",
+                // context-fill / context-stroke (PAI-10 #186).
+                "painting/context",
+                // Two/N-input filter primitives (F2: #207 #208 #209 #211).
+                "filters/feBlend",
+                "filters/feComposite",
+                "filters/feMerge",
+                "filters/feDisplacementMap",
+                // Filter regions/subregions + feTile (F3: #215 #235).
+                "filters/feTile",
+                "filters/feFlood",
+                "filters/feOffset",
+                "filters/feMorphology",
+                "filters/feGaussianBlur",
+                "filters/feDropShadow",
+                // textLength/lengthAdjust + baselines (T2: #200 #195).
+                "text/textLength",
+                "text/lengthAdjust",
+                "text/dominant-baseline",
+                "text/alignment-baseline",
+                // Nested <svg> viewports (S2: #179).
+                "structure/svg",
+                // Mask luminance (F6: #229).
+                "masking/mask",
+                "masking/mask-type",
+                // Vertical writing-mode (T3: #205).
+                "text/writing-mode",
+                "text/direction",
+                // Heavy filter leaves (F4: #212 #213 #214).
+                "filters/feDiffuseLighting",
+                "filters/feSpecularLighting",
+                "filters/feDistantLight",
+                "filters/fePointLight",
+                "filters/feSpotLight",
+                "filters/feTurbulence",
+                "filters/feImage",
             )
     }
 }

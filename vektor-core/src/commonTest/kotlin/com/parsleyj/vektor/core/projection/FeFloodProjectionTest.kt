@@ -54,7 +54,7 @@ class FeFloodProjectionTest {
         val doc = docWithFlood(floodColor = floodColor, floodOpacity = 1f)
         val wrapper = resolveWrapper(doc)
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a Flood effect")
-        val floodEffect = assertIs<RenderEffectSpec.Flood>(effect)
+        val floodEffect = assertIs<RenderEffectSpec.Flood>(effect.singleOp)
         assertTrue(
             abs(floodEffect.color.b - 1f) <= 0.0001f,
             "Flood effect color must be blue (b≈1); got ${floodEffect.color}",
@@ -87,7 +87,7 @@ class FeFloodProjectionTest {
         val doc = docWithFlood(floodColor = Color.Resolved(0f, 1f, 0f, 1f), floodOpacity = 0.5f)
         val wrapper = resolveWrapper(doc)
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a Flood effect")
-        val floodEffect = assertIs<RenderEffectSpec.Flood>(effect)
+        val floodEffect = assertIs<RenderEffectSpec.Flood>(effect.singleOp)
         assertTrue(
             abs(floodEffect.color.a - 0.5f) <= 0.001f,
             "flood-opacity=0.5 must be folded into color.a; got a=${floodEffect.color.a}",

@@ -254,7 +254,11 @@ fun filter(
     id: String? = null,
     primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
     transform: Affine = Affine.identity(),
-): SvgFilter = Build.filter(id, primitives, transform).also(scope.children::add)
+    colorInterpolationLinear: Boolean = true,
+): SvgFilter =
+    Build
+        .filter(id, primitives, transform, colorInterpolationLinear = colorInterpolationLinear)
+        .also(scope.children::add)
 
 /**
  * Append a freshly minted [SvgLinearGradient] whose stops come from

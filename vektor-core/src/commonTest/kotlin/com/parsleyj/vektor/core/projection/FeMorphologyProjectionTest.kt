@@ -49,7 +49,7 @@ class FeMorphologyProjectionTest {
         val doc = docWithMorphology(operator = MorphologyOperator.Dilate, rx = 12f, ry = 8f)
         val wrapper = resolveWrapper(doc)
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a Morphology effect")
-        val morphEffect = assertIs<RenderEffectSpec.Morphology>(effect)
+        val morphEffect = assertIs<RenderEffectSpec.Morphology>(effect.singleOp)
         assertIs<MorphologyOperator.Dilate>(
             morphEffect.operator,
             "effect.operator must be Dilate",

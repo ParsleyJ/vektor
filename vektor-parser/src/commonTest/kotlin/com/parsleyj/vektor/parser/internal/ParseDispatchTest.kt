@@ -2,6 +2,7 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.parser.UnknownPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,7 +126,7 @@ class ParseDispatchTest {
     }
 
     @Test
-    fun `nested svg warns and falls through to the unknown policy`() {
+    fun `nested svg parses as a viewport-establishing group`() {
         val ctx =
             ParseContext(
                 "<svg><svg><circle/></svg></svg>",
@@ -139,18 +140,17 @@ class ParseDispatchTest {
         val result = ctx.parseStartTag()
 
         assertEquals(
-            emptyList(),
-            result,
-            "nested <svg> must NOT route to parseSvg — under Drop it warns then yields the unknown-policy outcome (empty)",
+            1,
+            result.size,
+            "nested <svg> must route to parseNestedSvg (issue #179), lowering to ONE viewport group — not parseSvg, not the unknown policy",
         )
-        val warning =
-            ctx
-                .issuesSnapshot()
-                .firstOrNull { it.severity == Severity.Warning && "nested <svg>" in it.message }
-                .let(::assertNotNull)
         assertTrue(
-            "not yet supported" in warning.message,
-            "nested <svg> must record the 'nested <svg> not yet supported' warning, got: ${warning.message}",
+            result.single() is SvgG,
+            "the nested <svg> lowering is a <g> wrapper, got: ${result.single()::class.simpleName}",
+        )
+        assertTrue(
+            ctx.issuesSnapshot().none { "nested <svg>" in it.message },
+            "the 'nested <svg> not yet supported' warning is retired",
         )
     }
 

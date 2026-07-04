@@ -21,6 +21,7 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.AlignmentBaseline
 import com.parsleyj.vektor.core.style.BaselineShift
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.BlendMode
@@ -29,6 +30,7 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.ClipValue
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.Display
+import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontKerning
 import com.parsleyj.vektor.core.style.FontStretch
@@ -48,6 +50,7 @@ import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
 import com.parsleyj.vektor.core.style.VectorEffect
 import com.parsleyj.vektor.core.style.Visibility
+import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -482,6 +485,11 @@ private val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
 internal fun parseSvgPaint(raw: String): PaintParse {
     val trimmed = raw.trim()
     if (trimmed.equals("none", ignoreCase = true)) return PaintParse(Paint.None)
+    // SVG 2 context paints (issue #186): sentinels resolved at the
+    // shadow-tree boundary (marker/use expansion). Keywords are
+    // case-sensitive per the SVG 2 <paint> grammar.
+    if (trimmed == "context-fill") return PaintParse(Paint.ContextFill)
+    if (trimmed == "context-stroke") return PaintParse(Paint.ContextStroke)
     if (trimmed.startsWith("url(")) {
         val match = URL_PATTERN.matchEntire(trimmed) ?: return PaintParse(null)
         val ref = match.groups["ref"]?.value ?: return PaintParse(null)
@@ -1521,6 +1529,77 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
         .split(' ', ',', '\t', '\n')
         .firstOrNull { it.isNotEmpty() }
         ?.toFloatOrNull()
+
+/**
+ * Parse a `writing-mode` keyword (issue #205): the CSS values plus the
+ * SVG 1.1 legacy aliases (`lr`/`lr-tb`/`rl`/`rl-tb` are horizontal —
+ * inline direction is the separate `direction` property; `tb`/`tb-rl`
+ * alias `vertical-rl`). Unknown keywords return `null` (initial applies).
+ */
+internal fun parseSvgWritingMode(raw: String): WritingMode? =
+    when (raw.trim()) {
+        "horizontal-tb", "lr", "lr-tb", "rl", "rl-tb" -> WritingMode.HORIZONTAL_TB
+        "vertical-rl", "tb", "tb-rl" -> WritingMode.VERTICAL_RL
+        "vertical-lr" -> WritingMode.VERTICAL_LR
+        else -> null
+    }
+
+/**
+ * Parse a `dominant-baseline` keyword (issue #195). Returns `null` on
+ * unknown keywords (the cascade/initial value applies).
+ */
+internal fun parseSvgDominantBaseline(raw: String): DominantBaseline? =
+    when (raw.trim()) {
+        "auto" -> DominantBaseline.AUTO
+        "use-script" -> DominantBaseline.USE_SCRIPT
+        "no-change" -> DominantBaseline.NO_CHANGE
+        "reset-size" -> DominantBaseline.RESET_SIZE
+        "ideographic" -> DominantBaseline.IDEOGRAPHIC
+        "alphabetic" -> DominantBaseline.ALPHABETIC
+        "hanging" -> DominantBaseline.HANGING
+        "mathematical" -> DominantBaseline.MATHEMATICAL
+        "central" -> DominantBaseline.CENTRAL
+        "middle" -> DominantBaseline.MIDDLE
+        "text-before-edge", "text-top" -> DominantBaseline.TEXT_BEFORE_EDGE
+        "text-after-edge", "text-bottom" -> DominantBaseline.TEXT_AFTER_EDGE
+        else -> null
+    }
+
+/**
+ * Parse an `alignment-baseline` keyword (issue #195). Returns `null` on
+ * unknown keywords (the initial value applies).
+ */
+internal fun parseSvgAlignmentBaseline(raw: String): AlignmentBaseline? =
+    when (raw.trim()) {
+        "baseline" -> AlignmentBaseline.BASELINE
+        "before-edge" -> AlignmentBaseline.BEFORE_EDGE
+        "text-before-edge", "text-top" -> AlignmentBaseline.TEXT_BEFORE_EDGE
+        "middle" -> AlignmentBaseline.MIDDLE
+        "central" -> AlignmentBaseline.CENTRAL
+        "after-edge" -> AlignmentBaseline.AFTER_EDGE
+        "text-after-edge", "text-bottom" -> AlignmentBaseline.TEXT_AFTER_EDGE
+        "ideographic" -> AlignmentBaseline.IDEOGRAPHIC
+        "alphabetic" -> AlignmentBaseline.ALPHABETIC
+        "hanging" -> AlignmentBaseline.HANGING
+        "mathematical" -> AlignmentBaseline.MATHEMATICAL
+        else -> null
+    }
+
+/**
+ * Full whitespace/comma-separated number list — `<text>`/`<tspan>`
+ * `x`/`y`/`dx`/`dy`/`rotate` per-character lists (issue #201). Parsing stops
+ * at the first unparseable token (best-effort prefix, mirroring SVG's
+ * error-recovery for list attributes); an empty/blank attribute yields an
+ * empty list. The first entry always agrees with [parseSvgFirstNumber].
+ */
+internal fun parseSvgNumberList(raw: String): List<Float> {
+    val out = mutableListOf<Float>()
+    for (token in raw.trim().split(' ', ',', '\t', '\n')) {
+        if (token.isEmpty()) continue
+        out += token.toFloatOrNull() ?: break
+    }
+    return out
+}
 
 /**
  * Parse a `mix-blend-mode` keyword to [BlendMode].

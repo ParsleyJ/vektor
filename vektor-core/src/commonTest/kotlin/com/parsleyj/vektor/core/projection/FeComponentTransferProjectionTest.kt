@@ -217,7 +217,7 @@ class FeComponentTransferProjectionTest {
         val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
         val wrapper = assertIs<Container>(rootContainer.children.single())
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a ComponentTransfer effect")
-        assertIs<RenderEffectSpec.ComponentTransfer>(effect)
+        assertIs<RenderEffectSpec.ComponentTransfer>(effect.singleOp)
         // Rect x=5, y=5, w=20, h=10 → wrapper bounds must stay 20×10 (no outset).
         assertTrue(
             abs(wrapper.bounds.width - 20f) <= 0.5f,
@@ -255,7 +255,7 @@ private fun resolveEffect(primitive: FilterPrimitive.ComponentTransfer): RenderE
             "filtered rect must project to a wrapping Container",
         )
     val effect = assertNotNull(wrapper.effect, "wrapper must carry an effect")
-    return assertIs<RenderEffectSpec.ComponentTransfer>(effect)
+    return assertIs<RenderEffectSpec.ComponentTransfer>(effect.singleOp)
 }
 
 private fun docWithComponentTransfer(primitive: FilterPrimitive.ComponentTransfer): SvgDocument =

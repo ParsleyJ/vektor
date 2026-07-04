@@ -105,8 +105,11 @@
 "shapes/ellipse/missing-rx-attribute.svg" = "fail"
 "shapes/ellipse/missing-ry-attribute.svg" = "fail"
 
-# Score ≈ 70–71: percentage Length units not implemented.
-"shapes/ellipse/percent-values.svg" = "fail"
+# Graduated by S2 #179 (percent coordinates resolve against the parse-time
+# viewport): live 99.95 → Tier-1 floor 98 (MARGIN 1).
+"shapes/ellipse/percent-values.svg" = 98
+# Score ≈ 71: percent now resolves but the missing-ry auto-mirroring
+# (SVG2 rx/ry lacuna) is still not modeled.
 "shapes/ellipse/percent-values-missing-ry.svg" = "fail"
 
 # ---------------------------------------------------------------------------
@@ -131,9 +134,9 @@
 # line — skip / "fail" sentinels
 # ---------------------------------------------------------------------------
 
-# Score 90.68: coincidental near-match due to percent units being
-# unimplemented; do not graduate a lucky score — skip until % lands.
-"shapes/line/percent-units.svg" = "skip"
+# Graduated by S2 #179 (percent coordinates resolve against the parse-time
+# viewport): live 100.00 → Tier-1 floor 98 (MARGIN 1).
+"shapes/line/percent-units.svg" = 98
 
 # Score 100 (re-probe 2026-06-18); floor 98 (MARGIN 1).
 "shapes/line/with-transform.svg" = 98
@@ -223,9 +226,10 @@
 "shapes/rect/vw-and-vh-values.svg" = "fail"
 "shapes/rect/vmin-and-vmax-values.svg" = "fail"
 
-# Scores ≈ 36–42: percentage Length units not implemented.
-"shapes/rect/percentage-values-1.svg" = "fail"
-"shapes/rect/percentage-values-2.svg" = "fail"
+# Graduated by S2 #179 (percent coordinates resolve against the parse-time
+# viewport): live 99.97 / 99.99 → Tier-1 floor 98 (MARGIN 1).
+"shapes/rect/percentage-values-1.svg" = 98
+"shapes/rect/percentage-values-2.svg" = 98
 
 # Score 100: the old ≈34 was the green rect's <g> wrapper
 # being dropped as unknown, not coercion strictness — x="inherit"
@@ -647,8 +651,9 @@
 # painting/color — graduated + "fail" sentinel
 # ---------------------------------------------------------------------------
 
-# Score ≈ 27: needs <use> + context-stroke/context-fill SVG2 keywords.
-"painting/color/recursive-nested-context.svg" = "fail"
+# Graduated by PAI-10 #186 (context-fill/context-stroke through <use>):
+# live 100.00 (was a ≈27 "fail" sentinel). ≥99 MARGIN 1 → floor 99.
+"painting/color/recursive-nested-context.svg" = 99
 
 # Score 100 with <g> inheritance; Tier-1 floor 98 (MARGIN 1).
 "painting/color/inherit.svg" = 98
@@ -944,21 +949,90 @@
 # Live SSIM 100.00; Tier-1 floor 99 (margin 1).
 "structure/use/display-inheritance.svg" = 99
 
+# Graduated by S2 #179: <use> referencing a nested <svg> works via the
+# parse-time viewport-group lowering (the wrapper is a plain <g> target).
+# Margin policy: live 99.98 / 99.97 → 98; live 95.14 → 93.
+"structure/use/xlink-to-svg-element.svg" = 98
+"structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = 98
+"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = 93
+"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = 93
+#
 # Out-of-scope "fail" sentinels:
-# - xlink-to-svg-element*: <use> referencing a nested <svg> (nested
-#   svg viewports are not in the model; parser warns + drops).
+# - xlink-to-svg-element-with-{rect,viewBox,width-height-on-use}
+#   (live 75.87 / 53.55 / 68.66): SVG lets width/height on the <use>
+#   override the referenced <svg>'s size; the parse-time lowering bakes
+#   the nested viewport before the <use> is resolved, so the override
+#   (and the re-fit it implies) does not apply.
 # - xlink-to-a-child-of-a-non-SVG-element: the target id sits inside
 #   an unknown element whose subtree the parser drops.
 # - xlink-to-an-external-file: external document references.
-"structure/use/nested-xlink-to-svg-element-with-rect-and-size.svg" = "fail"
 "structure/use/xlink-to-a-child-of-a-non-SVG-element.svg" = "fail"
 "structure/use/xlink-to-an-external-file.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-rect-only-width.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-rect.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-viewBox.svg" = "fail"
 "structure/use/xlink-to-svg-element-with-width-height-on-use.svg" = "fail"
-"structure/use/xlink-to-svg-element-with-x-y-on-use.svg" = "fail"
-"structure/use/xlink-to-svg-element.svg" = "fail"
+
+# --- nested <svg> viewports (S2: STR-4 #179) ----------------------
+# Probe sweep 2026-07-02. Nested <svg> lowers at parse time to the
+# symbol-expansion shape: outer <g> (translate(x,y)) -> viewport <g>
+# (synthetic clipPath) -> inner <g> (viewBoxFit); percentages resolve
+# against the parse-time parent viewport (ParseContext viewport stack).
+# Margin policy: live >= 99 -> floor -1; [85, 99) -> floor -2.
+"structure/svg/nested-svg.svg" = 98
+"structure/svg/nested-svg-with-viewBox.svg" = 98
+"structure/svg/nested-svg-with-overflow-visible.svg" = 98
+"structure/svg/nested-svg-with-overflow-auto.svg" = 98
+"structure/svg/nested-svg-one-with-rect-and-one-with-viewBox.svg" = 98
+"structure/svg/nested-svg-with-viewBox-and-percent-values.svg" = 98
+"structure/svg/deeply-nested-svg.svg" = 98
+"structure/svg/nested-svg-with-rect.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-1.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-2.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-3.svg" = 98
+"structure/svg/nested-svg-with-rect-and-viewBox-and-percent-values.svg" = 98
+"structure/svg/nested-svg-with-rect-and-percent-values.svg" = 98
+"structure/svg/nested-svg-with-relative-width-and-height.svg" = 98
+"structure/svg/no-children.svg" = 98
+#
+# Root-level viewport behaviour that was already correct, pinned now that
+# the directory is probed (all live 100.00 -> floor 98):
+"structure/svg/preserveAspectRatio-with-viewBox-not-at-zero-pos.svg" = 98
+"structure/svg/preserveAspectRatio=none.svg" = 98
+"structure/svg/preserveAspectRatio=xMaxYMax-slice.svg" = 98
+"structure/svg/preserveAspectRatio=xMaxYMax.svg" = 98
+"structure/svg/preserveAspectRatio=xMidYMid-slice.svg" = 98
+"structure/svg/preserveAspectRatio=xMidYMid.svg" = 98
+"structure/svg/preserveAspectRatio=xMinYMin-slice.svg" = 98
+"structure/svg/preserveAspectRatio=xMinYMin.svg" = 98
+"structure/svg/proportional-viewBox.svg" = 98
+"structure/svg/viewBox-not-at-zero-pos.svg" = 98
+"structure/svg/rect-inside-a-non-SVG-element.svg" = 98
+"structure/svg/funcIRI-parsing.svg" = 98
+"structure/svg/not-UTF-8-encoding.svg" = 98
+# live 92.55: xmlns:x prefixed duplicates render; minor divergence.
+"structure/svg/mixed-namespaces.svg" = 90
+# live 94.63: partial ENTITY tolerance (content renders, entity dropped).
+"structure/svg/elements-via-ENTITY-reference-2.svg" = 92
+"structure/svg/elements-via-ENTITY-reference-3.svg" = 92
+#
+# XML-robustness tail — explicitly OUT of #179's geometry scope (the
+# issue calls these out for a separate parser-infrastructure issue):
+"structure/svg/attribute-value-via-ENTITY-reference.svg" = "skip"  # 31.09 - XML ENTITY expansion not supported
+"structure/svg/elements-via-ENTITY-reference-1.svg" = "skip"  # 31.09 - XML ENTITY expansion not supported
+"structure/svg/explicit-svg-namespace.svg" = "skip"  # 31.09 - namespace-prefixed <svg:*> elements not handled
+"structure/svg/xmlns-validation.svg" = "skip"  # 31.09 - xmlns URI validation not modeled
+"structure/svg/invalid-id-attribute-1.svg" = "skip"  # 31.09 - id syntax validation not modeled
+"structure/svg/invalid-id-attribute-2.svg" = "skip"  # 31.09 - id syntax validation not modeled
+"structure/svg/funcIRI-with-quotes.svg" = "skip"  # 31.12 - quoted url('#id') robustness not modeled
+"structure/svg/funcIRI-with-invalid-characters.svg" = "skip"  # 31.17 - funcIRI error recovery not modeled
+#
+# Root-svg sizing semantics: the harness rasterizes at the expected
+# PNG's size regardless of the root's width/height, so these pin
+# harness behaviour, not renderer conformance - skip, do not graduate
+# coincidental scores:
+"structure/svg/no-size.svg" = "skip"  # 33.30 - root sizing out of scope
+"structure/svg/zero-size.svg" = "skip"  # 88.41 - zero root size should render nothing
+"structure/svg/negative-size.svg" = "skip"  # 88.41 - negative root size should render nothing
 
 # --- <linearGradient> + <radialGradient> + <stop> -----------------
 # Probe sweep 2026-06-13. Two suite-wide findings shape these pins:
@@ -1172,25 +1246,29 @@
 # (MARGIN 2, [95,99) bucket).
 "structure/image/width-and-height-set-to-auto.svg" = 96
 
-# SVG-as-image: out of scope (raster decoder only) — the image
-# area stays blank while the references render the embedded SVG.
-"structure/image/embedded-svg-without-mime.svg" = "fail"
-"structure/image/embedded-svg.svg" = "fail"
+# SVG-as-image (S3 #184a, probe 2026-07-03): SvgAwareImageDecoder
+# parses + off-screen rasterizes SVG payloads at 2.5x their intrinsic
+# size, recursion-guarded by content hash (ADR-0020 policy). Margin
+# policy floors.
+"structure/image/embedded-svg.svg" = 95
+"structure/image/embedded-svg-without-mime.svg" = 95
+"structure/image/external-svg.svg" = 95
+"structure/image/external-svg-with-transform.svg" = 95
+"structure/image/embedded-svg-with-text.svg" = 98  # live 99.94 - real render now, not the old lucky near-miss
+"structure/image/preserveAspectRatio=none-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMaxYMax-meet-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMidYMid-meet-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMinYMin-meet-on-svg.svg" = 95
+"structure/image/preserveAspectRatio=xMidYMid-slice-on-svg.svg" = 94
+"structure/image/preserveAspectRatio=xMaxYMax-slice-on-svg.svg" = 92
+"structure/image/preserveAspectRatio=xMinYMin-slice-on-svg.svg" = 91
+#
+# SVGZ needs a gzip inflater, unavailable cross-platform in this tier
+# (documented limitation in SvgImageDecoding.kt):
 "structure/image/embedded-svgz.svg" = "fail"
-"structure/image/external-svg-with-transform.svg" = "fail"
-"structure/image/external-svg.svg" = "fail"
 "structure/image/external-svgz.svg" = "fail"
-"structure/image/preserveAspectRatio=none-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMaxYMax-meet-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMaxYMax-slice-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMidYMid-meet-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMidYMid-slice-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMinYMin-meet-on-svg.svg" = "fail"
-"structure/image/preserveAspectRatio=xMinYMin-slice-on-svg.svg" = "fail"
+# External network URL: the harness never fetches (by design).
 "structure/image/url-to-svg.svg" = "fail"
-# SVG-as-image scoring 97.68 only because the fixture is mostly
-# background — a lucky near-miss, not a render; do not pin.
-"structure/image/embedded-svg-with-text.svg" = "skip"
 
 # External network URL: the harness never fetches (by design).
 "structure/image/url-to-png.svg" = "fail"
@@ -1335,7 +1413,7 @@
 "text/text-anchor/inheritance-2.svg" = "skip"  # 97.55
 "text/text-anchor/inheritance-3.svg" = "skip"  # 94.78
 "text/text/complex-grapheme-split-by-tspan.svg" = "skip"  # 96.68
-"text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # 86.52
+"text/text/compound-emojis-and-coordinates-list.svg" = "skip"  # 89.63 post-#201 (was 86.52); compound-emoji cluster addressing still splits surrogate pairs
 "text/text/compound-emojis.svg" = "skip"  # 97.81
 "text/text/emojis.svg" = "skip"  # 88.70
 "text/text/escaped-text-1.svg" = "skip"  # 96.31
@@ -1344,14 +1422,16 @@
 "text/text/filter-bbox.svg" = "skip"  # 72.76
 "text/text/real-text-height.svg" = "skip"  # 93.56
 "text/text/rotate-with-multiple-values-underline-and-pattern.svg" = "skip"  # 93.16
-"text/text/x-and-y-with-multiple-values-and-tspan.svg" = "skip"  # 94.07
+# Graduated by TXT-11 #201 (per-character coordinate lists): live 94.36.
+"text/text/x-and-y-with-multiple-values-and-tspan.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }
 "text/text/xml-lang=ja.svg" = "skip"  # 98.97
 "text/tspan/bidi-reordering.svg" = "skip"  # 98.07
 "text/tspan/mixed-xml-space-1.svg" = "skip"  # 95.77
 "text/tspan/mixed-xml-space-2.svg" = "skip"  # 95.17
 "text/tspan/mixed-xml-space-3.svg" = "skip"  # 98.11
 "text/tspan/mixed.svg" = "skip"  # 94.33
-"text/tspan/nested-rotate.svg" = "skip"  # 89.53
+# Graduated by TXT-11 #201 (nested per-character rotate): live 90.58.
+"text/tspan/nested-rotate.svg" = { score = 88, text_heavy = true, per_target = { jvm = 88, android = 85, ios = 82, web = 78, desktop = 88 } }
 "text/tspan/nested.svg" = "skip"  # 93.22
 "text/tspan/sequential.svg" = "skip"  # 94.33
 "text/tspan/style-override.svg" = "skip"  # 90.98
@@ -1507,6 +1587,77 @@
 # (both render at baseline here), but the semantics are wrong, so we skip
 # rather than graduate on a coincidental score:
 "text/baseline-shift/inheritance-3.svg" = "skip"  # 96.27 — explicit inherit on a non-inherited property not expressible (styleProp inherit→unset)
+
+# --- text/textLength + text/lengthAdjust (TXT-10 #200) ---
+# Probe sweep 2026-07-02 (T2 wave). textLength groups resolved by the
+# flattener (per-character mode), delta distributed by TextLayout:
+# spacing → even share over the inter-glyph gaps; spacingAndGlyphs →
+# uniform horizontal glyph+advance scale. Tier-2 rich text_heavy form;
+# jvm = margin-policy floor (live ≥99 → live−1; [85,99) → live−2),
+# android/ios/web standard cross-surface leeway (88/85/80), desktop = jvm.
+"text/textLength/150.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/textLength/150-on-parent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.12
+"text/textLength/150-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.19
+"text/textLength/40mm.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/textLength/75percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
+"text/textLength/arabic.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.98
+"text/textLength/arabic-with-lengthAdjust.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.91
+"text/textLength/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.12
+"text/textLength/negative.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.25 — invalid negative ignored
+"text/textLength/on-a-single-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
+"text/textLength/on-text-and-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28 — innermost group wins
+"text/textLength/zero.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.48
+"text/lengthAdjust/spacingAndGlyphs.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
+"text/lengthAdjust/text-on-path.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35 — textLength on textPath ignored (matches resvg)
+"text/lengthAdjust/vertical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.50
+"text/lengthAdjust/with-underline.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.51
+
+# --- text/dominant-baseline + text/alignment-baseline (TXT-9 #195) ---
+# Probe sweep 2026-07-02 (T2 wave). Named baselines approximated from the
+# measured layout box in TextLayout.baselineOffsetFor (no font baseline
+# table on Compose): hanging ≈ 0.8·ascent, mathematical ≈ 0.5·ascent,
+# middle ≈ fontSize/4, central = box centre, edges = box edges.
+# Tier-2 rich text_heavy form, same floor policy as above.
+"text/dominant-baseline/alignment-baseline-and-baseline-shift-on-tspans.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.21
+"text/dominant-baseline/alignment-baseline=baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/dominant-baseline/alphabetic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.80
+"text/dominant-baseline/auto.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.80
+"text/dominant-baseline/central.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.69
+"text/dominant-baseline/complex.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.58
+"text/dominant-baseline/different-alignment-baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.53
+"text/dominant-baseline/dummy-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/dominant-baseline/equal-alignment-baseline-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.88
+"text/dominant-baseline/hanging.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.93
+"text/dominant-baseline/ideographic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/dominant-baseline/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.66
+"text/dominant-baseline/mathematical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.59
+"text/dominant-baseline/middle.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.66
+"text/dominant-baseline/nested.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.22
+"text/dominant-baseline/no-change.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.22 — approximated as AUTO
+"text/dominant-baseline/reset-size.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97 — approximated as AUTO
+"text/dominant-baseline/sequential.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.38
+"text/dominant-baseline/text-after-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/dominant-baseline/text-before-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/dominant-baseline/use-script.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.15 — approximated as AUTO
+"text/alignment-baseline/after-edge.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/alphabetic.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.49
+"text/alignment-baseline/auto.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.49
+"text/alignment-baseline/baseline.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/before-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/alignment-baseline/central.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.69
+"text/alignment-baseline/hanging.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.74
+"text/alignment-baseline/hanging-and-baseline-shift-eq-20-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.48
+"text/alignment-baseline/hanging-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.46
+"text/alignment-baseline/hanging-on-vertical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.98
+"text/alignment-baseline/hanging-with-underline.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.75
+"text/alignment-baseline/ideographic.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.89
+"text/alignment-baseline/mathematical.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
+"text/alignment-baseline/middle.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.66
+"text/alignment-baseline/middle-on-textPath.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.18
+"text/alignment-baseline/text-after-edge.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97
+"text/alignment-baseline/text-before-edge.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.90
+"text/alignment-baseline/two-textPath-with-middle-on-first.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.57
 
 # --- <pattern> paint server -------------------------------------------
 # Probe sweep 2026-06-21 (issue #71). Pattern brush implemented in
@@ -2419,6 +2570,123 @@
 # region gap closed. ≥99 MARGIN 1 → floor 99.
 "filters/flood-opacity/50percent.svg" = 99
 
+# --- F4 heavy filter leaves: lighting (#212), feTurbulence (#213), feImage (#214) ---
+# Probe sweep 2026-07-03. Lighting lowers to the Skia make*Lit* family;
+# turbulence to Skia's Perlin shader (the SVG 15.24 reference algorithm);
+# feImage rasters via makeImage (subregion placement, <image> fit) and
+# fragments by rasterizing the projected content over the filter region
+# (recursion-guarded, ADR-0020). Tier-1 margin policy (>=99 -> -1;
+# [85,99) -> -2). The dominant skip reason is the linearRGB
+# color-interpolation-filters default (evaluated in sRGB until F5).
+#
+# feDiffuseLighting (#212):
+"filters/feDiffuseLighting/diffuseConstant=-1.svg" = 99
+"filters/feDiffuseLighting/diffuseConstant=0.svg" = 99
+"filters/feDiffuseLighting/lighting-color=currentColor-without-color.svg" = 99
+"filters/feDiffuseLighting/no-light-source.svg" = 99
+"filters/feDiffuseLighting/diffuseConstant=5.svg" = 90
+"filters/feDiffuseLighting/lighting-color=hsla.svg" = 89
+"filters/feDiffuseLighting/lighting-color=seagreen.svg" = 87
+"filters/feDiffuseLighting/surfaceScale=0.svg" = 88
+"filters/feDiffuseLighting/surfaceScale=1.33.svg" = 88
+"filters/feDiffuseLighting/surfaceScale=5.svg" = 84
+# linearRGB default (F5 lifts these; sRGB evaluation is ~20 SSIM shy):
+"filters/feDiffuseLighting/single-light-source.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-comment.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-desc.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-invalid-child.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-title.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/single-light-source-with-title-and-desc.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/multiple-light-sources.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/surfaceScale=-10.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+"filters/feDiffuseLighting/lighting-color=inherit.svg" = "skip"  # 80.17 - Skia normal-map slope shading diverges from the spec reference
+# Graduated by F5 (the linearRGB flip): live 86.32 -> floor 84.
+"filters/feDiffuseLighting/linearRGB-color-interpolation.svg" = 84
+"filters/feDiffuseLighting/complex-transform.svg" = "skip"  # 22.69 - Skia lighting under a rotated CTM diverges
+"filters/feDiffuseLighting/lighting-color=currentColor.svg" = "skip"  # 1.35 - cascaded `color` not visible at filter scope (initial black used)
+#
+# feSpecularLighting (#212):
+"filters/feSpecularLighting/specularExponent=0.svg" = 99
+"filters/feSpecularLighting/specularExponent=256.svg" = 98
+"filters/feSpecularLighting/with-feSpotLight.svg" = 94
+"filters/feSpecularLighting/lighting-color=hsla.svg" = 90
+"filters/feSpecularLighting/with-feDistantLight.svg" = 86
+"filters/feSpecularLighting/with-feSpotLight-and-specular-and-exponent.svg" = 86
+"filters/feSpecularLighting/with-fePointLight.svg" = "skip"  # 81.29 - Skia point-light shading diverges
+"filters/feSpecularLighting/with-feSpotLight-and-specularConstant=5.svg" = "skip"  # 71.40 - linearRGB + spot falloff divergence
+#
+# feDistantLight / fePointLight / feSpotLight (#212):
+"filters/feDistantLight/negative-azimuth-and-elevation.svg" = 99
+"filters/feDistantLight/only-elevation.svg" = 88
+"filters/feDistantLight/default-attributes.svg" = 87
+"filters/feDistantLight/only-azimuth.svg" = 87
+"filters/fePointLight/default-attributes.svg" = 90
+"filters/fePointLight/complex-transform.svg" = "skip"  # 22.56 - Skia lighting under a rotated CTM diverges
+"filters/fePointLight/custom-attributes.svg" = "skip"  # 50.20 - Skia point-light z/eye model diverges from the spec reference
+"filters/fePointLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 78.49 - Skia point-light shading diverges
+"filters/feSpotLight/default-attributes.svg" = 99
+"filters/feSpotLight/limitingConeAngle=0.svg" = 99
+"filters/feSpotLight/limitingConeAngle=30.svg" = 90
+"filters/feSpotLight/limitingConeAngle=-30.svg" = 90
+"filters/feSpotLight/limitingConeAngle-anti-aliasing.svg" = 90
+"filters/feSpotLight/complex-transform.svg" = 83
+"filters/feSpotLight/custom-attributes.svg" = "skip"  # 64.52 - Skia spot falloff model diverges
+"filters/feSpotLight/primitiveUnits=objectBoundingBox.svg" = "skip"  # 68.91 - linearRGB + falloff
+"filters/feSpotLight/specularExponent=10.svg" = "skip"  # 74.83 - Skia spot falloff exponent diverges
+"filters/feSpotLight/specularExponent=-10.svg" = "skip"  # 77.16 - negative falloff handling diverges
+"filters/feSpotLight/specularExponent=0.5.svg" = "skip"  # 78.76 - Skia spot falloff exponent diverges
+"filters/feSpotLight/with-all-pointsAt.svg" = "skip"  # 75.51 - Skia spot aim/falloff diverges
+#
+# feTurbulence (#213):
+"filters/feTurbulence/baseFrequency=-0.05.svg" = 99
+"filters/feTurbulence/no-attributes.svg" = 99
+"filters/feTurbulence/numOctaves=-1.svg" = 99
+"filters/feTurbulence/numOctaves=0.svg" = 99
+"filters/feTurbulence/color-interpolation-filters=sRGB.svg" = 98
+"filters/feTurbulence/type=fractalNoise.svg" = 96  # F5 re-pin: live 98.91
+"filters/feTurbulence/complex-transform.svg" = 98  # F5 re-pin: live 99.23
+"filters/feTurbulence/baseFrequency=0.05-0.01.svg" = 96  # F5 re-pin: live 98.02
+"filters/feTurbulence/baseFrequency=0.05-0.svg" = 95  # F5 re-pin: live 97.25
+"filters/feTurbulence/seed=20.svg" = 95  # F5 re-pin: live 97.36
+"filters/feTurbulence/baseFrequency=0.01.svg" = 98  # F5 re-pin: live 99.41
+"filters/feTurbulence/seed=-20.svg" = 95  # F5 re-pin: live 97.15
+"filters/feTurbulence/baseFrequency=0.05-0.05.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/primitiveUnits=objectBoundingBox.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/seed=1.5.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/type=invalid.svg" = 94  # F5 re-pin: live 96.92
+"filters/feTurbulence/numOctaves=5.svg" = 88  # F5 re-pin: live 90.98
+"filters/feTurbulence/stitchTiles=stitch.svg" = "skip"  # 75.25 - Skia stitch tile-size semantics diverge
+"filters/feTurbulence/baseFrequency=0.05--0.01.svg" = "skip"  # 80.85 - negative y-frequency handling diverges
+#
+# feImage (#214):
+"filters/feImage/with-x-y.svg" = 99
+"filters/feImage/with-x-y-and-protruding-subregion-1.svg" = 99
+"filters/feImage/with-x-y-and-protruding-subregion-2.svg" = 99
+"filters/feImage/empty.svg" = 99
+"filters/feImage/link-to-an-invalid-element.svg" = 99
+"filters/feImage/recursive-links-1.svg" = 99
+"filters/feImage/recursive-links-2.svg" = 99
+"filters/feImage/self-recursive.svg" = 99
+"filters/feImage/embedded-png.svg" = 98
+"filters/feImage/simple-case.svg" = 98
+"filters/feImage/preserveAspectRatio=none.svg" = 98
+"filters/feImage/with-subregion-1.svg" = 98
+"filters/feImage/with-subregion-2.svg" = 98
+"filters/feImage/with-subregion-3.svg" = 98
+"filters/feImage/with-subregion-4.svg" = 98
+"filters/feImage/with-subregion-5.svg" = 98
+"filters/feImage/link-to-an-element-outside-defs-2.svg" = 93
+"filters/feImage/link-on-an-element-with-transform.svg" = 91
+"filters/feImage/link-to-an-element-with-opacity.svg" = 91
+"filters/feImage/link-to-an-element.svg" = 90
+"filters/feImage/link-to-g.svg" = 90
+"filters/feImage/link-to-use.svg" = 90
+"filters/feImage/link-to-an-element-with-transform.svg" = 88
+"filters/feImage/svg.svg" = "skip"  # 52.95 - SVG-in-image decoding (#184a)
+"filters/feImage/link-to-an-element-outside-defs-1.svg" = "skip"  # 82.64 - fragment raster crispness under the region crop
+"filters/feImage/link-on-an-element-with-complex-transform.svg" = "skip"  # 83.78 - fragment raster under a rotated CTM
+"filters/feImage/chained-feImage.svg" = "skip"  # 83.83 - chained fragment re-rasterization softness
+
 # --- filters/filter-functions (FLT-8 #206) ---
 #
 # DEFERRED fixtures (no entry):
@@ -2656,6 +2924,37 @@
 # as-property: live 99.91. isolation set via CSS property. ≥99 MARGIN 1 → floor 98.
 "painting/isolation/as-property.svg" = 98
 
+# --- text/writing-mode (TXT-12 #205) ---
+# Probe sweep 2026-07-03 (T3 wave). Vertical writing modes lay out through
+# layoutVerticalText: per-glyph stacking down the block axis, CJK-class
+# glyphs upright with a 1-em advance, Latin-class rotated 90deg clockwise
+# about the column (central baseline on the column line). vertical-rl and
+# vertical-lr are identical single-column layouts (documented stage-1
+# scope). Tier-2 rich text_heavy form, margin-policy jvm floors.
+"text/writing-mode/horizontal-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/invalid-value.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/lr.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/lr-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/rl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/rl-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
+"text/writing-mode/tb.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/tb-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/inheritance.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/vertical-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/vertical-lr.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/japanese-with-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.37
+"text/writing-mode/tb-with-dx-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.47
+"text/writing-mode/tb-with-dx-on-second-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.30
+"text/writing-mode/on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
+"text/writing-mode/tb-and-punctuation.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.23
+"text/writing-mode/mixed-languages-with-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.00
+"text/writing-mode/mixed-languages-with-tb-and-underline.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.17
+"text/writing-mode/arabic-with-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.99
+"text/writing-mode/tb-with-alignment.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.99
+"text/writing-mode/tb-with-rotate.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.08
+"text/writing-mode/tb-with-rotate-and-underline.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.10
+"text/writing-mode/tb-with-dy-on-second-tspan.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.50
+
 # --- text/direction + unicode-bidi (TXT-3 #190) ---
 # Probe sweep 2026-06-26 (issue #92). direction="rtl" sets the Compose/Skia paragraph
 # base direction (LayoutDirection.Rtl + TextStyle.textDirection) and flips the RTL
@@ -2668,9 +2967,9 @@
 # Live SSIM 99.14 → ≥99 MARGIN 1 → jvm/desktop floor 98.
 "text/direction/rtl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.14 — Arabic RTL text renders correctly with direction="rtl"
 
-# rtl-with-vertical-writing-mode.svg: writing-mode="tb" combined with direction="rtl".
-# VeKTor does not implement writing-mode:tb → permanent skip.
-"text/direction/rtl-with-vertical-writing-mode.svg" = "skip"  # no writing-mode:tb support in VeKTor
+# rtl-with-vertical-writing-mode.svg: graduated by T3 #205 (vertical
+# writing modes landed): live 97.01 -> floor 95.
+"text/direction/rtl-with-vertical-writing-mode.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }
 
 # bidi-override.svg: unicode-bidi="bidi-override" direction="rtl" with mixed Latin+Arabic.
 # Live SSIM 99.03 → ≥99 MARGIN 1 → jvm/desktop floor 98. Graduated because the output
@@ -2992,28 +3291,28 @@
 # (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma
 # — see #229
 # ---------------------------------------------------------------------------
-"masking/mask/simple-case.svg" = "skip"                        # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/mask-type=luminance.svg" = "skip"                # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/mask-type=invalid.svg" = "skip"                  # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/recursive.svg" = "skip"                          # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/recursive-on-self.svg" = "skip"                  # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/self-recursive.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/transform-has-no-effect.svg" = "skip"            # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/maskUnits=userSpaceOnUse-without-rect.svg" = "skip" # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/with-opacity-1.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/with-opacity-2.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/with-opacity-3.svg" = "skip"                     # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/mask-on-child.svg" = "skip"                      # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/transform-on-shape.svg" = "skip"                 # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/nested-objectBoundingBox.svg" = "skip"           # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
-"masking/mask/half-width-region-with-rotation.svg" = "skip"    # luminance mask over gradient/partial-alpha content: too bright vs oracle (~89-94), VeKTor renders gradients linear-light but reads sRGB mask luma — see #229
+"masking/mask/simple-case.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
+"masking/mask/mask-type=luminance.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.96
+"masking/mask/mask-type=invalid.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.96
+"masking/mask/recursive.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.96
+"masking/mask/recursive-on-self.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.98
+"masking/mask/self-recursive.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
+"masking/mask/transform-has-no-effect.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
+"masking/mask/maskUnits=userSpaceOnUse-without-rect.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
+"masking/mask/with-opacity-1.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.89
+"masking/mask/with-opacity-2.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.91
+"masking/mask/with-opacity-3.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.65
+"masking/mask/mask-on-child.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.99
+"masking/mask/transform-on-shape.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.98
+"masking/mask/nested-objectBoundingBox.svg" = 98  # F6 #229: sRGB-interpolated mask gradients; live 99.97
+"masking/mask/half-width-region-with-rotation.svg" = "skip"    # 80.60 - mask region under a rotated CTM clips differently (the #229 gradient-luminance gap itself is fixed)
 
 # ---------------------------------------------------------------------------
 # SKIPPED — self-referential mask + gradient-luminance gap (#229)
 # ---------------------------------------------------------------------------
-"masking/mask/mask-on-self.svg" = "skip"                       # self-referential mask + gradient-luminance gap (#229)
-"masking/mask/mask-on-self-with-mask-type=alpha.svg" = "skip"  # self-referential mask + gradient-luminance gap (#229)
-"masking/mask/mask-on-self-with-mixed-mask-type.svg" = "skip"  # self-referential mask + gradient-luminance gap (#229)
+"masking/mask/mask-on-self.svg" = "skip"                       # 60.22 - mask attr on the <mask> element itself not modeled
+"masking/mask/mask-on-self-with-mask-type=alpha.svg" = "skip"  # 56.22 - mask attr on the <mask> element itself not modeled
+"masking/mask/mask-on-self-with-mixed-mask-type.svg" = "skip"  # 57.14 - mask attr on the <mask> element itself not modeled
 
 # ---------------------------------------------------------------------------
 # SKIPPED — other genuine gaps
@@ -3245,3 +3544,282 @@
 # VeKTor's asset-resolver does not walk parent directories from the fixture
 # path, so the image is blank and SSIM drops to 84.78.
 "painting/marker/with-an-image-child.svg" = "skip"             # relative-path image child (../../../resources/image.svg) not resolved by VeKTor's asset resolver; score 84.78
+
+# ===========================================================================
+# filters/enable-background — WONTFIX (ADR-0017, closes #216)
+#
+# enable-background is deprecated in SVG 2 and the BackgroundImage /
+# BackgroundAlpha filter inputs were removed from Filter Effects Level 1;
+# resvg (the oracle) does not implement the accumulation either. VeKTor will
+# not build the backdrop buffer this feature needs — see
+# docs/adr/0017-enable-background-wontfix.md.
+#
+# Probed 2026-07-02 (ShapeFixtureScoreProbe). Fixtures where BOTH renderers
+# ignore the property the same way graduate as regression sentinels (the pin
+# asserts oracle parity, not feature support); the rest are explicit skips.
+# The filters/filter/in=Background* fixtures are NOT listed here — they stay
+# in FLT-1 (#196) scope, where the transparent-black input stub of ADR-0017
+# Decision 2 is expected to graduate some of them.
+# ===========================================================================
+
+# Both renderers ignore the property identically — live 100.00; ≥99 MARGIN 1 → floor 99.
+"filters/enable-background/accumulate.svg" = 99
+"filters/enable-background/filter-on-shape.svg" = 99
+"filters/enable-background/new-with-invalid-region-1.svg" = 99
+"filters/enable-background/new-with-invalid-region-2.svg" = 99
+"filters/enable-background/new-with-invalid-region-3.svg" = 99
+
+# new-with-region: live 97.21; [95,99) MARGIN 2 → floor 95.
+"filters/enable-background/new-with-region.svg" = 95
+
+# stop-on-the-first-new-2: live 95.25; [95,99) MARGIN 2 → floor 93.
+"filters/enable-background/stop-on-the-first-new-2.svg" = 93
+
+# Divergent fixtures — resvg's partial fallback differs from VeKTor's where a
+# filter actually reads BackgroundImage/BackgroundAlpha; closing the gap is
+# the work ADR-0017 declines. Live scores from the 2026-07-02 probe.
+"filters/enable-background/inherit.svg" = "skip"                        # wontfix ADR-0017; live 79.81
+"filters/enable-background/with-filter.svg" = "skip"                    # wontfix ADR-0017; live 83.35
+"filters/enable-background/with-mask.svg" = "skip"                      # wontfix ADR-0017; live 87.36
+"filters/enable-background/with-opacity-1.svg" = "skip"                 # wontfix ADR-0017; live 87.38
+"filters/enable-background/with-opacity-2.svg" = "skip"                 # wontfix ADR-0017; live 87.38
+"filters/enable-background/with-opacity-3.svg" = "skip"                 # wontfix ADR-0017; live 87.38
+"filters/enable-background/with-opacity-4.svg" = "skip"                 # wontfix ADR-0017; live 88.40
+"filters/enable-background/with-transform.svg" = "skip"                 # wontfix ADR-0017; live 89.74
+"filters/enable-background/accumulate-with-new.svg" = "skip"            # wontfix ADR-0017; live 89.75
+"filters/enable-background/new.svg" = "skip"                            # wontfix ADR-0017; live 89.75
+"filters/enable-background/shapes-after-filter.svg" = "skip"            # wontfix ADR-0017; live 89.75
+"filters/enable-background/stop-on-the-first-new-1.svg" = "skip"        # wontfix ADR-0017; live 89.75
+"filters/enable-background/with-filter-on-the-same-element.svg" = "skip" # wontfix ADR-0017; live 89.75
+"filters/enable-background/with-clip-path.svg" = "skip"                 # wontfix ADR-0017; live 94.65
+
+# ===========================================================================
+# filters/filter — multi-primitive graph plumbing (FLT-1 #196)
+#
+# Probed 2026-07-02 after the in/result graph landed (sRGB-first; ADR-0018).
+# Tier-1 margins: ≥99 MARGIN 1; [85,99) MARGIN 2 (same banding as the
+# feConvolveMatrix section). The graph is evaluated in encoded sRGB — the
+# linearRGB color-interpolation-filters default flips in a later step, which
+# is the ONE PR allowed to re-pin these floors.
+#
+# DEFERRED (implicit-skip, <85):
+#   Filter region/subregion cluster (filterUnits/x/y/width/height on <filter>
+#   and per-primitive subregions are not yet honored — F3 wave: #235 + #215):
+#     invalid-subregion (1.32), zero-sized-subregion (1.32),
+#     with-region-outside-the-viewbox (21.00), invalid-region (27.19),
+#     with-subregion-1 (30.65), subregion-and-primitiveUnits=
+#     objectBoundingBox-1/-2 (38.77), with-region-and-filterUnits=
+#     userSpaceOnUse (39.96), with-subregion-3 (41.27), with-region (50.18),
+#     with-subregion-2 (55.47), with-region-and-subregion (58.33),
+#     negative-subregion (70.10), transform-on-shape-with-filter-region
+#     (71.50), subregion-bigger-that-region (72.39), region-with-stroke
+#     (81.60), on-group-with-child-outside-of-canvas (72.39),
+#     with-transform-outside-of-canvas (72.39).
+#   xlink:href filter-attribute inheritance (not implemented):
+#     some-attributes-via-xlink-href (57.48), everything-via-xlink-href
+#     (63.04), complex-order-and-xlink-href (73.13).
+#   in=FillPaint (unsupported paint-server input, warns + default input):
+#     in=FillPaint (62.99), in=FillPaint-with-gradient (62.09),
+#     in=FillPaint-with-pattern (73.42), in=FillPaint-with-target-on-g (73.42).
+#   Other: on-the-root-svg (21.00 — filter on the root <svg> element),
+#     invalid-primitive-2 (21.00), no-children (30.85),
+#     on-an-empty-group-1 (30.85), invalid-FuncIRI (31.08).
+# ===========================================================================
+
+# Multi-primitive default chaining — the core FLT-1 deliverable.
+"filters/filter/multiple-primitives-1.svg" = 96      # live 98.22
+"filters/filter/multiple-primitives-2.svg" = 96      # live 98.22
+"filters/filter/multiple-primitives-3.svg" = 94      # live 96.62
+"filters/filter/multiple-primitives-4.svg" = 96      # live 98.49
+
+# in= keyword resolution.
+"filters/filter/in=SourceAlpha.svg" = 99              # live 100.00
+"filters/filter/in-to-invalid-1.svg" = 98             # live 99.92 — unknown in → default input + warning
+"filters/filter/in-to-invalid-2.svg" = 89             # live 91.11
+"filters/filter/in=BackgroundImage.svg" = 98          # live 99.96 — ADR-0017 default-input fallback
+"filters/filter/in=BackgroundAlpha.svg" = 83          # live 85.83 — ADR-0017 default-input fallback
+"filters/filter/in=BackgroundAlpha-with-enable-background.svg" = 99  # live 100.00
+"filters/filter/in=BackgroundImage-with-enable-background.svg" = 83  # live 85.81
+"filters/filter/in=StrokePaint.svg" = 90              # live 92.33 — unsupported paint input → default + warning
+"filters/filter/in=FillPaint-on-g-without-children.svg" = 99  # live 100.00 — empty target, nothing to filter
+
+# color-interpolation-filters: sRGB matches exactly; the linearRGB default
+# lands within the sRGB band on this fixture pair (flips properly in F5).
+"filters/filter/color-interpolation-filters=sRGB.svg" = 99    # live 100.00
+"filters/filter/default-color-interpolation-filters.svg" = 96 # live 98.51
+
+# Structure / lenient-error sentinels.
+"filters/filter/simple-case.svg" = 98                 # live 99.92
+"filters/filter/none.svg" = 99                        # live 100.00 — filter="none" renders unfiltered
+"filters/filter/invalid-filterUnits.svg" = 98         # live 99.92
+"filters/filter/invalid-primitive-1.svg" = 98         # live 99.92
+"filters/filter/invalid-xlink-href.svg" = 98          # live 99.92
+"filters/filter/recursive-xlink-href.svg" = 98        # live 99.92
+"filters/filter/self-recursive-xlink-href.svg" = 98   # live 99.92
+"filters/filter/unresolved-xlink-href.svg" = 98       # live 99.92
+"filters/filter/on-an-empty-group-2.svg" = 99         # live 100.00
+"filters/filter/on-zero-sized-shape.svg" = 99         # live 100.00
+
+# Transforms and regions that happen to cover the default region already.
+"filters/filter/initial-transform.svg" = 98           # live 99.36
+"filters/filter/global-transform.svg" = 98            # live 99.95
+"filters/filter/transform-on-filter.svg" = 98         # live 99.92 — transform on <filter> is ignored per spec
+"filters/filter/transform-on-shape.svg" = 98          # live 99.92
+"filters/filter/with-multiple-transforms-1.svg" = 98  # live 99.85
+"filters/filter/with-multiple-transforms-2.svg" = 98  # live 99.97
+"filters/filter/huge-region.svg" = 98                 # live 99.95
+"filters/filter/with-region-outside-the-canvas.svg" = 98  # live 99.92
+"filters/filter/without-region-and-filterUnits=userSpaceOnUse.svg" = 98  # live 99.92
+"filters/filter/content-outside-the-canvas.svg" = 98  # live 99.99
+"filters/filter/content-outside-the-canvas-2.svg" = 98  # live 99.99
+
+# Interactions with clip/mask (the sub-95 ones carry the approximated filter
+# region as the visible gap — improves with F3).
+"filters/filter/with-mask-on-parent.svg" = 99         # live 100.00
+"filters/filter/with-mask.svg" = 92                   # live 94.68
+"filters/filter/with-clip-path.svg" = 87              # live 89.89
+"filters/filter/with-clip-path-and-mask.svg" = 87     # live 89.98
+"filters/filter/on-a-thin-rect.svg" = 90              # live 92.99
+"filters/filter/on-a-vertical-line.svg" = 87          # live 89.48
+"filters/filter/path-bbox.svg" = 97  # F5 re-pin: live 99.82                   # live 89.64
+"filters/filter/primitiveUnits=objectBoundingBox.svg" = 98  # F5 re-pin: live 99.99  # live 92.38 — graduates further with #235
+
+# ===========================================================================
+# painting/context — context-fill / context-stroke (PAI-10 #186)
+#
+# Probed 2026-07-02. SVG 2 context paints substitute at the shadow-tree
+# boundary: marker expansion (with the marker-bearing shape's resolved
+# paints) and use expansion (deferring to the use element's paints, or plain
+# inheritance when unset). No context → no paint (spec fallback).
+#
+# DEFERRED (implicit-skip, <85 or documented gap):
+#   with-text (84.77) — context paint on text runs; text paint-server fills
+#     are themselves unsupported, capping the score.
+#   with-pattern-in-use (76.83), with-pattern-and-transform-in-use (71.53),
+#   with-pattern-objectBoundingBox-in-use (69.26) — the substituted
+#   pattern ref resolves its objectBoundingBox against the CLONE's bbox,
+#   not the context element's geometry (documented approximation).
+# ===========================================================================
+
+"painting/context/on-shape-with-zero-size-bbox.svg" = 99   # live 100.00
+"painting/context/without-context-element.svg" = 99        # live 100.00 — no-context fallback = none
+"painting/context/in-use.svg" = 98                         # live 99.99
+"painting/context/in-nested-use.svg" = 98                  # live 99.99
+"painting/context/in-marker.svg" = 98                      # live 99.98
+"painting/context/in-nested-marker.svg" = 98               # live 99.95
+"painting/context/with-pattern-on-marker.svg" = 96         # live 98.25
+"painting/context/in-nested-use-and-marker.svg" = 95       # live 97.28
+"painting/context/with-gradient-on-marker.svg" = 93        # live 95.86
+"painting/context/with-gradient-in-use.svg" = 89           # live 91.30
+"painting/context/with-gradient-and-gradient-transform.svg" = 88  # live 90.13
+
+# ===========================================================================
+# filters/feBlend + feComposite + feMerge + feDisplacementMap — the two/N-input
+# primitives on the #196 graph (F2 wave: #207 #208 #209 #211).
+#
+# Probed 2026-07-02. The feBlend mode fixtures and the feComposite Porter-Duff/
+# arithmetic families sit in the [85,95) sRGB band (blending is spec-defined in
+# linearRGB; the colour-space flip is the F5 wave) → MARGIN 2 floors, re-pinned
+# upward in F5.
+#
+# DEFERRED (implicit-skip, <85 — all the feFlood-with-primitive-subregion
+# pattern, unimplemented until the F3 region/units wave):
+#   feBlend/with-subregion-on-input-1/-2 (59.13);
+#   feComposite/operator=over (54.45), default-operator (65.93),
+#   invalid-operator (67.99), with-subregion-on-input-1 (62.84),
+#   with-subregion-on-input-2 (55.41).
+# ===========================================================================
+
+# feBlend (#207)
+"filters/feBlend/empty.svg" = 99                       # live 100.00
+"filters/feBlend/mode=normal.svg" = 91                 # live 93.13
+"filters/feBlend/mode=multiply.svg" = 90               # live 92.60
+"filters/feBlend/mode=screen.svg" = 90                 # live 92.93
+"filters/feBlend/mode=darken.svg" = 90                 # live 92.61
+"filters/feBlend/mode=lighten.svg" = 92                # live 94.67
+"filters/feBlend/mode=hue.svg" = 92                    # live 94.51
+"filters/feBlend/mode=color-burn.svg" = 92             # live 94.67
+
+# feComposite (#208)
+"filters/feComposite/empty.svg" = 99                   # live 100.00
+"filters/feComposite/operator=in.svg" = 99             # live 100.00
+"filters/feComposite/operator=atop.svg" = 99           # live 100.00
+"filters/feComposite/operator=out.svg" = 91            # live 93.13
+"filters/feComposite/operator=xor.svg" = 91            # live 93.13
+"filters/feComposite/operator=arithmetic.svg" = 90  # F5 re-pin: live 92.94     # live 89.84
+"filters/feComposite/operator=arithmetic-with-opacity.svg" = 90  # F5 re-pin: live 92.98      # live 90.47
+"filters/feComposite/operator=arithmetic-with-some-k1-4.svg" = 89    # live 91.99
+"filters/feComposite/operator=arithmetic-and-invalid-k1-4.svg" = 90  # live 92.48
+"filters/feComposite/operator=arithmetic-on-sRGB.svg" = 91           # live 93.10
+"filters/feComposite/operator=arithmetic-with-opacity-on-sRGB.svg" = 91  # live 93.11
+"filters/feComposite/operator=arithmetic-with-large-k1-4.svg" = 91   # live 93.70
+"filters/feComposite/operator=arithmetic-without-k1-4.svg" = 99      # live 100.00
+
+# feMerge (#209)
+"filters/feMerge/color-interpolation-filters=linearRGB.svg" = 98  # live 99.54
+"filters/feMerge/color-interpolation-filters=sRGB.svg" = 98       # live 99.77
+"filters/feMerge/complex-transform.svg" = 98                      # live 99.58
+
+# feDisplacementMap (#211)
+"filters/feDisplacementMap/simple-case.svg" = 99       # live 100.00
+
+# ===========================================================================
+# Filter regions, primitive subregions, primitiveUnits, feTile — the F3
+# region/units wave (#215, #235; extends the #196 graph).
+#
+# Probed 2026-07-02. Explicit filter regions clip the layer rect exactly;
+# primitive subregions lower to per-node crops with the §15.7.5 union
+# default (generators and feTile default to the whole region);
+# primitiveUnits=objectBoundingBox scales primitive lengths by the subject
+# bbox (X by width, Y by height, non-axis by the §7.10 diagonal).
+#
+# DEFERRED (implicit-skip, <85):
+#   feTile/empty-region (63.86 — zero-sized region edge case),
+#   feTile/complex-transform (78.59 — region under non-uniform transform),
+#   feFlood/partial-subregion (79.78, was 4.90 — negative-origin subregion
+#     crop interaction),
+#   filters/filter/subregion-bigger-that-region (63.62),
+#   filters/filter/region-with-stroke (81.60 — region vs stroke-outset bbox),
+#   filters/filter/on-group-with-child-outside-of-canvas (72.39),
+#   filters/filter/with-transform-outside-of-canvas (72.39).
+# ===========================================================================
+
+# feTile (#215)
+"filters/feTile/simple-case.svg" = 84                  # live 86.75
+"filters/feTile/with-region.svg" = 95                  # live 97.63
+"filters/feTile/with-subregion-1.svg" = 83             # live 85.73
+"filters/feTile/with-subregion-2.svg" = 84             # live 86.24
+"filters/feTile/with-subregion-3.svg" = 83             # live 85.73
+
+# primitiveUnits=objectBoundingBox (#235) — the Wave 0 audit backlog.
+"filters/feOffset/with-primitiveUnits=objectBoundingBox.svg" = 95      # live 97.48 (was 57.51)
+"filters/feMorphology/radius=0.5-with-objectBoundingBox.svg" = 98      # live 99.56 (was 68.75)
+
+# feFlood subregions (previously deferred in the feFlood section).
+"filters/feFlood/subregion-with-primitiveUnits=objectBoundingBox.svg" = 99  # live 100.00
+"filters/feFlood/subregion-inheritance.svg" = 91       # live 93.13 — generator default = whole region
+
+# filters/filter region/subregion cluster (deferred by the F1 section).
+"filters/filter/with-region.svg" = 88                  # live 90.71 (was 50.18)
+"filters/filter/with-region-and-subregion.svg" = 89    # live 91.06 (was 58.33)
+"filters/filter/with-region-and-filterUnits=userSpaceOnUse.svg" = 92   # live 94.89 (was 39.96)
+"filters/filter/with-region-outside-the-viewbox.svg" = 99              # live 100.00 (was 21.00)
+"filters/filter/with-subregion-1.svg" = 95             # live 97.85 (was 30.65)
+"filters/filter/with-subregion-2.svg" = 91             # live 93.33 (was 55.47)
+"filters/filter/with-subregion-3.svg" = 98             # live 99.67 (was 41.27)
+"filters/filter/subregion-and-primitiveUnits=objectBoundingBox-1.svg" = 92  # live 94.89 (was 38.77)
+"filters/filter/subregion-and-primitiveUnits=objectBoundingBox-2.svg" = 92  # live 94.89 (was 38.77)
+"filters/filter/invalid-region.svg" = 99               # live 100.00 (was 27.19)
+"filters/filter/invalid-subregion.svg" = 96            # live 98.28 (was 1.32)
+"filters/filter/zero-sized-subregion.svg" = 99         # live 100.00 (was 1.32)
+"filters/filter/negative-subregion.svg" = 88           # live 90.70 (was 70.10)
+"filters/filter/transform-on-shape-with-filter-region.svg" = 95        # live 97.40 (was 71.50)
+
+# F2's feFlood-with-subregion deferrals, now green.
+"filters/feComposite/operator=over.svg" = 99           # live 100.00 (was 54.45)
+"filters/feComposite/default-operator.svg" = 99        # live 100.00 (was 65.93)
+"filters/feComposite/invalid-operator.svg" = 99        # live 100.00 (was 67.99)
+"filters/feComposite/with-subregion-on-input-1.svg" = 96  # live 98.28
+"filters/feComposite/with-subregion-on-input-2.svg" = 99  # live 100.00
+"filters/feBlend/with-subregion-on-input-1.svg" = 96   # live 98.33
+"filters/feBlend/with-subregion-on-input-2.svg" = 96   # live 98.33

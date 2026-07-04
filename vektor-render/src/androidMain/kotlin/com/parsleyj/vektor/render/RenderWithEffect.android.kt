@@ -13,7 +13,9 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import kotlin.math.roundToInt
 
 /**
@@ -24,16 +26,44 @@ import kotlin.math.roundToInt
  *   `android.graphics.RenderEffect` attached to a `RenderNode`.
  * - Software canvas or API < 31: renders to an offscreen bitmap, applies a
  *   CPU stack-blur approximation, and composites back at [opacity].
+ *
+ * **Graph degradation (issue #196, documented):** Android applies only the
+ * graph's FINAL node — `in`/`result` chains collapse to their last primitive.
+ * The Skiko backends are the resvg-graded reference; Android parity for full
+ * chains is future work. The SVG §15.18 in-error rule still applies to the
+ * whole graph: a disabled `feConvolveMatrix` ANYWHERE suppresses the element.
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
     bounds: Rect,
-    effect: RenderEffectSpec,
+    effect: FilterGraphSpec,
     opacity: Float,
+    drawNodes: DrawScope.(List<Renderable>) -> Unit,
     drawChildren: DrawScope.() -> Unit,
 ) {
+    val nodes = effect.nodes
+    if (nodes.isEmpty()) {
+        scope.drawChildren()
+        return
+    }
+    // SVG §15.18: an in-error feConvolveMatrix anywhere in the filter makes the
+    // whole filtered element fully transparent — nothing is drawn.
+    if (nodes.any { (it.op as? RenderEffectSpec.ConvolveMatrix)?.disabled == true }) {
+        return
+    }
+    val lastOp = nodes.last().op
+    // Pre-#196 disable guards, preserved for the final node: blur with σ ≤ 0
+    // and morphology with any radius ≤ 0 pass the source through unchanged.
+    if (lastOp is RenderEffectSpec.Blur && lastOp.radius <= 0f) {
+        scope.drawChildren()
+        return
+    }
+    if (lastOp is RenderEffectSpec.Morphology && (lastOp.rx <= 0f || lastOp.ry <= 0f)) {
+        scope.drawChildren()
+        return
+    }
     val hardwareAccelerated = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated
-    val plan = planAndroidEffect(effect, hardwareAccelerated, Build.VERSION.SDK_INT)
+    val plan = planAndroidEffect(lastOp, hardwareAccelerated, Build.VERSION.SDK_INT)
     when (plan) {
         is AndroidEffectPlan.RenderNode -> {
             renderViaRenderNode(scope, bounds, plan, opacity, drawChildren)
@@ -65,6 +95,12 @@ internal actual fun renderWithEffect(
 
         is AndroidEffectPlan.ConvolveMatrix -> {
             renderViaConvolveMatrix(scope, bounds, plan, opacity, drawChildren)
+        }
+
+        AndroidEffectPlan.Unsupported -> {
+            // Two/N-input graph ops (issues #207/#208/#209/#211): documented
+            // degraded output on Android — render the children unfiltered.
+            scope.drawChildren()
         }
     }
 }

@@ -24,10 +24,15 @@ import org.jetbrains.skia.Matrix33
  * the whole paint-servers tranche), so the ramp is oversampled before
  * Skia sees it.
  */
-internal actual fun gradientBrush(gradient: ResolvedPaint.Gradient): Brush =
+internal actual fun gradientBrush(
+    gradient: ResolvedPaint.Gradient,
+    srgbInterpolation: Boolean,
+): Brush =
     object : ShaderBrush() {
         override fun createShader(size: Size): Shader {
-            val stops = gradient.linearLightStops()
+            // srgbInterpolation (issue #229): luminance-mask content uses the
+            // plain unpremul sRGB ramp the resvg mask oracle expects.
+            val stops = if (srgbInterpolation) gradient.srgbUnpremulStops() else gradient.linearLightStops()
             val colors = IntArray(stops.size) { stops[it].color.toArgb() }
             val positions = FloatArray(stops.size) { stops[it].offset }
             val style =

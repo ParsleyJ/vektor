@@ -108,6 +108,10 @@ data class SvgSvg internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    /** Authored root `width`, or `null` — the SVG-in-image intrinsic size (issue #184). */
+    val width: Length? = null,
+    /** Authored root `height`, or `null`. */
+    val height: Length? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     companion object {
@@ -671,7 +675,66 @@ data class SvgFilter internal constructor(
     override val id: String?,
     val primitives: ImmutableList<FilterPrimitive>,
     override val transform: Affine = Affine.identity(),
-) : SvgNode
+    /** Filter-region `x` ([Length]); `null` = the −10% default (issue #196 F3). */
+    val x: Length? = null,
+    /** Filter-region `y`; `null` = the −10% default. */
+    val y: Length? = null,
+    /** Filter-region `width`; `null` = the 120% default. */
+    val width: Length? = null,
+    /** Filter-region `height`; `null` = the 120% default. */
+    val height: Length? = null,
+    /** Unit space of the region lengths; OBJECT_BOUNDING_BOX lacuna (SVG §15.7.2). */
+    val filterUnits: FilterUnits = FilterUnits.OBJECT_BOUNDING_BOX,
+    /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
+    val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
+    /**
+     * `color-interpolation-filters` (issue #196 F5): `true` = the linearRGB
+     * SVG default working space; `false` = authored `sRGB`. Read on the
+     * `<filter>` element; per-primitive overrides are a documented
+     * limitation (ADR-0018).
+     */
+    val colorInterpolationLinear: Boolean = true,
+) : SvgNode {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
+    companion object {
+        /** The primitive list — replaced whole by the asset pass (raster `feImage`, issue #214). */
+        val Primitives: Attribute<SvgFilter, ImmutableList<FilterPrimitive>> =
+            attribute(
+                get = { it.primitives },
+                set = { node, value -> node.copy(primitives = value) },
+            )
+    }
+}
+
+/**
+ * The `filterUnits` / `primitiveUnits` keyword of a `<filter>` (SVG §15.7.2/§15.7.4):
+ * whether region and primitive lengths resolve in user space or as fractions of
+ * the filtered element's bounding box.
+ */
+enum class FilterUnits {
+    /** Lengths are user-space coordinates (`%` against the viewport). */
+    USER_SPACE_ON_USE,
+
+    /** Lengths are fractions of the filtered element's bounding box. */
+    OBJECT_BOUNDING_BOX,
+}
+
+/**
+ * The optional per-primitive subregion (`x`/`y`/`width`/`height` on an `fe*`
+ * element, SVG §15.7.5): the rect the primitive's result is clipped to.
+ * Components are independent — an unset component falls back to the
+ * corresponding filter-region edge at resolution time.
+ */
+data class FilterSubregion(
+    /** Subregion `x`, or `null` (falls back to the filter region's x). */
+    val x: Length? = null,
+    /** Subregion `y`, or `null`. */
+    val y: Length? = null,
+    /** Subregion `width`, or `null`. */
+    val width: Length? = null,
+    /** Subregion `height`, or `null`. */
+    val height: Length? = null,
+)
 
 /**
  * One supported `<filter>` primitive in the issue #70 subset.
@@ -683,6 +746,34 @@ data class SvgFilter internal constructor(
  */
 sealed interface FilterPrimitive {
     /**
+     * The primitive's `in` attribute verbatim (issue #196): the name of the
+     * input this primitive consumes — a well-known keyword (`SourceGraphic`,
+     * `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`,
+     * `StrokePaint`) or the `result` name of an EARLIER primitive in the same
+     * filter. `null` = unset, which per Filter Effects §9.4 defaults to the
+     * previous primitive's output (or `SourceGraphic` for the first
+     * primitive). Name→node resolution happens at projection time in
+     * `FilterProjection`; the model carries the raw string.
+     */
+    val input: String?
+
+    /**
+     * The primitive's `result` attribute verbatim (issue #196): the name under
+     * which this primitive's output can be referenced by a LATER primitive's
+     * `in`/`in2`. `null` = unnamed (only implicitly consumable as "previous
+     * output"). Scoping is last-definition-wins, resolved at projection time.
+     */
+    val result: String?
+
+    /**
+     * The primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
+     * §15.7.5), or `null` when none of the four attributes are present.
+     * Resolved against `primitiveUnits` at projection time (issue #215/#235,
+     * the F3 region wave); unset components fall back to the filter region.
+     */
+    val subregion: FilterSubregion?
+
+    /**
      * `feGaussianBlur`: a symmetric Gaussian blur with standard deviation
      * [stdDeviation] in user units (the SVG σ).
      *
@@ -692,6 +783,9 @@ sealed interface FilterPrimitive {
     data class GaussianBlur(
         /** Gaussian σ in user units — the blur radius as defined by SVG. */
         val stdDeviation: Float,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -718,6 +812,9 @@ sealed interface FilterPrimitive {
         val floodColor: Color.Resolved,
         /** Shadow alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -754,6 +851,10 @@ sealed interface FilterPrimitive {
         val floodColor: Color.Resolved,
         /** Flood alpha multiplier (`flood-opacity`), 0..1. */
         val floodOpacity: Float,
+        override val subregion: FilterSubregion? = null,
+        /** Carried for uniformity; a GENERATOR ignores its input per §15.14. */
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -776,6 +877,9 @@ sealed interface FilterPrimitive {
     data class ColorMatrix(
         /** The `type`-selected colour transform (see [ColorMatrixType]). */
         val type: ColorMatrixType,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -806,6 +910,9 @@ sealed interface FilterPrimitive {
         val b: TransferFunction,
         /** Transfer function for the alpha channel (`feFuncA`). */
         val a: TransferFunction,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -833,6 +940,9 @@ sealed interface FilterPrimitive {
         val dx: Float,
         /** Y offset in user units. */
         val dy: Float,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -871,6 +981,9 @@ sealed interface FilterPrimitive {
         val radiusX: Float,
         /** Kernel half-extent on the Y axis, in user units. */
         val radiusY: Float,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
 
     /**
@@ -944,7 +1057,298 @@ sealed interface FilterPrimitive {
          * disable used by [Blur] / [Morphology].
          */
         val inError: Boolean,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
     ) : FilterPrimitive
+
+    /**
+     * `feBlend` (issue #207): blend the [input] image over the [input2]
+     * backdrop with a CSS blend [mode] — the legacy SVG 1.1 set
+     * (normal/multiply/screen/darken/lighten) plus the full CSS
+     * Compositing-and-Blending set (Filter Effects L1 §9.7). The
+     * two-input primitive requires the #196 graph.
+     *
+     * **Gotcha:** an absent or unrecognised `mode` keyword falls back to
+     * `normal` (§15.12 lacuna). The mode enum is the shared
+     * [com.parsleyj.vektor.core.style.BlendMode] (same keyword set as
+     * `mix-blend-mode`, ADR-0009).
+     */
+    data class Blend(
+        /** The blend operator (`mode`); [com.parsleyj.vektor.core.style.BlendMode.Normal] lacuna. */
+        val mode: com.parsleyj.vektor.core.style.BlendMode,
+        /** The backdrop input (`in2` attribute verbatim; same resolution rules as [input]). */
+        val input2: String? = null,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feComposite` (issue #208): combine [input] with [input2] via a
+     * Porter-Duff [operator], or — for [CompositeOperator.Arithmetic] — the
+     * per-channel formula `k1·i1·i2 + k2·i1 + k3·i2 + k4` on premultiplied
+     * values, clamped to [0, 1] (SVG §15.13). Two-input; requires #196.
+     */
+    data class Composite(
+        /** The compositing operator; [CompositeOperator.Over] lacuna. */
+        val operator: CompositeOperator,
+        /** Arithmetic coefficient k1 (ignored for Porter-Duff operators). */
+        val k1: Float = 0f,
+        /** Arithmetic coefficient k2. */
+        val k2: Float = 0f,
+        /** Arithmetic coefficient k3. */
+        val k3: Float = 0f,
+        /** Arithmetic coefficient k4. */
+        val k4: Float = 0f,
+        /** The second input (`in2` attribute verbatim). */
+        val input2: String? = null,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feMerge` (issue #209): stack N inputs — one per `feMergeNode` child —
+     * compositing each `over` the previous in document order (the FIRST node
+     * is the bottom layer, SVG §15.20). The canonical N-input graph consumer;
+     * requires #196.
+     *
+     * [nodeInputs] carries each `feMergeNode`'s `in` attribute verbatim, in
+     * document order; a `null` entry follows the standard unset-`in`
+     * resolution rules of the enclosing merge primitive.
+     */
+    data class Merge(
+        /** Each `feMergeNode`'s `in` reference, bottom-to-top document order. */
+        val nodeInputs: ImmutableList<String?>,
+        override val subregion: FilterSubregion? = null,
+        /** Carried for uniformity; `feMerge` itself has no `in` attribute effect. */
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feDisplacementMap` (issue #211): displace each pixel of [input] by an
+     * offset read from [input2]'s colour channels —
+     * `P'(x,y) = P(x + scale·(XC(x,y) − 0.5), y + scale·(YC(x,y) − 0.5))`
+     * where XC/YC are the [xChannelSelector]/[yChannelSelector] channels of
+     * the displacement map (SVG §15.15). Two-input; requires #196.
+     *
+     * **Gotcha:** the channel-selector lacuna is [DisplacementChannel.A]
+     * (alpha), and the `scale` lacuna is `0` (identity displacement).
+     */
+    data class DisplacementMap(
+        /** Displacement magnitude in user units (`scale`); 0 = identity. */
+        val scale: Float,
+        /** Channel of [input2] driving the X offset; [DisplacementChannel.A] lacuna. */
+        val xChannelSelector: DisplacementChannel,
+        /** Channel of [input2] driving the Y offset; [DisplacementChannel.A] lacuna. */
+        val yChannelSelector: DisplacementChannel,
+        /** The displacement-map input (`in2` attribute verbatim). */
+        val input2: String? = null,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feTile` (issue #215): fill this primitive's subregion by tiling the
+     * INPUT's primitive subregion (SVG §15.16). The one primitive whose
+     * correctness depends entirely on subregion support (the F3 region wave):
+     * the source tile is the input node's resolved subregion, the destination
+     * is this node's own resolved subregion (each falling back to the filter
+     * region when unset).
+     */
+    data class Tile(
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feDiffuseLighting` (issue #212): light [input]'s alpha channel as a
+     * bump map with the Phong diffuse term `kd · N·L · lightColor`
+     * (SVG §15.14). Carries exactly one [light] source child; a missing or
+     * unrecognised light source disables the primitive (renders nothing —
+     * matching resvg).
+     */
+    data class DiffuseLighting(
+        /** Bump-map height scale (`surfaceScale`, lacuna 1). */
+        val surfaceScale: Float,
+        /** Diffuse reflection constant kd (`diffuseConstant`, lacuna 1). */
+        val diffuseConstant: Float,
+        /** Resolved `lighting-color` (lacuna white). */
+        val lightingColor: Color.Resolved,
+        /** The single light-source child; `null` = none parsed (disabled). */
+        val light: LightSource?,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feSpecularLighting` (issue #212): the Phong specular term
+     * `ks · (N·H)^specularExponent · lightColor` over [input]'s alpha bump
+     * map (SVG §15.25). Same light-source rules as [DiffuseLighting].
+     */
+    data class SpecularLighting(
+        /** Bump-map height scale (`surfaceScale`, lacuna 1). */
+        val surfaceScale: Float,
+        /** Specular reflection constant ks (`specularConstant`, lacuna 1). */
+        val specularConstant: Float,
+        /** Phong shininess exponent (`specularExponent`, lacuna 1, clamped 1..128). */
+        val specularExponent: Float,
+        /** Resolved `lighting-color` (lacuna white). */
+        val lightingColor: Color.Resolved,
+        /** The single light-source child; `null` = none parsed (disabled). */
+        val light: LightSource?,
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feTurbulence` (issue #213): a Perlin turbulence / fractal-noise
+     * GENERATOR filling the primitive's subregion (SVG §15.24). Like
+     * [Flood], it consumes no input.
+     */
+    data class Turbulence(
+        /** X base frequency (`baseFrequency` first value, lacuna 0). */
+        val baseFrequencyX: Float,
+        /** Y base frequency (second value; mirrors X when single-valued). */
+        val baseFrequencyY: Float,
+        /** Octave count (`numOctaves`, lacuna 1). */
+        val numOctaves: Int,
+        /** Noise seed (`seed`, lacuna 0). */
+        val seed: Float,
+        /** `stitchTiles="stitch"` — tile-seam stitching. */
+        val stitchTiles: Boolean,
+        /** `type="fractalNoise"` vs the `turbulence` lacuna. */
+        val fractalNoise: Boolean,
+        /** Carried for uniformity; a GENERATOR ignores its input. */
+        override val subregion: FilterSubregion? = null,
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+
+    /**
+     * `feImage` (issue #214): a GENERATOR that draws an external raster
+     * (`href` to a decodable image) or a document fragment (`href="#id"`)
+     * into the primitive's subregion (SVG §15.17).
+     *
+     * [href] is carried verbatim; resolution happens downstream — raster
+     * hrefs load through the same [com.parsleyj.vektor.core.ImageRef]
+     * pipeline as `<image>` (the [image] slot is populated by the asset
+     * pass), fragment hrefs re-enter projection with a recursion guard.
+     */
+    data class Image(
+        /** The `href`/`xlink:href` attribute verbatim. */
+        val href: String,
+        /** The `preserveAspectRatio` fit policy for raster hrefs. */
+        val preserveAspectRatio: PreserveAspectRatio,
+        /** Decoded raster bytes reference; [com.parsleyj.vektor.core.ImageRef.Unresolved] until the asset pass runs. */
+        val image: com.parsleyj.vektor.core.ImageRef,
+        override val subregion: FilterSubregion? = null,
+        /** Carried for uniformity; a GENERATOR ignores its input. */
+        override val input: String? = null,
+        override val result: String? = null,
+    ) : FilterPrimitive
+}
+
+/**
+ * The light source of a lighting primitive (issue #212): exactly one of
+ * `feDistantLight` / `fePointLight` / `feSpotLight` (SVG §15.8.2).
+ */
+sealed interface LightSource {
+    /** `feDistantLight`: parallel light from ([azimuth], [elevation]) degrees. */
+    data class Distant(
+        /** Direction angle in the XY plane, degrees clockwise from +x. */
+        val azimuth: Float,
+        /** Direction angle from the XY plane towards +z, degrees. */
+        val elevation: Float,
+    ) : LightSource
+
+    /** `fePointLight`: an omnidirectional light at ([x], [y], [z]) user units. */
+    data class Point(
+        /** Light X position in user units. */
+        val x: Float,
+        /** Light Y position in user units. */
+        val y: Float,
+        /** Light Z position in user units (towards the viewer). */
+        val z: Float,
+    ) : LightSource
+
+    /** `feSpotLight`: a cone light at ([x], [y], [z]) aimed at the pointsAt target. */
+    data class Spot(
+        /** Light X position in user units. */
+        val x: Float,
+        /** Light Y position in user units. */
+        val y: Float,
+        /** Light Z position in user units. */
+        val z: Float,
+        /** Cone target X (`pointsAtX`, lacuna 0). */
+        val pointsAtX: Float,
+        /** Cone target Y (`pointsAtY`, lacuna 0). */
+        val pointsAtY: Float,
+        /** Cone target Z (`pointsAtZ`, lacuna 0). */
+        val pointsAtZ: Float,
+        /** Cone falloff exponent (`specularExponent`, lacuna 1). */
+        val specularExponent: Float,
+        /** Hard cone cutoff angle in degrees; `null` = no cutoff (90° effective). */
+        val limitingConeAngle: Float?,
+    ) : LightSource
+}
+
+/**
+ * The `operator` keyword of an `feComposite` primitive (SVG §15.13): the five
+ * Porter-Duff operators plus `arithmetic`.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
+ *
+ * **Gotcha:** the §15.13 lacuna for an absent or unrecognised `operator` is
+ * [Over].
+ */
+sealed interface CompositeOperator {
+    /** `operator="over"` (the lacuna): source over destination. */
+    data object Over : CompositeOperator
+
+    /** `operator="in"`: source where the destination has coverage. */
+    data object In : CompositeOperator
+
+    /** `operator="out"`: source where the destination has NO coverage. */
+    data object Out : CompositeOperator
+
+    /** `operator="atop"`: source atop the destination's coverage. */
+    data object Atop : CompositeOperator
+
+    /** `operator="xor"`: coverage where exactly one input covers. */
+    data object Xor : CompositeOperator
+
+    /** `operator="arithmetic"`: `k1·i1·i2 + k2·i1 + k3·i2 + k4` per channel. */
+    data object Arithmetic : CompositeOperator
+}
+
+/**
+ * The `xChannelSelector`/`yChannelSelector` keyword of an `feDisplacementMap`
+ * primitive (SVG §15.15): which channel of the displacement map drives an
+ * axis offset.
+ *
+ * Sealed → callers branch with an exhaustive `when` (no `else`).
+ *
+ * **Gotcha:** the §15.15 lacuna is [A] (alpha), not [R].
+ */
+sealed interface DisplacementChannel {
+    /** The red channel. */
+    data object R : DisplacementChannel
+
+    /** The green channel. */
+    data object G : DisplacementChannel
+
+    /** The blue channel. */
+    data object B : DisplacementChannel
+
+    /** The alpha channel (also the §15.15 lacuna). */
+    data object A : DisplacementChannel
 }
 
 /**

@@ -1,14 +1,26 @@
 package com.parsleyj.vektor.core.projection.internal
 
+import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthContext
+import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.FilterSubregion
+import com.parsleyj.vektor.core.model.FilterUnits
+import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.FilterInputSpec
+import com.parsleyj.vektor.core.projection.FilterNodeSpec
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.ImmutableList
@@ -23,13 +35,26 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Resolves a [FilterValue] against an [SvgDocument] into a [RenderEffectSpec]
+ * Lowers an `feImage` fragment reference (issue #214) to projected
+ * renderables: given the target element id (no `#`), returns the projected
+ * content, or `null` when the id is unknown, unrenderable, or would recurse
+ * (the implementor carries the visited-set guard). Supplied by
+ * `ProjectGeometry`, which owns the projection machinery.
+ */
+internal fun interface FragmentLowering {
+    /** Project the element with [id] to renderables, or `null`. */
+    fun lower(id: String): kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.Renderable>?
+}
+
+/**
+ * Resolves a [FilterValue] against an [SvgDocument] into a [FilterGraphSpec]
  * consumed by the renderer, or `null` when no filter applies.
  *
  * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
  * document's element index; [FilterValue.Inline] uses its inline primitive
- * list directly. In both cases only the **first** primitive is mapped — the
- * multi-primitive DAG compositor is not yet implemented (tracked #196).
+ * list directly. Every primitive in the list becomes one [FilterNodeSpec]
+ * (issue #196): `in`/`result` names are resolved here to [FilterInputSpec]
+ * references, so the renderer never sees name strings.
  *
  * **Filter-region approximation (documented simplification):** `filterUnits`,
  * `primitiveUnits`, and explicit `x/y/width/height` on `<filter>` are ignored.
@@ -38,25 +63,34 @@ import kotlin.math.sin
 internal object FilterProjection {
     /**
      * Resolve [filter] against [doc] and return the corresponding
-     * [RenderEffectSpec], or `null` when no renderable filter applies.
+     * [FilterGraphSpec], or `null` when no renderable filter applies.
      *
      * - `null` → `null` (no filter; element renders unfiltered).
      * - [FilterValue.Ref] → look up the named `<filter>` in [doc]'s element
-     *   index and map its first supported primitive. An unresolvable id emits
-     *   one [Severity.Warning] into [onIssue] and returns `null`.
-     * - [FilterValue.Inline] → map the first primitive of
-     *   [FilterValue.Inline.primitives] directly (via `firstOrNull`).
+     *   index and lower its primitive list. An unresolvable id emits one
+     *   [Severity.Warning] into [onIssue] and returns `null`.
+     * - [FilterValue.Inline] → lower [FilterValue.Inline.primitives] directly.
      *
-     * **Known limitation — single-primitive:** only the first primitive
-     * renders regardless of how many are in the list. The full list is present
-     * in [FilterValue.Inline.primitives] and ready for the multi-primitive compositor
-     * DAG when it lands; no re-parse is needed.
+     * An empty primitive list resolves to `null` (nothing to apply).
+     *
+     * **Name resolution (Filter Effects §9.4):**
+     * - unset `in` → previous node's output; [FilterInputSpec.SourceGraphic]
+     *   for the first primitive;
+     * - `result` names scope last-definition-wins and only reach LATER
+     *   primitives (document order is therefore already topological);
+     * - an unknown `in` name warns and falls back to the unset-`in` default —
+     *   including `BackgroundImage`/`BackgroundAlpha` (removed from Filter
+     *   Effects L1; ADR-0017) and the unsupported `FillPaint`/`StrokePaint`,
+     *   which get their own Warning text.
      */
     fun resolve(
         doc: SvgDocument,
         filter: FilterValue?,
         onIssue: IssueSink,
-    ): RenderEffectSpec? =
+        subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
+        viewport: Rect? = null,
+        fragments: FragmentLowering? = null,
+    ): FilterGraphSpec? =
         when (filter) {
             null -> {
                 null
@@ -74,14 +108,330 @@ internal object FilterProjection {
                     )
                     null
                 } else {
-                    svgFilter.primitives.firstOrNull()?.let(::primitiveToSpec)
+                    buildGraph(
+                        svgFilter.primitives,
+                        onIssue,
+                        UnitsContext(
+                            bbox = subjectBounds,
+                            viewport = viewport,
+                            primitiveUnits = svgFilter.primitiveUnits,
+                            region = resolveFilterRegion(svgFilter, subjectBounds, viewport),
+                        ),
+                        fragments,
+                        linearRgb = svgFilter.colorInterpolationLinear,
+                    )
                 }
             }
 
             is FilterValue.Inline -> {
-                filter.primitives.firstOrNull()?.let(::primitiveToSpec)
+                // CSS filter functions carry no region/units surface: default
+                // region approximation, userSpaceOnUse primitive lengths.
+                buildGraph(
+                    filter.primitives,
+                    onIssue,
+                    UnitsContext(
+                        bbox = subjectBounds,
+                        viewport = viewport,
+                        primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
+                        region = null,
+                    ),
+                    fragments,
+                    // CSS filter functions are defined in sRGB (Filter Effects
+                    // L1 §2): color-interpolation-filters does not apply.
+                    linearRgb = false,
+                )
             }
         }
+
+    /**
+     * Everything length resolution inside one filter needs (the F3 region
+     * wave): the subject bbox, the viewport for `%` in user space, the
+     * `primitiveUnits` mode, and the resolved explicit filter region (or
+     * `null` when the filter authored none — the pre-F3 heuristic outset then
+     * approximates the default region, keeping all pre-F3 floors intact).
+     */
+    private class UnitsContext(
+        val bbox: Rect,
+        val viewport: Rect?,
+        val primitiveUnits: FilterUnits,
+        val region: Rect?,
+    )
+
+    /**
+     * Resolve the explicit filter region of [filter] against [bbox] /
+     * [viewport], or `null` when none of `x`/`y`/`width`/`height` are
+     * authored. Unset components resolve to the −10%/120% spec defaults in
+     * the declared `filterUnits` space (SVG §15.7.2).
+     */
+    private fun resolveFilterRegion(
+        filter: SvgFilter,
+        bbox: Rect,
+        viewport: Rect?,
+    ): Rect? {
+        if (filter.x == null && filter.y == null && filter.width == null && filter.height == null) return null
+        return when (filter.filterUnits) {
+            FilterUnits.OBJECT_BOUNDING_BOX -> {
+                Rect(
+                    x = bbox.x + obbFraction(filter.x, -0.1f) * bbox.width,
+                    y = bbox.y + obbFraction(filter.y, -0.1f) * bbox.height,
+                    width = obbFraction(filter.width, 1.2f) * bbox.width,
+                    height = obbFraction(filter.height, 1.2f) * bbox.height,
+                )
+            }
+
+            FilterUnits.USER_SPACE_ON_USE -> {
+                val vpW = viewport?.width ?: bbox.width
+                val vpH = viewport?.height ?: bbox.height
+                Rect(
+                    x = filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: (bbox.x - 0.1f * bbox.width),
+                    y = filter.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: (bbox.y - 0.1f * bbox.height),
+                    width = filter.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: (1.2f * bbox.width),
+                    height = filter.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: (1.2f * bbox.height),
+                )
+            }
+        }
+    }
+
+    /**
+     * An objectBoundingBox length as a bbox fraction: a `%` divides by 100,
+     * any other value IS the fraction (SVG §15.7.2); `null` takes [default].
+     */
+    private fun obbFraction(
+        length: Length?,
+        default: Float,
+    ): Float =
+        when {
+            length == null -> default
+            length.unit == LengthUnit.PERCENT -> length.value / 100f
+            else -> length.value
+        }
+
+    /**
+     * Resolve a primitive's authored [FilterSubregion] to a user-space rect
+     * (SVG §15.7.5): components resolve in `primitiveUnits` space; unset
+     * components fall back to the filter region (or the default-region
+     * approximation of [UnitsContext.bbox] when no explicit region exists).
+     */
+    private fun resolveSubregion(
+        sub: FilterSubregion?,
+        ctx: UnitsContext,
+        inheritedDefault: Rect? = null,
+    ): Rect? {
+        sub ?: return null
+        val fallback =
+            inheritedDefault
+                ?: ctx.region
+                ?: Rect(
+                    ctx.bbox.x - 0.1f * ctx.bbox.width,
+                    ctx.bbox.y - 0.1f * ctx.bbox.height,
+                    1.2f * ctx.bbox.width,
+                    1.2f * ctx.bbox.height,
+                )
+        return when (ctx.primitiveUnits) {
+            FilterUnits.OBJECT_BOUNDING_BOX -> {
+                Rect(
+                    x = sub.x?.let { ctx.bbox.x + obbFraction(it, 0f) * ctx.bbox.width } ?: fallback.x,
+                    y = sub.y?.let { ctx.bbox.y + obbFraction(it, 0f) * ctx.bbox.height } ?: fallback.y,
+                    width = sub.width?.let { obbFraction(it, 1f) * ctx.bbox.width } ?: fallback.width,
+                    height = sub.height?.let { obbFraction(it, 1f) * ctx.bbox.height } ?: fallback.height,
+                )
+            }
+
+            FilterUnits.USER_SPACE_ON_USE -> {
+                val vpW = ctx.viewport?.width ?: ctx.bbox.width
+                val vpH = ctx.viewport?.height ?: ctx.bbox.height
+                Rect(
+                    x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: fallback.x,
+                    y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: fallback.y,
+                    width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: fallback.width,
+                    height = sub.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: fallback.height,
+                )
+            }
+        }
+    }
+
+    /**
+     * Lower [primitives] to the ordered [FilterNodeSpec] list, resolving each
+     * primitive's `in` name against the `result` names of earlier primitives
+     * (last-definition-wins). Returns `null` for an empty list.
+     *
+     * Two-input primitives (feBlend/feComposite/feDisplacementMap, issues
+     * #207/#208/#211) resolve `in2` with the SAME rules as `in` (Filter
+     * Effects §9.6); feMerge (#209) resolves one input per `feMergeNode`,
+     * in document order.
+     */
+    private fun buildGraph(
+        primitives: ImmutableList<FilterPrimitive>,
+        onIssue: IssueSink,
+        ctx: UnitsContext,
+        fragments: FragmentLowering?,
+        linearRgb: Boolean,
+    ): FilterGraphSpec? {
+        if (primitives.isEmpty()) return null
+        val byResult = mutableMapOf<String, Int>()
+        val nodes = mutableListOf<FilterNodeSpec>()
+        // Effective subregion per node (SVG §15.7.5): an unset subregion (or
+        // unset components) defaults to the UNION of the referenced nodes'
+        // effective subregions; a standard input (SourceGraphic/SourceAlpha)
+        // anywhere makes that union the whole filter region. `null` = "the
+        // whole region, nothing authored upstream" — no crop is applied, which
+        // keeps every pre-F3 fixture byte-identical. feTile's own default is
+        // the whole region (it FILLS the region by tiling its input's tile).
+        val effective = arrayOfNulls<Rect?>(primitives.size)
+        for ((index, primitive) in primitives.withIndex()) {
+            val inputs =
+                when (primitive) {
+                    is FilterPrimitive.Blend -> {
+                        persistentListOf(
+                            resolveInput(primitive.input, index, byResult, onIssue),
+                            resolveInput(primitive.input2, index, byResult, onIssue),
+                        )
+                    }
+
+                    is FilterPrimitive.Composite -> {
+                        persistentListOf(
+                            resolveInput(primitive.input, index, byResult, onIssue),
+                            resolveInput(primitive.input2, index, byResult, onIssue),
+                        )
+                    }
+
+                    is FilterPrimitive.DisplacementMap -> {
+                        persistentListOf(
+                            resolveInput(primitive.input, index, byResult, onIssue),
+                            resolveInput(primitive.input2, index, byResult, onIssue),
+                        )
+                    }
+
+                    is FilterPrimitive.Merge -> {
+                        primitive.nodeInputs
+                            .map { resolveInput(it, index, byResult, onIssue) }
+                            .toPersistentList()
+                    }
+
+                    else -> {
+                        persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
+                    }
+                }
+            val inheritedDefault =
+                when (primitive) {
+                    // feTile FILLS the region by tiling; generators (feFlood)
+                    // have no referenced input at all — both default to the
+                    // whole filter region per §15.7.5 (the implicit chained
+                    // input a generator carries is ignored).
+                    is FilterPrimitive.Tile,
+                    is FilterPrimitive.Flood,
+                    is FilterPrimitive.Turbulence,
+                    is FilterPrimitive.Image,
+                    -> null
+
+                    else -> unionOfInputSubregions(inputs, effective)
+                }
+            val subregion = resolveSubregion(primitive.subregion, ctx, inheritedDefault) ?: inheritedDefault
+            effective[index] = subregion
+            nodes +=
+                FilterNodeSpec(
+                    op = primitiveToSpec(primitive, ctx, onIssue, fragments),
+                    inputs = inputs,
+                    subregion = subregion,
+                )
+            primitive.result?.let { byResult[it] = index }
+        }
+        return FilterGraphSpec(nodes = nodes.toPersistentList(), region = ctx.region, linearRgb = linearRgb)
+    }
+
+    /**
+     * The §15.7.5 default subregion: the union of the referenced nodes'
+     * effective subregions — or `null` ("the whole filter region") when any
+     * referenced input is a standard input or an upstream node without an
+     * authored subregion.
+     */
+    private fun unionOfInputSubregions(
+        inputs: ImmutableList<FilterInputSpec>,
+        effective: Array<Rect?>,
+    ): Rect? {
+        var union: Rect? = null
+        for (input in inputs) {
+            val rect =
+                when (input) {
+                    is FilterInputSpec.Node -> effective[input.index] ?: return null
+                    FilterInputSpec.SourceGraphic, FilterInputSpec.SourceAlpha -> return null
+                }
+            union = union?.union(rect) ?: rect
+        }
+        return union
+    }
+
+    /**
+     * Resolve one primitive's `in` [name] to a [FilterInputSpec], given the
+     * primitive's [index] and the `result`→node map of earlier primitives
+     * ([byResult], last-definition-wins).
+     */
+    private fun resolveInput(
+        name: String?,
+        index: Int,
+        byResult: Map<String, Int>,
+        onIssue: IssueSink,
+    ): FilterInputSpec =
+        when (name) {
+            null -> {
+                defaultInput(index)
+            }
+
+            "SourceGraphic" -> {
+                FilterInputSpec.SourceGraphic
+            }
+
+            "SourceAlpha" -> {
+                FilterInputSpec.SourceAlpha
+            }
+
+            "BackgroundImage", "BackgroundAlpha" -> {
+                // ADR-0017: enable-background is wontfix. Filter Effects L1
+                // removed these keywords entirely, so per §9.4 the reference is
+                // "non-existent" and treated as if `in` were unspecified — the
+                // default input chain. This also matches the resvg oracle
+                // (filters/enable-background/filter-on-shape.svg pins it).
+                onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "in=\"$name\" is unsupported (enable-background is wontfix, ADR-0017); using the default input",
+                        null,
+                    ),
+                )
+                defaultInput(index)
+            }
+
+            "FillPaint", "StrokePaint" -> {
+                onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "in=\"$name\" is unsupported; using the default input",
+                        null,
+                    ),
+                )
+                defaultInput(index)
+            }
+
+            else -> {
+                val node = byResult[name]
+                if (node != null) {
+                    FilterInputSpec.Node(node)
+                } else {
+                    onIssue.report(
+                        SvgIssue(
+                            Severity.Warning,
+                            "in=\"$name\" does not match any earlier result; falling back to the default input",
+                            null,
+                        ),
+                    )
+                    defaultInput(index)
+                }
+            }
+        }
+
+    /** The Filter Effects §9.4 unset-`in` default: previous node, or SourceGraphic for the first. */
+    private fun defaultInput(index: Int): FilterInputSpec =
+        if (index == 0) FilterInputSpec.SourceGraphic else FilterInputSpec.Node(index - 1)
 
     /**
      * Map a [FilterPrimitive] to a [RenderEffectSpec].
@@ -106,10 +456,23 @@ internal object FilterProjection {
      *   kernel fields passed through unchanged; the model's `inError` flag maps to
      *   `disabled`; [spreadPadding] accounts for the kernel-extent outset.
      */
-    private fun primitiveToSpec(primitive: FilterPrimitive): RenderEffectSpec =
-        when (primitive) {
+    private fun primitiveToSpec(
+        primitive: FilterPrimitive,
+        ctx: UnitsContext,
+        onIssue: IssueSink,
+        fragments: FragmentLowering?,
+    ): RenderEffectSpec {
+        // primitiveUnits=objectBoundingBox (issue #235): length-valued
+        // primitive attributes scale by the subject bbox — X lengths by its
+        // width, Y lengths by its height, non-axis lengths (blur σ,
+        // displacement scale) by the spec diagonal √((w²+h²)/2) (SVG §7.10).
+        val obb = ctx.primitiveUnits == FilterUnits.OBJECT_BOUNDING_BOX
+        val fx = if (obb) ctx.bbox.width else 1f
+        val fy = if (obb) ctx.bbox.height else 1f
+        val fDiag = if (obb) kotlin.math.sqrt((ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f) else 1f
+        return when (primitive) {
             is FilterPrimitive.GaussianBlur -> {
-                RenderEffectSpec.Blur(radius = primitive.stdDeviation)
+                RenderEffectSpec.Blur(radius = primitive.stdDeviation * fDiag)
             }
 
             is FilterPrimitive.DropShadow -> {
@@ -117,9 +480,9 @@ internal object FilterProjection {
                 val c = primitive.floodColor
                 val alpha = c.a * primitive.floodOpacity
                 RenderEffectSpec.DropShadow(
-                    dx = primitive.dx,
-                    dy = primitive.dy,
-                    radius = primitive.stdDeviation,
+                    dx = primitive.dx * fx,
+                    dy = primitive.dy * fy,
+                    radius = primitive.stdDeviation * fDiag,
                     color = Color.Resolved(c.r, c.g, c.b, alpha),
                 )
             }
@@ -148,14 +511,14 @@ internal object FilterProjection {
             }
 
             is FilterPrimitive.Offset -> {
-                RenderEffectSpec.Offset(dx = primitive.dx, dy = primitive.dy)
+                RenderEffectSpec.Offset(dx = primitive.dx * fx, dy = primitive.dy * fy)
             }
 
             is FilterPrimitive.Morphology -> {
                 RenderEffectSpec.Morphology(
                     operator = primitive.operator,
-                    rx = primitive.radiusX,
-                    ry = primitive.radiusY,
+                    rx = primitive.radiusX * fx,
+                    ry = primitive.radiusY * fy,
                 )
             }
 
@@ -173,14 +536,239 @@ internal object FilterProjection {
                     disabled = primitive.inError,
                 )
             }
+
+            is FilterPrimitive.Blend -> {
+                RenderEffectSpec.Blend(mode = primitive.mode)
+            }
+
+            is FilterPrimitive.Composite -> {
+                RenderEffectSpec.Composite(
+                    operator = primitive.operator,
+                    k1 = primitive.k1,
+                    k2 = primitive.k2,
+                    k3 = primitive.k3,
+                    k4 = primitive.k4,
+                )
+            }
+
+            is FilterPrimitive.Merge -> {
+                RenderEffectSpec.Merge
+            }
+
+            is FilterPrimitive.DisplacementMap -> {
+                RenderEffectSpec.DisplacementMap(
+                    scale = primitive.scale * fDiag,
+                    xChannelSelector = primitive.xChannelSelector,
+                    yChannelSelector = primitive.yChannelSelector,
+                )
+            }
+
+            is FilterPrimitive.Tile -> {
+                RenderEffectSpec.Tile
+            }
+
+            is FilterPrimitive.DiffuseLighting -> {
+                val light = primitive.light
+                if (light == null) {
+                    onIssue.report(
+                        SvgIssue(Severity.Warning, "feDiffuseLighting has no light-source child; primitive disabled", null),
+                    )
+                    DISABLED_GENERATOR
+                } else if (primitive.diffuseConstant < 0f) {
+                    // Negative kd is an error (SVG 15.14): the primitive renders
+                    // nothing (Skia rejects it with a native crash).
+                    DISABLED_GENERATOR
+                } else {
+                    RenderEffectSpec.DiffuseLighting(
+                        surfaceScale = primitive.surfaceScale,
+                        diffuseConstant = primitive.diffuseConstant,
+                        lightingColor = primitive.lightingColor,
+                        light = scaleLight(light, fx, fy, fDiag),
+                    )
+                }
+            }
+
+            is FilterPrimitive.SpecularLighting -> {
+                val light = primitive.light
+                if (light == null) {
+                    onIssue.report(
+                        SvgIssue(Severity.Warning, "feSpecularLighting has no light-source child; primitive disabled", null),
+                    )
+                    DISABLED_GENERATOR
+                } else if (primitive.specularConstant < 0f || primitive.specularExponent < 1f) {
+                    // ks < 0 and exponent outside [1, 128] are errors (SVG 15.25):
+                    // render nothing. Values ABOVE 128 clamp instead (resvg parity).
+                    DISABLED_GENERATOR
+                } else {
+                    RenderEffectSpec.SpecularLighting(
+                        surfaceScale = primitive.surfaceScale,
+                        specularConstant = primitive.specularConstant,
+                        specularExponent = primitive.specularExponent.coerceAtMost(128f),
+                        lightingColor = primitive.lightingColor,
+                        light = scaleLight(light, fx, fy, fDiag),
+                    )
+                }
+            }
+
+            is FilterPrimitive.Turbulence -> {
+                RenderEffectSpec.Turbulence(
+                    baseFrequencyX = primitive.baseFrequencyX,
+                    baseFrequencyY = primitive.baseFrequencyY,
+                    // Skia rejects negative octave counts with a native crash;
+                    // 0 renders the same empty noise as resvg.
+                    numOctaves = primitive.numOctaves.coerceAtLeast(0),
+                    seed = primitive.seed,
+                    stitchTiles = primitive.stitchTiles,
+                    fractalNoise = primitive.fractalNoise,
+                )
+            }
+
+            is FilterPrimitive.Image -> {
+                imageToSpec(primitive, ctx, onIssue, fragments)
+            }
+        }
+    }
+
+    /**
+     * A primitive that must render NOTHING (missing light source, unresolvable
+     * feImage href): a fully transparent flood, which composes as empty output
+     * anywhere in the graph — matching resvg's disabled-primitive behaviour.
+     */
+    private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(0f, 0f, 0f, 0f))
+
+    /**
+     * Resolve one `feImage` (issue #214) to its spec: a fragment reference
+     * (`#id`) lowers the referenced element through [fragments] (recursion-
+     * guarded by the caller — a cycle or unknown id returns `null`); any other
+     * href expects the asset pass to have populated [FilterPrimitive.Image.image].
+     * Unresolvable either way -> warn + [DISABLED_GENERATOR].
+     */
+    private fun imageToSpec(
+        primitive: FilterPrimitive.Image,
+        ctx: UnitsContext,
+        onIssue: IssueSink,
+        fragments: FragmentLowering?,
+    ): RenderEffectSpec {
+        val href = primitive.href
+        if (href.startsWith("#")) {
+            val content = fragments?.lower(href.drop(1))
+            return if (content == null || content.isEmpty()) {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "feImage href '$href' does not reference a renderable element; primitive disabled", null),
+                )
+                DISABLED_GENERATOR
+            } else {
+                RenderEffectSpec.ImageFragment(
+                    content = content,
+                    dx = subComponent(primitive.subregion?.x, ctx, horizontal = true) ?: 0f,
+                    dy = subComponent(primitive.subregion?.y, ctx, horizontal = false) ?: 0f,
+                )
+            }
+        }
+        return when (val ref = primitive.image) {
+            is ImageRef.Resolved -> {
+                // feImage places its raster like <image>: AUTHORED subregion
+                // components win; unset ones default to position 0 and the
+                // image's NATURAL size (not the filter region - resvg parity).
+                RenderEffectSpec.ImageRaster(
+                    image = ref,
+                    dst =
+                        Rect(
+                            x = subComponent(primitive.subregion?.x, ctx, horizontal = true) ?: 0f,
+                            y = subComponent(primitive.subregion?.y, ctx, horizontal = false) ?: 0f,
+                            width = subComponent(primitive.subregion?.width, ctx, horizontal = true) ?: ref.width.toFloat(),
+                            height = subComponent(primitive.subregion?.height, ctx, horizontal = false) ?: ref.height.toFloat(),
+                        ),
+                    fit = primitive.preserveAspectRatio,
+                )
+            }
+
+            is ImageRef.Unresolved -> {
+                onIssue.report(
+                    SvgIssue(Severity.Warning, "feImage href '$href' is not a loaded image; primitive disabled", null),
+                )
+                DISABLED_GENERATOR
+            }
+        }
+    }
+
+    /**
+     * Resolve ONE authored subregion component in `primitiveUnits` space
+     * (feImage placement, issue #214), or `null` when unauthored — the
+     * caller supplies the feImage-specific default.
+     */
+    private fun subComponent(
+        length: Length?,
+        ctx: UnitsContext,
+        horizontal: Boolean,
+    ): Float? {
+        length ?: return null
+        return when (ctx.primitiveUnits) {
+            FilterUnits.OBJECT_BOUNDING_BOX -> {
+                val extent = if (horizontal) ctx.bbox.width else ctx.bbox.height
+                val origin = if (horizontal) ctx.bbox.x else ctx.bbox.y
+                origin + obbFraction(length, 0f) * extent
+            }
+
+            FilterUnits.USER_SPACE_ON_USE -> {
+                val vp = if (horizontal) ctx.viewport?.width else ctx.viewport?.height
+                length.resolve(LengthContext(viewportRefLength = vp ?: 0f, fontSize = 16f))
+            }
+        }
+    }
+
+    /**
+     * Scale a light source's user-space positions for
+     * `primitiveUnits="objectBoundingBox"` (issue #235 rules): x by the bbox
+     * width, y by its height, z by the spec diagonal. [LightSource.Distant]
+     * is angles-only and passes through.
+     */
+    private fun scaleLight(
+        light: LightSource,
+        fx: Float,
+        fy: Float,
+        fDiag: Float,
+    ): LightSource =
+        when (light) {
+            is LightSource.Distant -> {
+                light
+            }
+
+            is LightSource.Point -> {
+                if (fx == 1f && fy == 1f && fDiag == 1f) {
+                    light
+                } else {
+                    LightSource.Point(light.x * fx, light.y * fy, light.z * fDiag)
+                }
+            }
+
+            is LightSource.Spot -> {
+                if (fx == 1f && fy == 1f && fDiag == 1f) {
+                    light
+                } else {
+                    light.copy(
+                        x = light.x * fx,
+                        y = light.y * fy,
+                        z = light.z * fDiag,
+                        pointsAtX = light.pointsAtX * fx,
+                        pointsAtY = light.pointsAtY * fy,
+                        pointsAtZ = light.pointsAtZ * fDiag,
+                    )
+                }
+            }
         }
 
     /**
-     * Expand [bounds] by the effect's spread so parent layers and the canvas-fit
-     * pass do not clip the rendered output. Used for both [Container.bounds] and
-     * the `saveLayer` rect in the renderer.
+     * Expand [bounds] by the graph's aggregated spread so parent layers and the
+     * canvas-fit pass do not clip the rendered output. Used for both
+     * [Container.bounds] and the `saveLayer` rect in the renderer.
      *
-     * For most effects the expansion is [spreadPadding] (a constant axis pad).
+     * The aggregate is the **sum** of every node's [spreadPadding] — a
+     * conservative superset of any actual input chain (a chained
+     * blur-then-offset genuinely needs both pads; parallel branches need at
+     * most the larger, which the sum covers). For a single-node graph this is
+     * exactly the pre-#196 per-effect outset.
+     *
      * `feFlood` is special-cased here: the SVG default filter region is
      * **bbox-relative** (−10%/+10% of [bounds] width and height), so its outset
      * must be computed against the actual bbox dimensions rather than as a
@@ -193,17 +781,39 @@ internal object FilterProjection {
      */
     fun outsetBounds(
         bounds: Rect,
-        spec: RenderEffectSpec,
+        graph: FilterGraphSpec,
     ): Rect {
-        // feFlood fills the SVG default filter region: bbox outset by 10% on
-        // every side (x=-10% y=-10% width=120% height=120%).  The outset is
-        // proportional to the bbox dimensions — available here but NOT in
-        // spreadPadding — so it is special-cased before the generic path.
-        val (padX, padY) =
-            when (spec) {
-                is RenderEffectSpec.Flood -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
-                else -> spreadPadding(spec)
-            }
+        // An explicit filter region (the F3 region wave) IS the layer rect —
+        // resvg clips the filter output to it, and so does the saveLayer the
+        // renderer opens over these bounds. The heuristic outset below only
+        // approximates the DEFAULT region for filters that author none.
+        graph.region?.let { return it }
+        var padX = 0f
+        var padY = 0f
+        for (node in graph.nodes) {
+            // feFlood fills the SVG default filter region: bbox outset by 10% on
+            // every side (x=-10% y=-10% width=120% height=120%). The outset is
+            // proportional to the bbox dimensions — available here but NOT in
+            // spreadPadding — so it is special-cased before the generic path.
+            val (nx, ny) =
+                when (node.op) {
+                    // Region-filling ops: feFlood plus the F4 generators and
+                    // lighting primitives (#212/#213/#214) all fill the SVG
+                    // default filter region — bbox outset by 10% per side —
+                    // so their outset is bbox-proportional like Flood's.
+                    is RenderEffectSpec.Flood,
+                    is RenderEffectSpec.DiffuseLighting,
+                    is RenderEffectSpec.SpecularLighting,
+                    is RenderEffectSpec.Turbulence,
+                    is RenderEffectSpec.ImageRaster,
+                    is RenderEffectSpec.ImageFragment,
+                    -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+
+                    else -> spreadPadding(node.op)
+                }
+            padX += nx
+            padY += ny
+        }
         return Rect(
             bounds.x - padX,
             bounds.y - padY,
@@ -287,6 +897,55 @@ internal object FilterProjection {
             // primitive applies no effect, so it needs no outset (issue #204).
             is RenderEffectSpec.ConvolveMatrix -> {
                 if (spec.disabled) Pair(0f, 0f) else Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
+            }
+
+            // Compositing ops combine inputs in place; each input's own spread
+            // is already summed into the chain aggregate (issues #207/#208/#209).
+            is RenderEffectSpec.Blend -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.Composite -> {
+                Pair(0f, 0f)
+            }
+
+            RenderEffectSpec.Merge -> {
+                Pair(0f, 0f)
+            }
+
+            // Lighting reads a 3x3 neighbourhood for the surface normal —
+            // no meaningful geometric outset (issue #212).
+            is RenderEffectSpec.DiffuseLighting -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.SpecularLighting -> {
+                Pair(0f, 0f)
+            }
+
+            // Generators fill their region in place (issues #213/#214).
+            is RenderEffectSpec.Turbulence -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.ImageRaster -> {
+                Pair(0f, 0f)
+            }
+
+            is RenderEffectSpec.ImageFragment -> {
+                Pair(0f, 0f)
+            }
+
+            // The maximum displacement per axis is scale/2 in either direction
+            // (channel value 0 or 1 vs the 0.5 zero point, SVG §15.15).
+            is RenderEffectSpec.DisplacementMap -> {
+                Pair(abs(spec.scale) / 2f, abs(spec.scale) / 2f)
+            }
+
+            // feTile fills its own subregion; the explicit region (which every
+            // tile fixture authors) bounds the graph, so no extra outset.
+            RenderEffectSpec.Tile -> {
+                Pair(0f, 0f)
             }
         }
 }

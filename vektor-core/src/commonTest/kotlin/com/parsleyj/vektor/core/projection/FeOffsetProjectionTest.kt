@@ -49,7 +49,7 @@ class FeOffsetProjectionTest {
         val doc = docWithOffset(dx = 20f, dy = 40f)
         val wrapper = resolveWrapper(doc)
         val effect = assertNotNull(wrapper.effect, "wrapper must carry an Offset effect")
-        val offsetEffect = assertIs<RenderEffectSpec.Offset>(effect)
+        val offsetEffect = assertIs<RenderEffectSpec.Offset>(effect.singleOp)
         assertTrue(
             abs(offsetEffect.dx - 20f) <= 0.0001f,
             "effect.dx must be 20; got ${offsetEffect.dx}",
