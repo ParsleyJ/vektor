@@ -14,7 +14,9 @@ import kotlin.test.Test
  * exercises many features at once, a failure signals *something* is off, not *what*
  * — see the WPT corpus ([WptCorpusSuiteTest]) for one-feature-per-file diagnosis.
  *
- * Floors are advisory until VeKTor-probed; see [runCorpusSuite].
+ * A single floor is pinned from a measured VeKTor-vs-Chromium build (issue #127;
+ * range 97.18 .. 100.00): the corpus is homogeneous, so a regression moves the icons
+ * together. See `charm-expected.toml` and [runCorpusSuite].
  */
 class CharmCorpusSuiteTest {
     @Test
@@ -33,10 +35,10 @@ class CharmCorpusSuiteTest {
         private val MANIFEST: Path = Path.of("test-resources/corpus/charm-expected.toml")
 
         /**
-         * Flip to true once `RUN_SCORE_PROBE` pins real VeKTor-vs-Chromium floors
-         * in `charm-expected.toml` (issue #127). Until then, floors are advisory and
-         * only structural regressions fail the build.
+         * The floor in `charm-expected.toml` is pinned from a measured VeKTor-vs-Chromium
+         * build (issue #127), so below-floor fixtures now fail the build alongside
+         * structural regressions.
          */
-        private const val ENFORCE_FLOORS = false
+        private const val ENFORCE_FLOORS = true
     }
 }

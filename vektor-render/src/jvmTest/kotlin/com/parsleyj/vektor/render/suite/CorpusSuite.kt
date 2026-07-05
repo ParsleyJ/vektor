@@ -20,11 +20,11 @@ import kotlin.test.assertTrue
  * * **Structural (always enforced):** every fixture pairs with a PNG, VeKTor renders
  *   it at the oracle's dimensions without throwing, and it reaches SSIM scoring —
  *   asserted via [SuiteResult.walked] / [SuiteResult.asserted] equalling [expectedCount].
- * * **SSIM floors (advisory until pinned):** the manifest floors are transitively
- *   grounded (VeKTor ≈ resvg, Chromium ≈ resvg) but not yet measured against VeKTor
- *   directly, because the parity build cannot run in every environment. While
- *   [enforceFloors] is false, below-floor fixtures are reported, not failed. Flip it
- *   to true once `RUN_SCORE_PROBE` pins real VeKTor-vs-Chromium scores.
+ * * **SSIM floors (enforced once pinned):** the manifest floors are pinned from a
+ *   measured VeKTor-vs-Chromium build (issue #127) and enforced ([enforceFloors] =
+ *   true). The advisory mode ([enforceFloors] = false) remains for re-pinning: it
+ *   prints every fixture's measured score worst-margin-first instead of failing, so
+ *   after adding fixtures one build yields a ready-to-pin floor table.
  *
  * @param root corpus root walked for `.svg` fixtures.
  * @param manifestPath `expected.toml` of per-fixture floors, keyed relative to [root].

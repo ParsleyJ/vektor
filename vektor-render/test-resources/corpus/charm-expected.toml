@@ -1,44 +1,45 @@
 # SSIM floors for the charm-icons corpus (MIT, github.com/jaynewey/charm-icons).
 # Oracle PNGs by tools/oracle/render_oracle.py (Chromium; see ORACLE_PIN.md).
 #
-# PROVISIONAL / ADVISORY (issue #127): grounded transitively (VeKTor ~99 vs resvg
-# on stroke geometry; Chromium == resvg at ~1.0), NOT yet measured against VeKTor.
-# The corpus test gates STRUCTURE now and prints measured scores; a build host pins
-# real floors from that output, then flips ENFORCE_FLOORS.
+# MEASURED (issue #127): VeKTor-vs-Chromium SSIM pinned from a real parity build
+# (see PR #260 / ORACLE_PIN.md ratchet). Range 97.18 (reply.svg) .. 100.00, median
+# ~99.3 — the transitive estimate (VeKTor ~99 vs resvg; Chromium == resvg) held.
 #
 # A SINGLE floor is used deliberately: this corpus is homogeneous — 30 thin-stroke
 # line icons (round joins/caps), currentColor recolored to #3366cc for a non-vacuous
-# luma*alpha metric. 92 = expected ~99 minus generous headroom for stroke AA magnified
-# by the 16->256 upscale. Re-pin per fixture only if the probe shows real spread.
+# luma*alpha metric. The spread is narrow and the icons share one rendering path
+# (stroke geometry + AA over the 16->256 upscale), so a regression would move them
+# together; a per-icon floor would only add churn. 95 = floor(min 97.18) - 2, the
+# standard [95,99) margin, leaving >=2.18 headroom on the weakest fixture.
 
 [entries]
-"anchor.svg" = 92
-"arrow-left.svg" = 92
-"bell.svg" = 92
-"book-open.svg" = 92
-"camera.svg" = 92
-"chevron-left.svg" = 92
-"chip.svg" = 92
-"clock-alarm.svg" = 92
-"conical-flask.svg" = 92
-"crosshair.svg" = 92
-"droplet.svg" = 92
-"file-code.svg" = 92
-"folder-symlink.svg" = 92
-"git-cherry-pick.svg" = 92
-"github.svg" = 92
-"headphones.svg" = 92
-"inbox.svg" = 92
-"layout-list.svg" = 92
-"link-slash.svg" = 92
-"media-pause.svg" = 92
-"messages.svg" = 92
-"move.svg" = 92
-"octagon-warning.svg" = 92
-"people.svg" = 92
-"pin.svg" = 92
-"reply.svg" = 92
-"search.svg" = 92
-"shopping-bag.svg" = 92
-"sound-up.svg" = 92
-"star.svg" = 92
+"anchor.svg" = 95
+"arrow-left.svg" = 95
+"bell.svg" = 95
+"book-open.svg" = 95
+"camera.svg" = 95
+"chevron-left.svg" = 95
+"chip.svg" = 95
+"clock-alarm.svg" = 95
+"conical-flask.svg" = 95
+"crosshair.svg" = 95
+"droplet.svg" = 95
+"file-code.svg" = 95
+"folder-symlink.svg" = 95
+"git-cherry-pick.svg" = 95
+"github.svg" = 95
+"headphones.svg" = 95
+"inbox.svg" = 95
+"layout-list.svg" = 95
+"link-slash.svg" = 95
+"media-pause.svg" = 95
+"messages.svg" = 95
+"move.svg" = 95
+"octagon-warning.svg" = 95
+"people.svg" = 95
+"pin.svg" = 95
+"reply.svg" = 95
+"search.svg" = 95
+"shopping-bag.svg" = 95
+"sound-up.svg" = 95
+"star.svg" = 95

@@ -1,36 +1,40 @@
 # SSIM floors for the WPT /svg corpus (BSD-3, web-platform-tests).
 # Oracle PNGs by tools/oracle/render_oracle.py (Chromium; see ORACLE_PIN.md).
 #
-# PROVISIONAL / ADVISORY (issue #127): per-feature estimates from resvg-suite peer
-# floors + the Chromium==resvg finding; NOT yet measured against VeKTor. STRUCTURE
-# gates now; the test prints measured scores for a build host to pin, then flip
-# ENFORCE_FLOORS. marker-* WILL score low (VeKTor defers markers) — expected.
+# MEASURED (issue #127): VeKTor-vs-Chromium SSIM pinned from a real parity build
+# (see PR #260 / ORACLE_PIN.md ratchet). Floors are floor(score) - MARGIN, MARGIN 1
+# for score >= 99 else 2. Two feature gaps that render visibly wrong (well below 90)
+# are tagged "fail" — a regression sentinel that stays green while the gap exists and
+# fires (forcing graduation to a numeric floor) once VeKTor implements the feature.
+#
+# Note: <marker> renders correctly here (89.6 .. 100.00), contradicting the earlier
+# "markers deferred" assumption — they are pinned as ordinary floors, not skipped.
 
 [entries]
 
 # --- painting ---
-"painting/color-interpolation-001.svg" = 90   # color-interpolation feature — uncertain
-"painting/currentColor-override-pserver-fallback.svg" = 92   # currentColor through paint-server + fallback
-"painting/currentColor-override-pserver-fill.svg" = 92   # currentColor through paint-server + fallback
-"painting/currentColor-override-pserver-stroke.svg" = 92   # currentColor through paint-server + fallback
-"painting/marker-001.svg" = 70   # <marker> deferred (PAI-9) — expect LOW; reclassify skip/fail when pinned
-"painting/marker-003.svg" = 70   # <marker> deferred (PAI-9) — expect LOW; reclassify skip/fail when pinned
-"painting/marker-006.svg" = 70   # <marker> deferred (PAI-9) — expect LOW; reclassify skip/fail when pinned
-"painting/marker-009.svg" = 70   # <marker> deferred (PAI-9) — expect LOW; reclassify skip/fail when pinned
+"painting/color-interpolation-001.svg" = 99          # measured 100.00
+"painting/currentColor-override-pserver-fallback.svg" = 88   # measured 90.20 — currentColor/inherit into pattern content, imperfect
+"painting/currentColor-override-pserver-fill.svg" = 88       # measured 90.30 — currentColor/inherit into pattern content, imperfect
+"painting/currentColor-override-pserver-stroke.svg" = 88     # measured 90.21 — currentColor/inherit into pattern content, imperfect
+"painting/marker-001.svg" = 99          # measured 100.00 — markers work
+"painting/marker-003.svg" = 98          # measured 99.89 — markers work
+"painting/marker-006.svg" = 87          # measured 89.63 — marker viewBox with non-zero offset, minor divergence
+"painting/marker-009.svg" = 96          # measured 98.61 — markers work
 
 # --- pservers ---
-"pservers/gradient-color-interpolation.svg" = 90   # color-interpolation SPACE risk (sRGB vs linearRGB default)
-"pservers/gradient-objectBoundingBox-absolute-units.svg" = 94   # gradient paint (resvg-suite gradients 98; bbox/transform variance)
-"pservers/gradient-transform-01.svg" = 94   # gradient paint (resvg-suite gradients 98; bbox/transform variance)
-"pservers/gradient-transform-02.svg" = 94   # gradient paint (resvg-suite gradients 98; bbox/transform variance)
-"pservers/pattern-transform-03.svg" = 93   # pattern paint (resvg-suite patterns 99-100; transform variance)
+"pservers/gradient-color-interpolation.svg" = 98             # measured 99.25
+"pservers/gradient-objectBoundingBox-absolute-units.svg" = 95   # measured 97.90
+"pservers/gradient-transform-01.svg" = "fail"   # measured 83.99 — non-invertible gradientTransform should fall back to solid paint; unimplemented
+"pservers/gradient-transform-02.svg" = "fail"   # measured 83.99 — non-invertible gradientTransform should fall back to solid paint; unimplemented
+"pservers/pattern-transform-03.svg" = 95        # measured 97.31
 
 # --- shapes ---
-"shapes/ellipse-01.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/ellipse-03.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/ellipse-06.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/line-dasharray.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/rect-01.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/rect-02.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/rect-03.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
-"shapes/rect-04.svg" = 96   # basic shape geometry (resvg-suite peers at 98)
+"shapes/ellipse-01.svg" = 99            # measured 100.00
+"shapes/ellipse-03.svg" = "fail"        # measured 86.44 — SVG2 CSS geometry `rx: auto` not resolved to ry
+"shapes/ellipse-06.svg" = "fail"        # measured 86.44 — SVG2 CSS geometry `rx` default auto not resolved to ry
+"shapes/line-dasharray.svg" = 98        # measured 99.41
+"shapes/rect-01.svg" = 99               # measured 100.00
+"shapes/rect-02.svg" = 99               # measured 100.00
+"shapes/rect-03.svg" = 99               # measured 100.00
+"shapes/rect-04.svg" = 99               # measured 100.00

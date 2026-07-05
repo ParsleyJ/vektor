@@ -12,9 +12,11 @@ import kotlin.test.Test
  * fixture localizes a failure to a single feature — complementing the resvg suite
  * with the actively-maintained W3C conformance corpus.
  *
- * `marker-*.svg` exercise `<marker>`, which VeKTor defers (PAI-9); they are expected
- * to score low against the oracle and should graduate to `"skip"`/`"fail"` when floors
- * are pinned. Floors are advisory until VeKTor-probed; see [runCorpusSuite].
+ * Floors are pinned from a measured VeKTor-vs-Chromium build (issue #127; see
+ * `wpt-expected.toml`). Two feature gaps that render visibly wrong — non-invertible
+ * `gradientTransform` fallback and SVG2 `rx`/`ry: auto` resolution — are tagged
+ * `"fail"`: a sentinel that stays green while the gap exists and fires once VeKTor
+ * implements the feature. `<marker>` renders correctly and is pinned normally.
  */
 class WptCorpusSuiteTest {
     @Test
@@ -33,10 +35,10 @@ class WptCorpusSuiteTest {
         private val MANIFEST: Path = Path.of("test-resources/corpus/wpt-expected.toml")
 
         /**
-         * Flip to true once `RUN_SCORE_PROBE` pins real VeKTor-vs-Chromium floors
-         * in `wpt-expected.toml` (issue #127). Until then, floors are advisory and
-         * only structural regressions fail the build.
+         * Floors in `wpt-expected.toml` are pinned from a measured VeKTor-vs-Chromium
+         * build (issue #127), so below-floor fixtures now fail the build alongside
+         * structural regressions.
          */
-        private const val ENFORCE_FLOORS = false
+        private const val ENFORCE_FLOORS = true
     }
 }

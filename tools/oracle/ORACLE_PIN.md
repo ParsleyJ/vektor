@@ -51,16 +51,32 @@ python3 tools/oracle/render_oracle.py \
 After bumping the Chromium build, regenerate and re-pin floors (the ratchet
 below); a Skia bump may shift a fixture by an SSIM point or two.
 
-## Ratchet: pinning real floors
+## Floors: pinned and enforced
 
-Corpus floors ship **advisory** (`ENFORCE_FLOORS = false` in the corpus tests):
-the harness gates structure (parse/render/dimensions) but only reports SSIM-floor
-misses, because the parity build cannot run in every environment. To pin:
+Corpus floors are **pinned from a measured VeKTor-vs-Chromium build** and enforced
+(`ENFORCE_FLOORS = true` in both corpus tests); below-floor fixtures now fail the
+build. Measured on macOS Skiko against the committed Chromium PNGs; the 1–2 point
+margins absorb cross-platform Skia AA drift (geometry/paint fixtures are stable).
 
-1. On a host that builds `:vektor-render`, run the corpus tests and read the
-   `[corpus:* ADVISORY]` lines (and/or a score probe) for real VeKTor-vs-Chromium
-   scores.
+- **charm** — single floor **95** (measured range 97.18 .. 100.00). Homogeneous
+  corpus (30 thin-stroke line icons, one rendering path), so a regression moves the
+  icons together; a per-icon floor would only add churn.
+- **wpt** — per-feature floors at `floor(score) − MARGIN` (MARGIN 1 for score ≥ 99
+  else 2). `<marker>` renders correctly (89.6 .. 100.00) — it is **not** deferred,
+  contrary to the earlier assumption. Two feature gaps that render visibly wrong
+  (well below 90) are tagged `"fail"` — a sentinel that stays green while the gap
+  exists and fires (forcing graduation) once VeKTor implements the feature:
+  - `pservers/gradient-transform-01/02` — non-invertible `gradientTransform` should
+    fall back to solid paint; unimplemented (83.99).
+  - `shapes/ellipse-03/06` — SVG2 CSS geometry `rx`/`ry: auto` not resolved (86.44).
+
+### Re-pinning (after adding or regenerating fixtures)
+
+1. Flip `ENFORCE_FLOORS = false` in the affected corpus test and run it on a host
+   that builds `:vektor-render`; read the `[corpus:* ADVISORY]` table (also in the
+   jvmTest result XML `<system-out>`) for real VeKTor-vs-Chromium scores.
 2. Edit `corpus/charm-expected.toml` / `corpus/wpt-expected.toml` to
-   `floor(liveScore) − MARGIN` (same policy as `RESVG_SUITE_PIN.md`); set
-   VeKTor-gap fixtures (e.g. WPT `marker-*`) to `"skip"`/`"fail"`.
-3. Flip `ENFORCE_FLOORS = true` in `CharmCorpusSuiteTest` / `WptCorpusSuiteTest`.
+   `floor(liveScore) − MARGIN` (same policy as `RESVG_SUITE_PIN.md`); tag a
+   visibly-wrong feature gap `"fail"` (only when its score is safely below 90 — the
+   `"fail"` sentinel fires at ≥ 90).
+3. Flip `ENFORCE_FLOORS = true` again.
