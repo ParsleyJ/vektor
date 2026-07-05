@@ -1,0 +1,65 @@
+package com.parsleyj.vektor.render.suite
+
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Shared driver for the Chromium-oracle corpora (charm-icons, WPT `/svg`).
+ *
+ * Unlike the resvg suite — whose expected PNGs ship from resvg (tiny-skia) — these
+ * corpora carry PNGs rasterized by Chromium (Skia) via `tools/oracle/render_oracle.py`.
+ * The metric is the same luma×alpha SSIM as [runSuite]; the pairing convention
+ * (`foo.svg`↔`foo.png`) and per-entry [Manifest] policy are identical, so the same
+ * harness drives them.
+ *
+ * Two-level gating (issue #127):
+ *
+ * * **Structural (always enforced):** every fixture pairs with a PNG, VeKTor renders
+ *   it at the oracle's dimensions without throwing, and it reaches SSIM scoring —
+ *   asserted via [SuiteResult.walked] / [SuiteResult.asserted] equalling [expectedCount].
+ * * **SSIM floors (advisory until pinned):** the manifest floors are transitively
+ *   grounded (VeKTor ≈ resvg, Chromium ≈ resvg) but not yet measured against VeKTor
+ *   directly, because the parity build cannot run in every environment. While
+ *   [enforceFloors] is false, below-floor fixtures are reported, not failed. Flip it
+ *   to true once `RUN_SCORE_PROBE` pins real VeKTor-vs-Chromium scores.
+ *
+ * @param root corpus root walked for `.svg` fixtures.
+ * @param manifestPath `expected.toml` of per-fixture floors, keyed relative to [root].
+ * @param expectedCount tripwire count of fixtures — guards against silent fixture loss.
+ * @param label short corpus name used in assertion / advisory messages.
+ * @param enforceFloors when true, below-floor fixtures fail the test; when false, they
+ *   are printed as an advisory and only structural failures fail.
+ */
+internal fun runCorpusSuite(
+    root: Path,
+    manifestPath: Path,
+    expectedCount: Int,
+    label: String,
+    enforceFloors: Boolean,
+) {
+    require(root.exists()) {
+        "$label corpus missing at $root (working dir = ${Path.of("").toAbsolutePath()})"
+    }
+    val manifest = loadManifest(manifestPath)
+    val result = runSuite(root, manifest)
+
+    assertEquals(expectedCount, result.walked, "$label: expected $expectedCount fixtures walked")
+    assertEquals(
+        expectedCount,
+        result.asserted,
+        "$label: every fixture must pair with a PNG, match its dimensions, and score; " +
+            "structural failures: ${result.failures}",
+    )
+
+    if (enforceFloors) {
+        assertTrue(result.passed, "$label: fixtures below SSIM floor: ${result.failures}")
+    } else if (result.failures.isNotEmpty()) {
+        println(
+            "[$label ADVISORY] ${result.failures.size} fixture(s) below provisional floor " +
+                "(floors not yet VeKTor-probed — issue #127):\n  " +
+                result.failures.joinToString("\n  "),
+        )
+    }
+}

@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Chromium SVG oracle: rasterize a directory of `.svg` fixtures to sibling
+`.png` reference images for VeKTor's parity suites.
+
+Why Chromium: it rasterizes SVG through Skia — the same lineage as resvg's
+tiny-skia and VeKTor's Skiko — so its output agrees with resvg at ~1.0 SSIM on
+the pinned resvg-test-suite (median 1.000 over a substantial-ink sample) while
+covering features resvg does not. See docs/adr/0022 and ORACLE_PIN.md.
+
+The generated PNGs are COMMITTED alongside their SVGs; CI never runs a browser.
+Reproducibility therefore lives in the pin (Chromium build + font stack in
+ORACLE_PIN.md), not in the CI environment.
+
+Usage:
+    python3 render_oracle.py --svg-root <dir> --mode square:256
+    python3 render_oracle.py --svg-root <dir> --mode intrinsic --min-size 128
+
+Each `<dir>/**/<name>.svg` is rendered to `<dir>/**/<name>.png` (transparent
+background, sRGB). `--mode square:N` fits the viewBox into an N x N canvas
+(icons); `--mode intrinsic` uses the SVG's own width/height, upscaled uniformly
+to at least `--min-size` on the short side (W3C/WPT one-feature tests).
+"""
+import argparse
+import pathlib
+import re
+import sys
+import tempfile
+
+from playwright.sync_api import sync_playwright
+
+# Pinned Chromium build shipped with Playwright in the VeKTor dev image.
+# Keep in sync with tools/oracle/ORACLE_PIN.md.
+DEFAULT_CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+
+_SVG_TAG = re.compile(r"<svg\b[^>]*>", re.IGNORECASE | re.DOTALL)
+_DIM = re.compile(r'\b(width|height)\s*=\s*"([0-9.]+)(?:px)?"', re.IGNORECASE)
+
+
+def intrinsic_size(svg_text, fallback=256):
+    """Read width/height off the root <svg>; fall back when absent/non-numeric."""
+    m = _SVG_TAG.search(svg_text)
+    if not m:
+        return fallback, fallback
+    dims = {k.lower(): float(v) for k, v in _DIM.findall(m.group(0))}
+    w = dims.get("width", fallback)
+    h = dims.get("height", fallback)
+    return w, h
+
+
+def target_size(svg_text, mode, min_size):
+    """Canonical (W, H) render dimensions for a fixture under `mode`."""
+    if mode.startswith("square:"):
+        n = int(mode.split(":", 1)[1])
+        return n, n
+    w, h = intrinsic_size(svg_text)
+    short = min(w, h)
+    scale = (min_size / short) if short and short < min_size else 1.0
+    return round(w * scale), round(h * scale)
+
+
+def force_root_size(svg_text, w, h):
+    """Rewrite the root <svg> to render into a w x h box, preserving viewBox."""
+    m = _SVG_TAG.search(svg_text)
+    if not m:
+        return svg_text
+    tag = re.sub(r'\s(width|height)\s*=\s*"[^"]*"', "", m.group(0), flags=re.IGNORECASE)
+    tag = tag[:-1] + f' width="{w}" height="{h}">'
+    return svg_text[: m.start()] + tag + svg_text[m.end() :]
+
+
+def render(page, svg_text, w, h, tmp_dir):
+    """Screenshot the SVG at exactly w x h on a transparent canvas.
+
+    The size-forced SVG is written to a temp `.svg` and loaded via `file://`
+    so Chromium parses it with the XML/SVG parser — the same path resvg and
+    VeKTor take. (Embedding inline in an HTML page instead routes through the
+    HTML parser, whose foreign-content rules drop shapes that follow a
+    `<metadata>` block containing `<meta>`/`<link>`.)
+    """
+    sized = force_root_size(svg_text, w, h)
+    tmp = tmp_dir / "fixture.svg"
+    tmp.write_text(sized)
+    page.set_viewport_size({"width": w, "height": h})
+    page.goto(tmp.resolve().as_uri(), wait_until="networkidle")
+    return page.screenshot(
+        omit_background=True, clip={"x": 0, "y": 0, "width": w, "height": h}
+    )
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--svg-root", required=True, type=pathlib.Path)
+    ap.add_argument(
+        "--mode",
+        default="intrinsic",
+        help="square:N (fit viewBox into NxN) or intrinsic (svg width/height).",
+    )
+    ap.add_argument("--min-size", type=int, default=128)
+    ap.add_argument("--chrome", default=DEFAULT_CHROME)
+    ap.add_argument("--overwrite", action="store_true", help="Regenerate existing PNGs.")
+    args = ap.parse_args(argv)
+
+    svgs = sorted(args.svg_root.rglob("*.svg"))
+    if not svgs:
+        sys.exit(f"no .svg files under {args.svg_root}")
+
+    written = skipped = 0
+    with sync_playwright() as p, tempfile.TemporaryDirectory() as td:
+        tmp_dir = pathlib.Path(td)
+        browser = p.chromium.launch(
+            executable_path=args.chrome,
+            args=["--force-color-profile=srgb", "--disable-lcd-text"],
+        )
+        page = browser.new_page(device_scale_factor=1)
+        for svg in svgs:
+            png = svg.with_suffix(".png")
+            if png.exists() and not args.overwrite:
+                skipped += 1
+                continue
+            text = svg.read_text()
+            w, h = target_size(text, args.mode, args.min_size)
+            png.write_bytes(render(page, text, w, h, tmp_dir))
+            written += 1
+            print(f"  {svg.relative_to(args.svg_root)} -> {w}x{h}")
+        browser.close()
+    print(f"done: {written} written, {skipped} skipped ({len(svgs)} svg total)")
+
+
+if __name__ == "__main__":
+    main()
