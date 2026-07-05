@@ -32,13 +32,13 @@ state = "pending"
 number = 7
 page = "coords.html"
 catalog = "svg11/ch07-coordinate-systems.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 8
 page = "paths.html"
 catalog = "svg11/ch08-paths.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 9
@@ -56,7 +56,7 @@ state = "pending"
 number = 11
 page = "painting.html"
 catalog = "svg11/ch11-painting.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 12

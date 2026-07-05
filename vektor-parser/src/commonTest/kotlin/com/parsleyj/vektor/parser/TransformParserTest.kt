@@ -40,6 +40,7 @@ class TransformParserTest {
 
     // ---- single functions -------------------------------------------------
 
+    /** @covers SVG11.7.6.03 */
     @Test
     fun `matrix maps positional args onto a b c d e f`() {
         assertEquals(
@@ -48,6 +49,7 @@ class TransformParserTest {
         )
     }
 
+    /** @covers SVG11.7.6.04 */
     @Test
     fun `translate with one arg defaults ty to zero`() {
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)"))
@@ -58,6 +60,7 @@ class TransformParserTest {
         assertEquals(Affine.translate(10f, 20f), parseSvgTransform("translate(10 20)"))
     }
 
+    /** @covers SVG11.7.6.05 */
     @Test
     fun `scale with one arg is uniform`() {
         assertEquals(Affine.scale(2f, 2f), parseSvgTransform("scale(2)"))
@@ -68,11 +71,13 @@ class TransformParserTest {
         assertEquals(Affine.scale(2f, 3f), parseSvgTransform("scale(2, 3)"))
     }
 
+    /** @covers SVG11.7.6.06 */
     @Test
     fun `rotate takes degrees about the origin`() {
         assertAffineEquals(Affine.rotate(radians(90f)), parseSvgTransform("rotate(90)"))
     }
 
+    /** @covers SVG11.7.6.07 */
     @Test
     fun `rotate with pivot expands to translate rotate untranslate`() {
         assertAffineEquals(
@@ -81,11 +86,13 @@ class TransformParserTest {
         )
     }
 
+    /** @covers SVG11.7.6.08 */
     @Test
     fun `skewX takes degrees`() {
         assertAffineEquals(Affine.skewX(radians(45f)), parseSvgTransform("skewX(45)"))
     }
 
+    /** @covers SVG11.7.6.09 */
     @Test
     fun `skewY takes degrees`() {
         assertAffineEquals(Affine.skewY(radians(30f)), parseSvgTransform("skewY(30)"))
@@ -93,6 +100,7 @@ class TransformParserTest {
 
     // ---- composition ------------------------------------------------------
 
+    /** @covers SVG11.7.6.01 */
     @Test
     fun `chained transforms compose with the leftmost outermost`() {
         assertAffineEquals(
@@ -109,6 +117,7 @@ class TransformParserTest {
         assertTrue(abs(p.x - 12f) <= eps && abs(p.y - 2f) <= eps, "expected (12, 2), got $p")
     }
 
+    /** @covers SVG11.7.5.01 */
     @Test
     fun `three-deep chain composes in order`() {
         assertAffineEquals(
@@ -127,6 +136,7 @@ class TransformParserTest {
         assertEquals(expected, parseSvgTransform("translate( 10  20 )"))
     }
 
+    /** @covers SVG11.7.6.02 */
     @Test
     fun `functions may be separated by comma-wsp`() {
         val expected = Affine.translate(10f, 0f) * Affine.scale(2f, 2f)

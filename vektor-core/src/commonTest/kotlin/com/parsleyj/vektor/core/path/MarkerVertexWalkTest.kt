@@ -206,6 +206,7 @@ class MarkerVertexWalkTest {
         assertFalse(mag == 0f, "closed subpath start vertex must have non-zero inDir from Z chord; got ${v0.inDir}")
     }
 
+    /** @covers SVG11.11.6.4.05 */
     @Test
     fun `markerVertices closed line start vertex inDir reflects closing chord direction`() {
         // Closing chord: (10,0)→(0,0) = direction (−1,0).
@@ -229,6 +230,7 @@ class MarkerVertexWalkTest {
         assertEquals(4, vertices.size, "two-subpath path must produce 4 vertices")
     }
 
+    /** @covers SVG11.8.3.2.02 */
     @Test
     fun `markerVertices two subpaths second subpath start vertex inDir is zero`() {
         // M20,20 starts a new subpath: no segment feeds it.

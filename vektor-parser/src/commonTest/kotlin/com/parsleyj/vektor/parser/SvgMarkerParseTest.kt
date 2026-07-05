@@ -163,6 +163,7 @@ class SvgMarkerParseTest {
     // Regression guard: all defaults must hold regardless of other attribute changes.
     // =========================================================================
 
+    /** @covers SVG11.11.6.2.02, SVG11.11.6.2.03, SVG11.11.6.2.06, SVG11.11.6.2.07 */
     @Test
     fun `marker with no attrs has all default values`() =
         runTest {
