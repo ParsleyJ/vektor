@@ -45,6 +45,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.paint.resolvePaintFallback
 import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
@@ -1811,15 +1812,22 @@ private fun resolveViewportFill(
             }
 
             is Paint.Ref -> {
-                resolvePaintServer(
-                    doc = ctx.doc,
-                    refId = fill.id,
-                    bounds = Rect(0f, 0f, 0f, 0f),
-                    alpha = viewportFillOpacity,
-                    currentColor = SvgInitialValues.COLOR,
-                    onIssue = ctx.onIssue,
-                    visited = emptySet(),
-                )
+                val server =
+                    resolvePaintServer(
+                        doc = ctx.doc,
+                        refId = fill.id,
+                        bounds = Rect(0f, 0f, 0f, 0f),
+                        alpha = viewportFillOpacity,
+                        currentColor = SvgInitialValues.COLOR,
+                        onIssue = ctx.onIssue,
+                        visited = emptySet(),
+                    )
+                // SVG <paint> fallback when the server paints nothing (issue #127).
+                if (server == ResolvedPaint.None && fill.fallback != null) {
+                    resolvePaintFallback(fill.fallback, viewportFillOpacity, SvgInitialValues.COLOR)
+                } else {
+                    server
+                }
             }
 
             // Context paints are meaningless on viewport-fill (no referencing

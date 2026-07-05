@@ -229,16 +229,23 @@ private fun applyGeometryCssToDoc(
     node: SvgStylable,
     name: String,
     value: String,
-): SvgDocument {
-    val f = parseSvgNumber(value) ?: return doc
-    return when (node) {
-        is SvgRect -> applyRectGeometryToDoc(doc, nodeId, name, f)
+): SvgDocument =
+    when (node) {
+        is SvgRect -> {
+            parseSvgNumber(value)?.let { applyRectGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
-        is SvgCircle -> applyCircleGeometryToDoc(doc, nodeId, name, f)
+        is SvgCircle -> {
+            parseSvgNumber(value)?.let { applyCircleGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
-        is SvgEllipse -> applyEllipseGeometryToDoc(doc, nodeId, name, f)
+        is SvgEllipse -> {
+            parseEllipseRadiusCss(name, value)?.let { applyEllipseGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
-        is SvgLine -> applyLineGeometryToDoc(doc, nodeId, name, f)
+        is SvgLine -> {
+            parseSvgNumber(value)?.let { applyLineGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
         // Non-geometry shapes and containers — no geometry properties apply.
         is SvgPath,
@@ -254,9 +261,33 @@ private fun applyGeometryCssToDoc(
         is SvgMarker,
         is SvgDefs,
         is SvgSymbol,
-        -> doc
+        -> {
+            doc
+        }
     }
-}
+
+/**
+ * Sentinel `rx`/`ry` for an `<ellipse>` meaning `auto`: the radius mirrors the other
+ * axis (SVG2 §10.4). Any negative radius resolves to `auto` downstream in
+ * `ShapeGeometry.mirroredEllipseRadius`; this names the value the parser emits when a
+ * radius is absent or explicitly `auto`.
+ */
+internal const val AUTO_ELLIPSE_RADIUS: Float = -1f
+
+/**
+ * Parses an `<ellipse>` geometry CSS value. `rx`/`ry` additionally accept the keyword
+ * `auto` (→ [AUTO_ELLIPSE_RADIUS]); every other value parses as a plain number.
+ * Returns `null` when the value does not parse.
+ */
+private fun parseEllipseRadiusCss(
+    name: String,
+    value: String,
+): Float? =
+    if ((name == "rx" || name == "ry") && value.trim() == "auto") {
+        AUTO_ELLIPSE_RADIUS
+    } else {
+        parseSvgNumber(value)
+    }
 
 private fun applyRectGeometryToDoc(
     doc: SvgDocument,

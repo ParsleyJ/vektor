@@ -1,0 +1,5 @@
+# Chromium SVG oracle generator (tools/oracle/render_oracle.py).
+# Pin loosely; the reproducibility contract is the Chromium build in ORACLE_PIN.md,
+# not these wrappers.
+playwright>=1.40
+pillow>=10
