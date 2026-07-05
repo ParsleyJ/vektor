@@ -17,6 +17,7 @@ import kotlin.test.assertNull
  * per the SVG default.
  */
 class TextParseTest {
+    /** @covers SVG11.10.10.01, SVG11.10.10.02 */
     @Test
     fun `text parses position font properties and content`() =
         runTest {

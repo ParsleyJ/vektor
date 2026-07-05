@@ -16,6 +16,7 @@ import kotlin.test.assertTrue
  * every element kind and the `<defs>` definitional container.
  */
 class IdAndDefsParseTest {
+    /** @covers SVG11.5.2.02 */
     @Test
     fun `id attribute parses on shapes and containers`() =
         runTest {

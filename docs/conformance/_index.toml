@@ -20,13 +20,13 @@ state = "pending"
 number = 5
 page = "struct.html"
 catalog = "svg11/ch05-document-structure.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 6
 page = "styling.html"
 catalog = "svg11/ch06-styling.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 7
@@ -50,7 +50,7 @@ state = "seeded"
 number = 10
 page = "text.html"
 catalog = "svg11/ch10-text.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 11
@@ -62,25 +62,25 @@ state = "seeded"
 number = 12
 page = "color.html"
 catalog = "svg11/ch12-color.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 13
 page = "pservers.html"
 catalog = "svg11/ch13-gradients-patterns.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 14
 page = "masking.html"
 catalog = "svg11/ch14-clipping-masking-compositing.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 15
 page = "filters.html"
 catalog = "svg11/ch15-filter-effects.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 16
@@ -92,7 +92,7 @@ state = "pending"
 number = 17
 page = "linking.html"
 catalog = "svg11/ch17-linking.toml"
-state = "pending"
+state = "seeded"
 
 [[chapter]]
 number = 18

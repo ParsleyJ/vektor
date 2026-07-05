@@ -52,6 +52,7 @@ class MaskResolutionUnitTest {
 
     // ---- T5: objectBoundingBox default region -----------------------------------
 
+    /** @covers SVG11.14.4.09, SVG11.14.4.10 */
     @Test
     fun `objectBoundingBox mask with no explicit region produces the SVG default expansion`() {
         // Default mask: maskUnits=OBJECT_BOUNDING_BOX, no x/y/w/h authored.
@@ -102,6 +103,7 @@ class MaskResolutionUnitTest {
         assertCloseTo(96f, spec.region.height, "em region.height at fontSize=32")
     }
 
+    /** @covers SVG11.14.4.04 */
     @Test
     fun `userSpaceOnUse mask with explicit region uses that rect verbatim`() {
         val doc =
@@ -122,6 +124,7 @@ class MaskResolutionUnitTest {
 
     // ---- T7: maskContentUnits=objectBoundingBox content CTM --------------------
 
+    /** @covers SVG11.14.4.07 */
     @Test
     fun `maskContentUnits objectBoundingBox lowering receives node with bbox-scaled transform`() {
         // When maskContentUnits=OBJECT_BOUNDING_BOX the implementation must compose a

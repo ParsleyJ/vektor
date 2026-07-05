@@ -19,6 +19,7 @@ import kotlin.test.assertIs
  * and the self-closing/empty forms.
  */
 class GroupParseTest {
+    /** @covers SVG11.5.2.01 */
     @Test
     fun `g parses with transform style and children in order`() =
         runTest {
@@ -43,6 +44,7 @@ class GroupParseTest {
             assertIs<SvgRect>(g.children[1])
         }
 
+    /** @covers SVG11.5.2.03 */
     @Test
     fun `nested g parses recursively`() =
         runTest {

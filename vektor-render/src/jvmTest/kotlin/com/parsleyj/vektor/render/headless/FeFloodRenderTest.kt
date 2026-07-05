@@ -48,6 +48,7 @@ class FeFloodRenderTest {
      * FORWARD LOCK: the render seam is REAL; passes at scaffold. Guards that
      * `RenderEffectSpec.Flood` reaches the skiko fill path and produces the
      * correct colour.
+     * @covers SVG11.15.16.01
      */
     @Test
     fun `feFlood fills the element region with the flood color`() {

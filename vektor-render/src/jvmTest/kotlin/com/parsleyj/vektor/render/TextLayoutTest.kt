@@ -99,6 +99,7 @@ class TextLayoutTest {
 
     private fun measurer() = platformTextMeasurer().let(::assertNotNull)
 
+    /** @covers SVG11.10.4.01 */
     @Test
     fun `single START run lays out one chunk anchored at the pen origin`() {
         val node = textNode(10f, 40f, run("Hxg", style = style(anchor = TextAnchor.START)))
@@ -118,6 +119,7 @@ class TextLayoutTest {
         )
     }
 
+    /** @covers SVG11.10.9.1.01, SVG11.10.9.1.03 */
     @Test
     fun `anchorShift is 0 for START, -width for END, -width over 2 for MIDDLE`() {
         val content = "mmmm"
@@ -189,6 +191,7 @@ class TextLayoutTest {
         )
     }
 
+    /** @covers SVG11.10.4.03 */
     @Test
     fun `a relative dx run stays in the same chunk and advances the pen monotonically`() {
         val node =

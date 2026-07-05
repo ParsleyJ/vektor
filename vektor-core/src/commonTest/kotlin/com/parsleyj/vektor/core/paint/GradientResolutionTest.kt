@@ -72,6 +72,7 @@ class GradientResolutionTest {
 
     // ---- linear, units, transform ---------------------------------------------
 
+    /** @covers SVG11.13.2.2.05, SVG11.13.2.2.07 */
     @Test
     fun `linear OBB defaults resolve to the unit x axis with the bbox map`() {
         val d =
@@ -97,6 +98,7 @@ class GradientResolutionTest {
         assertEquals(1f, g.alpha)
     }
 
+    /** @covers SVG11.13.2.2.06 */
     @Test
     fun `userSpace percentages resolve against the viewport axes`() {
         val d =
@@ -119,6 +121,7 @@ class GradientResolutionTest {
         assertEquals(Affine.identity(), g.transform)
     }
 
+    /** @covers SVG11.13.2.2.01, SVG11.13.2.2.02, SVG11.13.2.2.03, SVG11.13.2.2.04 */
     @Test
     fun `userSpace defaults are viewport percentages not user units`() {
         // Spec defaults are PERCENTAGES (x1=0% y1=0% x2=100% y2=0%):
@@ -219,6 +222,7 @@ class GradientResolutionTest {
 
     // ---- href chains -----------------------------------------------------------
 
+    /** @covers SVG11.13.2.2.09 */
     @Test
     fun `href chain borrows stops and unset attributes`() {
         val d =
@@ -235,6 +239,7 @@ class GradientResolutionTest {
         assertEquals(Point(0.75f, 0f), g.to, "own x2 wins")
     }
 
+    /** @covers SVG11.13.2.3.01, SVG11.13.2.3.02, SVG11.13.2.3.05 */
     @Test
     fun `cross-type href borrows stops into a radial`() {
         val d =
@@ -268,12 +273,14 @@ class GradientResolutionTest {
 
     // ---- spec edge cases -------------------------------------------------------
 
+    /** @covers SVG11.13.2.4.03 */
     @Test
     fun `zero stops resolve to None`() {
         val d = doc { linearGradient(id = "g") }
         assertEquals(ResolvedPaint.None, resolve(d).first)
     }
 
+    /** @covers SVG11.13.2.4.04 */
     @Test
     fun `one stop resolves to a solid of that stop`() {
         val d = doc { linearGradient(id = "g") { stop(0.5f, TestColors.RED, opacity = 0.5f) } }
@@ -282,6 +289,7 @@ class GradientResolutionTest {
         assertEquals(0.25f, solid.color.a, absoluteTolerance = 1e-6f, message = "stopOpacity × alpha")
     }
 
+    /** @covers SVG11.13.2.2.08 */
     @Test
     fun `zero-length linear vector paints the last stop`() {
         val d =
@@ -301,6 +309,7 @@ class GradientResolutionTest {
         assertEquals(TestColors.BLUE, solid.color)
     }
 
+    /** @covers SVG11.13.2.3.03, SVG11.13.2.3.04 */
     @Test
     fun `zero radius paints the last stop and negative radius paints nothing`() {
         val zero =
@@ -338,6 +347,7 @@ class GradientResolutionTest {
         assertEquals(1f, g.stops[1].color.a)
     }
 
+    /** @covers SVG11.13.2.3.06, SVG11.13.2.3.07 */
     @Test
     fun `focal point is null when it coincides with the center`() {
         val d =

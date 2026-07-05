@@ -93,6 +93,7 @@ class FeConvolveMatrixParseTest {
      * orderX and orderY default to 3. A 9-value kernelMatrix is required.
      *
      * RED: stub returns inError=true → assertFalse(inError) fails.
+     * @covers SVG11.15.13.01
      */
     @Test
     fun `unset order defaults to three by three`() =
@@ -181,6 +182,7 @@ class FeConvolveMatrixParseTest {
      * be stored as-is.
      *
      * RED: stub always returns inError=true → assertFalse(inError) fails.
+     * @covers SVG11.15.13.04
      */
     @Test
     fun `bias defaults to zero and parses negative values`() =
@@ -215,6 +217,7 @@ class FeConvolveMatrixParseTest {
      * RED: stub always returns inError=true → assertFalse(inError) fails.
      * (stub happens to return targetX=1,targetY=1 which is the correct default,
      * but since inError=true the overall assertFalse gate fails.)
+     * @covers SVG11.15.13.05
      */
     @Test
     fun `targetX and targetY default to floor of order over two`() =
@@ -323,6 +326,7 @@ class FeConvolveMatrixParseTest {
      * primitive in-error.
      *
      * FORWARD LOCK: stub returns inError=true, which is the correct behavior here.
+     * @covers SVG11.15.13.03
      */
     @Test
     fun `explicit zero divisor marks the primitive in error`() =
@@ -397,6 +401,7 @@ class FeConvolveMatrixParseTest {
      *
      * FORWARD LOCK: stub returns inError=true (stub kernel is empty, which is
      * also too few values — this will still be inError on GREEN).
+     * @covers SVG11.15.13.02
      */
     @Test
     fun `kernel with too few values is in error`() =

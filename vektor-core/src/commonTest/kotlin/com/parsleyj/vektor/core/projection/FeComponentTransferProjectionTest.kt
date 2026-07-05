@@ -56,6 +56,7 @@ class FeComponentTransferProjectionTest {
      * C' = 0.5·C + 0.25, clamped to [0,1].
      * lut[0]  = round((0.5·0   + 0.25)·255) = round(63.75) = 64
      * lut[255]= round((0.5·1   + 0.25)·255) = round(191.25) = 191
+     * @covers SVG11.15.11.02
      */
     @Test
     fun `linear slope half intercept quarter lowers correctly`() {
@@ -153,6 +154,7 @@ class FeComponentTransferProjectionTest {
     /**
      * n=0 entries: SVG spec says n<2 table is identity.
      * FORWARD LOCK — stub returns identityLut, so this passes now.
+     * @covers SVG11.15.11.03
      */
     @Test
     fun `empty table lowers to identity ramp`() {

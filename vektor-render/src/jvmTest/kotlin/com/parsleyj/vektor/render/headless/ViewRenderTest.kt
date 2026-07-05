@@ -36,6 +36,7 @@ class ViewRenderTest {
             """<rect x="0" y="0" width="32" height="64" fill="red"/>""" +
             """</svg>"""
 
+    /** @covers SVG11.17.3.2.04 */
     @Test
     fun `rasterize without viewId places red rect in left half of canvas`() {
         val doc = runBlocking { parse(svgSource).doc }

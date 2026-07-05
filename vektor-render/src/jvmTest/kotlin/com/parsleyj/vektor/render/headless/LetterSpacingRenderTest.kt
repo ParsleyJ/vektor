@@ -67,6 +67,7 @@ class LetterSpacingRenderTest {
     // Advance widens: positive letter-spacing spreads glyphs further apart
     // =========================================================================
 
+    /** @covers SVG11.10.11.01 */
     @Test
     fun `positive letter-spacing yields a strictly wider inked extent than zero spacing`() {
         // "IIIII" — five thin glyphs. At letterSpacing=0 the glyphs are

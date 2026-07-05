@@ -80,6 +80,7 @@ class FeMorphologyParseTest {
      * `<feMorphology/>` with no `operator` attribute must default to [MorphologyOperator.Erode].
      *
      * FORWARD LOCK: stub already returns Erode.
+     * @covers SVG11.15.20.01
      */
     @Test
     fun `feMorphology defaults operator to erode when absent`() =

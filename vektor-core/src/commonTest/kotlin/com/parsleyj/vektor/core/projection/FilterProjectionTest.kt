@@ -55,6 +55,7 @@ class FilterProjectionTest {
 
     // ---- definitional skip ---------------------------------------------------
 
+    /** @covers SVG11.15.3.03 */
     @Test
     fun `filter element emits no direct renderables`() {
         val doc =
@@ -153,6 +154,7 @@ class FilterProjectionTest {
 
     // ---- AC5b: filtered leaf wraps in a Container ---------------------------
 
+    /** @covers SVG11.15.4.01 */
     @Test
     fun `filtered leaf rect wraps in a Container carrying the Blur effect`() {
         val doc =

@@ -114,6 +114,7 @@ class NestedSvgParseTest {
             assertNull(inner.style.clipPath, "the inner fit group carries no clip either")
         }
 
+    /** @covers SVG11.5.1.02 */
     @Test
     fun `nested svg without authored size is not clipped`() =
         runTest {
@@ -137,6 +138,7 @@ class NestedSvgParseTest {
             )
         }
 
+    /** @covers SVG11.5.1.03 */
     @Test
     fun `zero size disables the nested svg entirely`() =
         runTest {

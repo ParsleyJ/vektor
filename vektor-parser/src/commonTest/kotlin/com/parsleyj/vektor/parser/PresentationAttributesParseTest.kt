@@ -51,6 +51,7 @@ class PresentationAttributesParseTest {
     // Full presentation-attribute round-trip
     // =========================================================================
 
+    /** @covers SVG11.6.3.01, SVG11.6.4.01, SVG11.6.4.02 */
     @Test
     fun `all 13 presentation attributes on a rect are parsed into correct Style fields`() =
         runTest {
@@ -105,6 +106,7 @@ class PresentationAttributesParseTest {
     // style="" attribute overrides presentation attributes
     // =========================================================================
 
+    /** @covers SVG11.6.4.05 */
     @Test
     fun `style attribute fill overrides presentation attribute fill`() =
         runTest {
@@ -126,6 +128,7 @@ class PresentationAttributesParseTest {
             assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
         }
 
+    /** @covers SVG11.6.6.03 */
     @Test
     fun `multiple distinct declarations in style attribute are all applied`() =
         runTest {

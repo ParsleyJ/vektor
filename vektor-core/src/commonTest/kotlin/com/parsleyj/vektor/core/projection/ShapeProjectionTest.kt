@@ -342,6 +342,7 @@ class ShapeProjectionTest {
 
     // ---- a11y nodes --------------------------------------------------------
 
+    /** @covers SVG11.5.4.01 */
     @Test
     fun `a11y nodes project to no renderables`() {
         projectNothing {

@@ -82,6 +82,7 @@ class TextRenderTest {
             }
         }
 
+    /** @covers SVG11.10.9.1.02 */
     @Test
     fun `text-anchor middle straddles the anchor x`() {
         val start = RenderTestSupport.rasterizeToPixels(anchorDoc(TextAnchor.START), RenderTestSupport.WIDE_CANVAS)
@@ -213,6 +214,7 @@ class TextRenderTest {
      *
      * Constructed directly with [Style] so the RED is the TextLayout gap, not
      * the [parseSvgDirection] parser stub.
+     * @covers SVG11.10.9.1.04
      */
     @Test
     fun `direction rtl with start anchor puts ink to the left of the anchor x`() {

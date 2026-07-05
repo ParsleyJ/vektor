@@ -21,6 +21,7 @@ class ColorTest {
         assertCloseTo(expected.a, resolved.a, message = "a channel")
     }
 
+    /** @covers SVG11.12.2.08 */
     @Test
     fun `parse - short hex expands each nibble`() {
         assertResolvedClose(
@@ -37,6 +38,7 @@ class ColorTest {
         )
     }
 
+    /** @covers SVG11.12.2.07 */
     @Test
     fun `parse - long hex`() {
         assertResolvedClose(
@@ -65,6 +67,7 @@ class ColorTest {
         )
     }
 
+    /** @covers SVG11.12.2.09 */
     @Test
     fun `parse - rgb with int channels`() {
         assertResolvedClose(
@@ -73,6 +76,7 @@ class ColorTest {
         )
     }
 
+    /** @covers SVG11.12.2.10 */
     @Test
     fun `parse - rgb with percent channels`() {
         assertResolvedClose(
@@ -166,6 +170,7 @@ class ColorTest {
         assertResolvedClose(Color.Resolved(1f, 0f, 0f, 1f), Color.parse("RED"))
     }
 
+    /** @covers SVG11.12.2.06 */
     @Test
     fun `every named color parses`() {
         for ((name, _) in CssNamedColors.all) {

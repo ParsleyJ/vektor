@@ -39,6 +39,7 @@ class PerCharacterFlatteningTest {
         assertEquals(50f, runs[1].x)
     }
 
+    /** @covers SVG11.10.4.02 */
     @Test
     fun `text x list positions each character absolutely`() {
         val text =
@@ -55,6 +56,7 @@ class PerCharacterFlatteningTest {
         runs.forEach { assertNull(it.rotate, "no rotate list → no rotation") }
     }
 
+    /** @covers SVG11.10.5.02 */
     @Test
     fun `x list shorter than content leaves trailing characters flowing`() {
         val text =
@@ -69,6 +71,7 @@ class PerCharacterFlatteningTest {
         assertNull(runs[3].x)
     }
 
+    /** @covers SVG11.10.4.04, SVG11.10.5.03 */
     @Test
     fun `rotate last value persists for trailing characters`() {
         val text =
@@ -134,6 +137,7 @@ class PerCharacterFlatteningTest {
         assertEquals(List(3) { 0 }, flattened.runs.map { it.lengthGroup }, "every character indexes the element's group")
     }
 
+    /** @covers SVG11.10.5.05 */
     @Test
     fun `tspan textLength opens an innermost group for its own characters only`() {
         val text =

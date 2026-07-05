@@ -36,6 +36,7 @@ class StyleParserTest {
     // parseStyleDeclarations
     // =========================================================================
 
+    /** @covers SVG11.6.12.01 */
     @Test
     fun `two declarations are returned in source order with trimmed names and values`() {
         val decls = parseStyleDeclarations("fill: red; stroke: blue")

@@ -101,6 +101,7 @@ class TextPathPlacementTest {
         )
     }
 
+    /** @covers SVG11.10.13.2.02 */
     @Test
     fun `startOffset in USER units is unchanged`() {
         val offsetValue = 20f
@@ -120,6 +121,7 @@ class TextPathPlacementTest {
         )
     }
 
+    /** @covers SVG11.10.13.2.01 */
     @Test
     fun `startOffset as PERCENT of path length is correct`() {
         // 10% of total=100 → offset = 10 user units

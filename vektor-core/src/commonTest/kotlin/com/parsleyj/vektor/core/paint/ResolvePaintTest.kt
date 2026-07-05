@@ -219,6 +219,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.12.2.01 */
     @Test
     fun `Paint CurrentColor with style color set resolves to Solid of that color`() {
         // fill=CurrentColor, style.color=green → Solid(green)
@@ -236,6 +237,7 @@ class ResolvePaintTest {
         assertEquals(green.b, fill.color.b, "b must match green.b")
     }
 
+    /** @covers SVG11.12.2.04 */
     @Test
     fun `Paint CurrentColor with no color in style resolves to INITIAL black`() {
         // fill=CurrentColor, no color set → INITIAL black

@@ -72,6 +72,7 @@ class VerticalTextLayoutTest {
         )
     }
 
+    /** @covers SVG11.10.7.2.01 */
     @Test
     fun `cjk glyphs stay upright and advance one em`() {
         val chunks = layoutVerticalText(node(ResolvedTextRun("日本", null, null, 0f, 0f, style = style(fontSize = 64f))), measurer())
