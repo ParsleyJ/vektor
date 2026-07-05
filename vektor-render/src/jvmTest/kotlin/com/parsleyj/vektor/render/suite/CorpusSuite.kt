@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render.suite
 
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.io.path.exists
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,11 +56,18 @@ internal fun runCorpusSuite(
 
     if (enforceFloors) {
         assertTrue(result.passed, "$label: fixtures below SSIM floor: ${result.failures}")
-    } else if (result.failures.isNotEmpty()) {
+    } else {
+        // Advisory: emit every fixture's measured VeKTor-vs-Chromium SSIM, worst margin
+        // first, so a single CI run yields a ready-to-pin floor table (issue #127).
+        val table =
+            result.scores
+                .sortedBy { it.score - it.floor }
+                .joinToString("\n  ") {
+                    val mark = if (it.score < it.floor) "BELOW" else "ok   "
+                    String.format(Locale.ROOT, "%s  %6.2f  (floor %5.1f)  %s", mark, it.score, it.floor, it.relPath)
+                }
         println(
-            "[$label ADVISORY] ${result.failures.size} fixture(s) below provisional floor " +
-                "(floors not yet VeKTor-probed — issue #127):\n  " +
-                result.failures.joinToString("\n  "),
+            "[$label ADVISORY] measured SSIM vs Chromium oracle (floors provisional — issue #127):\n  " + table,
         )
     }
 }
