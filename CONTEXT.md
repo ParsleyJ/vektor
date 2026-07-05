@@ -307,3 +307,18 @@ conformance suite:
    `viewport-fill`, `non-scaling-stroke`), acceptance is entirely via unit tests in
    `vektor-core` / `vektor-parser`. AndroidSVG is used as an informal semantic
    reference but not as a pixel oracle.
+
+### Requirement-level conformance traceability (ADR-0022)
+
+Complementing the pixel oracle, the **SVG 1.1 (Second Edition)** spec is
+catalogued as machine-readable **requirements** under `docs/conformance/svg11/`
+(one TOML per chapter). Each **requirement** has a stable id
+`SVG11.<section>.<ordinal>`, verbatim normative text, and a `status`. A test
+maps to a requirement via a `@covers SVG11.x.y.zz` KDoc marker (or inline
+`// covers:`). `ConformanceTraceabilityTest` in the `:vektor-conformance` module
+(a plain `kotlin("jvm")` tooling module) runs under `./gradlew check` and
+enforces that every `implemented` requirement is covered, that markers name real
+ids, and that backlog/excluded statuses stay honest. Enforcement is **graduated**
+like the resvg SSIM floors: only `implemented` requirements are hard-required, so
+chapters ingest as backlog and graduate one test at a time. See
+`docs/conformance/README.md`.

@@ -1,0 +1,113 @@
+# Registry of SVG 1.1 (Second Edition) chapters, consumed by the ingester
+# (tools/ingest-svg11.main.kts). `state` tracks rollout:
+#   seeded  -> a catalog file exists and has curated statuses
+#   pending -> not yet ingested; the ingester will create a backlog catalog
+#
+# Rollout is chapter-by-chapter (see ../adr/0022-conformance-requirement-traceability.md):
+# only `implemented` requirements are enforced, so pending chapters cost nothing
+# until a maintainer ingests and triages them.
+
+edition = "SVG 1.1 (Second Edition)"
+base_url = "https://www.w3.org/TR/SVG11/"
+
+[[chapter]]
+number = 3
+page = "render.html"
+catalog = "svg11/ch03-rendering-model.toml"
+state = "pending"
+
+[[chapter]]
+number = 5
+page = "struct.html"
+catalog = "svg11/ch05-document-structure.toml"
+state = "pending"
+
+[[chapter]]
+number = 6
+page = "styling.html"
+catalog = "svg11/ch06-styling.toml"
+state = "pending"
+
+[[chapter]]
+number = 7
+page = "coords.html"
+catalog = "svg11/ch07-coordinate-systems.toml"
+state = "pending"
+
+[[chapter]]
+number = 8
+page = "paths.html"
+catalog = "svg11/ch08-paths.toml"
+state = "pending"
+
+[[chapter]]
+number = 9
+page = "shapes.html"
+catalog = "svg11/ch09-basic-shapes.toml"
+state = "seeded"
+
+[[chapter]]
+number = 10
+page = "text.html"
+catalog = "svg11/ch10-text.toml"
+state = "pending"
+
+[[chapter]]
+number = 11
+page = "painting.html"
+catalog = "svg11/ch11-painting.toml"
+state = "pending"
+
+[[chapter]]
+number = 12
+page = "color.html"
+catalog = "svg11/ch12-color.toml"
+state = "pending"
+
+[[chapter]]
+number = 13
+page = "pservers.html"
+catalog = "svg11/ch13-gradients-patterns.toml"
+state = "pending"
+
+[[chapter]]
+number = 14
+page = "masking.html"
+catalog = "svg11/ch14-clipping-masking-compositing.toml"
+state = "pending"
+
+[[chapter]]
+number = 15
+page = "filters.html"
+catalog = "svg11/ch15-filter-effects.toml"
+state = "pending"
+
+[[chapter]]
+number = 16
+page = "interact.html"
+catalog = "svg11/ch16-interactivity.toml"
+state = "pending"
+
+[[chapter]]
+number = 17
+page = "linking.html"
+catalog = "svg11/ch17-linking.toml"
+state = "pending"
+
+[[chapter]]
+number = 18
+page = "script.html"
+catalog = "svg11/ch18-scripting.toml"
+state = "pending"
+
+[[chapter]]
+number = 19
+page = "animate.html"
+catalog = "svg11/ch19-animation.toml"
+state = "pending"
+
+[[chapter]]
+number = 20
+page = "fonts.html"
+catalog = "svg11/ch20-fonts.toml"
+state = "pending"

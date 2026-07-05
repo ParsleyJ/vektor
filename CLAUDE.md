@@ -21,3 +21,7 @@ Five canonical triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `r
 ### Domain docs
 
 Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Conformance traceability
+
+The SVG 1.1 spec is catalogued as machine-readable requirements under `docs/conformance/`, and `ConformanceTraceabilityTest` (`:vektor-conformance`) enforces that every `implemented` requirement has a covering test. When a test verifies a specific SVG 1.1 normative statement, tag it with a `@covers SVG11.<section>.<ordinal>` KDoc marker (or inline `// covers: <id>`). See `docs/conformance/README.md` and `docs/agents/conformance.md`.
