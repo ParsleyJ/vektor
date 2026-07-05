@@ -3,9 +3,11 @@
 #
 # MEASURED (issue #127): VeKTor-vs-Chromium SSIM pinned from a real parity build
 # (see PR #260 / ORACLE_PIN.md ratchet). Floors are floor(score) - MARGIN, MARGIN 1
-# for score >= 99 else 2. Two feature gaps that render visibly wrong (well below 90)
-# are tagged "fail" — a regression sentinel that stays green while the gap exists and
-# fires (forcing graduation to a numeric floor) once VeKTor implements the feature.
+# for score >= 99 else 2.
+#
+# This corpus surfaced two feature gaps, both since fixed and pinned at 99:
+# non-invertible gradientTransform -> paint-server fallback, and SVG2 rx/ry:auto
+# ellipse-radius resolution.
 #
 # Note: <marker> renders correctly here (89.6 .. 100.00), contradicting the earlier
 # "markers deferred" assumption — they are pinned as ordinary floors, not skipped.
@@ -25,14 +27,14 @@
 # --- pservers ---
 "pservers/gradient-color-interpolation.svg" = 98             # measured 99.25
 "pservers/gradient-objectBoundingBox-absolute-units.svg" = 95   # measured 97.90
-"pservers/gradient-transform-01.svg" = "fail"   # measured 83.99 — non-invertible gradientTransform should fall back to solid paint; unimplemented
-"pservers/gradient-transform-02.svg" = "fail"   # measured 83.99 — non-invertible gradientTransform should fall back to solid paint; unimplemented
+"pservers/gradient-transform-01.svg" = 99       # measured 100.00 — non-invertible gradientTransform falls back to solid paint
+"pservers/gradient-transform-02.svg" = 99       # measured 100.00 — non-invertible gradientTransform falls back to solid paint
 "pservers/pattern-transform-03.svg" = 95        # measured 97.31
 
 # --- shapes ---
 "shapes/ellipse-01.svg" = 99            # measured 100.00
-"shapes/ellipse-03.svg" = "fail"        # measured 86.44 — SVG2 CSS geometry `rx: auto` not resolved to ry
-"shapes/ellipse-06.svg" = "fail"        # measured 86.44 — SVG2 CSS geometry `rx` default auto not resolved to ry
+"shapes/ellipse-03.svg" = 99            # measured 100.00 — SVG2 `rx: auto` resolves to ry
+"shapes/ellipse-06.svg" = 99            # measured 100.00 — SVG2 `rx` default auto resolves to ry
 "shapes/line-dasharray.svg" = 98        # measured 99.41
 "shapes/rect-01.svg" = 99               # measured 100.00
 "shapes/rect-02.svg" = 99               # measured 100.00

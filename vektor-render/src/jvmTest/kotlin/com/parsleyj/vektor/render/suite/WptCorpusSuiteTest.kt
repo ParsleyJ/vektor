@@ -13,10 +13,9 @@ import kotlin.test.Test
  * with the actively-maintained W3C conformance corpus.
  *
  * Floors are pinned from a measured VeKTor-vs-Chromium build (issue #127; see
- * `wpt-expected.toml`). Two feature gaps that render visibly wrong — non-invertible
- * `gradientTransform` fallback and SVG2 `rx`/`ry: auto` resolution — are tagged
- * `"fail"`: a sentinel that stays green while the gap exists and fires once VeKTor
- * implements the feature. `<marker>` renders correctly and is pinned normally.
+ * `wpt-expected.toml`). This corpus surfaced two feature gaps — non-invertible
+ * `gradientTransform` fallback and SVG2 `rx`/`ry: auto` resolution — both since
+ * fixed and pinned at 99. `<marker>` renders correctly and is pinned normally.
  */
 class WptCorpusSuiteTest {
     @Test

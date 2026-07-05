@@ -3,8 +3,6 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.core.SvgIssue
 
 private const val UNKNOWN_ELEMENT_PREFIX = "skipping unsupported element <"
-private const val URL_FALLBACK_PREFIX = "ignoring url() fallback in "
-private const val URL_FALLBACK_SUFFIX = "unsupported until paint servers land"
 
 /**
  * Probes a parsed asset against VeKTor's supported scope, answering
@@ -22,8 +20,6 @@ private const val URL_FALLBACK_SUFFIX = "unsupported until paint servers land"
  * ### Stable feature vocabulary
  * - `"element:<tag>"` — an unsupported or unknown SVG element by tag name
  *   (e.g. `"element:switch"`, `"element:foreignObject"`).
- * - `"paint:url-fallback"` — a `url()` paint reference with a fallback colour,
- *   before paint servers land.
  *
  * These strings are a **stable API surface** — consumers may compare, store,
  * or allowlist them across releases.
@@ -61,10 +57,6 @@ private fun featureOf(issue: SvgIssue): String? {
                     .substringBefore(' ')
                     .trim()
             "element:$tag"
-        }
-
-        msg.startsWith(URL_FALLBACK_PREFIX) && msg.endsWith(URL_FALLBACK_SUFFIX) -> {
-            "paint:url-fallback"
         }
 
         else -> {

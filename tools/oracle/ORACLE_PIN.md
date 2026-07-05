@@ -63,12 +63,12 @@ margins absorb cross-platform Skia AA drift (geometry/paint fixtures are stable)
   icons together; a per-icon floor would only add churn.
 - **wpt** — per-feature floors at `floor(score) − MARGIN` (MARGIN 1 for score ≥ 99
   else 2). `<marker>` renders correctly (89.6 .. 100.00) — it is **not** deferred,
-  contrary to the earlier assumption. Two feature gaps that render visibly wrong
-  (well below 90) are tagged `"fail"` — a sentinel that stays green while the gap
-  exists and fires (forcing graduation) once VeKTor implements the feature:
-  - `pservers/gradient-transform-01/02` — non-invertible `gradientTransform` should
-    fall back to solid paint; unimplemented (83.99).
-  - `shapes/ellipse-03/06` — SVG2 CSS geometry `rx`/`ry: auto` not resolved (86.44).
+  contrary to the earlier assumption. This corpus surfaced two feature gaps that
+  rendered visibly wrong (~84–86); both were fixed and are now pinned at 99:
+  - `pservers/gradient-transform-01/02` — non-invertible `gradientTransform` now
+    falls back to the paint's fallback color (SVG `<paint>` fallback support).
+  - `shapes/ellipse-03/06` — SVG2 `rx`/`ry: auto` ellipse radii now resolve to the
+    other axis.
 
 ### Re-pinning (after adding or regenerating fixtures)
 
