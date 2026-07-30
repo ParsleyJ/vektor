@@ -43,14 +43,17 @@ kotlin {
     }
 }
 
-// Compose composition tests (those in any `.composition.*` package) block on
-// Skiko's `waitForIdle`, which never settles outside a controlled environment
-// (headless JVM hosts, and the iOS simulator, where `waitForIdle` spins for
-// 75+ minutes): the default `check` would hang. Exclude them from EVERY test
-// task type (AbstractTestTask covers JVM `Test`, KotlinNativeSimulatorTest,
-// and the JS/wasm browser test tasks — `Test` alone gates only the JVM, which
-// is how the iOS-sim run ended up executing them). Opt back in with
-// `-Pcomposition` (CI sets it, behind `xvfb`) where a framebuffer is available.
+// Compose composition tests (those in any `.composition.*` package) are
+// excluded from EVERY default test task and opted back in with `-Pcomposition`
+// (AbstractTestTask covers JVM `Test`, KotlinNativeSimulatorTest, and the
+// JS/wasm browser test tasks — `Test` alone gates only the JVM, which is how
+// the iOS-sim run ended up executing them). Historical note: the gate's
+// original rationale — "Skiko's `waitForIdle` never settles outside a
+// controlled environment" — was actually a Vektor recomposition-loop bug
+// (composable defaults minting fresh produceState keys per pass); with that
+// fixed, the suite is green headless on JVM and the iOS simulator in seconds.
+// The gate remains because the browser targets' Skiko/Karma environment is
+// still broken (#286); whether to un-gate by default is a #286 decision.
 tasks.withType<AbstractTestTask>().configureEach {
     val composition = providers.gradleProperty("composition").isPresent
     if (!composition) {

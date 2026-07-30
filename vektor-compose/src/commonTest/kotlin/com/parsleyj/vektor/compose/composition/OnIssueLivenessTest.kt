@@ -68,6 +68,17 @@ import kotlin.test.assertTrue
  * `waitForIdle()` hangs — "Suspicious! waitForIdle has not finished");
  * the mount test asserts after a single mount `waitForIdle()` with no
  * subsequent state mutation. NO resize anywhere.
+ *
+ * POSTSCRIPT (2026-07): the calibration above was measured against a
+ * `Vektor` whose composable defaults re-keyed the prepared `produceState`
+ * every recomposition — an infinite loop that both CAUSED the "Skiko
+ * never-idle wedge" and MASKED this contract: the "live" delivery to B it
+ * observed came from loop re-runs of `prepareSvg`, not from the in-flight
+ * one. Once the loop was fixed, this test went genuinely RED (the
+ * in-flight `prepareSvg` had frozen callback A at call time) and drove the
+ * real fix: `Vektor` now hands emitting paths a stable wrapper that
+ * re-reads the `rememberUpdatedState` value at emission time. So this is
+ * a true RED-driver after all, not just a characterization.
  */
 @OptIn(ExperimentalTestApi::class)
 class OnIssueLivenessTest {
