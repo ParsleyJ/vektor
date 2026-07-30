@@ -1,4 +1,4 @@
-import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.AbstractTestTask
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -44,16 +44,19 @@ kotlin {
 }
 
 // Compose composition tests (those in any `.composition.*` package) block on
-// Skiko's `waitForIdle`, which never settles on a headless JVM host (e.g. local
-// `macos_x64`): the default `jvmTest`/`check` would hang forever. Exclude them
-// by default so `check` always terminates; opt back in with `-Pcomposition`
-// (CI sets it, behind `xvfb`) to run them where a framebuffer is available.
-tasks.withType<Test>().configureEach {
+// Skiko's `waitForIdle`, which never settles outside a controlled environment
+// (headless JVM hosts, and the iOS simulator, where `waitForIdle` spins for
+// 75+ minutes): the default `check` would hang. Exclude them from EVERY test
+// task type (AbstractTestTask covers JVM `Test`, KotlinNativeSimulatorTest,
+// and the JS/wasm browser test tasks — `Test` alone gates only the JVM, which
+// is how the iOS-sim run ended up executing them). Opt back in with
+// `-Pcomposition` (CI sets it, behind `xvfb`) where a framebuffer is available.
+tasks.withType<AbstractTestTask>().configureEach {
     val composition = providers.gradleProperty("composition").isPresent
     if (!composition) {
-        filter {
-            isFailOnNoMatchingTests = false
-            excludeTestsMatching("*.composition.*")
-        }
+        // AbstractTestTask has no filter(Action) overload (that's on the JVM
+        // Test subtype), so configure the filter property directly.
+        filter.isFailOnNoMatchingTests = false
+        filter.excludeTestsMatching("*.composition.*")
     }
 }
