@@ -80,6 +80,10 @@ data class SvgRect internal constructor(
 /**
  * An `<ellipse>` shape with center ([cx], [cy]) and radii ([rx], [ry]).
  *
+ * A `null` radius means `auto` (SVG2 §10.4): it mirrors the other axis at
+ * projection time; both `auto` (or a non-positive mirror source) → the
+ * ellipse is not rendered.
+ *
  * The primary constructor is `internal`; mint via `Build.ellipse(...)`.
  */
 @ConsistentCopyVisibility
@@ -87,8 +91,8 @@ data class SvgEllipse internal constructor(
     override val nodeId: NodeId,
     val cx: Float,
     val cy: Float,
-    val rx: Float,
-    val ry: Float,
+    val rx: Float?,
+    val ry: Float?,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
@@ -109,15 +113,15 @@ data class SvgEllipse internal constructor(
                 set = { node, value -> node.copy(cy = value) },
             )
 
-        /** X radius (`rx`). */
-        val Rx: Attribute<SvgEllipse, Float> =
+        /** X radius (`rx`); null = auto (mirror [Ry]). */
+        val Rx: Attribute<SvgEllipse, Float?> =
             attribute(
                 get = { it.rx },
                 set = { node, value -> node.copy(rx = value) },
             )
 
-        /** Y radius (`ry`). */
-        val Ry: Attribute<SvgEllipse, Float> =
+        /** Y radius (`ry`); null = auto (mirror [Rx]). */
+        val Ry: Attribute<SvgEllipse, Float?> =
             attribute(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },

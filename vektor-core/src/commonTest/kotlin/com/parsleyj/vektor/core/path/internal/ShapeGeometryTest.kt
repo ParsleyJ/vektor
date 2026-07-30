@@ -91,6 +91,15 @@ class ShapeGeometryTest {
         assertNull(ShapeGeometry.mirroredEllipseRadius(-1f, 0f), "zero fallback is non-positive -> null")
     }
 
+    @Test
+    fun `mirroredEllipseRadius treats null as auto`() {
+        assertEquals(3f, ShapeGeometry.mirroredEllipseRadius(null, 3f), "auto mirrors to positive fallback")
+        assertEquals(2f, ShapeGeometry.mirroredEllipseRadius(2f, null), "a valid value ignores a null fallback")
+        assertNull(ShapeGeometry.mirroredEllipseRadius(null, null), "both auto does not render")
+        assertNull(ShapeGeometry.mirroredEllipseRadius(null, -1f), "auto with invalid fallback does not render")
+        assertNull(ShapeGeometry.mirroredEllipseRadius(null, 0f), "auto with zero fallback does not render")
+    }
+
     // ---- outset ----------------------------------------------------------------
 
     @Test

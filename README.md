@@ -46,6 +46,23 @@ For an on-screen Compose app, depend on **`:vektor-compose`** (it brings the res
 For a server/build-time rasterize pipeline, depend on **`:vektor-render`** only and
 skip the Compose runtime entirely.
 
+## Run the example catalog
+
+`:vektor-samples` ships a browsable catalog — one screen per supported SVG
+feature (shapes, gradients, masks, markers, filters, slot dispatch, …) plus
+interactive mutation demos. It is a single shared Compose `App()`; every
+platform app is just a thin host for it:
+
+```bash
+./gradlew :desktopApp:run          # Desktop (JVM) — fastest way to explore
+./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
+# Android: run the :androidApp configuration from Android Studio
+# iOS: open iosApp/ in Xcode (it builds :vektor-samples via a Run Script phase)
+```
+
+The catalog source (`vektor-samples/src/commonMain/.../samples/Catalog.kt`) is
+also the quickest working example of most APIs described below.
+
 ## Mutation — drive one attribute from app state
 
 `doc.set(...)` returns a **new** document in `O(depth-of-node)`, sharing structure
@@ -186,6 +203,22 @@ Baseline devices: Pixel 7, M1 MacBook, iPhone 13. Cross-platform rendering is he
 to a per-surface SSIM ≥ 90 bar (±5 for text-heavy content), not byte-identical
 output. See the resvg acceptance report under
 `vektor-render/build/reports/vektor/` after running `:vektor-render:jvmTest`.
+
+## For maintainers
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — modules, the parse → model →
+  projection → render pipeline, and the cross-cutting mechanisms.
+- [`docs/adding-a-feature.md`](docs/adding-a-feature.md) — the checklist for
+  adding an SVG element or presentation attribute.
+- [`docs/testing-map.md`](docs/testing-map.md) — which test suite guards which
+  kind of change (resvg parity, Chromium-oracle corpora, unit tests).
+- [`CONTEXT.md`](CONTEXT.md) — domain glossary; [`docs/adr/`](docs/adr/) — the
+  decision log.
+
+> `CLAUDE.md` and `docs/agents/` configure AI-agent workflows used to develop
+> this repo (issue conventions, style rules for agents). Human contributors can
+> skim them for the style rules but are not required to follow the agent
+> process.
 
 ## Migration from the POC
 
