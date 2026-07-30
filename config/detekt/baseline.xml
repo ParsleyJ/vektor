@@ -46,7 +46,7 @@
     <ID>CyclomaticComplexMethod:TextFlattening.kt$TextFlattening$private fun foldRunStyle( parent: Style, own: Style, ): Style</ID>
     <ID>CyclomaticComplexMethod:TransformOriginParser.kt$private fun parseTwoTokens( first: String, second: String, ): TransformOrigin?</ID>
     <ID>CyclomaticComplexMethod:TransformParser.kt$private fun transformFunction( name: String, args: List&lt;Float&gt;, ): Affine?</ID>
-    <ID>CyclomaticComplexMethod:Vektor.kt$@Composable fun Vektor( document: SvgDocument, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center, contentDescription: String? = null, assetResolver: AssetResolver = DataUriAssetResolver(), onIssue: (SvgIssue) -&gt; Unit = {}, slotResolver: SlotResolver = slotResolver { null }, debug: DebugOverlay? = null, )</ID>
+    <ID>CyclomaticComplexMethod:Vektor.kt$@Composable fun Vektor( document: SvgDocument, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center, contentDescription: String? = null, assetResolver: AssetResolver = DefaultAssetResolver, onIssue: (SvgIssue) -&gt; Unit = {}, slotResolver: SlotResolver = NoopSlotResolver, debug: DebugOverlay? = null, )</ID>
     <ID>CyclomaticComplexMethod:XmlPull.kt$XmlPull$fun next(): XmlEvent</ID>
     <ID>CyclomaticComplexMethod:XmlPull.kt$XmlPull$private fun readAttributes()</ID>
     <ID>LargeClass:ProjectGeometry.kt$BasicShapesProjectGeometry : ProjectGeometry</ID>

@@ -15,7 +15,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -112,16 +111,20 @@ fun rememberSvgPainter(
     document: SvgDocument,
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
-    assetResolver: AssetResolver = DataUriAssetResolver(),
+    assetResolver: AssetResolver = DefaultAssetResolver,
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
     val currentOnIssue by rememberUpdatedState(onIssue)
+    // Stable wrapper re-reading the state at EMISSION time, so a prepareSvg
+    // suspended across an onIssue swap still reports to the live callback
+    // (issue #50 — same contract as [Vektor]).
+    val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     val prepared by produceState(
-        initialValue = prepareSvgUnloaded(document, onIssue = currentOnIssue),
+        initialValue = prepareSvgUnloaded(document, onIssue = liveOnIssue),
         document,
         assetResolver,
     ) {
-        value = prepareSvg(document, assetResolver, currentOnIssue)
+        value = prepareSvg(document, assetResolver, liveOnIssue)
     }
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
