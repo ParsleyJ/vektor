@@ -2130,15 +2130,13 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
 internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
     val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
     val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
-    // Absent (or `auto`) rx/ry default to the auto sentinel: the radius mirrors the
-    // other axis downstream (SVG2 §10.4). Only an explicitly-present negative radius
+    // An absent rx/ry stays null = auto: the radius mirrors the other axis at
+    // projection time (SVG2 §10.4). Only an explicitly-present negative radius
     // is an authoring error worth warning about — the auto default is legitimate.
-    val rxAttr = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
-    val ryAttr = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
-    rxAttr?.let { ctx.warnIfNegative("rx", it) }
-    ryAttr?.let { ctx.warnIfNegative("ry", it) }
-    val rx = rxAttr ?: AUTO_ELLIPSE_RADIUS
-    val ry = ryAttr ?: AUTO_ELLIPSE_RADIUS
+    val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
+    val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
+    rx?.let { ctx.warnIfNegative("rx", it) }
+    ry?.let { ctx.warnIfNegative("ry", it) }
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("ellipse")
     val node =

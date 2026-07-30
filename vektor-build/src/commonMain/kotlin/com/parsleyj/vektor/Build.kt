@@ -122,12 +122,15 @@ object Build {
         id: String? = null,
     ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id)
 
-    /** Mint a fresh [SvgEllipse] with a new [NodeId]. */
+    /**
+     * Mint a fresh [SvgEllipse] with a new [NodeId]. A `null` radius means
+     * `auto` (SVG2 §10.4): it mirrors the other axis at projection time.
+     */
     fun ellipse(
         cx: Float,
         cy: Float,
-        rx: Float,
-        ry: Float,
+        rx: Float? = null,
+        ry: Float? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,

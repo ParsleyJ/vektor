@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.Attribute
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -240,7 +241,7 @@ private fun applyGeometryCssToDoc(
         }
 
         is SvgEllipse -> {
-            parseEllipseRadiusCss(name, value)?.let { applyEllipseGeometryToDoc(doc, nodeId, name, it) } ?: doc
+            applyEllipseGeometryToDoc(doc, nodeId, name, value)
         }
 
         is SvgLine -> {
@@ -264,29 +265,6 @@ private fun applyGeometryCssToDoc(
         -> {
             doc
         }
-    }
-
-/**
- * Sentinel `rx`/`ry` for an `<ellipse>` meaning `auto`: the radius mirrors the other
- * axis (SVG2 §10.4). Any negative radius resolves to `auto` downstream in
- * `ShapeGeometry.mirroredEllipseRadius`; this names the value the parser emits when a
- * radius is absent or explicitly `auto`.
- */
-internal const val AUTO_ELLIPSE_RADIUS: Float = -1f
-
-/**
- * Parses an `<ellipse>` geometry CSS value. `rx`/`ry` additionally accept the keyword
- * `auto` (→ [AUTO_ELLIPSE_RADIUS]); every other value parses as a plain number.
- * Returns `null` when the value does not parse.
- */
-private fun parseEllipseRadiusCss(
-    name: String,
-    value: String,
-): Float? =
-    if ((name == "rx" || name == "ry") && value.trim() == "auto") {
-        AUTO_ELLIPSE_RADIUS
-    } else {
-        parseSvgNumber(value)
     }
 
 private fun applyRectGeometryToDoc(
@@ -318,18 +296,36 @@ private fun applyCircleGeometryToDoc(
         else -> doc
     }
 
+/**
+ * Applies one `<ellipse>` geometry CSS declaration. `rx`/`ry` additionally
+ * accept the keyword `auto` (→ `null` radius, mirroring the other axis per
+ * SVG2 §10.4); every other value parses as a plain number. An unparseable
+ * value leaves the document unchanged.
+ */
 private fun applyEllipseGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
     name: String,
-    f: Float,
+    value: String,
 ): SvgDocument =
     when (name) {
-        "cx" -> doc.set(nodeId, SvgEllipse.Cx, f)
-        "cy" -> doc.set(nodeId, SvgEllipse.Cy, f)
-        "rx" -> doc.set(nodeId, SvgEllipse.Rx, f)
-        "ry" -> doc.set(nodeId, SvgEllipse.Ry, f)
+        "cx" -> parseSvgNumber(value)?.let { doc.set(nodeId, SvgEllipse.Cx, it) } ?: doc
+        "cy" -> parseSvgNumber(value)?.let { doc.set(nodeId, SvgEllipse.Cy, it) } ?: doc
+        "rx" -> applyEllipseRadiusToDoc(doc, nodeId, SvgEllipse.Rx, value)
+        "ry" -> applyEllipseRadiusToDoc(doc, nodeId, SvgEllipse.Ry, value)
         else -> doc
+    }
+
+private fun applyEllipseRadiusToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    radius: Attribute<SvgEllipse, Float?>,
+    value: String,
+): SvgDocument =
+    if (value.trim() == "auto") {
+        doc.set(nodeId, radius, null)
+    } else {
+        parseSvgNumber(value)?.let { doc.set(nodeId, radius, it) } ?: doc
     }
 
 private fun applyLineGeometryToDoc(
