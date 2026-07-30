@@ -50,6 +50,12 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 
 ## Practical notes
 
+- Compose UI tests in any `*.composition.*` package are **excluded from every
+  default test task on every target** (JVM, iOS simulator, JS/wasm browser):
+  they block on Skiko's `waitForIdle`, which never settles outside a controlled
+  environment — on the iOS simulator a single such test spins for 75+ minutes.
+  Opt in with `-Pcomposition` where a framebuffer is available. The gate lives
+  in `build-logic/src/main/kotlin/convention.kmp-library.gradle.kts`.
 - The resvg suite needs the submodule:
   `git submodule update --init --recursive`.
 - The full acceptance report lands in `vektor-render/build/reports/vektor/`
