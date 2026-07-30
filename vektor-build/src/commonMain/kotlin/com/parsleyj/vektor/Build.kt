@@ -315,7 +315,6 @@ object Build {
      * stroke-width scaling (default) vs user space; [orient] selects rotation;
      * [viewBox]/[preserveAspectRatio] establish the content fit.
      */
-    @Suppress("LongParameterList")
     fun marker(
         children: ImmutableList<SvgNode>,
         id: String? = null,
@@ -719,7 +718,6 @@ object Build {
      * For in-scope appending use the DSL-context `marker(...)` builder.
      * See [Build.marker] (the `ImmutableList` overload) for parameter semantics.
      */
-    @Suppress("LongParameterList")
     fun marker(
         id: String? = null,
         refX: Length = Length(0f, LengthUnit.USER),

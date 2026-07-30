@@ -22,6 +22,10 @@ without any additional conditions. No separate CLA is required.
 - **Public-API documentation** is enforced by a focused
   [detekt](https://detekt.dev/) gate: every public symbol in the library and
   samples modules must have KDoc. Run `./gradlew detekt` to check.
+- **Size/complexity ratchet** (same detekt run): oversized units (long
+  methods, huge files, deep nesting) fail the build. Pre-existing debt is
+  grandfathered in `config/detekt/baseline.xml` — don't add to the baseline;
+  shrink the unit instead.
 - A few project-specific rules (see `CLAUDE.md`): never use `!!`; model closed
   sums as `sealed interface` with exhaustive `when` (no `else`); no local
   functions (hoist to file-level `private fun`).

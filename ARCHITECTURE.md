@@ -226,8 +226,10 @@ Things that appear everywhere and must be learned once:
 
 - No `explicitApi()` mode and no binary-compatibility validator yet (pre-1.0;
   tracked in the audit epic). The public surface is governed by the ADR-0001
-  package convention, `internal` visibility, and a **detekt KDoc gate**: every
-  public symbol in library/samples modules must have KDoc (`./gradlew detekt`).
+  package convention, `internal` visibility, and a **detekt gate** with two
+  parts: every public symbol in library/samples modules must have KDoc, and a
+  size/complexity ratchet (existing debt grandfathered in
+  `config/detekt/baseline.xml`) stops new oversized units (`./gradlew detekt`).
 - Formatting: spotless + ktlint (`./gradlew spotlessApply`).
 - Full verification: `./gradlew check` — see
   [`docs/testing-map.md`](docs/testing-map.md) for what runs and which suite
