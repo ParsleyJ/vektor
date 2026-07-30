@@ -28,6 +28,26 @@ data class ExampleGroup(
  *    [CustomExample] that owns its own Compose state (see [InteractiveDemos]).
  */
 object Catalog {
+    /**
+     * Stable identity of [example] within [group], used both as the
+     * navigation route argument for the detail screen and as the catalog
+     * row key. Group name + title is unique across the catalog.
+     */
+    fun exampleId(
+        group: ExampleGroup,
+        example: Example,
+    ): String = "${group.name}:${example.title}"
+
+    /**
+     * Resolves an id minted by [exampleId] back to its [Example], or null
+     * when [id] matches no current entry (e.g. a back stack restored from
+     * a build whose catalog no longer contains it).
+     */
+    fun findExample(id: String): Example? =
+        groups.firstNotNullOfOrNull { group ->
+            group.entries.firstOrNull { exampleId(group, it) == id }
+        }
+
     val groups: ImmutableList<ExampleGroup> =
         persistentListOf(
             ExampleGroup(
