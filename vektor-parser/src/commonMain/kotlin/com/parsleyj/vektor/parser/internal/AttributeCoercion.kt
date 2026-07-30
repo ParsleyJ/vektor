@@ -55,12 +55,28 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+// ---- number parsing: the tier map ------------------------------------------
+// An attribute-level numeric value parses through exactly ONE of these, picked
+// by the grammar the attribute accepts — do not add another float parser:
+//   * parseSvgFloat   — bare `<number>`, no units (filter-primitive numerics).
+//   * parseSvgNumber  — `<number>` with the `px` alias only (geometry
+//                       presentation attributes).
+//   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
+//   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
+// Character-STREAM microgrammars deliberately own their scanners locally and
+// must not be routed through the helpers above: path data
+// (PathDataParser.readNumber — packed forms like `1.5.5` split by grammar),
+// transform lists (TransformParser.readNumber — charset run + validation),
+// CSS filter-function tokens (CssFilterFunctions), and CSS color components
+// (vektor-core's CssColorParser, which cannot depend on this module).
+
 /**
- * Parse a single floating-point SVG attribute value.
+ * Parse a bare `<number>` attribute value — no unit suffixes at all.
  *
- * Only handles the bare-number form today (used by `cx`, `cy`, `r`
- * on `<circle>`). Unit suffixes (`px`, `em`, `%`, …) land with the
- * `Length` parser in a later phase.
+ * Used for the unitless numeric attributes (filter-primitive scalars such as
+ * `stdDeviation`, `surfaceScale`, `k1..k4`, light-source coordinates). For
+ * the `px`-alias form use [parseSvgNumber]; for full units use
+ * [parseSvgLength]. See the tier map above.
  */
 internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
 
@@ -204,8 +220,8 @@ internal fun parseSvgPoints(raw: String): PointsParse {
  * Any other unit (`em`, `%`, `pt`, …) → `null`; the caller warns and
  * leaves the attribute unset.
  *
- * Distinct from [parseSvgFloat], which accepts bare numbers only and is
- * used for geometric coordinates (`cx`, `width`, …).
+ * Distinct from [parseSvgFloat] (bare numbers only) and [parseSvgLength]
+ * (full unit grammar) — see the tier map above [parseSvgFloat].
  *
  * @return the value in user units, or `null` if unparseable or an
  *   unsupported unit suffix is present.
@@ -1076,6 +1092,10 @@ private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
  * Parse an SVG `<length>` value: a number with an optional unit
  * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
  * number is a user-space coordinate. Returns `null` on anything else.
+ *
+ * The widest tier of the number parsers — see the tier map above
+ * [parseSvgFloat]; use the narrower [parseSvgNumber] / [parseSvgFloat]
+ * when the attribute's grammar does not admit units.
  */
 internal fun parseSvgLength(raw: String): Length? {
     val trimmed = raw.trim()
