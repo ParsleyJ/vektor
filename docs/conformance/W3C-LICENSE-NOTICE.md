@@ -20,4 +20,4 @@ tooling are original to VeKTor and are covered by the repository's own license.
 
 If verbatim reproduction is ever undesirable, the catalog schema also supports
 storing only the section reference + HTML anchor + a paraphrase; see
-`README.md` and `../adr/0022-conformance-requirement-traceability.md`.
+`README.md` and `../adr/0023-conformance-requirement-traceability.md`.

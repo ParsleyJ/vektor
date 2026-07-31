@@ -1,4 +1,4 @@
-# ADR-0022 — SVG 1.1 requirement → test traceability
+# ADR-0023 — SVG 1.1 requirement → test traceability
 
 - Status: Accepted (2026-07-05)
 - Deciders: ParsleyJ

@@ -3,7 +3,7 @@
 #   seeded  -> a catalog file exists and has curated statuses
 #   pending -> not yet ingested; the ingester will create a backlog catalog
 #
-# Rollout is chapter-by-chapter (see ../adr/0022-conformance-requirement-traceability.md):
+# Rollout is chapter-by-chapter (see ../adr/0023-conformance-requirement-traceability.md):
 # only `implemented` requirements are enforced, so pending chapters cost nothing
 # until a maintainer ingests and triages them.
 

@@ -308,7 +308,7 @@ conformance suite:
    `vektor-core` / `vektor-parser`. AndroidSVG is used as an informal semantic
    reference but not as a pixel oracle.
 
-### Requirement-level conformance traceability (ADR-0022)
+### Requirement-level conformance traceability (ADR-0023)
 
 Complementing the pixel oracle, the **SVG 1.1 (Second Edition)** spec is
 catalogued as machine-readable **requirements** under `docs/conformance/svg11/`

@@ -7,7 +7,7 @@ How to keep the SVG 1.1 requirement → test mapping honest when you add or chan
 `docs/conformance/svg11/*.toml` catalogs the normative statements of **SVG 1.1
 (Second Edition)**, one file per chapter. `ConformanceTraceabilityTest` in
 `:vektor-conformance` runs under `./gradlew check` and enforces the mapping. Full
-policy lives in `docs/conformance/README.md`; the decision in **ADR-0022**.
+policy lives in `docs/conformance/README.md`; the decision in **ADR-0023**.
 
 ## When you write or touch a test
 
