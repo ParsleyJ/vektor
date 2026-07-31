@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.model.Attribute
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -229,16 +230,23 @@ private fun applyGeometryCssToDoc(
     node: SvgStylable,
     name: String,
     value: String,
-): SvgDocument {
-    val f = parseSvgNumber(value) ?: return doc
-    return when (node) {
-        is SvgRect -> applyRectGeometryToDoc(doc, nodeId, name, f)
+): SvgDocument =
+    when (node) {
+        is SvgRect -> {
+            parseSvgNumber(value)?.let { applyRectGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
-        is SvgCircle -> applyCircleGeometryToDoc(doc, nodeId, name, f)
+        is SvgCircle -> {
+            parseSvgNumber(value)?.let { applyCircleGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
-        is SvgEllipse -> applyEllipseGeometryToDoc(doc, nodeId, name, f)
+        is SvgEllipse -> {
+            applyEllipseGeometryToDoc(doc, nodeId, name, value)
+        }
 
-        is SvgLine -> applyLineGeometryToDoc(doc, nodeId, name, f)
+        is SvgLine -> {
+            parseSvgNumber(value)?.let { applyLineGeometryToDoc(doc, nodeId, name, it) } ?: doc
+        }
 
         // Non-geometry shapes and containers — no geometry properties apply.
         is SvgPath,
@@ -254,9 +262,10 @@ private fun applyGeometryCssToDoc(
         is SvgMarker,
         is SvgDefs,
         is SvgSymbol,
-        -> doc
+        -> {
+            doc
+        }
     }
-}
 
 private fun applyRectGeometryToDoc(
     doc: SvgDocument,
@@ -287,18 +296,36 @@ private fun applyCircleGeometryToDoc(
         else -> doc
     }
 
+/**
+ * Applies one `<ellipse>` geometry CSS declaration. `rx`/`ry` additionally
+ * accept the keyword `auto` (→ `null` radius, mirroring the other axis per
+ * SVG2 §10.4); every other value parses as a plain number. An unparseable
+ * value leaves the document unchanged.
+ */
 private fun applyEllipseGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
     name: String,
-    f: Float,
+    value: String,
 ): SvgDocument =
     when (name) {
-        "cx" -> doc.set(nodeId, SvgEllipse.Cx, f)
-        "cy" -> doc.set(nodeId, SvgEllipse.Cy, f)
-        "rx" -> doc.set(nodeId, SvgEllipse.Rx, f)
-        "ry" -> doc.set(nodeId, SvgEllipse.Ry, f)
+        "cx" -> parseSvgNumber(value)?.let { doc.set(nodeId, SvgEllipse.Cx, it) } ?: doc
+        "cy" -> parseSvgNumber(value)?.let { doc.set(nodeId, SvgEllipse.Cy, it) } ?: doc
+        "rx" -> applyEllipseRadiusToDoc(doc, nodeId, SvgEllipse.Rx, value)
+        "ry" -> applyEllipseRadiusToDoc(doc, nodeId, SvgEllipse.Ry, value)
         else -> doc
+    }
+
+private fun applyEllipseRadiusToDoc(
+    doc: SvgDocument,
+    nodeId: NodeId,
+    radius: Attribute<SvgEllipse, Float?>,
+    value: String,
+): SvgDocument =
+    if (value.trim() == "auto") {
+        doc.set(nodeId, radius, null)
+    } else {
+        parseSvgNumber(value)?.let { doc.set(nodeId, radius, it) } ?: doc
     }
 
 private fun applyLineGeometryToDoc(

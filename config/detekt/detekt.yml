@@ -1,12 +1,15 @@
-# Focused public-API KDoc gate for vektor.
+# Quality gates for vektor: public-API KDoc + a size/complexity ratchet.
 #
-# Only the `comments` UndocumentedPublic* rules are active — this is
-# intentionally NOT a full detekt lint adoption. The root build sets
-# `buildUponDefaultConfig = false`, so every rule not listed here stays
-# inactive and the gate reports nothing but missing KDoc on the public API.
+# The root build sets `buildUponDefaultConfig = false`, so ONLY the rules
+# listed here run. Two gates:
 #
-# Overridden members are skipped by these rules (their documentation is
-# inherited), so `override fun`/`override val` need no redundant KDoc.
+# 1. KDoc gate (`comments`): every public symbol in the library/samples
+#    modules must have KDoc. Overridden members are skipped (docs inherit).
+# 2. Size/complexity ratchet (`complexity`): existing violations are
+#    grandfathered in config/detekt/baseline.xml (see the maintainability
+#    audit epic); NEW oversized units fail the build. Do not add to the
+#    baseline — shrink the unit instead. Regenerate the baseline only when
+#    a grandfathered finding is fixed: ./gradlew detektBaseline
 
 config:
   validation: true
@@ -27,3 +30,30 @@ comments:
   UndocumentedPublicProperty:
     active: true
     searchProtectedProperty: false
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 60
+    # Composables legitimately grow long (layout trees are code).
+    ignoreAnnotated: ['Composable']
+  LargeClass:
+    active: true
+    threshold: 600
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 7
+    # SVG node data classes and Build factories model many-attribute elements
+    # via defaulted parameters — that is the domain, not a smell.
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: true
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 15
+  NestedBlockDepth:
+    active: true
+    threshold: 4

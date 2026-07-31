@@ -1,0 +1,42 @@
+# SSIM floors for the WPT /svg corpus (BSD-3, web-platform-tests).
+# Oracle PNGs by tools/oracle/render_oracle.py (Chromium; see ORACLE_PIN.md).
+#
+# MEASURED (issue #127): VeKTor-vs-Chromium SSIM pinned from a real parity build
+# (see PR #260 / ORACLE_PIN.md ratchet). Floors are floor(score) - MARGIN, MARGIN 1
+# for score >= 99 else 2.
+#
+# This corpus surfaced two feature gaps, both since fixed and pinned at 99:
+# non-invertible gradientTransform -> paint-server fallback, and SVG2 rx/ry:auto
+# ellipse-radius resolution.
+#
+# Note: <marker> renders correctly here (89.6 .. 100.00), contradicting the earlier
+# "markers deferred" assumption — they are pinned as ordinary floors, not skipped.
+
+[entries]
+
+# --- painting ---
+"painting/color-interpolation-001.svg" = 99          # measured 100.00
+"painting/currentColor-override-pserver-fallback.svg" = 88   # measured 90.20 — currentColor/inherit into pattern content, imperfect
+"painting/currentColor-override-pserver-fill.svg" = 88       # measured 90.30 — currentColor/inherit into pattern content, imperfect
+"painting/currentColor-override-pserver-stroke.svg" = 88     # measured 90.21 — currentColor/inherit into pattern content, imperfect
+"painting/marker-001.svg" = 99          # measured 100.00 — markers work
+"painting/marker-003.svg" = 98          # measured 99.89 — markers work
+"painting/marker-006.svg" = 87          # measured 89.63 — marker viewBox with non-zero offset, minor divergence
+"painting/marker-009.svg" = 96          # measured 98.61 — markers work
+
+# --- pservers ---
+"pservers/gradient-color-interpolation.svg" = 98             # measured 99.25
+"pservers/gradient-objectBoundingBox-absolute-units.svg" = 95   # measured 97.90
+"pservers/gradient-transform-01.svg" = 99       # measured 100.00 — non-invertible gradientTransform falls back to solid paint
+"pservers/gradient-transform-02.svg" = 99       # measured 100.00 — non-invertible gradientTransform falls back to solid paint
+"pservers/pattern-transform-03.svg" = 95        # measured 97.31
+
+# --- shapes ---
+"shapes/ellipse-01.svg" = 99            # measured 100.00
+"shapes/ellipse-03.svg" = 99            # measured 100.00 — SVG2 `rx: auto` resolves to ry
+"shapes/ellipse-06.svg" = 99            # measured 100.00 — SVG2 `rx` default auto resolves to ry
+"shapes/line-dasharray.svg" = 98        # measured 99.41
+"shapes/rect-01.svg" = 99               # measured 100.00
+"shapes/rect-02.svg" = 99               # measured 100.00
+"shapes/rect-03.svg" = 99               # measured 100.00
+"shapes/rect-04.svg" = 99               # measured 100.00

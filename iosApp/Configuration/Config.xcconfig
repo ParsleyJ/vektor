@@ -1,6 +1,12 @@
 TEAM_ID=
 
 PRODUCT_NAME=VeKTor
+// The app's Swift module must NOT case-collide with the Kotlin framework's
+// module ("Vektor"): with the default module name (= PRODUCT_NAME "VeKTor"),
+// every incremental build after the first fails on the case-insensitive
+// filesystem — `import Vektor` finds the stale VeKTor.swiftmodule in the
+// products dir ("cannot load module 'VeKTor' as 'Vektor'").
+PRODUCT_MODULE_NAME=VektorDemoApp
 PRODUCT_BUNDLE_IDENTIFIER=com.parsleyj.vektor.VeKTor$(TEAM_ID)
 
 CURRENT_PROJECT_VERSION=1

@@ -111,14 +111,14 @@ internal object ShapeGeometry {
 
     /**
      * Returns the effective radius for one ellipse axis per SVG2 §10.4: a
-     * negative [value] is invalid and auto-mirrors to [fallback] if [fallback]
-     * is positive; if [fallback] is also non-positive, the element must not
-     * render — returns `null`.
+     * `null` (`auto`) or negative (invalid) [value] auto-mirrors to [fallback]
+     * if [fallback] is positive; if [fallback] is absent or non-positive, the
+     * element must not render — returns `null`.
      */
     fun mirroredEllipseRadius(
-        value: Float,
-        fallback: Float,
-    ): Float? = if (value < 0f) fallback.takeIf { it > 0f } else value
+        value: Float?,
+        fallback: Float?,
+    ): Float? = if (value == null || value < 0f) fallback?.takeIf { it > 0f } else value
 
     /**
      * Returns a new [Rect] expanded by [d] on all four sides (x − d, y − d,

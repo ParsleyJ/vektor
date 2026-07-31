@@ -408,14 +408,12 @@ class StyleParserTest {
         val result = parseSvgPaint("#f00")
         val paint = result.paint.let(::assertNotNull)
         solidColorOf(paint) // asserts it's Solid; no assertion on channel values needed here
-        assertEquals(false, result.ignoredFallback)
     }
 
     @Test
     fun `named color red returns a Paint Solid`() {
         val result = parseSvgPaint("red")
         assertIs<Paint.Solid>(result.paint)
-        assertEquals(false, result.ignoredFallback)
     }
 
     @Test
@@ -425,32 +423,32 @@ class StyleParserTest {
     }
 
     @Test
-    fun `url with hash-prefixed id returns Paint Ref with bare id`() {
+    fun `url with hash-prefixed id returns Paint Ref with bare id and no fallback`() {
         val result = parseSvgPaint("url(#g1)")
         val paint = result.paint.let(::assertNotNull)
         assertIs<Paint.Ref>(paint)
         assertEquals("g1", paint.id)
-        assertEquals(false, result.ignoredFallback)
+        assertNull(paint.fallback)
     }
 
     @Test
-    fun `url with hash id plus trailing fallback paint sets ignoredFallback true`() {
+    fun `url with hash id plus trailing fallback paint captures the fallback`() {
         val result = parseSvgPaint("url(#g1) red")
         val paint = result.paint.let(::assertNotNull)
         assertIs<Paint.Ref>(paint)
         assertEquals("g1", paint.id)
-        assertEquals(true, result.ignoredFallback)
+        assertIs<Paint.Solid>(paint.fallback)
     }
 
     @Test
-    fun `url with trailing none fallback also sets ignoredFallback true`() {
+    fun `url with trailing none fallback captures Paint None`() {
         // "url(#g1)none" — the trailing content after url() is non-blank,
-        // so the fallback-ignored flag is set even without a space separator.
+        // so the `none` fallback is captured even without a space separator.
         val result = parseSvgPaint("url(#g1)none")
         val paint = result.paint.let(::assertNotNull)
         assertIs<Paint.Ref>(paint)
         assertEquals("g1", paint.id)
-        assertEquals(true, result.ignoredFallback)
+        assertEquals(Paint.None, paint.fallback)
     }
 
     @Test

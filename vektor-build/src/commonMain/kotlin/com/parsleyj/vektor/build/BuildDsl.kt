@@ -153,8 +153,8 @@ context(scope: ContainerScope)
 fun ellipse(
     cx: Float,
     cy: Float,
-    rx: Float,
-    ry: Float,
+    rx: Float? = null,
+    ry: Float? = null,
     style: Style = Style(),
     transform: Affine = Affine.identity(),
     id: String? = null,

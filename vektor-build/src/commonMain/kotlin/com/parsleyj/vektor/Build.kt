@@ -122,12 +122,15 @@ object Build {
         id: String? = null,
     ): SvgRect = SvgRect(NodeId.mint(), x, y, width, height, rx, ry, style, transform, id)
 
-    /** Mint a fresh [SvgEllipse] with a new [NodeId]. */
+    /**
+     * Mint a fresh [SvgEllipse] with a new [NodeId]. A `null` radius means
+     * `auto` (SVG2 §10.4): it mirrors the other axis at projection time.
+     */
     fun ellipse(
         cx: Float,
         cy: Float,
-        rx: Float,
-        ry: Float,
+        rx: Float? = null,
+        ry: Float? = null,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
@@ -315,7 +318,6 @@ object Build {
      * stroke-width scaling (default) vs user space; [orient] selects rotation;
      * [viewBox]/[preserveAspectRatio] establish the content fit.
      */
-    @Suppress("LongParameterList")
     fun marker(
         children: ImmutableList<SvgNode>,
         id: String? = null,
@@ -719,7 +721,6 @@ object Build {
      * For in-scope appending use the DSL-context `marker(...)` builder.
      * See [Build.marker] (the `ImmutableList` overload) for parameter semantics.
      */
-    @Suppress("LongParameterList")
     fun marker(
         id: String? = null,
         refX: Length = Length(0f, LengthUnit.USER),

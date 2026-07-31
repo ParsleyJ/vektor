@@ -1,0 +1,106 @@
+# Adding an SVG feature
+
+The checklist for the two most common changes: supporting a new **presentation
+attribute / style property**, and supporting a new **element**. Read
+[`ARCHITECTURE.md`](../ARCHITECTURE.md) first — this document assumes you know
+the pipeline stages (parse → model → projection → render) and just tells you
+where to touch each one.
+
+Throughout, the running example is a real, recent feature: SVG2's
+`rx`/`ry: auto` on `<ellipse>` (an absent/auto radius mirrors the other axis;
+PR #260).
+
+## A. New presentation attribute or style property
+
+Work the pipeline top to bottom; each stage has a test seam.
+
+1. **Model** (`vektor-core/model` or `vektor-core/style`)
+   - Geometry-ish attribute (per-element, like `rx`): add the field to the node
+     data class (`Shapes.kt` / `SvgNode.kt`) **and** a typed attribute lens in
+     its companion so the edit API can reach it (`SvgEllipse.Rx` style — copy an
+     existing lens; its KDoc states the null/auto semantics).
+   - Inherited/cascading style property (like `fill` or `vector-effect`): add it
+     to `Style` (`style/Style.kt`), decide inheritance in `CascadeStyle.kt`, and
+     give it a resolved default in `SvgInitialValues` — *not* in
+     `Style.INITIAL` unless it genuinely cascades from the root.
+2. **String → typed value** (`vektor-parser/.../internal/AttributeCoercion.kt`)
+   - Add or reuse a `parseSvg*` coercion. Check the existing helpers first —
+     lengths, numbers, paints, angles, and lists all exist; a new grammar is
+     rare. Invalid input never throws: return null and let the caller report an
+     `SvgIssue`.
+3. **Read it** (`vektor-parser/.../internal/`)
+   - Element-specific attribute: the element's `parse*` handler in
+     `ElementHandlers.kt`.
+   - Style property: `StyleAttributeReader.kt` (covers both the presentation
+     attribute and `style="…"` forms in one place).
+   - If the property is also settable via CSS (`<style>` rules), check the
+     cascade merge in `SvgParser.kt` / `CssStyleSheet.kt` handles it — geometry
+     properties go through `applyGeometryCssToDoc`.
+4. **Consume it in projection** (`vektor-core/projection`)
+   - Geometry: the shape's branch in `ProjectGeometry.kt` (+ helpers like
+     `ShapeGeometry`). Example: auto radii resolve via
+     `mirroredEllipseRadius(value, fallback)` at projection time — the model
+     stores what was authored, projection resolves it.
+   - Paint/style: `paint/PaintResolution.kt` / `paint/internal/PaintProjection.kt`.
+   - Ask: does the *renderer* need to know, or can projection fully resolve it
+     into existing `Renderable` fields? Prefer full resolution — the renderer
+     should stay dumb.
+5. **Renderer** (`vektor-render`) — only if a genuinely new drawing capability
+   is required. New `Renderable` field/subtype → `ComposeCanvasRenderer.kt`,
+   and if platform-dependent, both `skikoMain` and `androidMain` actuals (if
+   you can only do one, make the other degrade gracefully + file an issue —
+   see the Android filter stubs precedent).
+6. **Build DSL** (`vektor-build`) — add the parameter to the `Build` factory /
+   the `StyleScope` setter so documents can be *constructed* with the feature,
+   not just parsed.
+7. **Docs** — README feature-support table row; a short note in `CONTEXT.md` if
+   the feature has non-obvious semantics; an ADR if you made a real design
+   decision (see `docs/adr/` for the format).
+
+## B. New element
+
+Everything in section A, plus:
+
+1. **Node type** (`vektor-core/model`) — a new leaf/container in the sealed
+   `SvgNode` hierarchy with an `internal constructor`. Decide its supertype
+   honestly: is it stylable? a container? or a *definitional* leaf that is
+   neither (like `SvgView`, `SvgSolidColor`)? Adding the type will break every
+   exhaustive `when` over the hierarchy — **that is the feature**: the compiler
+   is handing you the complete list of dispatch sites to visit (projection,
+   edits, expansion, samples). Do not silence any branch with a default.
+2. **Handler + dispatch** (`vektor-parser/.../internal/ElementHandlers.kt`) —
+   a `parse<Element>` function and its tag-name dispatch entry.
+3. **Build factory** (`vektor-build/Build.kt` + `BuildDsl.kt`) — both the
+   in-scope builder and the detached `Build.*` twin.
+4. **Referencing semantics** — if the element is referenced by id (paint
+   server, `<use>` target, marker…), wire the lookup through the document's
+   `elementsById` at *projection* time, never at render time (the renderer has
+   no `SvgDocument`). Follow `resolvePaintServer`'s dispatch as the template.
+
+## C. Prove it: which tests (ADR-0013 decision tree)
+
+See [`testing-map.md`](testing-map.md) for the full suite map. In brief, every
+feature needs (a) unit tests at the stage that changed, and (b) *pixel
+acceptance* chosen by what the oracles cover:
+
+| Does the resvg suite have fixtures for it? | Then |
+|---|---|
+| Yes, currently tagged `"fail"`/`"skip"` in `vektor-render/test-resources/expected.toml` | Your fix should *graduate* them: run the suite, replace the tag with a measured floor. The harness fails loudly when a `"fail"`-tagged fixture starts passing — that's the prompt. |
+| resvg implements the feature but its suite has no fixture | Add a hand-written fixture under `test-resources/custom-fixtures/` (ADR-0013). |
+| resvg doesn't implement it (e.g. `<solidColor>`, `viewport-fill`) | Unit-test-only acceptance, stated explicitly in the test's KDoc (ADR-0013). |
+| It's covered by the WPT/charm corpora | The Chromium-oracle floors in `test-resources/corpus/*-expected.toml` pin it; re-pin per `tools/oracle/ORACLE_PIN.md` if you add fixtures. |
+
+The ellipse-auto example did all of the above in one pass: parser + geometry
+change, then `expected.toml` graduated three `shapes/ellipse/*` fixtures from
+`"fail"` to floor 98, and two WPT fixtures (`shapes/ellipse-03/06`) pinned at 99.
+
+## D. Before you push
+
+```bash
+./gradlew spotlessApply   # format
+./gradlew check           # KDoc gate + detekt + all suites (needs the resvg submodule)
+```
+
+House rules that will bite you in review if forgotten: no `!!`, no local
+functions, exhaustive `when` with no `else` over sealed types (see
+`CONTRIBUTING.md` / `CLAUDE.md`).

@@ -1,4 +1,5 @@
 import io.gitlab.arturbosch.detekt.Detekt
+import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
 
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
@@ -48,9 +49,12 @@ spotless {
     }
 }
 
-// ---- detekt (public-API KDoc gate) -----------------------------------------
-// A focused gate: the config (config/detekt/detekt.yml) activates ONLY the
-// `comments` UndocumentedPublic* rules — this is not a full lint adoption.
+// ---- detekt (KDoc gate + size/complexity ratchet) --------------------------
+// Two focused gates (config/detekt/detekt.yml): the `comments`
+// UndocumentedPublic* rules (public-API KDoc) and the `complexity` size rules.
+// Existing size violations are grandfathered in config/detekt/baseline.xml —
+// the ratchet only stops NEW oversized units; shrinking the grandfathered ones
+// is tracked in the maintainability-audit epic.
 // Scope is the *Main source sets of the library + samples modules ONLY: test
 // functions are public-by-default but never need KDoc, so test source sets are
 // excluded by selecting the `*Main` directories explicitly (a `*Main` include
@@ -69,6 +73,11 @@ detekt {
     buildUponDefaultConfig = false
     config.setFrom(files("config/detekt/detekt.yml"))
     source.setFrom(kdocGateMainSourceDirs)
+    baseline = file("config/detekt/baseline.xml")
+}
+
+tasks.withType<DetektCreateBaselineTask>().configureEach {
+    exclude("**/build/**")
 }
 
 tasks.withType<Detekt>().configureEach {

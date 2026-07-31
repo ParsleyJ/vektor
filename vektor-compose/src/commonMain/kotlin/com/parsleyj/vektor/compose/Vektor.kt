@@ -41,6 +41,26 @@ import com.parsleyj.vektor.render.prepareSvg
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 
 /**
+ * The shared stable instance backing every composable `assetResolver` default.
+ *
+ * Composable default-parameter expressions re-run on every recomposition of the
+ * function's scope, so a `DataUriAssetResolver()` default mints a NEW
+ * (identity-unequal) instance per pass. Because the resolver keys the `prepared`
+ * [produceState], a fresh key re-launches the producer, whose new `PreparedSvg`
+ * invalidates the scope again — a self-sustaining recomposition + re-projection
+ * loop on the default call path. A single hoisted instance keeps the key stable.
+ */
+internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
+
+/**
+ * The shared match-nothing instance backing every composable `slotResolver`
+ * default. Hoisted for the same reason as [DefaultAssetResolver]: the resolver's
+ * `matches` lambda keys the `prepared` [produceState] (via `isSlot`), so an
+ * inline `slotResolver { null }` default re-keys it every recomposition.
+ */
+internal val NoopSlotResolver: SlotResolver = slotResolver { null }
+
+/**
  * Compose entry point — draw [document] into a [Canvas].
  *
  * `<image>` assets resolve asynchronously through the [prepareSvg] seam
@@ -92,6 +112,9 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  *   - any other string: used verbatim, overriding the document's title/desc.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
+ *   Pass a remembered/stable instance: the resolver keys the prepared memo,
+ *   so an instance created inline in composition re-projects the document on
+ *   every recomposition.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
@@ -103,6 +126,9 @@ import com.parsleyj.vektor.render.prepareSvgUnloaded
  *   place. The default matches nothing, leaving the canvas-only fast path
  *   (resize repaints without recomposing); the overlay path engages only
  *   when at least one node matches. See [SlotResolver] / [SlotInfo].
+ *   Pass a remembered/stable instance: the resolver's match predicate keys
+ *   the prepared memo, so a resolver built inline in composition re-projects
+ *   the document on every recomposition.
  * @param debug when non-`null`, overlays a debug/inspector layer (node
  *   bounds, ids, slot regions, and/or recomposition-flash highlights per
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
@@ -116,9 +142,9 @@ fun Vektor(
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
     contentDescription: String? = null,
-    assetResolver: AssetResolver = DataUriAssetResolver(),
+    assetResolver: AssetResolver = DefaultAssetResolver,
     onIssue: (SvgIssue) -> Unit = {},
-    slotResolver: SlotResolver = slotResolver { null },
+    slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
 ) {
     val eff: String? =
@@ -154,9 +180,12 @@ fun Vektor(
     // keys unchanged leaves the IN-FLIGHT prepareSvg reporting to the OLD
     // callback. rememberUpdatedState yields a State whose .value tracks the
     // latest onIssue WITHOUT re-keying produceState (no extra recomposition,
-    // no asset re-load). Every issue-emitting path below reads currentOnIssue
-    // so loadAssets, renderTree, and the slot walk all hit the LIVE callback.
+    // no asset re-load). Passing currentOnIssue as an ARGUMENT would freeze
+    // the value read at call time — a prepareSvg suspended across an A→B swap
+    // would still emit to A — so every emitting path below gets liveOnIssue,
+    // a stable wrapper that re-reads the state at EMISSION time.
     val currentOnIssue by rememberUpdatedState(onIssue)
+    val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     // One seam: load + project, async. Seeded with the synchronous projection
     // of the UNLOADED document so frame 0 draws the document immediately
     // (unresolved images reserve their bounds), then prepareSvg swaps in the
@@ -165,13 +194,13 @@ fun Vektor(
     // (slotResolver.keys, isSlot), so the recomposition/skip profile is
     // unchanged.
     val prepared by produceState(
-        initialValue = prepareSvgUnloaded(document, isSlot, currentOnIssue),
+        initialValue = prepareSvgUnloaded(document, isSlot, liveOnIssue),
         document,
         assetResolver,
         slotResolver.keys,
         isSlot,
     ) {
-        value = prepareSvg(document, assetResolver, currentOnIssue, isSlot)
+        value = prepareSvg(document, assetResolver, liveOnIssue, isSlot)
     }
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
@@ -297,7 +326,7 @@ fun Vektor(
                 // same content lambda identity), keeping SlotBox skippable. onIssue
                 // is threaded so a projected-slot-but-null-content node surfaces an
                 // SvgIssue Warning instead of being dropped silently.
-                for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, currentOnIssue) }) {
+                for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, liveOnIssue) }) {
                     key(slot.nodeId) {
                         SlotBox(slot.info, slot.content)
                     }
@@ -401,11 +430,11 @@ fun Vektor(
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
     contentDescription: String? = null,
-    assetResolver: AssetResolver = DataUriAssetResolver(),
+    assetResolver: AssetResolver = DefaultAssetResolver,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
-    slotResolver: SlotResolver = slotResolver { null },
+    slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)

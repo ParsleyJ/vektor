@@ -1,4 +1,4 @@
-import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.AbstractTestTask
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -43,17 +43,23 @@ kotlin {
     }
 }
 
-// Compose composition tests (those in any `.composition.*` package) block on
-// Skiko's `waitForIdle`, which never settles on a headless JVM host (e.g. local
-// `macos_x64`): the default `jvmTest`/`check` would hang forever. Exclude them
-// by default so `check` always terminates; opt back in with `-Pcomposition`
-// (CI sets it, behind `xvfb`) to run them where a framebuffer is available.
-tasks.withType<Test>().configureEach {
+// Compose composition tests (those in any `.composition.*` package) are
+// excluded from EVERY default test task and opted back in with `-Pcomposition`
+// (AbstractTestTask covers JVM `Test`, KotlinNativeSimulatorTest, and the
+// JS/wasm browser test tasks — `Test` alone gates only the JVM, which is how
+// the iOS-sim run ended up executing them). Historical note: the gate's
+// original rationale — "Skiko's `waitForIdle` never settles outside a
+// controlled environment" — was actually a Vektor recomposition-loop bug
+// (composable defaults minting fresh produceState keys per pass); with that
+// fixed, the suite is green headless on JVM and the iOS simulator in seconds.
+// The gate remains because the browser targets' Skiko/Karma environment is
+// still broken (#286); whether to un-gate by default is a #286 decision.
+tasks.withType<AbstractTestTask>().configureEach {
     val composition = providers.gradleProperty("composition").isPresent
     if (!composition) {
-        filter {
-            isFailOnNoMatchingTests = false
-            excludeTestsMatching("*.composition.*")
-        }
+        // AbstractTestTask has no filter(Action) overload (that's on the JVM
+        // Test subtype), so configure the filter property directly.
+        filter.isFailOnNoMatchingTests = false
+        filter.excludeTestsMatching("*.composition.*")
     }
 }
