@@ -58,6 +58,7 @@ class MarkerOrientTest {
         assertAngleCloseTo(0f, angle, "Auto START right (1,0) → 0°")
     }
 
+    /** @covers SVG11.11.6.4.04 */
     @Test
     fun `orientAngleDegrees Auto START outDir pointing down gives 90 degrees`() {
         val v = MarkerVertex(point = Point(0f, 0f), inDir = Point(0f, 0f), outDir = Point(0f, 1f))
@@ -76,6 +77,7 @@ class MarkerOrientTest {
     // O9  Auto at END — uses inDir only
     // ─────────────────────────────────────────────────────────────────────────
 
+    /** @covers SVG11.11.6.4.03 */
     @Test
     fun `orientAngleDegrees Auto END inDir pointing down gives 90 degrees`() {
         val v = MarkerVertex(point = Point(10f, 10f), inDir = Point(0f, 1f), outDir = Point(0f, 0f))
@@ -97,6 +99,7 @@ class MarkerOrientTest {
     //      (1,1), which normalized gives dir(1/√2, 1/√2) → atan2 = 45°.
     // ─────────────────────────────────────────────────────────────────────────
 
+    /** @covers SVG11.11.6.4.02 */
     @Test
     fun `orientAngleDegrees Auto MID right-angle join gives 45 degree bisector`() {
         // inDir from the right (1,0), outDir downward (0,1): bisector is 45°.

@@ -4,6 +4,8 @@ plugins {
     id("convention.kmp-library")
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    // @Serializable NavKey routes (Navigation 3 back-stack persistence).
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -25,10 +27,14 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
-            // Common BackHandler (androidx.compose.ui.backhandler) ships in a
-            // separate artifact, not transitively via compose.ui.
-            implementation(libs.compose.uiBackHandler)
             implementation(libs.compose.material3)
+            // Navigation 3: Google's KMP runtime (NavKey, NavBackStack,
+            // entryProvider) + the JetBrains multiplatform NavDisplay.
+            implementation(libs.androidx.navigation3.runtime)
+            implementation(libs.androidx.navigation3.ui)
+            // SavedStateConfiguration for the NavKey serializers module.
+            implementation(libs.androidx.savedstate)
+            implementation(libs.kotlinx.serializationCore)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

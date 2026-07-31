@@ -124,8 +124,9 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * The `fill`/`stroke` paint handler — like [styleProp] but adds the
-     * `url()`-fallback warning that [parseSvgPaint] surfaces.
+     * The `fill`/`stroke` paint handler — like [styleProp], but a `url(#id)`
+     * reference carries its `<color>`/`none` fallback on [Paint.Ref.fallback]
+     * (honored at paint resolution), so no fallback warning is emitted here.
      */
     private fun paintProp(
         cssName: String,
@@ -135,9 +136,6 @@ internal class StyleAttributeReader(
             set(acc, null)
         } else {
             val result = parseSvgPaint(value)
-            if (result.ignoredFallback) {
-                warn("ignoring url() fallback in $described; unsupported until paint servers land")
-            }
             if (result.paint == null) warnUnparseable(described)
             set(acc, result.paint)
         }

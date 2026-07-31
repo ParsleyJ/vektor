@@ -38,6 +38,7 @@ class ImageParseTest {
             assertEquals(MeetOrSlice.SLICE, img.preserveAspectRatio.meetOrSlice)
         }
 
+    /** @covers SVG11.5.7.02 */
     @Test
     fun `xlink href spelling and defaults`() =
         runTest {

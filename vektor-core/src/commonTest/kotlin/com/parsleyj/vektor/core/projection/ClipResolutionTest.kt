@@ -74,6 +74,7 @@ class ClipResolutionTest {
 
     // ---- leaf resolution -------------------------------------------------------
 
+    /** @covers SVG11.14.3.07, SVG11.14.3.11 */
     @Test
     fun `leaf with clip-path carries the resolved definition`() {
         val doc =
@@ -114,6 +115,7 @@ class ClipResolutionTest {
         assertEquals(tClip * tChild, child.ctm)
     }
 
+    /** @covers SVG11.14.3.13 */
     @Test
     fun `clip child fillRule comes from cascaded clip-rule`() {
         val doc =
@@ -201,6 +203,7 @@ class ClipResolutionTest {
 
     // ---- clipPathUnits ----------------------------------------------------------
 
+    /** @covers SVG11.14.3.12 */
     @Test
     fun `objectBoundingBox prepends the target bbox mapping`() {
         val doc =
@@ -368,6 +371,7 @@ class ClipResolutionTest {
 
     // ---- degenerate references -----------------------------------------------------------
 
+    /** @covers SVG11.14.3.15 */
     @Test
     fun `empty clipPath hides the element`() {
         val doc =

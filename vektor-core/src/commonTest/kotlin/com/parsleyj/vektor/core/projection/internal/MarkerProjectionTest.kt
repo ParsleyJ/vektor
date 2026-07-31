@@ -159,6 +159,7 @@ class MarkerProjectionTest {
     // T1 — marker-start only: L-path produces exactly 1 instance (start vertex)
     // =========================================================================
 
+    /** @covers SVG11.11.6.2.09, SVG11.11.6.3.01 */
     @Test
     fun `marker-start only on 3-vertex path produces exactly 1 instance`() {
         val doc = docWithMarker()
@@ -182,6 +183,7 @@ class MarkerProjectionTest {
     // T2 — marker-end only: L-path produces exactly 1 instance (end vertex)
     // =========================================================================
 
+    /** @covers SVG11.11.6.3.02 */
     @Test
     fun `marker-end only on 3-vertex path produces exactly 1 instance`() {
         val doc = docWithMarker()
@@ -230,6 +232,7 @@ class MarkerProjectionTest {
     // endpoint; correct behaviour is empty output when there is no interior vertex.
     // =========================================================================
 
+    /** @covers SVG11.11.6.3.03 */
     @Test
     fun `marker-mid only on 2-vertex path produces 0 instances`() {
         val doc = docWithMarker()
@@ -454,6 +457,7 @@ class MarkerProjectionTest {
         assertEquals(20f, clipBox.height, absoluteTolerance = 0.001f, message = "clip height must be the viewBox height (content space)")
     }
 
+    /** @covers SVG11.11.6.2.08 */
     @Test
     fun `no-viewBox marker clip box stays the raw viewport box`() {
         // The dominant path (#232 regression guard): without a viewBox, content
@@ -479,6 +483,7 @@ class MarkerProjectionTest {
     // T6 — markerUnits scaling: STROKE_WIDTH=4 vs USER_SPACE_ON_USE differ in scale
     // =========================================================================
 
+    /** @covers SVG11.11.6.2.01 */
     @Test
     fun `strokeWidth markerUnits with strokeWidth=4 produces different scale than userSpaceOnUse`() {
         val docStrokeWidth = docWithMarker(markerUnits = MarkerUnits.STROKE_WIDTH)

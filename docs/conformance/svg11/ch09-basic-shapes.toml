@@ -1,0 +1,46 @@
+# SVG 1.1 (Second Edition) — Chapter 9, Basic Shapes.
+# Normative statements extracted from https://www.w3.org/TR/SVG11/shapes.html.
+# `text` is reproduced verbatim under the W3C Document License; see
+# ../W3C-LICENSE-NOTICE.md. Requirement ids are SVG11.<section>.<ordinal>.
+#
+# status: implemented | partial | not-implemented | out-of-scope | not-testable
+#   implemented   -> MUST have a @covers test (enforced by ConformanceTraceabilityTest)
+#   partial       -> known divergence / incomplete; backlog, no marker
+#   not-implemented -> recognized, not yet built/verified; backlog, no marker
+# level: RFC-2119 keyword, or ERROR for "… is an error" constraints.
+
+[meta]
+chapter = 9
+title = "Basic Shapes"
+spec_url = "https://www.w3.org/TR/SVG11/shapes.html"
+edition = "SVG 1.1 (Second Edition)"
+
+[req]
+# ---- 9.2 the 'rect' element ------------------------------------------------
+"SVG11.9.2.01" = { section = "9.2", anchor = "RectElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "partial", notes = "Applies to width. VeKTor is lenient: it warns and omits the element instead of treating the whole document as in error." }
+"SVG11.9.2.02" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "A value of zero disables rendering of the element.", status = "implemented", notes = "width == 0." }
+"SVG11.9.2.03" = { section = "9.2", anchor = "RectElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "partial", notes = "Applies to height. VeKTor warns and omits the element instead of invalidating the document." }
+"SVG11.9.2.04" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "A value of zero disables rendering of the element.", status = "implemented", notes = "height == 0." }
+"SVG11.9.2.05" = { section = "9.2", anchor = "RectElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "partial", notes = "Applies to rx. VeKTor treats a negative radius as 'auto' per SVG2 §10.4 rather than invalidating the document." }
+"SVG11.9.2.06" = { section = "9.2", anchor = "RectElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "partial", notes = "Applies to ry. VeKTor treats a negative radius as 'auto' per SVG2 §10.4 rather than invalidating the document." }
+"SVG11.9.2.07" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "If a properly specified value is provided for rx, but not for ry, then set both rx and ry to the value of rx.", status = "implemented", notes = "" }
+"SVG11.9.2.08" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "Otherwise, if a properly specified value is provided for ry, but not for rx, then set both rx and ry to the value of ry.", status = "implemented", notes = "" }
+"SVG11.9.2.09" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "Otherwise, if neither rx nor ry has a properly specified value, then set both rx and ry to 0.", status = "implemented", notes = "Sharp corners." }
+"SVG11.9.2.10" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "If rx is greater than half of the width of the rectangle, then set rx to half of the width of the rectangle.", status = "implemented", notes = "" }
+"SVG11.9.2.11" = { section = "9.2", anchor = "RectElement", level = "MUST", text = "If ry is greater than half of the height of the rectangle, then set ry to half of the height of the rectangle.", status = "implemented", notes = "" }
+
+# ---- 9.3 the 'circle' element ----------------------------------------------
+"SVG11.9.3.01" = { section = "9.3", anchor = "CircleElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "not-implemented", notes = "Applies to r. No traceable test yet." }
+"SVG11.9.3.02" = { section = "9.3", anchor = "CircleElement", level = "MUST", text = "A value of zero disables rendering of the element.", status = "not-implemented", notes = "Applies to r. No traceable test yet — coverage gap surfaced by the catalog." }
+
+# ---- 9.4 the 'ellipse' element ---------------------------------------------
+"SVG11.9.4.01" = { section = "9.4", anchor = "EllipseElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "partial", notes = "Applies to rx. VeKTor mirrors the valid radius per SVG2 §10.4 rather than invalidating the document." }
+"SVG11.9.4.02" = { section = "9.4", anchor = "EllipseElement", level = "ERROR", text = "A negative value is an error (see Error processing).", status = "partial", notes = "Applies to ry. VeKTor mirrors the valid radius per SVG2 §10.4 rather than invalidating the document." }
+"SVG11.9.4.03" = { section = "9.4", anchor = "EllipseElement", level = "MUST", text = "A value of zero disables rendering of the element.", status = "implemented", notes = "rx == 0." }
+"SVG11.9.4.04" = { section = "9.4", anchor = "EllipseElement", level = "MUST", text = "A value of zero disables rendering of the element.", status = "implemented", notes = "ry == 0." }
+
+# ---- 9.6 the 'polyline' element --------------------------------------------
+"SVG11.9.6.01" = { section = "9.6", anchor = "PolylineElement", level = "ERROR", text = "If an odd number of coordinates is provided, then the element is in error, with the same user agent behavior as occurs with an incorrectly specified 'path' element.", status = "implemented", notes = "" }
+
+# ---- 9.7 the 'polygon' element ---------------------------------------------
+"SVG11.9.7.01" = { section = "9.7", anchor = "PolygonElement", level = "ERROR", text = "If an odd number of coordinates is provided, then the element is in error, with the same user agent behavior as occurs with an incorrectly specified 'path' element.", status = "implemented", notes = "" }

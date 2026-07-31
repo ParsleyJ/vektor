@@ -36,6 +36,7 @@ class StyleParserTest {
     // parseStyleDeclarations
     // =========================================================================
 
+    /** @covers SVG11.6.12.01 */
     @Test
     fun `two declarations are returned in source order with trimmed names and values`() {
         val decls = parseStyleDeclarations("fill: red; stroke: blue")
@@ -169,6 +170,7 @@ class StyleParserTest {
         assertEquals(1f, v)
     }
 
+    /** @covers SVG11.11.3.04 */
     @Test
     fun `value greater than 1 is clamped to 1`() {
         val v = parseSvgOpacity("2")
@@ -176,6 +178,7 @@ class StyleParserTest {
         assertEquals(1f, v)
     }
 
+    /** @covers SVG11.11.4.11 */
     @Test
     fun `negative value is clamped to 0`() {
         val v = parseSvgOpacity("-1")
@@ -248,6 +251,7 @@ class StyleParserTest {
         assertEquals(persistentListOf<Float>(), da)
     }
 
+    /** @covers SVG11.11.4.07 */
     @Test
     fun `any negative value invalidates the whole list`() {
         assertNull(parseSvgDashArray("4 -1"))
@@ -281,6 +285,7 @@ class StyleParserTest {
         assertEquals(StrokeLineCap.Butt, parseSvgLineCap("butt"))
     }
 
+    /** @covers SVG11.11.4.04 */
     @Test
     fun `round is parsed to StrokeLineCap Round`() {
         assertEquals(StrokeLineCap.Round, parseSvgLineCap("round"))
@@ -320,6 +325,7 @@ class StyleParserTest {
         assertEquals(StrokeLineJoin.Round, parseSvgLineJoin("round"))
     }
 
+    /** @covers SVG11.11.4.05 */
     @Test
     fun `bevel is parsed to StrokeLineJoin Bevel`() {
         assertEquals(StrokeLineJoin.Bevel, parseSvgLineJoin("bevel"))
@@ -402,14 +408,12 @@ class StyleParserTest {
         val result = parseSvgPaint("#f00")
         val paint = result.paint.let(::assertNotNull)
         solidColorOf(paint) // asserts it's Solid; no assertion on channel values needed here
-        assertEquals(false, result.ignoredFallback)
     }
 
     @Test
     fun `named color red returns a Paint Solid`() {
         val result = parseSvgPaint("red")
         assertIs<Paint.Solid>(result.paint)
-        assertEquals(false, result.ignoredFallback)
     }
 
     @Test
@@ -419,32 +423,32 @@ class StyleParserTest {
     }
 
     @Test
-    fun `url with hash-prefixed id returns Paint Ref with bare id`() {
+    fun `url with hash-prefixed id returns Paint Ref with bare id and no fallback`() {
         val result = parseSvgPaint("url(#g1)")
         val paint = result.paint.let(::assertNotNull)
         assertIs<Paint.Ref>(paint)
         assertEquals("g1", paint.id)
-        assertEquals(false, result.ignoredFallback)
+        assertNull(paint.fallback)
     }
 
     @Test
-    fun `url with hash id plus trailing fallback paint sets ignoredFallback true`() {
+    fun `url with hash id plus trailing fallback paint captures the fallback`() {
         val result = parseSvgPaint("url(#g1) red")
         val paint = result.paint.let(::assertNotNull)
         assertIs<Paint.Ref>(paint)
         assertEquals("g1", paint.id)
-        assertEquals(true, result.ignoredFallback)
+        assertIs<Paint.Solid>(paint.fallback)
     }
 
     @Test
-    fun `url with trailing none fallback also sets ignoredFallback true`() {
+    fun `url with trailing none fallback captures Paint None`() {
         // "url(#g1)none" — the trailing content after url() is non-blank,
-        // so the fallback-ignored flag is set even without a space separator.
+        // so the `none` fallback is captured even without a space separator.
         val result = parseSvgPaint("url(#g1)none")
         val paint = result.paint.let(::assertNotNull)
         assertIs<Paint.Ref>(paint)
         assertEquals("g1", paint.id)
-        assertEquals(true, result.ignoredFallback)
+        assertEquals(Paint.None, paint.fallback)
     }
 
     @Test

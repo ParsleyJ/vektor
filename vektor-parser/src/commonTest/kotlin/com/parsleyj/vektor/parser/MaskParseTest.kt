@@ -30,6 +30,7 @@ import kotlin.test.fail
 class MaskParseTest {
     // ---- T1: full attribute set -------------------------------------------------
 
+    /** @covers SVG11.14.4.01 */
     @Test
     fun `mask element parses units region and mask-type from attributes`() =
         runTest {
@@ -67,6 +68,7 @@ class MaskParseTest {
 
     // ---- T2: defaults -----------------------------------------------------------
 
+    /** @covers SVG11.14.4.06, SVG11.14.4.08 */
     @Test
     fun `bare mask element has correct SVG defaults`() =
         runTest {
@@ -114,6 +116,7 @@ class MaskParseTest {
 
     // ---- T4: mask property on referencing elements ------------------------------
 
+    /** @covers SVG11.14.4.02 */
     @Test
     fun `mask url ref parses to MaskValue Ref on referencing element`() =
         runTest {

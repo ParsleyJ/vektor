@@ -104,6 +104,7 @@ class CssCascadeStagesTest {
             assertEquals(TestColors.RED, fill.color)
         }
 
+    /** @covers SVG11.6.10.01 */
     @Test
     fun `style element with absent type is processed`() =
         runTest {

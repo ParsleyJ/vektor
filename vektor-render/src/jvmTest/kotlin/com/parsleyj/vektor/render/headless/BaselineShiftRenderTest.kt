@@ -91,6 +91,7 @@ class BaselineShiftRenderTest {
     // super shifts ink UP (smaller y index)
     // =========================================================================
 
+    /** @covers SVG11.10.9.2.03 */
     @Test
     fun `super baseline-shift moves ink above the baseline compared to unshifted`() {
         // Both texts: single "O" at x=10, y=50, fontSize=24.

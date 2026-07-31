@@ -52,6 +52,7 @@ class TrefFlatteningTest {
      * with content `"Hello"`.
      *
      * RED: stub emits nothing → empty list → assertEquals fails.
+     * @covers SVG11.10.6.01
      */
     @Test
     fun `tref flattens to a resolved run with the targets text content`() {

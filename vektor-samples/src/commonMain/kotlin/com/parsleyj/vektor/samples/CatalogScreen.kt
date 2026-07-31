@@ -21,16 +21,18 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * The catalog list: every [ExampleGroup] rendered as a section header
  * followed by a clickable row per [Example]. Tapping a row reports the
- * chosen entry through [onSelect], which the host ([App]) turns into
- * navigation to the detail screen.
+ * chosen entry's [Catalog.exampleId] through [onSelect], which the host
+ * ([App]) turns into navigation to the detail screen.
  *
  * A single scrolling [LazyColumn] holds all groups; later catalog tasks add
  * entries by appending to [Catalog.groups], no screen changes needed.
+ * Scroll position is saveable state, so the host's navigation restores it
+ * when returning from a detail screen.
  */
 @Composable
 fun CatalogScreen(
     groups: ImmutableList<ExampleGroup>,
-    onSelect: (Example) -> Unit,
+    onSelect: (exampleId: String) -> Unit,
 ) {
     LazyColumn(
         modifier =
@@ -43,8 +45,8 @@ fun CatalogScreen(
             item(key = "header:${group.name}") {
                 GroupHeader(name = group.name)
             }
-            items(items = group.entries, key = { "${group.name}:${it.title}" }) { entry ->
-                ExampleRow(example = entry, onClick = { onSelect(entry) })
+            items(items = group.entries, key = { Catalog.exampleId(group, it) }) { entry ->
+                ExampleRow(example = entry, onClick = { onSelect(Catalog.exampleId(group, entry)) })
             }
         }
     }

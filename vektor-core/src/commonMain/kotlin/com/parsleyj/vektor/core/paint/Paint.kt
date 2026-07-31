@@ -29,13 +29,18 @@ sealed interface Paint {
 
     /**
      * `fill="url(#id)"` — a reference to a paint server (gradient or
-     * pattern) by its SVG `id`, resolved at projection time once
-     * `<defs>` support lands.
+     * pattern) by its SVG `id`, resolved at projection time.
      *
      * @property id the referenced paint server's SVG `id`.
+     * @property fallback the paint after the reference (`fill="url(#id) green"`),
+     *   used when the server paints nothing — a missing id, a non-invertible
+     *   `gradientTransform`, a stop-less gradient, etc. `null` when no fallback
+     *   was given. Per the SVG `<paint>` grammar the fallback is a `<color>` or
+     *   `none`, so it is only ever [Solid], [CurrentColor], or [None].
      */
     data class Ref(
         val id: String,
+        val fallback: Paint? = null,
     ) : Paint
 
     /**

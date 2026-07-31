@@ -38,9 +38,21 @@ data class SuiteResult(
     val walked: Int,
     val asserted: Int,
     val failures: List<String>,
+    val scores: List<FixtureScore> = emptyList(),
 ) {
     val passed: Boolean get() = failures.isEmpty()
 }
+
+/**
+ * The measured SSIM of one asserted fixture against its target [floor]. Collected
+ * for every [FixtureOutcome.Asserted] so callers can report actual scores (e.g. the
+ * corpus suites emit these so a CI run can pin real floors) without re-running SSIM.
+ */
+data class FixtureScore(
+    val relPath: String,
+    val score: Float,
+    val floor: Float,
+)
 
 /**
  * Walk the fixture suite at [suiteRoot], compare each non-skipped
@@ -79,6 +91,7 @@ fun runSuite(
     }
 
     val failures = mutableListOf<String>()
+    val scores = mutableListOf<FixtureScore>()
     var asserted = 0
 
     for (svgPath in svgFiles) {
@@ -95,12 +108,13 @@ fun runSuite(
 
             is FixtureOutcome.Asserted -> {
                 asserted++
+                scores += FixtureScore(outcome.relPath, outcome.score, outcome.policy.thresholdFor(target))
                 outcome.checkPolicy(target)?.let { failures += it }
             }
         }
     }
 
-    return SuiteResult(walked = svgFiles.size, asserted = asserted, failures = failures)
+    return SuiteResult(walked = svgFiles.size, asserted = asserted, failures = failures, scores = scores)
 }
 
 private sealed interface FixtureOutcome {

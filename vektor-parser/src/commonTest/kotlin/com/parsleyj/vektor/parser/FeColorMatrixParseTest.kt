@@ -150,6 +150,7 @@ class FeColorMatrixParseTest {
             assertEquals(0.5f, sat.s, absoluteTolerance = 0.0001f, message = "saturate s must be 0.5")
         }
 
+    /** @covers SVG11.15.10.05 */
     @Test
     fun `feColorMatrix type saturate without coefficient defaults to one`() =
         runTest {
@@ -242,6 +243,7 @@ class FeColorMatrixParseTest {
 
     // ---- defaults and unknown type ----------------------------------------
 
+    /** @covers SVG11.15.10.01 */
     @Test
     fun `feColorMatrix without type attribute defaults to matrix`() =
         runTest {

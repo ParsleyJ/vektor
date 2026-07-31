@@ -98,19 +98,18 @@
 # ellipse — "fail" sentinels (not yet implemented)
 # ---------------------------------------------------------------------------
 
-# Score ≈ 69: a *missing* rx/ry attribute (absent entirely) defaults to
-# the other axis per SVG2 — distinct from a *negative* value (which was
-# implemented later). Absent-attribute mirroring is not
-# yet modeled.
-"shapes/ellipse/missing-rx-attribute.svg" = "fail"
-"shapes/ellipse/missing-ry-attribute.svg" = "fail"
+# Graduated by #127 (SVG2 rx/ry:auto — an absent radius mirrors the other
+# axis, distinct from the earlier negative-value handling): live 99.93 →
+# Tier-1 floor 98 (MARGIN 1).
+"shapes/ellipse/missing-rx-attribute.svg" = 98
+"shapes/ellipse/missing-ry-attribute.svg" = 98
 
 # Graduated by S2 #179 (percent coordinates resolve against the parse-time
 # viewport): live 99.95 → Tier-1 floor 98 (MARGIN 1).
 "shapes/ellipse/percent-values.svg" = 98
-# Score ≈ 71: percent now resolves but the missing-ry auto-mirroring
-# (SVG2 rx/ry lacuna) is still not modeled.
-"shapes/ellipse/percent-values-missing-ry.svg" = "fail"
+# Graduated by #127 (SVG2 rx/ry:auto mirroring, atop the S2 #179 percent
+# resolution): live 99.97 → Tier-1 floor 98 (MARGIN 1).
+"shapes/ellipse/percent-values-missing-ry.svg" = 98
 
 # ---------------------------------------------------------------------------
 # line — graduated fixtures
@@ -296,13 +295,13 @@
 "painting/fill/inherit.svg" = 98
 "painting/fill/double-inherit.svg" = 98
 
-# Score ≈ 31: needs url() fallback resolution or funcIRI parsing —
-# the VALID-target ones graduated (see below); these
-# still need the fallback-paint form `url(#x) green`.
-"painting/fill/funcIRI-to-a-missing-element-with-a-fallback-color.svg" = "fail"
-"painting/fill/invalid-FuncIRI-with-a-fallback-color.svg" = "fail"
-"painting/fill/invalid-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
-"painting/fill/missing-FuncIRI-with-a-currentColor-fallback.svg" = "fail"
+# Graduated by #127 (SVG <paint> fallback: `url(#x) green` / `url(#x) currentColor`
+# falls back when the server is missing/invalid/paints nothing): live 100.0 →
+# Tier-1 floor 99 (MARGIN 1).
+"painting/fill/funcIRI-to-a-missing-element-with-a-fallback-color.svg" = 99
+"painting/fill/invalid-FuncIRI-with-a-fallback-color.svg" = 99
+"painting/fill/invalid-FuncIRI-with-a-currentColor-fallback.svg" = 99
+"painting/fill/missing-FuncIRI-with-a-currentColor-fallback.svg" = 99
 
 # Graduated (gradients): 99.69–99.72 — the url(#gradient)
 # resolves, so the fallback color never engages. Floor 98 (MARGIN 1).

@@ -47,6 +47,7 @@ class ViewBoxFitTest {
 
     // ---- NONE ------------------------------------------------------------------
 
+    /** @covers SVG11.7.8.02 */
     @Test
     fun `NONE alignment applies independent X and Y scale factors with no translation`() {
         val fit =
@@ -61,6 +62,7 @@ class ViewBoxFitTest {
 
     // ---- MEET (uniform = 2) — all 9 anchor positions ---------------------------
 
+    /** @covers SVG11.7.8.05 */
     @Test
     fun `XMIN_YMIN MEET anchors at top-left with no translation`() {
         val fit = viewBoxFit(viewBox, canvas, PreserveAspectRatio(ParAlignment.XMIN_YMIN, MeetOrSlice.MEET))
@@ -88,6 +90,7 @@ class ViewBoxFitTest {
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = 0f, f = 50f, actual = fit, label = "XMIN_YMID MEET")
     }
 
+    /** @covers SVG11.7.8.03 */
     @Test
     fun `XMID_YMID MEET centers in both axes — the default letterbox`() {
         // tx = 0; ty = 50
@@ -153,6 +156,7 @@ class ViewBoxFitTest {
         assertAffine(a = 4f, b = 0f, c = 0f, d = 4f, e = 0f, f = 0f, actual = fit, label = "XMIN_YMID SLICE")
     }
 
+    /** @covers SVG11.7.8.04 */
     @Test
     fun `XMID_YMID SLICE crops symmetrically on both axes`() {
         // tx = -100; ty = 0
@@ -209,6 +213,7 @@ class ViewBoxFitTest {
 
     // ---- resvg canonical case --------------------------------------------------
 
+    /** @covers SVG11.7.7.01 */
     @Test
     fun `200x200 viewBox into 500x500 canvas with DEFAULT par gives uniform 2-5x scale`() {
         // resvg test-suite baseline: every fixture is 500×500 with viewBox 200×200.

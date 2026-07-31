@@ -15,3 +15,16 @@ Third-party test material (NOT distributed in published artifacts):
   sources; they are never compiled into or shipped with the library
   artifacts. The resvg test suite is distributed under its own license —
   see that repository for details.
+
+  This repository also vendors two additional test-SVG corpora under
+  `vektor-render/test-resources/corpus/`, used only as rendering-oracle
+  fixtures in `:vektor-render`'s test sources (never shipped in artifacts).
+  Their reference PNGs are rasterized by Chromium (see tools/oracle/):
+
+    charm/  — icons from charm-icons (https://github.com/jaynewey/charm-icons),
+              Copyright (c) 2021 Jay Newey, MIT License. The vendored SVGs are
+              modified (currentColor recolored to #3366cc); MIT permits this.
+
+    wpt/    — a curated slice of web-platform-tests
+              (https://github.com/web-platform-tests/wpt), 3-Clause BSD License,
+              Copyright web-platform-tests contributors.

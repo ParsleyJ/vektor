@@ -55,12 +55,28 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+// ---- number parsing: the tier map ------------------------------------------
+// An attribute-level numeric value parses through exactly ONE of these, picked
+// by the grammar the attribute accepts — do not add another float parser:
+//   * parseSvgFloat   — bare `<number>`, no units (filter-primitive numerics).
+//   * parseSvgNumber  — `<number>` with the `px` alias only (geometry
+//                       presentation attributes).
+//   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
+//   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
+// Character-STREAM microgrammars deliberately own their scanners locally and
+// must not be routed through the helpers above: path data
+// (PathDataParser.readNumber — packed forms like `1.5.5` split by grammar),
+// transform lists (TransformParser.readNumber — charset run + validation),
+// CSS filter-function tokens (CssFilterFunctions), and CSS color components
+// (vektor-core's CssColorParser, which cannot depend on this module).
+
 /**
- * Parse a single floating-point SVG attribute value.
+ * Parse a bare `<number>` attribute value — no unit suffixes at all.
  *
- * Only handles the bare-number form today (used by `cx`, `cy`, `r`
- * on `<circle>`). Unit suffixes (`px`, `em`, `%`, …) land with the
- * `Length` parser in a later phase.
+ * Used for the unitless numeric attributes (filter-primitive scalars such as
+ * `stdDeviation`, `surfaceScale`, `k1..k4`, light-source coordinates). For
+ * the `px`-alias form use [parseSvgNumber]; for full units use
+ * [parseSvgLength]. See the tier map above.
  */
 internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
 
@@ -204,8 +220,8 @@ internal fun parseSvgPoints(raw: String): PointsParse {
  * Any other unit (`em`, `%`, `pt`, …) → `null`; the caller warns and
  * leaves the attribute unset.
  *
- * Distinct from [parseSvgFloat], which accepts bare numbers only and is
- * used for geometric coordinates (`cx`, `width`, …).
+ * Distinct from [parseSvgFloat] (bare numbers only) and [parseSvgLength]
+ * (full unit grammar) — see the tier map above [parseSvgFloat].
  *
  * @return the value in user units, or `null` if unparseable or an
  *   unsupported unit suffix is present.
@@ -445,15 +461,12 @@ internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
  * Outcome of coercing a paint-valued attribute (`fill` / `stroke`).
  *
  * [paint] is `null` when the value did not parse at all (the caller warns
- * and leaves the attribute unset). [ignoredFallback] is `true` only on the
- * `url(#id) <fallback>` form: the [Paint.Ref] is produced from the `url()`
- * and the trailing fallback paint is parsed-and-discarded, so the caller
- * can emit a distinct "fallback ignored" warning while still keeping the
- * reference paint.
+ * and leaves the attribute unset). For the `url(#id) <fallback>` form the
+ * trailing fallback is captured on [Paint.Ref.fallback] and honored at paint
+ * resolution, so there is no separate signal here.
  */
 internal data class PaintParse(
     val paint: Paint?,
-    val ignoredFallback: Boolean = false,
 )
 
 // Matches `url(<ref>)<trailing>` where <ref> is the content inside the parentheses
@@ -469,8 +482,8 @@ private val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
  * - `none` (case-insensitive) → [Paint.None].
  * - `currentColor` → [Paint.CurrentColor].
  * - `url(#id)` → [Paint.Ref] with the bare `id` (no `#`); a trailing
- *   fallback paint after the `url(...)` is parsed-and-ignored and signalled
- *   via [PaintParse.ignoredFallback] = `true`.
+ *   `<color>`/`none` fallback after the `url(...)` is captured on
+ *   [Paint.Ref.fallback] and honored when the server paints nothing.
  * - otherwise any [Color.parse] form → [Paint.Solid] (or
  *   [Paint.CurrentColor] if [Color.parse] yields [Color.CurrentColor]).
  * - unparseable → [PaintParse] with `paint = null`.
@@ -496,13 +509,29 @@ internal fun parseSvgPaint(raw: String): PaintParse {
         val trailing = match.groups["trailing"]?.value ?: ""
         if (!ref.startsWith("#")) return PaintParse(null)
         val id = ref.substring(1)
-        val ignoredFallback = trailing.trim().isNotEmpty()
-        return PaintParse(Paint.Ref(id), ignoredFallback)
+        val fallbackText = trailing.trim()
+        val fallback = if (fallbackText.isEmpty()) null else parseFallbackPaint(fallbackText)
+        return PaintParse(Paint.Ref(id, fallback))
     }
     return when (val color = parseSvgColor(trimmed)) {
         null -> PaintParse(null)
         Color.CurrentColor -> PaintParse(Paint.CurrentColor)
         is Color.Resolved -> PaintParse(Paint.Solid(color))
+    }
+}
+
+/**
+ * Parse the `<color> | none` fallback that may trail a `url(#id)` paint reference
+ * (SVG `<paint>` grammar). Returns [Paint.None] for `none`, [Paint.Solid] /
+ * [Paint.CurrentColor] for a color, or `null` when the token is not a valid fallback
+ * (in which case the reference simply carries no fallback).
+ */
+private fun parseFallbackPaint(text: String): Paint? {
+    if (text.equals("none", ignoreCase = true)) return Paint.None
+    return when (val color = parseSvgColor(text)) {
+        null -> null
+        Color.CurrentColor -> Paint.CurrentColor
+        is Color.Resolved -> Paint.Solid(color)
     }
 }
 
@@ -1063,6 +1092,10 @@ private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
  * Parse an SVG `<length>` value: a number with an optional unit
  * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
  * number is a user-space coordinate. Returns `null` on anything else.
+ *
+ * The widest tier of the number parsers — see the tier map above
+ * [parseSvgFloat]; use the narrower [parseSvgNumber] / [parseSvgFloat]
+ * when the attribute's grammar does not admit units.
  */
 internal fun parseSvgLength(raw: String): Length? {
     val trimmed = raw.trim()

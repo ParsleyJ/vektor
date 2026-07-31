@@ -29,6 +29,7 @@ import kotlin.test.assertNull
  * bug. No production change accompanies these tests.
  */
 class PathBoundsTest {
+    /** @covers SVG11.F.6.2.02 */
     @Test
     fun `pathBounds pins covering-box behaviour across command kinds`() {
         val cases: List<Triple<String, PathData, Rect?>> =

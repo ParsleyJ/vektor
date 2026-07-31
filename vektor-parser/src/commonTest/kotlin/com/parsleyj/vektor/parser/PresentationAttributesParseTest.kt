@@ -51,6 +51,7 @@ class PresentationAttributesParseTest {
     // Full presentation-attribute round-trip
     // =========================================================================
 
+    /** @covers SVG11.6.3.01, SVG11.6.4.01, SVG11.6.4.02 */
     @Test
     fun `all 13 presentation attributes on a rect are parsed into correct Style fields`() =
         runTest {
@@ -105,6 +106,7 @@ class PresentationAttributesParseTest {
     // style="" attribute overrides presentation attributes
     // =========================================================================
 
+    /** @covers SVG11.6.4.05 */
     @Test
     fun `style attribute fill overrides presentation attribute fill`() =
         runTest {
@@ -126,6 +128,7 @@ class PresentationAttributesParseTest {
             assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
         }
 
+    /** @covers SVG11.6.6.03 */
     @Test
     fun `multiple distinct declarations in style attribute are all applied`() =
         runTest {
@@ -193,22 +196,23 @@ class PresentationAttributesParseTest {
         }
 
     // =========================================================================
-    // url() fallback warning
+    // url() paint-server fallback
     // =========================================================================
 
     @Test
-    fun `url with fallback in fill attribute records a warning about ignored fallback`() =
+    fun `url with fallback in fill attribute captures the fallback paint`() =
         runTest {
             val result = parse("""<svg><rect width="1" height="1" fill="url(#g) red"/></svg>""")
             val rect = result.doc.root.children[0] as SvgRect
-            // The reference paint is kept.
             val fill = rect.style.fill.let(::assertNotNull)
             assertIs<Paint.Ref>(fill)
             assertEquals("g", fill.id)
-            // A warning about the ignored fallback must be recorded.
+            // The trailing fallback color is captured (honored at paint resolution
+            // when the server paints nothing), not dropped with a warning.
+            assertIs<Paint.Solid>(fill.fallback)
             assertTrue(
-                result.issues.any { it.severity == Severity.Warning },
-                "expected a warning for the ignored url() fallback; issues: ${result.issues}",
+                result.issues.none { it.severity == Severity.Warning },
+                "no fallback warning expected now that fallbacks are honored; issues: ${result.issues}",
             )
         }
 

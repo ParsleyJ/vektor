@@ -34,6 +34,7 @@ class CssStyleBlockParseTest {
     // T1 — tag selector: <style>rect{fill:red}</style> → rect fill red
     // -------------------------------------------------------------------------
 
+    /** @covers SVG11.6.6.02 */
     @Test
     fun `tag selector applies fill to matching rect`() =
         runTest {
@@ -118,6 +119,7 @@ class CssStyleBlockParseTest {
     //      → later rule (.b) wins → fill green
     // -------------------------------------------------------------------------
 
+    /** @covers SVG11.6.11.01 */
     @Test
     fun `later class rule wins at equal specificity`() =
         runTest {
@@ -184,6 +186,7 @@ class CssStyleBlockParseTest {
     // T8 — presentation attribute fill="green" loses to CSS .a{fill:red}
     // -------------------------------------------------------------------------
 
+    /** @covers SVG11.6.4.03, SVG11.6.4.04 */
     @Test
     fun `CSS class rule overrides presentation attribute fill`() =
         runTest {
@@ -287,6 +290,7 @@ class CssStyleBlockParseTest {
     // T12 — CDATA-wrapped style block: <style><![CDATA[rect{fill:red}]]></style>
     // -------------------------------------------------------------------------
 
+    /** @covers SVG11.6.6.04 */
     @Test
     fun `CDATA-wrapped style block is parsed and applied`() =
         runTest {

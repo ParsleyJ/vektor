@@ -125,6 +125,7 @@ class ParseDispatchTest {
         )
     }
 
+    /** @covers SVG11.5.1.01 */
     @Test
     fun `nested svg parses as a viewport-establishing group`() {
         val ctx =

@@ -84,6 +84,7 @@ class CascadeStyleTest {
 
     // ---- Replacement inheritance: fill ----------------------------------------
 
+    /** @covers SVG11.6.4.07, SVG11.6.14.01 */
     @Test
     fun `child with unset fill inherits parent fill`() {
         // svg(fill=red) { circle(unset fill) } → circle gets red
@@ -177,6 +178,7 @@ class CascadeStyleTest {
     // projection routes it onto the Renderable, and the renderer saveLayers.
     // (OpacityCompositingTest covers the projection/renderer half.)
 
+    /** @covers SVG11.6.14.02 */
     @Test
     fun `child with unset opacity resolves to 1 regardless of parent`() {
         // svg(opacity=0.5) { circle(unset opacity) } → circle.opacity == 1

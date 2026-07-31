@@ -32,6 +32,7 @@ class NestedSvgParseTest {
                 .single(),
         )
 
+    /** @covers SVG11.7.9.01 */
     @Test
     fun `nested svg with authored size lowers to clip plus translate wrapper`() =
         runTest {
@@ -79,6 +80,7 @@ class NestedSvgParseTest {
             assertEquals(100f, rect.height)
         }
 
+    /** @covers SVG11.7.7.03 */
     @Test
     fun `nested svg viewBox maps into the viewport via preserveAspectRatio`() =
         runTest {
@@ -112,6 +114,7 @@ class NestedSvgParseTest {
             assertNull(inner.style.clipPath, "the inner fit group carries no clip either")
         }
 
+    /** @covers SVG11.5.1.02 */
     @Test
     fun `nested svg without authored size is not clipped`() =
         runTest {
@@ -135,6 +138,7 @@ class NestedSvgParseTest {
             )
         }
 
+    /** @covers SVG11.5.1.03 */
     @Test
     fun `zero size disables the nested svg entirely`() =
         runTest {
@@ -174,6 +178,7 @@ class NestedSvgParseTest {
             )
         }
 
+    /** @covers SVG11.7.10.05, SVG11.7.10.06 */
     @Test
     fun `shape percentages resolve against the root viewBox`() =
         runTest {
@@ -189,6 +194,7 @@ class NestedSvgParseTest {
             assertEquals(50f, rect.height)
         }
 
+    /** @covers SVG11.7.10.07 */
     @Test
     fun `circle radius percentage uses the normalized diagonal`() =
         runTest {

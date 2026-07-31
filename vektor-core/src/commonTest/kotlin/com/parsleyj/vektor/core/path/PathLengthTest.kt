@@ -106,6 +106,8 @@ class PathLengthTest {
     // L7  Close adds a fifth segment back to the subpath start
     //     (0,0)→(3,4) = 5, then Close: (3,4)→(0,0) = 5 → total 10
     // ─────────────────────────────────────────────────────────────────────────
+
+    /** @covers SVG11.8.3.3.01 */
     @Test
     fun `length of MoveTo LineTo Close totals both drawn segments`() {
         val path =
@@ -242,6 +244,8 @@ class PathLengthTest {
     // L14  Degenerate arc (rx=0) → straight line to endpoint
     //      (0,0) → (10,0) with rx=0 → length = 10
     // ─────────────────────────────────────────────────────────────────────────
+
+    /** @covers SVG11.F.6.2.01, SVG11.F.6.2.03 */
     @Test
     fun `length of degenerate arc with rx=0 equals chord distance`() {
         val path =
@@ -356,6 +360,8 @@ class PathLengthTest {
     //
     //     Note: tolerance is 5e-2f due to arc parametric sampling error.
     // ─────────────────────────────────────────────────────────────────────────
+
+    /** @covers SVG11.8.3.8.02 */
     @Test
     fun `pointAtLength 0_5 on semicircle arc returns arc apex`() {
         val path =

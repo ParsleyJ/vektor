@@ -22,9 +22,20 @@ without any additional conditions. No separate CLA is required.
 - **Public-API documentation** is enforced by a focused
   [detekt](https://detekt.dev/) gate: every public symbol in the library and
   samples modules must have KDoc. Run `./gradlew detekt` to check.
+- **Size/complexity ratchet** (same detekt run): oversized units (long
+  methods, huge files, deep nesting) fail the build. Pre-existing debt is
+  grandfathered in `config/detekt/baseline.xml` — don't add to the baseline;
+  shrink the unit instead.
 - A few project-specific rules (see `CLAUDE.md`): never use `!!`; model closed
   sums as `sealed interface` with exhaustive `when` (no `else`); no local
   functions (hoist to file-level `private fun`).
+
+## Orientation
+
+New to the codebase? Read [`ARCHITECTURE.md`](ARCHITECTURE.md) (pipeline +
+modules), then [`docs/adding-a-feature.md`](docs/adding-a-feature.md) for the
+change checklist and [`docs/testing-map.md`](docs/testing-map.md) for which
+test suite guards which change.
 
 ## Verifying a change
 
@@ -42,8 +53,10 @@ git submodule update --init --recursive
 ## Tests
 
 VeKTor is built test-first (red → green → refactor). New behavior lands with a
-failing test first. Rendering correctness is measured against the vendored
-resvg test suite via SSIM; see `vektor-render/test-resources/expected.toml`.
+failing test first. Rendering correctness is measured by SSIM against two pixel
+oracles: the vendored resvg test suite (`vektor-render/test-resources/expected.toml`)
+and Chromium-rendered corpora (`test-resources/corpus/`). The full map is in
+[`docs/testing-map.md`](docs/testing-map.md).
 
 ## Commit messages
 

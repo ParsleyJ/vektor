@@ -242,3 +242,39 @@ private fun unsupportedPaintTarget(
     )
     return ResolvedPaint.None
 }
+
+/**
+ * Resolve a `url(#id) <fallback>` paint fallback — the `<color>` or `none` after the
+ * reference ([Paint.Ref.fallback]), used when the server paints nothing
+ * ([ResolvedPaint.None]). The `<paint>` fallback grammar is `<color> | none`, so only
+ * [Paint.Solid] / [Paint.CurrentColor] / [Paint.None] are meaningful; a defensively
+ * handled [Paint.Ref] or context paint yields no paint. [alpha] folds into the color
+ * channel; [currentColor] substitutes the `currentColor` keyword.
+ */
+internal fun resolvePaintFallback(
+    fallback: Paint,
+    alpha: Float,
+    currentColor: Color.Resolved,
+): ResolvedPaint =
+    when (fallback) {
+        is Paint.Solid -> {
+            val base =
+                when (val c = fallback.color) {
+                    is Color.Resolved -> c
+                    Color.CurrentColor -> currentColor
+                }
+            ResolvedPaint.Solid(base.copy(a = base.a * alpha))
+        }
+
+        Paint.CurrentColor -> {
+            ResolvedPaint.Solid(currentColor.copy(a = currentColor.a * alpha))
+        }
+
+        Paint.None,
+        is Paint.Ref,
+        Paint.ContextFill,
+        Paint.ContextStroke,
+        -> {
+            ResolvedPaint.None
+        }
+    }

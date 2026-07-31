@@ -72,6 +72,7 @@ class ExpandUsesTest {
 
     // ---- shape targets -------------------------------------------------------
 
+    /** @covers SVG11.5.6.01 */
     @Test
     fun `use of a shape inlines a clone carrying the use NodeId`() {
         var useNode: SvgUse? = null
@@ -93,6 +94,7 @@ class ExpandUsesTest {
         assertIs<SvgDefs>(out.root.children[0], "the definition stays in place")
     }
 
+    /** @covers SVG11.5.6.08 */
     @Test
     fun `use style folds under the target's own style`() {
         val doc =
@@ -156,6 +158,7 @@ class ExpandUsesTest {
 
     // ---- container targets ---------------------------------------------------
 
+    /** @covers SVG11.5.6.06 */
     @Test
     fun `use of a group wraps the clone in a g carrying the use NodeId`() {
         var useNode: SvgUse? = null
@@ -204,6 +207,7 @@ class ExpandUsesTest {
 
     // ---- symbol --------------------------------------------------------------
 
+    /** @covers SVG11.5.6.05 */
     @Test
     fun `symbol with viewBox fits into the use's width and height`() {
         val doc =
@@ -238,6 +242,7 @@ class ExpandUsesTest {
         assertIs<SvgCircle>(inner.children.single())
     }
 
+    /** @covers SVG11.5.5.01 */
     @Test
     fun `symbols are definitional outside use expansion`() {
         val doc =

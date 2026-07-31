@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.core.paint.resolvePaintFallback
 import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
@@ -181,15 +182,25 @@ internal object PaintProjection {
             }
 
             is Paint.Ref -> {
-                resolvePaintServer(
-                    doc = doc,
-                    refId = paint.id,
-                    bounds = bounds,
-                    alpha = alpha,
-                    currentColor = resolveColorForCurrentColor(resolved),
-                    onIssue = onIssue,
-                    visited = visited,
-                )
+                val currentColor = resolveColorForCurrentColor(resolved)
+                val server =
+                    resolvePaintServer(
+                        doc = doc,
+                        refId = paint.id,
+                        bounds = bounds,
+                        alpha = alpha,
+                        currentColor = currentColor,
+                        onIssue = onIssue,
+                        visited = visited,
+                    )
+                // SVG <paint> fallback: when the referenced server paints nothing
+                // (missing id, non-invertible transform, no stops, …), fall back to
+                // the `<color>`/`none` after `url(...)` (issue #127).
+                if (server == ResolvedPaint.None && paint.fallback != null) {
+                    resolvePaintFallback(paint.fallback, alpha, currentColor)
+                } else {
+                    server
+                }
             }
 
             Paint.CurrentColor -> {

@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
  *   - `"element:<tag>"` — unknown / unsupported element by tag name
  *   - `"element:svg-nested"` — nested <svg> (deduplicated with any
  *     follow-on generic "skipping" entry emitted by handleUnknownStart)
- *   - `"paint:url-fallback"` — url() paint with fallback, pre-paint-servers
  *
  * Tests marked "GREEN must verify" pin exact strings that depend on
  * the actual messages emitted by the parser; the GREEN implementor
@@ -134,29 +133,26 @@ class UnsupportedFeaturesTest {
         }
 
     // -----------------------------------------------------------------------
-    // AC2 (paint arm) — url() fallback is reported
+    // paint arm — url() fallback is a supported feature (issue #127)
     // -----------------------------------------------------------------------
 
     /**
-     * A fill of "url(#missing) red" triggers the url()-fallback warning
-     * path in StyleAttributeReader (parseSvgPaint → ignoredFallback == true).
-     * The result must contain "paint:url-fallback".
-     *
-     * GREEN must verify: the exact SVG paint string "url(#missing) red"
-     * causes parseSvgPaint to set ignoredFallback = true and emit the
-     * "ignoring url() fallback in …; unsupported until paint servers land"
-     * Warning. Adjust the fill string if a different syntax is required.
+     * A fill of "url(#missing) red" captures the `red` fallback on the
+     * [com.parsleyj.vektor.core.paint.Paint.Ref] and honors it at paint
+     * resolution, so it is no longer a scope gap: `unsupportedFeatures()`
+     * must not contain "paint:url-fallback".
      */
     @Test
-    fun `url paint fallback is reported as paint url-fallback`() =
+    fun `url paint fallback is no longer an unsupported feature`() =
         runTest {
             val result =
                 parse(
                     """<svg><rect width='1' height='1' fill="url(#missing) red"/></svg>""",
                 )
-            assertTrue(
-                "paint:url-fallback" in result.unsupportedFeatures(),
-                "expected 'paint:url-fallback' in unsupportedFeatures(); " +
+            assertEquals(
+                emptySet(),
+                result.unsupportedFeatures(),
+                "url() fallback is supported now; unsupportedFeatures() should be empty; " +
                     "got ${result.unsupportedFeatures()} with issues ${result.issues}",
             )
         }

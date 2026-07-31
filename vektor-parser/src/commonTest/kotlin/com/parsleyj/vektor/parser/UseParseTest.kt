@@ -53,6 +53,7 @@ class UseParseTest {
             assertTrue(result.issues.isEmpty(), "got ${result.issues}")
         }
 
+    /** @covers SVG11.5.6.02 */
     @Test
     fun `use defaults x y to zero and width height to unset`() =
         runTest {
