@@ -80,9 +80,13 @@ per frame.
 
 Per-frame cost is bounded by structural sharing plus the core value-keyed
 projection cache: `set` rebuilds only the edited node's spine (siblings stay
-reference-equal), and unchanged subtrees re-project as cache hits. Verify on
-your own document with the debug overlay's recomposition flash — only the
-bound nodes' regions should flash while animating:
+reference-equal), and unchanged subtrees re-project as cache hits. Measured
+figures live in the AnimatedVektor section of
+[`docs/perf-baseline.md`](../perf-baseline.md) (probe:
+`AnimatedVektorPerfProbe`, gated behind `RUN_PERF=1`) — the fold itself is
+microseconds; the re-projection scales with *document* size, not change size.
+Verify on your own document with the debug overlay's recomposition flash —
+only the bound nodes' regions should flash while animating:
 
 ```kotlin
 AnimatedVektor(baseDoc, debug = DebugOverlay(flash = FlashConfig())) { ... }
