@@ -48,7 +48,11 @@ class AnimationBindingScope internal constructor() {
  * same for a node whose type does not match [attr]'s receiver.
  */
 context(scope: AnimationBindingScope)
-fun <N : SvgNode, V> animate(id: NodeId, attr: Attribute<N, V>, value: V) {
+fun <N : SvgNode, V> animate(
+    id: NodeId,
+    attr: Attribute<N, V>,
+    value: V,
+) {
     scope.collected += DirectBinding(svgId = null, nodeId = id, attr = attr, value = value)
 }
 
@@ -60,7 +64,11 @@ fun <N : SvgNode, V> animate(id: NodeId, attr: Attribute<N, V>, value: V) {
  * warn through `onIssue` and are skipped.
  */
 context(scope: AnimationBindingScope)
-fun <N : SvgNode, V> animate(svgId: String, attr: Attribute<N, V>, value: V) {
+fun <N : SvgNode, V> animate(
+    svgId: String,
+    attr: Attribute<N, V>,
+    value: V,
+) {
     scope.collected += DirectBinding(svgId = svgId, nodeId = null, attr = attr, value = value)
 }
 
@@ -73,7 +81,11 @@ fun <N : SvgNode, V> animate(svgId: String, attr: Attribute<N, V>, value: V) {
  * and are skipped.
  */
 context(scope: AnimationBindingScope)
-fun <N : SvgNode, V> animate(id: NodeId, attr: Attribute<N, V>, transform: (V) -> V) {
+fun <N : SvgNode, V> animate(
+    id: NodeId,
+    attr: Attribute<N, V>,
+    transform: (V) -> V,
+) {
     scope.collected += TransformBinding(svgId = null, nodeId = id, attr = attr, transform = transform)
 }
 
@@ -84,7 +96,11 @@ fun <N : SvgNode, V> animate(id: NodeId, attr: Attribute<N, V>, transform: (V) -
  * targets warn through `onIssue` and are skipped.
  */
 context(scope: AnimationBindingScope)
-fun <N : SvgNode, V> animate(svgId: String, attr: Attribute<N, V>, transform: (V) -> V) {
+fun <N : SvgNode, V> animate(
+    svgId: String,
+    attr: Attribute<N, V>,
+    transform: (V) -> V,
+) {
     scope.collected += TransformBinding(svgId = svgId, nodeId = null, attr = attr, transform = transform)
 }
 
@@ -99,7 +115,10 @@ internal sealed class AttributeBinding<N : SvgNode, V>(
     private val nodeId: NodeId?,
     protected val attr: Attribute<N, V>,
 ) {
-    protected abstract fun newValue(doc: SvgDocument, resolvedId: NodeId): V
+    protected abstract fun newValue(
+        doc: SvgDocument,
+        resolvedId: NodeId,
+    ): V
 
     /**
      * Apply this binding to [doc], returning the edited document — or
@@ -108,7 +127,10 @@ internal sealed class AttributeBinding<N : SvgNode, V>(
      * [attr]'s receiver. Never throws: animation of a document whose node
      * disappeared degrades gracefully instead of crashing every frame.
      */
-    fun applyTo(doc: SvgDocument, onIssue: (SvgIssue) -> Unit): SvgDocument {
+    fun applyTo(
+        doc: SvgDocument,
+        onIssue: (SvgIssue) -> Unit,
+    ): SvgDocument {
         val node =
             when {
                 svgId != null -> doc.getElementById(svgId)
@@ -141,7 +163,10 @@ internal class DirectBinding<N : SvgNode, V>(
     attr: Attribute<N, V>,
     private val value: V,
 ) : AttributeBinding<N, V>(svgId, nodeId, attr) {
-    override fun newValue(doc: SvgDocument, resolvedId: NodeId): V = value
+    override fun newValue(
+        doc: SvgDocument,
+        resolvedId: NodeId,
+    ): V = value
 }
 
 internal class TransformBinding<N : SvgNode, V>(
@@ -150,7 +175,10 @@ internal class TransformBinding<N : SvgNode, V>(
     attr: Attribute<N, V>,
     private val transform: (V) -> V,
 ) : AttributeBinding<N, V>(svgId, nodeId, attr) {
-    override fun newValue(doc: SvgDocument, resolvedId: NodeId): V = transform(doc.get(resolvedId, attr))
+    override fun newValue(
+        doc: SvgDocument,
+        resolvedId: NodeId,
+    ): V = transform(doc.get(resolvedId, attr))
 }
 
 /**
