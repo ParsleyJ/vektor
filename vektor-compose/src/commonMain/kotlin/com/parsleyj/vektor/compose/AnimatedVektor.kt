@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import com.parsleyj.vektor.core.AssetResolver
-import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.loadSvgAssets
@@ -57,6 +56,13 @@ import com.parsleyj.vektor.render.loadSvgAssets
  * never throws because a node disappeared from [document].
  *
  * @param document the base document; bindings derive the per-frame variant.
+ * @param assetResolver maps `<image>` hrefs to encoded bytes; keys the
+ *   base-document asset preload. Pass a remembered/stable instance — this
+ *   composable recomposes on EVERY animation frame, so an instance created
+ *   inline in composition re-keys (cancels and restarts) the preload each
+ *   frame. See [Vektor]'s parameter doc for the same contract.
+ * @param slotResolver as in [Vektor]; the same stable-instance rule applies —
+ *   an inline resolver re-projects the document every frame.
  * @param bindings declaration block, re-executed each recomposition; see
  *   [AnimationBindingScope] for fold order and last-wins semantics.
  *
@@ -69,9 +75,9 @@ fun AnimatedVektor(
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
     contentDescription: String? = null,
-    assetResolver: AssetResolver = DataUriAssetResolver(),
+    assetResolver: AssetResolver = DefaultAssetResolver,
     onIssue: (SvgIssue) -> Unit = {},
-    slotResolver: SlotResolver = slotResolver { null },
+    slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
     bindings: context(AnimationBindingScope) () -> Unit,
 ) {
