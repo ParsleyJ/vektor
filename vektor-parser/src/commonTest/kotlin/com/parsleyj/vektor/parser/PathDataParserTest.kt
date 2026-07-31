@@ -38,6 +38,7 @@ class PathDataParserTest {
         assertEquals(listOf<PathCommand>(PathCommand.MoveTo(10f, 20f)), commands("M 10 20"))
     }
 
+    /** @covers SVG11.8.3.2.03 */
     @Test
     fun `m moves relative to the current point`() {
         assertEquals(
@@ -46,6 +47,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.2.04 */
     @Test
     fun `extra coordinate pairs after M are implicit absolute linetos`() {
         assertEquals(
@@ -58,6 +60,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.2.05, SVG11.8.3.2.06, SVG11.8.3.2.07 */
     @Test
     fun `extra coordinate pairs after m are implicit relative linetos`() {
         assertEquals(
@@ -72,6 +75,7 @@ class PathDataParserTest {
 
     // ---- L / l / H / h / V / v --------------------------------------------
 
+    /** @covers SVG11.8.3.4.01 */
     @Test
     fun `L draws absolute lines`() {
         assertEquals(
@@ -80,6 +84,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.1.03 */
     @Test
     fun `l draws relative lines`() {
         assertEquals(
@@ -88,6 +93,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.4.02 */
     @Test
     fun `H and h lower to horizontal LineTo`() {
         assertEquals(
@@ -100,6 +106,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.4.03 */
     @Test
     fun `V and v lower to vertical LineTo`() {
         assertEquals(
@@ -148,6 +155,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.6.01 */
     @Test
     fun `S reflects the previous cubic control point`() {
         // Prev cubic second control (3,4); endpoint (5,6) → reflection (7,8).
@@ -161,6 +169,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.6.02 */
     @Test
     fun `S without a preceding cubic uses the current point as first control`() {
         assertEquals(
@@ -209,6 +218,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.7.01 */
     @Test
     fun `T reflects the previous quadratic control point`() {
         // Prev quad control (1,2); endpoint (3,4) → reflection (5,6).
@@ -222,6 +232,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.7.02 */
     @Test
     fun `T without a preceding quadratic uses the current point as control`() {
         assertEquals(
@@ -314,6 +325,7 @@ class PathDataParserTest {
 
     // ---- Z / z -------------------------------------------------------------------
 
+    /** @covers SVG11.8.3.3.02, SVG11.8.3.3.03 */
     @Test
     fun `Z closes and resets the current point to the subpath start`() {
         // The l after Z is relative to the subpath START (0,0), not (10,10).
@@ -329,6 +341,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.3.04 */
     @Test
     fun `z is identical to Z`() {
         assertEquals(
@@ -339,6 +352,7 @@ class PathDataParserTest {
 
     // ---- number formats ------------------------------------------------------------
 
+    /** @covers SVG11.8.3.1.02 */
     @Test
     fun `commands and numbers need no separators`() {
         assertEquals(
@@ -355,6 +369,7 @@ class PathDataParserTest {
         )
     }
 
+    /** @covers SVG11.8.3.1.01 */
     @Test
     fun `double-dot decimals split into two numbers`() {
         // "1.5.5" = 1.5 then 0.5 (a second dot starts a new number).
@@ -380,6 +395,7 @@ class PathDataParserTest {
         assertTrue(parseSvgPathData("   ").let { it.complete && it.data.commands.isEmpty() })
     }
 
+    /** @covers SVG11.8.3.2.01 */
     @Test
     fun `path not starting with a moveto yields an empty incomplete path`() {
         val parsed = parseSvgPathData("L 10 10")
@@ -387,6 +403,7 @@ class PathDataParserTest {
         assertEquals(0, parsed.data.commands.size)
     }
 
+    /** @covers SVG11.F.2.01 */
     @Test
     fun `invalid token stops at the last whole command`() {
         val parsed = parseSvgPathData("M 0 0 L 10 0 L oops 5")

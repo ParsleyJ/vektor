@@ -200,12 +200,23 @@ class BasicShapesParseTest {
             assertEquals(persistentListOf(Point(1f, 1f), Point(2f, 2f)), polyline.points)
         }
 
+    /** @covers SVG11.9.7.01 */
     @Test
     fun `odd trailing coordinate is dropped with a warning`() =
         runTest {
             val result = parse("""<svg><polygon points="0,0 10,0 5"/></svg>""")
             val polygon = assertIs<SvgPolygon>(result.doc.root.children[0])
             assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polygon.points)
+            assertTrue(result.issues.any { it.severity == Severity.Warning })
+        }
+
+    /** @covers SVG11.9.6.01 */
+    @Test
+    fun `polyline with an odd coordinate count drops the trailing coordinate`() =
+        runTest {
+            val result = parse("""<svg><polyline points="0,0 10,0 5"/></svg>""")
+            val polyline = assertIs<SvgPolyline>(result.doc.root.children[0])
+            assertEquals(persistentListOf(Point(0f, 0f), Point(10f, 0f)), polyline.points)
             assertTrue(result.issues.any { it.severity == Severity.Warning })
         }
 

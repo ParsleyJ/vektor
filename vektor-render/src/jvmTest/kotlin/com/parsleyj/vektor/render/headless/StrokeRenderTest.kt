@@ -83,6 +83,7 @@ class StrokeRenderTest {
      * The top-edge midpoint (32, 16) sits at the geometric center of the
      * stroke band (y 12..20). Fill is [Paint.None], so the rendered color
      * must come entirely from the stroke.
+     * @covers SVG11.11.4.01
      */
     @Test
     fun `stroke edge midpoint pixel is red for solid red stroke`() {

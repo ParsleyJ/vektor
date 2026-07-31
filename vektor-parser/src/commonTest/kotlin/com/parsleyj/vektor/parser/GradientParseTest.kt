@@ -154,6 +154,7 @@ class GradientParseTest {
             )
         }
 
+    /** @covers SVG11.13.2.4.01, SVG11.13.2.4.05, SVG11.13.2.4.06 */
     @Test
     fun `stop offsets clamp to unit range and are monotonic`() =
         runTest {

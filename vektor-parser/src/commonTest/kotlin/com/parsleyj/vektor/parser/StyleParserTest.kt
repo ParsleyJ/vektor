@@ -36,6 +36,7 @@ class StyleParserTest {
     // parseStyleDeclarations
     // =========================================================================
 
+    /** @covers SVG11.6.12.01 */
     @Test
     fun `two declarations are returned in source order with trimmed names and values`() {
         val decls = parseStyleDeclarations("fill: red; stroke: blue")
@@ -169,6 +170,7 @@ class StyleParserTest {
         assertEquals(1f, v)
     }
 
+    /** @covers SVG11.11.3.04 */
     @Test
     fun `value greater than 1 is clamped to 1`() {
         val v = parseSvgOpacity("2")
@@ -176,6 +178,7 @@ class StyleParserTest {
         assertEquals(1f, v)
     }
 
+    /** @covers SVG11.11.4.11 */
     @Test
     fun `negative value is clamped to 0`() {
         val v = parseSvgOpacity("-1")
@@ -248,6 +251,7 @@ class StyleParserTest {
         assertEquals(persistentListOf<Float>(), da)
     }
 
+    /** @covers SVG11.11.4.07 */
     @Test
     fun `any negative value invalidates the whole list`() {
         assertNull(parseSvgDashArray("4 -1"))
@@ -281,6 +285,7 @@ class StyleParserTest {
         assertEquals(StrokeLineCap.Butt, parseSvgLineCap("butt"))
     }
 
+    /** @covers SVG11.11.4.04 */
     @Test
     fun `round is parsed to StrokeLineCap Round`() {
         assertEquals(StrokeLineCap.Round, parseSvgLineCap("round"))
@@ -320,6 +325,7 @@ class StyleParserTest {
         assertEquals(StrokeLineJoin.Round, parseSvgLineJoin("round"))
     }
 
+    /** @covers SVG11.11.4.05 */
     @Test
     fun `bevel is parsed to StrokeLineJoin Bevel`() {
         assertEquals(StrokeLineJoin.Bevel, parseSvgLineJoin("bevel"))

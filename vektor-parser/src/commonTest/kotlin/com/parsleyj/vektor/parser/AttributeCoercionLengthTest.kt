@@ -37,6 +37,7 @@ class AttributeCoercionLengthTest {
         assertEquals(Length(10f, LengthUnit.PERCENT), parseSvgLength("10%"))
     }
 
+    /** @covers SVG11.7.10.01 */
     @Test
     fun `px suffix parses to a PX length`() {
         assertEquals(Length(20f, LengthUnit.PX), parseSvgLength("20px"))
@@ -81,6 +82,7 @@ class AttributeCoercionLengthTest {
     // Bare-number USER fallback (no suffix matched)
     // =========================================================================
 
+    /** @covers SVG11.7.10.02 */
     @Test
     fun `bare number with no suffix is a USER length`() {
         assertEquals(Length(42f, LengthUnit.USER), parseSvgLength("42"))

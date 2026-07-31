@@ -41,6 +41,7 @@ class OverflowProjectionTest {
      * **RED at scaffold:** [parseSvgOverflow] returns null → `style.overflow == null`
      * → `null != VISIBLE` → clip IS synthesized → `useWrapper.clip != null` →
      * the `assertNull` fails for the right reason.
+     * @covers SVG11.14.3.05
      */
     @Test
     fun `symbol parsed with overflow visible attribute suppresses the viewport clip`() =
@@ -85,6 +86,7 @@ class OverflowProjectionTest {
      *
      * GREEN-AT-SCAFFOLD: null != VISIBLE → clip IS synthesized → `useWrapper.clip != null`.
      * Regression guard — must stay GREEN after implementation.
+     * @covers SVG11.14.3.02
      */
     @Test
     fun `symbol parsed without overflow attribute clips the viewport by default`() =

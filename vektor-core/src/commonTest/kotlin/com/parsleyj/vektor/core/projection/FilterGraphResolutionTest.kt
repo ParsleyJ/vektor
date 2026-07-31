@@ -53,6 +53,7 @@ class FilterGraphResolutionTest {
         )
     }
 
+    /** @covers SVG11.15.7.02.01 */
     @Test
     fun `unset in defaults to SourceGraphic for the first node and previous node after`() {
         val graph =
@@ -67,6 +68,7 @@ class FilterGraphResolutionTest {
         assertEquals(FilterInputSpec.Node(1), graph.nodes[2].inputs.single())
     }
 
+    /** @covers SVG11.15.7.02.02 */
     @Test
     fun `named result is consumed by a later in reference`() {
         val graph =
@@ -82,6 +84,7 @@ class FilterGraphResolutionTest {
         )
     }
 
+    /** @covers SVG11.15.7.02.03 */
     @Test
     fun `duplicate result names resolve last-definition-wins`() {
         val graph =
@@ -97,6 +100,7 @@ class FilterGraphResolutionTest {
         )
     }
 
+    /** @covers SVG11.15.7.02.04 */
     @Test
     fun `a result name is not visible to the primitive that declares it or earlier ones`() {
         // The first primitive references "later", declared only by the second:
@@ -171,6 +175,7 @@ class FilterGraphResolutionTest {
         assertTrue(sink.issues.isNotEmpty(), "an unknown in name must record a Warning")
     }
 
+    /** @covers SVG11.15.9.02 */
     @Test
     fun `two-input primitives resolve in and in2 independently`() {
         val graph =
@@ -200,6 +205,7 @@ class FilterGraphResolutionTest {
         assertEquals(FilterInputSpec.Node(0), composite.inputs[1], "unset in2 follows the same §9.6 default")
     }
 
+    /** @covers SVG11.15.19.01 */
     @Test
     fun `feMerge resolves one input per merge node in document order`() {
         val graph =
@@ -232,6 +238,7 @@ class FilterGraphResolutionTest {
         assertEquals(Rect(-10f, -10f, 120f, 120f), outset, "max displacement is scale/2 per axis")
     }
 
+    /** @covers SVG11.15.5.01, SVG11.15.5.02, SVG11.15.5.03 */
     @Test
     fun `explicit OBB filter region resolves against the subject bbox`() {
         val filter =
@@ -267,6 +274,7 @@ class FilterGraphResolutionTest {
         assertEquals(1.2f * 50f, region.height, "unset height takes the 120% default")
     }
 
+    /** @covers SVG11.15.3.01, SVG11.15.3.02 */
     @Test
     fun `primitiveUnits objectBoundingBox scales offset lengths by the bbox`() {
         val filter =
@@ -294,6 +302,7 @@ class FilterGraphResolutionTest {
         assertEquals(50f, offset.dy, "dy scales by bbox height (0.5 × 100)")
     }
 
+    /** @covers SVG11.15.7.03.01 */
     @Test
     fun `generator subregion default is the whole region not the chained input`() {
         val red =

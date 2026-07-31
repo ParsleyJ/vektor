@@ -37,6 +37,7 @@ class PreserveAspectRatioParseTest {
             assertTrue(result.issues.isEmpty(), "no issues expected for a valid attribute value")
         }
 
+    /** @covers SVG11.7.8.01 */
     @Test
     fun `svg without preserveAspectRatio attribute defaults to xMidYMid meet`() =
         runTest {

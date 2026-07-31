@@ -98,6 +98,7 @@ class TextDecorationParseTest {
         )
     }
 
+    /** @covers SVG11.10.12.01 */
     @Test
     fun `blink alone yields NONE because blink is parse-and-ignore`() {
         val result = parseSvgTextDecoration("blink")

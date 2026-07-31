@@ -77,6 +77,7 @@ class SymbolOverflowRenderTest {
      *
      * Probe: (32, 32) — 2 px past the right/bottom edge of the symbol's viewport
      * (viewport right edge = 30, bottom edge = 30).
+     * @covers SVG11.14.3.04
      */
     @Test
     fun `default overflow clips the oversized symbol child at the viewport boundary`() {

@@ -61,6 +61,7 @@ class ShapeProjectionTest {
 
     // ---- rect -----------------------------------------------------------
 
+    /** @covers SVG11.9.2.09 */
     @Test
     fun `sharp rect projects to a 4-corner closed path`() {
         val leaf = projectSingle { rect(x = 10f, y = 20f, width = 100f, height = 50f) }
@@ -110,6 +111,7 @@ class ShapeProjectionTest {
         assertEquals(Rect(0f, 0f, 100f, 60f), leaf.bounds)
     }
 
+    /** @covers SVG11.9.2.07, SVG11.9.2.08 */
     @Test
     fun `rect rx auto mirrors ry and vice versa`() {
         val fromRy = projectSingle { rect(x = 0f, y = 0f, width = 100f, height = 100f, ry = 8f) }
@@ -122,6 +124,7 @@ class ShapeProjectionTest {
         assertCloseTo(8f, corner.y)
     }
 
+    /** @covers SVG11.9.2.10, SVG11.9.2.11 */
     @Test
     fun `rect corner radii clamp to half width and half height`() {
         val leaf =
@@ -153,6 +156,7 @@ class ShapeProjectionTest {
         assertEquals(PathCommand.MoveTo(2f, 0f), mirrored.path.commands[0])
     }
 
+    /** @covers SVG11.9.2.02, SVG11.9.2.04 */
     @Test
     fun `rect with non-positive width or height projects to nothing`() {
         projectNothing { rect(x = 0f, y = 0f, width = 0f, height = 10f) }
@@ -189,6 +193,7 @@ class ShapeProjectionTest {
         assertEquals(Rect(30f, 30f, 40f, 20f), leaf.bounds)
     }
 
+    /** @covers SVG11.9.4.03, SVG11.9.4.04 */
     @Test
     fun `ellipse with zero radius projects to nothing`() {
         // rx = 0 → no ellipse, per SVG2 (zero is invalid, not auto-mirrored).
@@ -337,6 +342,7 @@ class ShapeProjectionTest {
 
     // ---- a11y nodes --------------------------------------------------------
 
+    /** @covers SVG11.5.4.01 */
     @Test
     fun `a11y nodes project to no renderables`() {
         projectNothing {

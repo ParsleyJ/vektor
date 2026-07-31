@@ -16,6 +16,7 @@ import kotlin.test.assertTrue
  * reference refuses (content-hash guard) instead of looping.
  */
 class SvgImageDecodingTest {
+    /** @covers SVG11.5.7.01 */
     @Test
     fun `an svg data uri renders into the image slot`() {
         // Percent-encoded so the data URI is a legal XML attribute value.

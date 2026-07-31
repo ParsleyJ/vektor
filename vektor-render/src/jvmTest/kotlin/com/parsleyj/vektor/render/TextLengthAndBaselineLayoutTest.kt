@@ -93,6 +93,7 @@ class TextLengthAndBaselineLayoutTest {
             placed.layout.size.width
                 .toFloat() * placed.scaleX
 
+    /** @covers SVG11.10.4.06 */
     @Test
     fun `spacing distributes the textLength delta over the inter-glyph gaps and hits the target extent`() {
         val target = 200f
@@ -150,6 +151,7 @@ class TextLengthAndBaselineLayoutTest {
         assertTrue(endOf(placed) < 100f, "a lone glyph has no gap to widen; natural end=${endOf(placed)}")
     }
 
+    /** @covers SVG11.10.4.07 */
     @Test
     fun `spacingAndGlyphs scales every glyph by target over natural and hits the target extent`() {
         val target = 150f
@@ -186,6 +188,7 @@ class TextLengthAndBaselineLayoutTest {
         assertClose(1f, runs[2].scaleX, message = "the follower is not scaled")
     }
 
+    /** @covers SVG11.10.9.2.01 */
     @Test
     fun `dominant-baseline hanging drops the glyphs below the pen by most of the ascent`() {
         val node = textNode(run("Hxg", style = style(dominantBaseline = DominantBaseline.HANGING)))
@@ -253,6 +256,7 @@ class TextLengthAndBaselineLayoutTest {
         assertClose(ANCHOR_Y + fontSize * 0.25f, placed.penY, message = "middle ≈ half the x-height (≈ fontSize/4) above alphabetic")
     }
 
+    /** @covers SVG11.10.9.2.02 */
     @Test
     fun `a non-baseline alignment-baseline wins over the dominant-baseline`() {
         val node =

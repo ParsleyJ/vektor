@@ -207,6 +207,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.11.3.01 */
     @Test
     fun `unset fill resolves to INITIAL black at full alpha`() {
         // No fill specified → INITIAL black (r=0, g=0, b=0, a=1)
@@ -218,6 +219,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.12.2.01 */
     @Test
     fun `Paint CurrentColor with style color set resolves to Solid of that color`() {
         // fill=CurrentColor, style.color=green → Solid(green)
@@ -235,6 +237,7 @@ class ResolvePaintTest {
         assertEquals(green.b, fill.color.b, "b must match green.b")
     }
 
+    /** @covers SVG11.12.2.04 */
     @Test
     fun `Paint CurrentColor with no color in style resolves to INITIAL black`() {
         // fill=CurrentColor, no color set → INITIAL black
@@ -264,6 +267,7 @@ class ResolvePaintTest {
         assertEquals(green.b, fill.color.b, "b must resolve to green.b")
     }
 
+    /** @covers SVG11.11.3.02 */
     @Test
     fun `fillRule unset defaults to NonZero`() {
         val leaf = projectCircle(Style())
@@ -274,6 +278,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.11.3.03 */
     @Test
     fun `fillRule EvenOdd is preserved`() {
         val leaf = projectCircle(Style(fillRule = FillRule.EvenOdd))
@@ -367,6 +372,7 @@ class ResolvePaintTest {
         assertNull(leaf.stroke, "stroke=Paint.None must resolve to null")
     }
 
+    /** @covers SVG11.11.4.03 */
     @Test
     fun `strokeWidth zero resolves to null stroke`() {
         val style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = 0f)
@@ -374,6 +380,7 @@ class ResolvePaintTest {
         assertNull(leaf.stroke, "strokeWidth=0 must resolve to null (no stroke rendered)")
     }
 
+    /** @covers SVG11.11.4.02 */
     @Test
     fun `strokeWidth negative resolves to null stroke`() {
         val style = Style(stroke = Paint.Solid(TestColors.RED), strokeWidth = -2f)
@@ -398,6 +405,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.11.4.08 */
     @Test
     fun `odd-length dash array is doubled`() {
         // [4] → [4, 4] (SVG spec: odd-count is repeated)
@@ -432,6 +440,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.11.4.09 */
     @Test
     fun `all-zero dash array collapses to empty`() {
         // [0, 0] → empty
@@ -449,6 +458,7 @@ class ResolvePaintTest {
         )
     }
 
+    /** @covers SVG11.11.4.10 */
     @Test
     fun `dashOffset is carried through to ResolvedStroke`() {
         val style =

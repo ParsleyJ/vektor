@@ -126,6 +126,7 @@ class FeComponentTransferParseTest {
             )
         }
 
+    /** @covers SVG11.15.11.01 */
     @Test
     fun `a missing feFunc child defaults that channel to Identity`() =
         runTest {

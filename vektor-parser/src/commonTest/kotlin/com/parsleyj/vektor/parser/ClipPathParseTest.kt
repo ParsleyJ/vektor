@@ -100,6 +100,7 @@ class ClipPathParseTest {
             )
         }
 
+    /** @covers SVG11.14.3.08 */
     @Test
     fun `clip-path attribute parses url ref`() =
         runTest {

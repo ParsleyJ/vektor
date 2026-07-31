@@ -172,6 +172,7 @@ class PatternResolutionTest {
         )
     }
 
+    /** @covers SVG11.13.3.02 */
     @Test
     fun `tile Renderable carries localBounds reflecting the child geometry`() {
         val tileChild = Build.rect(x = 1f, y = 2f, width = 4f, height = 3f)
@@ -216,6 +217,7 @@ class PatternResolutionTest {
     // 3. patternUnits: objectBoundingBox vs userSpaceOnUse
     // =========================================================================
 
+    /** @covers SVG11.13.3.01 */
     @Test
     fun `patternUnits objectBoundingBox - transform folds the bbox map`() {
         // Default patternUnits is OBB; bounds = Rect(10,20,40,30).
@@ -532,6 +534,7 @@ class PatternResolutionTest {
         )
     }
 
+    /** @covers SVG11.13.3.08 */
     @Test
     fun `pattern with null width resolves to None with a Warning`() {
         // null width (unset, no href fallback) = empty pattern
@@ -818,6 +821,7 @@ class PatternResolutionTest {
         )
     }
 
+    /** @covers SVG11.13.3.03, SVG11.13.3.04, SVG11.13.3.05 */
     @Test
     fun `pattern tile with an expanded shape still tiles with patternUnits userSpaceOnUse`() {
         // Arrange: tile = [SvgRect] (a use-expanded shape, already inlined).

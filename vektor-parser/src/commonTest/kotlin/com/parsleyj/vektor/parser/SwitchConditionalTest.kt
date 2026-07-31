@@ -90,6 +90,7 @@ class SwitchConditionalTest {
     /**
      * All-null fields (all three attrs absent) → passes.
      * GREEN-AT-SCAFFOLD: the stub returns true and the spec agrees — all absent = pass.
+     * @covers SVG11.5.8.01
      */
     @Test
     fun `evaluateConditional - all-null fields passes`() {
@@ -164,6 +165,7 @@ class SwitchConditionalTest {
     /**
      * requiredFeatures with an unknown URI → MUST return false.
      * RED: stub returns true.
+     * @covers SVG11.5.8.03
      */
     @Test
     fun `evaluateConditional - unsupported requiredFeatures fails`() {
@@ -244,6 +246,7 @@ class SwitchConditionalTest {
      *
      * NOTE: At scaffold this is trivially GREEN (stub returns true).
      * Combined with the failing cases, this forms the complete truth table.
+     * @covers SVG11.5.8.05
      */
     @Test
     fun `evaluateConditional - systemLanguage en-US against en config passes`() {
@@ -394,6 +397,7 @@ class SwitchConditionalTest {
      * rect. After prune, only the second (fallback) child must survive.
      *
      * RED: prune is inert → both children survive → assertEquals(1, …) fails.
+     * @covers SVG11.5.8.02
      */
     @Test
     fun `switch simple-case - first child with requiredExtensions fails so second is selected`() =
@@ -541,6 +545,7 @@ class SwitchConditionalTest {
      *
      * Additionally asserts that the surviving single child has `display == NONE`,
      * proving the switch kept the display:none child (not the second).
+     * @covers SVG11.5.8.08
      */
     @Test
     fun `switch keeps display-none first child - conditional prune ignores display`() =
@@ -670,6 +675,7 @@ class SwitchConditionalTest {
      * A sibling `<rect systemLanguage="en-US">` is kept.
      *
      * RED: prune is inert → both siblings survive → assertEquals(1, …) fails.
+     * @covers SVG11.5.8.06
      */
     @Test
     fun `bare element with failing systemLanguage is pruned - passing sibling is kept`() =

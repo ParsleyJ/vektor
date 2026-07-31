@@ -138,3 +138,15 @@ Two paths: **custom resvg fixtures** (`test-resources/custom-fixtures/`,
 `CustomFixtureSuiteTest`) for features resvg implements but its suite doesn't
 cover; **unit-test-only** for features resvg lacks entirely. The full
 suite-by-suite map is `docs/testing-map.md`.
+
+### Requirement-level conformance traceability (ADR-0023)
+
+Complementing the pixel oracles, **SVG 1.1 (Second Edition)** is catalogued as
+machine-readable requirements under `docs/conformance/svg11/` (one TOML per
+chapter; stable ids `SVG11.<section>.<ordinal>`). A test claims a requirement
+with a `@covers SVG11.x.y.zz` KDoc marker (or inline `// covers:`), and
+`ConformanceTraceabilityTest` (`:vektor-conformance`, runs under `check`)
+enforces that every `implemented` requirement is covered and that markers name
+real ids. Enforcement is **graduated** like the resvg SSIM floors — only
+`implemented` is hard-required, so chapters ingest as backlog. Policy:
+`docs/conformance/README.md`; decision: **ADR-0023**.

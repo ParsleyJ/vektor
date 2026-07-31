@@ -28,6 +28,7 @@ import kotlin.test.assertIs
 class DefsTest {
     private val pg = BasicShapesProjectGeometry()
 
+    /** @covers SVG11.5.3.02 */
     @Test
     fun `dsl builds defs with children reachable by id`() {
         val doc =
@@ -41,6 +42,7 @@ class DefsTest {
         assertIs<SvgCircle>(doc.getElementById("dot"))
     }
 
+    /** @covers SVG11.5.3.01 */
     @Test
     fun `defs content never projects`() {
         val doc =

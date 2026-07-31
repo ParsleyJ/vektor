@@ -1,0 +1,24 @@
+# SVG 1.1 (Second Edition) — Chapter 12, Color.
+# https://www.w3.org/TR/SVG11/color.html  (text verbatim; see ../W3C-LICENSE-NOTICE.md)
+
+[meta]
+chapter = 12
+title = "Color"
+spec_url = "https://www.w3.org/TR/SVG11/color.html"
+edition = "SVG 1.1 (Second Edition)"
+
+[req]
+"SVG11.12.1.01" = { section = "12.1", anchor = "ColorIntroduction", level = "MUST", text = "All SVG colors are specified in the sRGB color space [SRGB].", status = "not-testable", notes = "Color.Resolved stores sRGB RGBA floats; no alternate space to distinguish it from." }
+"SVG11.12.1.02" = { section = "12.1", anchor = "ColorIntroduction", level = "MUST", text = "At a minimum, SVG user agents shall conform to the color behavior requirements specified in the color units section and the minimal gamma correction rules defined in the CSS2 specification.", status = "partial", notes = "The CSS2 color-units syntax is tested (12.2.06-12.2.11); the minimal gamma-correction half is not implemented." }
+"SVG11.12.1.03" = { section = "12.1", anchor = "ColorIntroduction", level = "MUST", text = "If ICC-based colors are provided and the SVG user agent supports ICC color, then the ICC-based color takes precedence over the sRGB color specification; otherwise, the RGB fallback colors must be used.", status = "out-of-scope", notes = "ICC color / icccolor / color-profile are not implemented." }
+"SVG11.12.2.01" = { section = "12.2", anchor = "ColorProperty", level = "MUST", text = "The 'color' property is used to provide a potential indirect value (currentColor) for the 'fill', 'stroke', 'stop-color', 'flood-color' and 'lighting-color' properties.", status = "implemented", notes = "" }
+"SVG11.12.2.02" = { section = "12.2", anchor = "ColorProperty", level = "MUST", text = "Inherited: yes", status = "not-implemented", notes = "No test asserts the 'color' property value itself inherits down the cascade." }
+"SVG11.12.2.03" = { section = "12.2", anchor = "ColorProperty", level = "MAY", text = "Animatable: yes", status = "out-of-scope", notes = "SMIL/property animation is not implemented." }
+"SVG11.12.2.04" = { section = "12.2", anchor = "ColorProperty", level = "MAY", text = "Initial: depends on user agent", status = "implemented", notes = "VeKTor's chosen initial for an unset 'color' (via currentColor) is black at full alpha." }
+"SVG11.12.2.05" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "The basic type <color> is a CSS2 compatible specification for a color in the sRGB color space.", status = "partial", notes = "Umbrella definition; concrete forms are catalogued at 12.2.06-12.2.11." }
+"SVG11.12.2.06" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "A <color> is either a keyword (see Recognized color keyword names) or a numerical RGB specification.", status = "implemented", notes = "" }
+"SVG11.12.2.07" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "The format of an RGB value in hexadecimal notation is a '#' immediately followed by either three or six hexadecimal characters.", status = "implemented", notes = "" }
+"SVG11.12.2.08" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "The three-digit RGB notation (#rgb) is converted into six-digit form (#rrggbb) by replicating digits, not by adding zeros.", status = "implemented", notes = "" }
+"SVG11.12.2.09" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "The format of an RGB value in the functional notation is 'rgb(' followed by a comma-separated list of three numerical values (either three integer values or three percentage values) followed by ')'.", status = "implemented", notes = "Integer functional form." }
+"SVG11.12.2.10" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "An RGB value in functional notation may also use three percentage values, e.g. rgb(50%, 50%, 50%).", status = "implemented", notes = "Percentage functional form." }
+"SVG11.12.2.11" = { section = "12.2", anchor = "DataTypeColor", level = "MUST", text = "The integer value 255 corresponds to 100%, and to F or FF in the hexadecimal notation.", status = "partial", notes = "Mapping holds in code (/255f and /100f) but no single test asserts the equivalence." }

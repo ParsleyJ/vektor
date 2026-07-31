@@ -72,6 +72,7 @@ class WordSpacingRenderTest {
     // Positive word-spacing widens: space gaps expand, pushing words further right
     // =========================================================================
 
+    /** @covers SVG11.10.11.02 */
     @Test
     fun `positive word-spacing yields a strictly wider inked extent than zero spacing`() {
         // "a b c" — two U+0020 spaces. At wordSpacing=0 the spaces have their

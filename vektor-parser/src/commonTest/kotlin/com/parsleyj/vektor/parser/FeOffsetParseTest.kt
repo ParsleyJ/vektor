@@ -60,6 +60,7 @@ class FeOffsetParseTest {
      * lacuna value of 0.
      *
      * FORWARD LOCK: stub already returns (0, 0).
+     * @covers SVG11.15.21.01
      */
     @Test
     fun `feOffset defaults dx and dy to zero when omitted`() =

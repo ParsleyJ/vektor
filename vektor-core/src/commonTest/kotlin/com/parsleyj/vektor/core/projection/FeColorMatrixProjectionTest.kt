@@ -90,6 +90,7 @@ class FeColorMatrixProjectionTest {
      *   A' = A
      * Row-major: indices [0..4]=R row, [5..9]=G row, [10..14]=B row, [15..19]=A row.
      * Each row has 5 coefficients: [Rr, Rg, Rb, Ra, Rbias].
+     * @covers SVG11.15.10.02
      */
     @Test
     fun `feColorMatrix saturate lowers to the spec saturation matrix`() {
@@ -170,6 +171,7 @@ class FeColorMatrixProjectionTest {
      *   B row: 0.213+(-0.787)=-0.574, 0.715+0.715=1.430,   0.072+0.072=0.144
      *
      * Bias and alpha cols remain 0 / 1 / 0.
+     * @covers SVG11.15.10.03
      */
     @Test
     fun `feColorMatrix hueRotate ninety degrees lowers to spec coefficients`() {
@@ -222,6 +224,7 @@ class FeColorMatrixProjectionTest {
      *    0,      0,      0, 0, 0,
      *    0,      0,      0, 0, 0,
      *    0.2125, 0.7154, 0.0721, 0, 0 ]
+     * @covers SVG11.15.10.04
      */
     @Test
     fun `feColorMatrix luminanceToAlpha lowers to luminance weights in the alpha row`() {

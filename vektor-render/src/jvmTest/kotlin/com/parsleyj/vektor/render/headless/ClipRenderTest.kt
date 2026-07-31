@@ -80,6 +80,7 @@ class ClipRenderTest {
         assertWhite(px[8, 32], "outside the rect entirely")
     }
 
+    /** @covers SVG11.14.3.14 */
     @Test
     fun `two clip children union`() {
         val doc =

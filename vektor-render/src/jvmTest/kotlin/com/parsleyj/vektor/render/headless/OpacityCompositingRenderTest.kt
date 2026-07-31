@@ -28,6 +28,7 @@ class OpacityCompositingRenderTest {
      * Spec compositing renders the union once, then applies 0.5 over
      * white: every covered pixel is (0.5, 1.0, 0.5). The pre-compositing
      * baked approximation gave the overlap (0.25, 1.0, 0.25).
+     * @covers SVG11.14.5.02
      */
     @Test
     fun `overlapping siblings under a translucent group do not double-darken`() {
