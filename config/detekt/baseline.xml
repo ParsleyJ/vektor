@@ -10,7 +10,7 @@
     <ID>CyclomaticComplexMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun cascadeNode( node: SvgNode, inherited: Style, ): SvgNode</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
     <ID>CyclomaticComplexMethod:ClipProjection.kt$ClipProjection$fun resolve( doc: SvgDocument, clipPath: ClipPathValue?, targetBounds: Rect, visited: Set&lt;String&gt;, lower: ClipChildLowering, strokeWidth: Float = 0f, fontSize: Float = 16f, ): ClipResolution</ID>
-    <ID>CyclomaticComplexMethod:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$private fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
+    <ID>CyclomaticComplexMethod:TextDrawing.kt$internal fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
     <ID>CyclomaticComplexMethod:ComposeCanvasRenderer.kt$private fun BlendMode.toComposeBlendMode(): ComposeBlendMode</ID>
     <ID>CyclomaticComplexMethod:CssColorParser.kt$internal fun parseHex(s: String): Color.Resolved?</ID>
     <ID>CyclomaticComplexMethod:CssStyleSheet.kt$SelectorScanner$fun nextSimpleSelector(): CssSimpleSelector?</ID>
@@ -54,7 +54,7 @@
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun cascadeNode( node: SvgNode, inherited: Style, ): SvgNode</ID>
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
     <ID>LongMethod:ClipProjection.kt$ClipProjection$fun resolve( doc: SvgDocument, clipPath: ClipPathValue?, targetBounds: Rect, visited: Set&lt;String&gt;, lower: ClipChildLowering, strokeWidth: Float = 0f, fontSize: Float = 16f, ): ClipResolution</ID>
-    <ID>LongMethod:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$private fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
+    <ID>LongMethod:TextDrawing.kt$internal fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
     <ID>LongMethod:ElementHandlers.kt$private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
     <ID>LongMethod:ElementHandlers.kt$private fun parseFilterPrimitives( ctx: ParseContext, parentName: String, ): List&lt;FilterPrimitive&gt;</ID>
     <ID>LongMethod:ExpandUses.kt$InliningExpandUses$private fun expandUse( use: SvgUse, doc: SvgDocument, onIssue: IssueSink, stack: Set&lt;String&gt;, ): SvgNode?</ID>
