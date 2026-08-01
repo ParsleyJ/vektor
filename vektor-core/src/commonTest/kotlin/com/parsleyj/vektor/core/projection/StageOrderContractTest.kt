@@ -1,0 +1,62 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.build.defs
+import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.build.use
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.model.SvgDocument
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/**
+ * Pipeline stage-order contract (#264): a raw un-expanded `<use>` reaching
+ * stage 3 (projection) is a LOUD, collected Warning — not a silent empty
+ * output. [renderTree] can never trip this (it always runs [ExpandUses]
+ * first); invoking the stage directly is the trap the issue makes audible.
+ */
+class StageOrderContractTest {
+    private val pg = BasicShapesProjectGeometry()
+
+    private fun docWithUse(): SvgDocument =
+        Build.document {
+            svg(viewBox = null) {
+                defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
+                use(href = "#dot")
+            }
+        }
+
+    @Test
+    fun `un-expanded use reaching projection reports a Warning and renders nothing`() {
+        val issues = mutableListOf<SvgIssue>()
+        val out = pg(docWithUse(), { false }, null, IssueSink { issues += it })
+
+        val root = assertIs<Container>(out.single())
+        assertTrue(root.children.isEmpty(), "the raw <use> must project to nothing; got ${root.children}")
+
+        val warning = issues.single { "un-expanded <use>" in it.message }
+        assertEquals(Severity.Warning, warning.severity)
+        assertTrue(
+            "ExpandUses" in warning.message,
+            "the message must name the missing stage so the fix is self-evident; got: ${warning.message}",
+        )
+    }
+
+    @Test
+    fun `renderTree runs the canonical order and never reports the stage-order warning`() {
+        val issues = mutableListOf<SvgIssue>()
+        val out = docWithUse().renderTree(onIssue = { issues += it })
+
+        val root = assertIs<Container>(out.single())
+        assertEquals(1, root.children.size, "the expanded <use> clone must render")
+        assertTrue(
+            issues.none { "un-expanded <use>" in it.message },
+            "the canonical pipeline must never trip the stage-order warning; got $issues",
+        )
+    }
+}
