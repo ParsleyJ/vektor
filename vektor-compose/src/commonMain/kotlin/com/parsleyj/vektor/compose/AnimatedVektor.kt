@@ -22,12 +22,10 @@ import com.parsleyj.vektor.render.loadSvgAssets
  * `withFrameNanos` loop of its own.
  *
  * Per recomposition the block is re-collected, the bindings fold
- * `set(...)` over the base [document] into a plain value (never Compose
- * state — the derived-document-in-`mutableStateOf` infinite-recomposition
- * footgun from `docs/recipes/animated-dash-reveal.md` is unrepresentable
- * here), and the result delegates to [Vektor] verbatim: slots, asset
- * resolution, alignment/contentScale, semantics, and the [debug] overlay
- * all behave exactly as in [Vektor]. Structural sharing keeps untouched
+ * `set(...)` over the base [document] into a plain value, and the result
+ * delegates to [Vektor] verbatim: slots, asset resolution,
+ * alignment/contentScale, semantics, and the [debug] overlay all behave
+ * exactly as in [Vektor]. Structural sharing keeps untouched
  * sibling subtrees reference-equal, so per-frame re-projection stays
  * incremental and slot content outside the animated nodes does not
  * recompose.
