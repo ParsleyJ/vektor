@@ -48,6 +48,7 @@ import com.parsleyj.vektor.render.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.platformTextMeasurer
+import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
@@ -152,6 +153,12 @@ suspend fun rasterize(
             cache.put(cacheKey, computed)
             computed
         }
+    // Prepare-time, once per call (never inside the draw block): name any
+    // filter primitive this platform's effect backend silently drops, so the
+    // returned issues describe the image that was actually produced (#294).
+    // Deliberately outside the projection-cache miss branch — a cached tree
+    // owes the caller the same diagnosis as a freshly projected one.
+    reportDroppedEffectPrimitives(tree, collector::report)
     val measurer = platformTextMeasurer()
     if (measurer == null && tree.containsText()) {
         collector.report(

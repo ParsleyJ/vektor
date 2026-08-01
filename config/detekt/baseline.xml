@@ -10,7 +10,7 @@
     <ID>CyclomaticComplexMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun cascadeNode( node: SvgNode, inherited: Style, ): SvgNode</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
     <ID>CyclomaticComplexMethod:ClipProjection.kt$ClipProjection$fun resolve( doc: SvgDocument, clipPath: ClipPathValue?, targetBounds: Rect, visited: Set&lt;String&gt;, lower: ClipChildLowering, strokeWidth: Float = 0f, fontSize: Float = 16f, ): ClipResolution</ID>
-    <ID>CyclomaticComplexMethod:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$private fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
+    <ID>CyclomaticComplexMethod:TextDrawing.kt$internal fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
     <ID>CyclomaticComplexMethod:ComposeCanvasRenderer.kt$private fun BlendMode.toComposeBlendMode(): ComposeBlendMode</ID>
     <ID>CyclomaticComplexMethod:CssColorParser.kt$internal fun parseHex(s: String): Color.Resolved?</ID>
     <ID>CyclomaticComplexMethod:CssStyleSheet.kt$SelectorScanner$fun nextSimpleSelector(): CssSimpleSelector?</ID>
@@ -54,7 +54,7 @@
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun cascadeNode( node: SvgNode, inherited: Style, ): SvgNode</ID>
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
     <ID>LongMethod:ClipProjection.kt$ClipProjection$fun resolve( doc: SvgDocument, clipPath: ClipPathValue?, targetBounds: Rect, visited: Set&lt;String&gt;, lower: ClipChildLowering, strokeWidth: Float = 0f, fontSize: Float = 16f, ): ClipResolution</ID>
-    <ID>LongMethod:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$private fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
+    <ID>LongMethod:TextDrawing.kt$internal fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
     <ID>LongMethod:ElementHandlers.kt$private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
     <ID>LongMethod:ElementHandlers.kt$private fun parseFilterPrimitives( ctx: ParseContext, parentName: String, ): List&lt;FilterPrimitive&gt;</ID>
     <ID>LongMethod:ExpandUses.kt$InliningExpandUses$private fun expandUse( use: SvgUse, doc: SvgDocument, onIssue: IssueSink, stack: Set&lt;String&gt;, ): SvgNode?</ID>
@@ -79,7 +79,7 @@
     <ID>LongMethod:ShapeGeometry.kt$JoinWalker$fun advance( cmd: PathCommand, hw: Float, miterLimit: Float, acc: MiterAccumulator, )</ID>
     <ID>LongMethod:TextFlattening.kt$TextFlattening$private fun flattenRuns( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, carry: PenCarry, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, )</ID>
     <ID>LongMethod:TextFlattening.kt$TextFlattening$private fun flattenRunsPerChar( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, stack: MutableList&lt;CharPositioning&gt;, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, groups: MutableList&lt;TextLengthGroup&gt; = mutableListOf(), currentGroup: Int? = null, viewportRef: Float = 0f, )</ID>
-    <ID>LongMethod:TextLayout.kt$internal fun placeGlyphsOnPath( run: ResolvedTextRun, placement: TextPathPlacement, measurer: TextMeasurer, ): List&lt;PathPlacedGlyph&gt;</ID>
+    <ID>LongMethod:TextPathLayout.kt$internal fun placeGlyphsOnPath( run: ResolvedTextRun, placement: TextPathPlacement, measurer: TextMeasurer, ): List&lt;PathPlacedGlyph&gt;</ID>
     <ID>LongMethod:XmlPull.kt$XmlPull$fun next(): XmlEvent</ID>
     <ID>LongParameterList:Affine.kt$Affine.Companion$( a: Float, b: Float, c: Float, d: Float, e: Float, f: Float, )</ID>
     <ID>LongParameterList:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$( opacity: Float, bounds: Rect, effect: FilterGraphSpec?, blendMode: BlendMode, isolated: Boolean, noinline drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, noinline block: DrawScope.() -&gt; Unit, )</ID>
@@ -149,6 +149,5 @@
     <ID>TooManyFunctions:SvgDocument.kt$SvgDocument</ID>
     <ID>TooManyFunctions:SvgDocument.kt$com.parsleyj.vektor.core.model.SvgDocument.kt</ID>
     <ID>TooManyFunctions:TextFlattening.kt$TextFlattening</ID>
-    <ID>TooManyFunctions:TextLayout.kt$com.parsleyj.vektor.render.TextLayout.kt</ID>
   </CurrentIssues>
 </SmellBaseline>
