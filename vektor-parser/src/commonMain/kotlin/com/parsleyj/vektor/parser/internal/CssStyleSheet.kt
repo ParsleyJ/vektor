@@ -892,7 +892,7 @@ internal fun matchAndMerge(
     return CascadeResult(
         style = style,
         transform = nodeLevelAcc["transform"],
-        geometry = nodeLevelAcc.filter { it.key != "transform" },
+        geometry = coerceGeometryUpdates(nodeLevelAcc),
     )
 }
 
@@ -941,15 +941,167 @@ private class StyleCascadeFolder(
  * @property transform the cascaded `transform` string, or `null` when no CSS
  *   rule set one. Parsed via `parseSvgTransform` before writing through
  *   `Attributes.Transform`. Malformed values are silently ignored.
- * @property geometry the cascaded geometry declarations as a property-name →
- *   raw-value map (e.g. `"width" -> "40"`), routed to the per-shape geometry
- *   lenses by the per-shape geometry lens API in [SvgParser]. Empty when no geometry property was set.
+ * @property geometry the cascaded geometry declarations, already coerced to
+ *   typed [GeometryUpdate]s (#284) — the string→value step happens here, once,
+ *   so [SvgParser] only routes them to the per-shape lenses. At most one entry
+ *   per property; empty when no geometry property was set or none coerced.
  */
 internal data class CascadeResult(
     val style: Style,
     val transform: String? = null,
-    val geometry: Map<String, String> = emptyMap(),
+    val geometry: List<GeometryUpdate> = emptyList(),
 )
+
+/**
+ * One geometry declaration that won the cascade, carrying its coerced value.
+ *
+ * A `sealed interface` with one subtype per CSS geometry property, so the
+ * per-shape write channel in [SvgParser] dispatches with an exhaustive `when`
+ * over types instead of re-parsing raw strings against string keys (#284).
+ * Coercion happens exactly once, here in the cascade layer, via
+ * [parseSvgNumber]; a value that does not coerce never becomes a
+ * [GeometryUpdate] at all and is therefore silently dropped — the same
+ * observable outcome as the earlier per-shape parse-and-skip.
+ *
+ * Gotcha: [Rx]/[Ry] carry a nullable value because `rx`/`ry` additionally
+ * accept the keyword `auto` (`value == null`), which is meaningful only on
+ * `<ellipse>` (SVG2 §10.4: mirror the other axis). Shapes with no `auto`
+ * radius ignore that case.
+ */
+internal sealed interface GeometryUpdate {
+    /** `x: <number>`. */
+    data class X(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `y: <number>`. */
+    data class Y(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `width: <number>`. */
+    data class Width(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `height: <number>`. */
+    data class Height(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `rx: <number> | auto` — `null` is the `auto` keyword. */
+    data class Rx(
+        val value: Float?,
+    ) : GeometryUpdate
+
+    /** `ry: <number> | auto` — `null` is the `auto` keyword. */
+    data class Ry(
+        val value: Float?,
+    ) : GeometryUpdate
+
+    /** `cx: <number>`. */
+    data class Cx(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `cy: <number>`. */
+    data class Cy(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `r: <number>`. */
+    data class R(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `x1: <number>`. */
+    data class X1(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `y1: <number>`. */
+    data class Y1(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `x2: <number>`. */
+    data class X2(
+        val value: Float,
+    ) : GeometryUpdate
+
+    /** `y2: <number>`. */
+    data class Y2(
+        val value: Float,
+    ) : GeometryUpdate
+}
+
+/**
+ * Coerce the geometry half of the node-level accumulator into typed
+ * [GeometryUpdate]s, preserving the accumulator's per-property last-write-wins
+ * outcome and its insertion order.
+ *
+ * Only the winning raw value of each property is coerced (never the losers), so
+ * a later unparseable declaration still shadows an earlier valid one exactly as
+ * it did when the raw strings travelled to [SvgParser]. `transform` is not a
+ * geometry property and is filtered out here.
+ */
+private fun coerceGeometryUpdates(nodeLevelAcc: Map<String, String>): List<GeometryUpdate> =
+    nodeLevelAcc.mapNotNull { (property, raw) -> coerceGeometryUpdate(property, raw) }
+
+/**
+ * The CSS property name → [GeometryUpdate] constructor table for the geometry
+ * properties whose value is a plain number.
+ *
+ * `rx`/`ry` are deliberately absent: they also accept the `auto` keyword and go
+ * through [coerceRadius] instead. `transform` is absent because it is not a
+ * geometry property — its absence here is what filters it out of the geometry
+ * channel.
+ */
+private val NUMERIC_GEOMETRY_UPDATES: Map<String, (Float) -> GeometryUpdate> =
+    mapOf(
+        "x" to GeometryUpdate::X,
+        "y" to GeometryUpdate::Y,
+        "width" to GeometryUpdate::Width,
+        "height" to GeometryUpdate::Height,
+        "cx" to GeometryUpdate::Cx,
+        "cy" to GeometryUpdate::Cy,
+        "r" to GeometryUpdate::R,
+        "x1" to GeometryUpdate::X1,
+        "y1" to GeometryUpdate::Y1,
+        "x2" to GeometryUpdate::X2,
+        "y2" to GeometryUpdate::Y2,
+    )
+
+/**
+ * Coerce one node-level declaration into a [GeometryUpdate], or `null` when the
+ * property is not a geometry property (`transform`) or the value does not parse.
+ */
+private fun coerceGeometryUpdate(
+    property: String,
+    raw: String,
+): GeometryUpdate? =
+    when (property) {
+        "rx" -> coerceRadius(raw)?.let { GeometryUpdate.Rx(it.value) }
+        "ry" -> coerceRadius(raw)?.let { GeometryUpdate.Ry(it.value) }
+        else -> NUMERIC_GEOMETRY_UPDATES[property]?.let { build -> parseSvgNumber(raw)?.let(build) }
+    }
+
+/**
+ * A coerced `rx`/`ry` value: `auto` (SVG2 §10.4) arrives as a present box
+ * holding `null`, an unparseable value as no box at all — the distinction the
+ * plain nullable `Float` cannot carry.
+ */
+private class CoercedRadius(
+    val value: Float?,
+)
+
+/** Coerce an `rx`/`ry` value, mapping the `auto` keyword to a null radius. */
+private fun coerceRadius(raw: String): CoercedRadius? =
+    if (raw.trim() == "auto") {
+        CoercedRadius(null)
+    } else {
+        parseSvgNumber(raw)?.let(::CoercedRadius)
+    }
 
 /**
  * The single recognition set the cascade consults to route a declaration to a

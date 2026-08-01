@@ -2,6 +2,8 @@ package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -291,6 +293,90 @@ class CssCascadeStagesTest {
             assertEquals(20f, rect.height)
         }
 
+    // --------------------------------------------------------------------------
+    // S2-T11b (#284): geometry leaves the cascade already coerced, so each shape
+    //   family must still receive its own properties through the typed channel.
+    // --------------------------------------------------------------------------
+
+    @Test
+    fun `CSS geometry reaches circle line and ellipse lenses`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>circle{cx:1;cy:2;r:3}line{x1:4;y1:5;x2:6;y2:7}""" +
+                        """ellipse{cx:8;cy:9;rx:10;ry:11}</style>""" +
+                        """<circle cx="0" cy="0" r="0"/>""" +
+                        """<line x1="0" y1="0" x2="0" y2="0"/>""" +
+                        """<ellipse cx="0" cy="0" rx="0" ry="0"/></svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val circle = firstOfType<SvgCircle>(result)
+            assertEquals(1f, circle.cx)
+            assertEquals(2f, circle.cy)
+            assertEquals(3f, circle.r)
+
+            val line = firstOfType<SvgLine>(result)
+            assertEquals(4f, line.x1)
+            assertEquals(5f, line.y1)
+            assertEquals(6f, line.x2)
+            assertEquals(7f, line.y2)
+
+            val ellipse = firstOfType<SvgEllipse>(result)
+            assertEquals(8f, ellipse.cx)
+            assertEquals(9f, ellipse.cy)
+            assertEquals(10f, ellipse.rx)
+            assertEquals(11f, ellipse.ry)
+        }
+
+    // --------------------------------------------------------------------------
+    // S2-T11c (#284): `rx: auto` is an <ellipse> keyword (SVG2 §10.4 — mirror the
+    //   other axis), so it must survive coercion as a NULL radius rather than as
+    //   an unparseable value; on a <rect>, which has no auto radius, it is
+    //   ignored and the attribute-parsed radius stands.
+    // --------------------------------------------------------------------------
+
+    @Test
+    fun `CSS auto radius clears the ellipse radius but not the rect radius`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>ellipse{rx:auto}rect{rx:auto}</style>""" +
+                        """<ellipse cx="0" cy="0" rx="5" ry="7"/>""" +
+                        """<rect width="10" height="20" rx="3"/></svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val ellipse = firstOfType<SvgEllipse>(result)
+            assertNull(ellipse.rx, "ellipse rx:auto must clear the radius")
+            assertEquals(7f, ellipse.ry)
+
+            val rect = firstRect(result)
+            assertEquals(3f, rect.rx, "rect has no auto radius; rx:auto must be ignored")
+        }
+
+    // --------------------------------------------------------------------------
+    // S2-T11d (#284): coercion now happens once, in the cascade — but only on the
+    //   declaration that WON. An unparseable winner must still shadow an earlier
+    //   valid one (last-write-wins on the raw value), leaving the attribute value
+    //   in place, and must not report an issue.
+    // --------------------------------------------------------------------------
+
+    @Test
+    fun `unparseable geometry value shadows an earlier valid one and is dropped`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg>""" +
+                        """<style>rect{width:40}rect{width:banana}</style>""" +
+                        """<rect width="10" height="20"/></svg>""",
+                    css = CssPolicy.Inline,
+                )
+            val rect = firstRect(result)
+            assertEquals(10f, rect.width, "the losing width:40 must not resurface")
+            assertEquals(20f, rect.height)
+        }
+
     // ==========================================================================
     // Stage 3 — complex selectors, attribute/pseudo-class selectors, @media
     // ==========================================================================
@@ -550,6 +636,19 @@ private fun firstRect(result: ParseResult): SvgRect {
             .firstOrNull { it is SvgRect }
             as? SvgRect
     return assertNotNull(rect, "expected at least one SvgRect child; issues: ${result.issues}")
+}
+
+/**
+ * Return the first direct child of the parsed root that is a [T], failing the
+ * test when there is none. The typed sibling of [firstRect], used by the
+ * geometry-cascade tests that mix several shapes in one document.
+ */
+private inline fun <reified T> firstOfType(result: ParseResult): T {
+    val node =
+        result.doc.root.children
+            .filterIsInstance<T>()
+            .firstOrNull()
+    return assertNotNull(node, "expected a ${T::class.simpleName} child; issues: ${result.issues}")
 }
 
 /**

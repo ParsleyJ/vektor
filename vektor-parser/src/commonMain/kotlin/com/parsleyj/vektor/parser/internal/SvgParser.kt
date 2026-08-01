@@ -3,7 +3,6 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.model.Attribute
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -153,8 +152,8 @@ internal class SvgParser(
  * - [CascadeResult.transform] → [Attributes.Transform] (when a CSS
  *   `transform` declaration was present and parses successfully).
  * - [CascadeResult.geometry] → per-shape geometry lenses via [applyGeometryCssToDoc]
- *   (geometry declarations are applied directly to the node instance; each
- *   non-applicable property is silently ignored).
+ *   (the cascade already coerced each declaration to a typed [GeometryUpdate];
+ *   each non-applicable property is silently ignored).
  *
  * Walks the tree with structural context (ancestor stack + preceding-sibling
  * tracking) so that complex selectors (`>`, `+`, descendant, `:first-child`,
@@ -211,7 +210,7 @@ internal fun applyCssCascade(
 
 /**
  * Apply a [NodeCascadeUpdate.GeometryChange] to [doc] by looking up the node
- * and applying each geometry declaration via [applyGeometryCssToDoc].
+ * and routing each already-coerced [GeometryUpdate] via [applyGeometryCssToDoc].
  * Each non-applicable property is silently skipped. Returns the updated document.
  */
 private fun applyGeometryCascadeUpdate(
@@ -219,10 +218,10 @@ private fun applyGeometryCascadeUpdate(
     update: NodeCascadeUpdate.GeometryChange,
 ): SvgDocument {
     var current = doc
-    for ((name, value) in update.geometry) {
+    for (geometry in update.geometry) {
         val found = current.findById(update.nodeId) ?: break
         when (found) {
-            is SvgStylable -> current = applyGeometryCssToDoc(current, update.nodeId, found, name, value)
+            is SvgStylable -> current = applyGeometryCssToDoc(current, update.nodeId, found, geometry)
 
             is SvgFilter,
             is SvgGradient,
@@ -239,9 +238,10 @@ private fun applyGeometryCascadeUpdate(
 }
 
 /**
- * Apply one geometry CSS declaration to the node in [doc] identified by
- * [nodeId]. Returns [doc] unchanged when the property does not apply to
- * the shape or the value fails to parse.
+ * Apply one coerced geometry declaration to the node in [doc] identified by
+ * [nodeId]. Returns [doc] unchanged when the property does not apply to the
+ * shape — value coercion already happened in the cascade (#284), so nothing
+ * is re-parsed here.
  *
  * Dispatches through the typed per-shape attribute lenses so the update goes
  * through the document's structural-sharing path.
@@ -250,24 +250,23 @@ private fun applyGeometryCssToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
     node: SvgStylable,
-    name: String,
-    value: String,
+    geometry: GeometryUpdate,
 ): SvgDocument =
     when (node) {
         is SvgRect -> {
-            parseSvgNumber(value)?.let { applyRectGeometryToDoc(doc, nodeId, name, it) } ?: doc
+            applyRectGeometryToDoc(doc, nodeId, geometry)
         }
 
         is SvgCircle -> {
-            parseSvgNumber(value)?.let { applyCircleGeometryToDoc(doc, nodeId, name, it) } ?: doc
+            applyCircleGeometryToDoc(doc, nodeId, geometry)
         }
 
         is SvgEllipse -> {
-            applyEllipseGeometryToDoc(doc, nodeId, name, value)
+            applyEllipseGeometryToDoc(doc, nodeId, geometry)
         }
 
         is SvgLine -> {
-            parseSvgNumber(value)?.let { applyLineGeometryToDoc(doc, nodeId, name, it) } ?: doc
+            applyLineGeometryToDoc(doc, nodeId, geometry)
         }
 
         // Non-geometry shapes and containers — no geometry properties apply.
@@ -289,79 +288,120 @@ private fun applyGeometryCssToDoc(
         }
     }
 
+/**
+ * Applies one `<rect>` geometry declaration. `<rect>` has no `auto` radius
+ * (that is an `<ellipse>` feature), so an `auto` `rx`/`ry` is ignored.
+ */
 private fun applyRectGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
-    name: String,
-    f: Float,
+    geometry: GeometryUpdate,
 ): SvgDocument =
-    when (name) {
-        "x" -> doc.set(nodeId, SvgRect.X, f)
-        "y" -> doc.set(nodeId, SvgRect.Y, f)
-        "width" -> doc.set(nodeId, SvgRect.Width, f)
-        "height" -> doc.set(nodeId, SvgRect.Height, f)
-        "rx" -> doc.set(nodeId, SvgRect.Rx, f)
-        "ry" -> doc.set(nodeId, SvgRect.Ry, f)
-        else -> doc
+    when (geometry) {
+        is GeometryUpdate.X -> doc.set(nodeId, SvgRect.X, geometry.value)
+
+        is GeometryUpdate.Y -> doc.set(nodeId, SvgRect.Y, geometry.value)
+
+        is GeometryUpdate.Width -> doc.set(nodeId, SvgRect.Width, geometry.value)
+
+        is GeometryUpdate.Height -> doc.set(nodeId, SvgRect.Height, geometry.value)
+
+        is GeometryUpdate.Rx -> geometry.value?.let { doc.set(nodeId, SvgRect.Rx, it) } ?: doc
+
+        is GeometryUpdate.Ry -> geometry.value?.let { doc.set(nodeId, SvgRect.Ry, it) } ?: doc
+
+        is GeometryUpdate.Cx,
+        is GeometryUpdate.Cy,
+        is GeometryUpdate.R,
+        is GeometryUpdate.X1,
+        is GeometryUpdate.Y1,
+        is GeometryUpdate.X2,
+        is GeometryUpdate.Y2,
+        -> doc
     }
 
+/** Applies one `<circle>` geometry declaration; `cx`, `cy` and `r` apply. */
 private fun applyCircleGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
-    name: String,
-    f: Float,
+    geometry: GeometryUpdate,
 ): SvgDocument =
-    when (name) {
-        "cx" -> doc.set(nodeId, SvgCircle.Cx, f)
-        "cy" -> doc.set(nodeId, SvgCircle.Cy, f)
-        "r" -> doc.set(nodeId, SvgCircle.R, f)
-        else -> doc
+    when (geometry) {
+        is GeometryUpdate.Cx -> doc.set(nodeId, SvgCircle.Cx, geometry.value)
+
+        is GeometryUpdate.Cy -> doc.set(nodeId, SvgCircle.Cy, geometry.value)
+
+        is GeometryUpdate.R -> doc.set(nodeId, SvgCircle.R, geometry.value)
+
+        is GeometryUpdate.X,
+        is GeometryUpdate.Y,
+        is GeometryUpdate.Width,
+        is GeometryUpdate.Height,
+        is GeometryUpdate.Rx,
+        is GeometryUpdate.Ry,
+        is GeometryUpdate.X1,
+        is GeometryUpdate.Y1,
+        is GeometryUpdate.X2,
+        is GeometryUpdate.Y2,
+        -> doc
     }
 
 /**
- * Applies one `<ellipse>` geometry CSS declaration. `rx`/`ry` additionally
- * accept the keyword `auto` (→ `null` radius, mirroring the other axis per
- * SVG2 §10.4); every other value parses as a plain number. An unparseable
- * value leaves the document unchanged.
+ * Applies one `<ellipse>` geometry declaration. `rx`/`ry` carry a null value
+ * for the keyword `auto`, written straight through as a null radius (mirroring
+ * the other axis per SVG2 §10.4).
  */
 private fun applyEllipseGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
-    name: String,
-    value: String,
+    geometry: GeometryUpdate,
 ): SvgDocument =
-    when (name) {
-        "cx" -> parseSvgNumber(value)?.let { doc.set(nodeId, SvgEllipse.Cx, it) } ?: doc
-        "cy" -> parseSvgNumber(value)?.let { doc.set(nodeId, SvgEllipse.Cy, it) } ?: doc
-        "rx" -> applyEllipseRadiusToDoc(doc, nodeId, SvgEllipse.Rx, value)
-        "ry" -> applyEllipseRadiusToDoc(doc, nodeId, SvgEllipse.Ry, value)
-        else -> doc
+    when (geometry) {
+        is GeometryUpdate.Cx -> doc.set(nodeId, SvgEllipse.Cx, geometry.value)
+
+        is GeometryUpdate.Cy -> doc.set(nodeId, SvgEllipse.Cy, geometry.value)
+
+        is GeometryUpdate.Rx -> doc.set(nodeId, SvgEllipse.Rx, geometry.value)
+
+        is GeometryUpdate.Ry -> doc.set(nodeId, SvgEllipse.Ry, geometry.value)
+
+        is GeometryUpdate.X,
+        is GeometryUpdate.Y,
+        is GeometryUpdate.Width,
+        is GeometryUpdate.Height,
+        is GeometryUpdate.R,
+        is GeometryUpdate.X1,
+        is GeometryUpdate.Y1,
+        is GeometryUpdate.X2,
+        is GeometryUpdate.Y2,
+        -> doc
     }
 
-private fun applyEllipseRadiusToDoc(
-    doc: SvgDocument,
-    nodeId: NodeId,
-    radius: Attribute<SvgEllipse, Float?>,
-    value: String,
-): SvgDocument =
-    if (value.trim() == "auto") {
-        doc.set(nodeId, radius, null)
-    } else {
-        parseSvgNumber(value)?.let { doc.set(nodeId, radius, it) } ?: doc
-    }
-
+/** Applies one `<line>` geometry declaration; the endpoint coordinates apply. */
 private fun applyLineGeometryToDoc(
     doc: SvgDocument,
     nodeId: NodeId,
-    name: String,
-    f: Float,
+    geometry: GeometryUpdate,
 ): SvgDocument =
-    when (name) {
-        "x1" -> doc.set(nodeId, SvgLine.X1, f)
-        "y1" -> doc.set(nodeId, SvgLine.Y1, f)
-        "x2" -> doc.set(nodeId, SvgLine.X2, f)
-        "y2" -> doc.set(nodeId, SvgLine.Y2, f)
-        else -> doc
+    when (geometry) {
+        is GeometryUpdate.X1 -> doc.set(nodeId, SvgLine.X1, geometry.value)
+
+        is GeometryUpdate.Y1 -> doc.set(nodeId, SvgLine.Y1, geometry.value)
+
+        is GeometryUpdate.X2 -> doc.set(nodeId, SvgLine.X2, geometry.value)
+
+        is GeometryUpdate.Y2 -> doc.set(nodeId, SvgLine.Y2, geometry.value)
+
+        is GeometryUpdate.X,
+        is GeometryUpdate.Y,
+        is GeometryUpdate.Width,
+        is GeometryUpdate.Height,
+        is GeometryUpdate.Rx,
+        is GeometryUpdate.Ry,
+        is GeometryUpdate.Cx,
+        is GeometryUpdate.Cy,
+        is GeometryUpdate.R,
+        -> doc
     }
 
 /**
@@ -495,9 +535,9 @@ private sealed interface NodeCascadeUpdate {
         val transform: Affine,
     ) : NodeCascadeUpdate
 
-    /** A geometry update — [geometry] is the map of property name → raw CSS value. */
+    /** A geometry update — [geometry] holds the cascade's coerced declarations. */
     class GeometryChange(
         override val nodeId: NodeId,
-        val geometry: Map<String, String>,
+        val geometry: List<GeometryUpdate>,
     ) : NodeCascadeUpdate
 }
