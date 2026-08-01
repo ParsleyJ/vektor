@@ -84,6 +84,10 @@ class PreparedSvg internal constructor(
  * Lenient: asset problems report through [onIssue] and never throw. `suspend`
  * because asset resolution is asynchronous.
  *
+ * Also the seam where the platform's silent filter degradation is surfaced
+ * (issue #294): [reportDroppedEffectPrimitives] names any filter primitive the
+ * backend will drop, once per projection instead of once per frame.
+ *
  * @see PreparedSvg.draw
  * @see prepareSvgUnloaded
  */
@@ -95,6 +99,7 @@ suspend fun prepareSvg(
 ): PreparedSvg {
     val loaded = loadAssets(document, resolver, SvgAwareImageDecoder(DefaultImageDecoder, resolver), onIssue)
     val tree = loaded.renderTree(isSlot, onIssue = onIssue)
+    reportDroppedEffectPrimitives(tree, onIssue)
     return PreparedSvg(loaded.root.viewBox, tree, loaded)
 }
 
@@ -113,5 +118,6 @@ fun prepareSvgUnloaded(
     onIssue: (SvgIssue) -> Unit = {},
 ): PreparedSvg {
     val tree = document.renderTree(isSlot, onIssue = onIssue)
+    reportDroppedEffectPrimitives(tree, onIssue)
     return PreparedSvg(document.root.viewBox, tree, document)
 }
