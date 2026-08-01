@@ -802,7 +802,7 @@ internal class ParseContext(
     fun parseStartTag(): List<SvgNode> {
         if (pull.name == "style") return handleStyle(this)
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
-        return handler.handle(this)
+        return handler.handle(this, handler.name)
     }
 }
 

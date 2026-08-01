@@ -78,8 +78,9 @@ Internals live in `com.parsleyj.vektor.parser.internal`:
 
 - `SvgParser.kt` — pull-parser loop and dispatch.
 - `ElementHandlers.kt` — one `parse*` handler per SVG element.
-- `AttributeCoercion.kt` — string → typed value parsers (`parseSvgPaint`,
-  `parseSvgLength`, …).
+- `*Coercion.kt` (ten domain files: `NumberCoercion.kt`, `PaintCoercion.kt`,
+  `FontCoercion.kt`, …) — string → typed value parsers (`parseSvgPaint`,
+  `parseSvgLength`, …), grouped by attribute domain (#269).
 - `CssStyleSheet.kt` — the `<style>` selector cascade (ADR-0011). Resolved **at
   parse time**: winning declarations merge into each node's `Style` /
   `transform` / geometry, and *no selectors survive into the model*.
@@ -207,7 +208,7 @@ Things that appear everywhere and must be learned once:
 | Concern | Files |
 |---|---|
 | Element parsing | `vektor-parser/.../parser/internal/ElementHandlers.kt` |
-| Attribute string → typed value | `vektor-parser/.../parser/internal/AttributeCoercion.kt` |
+| Attribute string → typed value | `vektor-parser/.../parser/internal/*Coercion.kt` (by domain: number, paint, font, text, clip, …) |
 | CSS cascade | `vektor-parser/.../parser/internal/CssStyleSheet.kt` (ADR-0011) |
 | Node types & lenses | `vektor-core/.../core/model/` (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | `vektor-core/.../core/style/` (`Style.kt`, `CascadeStyle.kt`) |

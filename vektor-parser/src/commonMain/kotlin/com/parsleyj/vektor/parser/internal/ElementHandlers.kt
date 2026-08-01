@@ -77,10 +77,15 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * Most elements yield exactly one node; `<use>`/`<image>` yield 0..1;
  * unknown/nested-`<svg>` under `RecurseChildren` may yield many.
+ *
+ * [handle] receives [name] as its second argument (#275): the table key
+ * is the single spelling of the element name, and bodies that need it
+ * (for `skipToMatchingEnd` / `recordMatchKeyFor`) take it as a parameter
+ * instead of re-spelling a literal that could silently drift.
  */
 internal class ElementHandler(
     val name: String,
-    val handle: (ctx: ParseContext) -> List<SvgNode>,
+    val handle: (ctx: ParseContext, name: String) -> List<SvgNode>,
 )
 
 /**
@@ -99,34 +104,34 @@ internal class ElementHandler(
 internal val elementHandlersList: List<ElementHandler> =
     listOf(
         // nested <svg>: a viewport-establishing group (issue #179).
-        ElementHandler("svg") { ctx -> parseNestedSvg(ctx) },
-        ElementHandler("g") { ctx -> listOf(parseG(ctx)) },
-        ElementHandler("a") { ctx -> listOf(parseAnchor(ctx)) },
-        ElementHandler("switch") { ctx -> listOf(parseSwitch(ctx)) },
-        ElementHandler("defs") { ctx -> listOf(parseDefs(ctx)) },
-        ElementHandler("use") { ctx -> parseUse(ctx)?.let(::listOf) ?: emptyList() },
-        ElementHandler("image") { ctx -> parseImage(ctx)?.let(::listOf) ?: emptyList() },
-        ElementHandler("text") { ctx -> listOf(parseText(ctx)) },
-        ElementHandler("symbol") { ctx -> listOf(parseSymbol(ctx)) },
-        ElementHandler("linearGradient") { ctx -> listOf(parseLinearGradient(ctx)) },
-        ElementHandler("radialGradient") { ctx -> listOf(parseRadialGradient(ctx)) },
-        ElementHandler("pattern") { ctx -> listOf(parsePattern(ctx)) },
-        ElementHandler("clipPath") { ctx -> listOf(parseClipPath(ctx)) },
-        ElementHandler("mask") { ctx -> listOf(parseMask(ctx)) },
-        ElementHandler("marker") { ctx -> listOf(parseMarker(ctx)) },
-        ElementHandler("filter") { ctx -> listOf(parseFilter(ctx)) },
-        ElementHandler("solidColor") { ctx -> listOf(parseSolidColor(ctx)) },
-        ElementHandler("view") { ctx -> listOf(parseView(ctx)) },
-        ElementHandler("path") { ctx -> listOf(parsePath(ctx)) },
-        ElementHandler("circle") { ctx -> listOf(parseCircle(ctx)) },
-        ElementHandler("rect") { ctx -> listOf(parseRect(ctx)) },
-        ElementHandler("ellipse") { ctx -> listOf(parseEllipse(ctx)) },
-        ElementHandler("line") { ctx -> listOf(parseLine(ctx)) },
-        ElementHandler("polygon") { ctx -> listOf(parsePolygon(ctx)) },
-        ElementHandler("polyline") { ctx -> listOf(parsePolyline(ctx)) },
-        ElementHandler("title") { ctx -> listOf(parseTitle(ctx)) },
-        ElementHandler("desc") { ctx -> listOf(parseDesc(ctx)) },
-        ElementHandler("metadata") { ctx -> listOf(parseMetadata(ctx)) },
+        ElementHandler("svg") { ctx, _ -> parseNestedSvg(ctx) },
+        ElementHandler("g") { ctx, _ -> listOf(parseG(ctx)) },
+        ElementHandler("a") { ctx, _ -> listOf(parseAnchor(ctx)) },
+        ElementHandler("switch") { ctx, _ -> listOf(parseSwitch(ctx)) },
+        ElementHandler("defs") { ctx, _ -> listOf(parseDefs(ctx)) },
+        ElementHandler("use") { ctx, name -> parseUse(ctx, name)?.let(::listOf) ?: emptyList() },
+        ElementHandler("image") { ctx, name -> parseImage(ctx, name)?.let(::listOf) ?: emptyList() },
+        ElementHandler("text") { ctx, name -> listOf(parseText(ctx, name)) },
+        ElementHandler("symbol") { ctx, _ -> listOf(parseSymbol(ctx)) },
+        ElementHandler("linearGradient") { ctx, _ -> listOf(parseLinearGradient(ctx)) },
+        ElementHandler("radialGradient") { ctx, _ -> listOf(parseRadialGradient(ctx)) },
+        ElementHandler("pattern") { ctx, _ -> listOf(parsePattern(ctx)) },
+        ElementHandler("clipPath") { ctx, _ -> listOf(parseClipPath(ctx)) },
+        ElementHandler("mask") { ctx, _ -> listOf(parseMask(ctx)) },
+        ElementHandler("marker") { ctx, _ -> listOf(parseMarker(ctx)) },
+        ElementHandler("filter") { ctx, _ -> listOf(parseFilter(ctx)) },
+        ElementHandler("solidColor") { ctx, name -> listOf(parseSolidColor(ctx, name)) },
+        ElementHandler("view") { ctx, name -> listOf(parseView(ctx, name)) },
+        ElementHandler("path") { ctx, name -> listOf(parsePath(ctx, name)) },
+        ElementHandler("circle") { ctx, name -> listOf(parseCircle(ctx, name)) },
+        ElementHandler("rect") { ctx, name -> listOf(parseRect(ctx, name)) },
+        ElementHandler("ellipse") { ctx, name -> listOf(parseEllipse(ctx, name)) },
+        ElementHandler("line") { ctx, name -> listOf(parseLine(ctx, name)) },
+        ElementHandler("polygon") { ctx, name -> listOf(parsePolygon(ctx, name)) },
+        ElementHandler("polyline") { ctx, name -> listOf(parsePolyline(ctx, name)) },
+        ElementHandler("title") { ctx, _ -> listOf(parseTitle(ctx)) },
+        ElementHandler("desc") { ctx, _ -> listOf(parseDesc(ctx)) },
+        ElementHandler("metadata") { ctx, name -> listOf(parseMetadata(ctx, name)) },
     )
 
 /** Element-name index over [elementHandlersList], for `parseStartTag` lookup. */
@@ -576,8 +581,14 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * `style=""` declaration block using a [SolidColorStyleAccumulator] —
  * mirroring [parseStop]'s [StopStyleAccumulator]. Defaults: opaque black /
  * 1f (SVG Tiny 1.2 §11.14.1 initial values).
+ *
+ * [name] is the element name the dispatch table matched on, used to skip to
+ * the matching end tag without re-spelling the literal here (#275).
  */
-internal fun parseSolidColor(ctx: ParseContext): SvgSolidColor {
+internal fun parseSolidColor(
+    ctx: ParseContext,
+    name: String,
+): SvgSolidColor {
     val id = ctx.readIdAttr()
     val acc =
         SolidColorStyleAccumulator(
@@ -589,7 +600,7 @@ internal fun parseSolidColor(ctx: ParseContext): SvgSolidColor {
             acc.applyDeclaration(ctx, decl)
         }
     }
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("solidColor")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     return Build.solidColor(
         id = id,
         solidColor = acc.resolvedColor(),
@@ -641,25 +652,88 @@ private class SolidColorStyleAccumulator(
  * tag. The [SvgView] is indexed by id in the document's `elementsById` table
  * (standard registration via [Build.view]) so a consumer can look it up by
  * fragment identifier.
+ *
+ * [name] is the element name the dispatch table matched on, used to skip to
+ * the matching end tag without re-spelling the literal here (#275).
  */
-internal fun parseView(ctx: ParseContext): SvgView {
+internal fun parseView(
+    ctx: ParseContext,
+    name: String,
+): SvgView {
     val id = ctx.readIdAttr()
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("view")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     return Build.view(id = id, viewBox = viewBox, preserveAspectRatio = preserveAspectRatio)
 }
+
+/**
+ * One `fe*` filter primitive in the [filterPrimitiveHandlers] dispatch table —
+ * the filter-primitive sibling of [ElementHandler] (#275).
+ *
+ * [name] is the single spelling of the element name: it is both the table key
+ * and the tag [parseFilterPrimitives] skips to, so a body never re-spells it.
+ *
+ * [consumesOwnChildren] centralises the close-tag rule that used to live as
+ * prose comments on individual arms. Most primitives are attribute-only and
+ * leave the reader parked on their START event, so the dispatcher must skip to
+ * their end tag; `feComponentTransfer`, `feMerge`, `feDiffuseLighting` and
+ * `feSpecularLighting` instead consume their own children through the matching
+ * END (like `parseGradientStops`), so the dispatcher must NOT skip for them —
+ * doing so would swallow the filter's next sibling.
+ */
+internal class FilterPrimitiveHandler(
+    val name: String,
+    val consumesOwnChildren: Boolean = false,
+    val handle: (ctx: ParseContext) -> FilterPrimitive,
+)
+
+/**
+ * The supported `<filter>` primitives, in declaration order. Any `fe*` element
+ * missing from this table produces exactly one [Severity.Info] issue and is
+ * skipped by [parseFilterPrimitives].
+ */
+internal val filterPrimitiveHandlersList: List<FilterPrimitiveHandler> =
+    listOf(
+        FilterPrimitiveHandler("feGaussianBlur") { ctx -> parseFeGaussianBlur(ctx) },
+        FilterPrimitiveHandler("feDropShadow") { ctx -> parseFeDropShadow(ctx) },
+        FilterPrimitiveHandler("feFlood") { ctx -> parseFeFlood(ctx) },
+        FilterPrimitiveHandler("feColorMatrix") { ctx -> parseFeColorMatrix(ctx) },
+        FilterPrimitiveHandler("feComponentTransfer", consumesOwnChildren = true) { ctx ->
+            parseFeComponentTransfer(ctx)
+        },
+        FilterPrimitiveHandler("feOffset") { ctx -> parseFeOffset(ctx) },
+        FilterPrimitiveHandler("feMorphology") { ctx -> parseFeMorphology(ctx) },
+        FilterPrimitiveHandler("feConvolveMatrix") { ctx -> parseFeConvolveMatrix(ctx) },
+        FilterPrimitiveHandler("feBlend") { ctx -> parseFeBlend(ctx) },
+        FilterPrimitiveHandler("feComposite") { ctx -> parseFeComposite(ctx) },
+        FilterPrimitiveHandler("feMerge", consumesOwnChildren = true) { ctx -> parseFeMerge(ctx) },
+        FilterPrimitiveHandler("feDisplacementMap") { ctx -> parseFeDisplacementMap(ctx) },
+        FilterPrimitiveHandler("feTile") { ctx -> parseFeTile(ctx) },
+        FilterPrimitiveHandler("feDiffuseLighting", consumesOwnChildren = true) { ctx ->
+            parseFeLighting(ctx, diffuse = true)
+        },
+        FilterPrimitiveHandler("feSpecularLighting", consumesOwnChildren = true) { ctx ->
+            parseFeLighting(ctx, diffuse = false)
+        },
+        FilterPrimitiveHandler("feTurbulence") { ctx -> parseFeTurbulence(ctx) },
+        FilterPrimitiveHandler("feImage") { ctx -> parseFeImage(ctx) },
+    )
+
+/** Element-name index over [filterPrimitiveHandlersList], for [parseFilterPrimitives] lookup. */
+internal val filterPrimitiveHandlers: Map<String, FilterPrimitiveHandler> =
+    filterPrimitiveHandlersList.associateBy { it.name }
 
 /**
  * Read the supported `<filter>` primitive children until the filter's
  * end tag, modeled on [parseGradientStops] (typed values, NOT the
  * generic container-children dispatch).
  *
- * Supported primitives: `feGaussianBlur`, `feDropShadow`, `feFlood`
- * (issue #202), `feColorMatrix` (issue #197), `feComponentTransfer` (issue #198),
- * `feOffset` (issue #199), `feMorphology` (issue #203), and `feConvolveMatrix`
- * (issue #204). Any other
- * `fe*` element produces exactly one [Severity.Info] issue and is skipped.
+ * Each START event is dispatched through [filterPrimitiveHandlers]; the
+ * close-tag rule lives once here, keyed off
+ * [FilterPrimitiveHandler.consumesOwnChildren]. An `fe*` element with no table
+ * entry produces exactly one [Severity.Info] issue and is skipped.
+ *
  * Unspecified-attribute defaults:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
@@ -671,104 +745,7 @@ private fun parseFilterPrimitives(
     while (ctx.pull.next() != XmlEvent.EOF) {
         when (ctx.pull.event) {
             XmlEvent.START -> {
-                when (ctx.pull.name) {
-                    "feGaussianBlur" -> {
-                        primitives += parseFeGaussianBlur(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feGaussianBlur")
-                    }
-
-                    "feDropShadow" -> {
-                        primitives += parseFeDropShadow(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDropShadow")
-                    }
-
-                    "feFlood" -> {
-                        primitives += parseFeFlood(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feFlood")
-                    }
-
-                    "feColorMatrix" -> {
-                        primitives += parseFeColorMatrix(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feColorMatrix")
-                    }
-
-                    "feComponentTransfer" -> {
-                        // parseFeComponentTransfer consumes its own children to the
-                        // matching END (like parseGradientStops), so NO skipToMatchingEnd here.
-                        primitives += parseFeComponentTransfer(ctx)
-                    }
-
-                    "feOffset" -> {
-                        primitives += parseFeOffset(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feOffset")
-                    }
-
-                    "feMorphology" -> {
-                        primitives += parseFeMorphology(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feMorphology")
-                    }
-
-                    "feConvolveMatrix" -> {
-                        primitives += parseFeConvolveMatrix(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feConvolveMatrix")
-                    }
-
-                    "feBlend" -> {
-                        primitives += parseFeBlend(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feBlend")
-                    }
-
-                    "feComposite" -> {
-                        primitives += parseFeComposite(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feComposite")
-                    }
-
-                    "feMerge" -> {
-                        // parseFeMerge consumes its own feMergeNode children to the
-                        // matching END (like parseFeComponentTransfer), so NO
-                        // skipToMatchingEnd here.
-                        primitives += parseFeMerge(ctx)
-                    }
-
-                    "feDisplacementMap" -> {
-                        primitives += parseFeDisplacementMap(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feDisplacementMap")
-                    }
-
-                    "feTile" -> {
-                        primitives += parseFeTile(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feTile")
-                    }
-
-                    "feDiffuseLighting" -> {
-                        // parseFeLighting consumes its own light-source child to the
-                        // matching END, so NO skipToMatchingEnd here.
-                        primitives += parseFeLighting(ctx, diffuse = true)
-                    }
-
-                    "feSpecularLighting" -> {
-                        primitives += parseFeLighting(ctx, diffuse = false)
-                    }
-
-                    "feTurbulence" -> {
-                        primitives += parseFeTurbulence(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feTurbulence")
-                    }
-
-                    "feImage" -> {
-                        primitives += parseFeImage(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("feImage")
-                    }
-
-                    else -> {
-                        ctx.recordIssue(
-                            Severity.Info,
-                            "skipping unsupported filter primitive <${ctx.pull.name}> inside <$parentName>",
-                            source = ctx.currentLoc(),
-                        )
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(ctx.pull.name)
-                    }
-                }
+                appendFilterPrimitive(ctx, parentName, primitives)
             }
 
             XmlEvent.END -> {
@@ -790,6 +767,36 @@ private fun parseFilterPrimitives(
         source = ctx.currentLoc(),
     )
     return primitives
+}
+
+/**
+ * Dispatch the filter-primitive START event the reader is parked on, appending
+ * the parsed primitive to [out]; an element with no [filterPrimitiveHandlers]
+ * entry records one [Severity.Info] issue and is skipped instead.
+ *
+ * Leaves the reader on the primitive's END event, so the caller's loop resumes
+ * on the next sibling: an attribute-only primitive is skipped to its end tag
+ * here, while a [FilterPrimitiveHandler.consumesOwnChildren] one already
+ * consumed it. Note that `selfClose` is still readable after the handler
+ * returns, because an attribute-only handler never advances past START.
+ */
+private fun appendFilterPrimitive(
+    ctx: ParseContext,
+    parentName: String,
+    out: MutableList<FilterPrimitive>,
+) {
+    val handler = filterPrimitiveHandlers[ctx.pull.name]
+    if (handler == null) {
+        ctx.recordIssue(
+            Severity.Info,
+            "skipping unsupported filter primitive <${ctx.pull.name}> inside <$parentName>",
+            source = ctx.currentLoc(),
+        )
+        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(ctx.pull.name)
+        return
+    }
+    out += handler.handle(ctx)
+    if (!handler.consumesOwnChildren && !ctx.pull.selfClose) ctx.skipToMatchingEnd(handler.name)
 }
 
 /**
@@ -1754,15 +1761,21 @@ private fun parseDisplacementChannel(raw: String?): DisplacementChannel =
  * reference anything — it is dropped with a warning. The leading
  * `#` of a local reference is stripped; a non-local href is kept
  * verbatim and will warn as unresolved at expansion time.
+ *
+ * [name] is the element name the dispatch table matched on, used for the
+ * end-tag skip and the match key without re-spelling the literal here (#275).
  */
-internal fun parseUse(ctx: ParseContext): SvgUse? {
+internal fun parseUse(
+    ctx: ParseContext,
+    name: String,
+): SvgUse? {
     val rawHref = ctx.readHrefAttr()
     val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
     val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
     val width = ctx.readAttr("width", ::parseSvgFloat)
     val height = ctx.readAttr("height", ::parseSvgFloat)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("use")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     if (rawHref == null) {
         ctx.clearPendingConditional()
         ctx.recordIssue(
@@ -1783,7 +1796,7 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "use")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
@@ -1793,8 +1806,14 @@ internal fun parseUse(ctx: ParseContext): SvgUse? {
  * any `href`/`xlink:href` references nothing and is dropped with a
  * warning. Missing `width`/`height` stay null (SVG2 `auto`: the
  * intrinsic size of the resolved image).
+ *
+ * [name] is the element name the dispatch table matched on, used for the
+ * end-tag skip and the match key without re-spelling the literal here (#275).
  */
-internal fun parseImage(ctx: ParseContext): SvgImage? {
+internal fun parseImage(
+    ctx: ParseContext,
+    name: String,
+): SvgImage? {
     val rawHref = ctx.readHrefAttr()
     val x = ctx.readAttr("x", ::parseSvgFloat) ?: 0f
     val y = ctx.readAttr("y", ::parseSvgFloat) ?: 0f
@@ -1802,7 +1821,7 @@ internal fun parseImage(ctx: ParseContext): SvgImage? {
     val height = ctx.readAttr("height", ::parseSvgFloat)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("image")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     if (rawHref == null) {
         ctx.clearPendingConditional()
         ctx.recordIssue(
@@ -1824,7 +1843,7 @@ internal fun parseImage(ctx: ParseContext): SvgImage? {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "image")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
@@ -2080,27 +2099,36 @@ private class StopStyleAccumulator(
 
 // --- shapes ----------------------------------------------------------------
 
-internal fun parsePath(ctx: ParseContext): SvgPath {
+internal fun parsePath(
+    ctx: ParseContext,
+    name: String,
+): SvgPath {
     val d = ctx.readPathDataAttr()
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("path")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node = Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
-    ctx.recordMatchKeyFor(node.nodeId, "path")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
-internal fun parseCircle(ctx: ParseContext): SvgCircle {
+internal fun parseCircle(
+    ctx: ParseContext,
+    name: String,
+): SvgCircle {
     val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
     val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
     val r = ctx.readCoordAttr("r", ViewportAxis.DIAGONAL) ?: 0f
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("circle")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
-    ctx.recordMatchKeyFor(node.nodeId, "circle")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
-internal fun parseRect(ctx: ParseContext): SvgRect {
+internal fun parseRect(
+    ctx: ParseContext,
+    name: String,
+): SvgRect {
     val x = ctx.readCoordAttr("x", ViewportAxis.HORIZONTAL) ?: 0f
     val y = ctx.readCoordAttr("y", ViewportAxis.VERTICAL) ?: 0f
     val width = ctx.readCoordAttr("width", ViewportAxis.HORIZONTAL) ?: 0f
@@ -2110,7 +2138,7 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
     val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
     val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("rect")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node =
         Build.rect(
             x = x,
@@ -2123,11 +2151,14 @@ internal fun parseRect(ctx: ParseContext): SvgRect {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "rect")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
-internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
+internal fun parseEllipse(
+    ctx: ParseContext,
+    name: String,
+): SvgEllipse {
     val cx = ctx.readCoordAttr("cx", ViewportAxis.HORIZONTAL) ?: 0f
     val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
     // An absent rx/ry stays null = auto: the radius mirrors the other axis at
@@ -2138,7 +2169,7 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
     rx?.let { ctx.warnIfNegative("rx", it) }
     ry?.let { ctx.warnIfNegative("ry", it) }
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("ellipse")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node =
         Build.ellipse(
             cx = cx,
@@ -2149,17 +2180,20 @@ internal fun parseEllipse(ctx: ParseContext): SvgEllipse {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "ellipse")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
-internal fun parseLine(ctx: ParseContext): SvgLine {
+internal fun parseLine(
+    ctx: ParseContext,
+    name: String,
+): SvgLine {
     val x1 = ctx.readCoordAttr("x1", ViewportAxis.HORIZONTAL) ?: 0f
     val y1 = ctx.readCoordAttr("y1", ViewportAxis.VERTICAL) ?: 0f
     val x2 = ctx.readCoordAttr("x2", ViewportAxis.HORIZONTAL) ?: 0f
     val y2 = ctx.readCoordAttr("y2", ViewportAxis.VERTICAL) ?: 0f
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("line")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node =
         Build.line(
             x1 = x1,
@@ -2170,14 +2204,17 @@ internal fun parseLine(ctx: ParseContext): SvgLine {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "line")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
-internal fun parsePolygon(ctx: ParseContext): SvgPolygon {
+internal fun parsePolygon(
+    ctx: ParseContext,
+    name: String,
+): SvgPolygon {
     val points = readPointsAttr(ctx)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("polygon")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node =
         Build.polygon(
             points = points.toPersistentList(),
@@ -2185,14 +2222,17 @@ internal fun parsePolygon(ctx: ParseContext): SvgPolygon {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "polygon")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
-internal fun parsePolyline(ctx: ParseContext): SvgPolyline {
+internal fun parsePolyline(
+    ctx: ParseContext,
+    name: String,
+): SvgPolyline {
     val points = readPointsAttr(ctx)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("polyline")
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node =
         Build.polyline(
             points = points.toPersistentList(),
@@ -2200,7 +2240,7 @@ internal fun parsePolyline(ctx: ParseContext): SvgPolyline {
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "polyline")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
@@ -2226,8 +2266,14 @@ private fun readPointsAttr(ctx: ParseContext): List<Point> {
  * the first value (the pen origin), the full lists ride alongside for the
  * flattener's per-character mode. Leading/trailing whitespace of the
  * whole element is trimmed after the default XML collapse.
+ *
+ * [name] is the element name the dispatch table matched on, used for the
+ * child-run scan and the match key without re-spelling the literal here (#275).
  */
-internal fun parseText(ctx: ParseContext): SvgText {
+internal fun parseText(
+    ctx: ParseContext,
+    name: String,
+): SvgText {
     val xs = ctx.readAttr("x", ::parseSvgNumberList) ?: emptyList()
     val ys = ctx.readAttr("y", ::parseSvgNumberList) ?: emptyList()
     val dxs = ctx.readAttr("dx", ::parseSvgNumberList) ?: emptyList()
@@ -2240,7 +2286,7 @@ internal fun parseText(ctx: ParseContext): SvgText {
             else -> LengthAdjust.SPACING
         }
     val common = ctx.readCommonStylable()
-    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "text")
+    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, name)
     val node =
         Build.text(
             x = xs.firstOrNull() ?: 0f,
@@ -2257,7 +2303,7 @@ internal fun parseText(ctx: ParseContext): SvgText {
             textLength = textLength,
             lengthAdjust = lengthAdjust,
         )
-    ctx.recordMatchKeyFor(node.nodeId, "text")
+    ctx.recordMatchKeyFor(node.nodeId, name)
     return node
 }
 
@@ -2629,12 +2675,18 @@ private fun isCssStyleType(type: String?): Boolean {
  * Capture the inner XML of `<metadata>` verbatim: slice the raw
  * source between the end of the start tag and the start of the
  * matching end tag (no re-serialization, no entity decoding).
+ *
+ * [name] is the element name the dispatch table matched on, used to skip to
+ * the matching end tag without re-spelling the literal here (#275).
  */
-internal fun parseMetadata(ctx: ParseContext): SvgMetadata {
+internal fun parseMetadata(
+    ctx: ParseContext,
+    name: String,
+): SvgMetadata {
     val id = ctx.readIdAttr()
     if (ctx.pull.selfClose) return Build.metadata("", id = id)
     val contentStart = ctx.pull.scanOffset
-    ctx.skipToMatchingEnd("metadata")
+    ctx.skipToMatchingEnd(name)
     // On EOF, eventOffset sits at end-of-input — the capture
     // degrades to "everything that was there".
     return Build.metadata(ctx.xml.substring(contentStart, ctx.pull.eventOffset), id = id)

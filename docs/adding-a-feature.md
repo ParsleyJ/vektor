@@ -23,7 +23,9 @@ Work the pipeline top to bottom; each stage has a test seam.
      to `Style` (`style/Style.kt`), decide inheritance in `CascadeStyle.kt`, and
      give it a resolved default in `SvgInitialValues` — *not* in
      `Style.INITIAL` unless it genuinely cascades from the root.
-2. **String → typed value** (`vektor-parser/.../internal/AttributeCoercion.kt`)
+2. **String → typed value** (`vektor-parser/.../internal/*Coercion.kt`, split by
+   attribute domain — numbers in `NumberCoercion.kt`, paints in
+   `PaintCoercion.kt`, fonts in `FontCoercion.kt`, …)
    - Add or reuse a `parseSvg*` coercion. Check the existing helpers first —
      lengths, numbers, paints, angles, and lists all exist; a new grammar is
      rare. Invalid input never throws: return null and let the caller report an
