@@ -78,6 +78,28 @@ internal class SvgParser(
 ) {
     private val ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
 
+    /**
+     * Run the parse pipeline. Five stages, in fixed order:
+     *
+     * 1. **Scan** ([advanceToFirstStart]) — XML pull to the first start
+     *    tag, which must be the root `<svg>`.
+     * 2. **Tree build** ([parseSvg]) — recursive-descent build of the raw
+     *    node tree via the `elementHandlers` dispatch table. Two things
+     *    happen invisibly inside this stage: nested `<svg>` elements are
+     *    lowered to viewport groups (ADR-0019), and the CSS match keys /
+     *    pending conditional attributes that stages 3–4 consume are
+     *    accumulated on [ctx].
+     * 3. **CSS cascade** ([applyCssCascade]) — second full tree walk
+     *    merging each node's winning declarations (ADR-0011). Skipped
+     *    under [CssPolicy.None].
+     * 4. **Conditional pruning** ([applyConditionalProcessing]) — resolves
+     *    `<switch>` and the conditional attributes (ADR-0012). Must run
+     *    AFTER the cascade and BEFORE the document is built — see the
+     *    note at the call site.
+     * 5. **Document wrap** ([finalize] over [Build.document]) — the
+     *    immutable [SvgDocument] plus the collected issues (or a throw,
+     *    in strict mode).
+     */
     fun parse(): ParseResult {
         advanceToFirstStart()
         if (ctx.pull.event != XmlEvent.START || ctx.pull.name != "svg") {
