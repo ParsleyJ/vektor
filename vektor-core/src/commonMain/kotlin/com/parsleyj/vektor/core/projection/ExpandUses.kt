@@ -59,6 +59,13 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * Runs BEFORE the style cascade, so inlined clones inherit from their
  * use site — the spec's shadow-tree inheritance falls out for free.
+ *
+ * **Stage contract (#264):** no upstream precondition — the input is the
+ * parser's (or builder's) raw document. Postcondition: no [SvgUse] remains
+ * anywhere in the output tree (unresolvable, cyclic, or non-renderable
+ * references are dropped with an [SvgIssue]). `CascadeStyle` and
+ * [ProjectGeometry] both assume this postcondition; the canonical stage
+ * order is stated once at [renderTree].
  */
 internal fun interface ExpandUses {
     operator fun invoke(

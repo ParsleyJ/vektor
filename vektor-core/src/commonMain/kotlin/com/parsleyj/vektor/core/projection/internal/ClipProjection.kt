@@ -91,8 +91,7 @@ internal object ClipProjection {
      *
      * Dispatches on the [ClipPathValue] form:
      * - `null` (none/unset) → [ClipResolution.None];
-     * - [ClipPathValue.Ref] → the `url(#id)` resolution, behaviour
-     *   byte-identical to the pre-MSK-2 `String?` path;
+     * - [ClipPathValue.Ref] → the `url(#id)` resolution;
      * - [ClipPathValue.Shape] → [resolveBasicShape] synthesises the clip
      *   region from the CSS `<basic-shape>` geometry.
      *

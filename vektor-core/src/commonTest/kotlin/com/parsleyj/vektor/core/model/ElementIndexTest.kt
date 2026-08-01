@@ -138,6 +138,28 @@ class ElementIndexTest {
     }
 
     @Test
+    fun `set with a wrong-typed attribute throws IllegalArgumentException, not ClassCastException`() {
+        // #298: the accessor kernel must prove the receiver type via
+        // Attribute.narrow — an erased cast would let the SvgRect through
+        // and blow up inside the setter lambda as a ClassCastException.
+        val doc =
+            Build.document {
+                svg(viewBox = null) { rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "r") }
+            }
+        assertFailsWith<IllegalArgumentException> { doc.set("r", SvgCircle.R, 1f) }
+    }
+
+    @Test
+    fun `get with a wrong-typed attribute throws IllegalArgumentException, not ClassCastException`() {
+        // #298: same proof on the read side.
+        val doc =
+            Build.document {
+                svg(viewBox = null) { rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "r") }
+            }
+        assertFailsWith<IllegalArgumentException> { doc.get("r", SvgCircle.R) }
+    }
+
+    @Test
     fun `set on a duplicated string id updates the first occurrence`() {
         val doc =
             Build.document {

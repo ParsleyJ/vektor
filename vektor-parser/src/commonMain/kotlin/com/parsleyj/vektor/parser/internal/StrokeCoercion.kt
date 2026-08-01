@@ -89,7 +89,7 @@ internal fun parseSvgFillRule(raw: String): FillRule? =
     }
 
 /**
- * Parse a `vector-effect` keyword to [VectorEffect] (issue #226, PAI-12).
+ * Parse a `vector-effect` keyword to [VectorEffect] (issue #226).
  *
  * Recognises the AndroidSVG-supported subset, **case-sensitively**:
  * `non-scaling-stroke` → [VectorEffect.NonScalingStroke], `none` →

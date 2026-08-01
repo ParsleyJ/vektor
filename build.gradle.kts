@@ -59,15 +59,27 @@ spotless {
 // functions are public-by-default but never need KDoc, so test source sets are
 // excluded by selecting the `*Main` directories explicitly (a `*Main` include
 // glob on the Detekt task did not reliably exclude them).
+//
+// The module list is DERIVED, not hand-maintained (issue #282): every
+// subproject applying `convention.kmp-library` is gated automatically, so a
+// new module cannot silently escape the gate. Opt-outs are explicit — the
+// only one is vektor-test-support (internal test-only tooling; rationale in
+// its build.gradle.kts). The provider resolves when the Detekt task snapshots
+// its sources, i.e. after all subprojects are evaluated.
+val kdocGateExcludedModules = setOf("vektor-test-support")
 val kdocGateMainSourceDirs =
-    listOf("vektor-core", "vektor-build", "vektor-parser", "vektor-render", "vektor-compose", "vektor-samples")
-        .flatMap { module ->
-            file("$module/src")
-                .listFiles()
-                ?.toList()
-                .orEmpty()
-                .filter { it.isDirectory && it.name.endsWith("Main") }
-        }
+    provider {
+        subprojects
+            .filter { it.plugins.hasPlugin("convention.kmp-library") && it.name !in kdocGateExcludedModules }
+            .flatMap { module ->
+                module.projectDir
+                    .resolve("src")
+                    .listFiles()
+                    ?.toList()
+                    .orEmpty()
+                    .filter { it.isDirectory && it.name.endsWith("Main") }
+            }
+    }
 
 detekt {
     buildUponDefaultConfig = false

@@ -171,7 +171,7 @@ Animation recipes:
 | Masking | `<mask>` (luminance + alpha, `maskUnits`/`maskContentUnits`, `mask-type`) |
 | Patterns | `<pattern>` fill & stroke (`patternUnits`/`patternContentUnits`, `href` inheritance, `viewBox`) |
 | Markers | `<marker>` with `marker-start`/`-mid`/`-end`, `orient`, `markerUnits`, `refX`/`refY`, `overflow` clip |
-| Filters | `<filter>` (first primitive only) — `feGaussianBlur`, `feDropShadow`, `feFlood`, `feOffset`, `feColorMatrix`, `feComponentTransfer`, `feMorphology`, `feConvolveMatrix`; the last five no-op on Android |
+| Filters | `<filter>` graphs (`in`/`result` chaining) — every primitive from `feGaussianBlur` to `feTurbulence`, `feImage` and the lighting family. **Android applies only the graph's last node and no-ops most primitives** — see the per-primitive × per-platform table in [docs/filters.md](docs/filters.md) |
 | CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default |
 | Conditional | `<switch>` + `requiredFeatures` / `requiredExtensions` / `systemLanguage` |
 | Text on a path | `<textPath>` (`startOffset`, `href`) and `<tref>` |
@@ -181,9 +181,8 @@ Animation recipes:
 **Not currently supported** (parsed-but-ignored or dropped per `UnknownPolicy`):
 SMIL animation (`<animate>`, …), `<script>`, `<foreignObject>` (use slots instead),
 variable fonts, ICC color profiles, `<cursor>`, external stylesheet files,
-multi-primitive filter graphs (`in`/`result` chaining) and the remaining
-primitives (`feComposite`, `feMerge`, `feBlend`, `feTile`, `feImage`, lighting,
-turbulence), and `<a>` link *activation* (the element itself parses — only the
+filter primitives outside the set above (dropped at parse time with an Info
+issue), and `<a>` link *activation* (the element itself parses — only the
 interaction is deferred).
 
 ## Performance targets
@@ -212,6 +211,8 @@ output. See the resvg acceptance report under
   adding an SVG element or presentation attribute.
 - [`docs/testing-map.md`](docs/testing-map.md) — which test suite guards which
   kind of change (resvg parity, Chromium-oracle corpora, unit tests).
+- [`docs/filters.md`](docs/filters.md) — the filter primitive × platform status
+  table; the one stage with two backends and known Android gaps.
 - [`CONTEXT.md`](CONTEXT.md) — domain glossary; [`docs/adr/`](docs/adr/) — the
   decision log.
 

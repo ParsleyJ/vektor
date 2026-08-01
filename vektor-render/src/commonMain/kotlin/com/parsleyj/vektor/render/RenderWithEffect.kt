@@ -18,6 +18,13 @@ import com.parsleyj.vektor.core.projection.Renderable
  * includes the unfiltered pass-through paths (empty/disabled graphs), which
  * still owe the caller the group-alpha composite.
  *
+ * **Which primitive works where:** `docs/filters.md` is the per-primitive ×
+ * per-platform status table (exact / degraded-how / no-op) plus the two
+ * whole-graph Android gaps. Keep it in step with the `when` arms of the two
+ * actuals and with [androidDroppedFilterPrimitives], the decision table the
+ * runtime reports degradation from (issue #294) — a reader
+ * should never have to diff two source sets to learn what Android drops.
+ *
  * The seam is `expect/actual` because the two platforms apply filters by
  * fundamentally different mechanisms:
  * - **Skiko** (JVM/iOS/web): a Skia native `saveLayer` carrying a composed

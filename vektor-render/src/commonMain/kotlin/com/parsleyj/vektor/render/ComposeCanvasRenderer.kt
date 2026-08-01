@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.drawText
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
@@ -30,19 +29,15 @@ import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.TextPathPlacement
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.ImageRendering
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt
 import androidx.compose.ui.geometry.Size as ComposeSize
@@ -166,6 +161,33 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         }
     }
 
+    /**
+     * Draw one [Container], compositing its children through the canonical
+     * SVG layer nesting.
+     *
+     * **COMPOSITING ORDER (the invariant, written down once, here, where it
+     * is implemented).** Outermost to innermost the nesting below is:
+     *
+     * ```
+     * applyCtm(ctm)                        // transform
+     *   withClip(clip)                     // clip-path (hard 1-bit region)
+     *     withMask(mask)                   // mask (soft coverage — OUTERMOST layer op)
+     *       withGroupLayer(opacity, blend) // group opacity + mix-blend-mode + isolation
+     *         renderWithEffect(effect)     // filter — INNERMOST, wraps the children
+     *           children
+     * ```
+     *
+     * Reading it as SVG's rendering model: the FILTER applies first (closest
+     * to the children), its result is composited at the group's
+     * opacity/blend, the MASK multiplies coverage over that, and the CLIP
+     * cuts last — "filter innermost, mask outermost" (ADR-0014; stated in
+     * `CONTEXT.md` §`<mask>`). [withGroupLayer] routes to [renderWithEffect]
+     * when [Container.effect] is non-null, which applies opacity to the
+     * FILTERED result per the [renderWithEffect] seam contract.
+     *
+     * Anyone re-ordering these wrappers is changing the SVG compositing
+     * order — update this block and ADR-0014 together with the code.
+     */
     private fun drawContainer(
         scope: DrawScope,
         container: Container,
@@ -283,204 +305,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
     }
 
     /**
-     * Draw a [TextLike] through [textMeasurer] (no measurer → nothing
-     * drawn; the caller surfaced the issue). Draw-ONLY: the pen model,
-     * anchor chunking and baseline are resolved by the pure [layoutText],
-     * which this consumes.
-     *
-     * Element opacity multiplies into each run's fill alpha rather
-     * than paying an offscreen layer (runs of one text element do not
-     * meaningfully overlap) — the single place that fold lives. SVG's
-     * `y` is the BASELINE, so each run's top-left is the placed
-     * `penY − firstBaseline`; a `null` fill run is laid out but not
-     * painted (the skip is a draw concern).
-     */
-    private fun drawTextNode(
-        scope: DrawScope,
-        node: TextLike,
-        textMeasurer: TextMeasurer?,
-        paths: PathTranslator,
-    ) {
-        val measurer = textMeasurer ?: return
-        // Vertical writing modes (issue #205) take a dedicated per-glyph
-        // stacking path; the horizontal pen walk below is untouched.
-        if (node.writingMode != WritingMode.HORIZONTAL_TB) {
-            drawVerticalTextNode(scope, node, measurer, paths)
-            return
-        }
-        val layout = layoutText(node, measurer)
-        scope.applyCtm(node.ctm) {
-            withClip(node.clip, paths) {
-                for (chunk in layout.chunks) {
-                    for (placed in chunk.runs) {
-                        if (!placed.run.style.visible) continue
-                        val fill = placed.run.style.fill ?: continue
-                        val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
-                        val placement = placed.run.textPath
-                        if (placement != null) {
-                            drawPathRun(placed.run, placement, runColor, measurer)
-                        } else {
-                            val runStartX = placed.penX + chunk.anchorShift
-                            val runEndX =
-                                runStartX +
-                                    placed.layout.size.width
-                                        .toFloat() * placed.scaleX
-                            // Per-character rotate (issue #201) spins the glyph about
-                            // its pen point (the baseline start), leaving the pen
-                            // advance untouched per SVG 1.1 §10.5; a spacingAndGlyphs
-                            // textLength scale (issue #200) squeezes/stretches the
-                            // glyph horizontally about the same pivot. Plain runs
-                            // take the fast path (no transform save/restore cost).
-                            val rotation = placed.run.rotate
-                            val rotates = rotation != null && rotation != 0f
-                            if (rotates || placed.scaleX != 1f) {
-                                withTransform(
-                                    transformBlock = {
-                                        val pivot = Offset(runStartX, placed.penY)
-                                        if (rotates && rotation != null) rotate(degrees = rotation, pivot = pivot)
-                                        if (placed.scaleX != 1f) scale(scaleX = placed.scaleX, scaleY = 1f, pivot = pivot)
-                                    },
-                                ) {
-                                    drawText(
-                                        textLayoutResult = placed.layout,
-                                        color = runColor,
-                                        topLeft =
-                                            Offset(
-                                                runStartX,
-                                                placed.penY - placed.layout.firstBaseline,
-                                            ),
-                                    )
-                                }
-                            } else {
-                                drawText(
-                                    textLayoutResult = placed.layout,
-                                    color = runColor,
-                                    topLeft =
-                                        Offset(
-                                            runStartX,
-                                            placed.penY - placed.layout.firstBaseline,
-                                        ),
-                                )
-                            }
-                            if (placed.run.style.textDecoration.overline) {
-                                drawOverline(
-                                    startX = runStartX,
-                                    endX = runEndX,
-                                    baselineY = placed.penY,
-                                    firstBaseline = placed.layout.firstBaseline,
-                                    color = runColor,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Draw a vertical-writing-mode [TextLike] (issue #205): glyphs come
-     * pre-stacked from [layoutVerticalText]. Upright (CJK-class) glyphs
-     * draw centred on the column with their em box starting at the pen;
-     * rotated (Latin-class) glyphs turn 90° clockwise about the pen point
-     * so their baseline runs down the column. A per-character `rotate`
-     * (issue #201) composes on top.
-     */
-    private fun drawVerticalTextNode(
-        scope: DrawScope,
-        node: TextLike,
-        measurer: TextMeasurer,
-        paths: PathTranslator,
-    ) {
-        val chunks = layoutVerticalText(node, measurer)
-        scope.applyCtm(node.ctm) {
-            withClip(node.clip, paths) {
-                for (chunk in chunks) {
-                    for (g in chunk.glyphs) {
-                        if (!g.run.style.visible) continue
-                        val fill = g.run.style.fill ?: continue
-                        val color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
-                        val y = g.y + chunk.anchorShift
-                        val extraRotate = g.run.rotate ?: 0f
-                        val w =
-                            g.layout.size.width
-                                .toFloat()
-                        if (g.upright) {
-                            // Column-centred, em box top at the pen.
-                            if (extraRotate != 0f) {
-                                withTransform(
-                                    transformBlock = { rotate(degrees = extraRotate, pivot = Offset(g.x, y + g.run.style.fontSize / 2f)) },
-                                ) {
-                                    drawText(textLayoutResult = g.layout, color = color, topLeft = Offset(g.x - w / 2f, y))
-                                }
-                            } else {
-                                drawText(textLayoutResult = g.layout, color = color, topLeft = Offset(g.x - w / 2f, y))
-                            }
-                        } else {
-                            // Rotate 90° clockwise about the pen point: the glyph's
-                            // horizontal baseline run becomes a downward column run.
-                            // Drawing at topLeft.y = pen − height/2 puts the glyph's
-                            // CENTRAL baseline on the column line (vertical text
-                            // anchors the central baseline, SVG §10.7.3) — ink
-                            // straddles the column instead of hanging off one side.
-                            val h =
-                                g.layout.size.height
-                                    .toFloat()
-                            withTransform(
-                                transformBlock = { rotate(degrees = 90f + extraRotate, pivot = Offset(g.x, y)) },
-                            ) {
-                                drawText(
-                                    textLayoutResult = g.layout,
-                                    color = color,
-                                    topLeft = Offset(g.x, y - h / 2f),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Draw a single `<textPath>` run: each glyph is translated to its
-     * arc-length position, rotated so its baseline is tangent to the curve,
-     * and vertically offset so its baseline sits on the path arc. Glyphs
-     * already outside `[0, total]` are absent from the input list and are
-     * not drawn. The per-glyph [PathPlacedGlyph.layout] carries the
-     * pre-measured advance and baseline used here; no additional measurement
-     * is performed.
-     */
-    private fun DrawScope.drawPathRun(
-        run: ResolvedTextRun,
-        placement: TextPathPlacement,
-        runColor: ComposeColor,
-        measurer: TextMeasurer,
-    ) {
-        val glyphs = placeGlyphsOnPath(run, placement, measurer)
-        for (pg in glyphs) {
-            val glyphAdv =
-                pg.layout.size.width
-                    .toFloat()
-            withTransform(
-                transformBlock = {
-                    translate(pg.point.x, pg.point.y)
-                    rotate(degrees = pg.angleRad * (180f / PI.toFloat()), pivot = Offset.Zero)
-                    // Centre glyph horizontally on the mid-advance point and
-                    // put the baseline on the path arc.
-                    translate(-glyphAdv / 2f, -pg.layout.firstBaseline)
-                },
-            ) {
-                drawText(
-                    textLayoutResult = pg.layout,
-                    color = runColor,
-                    topLeft = Offset.Zero,
-                )
-            }
-        }
-    }
-
-    /**
      * Draws [node]'s fill and stroke onto [scope] in the sequence dictated
      * by [PathLike.paintOrder] (fill/stroke/markers slots).
      *
@@ -504,7 +328,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         // Apply the per-node winding rule to a defensive COPY of the
         // translated path: structurally-equal PathData shares one cached
         // instance within the draw pass, so mutating it in place would let
-        // one node's fillType clobber another's (issue #39, plan §1/§3).
+        // one node's fillType clobber another's (issue #39).
         // Mirrors buildClipRegion's copy-before-mutate pattern.
         val composePath =
             Path().apply {
@@ -570,15 +394,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * premultiplied into the color), gradients by platform brush with
      * the paint-level alpha applied as the draw's layer alpha.
      *
-     * The solid-vs-gradient alpha fork is intentional-by-design, not an
-     * oversight: a Compose [ComposeColor] carries an alpha channel (so a
-     * solid folds its composed alpha straight into the color), but a
-     * [androidx.compose.ui.graphics.Brush] does not — there is no way to
-     * carry a group alpha on the brush the way [withGroupAlpha] folds one
-     * into a solid's `Color`. So gradient opacity must ride the draw
-     * call's own `alpha` parameter instead, which is why this branch is
-     * deliberately NOT routed through [withGroupAlpha]. This is a real
-     * platform constraint, kept and documented rather than unified away.
+     * **Gotcha — the solid/gradient alpha fork is a platform constraint.** A
+     * Compose [ComposeColor] carries an alpha channel, so a solid folds its
+     * composed alpha straight into the color via [withGroupAlpha]; an
+     * [androidx.compose.ui.graphics.Brush] carries none, so gradient opacity
+     * has to ride the draw call's own `alpha` parameter. Do not "unify" the
+     * gradient branch through [withGroupAlpha] — there is nothing to fold into.
      */
     private fun DrawScope.paintPath(
         composePath: Path,
@@ -623,23 +444,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     style = style,
                 )
             }
-        }
-    }
-
-    /**
-     * Clip everything [block] draws to the materialized [clip] region
-     * (node-local space — callers invoke this inside [applyCtm]).
-     * `null` short-circuits to a plain [block] call.
-     */
-    private inline fun DrawScope.withClip(
-        clip: ClipDefinition?,
-        paths: PathTranslator,
-        block: DrawScope.() -> Unit,
-    ) {
-        if (clip == null) {
-            block()
-        } else {
-            clipPath(paths.buildClipRegion(clip), ClipOp.Intersect) { block() }
         }
     }
 
@@ -695,9 +499,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * - [blendMode] is not [BlendMode.Normal] (non-standard compositing operator)
      * - [isolated] is `true` (explicit `isolation:isolate` forces an isolated group)
      *
-     * `opacity <= 0` draws nothing (subtree invisible). The no-layer fast path
-     * (opacity ≥ 1 && Normal && !isolated) is byte-identical to the pre-PAI-7
-     * behaviour for every existing fixture.
+     * `opacity <= 0` draws nothing (subtree invisible). When none of the three
+     * conditions holds, [block] draws straight onto the caller's canvas — no
+     * layer, no offscreen buffer, no cost.
      */
     private inline fun DrawScope.withCompositingLayer(
         opacity: Float,
@@ -814,25 +618,6 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      */
     private fun Affine.scaleFactor(): Float = sqrt(abs(a * d - b * c))
 
-    /**
-     * Apply [transform] to [this] draw scope for the duration of
-     * [block]. Identity transforms are short-circuited so flat docs
-     * (every node at the root, identity local CTM) do not pay for
-     * matrix push/pop.
-     */
-    private inline fun DrawScope.applyCtm(
-        transform: Affine,
-        block: DrawScope.() -> Unit,
-    ) {
-        if (transform == Affine.identity()) {
-            block()
-        } else {
-            withTransform(transformBlock = {
-                transform(transform.toComposeMatrix())
-            }) { block() }
-        }
-    }
-
     /** Map the winding rule onto Compose's [PathFillType]. */
     private fun FillRule.toPathFillType(): PathFillType =
         when (this) {
@@ -910,41 +695,45 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
     }
 
 /**
- * Draw a horizontal overline rule from [startX] to [endX], colored by [color].
+ * Clip everything [block] draws to the materialized [clip] region
+ * (node-local space — callers invoke this inside [applyCtm]).
+ * `null` short-circuits to a plain [block] call.
  *
- * Overline is not a Compose `TextDecoration` variant and must be drawn
- * manually by the renderer after each run's `drawText` call. The line is
- * placed above the layout-box top edge, derived from [firstBaseline] (the
- * distance from the layout-box top to the SVG baseline):
- *
- *   `y = baselineY - firstBaseline - firstBaseline * 0.3f`
- *
- * Stroke width is `firstBaseline / 12`, floored at 1 px — proportional to
- * font size.
- *
- * **Gotcha — fill only:** [color] is the run's resolved fill colour. No
- * stroke paint and no independent decoration colour are applied (known limitation;
- * mirrors [TextDecoration]'s documented paint constraint).
- *
- * @param startX run-start x in node-local pen space (after anchor shift).
- * @param endX run-end x in node-local pen space.
- * @param baselineY SVG baseline y for the run.
- * @param firstBaseline layout-box top-to-baseline distance from [TextLayoutResult][androidx.compose.ui.text.TextLayoutResult].
- * @param color resolved run fill colour (opacity already folded in by the caller).
+ * File-level (not a [ComposeCanvasRenderer] member) so the text draw
+ * steps in `TextDrawing.kt` share the exact same clip semantics as the
+ * shape/image/container draws (issue #270).
  */
-private fun DrawScope.drawOverline(
-    startX: Float,
-    endX: Float,
-    baselineY: Float,
-    firstBaseline: Float,
-    color: ComposeColor,
+internal inline fun DrawScope.withClip(
+    clip: ClipDefinition?,
+    paths: PathTranslator,
+    block: DrawScope.() -> Unit,
 ) {
-    val strokeWidth = (firstBaseline / 12f).coerceAtLeast(1f)
-    val lineY = baselineY - firstBaseline - firstBaseline * 0.3f
-    drawLine(
-        color = color,
-        start = Offset(startX, lineY),
-        end = Offset(endX, lineY),
-        strokeWidth = strokeWidth,
-    )
+    if (clip == null) {
+        block()
+    } else {
+        clipPath(paths.buildClipRegion(clip), ClipOp.Intersect) { block() }
+    }
+}
+
+/**
+ * Apply [transform] to [this] draw scope for the duration of
+ * [block]. Identity transforms are short-circuited so flat docs
+ * (every node at the root, identity local CTM) do not pay for
+ * matrix push/pop.
+ *
+ * File-level (not a [ComposeCanvasRenderer] member) so the text draw
+ * steps in `TextDrawing.kt` share the exact same CTM handling as the
+ * shape/image/container draws (issue #270).
+ */
+internal inline fun DrawScope.applyCtm(
+    transform: Affine,
+    block: DrawScope.() -> Unit,
+) {
+    if (transform == Affine.identity()) {
+        block()
+    } else {
+        withTransform(transformBlock = {
+            transform(transform.toComposeMatrix())
+        }) { block() }
+    }
 }

@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.style
 
 /**
- * The `dominant-baseline` property (issue #195, TXT-9): which font baseline
+ * The `dominant-baseline` property (issue #195): which font baseline
  * the pen's `y` anchors. **Inherited.** Initial: [AUTO] (the alphabetic
  * baseline in horizontal writing).
  *
@@ -48,7 +48,7 @@ enum class DominantBaseline {
 }
 
 /**
- * The `alignment-baseline` property (issue #195, TXT-9): which baseline of
+ * The `alignment-baseline` property (issue #195): which baseline of
  * THIS run aligns to the parent's dominant baseline. **Not inherited.**
  * Initial: [BASELINE] (align to the parent's dominant baseline as-is).
  */
@@ -88,7 +88,7 @@ enum class AlignmentBaseline {
 }
 
 /**
- * The `lengthAdjust` attribute of `<text>`/`<tspan>` (issue #200, TXT-10):
+ * The `lengthAdjust` attribute of `<text>`/`<tspan>` (issue #200):
  * how the delta between the natural advance and an authored `textLength`
  * is absorbed.
  */

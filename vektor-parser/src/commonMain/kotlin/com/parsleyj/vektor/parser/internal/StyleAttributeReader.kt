@@ -148,9 +148,9 @@ internal class StyleAttributeReader(
      *
      * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
      * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
-     * for CSS basic shapes (MSK-2 #168); `filter` widened to
+     * for CSS basic shapes (issue #168); `filter` widened to
      * [com.parsleyj.vektor.core.style.FilterValue] for CSS filter functions
-     * (FLT-8 #206). Both have dedicated handlers ([clipPathProp]/[filterProp]).
+     * (issue #206). Both have dedicated handlers ([clipPathProp]/[filterProp]).
      */
     private fun urlRefProp(
         cssName: String,
@@ -213,7 +213,7 @@ internal class StyleAttributeReader(
 
     /**
      * The `clip-path` handler. Widened from the shared `url(#ref)` path
-     * (MSK-2 #168) so it produces a
+     * (issue #168) so it produces a
      * [com.parsleyj.vektor.core.style.ClipPathValue]:
      * - `url(#id)` → [com.parsleyj.vektor.core.style.ClipPathValue.Ref];
      * - `none`/`inherit` → unset (null), no warning;
@@ -255,7 +255,7 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * The `mask` handler (issue #167 / MSK-1). Produces a
+     * The `mask` handler (issue #167). Produces a
      * [com.parsleyj.vektor.core.style.MaskValue]:
      * - `url(#id)` → [com.parsleyj.vektor.core.style.MaskValue.Ref];
      * - `none` → [com.parsleyj.vektor.core.style.MaskValue.None] (the
@@ -294,7 +294,7 @@ internal class StyleAttributeReader(
 
     /**
      * The `filter` property handler. Produces a
-     * [com.parsleyj.vektor.core.style.FilterValue] (FLT-8 #206):
+     * [com.parsleyj.vektor.core.style.FilterValue] (issue #206):
      *
      * - `inherit` / `none` → unset (`null`), no warning.
      * - Value starting with `url(` → [com.parsleyj.vektor.core.style.FilterValue.Ref]
@@ -395,7 +395,7 @@ internal class StyleAttributeReader(
             styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
             // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
             // the by-name map for `style=""`/CSS, but skipped by
-            // readPresentationOnly so a bare attribute never sets them (PAI-7 #181).
+            // readPresentationOnly so a bare attribute never sets them (issue #181).
             styleProp(
                 "mix-blend-mode",
                 { s, v -> s.copy(mixBlendMode = v) },
@@ -410,11 +410,11 @@ internal class StyleAttributeReader(
             ),
             // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
             // mix-blend-mode/isolation): honoured as a bare overflow="..."
-            // attribute AND via style=""/CSS (PAI-8 #183).
+            // attribute AND via style=""/CSS (issue #183).
             styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
             // direction + unicode-bidi are NORMAL presentation attributes (NOT
             // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
-            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (TXT-3 #190).
+            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (issue #190).
             styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
             styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
             styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),

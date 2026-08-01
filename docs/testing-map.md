@@ -32,6 +32,11 @@ Each fixture entry is one of:
   you to graduate it to a numeric floor. If your feature work trips a
   "graduate to a numeric floor" failure, that is good news — measure and pin.
 
+Fixtures with no manifest entry are rejected by `ManifestCoverageLintTest` —
+every walked fixture must be explicitly triaged into a floor, a `"fail"`
+sentinel, or a `"skip"` with a reason. The full policy, the failed-fixture
+decision tree, and the floor re-pin ritual live in [`testing.md`](testing.md).
+
 Pin/re-pin procedures: `vektor-render/test-resources/RESVG_SUITE_PIN.md` (resvg
 submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 `tools/oracle/render_oracle.py`, corpus floors).

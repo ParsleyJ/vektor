@@ -157,7 +157,7 @@ fun color(value: Color) {
  * The DSL setter still takes a `String` id — every call site references
  * a `<clipPath>` element by id, the only form GREEN-implemented today —
  * and wraps it as [ClipPathValue.Ref] now that [Style.clipPath] is a
- * [ClipPathValue] (MSK-2 #168). CSS `<basic-shape>` clip-paths have no
+ * [ClipPathValue] (issue #168). CSS `<basic-shape>` clip-paths have no
  * builder setter yet; add one when the shapes land.
  */
 context(scope: StyleScope)
@@ -175,7 +175,7 @@ fun clipRule(value: FillRule) {
  *
  * The DSL setter still takes a `String` id — every call site references a
  * `<filter>` element by id — and wraps it as [FilterValue.Ref] now that
- * [Style.filter] is a [FilterValue] (FLT-8 #206). Inline CSS filter
+ * [Style.filter] is a [FilterValue] (issue #206). Inline CSS filter
  * functions ([FilterValue.Inline]) have no builder setter yet; add one when
  * the desugar lands.
  */

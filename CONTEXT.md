@@ -52,8 +52,9 @@ container builder has a detached `Build.*` twin returning the node un-appended,
 for use as edit payloads. The attribute helper DSLs (`style { }`,
 `transform { }`, color/angle builders) are specified in **ADR-0004**.
 Consumers needing `implementation(projects.vektorBuild)`: `:vektor-parser` and
-`:vektor-samples` main; test source sets of core/render/compose. `vektor-build`
-is in the detekt KDoc gate's hardcoded module list (root `build.gradle.kts`).
+`:vektor-samples` main; test source sets of core/render/compose. The detekt
+KDoc gate covers it automatically: the gate derives its module list from the
+`convention.kmp-library` plugin (root `build.gradle.kts`, issue #282).
 
 ## Feature semantics (glossary)
 
