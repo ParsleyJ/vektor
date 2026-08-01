@@ -79,7 +79,7 @@
     <ID>LongMethod:ShapeGeometry.kt$JoinWalker$fun advance( cmd: PathCommand, hw: Float, miterLimit: Float, acc: MiterAccumulator, )</ID>
     <ID>LongMethod:TextFlattening.kt$TextFlattening$private fun flattenRuns( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, carry: PenCarry, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, )</ID>
     <ID>LongMethod:TextFlattening.kt$TextFlattening$private fun flattenRunsPerChar( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, stack: MutableList&lt;CharPositioning&gt;, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, groups: MutableList&lt;TextLengthGroup&gt; = mutableListOf(), currentGroup: Int? = null, viewportRef: Float = 0f, )</ID>
-    <ID>LongMethod:TextLayout.kt$internal fun placeGlyphsOnPath( run: ResolvedTextRun, placement: TextPathPlacement, measurer: TextMeasurer, ): List&lt;PathPlacedGlyph&gt;</ID>
+    <ID>LongMethod:TextPathLayout.kt$internal fun placeGlyphsOnPath( run: ResolvedTextRun, placement: TextPathPlacement, measurer: TextMeasurer, ): List&lt;PathPlacedGlyph&gt;</ID>
     <ID>LongMethod:XmlPull.kt$XmlPull$fun next(): XmlEvent</ID>
     <ID>LongParameterList:Affine.kt$Affine.Companion$( a: Float, b: Float, c: Float, d: Float, e: Float, f: Float, )</ID>
     <ID>LongParameterList:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$( opacity: Float, bounds: Rect, effect: FilterGraphSpec?, blendMode: BlendMode, isolated: Boolean, noinline drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, noinline block: DrawScope.() -&gt; Unit, )</ID>
@@ -149,6 +149,5 @@
     <ID>TooManyFunctions:SvgDocument.kt$SvgDocument</ID>
     <ID>TooManyFunctions:SvgDocument.kt$com.parsleyj.vektor.core.model.SvgDocument.kt</ID>
     <ID>TooManyFunctions:TextFlattening.kt$TextFlattening</ID>
-    <ID>TooManyFunctions:TextLayout.kt$com.parsleyj.vektor.render.TextLayout.kt</ID>
   </CurrentIssues>
 </SmellBaseline>
