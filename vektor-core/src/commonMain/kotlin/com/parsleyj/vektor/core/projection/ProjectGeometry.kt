@@ -87,6 +87,14 @@ import kotlin.math.floor
  * (pruning its subtree) instead of projecting it as a
  * `PathLike`/`Container`/…; the Compose adapter overlays a user
  * composable there.
+ *
+ * **Stage contract (#264):** input must already be use-expanded
+ * ([ExpandUses], stage 1) and cascade-resolved (`CascadeStyle`, stage 2).
+ * Violations fail soft but not silently: a raw [SvgUse] reaching this
+ * stage reports a Warning [SvgIssue] and renders nothing; an un-cascaded
+ * document falls back to SVG *initial* values (via [ResolvedStyle]'s
+ * defaulting) instead of inherited ones. The canonical stage order is
+ * stated once at [renderTree].
  */
 internal fun interface ProjectGeometry {
     operator fun invoke(
@@ -413,9 +421,19 @@ internal class BasicShapesProjectGeometry(
                 null
             }
 
-            // An unexpanded <use> renders nothing: expansion precedes
-            // projection in the pipeline; direct stage calls skip it.
+            // An un-expanded <use> here means stage 1 (ExpandUses) did not
+            // run — a pipeline-order violation (#264). Fail soft but LOUD:
+            // report a Warning and render nothing, instead of the silent
+            // empty output that made the stage order tribal knowledge.
             is SvgUse -> {
+                ctx.onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "un-expanded <use> reached projection (renders nothing); " +
+                            "ExpandUses must run before ProjectGeometry — renderTree() does",
+                        null,
+                    ),
+                )
                 null
             }
 

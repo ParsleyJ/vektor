@@ -22,6 +22,14 @@ import com.parsleyj.vektor.core.style.CascadeStyle
  * contains exactly one [Renderable.Container] wrapping the recursively projected
  * children. Future grouping containers (e.g. `<g>`) preserve this structure.
  *
+ * **Canonical stage order (#264):** [ExpandUses] (1) → [CascadeStyle] (2) →
+ * [ProjectGeometry] (3), encoded HERE and only here — the Koin module binds
+ * the stage implementations but not their order. Each stage interface's
+ * KDoc states its precondition; calling a stage directly (as
+ * stage-isolation tests do) skips the upstream guarantees. The violations
+ * fail soft but loud: stage 3 reports a Warning [SvgIssue] when a raw
+ * un-expanded `<use>` reaches it.
+ *
  * @param isSlot Predicate marking source nodes for slot dispatch: a node it
  *   accepts projects to a [SlotMarker] (its subtree pruned) instead of the
  *   usual renderable. The Compose adapter overlays the resolved composable

@@ -449,9 +449,11 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
     attr: Attribute<N, V>,
     value: V,
 ): SvgDocument {
-    @Suppress("UNCHECKED_CAST")
+    // Attribute.narrow is the reified type proof (#298): a wrong-typed
+    // node fails HERE with the documented IllegalArgumentException, not
+    // downstream inside attr.set with a bare ClassCastException.
     val node =
-        findById(id) as? N
+        findById(id)?.let(attr::narrow)
             ?: throw IllegalArgumentException("node not found or wrong type: $id")
     val updated = attr.set(node, value)
     val newRoot = rebuildRoot(id, updated)
@@ -471,13 +473,14 @@ internal fun SvgDocument.nodeIdForSvgId(svgId: String): NodeId =
  * @throws IllegalArgumentException when [id] is not in the document
  * or its node type does not match [attr]'s receiver type.
  */
-@Suppress("UNCHECKED_CAST")
 internal fun <N : SvgNode, V> SvgDocument.getAttrInternal(
     id: NodeId,
     attr: Attribute<N, V>,
 ): V {
+    // Attribute.narrow is the reified type proof (#298) — see
+    // setAttrInternal.
     val node =
-        findById(id) as? N
+        findById(id)?.let(attr::narrow)
             ?: throw IllegalArgumentException("node not found or wrong type: $id")
     return attr.get(node)
 }
