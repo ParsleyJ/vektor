@@ -14,15 +14,18 @@
 #     per_target = { android = 88, desktop = 90, ios = 85, web = 80, jvm = 90 }
 #   }
 #
-# Fixtures not listed here default to implicit "skip" — the harness walks
-# every `.svg` file under the suite and silently skips ones with no entry.
+# The harness still treats a missing entry as "skip", but missing entries
+# are no longer allowed to ride silently: ManifestCoverageLintTest (issue
+# #281) fails when a walked fixture has no entry here, so every fixture is
+# explicitly triaged — a floor, a "fail" sentinel, or a "skip" with a reason.
+# Failure triage and the floor-pinning ritual: docs/testing.md.
 #
 # Per-target overrides are required when `text_heavy = true` (text
 # rendering varies enough across surfaces that uniform thresholds are
 # unrealistic). For other entries, per-target overrides are optional.
 #
-# When a phase issue graduates fixtures from implicit-skip to numeric floors,
-# add the entries here in the same commit as the implementation.
+# When a phase issue graduates fixtures from explicit-skip to numeric floors,
+# update the entries here in the same commit as the implementation.
 #
 # =============================================================================
 # TWO-TIER FLOOR POLICY (issue #56)
@@ -3809,3 +3812,147 @@
 "filters/feComposite/with-subregion-on-input-2.svg" = 99  # live 100.00
 "filters/feBlend/with-subregion-on-input-1.svg" = 96   # live 98.33
 "filters/feBlend/with-subregion-on-input-2.svg" = 96   # live 98.33
+
+# =============================================================================
+# EXPLICIT-SKIP BACKLOG (issue #281)
+# =============================================================================
+#
+# Every fixture the harness walks must now carry an explicit entry:
+# ManifestCoverageLintTest fails on unlisted fixtures, so a new fixture (or
+# a resvg submodule pin bump) can no longer be skipped silently. The entries
+# below are the formerly-implicit skips — untriaged features and known gaps
+# that were never graduated to a numeric floor or a "fail" sentinel. When
+# picking one up, follow the decision tree in docs/testing.md.
+
+# filters/feColorMatrix — untriaged backlog
+"filters/feColorMatrix/type=matrix-with-non-normalized-values.svg" = "skip"
+"filters/feColorMatrix/type=matrix.svg" = "skip"
+"filters/feColorMatrix/type=saturate-with-a-large-coefficient.svg" = "skip"
+"filters/feColorMatrix/type=saturate-with-negative-coefficient.svg" = "skip"
+
+# filters/feFlood — untriaged backlog
+"filters/feFlood/complex-transform.svg" = "skip"
+"filters/feFlood/partial-subregion.svg" = "skip"
+
+# filters/feMorphology — untriaged backlog
+"filters/feMorphology/radius=10-0.svg" = "skip"
+
+# filters/feTile — untriaged backlog
+"filters/feTile/complex-transform.svg" = "skip"
+"filters/feTile/empty-region.svg" = "skip"
+
+# filters/filter-functions — untriaged backlog
+"filters/filter-functions/blur-function-two-values.svg" = "skip"
+"filters/filter-functions/drop-shadow-function-em-values.svg" = "skip"
+"filters/filter-functions/grayscale-and-opacity.svg" = "skip"
+"filters/filter-functions/nested-filters.svg" = "skip"
+"filters/filter-functions/one-invalid-url-in-list.svg" = "skip"
+"filters/filter-functions/two-drop-shadow-function.svg" = "skip"
+"filters/filter-functions/two-exact-urls.svg" = "skip"
+"filters/filter-functions/two-urls.svg" = "skip"
+"filters/filter-functions/url-and-grayscale.svg" = "skip"
+
+# filters/filter — untriaged backlog
+"filters/filter/complex-order-and-xlink-href.svg" = "skip"
+"filters/filter/everything-via-xlink-href.svg" = "skip"
+"filters/filter/in=FillPaint-with-gradient.svg" = "skip"
+"filters/filter/in=FillPaint-with-pattern.svg" = "skip"
+"filters/filter/in=FillPaint-with-target-on-g.svg" = "skip"
+"filters/filter/in=FillPaint.svg" = "skip"
+"filters/filter/invalid-FuncIRI.svg" = "skip"
+"filters/filter/invalid-primitive-2.svg" = "skip"
+"filters/filter/no-children.svg" = "skip"
+"filters/filter/on-an-empty-group-1.svg" = "skip"
+"filters/filter/on-group-with-child-outside-of-canvas.svg" = "skip"
+"filters/filter/on-the-root-svg.svg" = "skip"
+"filters/filter/region-with-stroke.svg" = "skip"
+"filters/filter/some-attributes-via-xlink-href.svg" = "skip"
+"filters/filter/subregion-bigger-that-region.svg" = "skip"
+"filters/filter/with-transform-outside-of-canvas.svg" = "skip"
+
+# filters/flood-color — untriaged backlog
+"filters/flood-color/inheritance-3.svg" = "skip"
+
+# paint-servers/linearGradient — untriaged backlog
+"paint-servers/linearGradient/unresolved-xlink-href.svg" = "skip"
+
+# painting/context — untriaged backlog
+"painting/context/with-pattern-and-transform-in-use.svg" = "skip"
+"painting/context/with-pattern-in-use.svg" = "skip"
+"painting/context/with-pattern-objectBoundingBox-in-use.svg" = "skip"
+"painting/context/with-text.svg" = "skip"
+
+# painting/fill-opacity — untriaged backlog
+"painting/fill-opacity/on-text.svg" = "skip"
+"painting/fill-opacity/with-opacity.svg" = "skip"
+
+# painting/fill — untriaged backlog
+"painting/fill/funcIRI-to-a-missing-element-with-a-none-fallback.svg" = "skip"
+"painting/fill/funcIRI-to-an-invalid-element-with-a-none-fallback.svg" = "skip"
+"painting/fill/funcIRI-to-an-unsupported-element.svg" = "skip"
+"painting/fill/hsl-120-200percent-25percent.svg" = "skip"
+"painting/fill/linear-gradient-on-text.svg" = "skip"
+"painting/fill/pattern-on-text.svg" = "skip"
+"painting/fill/radial-gradient-on-text.svg" = "skip"
+
+# painting/image-rendering — untriaged backlog
+"painting/image-rendering/on-feImage.svg" = "skip"
+"painting/image-rendering/optimizeSpeed-on-SVG.svg" = "skip"
+"painting/image-rendering/optimizeSpeed.svg" = "skip"
+
+# painting/shape-rendering — untriaged backlog
+"painting/shape-rendering/crispEdges-on-circle.svg" = "skip"
+"painting/shape-rendering/inheritance.svg" = "skip"
+"painting/shape-rendering/on-horizontal-line.svg" = "skip"
+"painting/shape-rendering/optimizeSpeed-on-circle.svg" = "skip"
+"painting/shape-rendering/path-with-marker.svg" = "skip"
+
+# painting/stroke-opacity — untriaged backlog
+"painting/stroke-opacity/on-text.svg" = "skip"
+
+# structure/transform-origin — untriaged backlog
+"structure/transform-origin/on-clippath-objectBoundingBox.svg" = "skip"
+"structure/transform-origin/on-clippath.svg" = "skip"
+"structure/transform-origin/on-gradient-object-bounding-box.svg" = "skip"
+"structure/transform-origin/on-gradient-user-space-on-use.svg" = "skip"
+"structure/transform-origin/on-pattern-object-bounding-box.svg" = "skip"
+"structure/transform-origin/on-pattern-user-space-on-use.svg" = "skip"
+"structure/transform-origin/on-text-path.svg" = "skip"
+
+# text/font-kerning — untriaged backlog
+"text/font-kerning/arabic-script.svg" = "skip"
+"text/font-kerning/as-property.svg" = "skip"
+"text/font-kerning/none.svg" = "skip"
+
+# text/font-size-adjust — untriaged backlog
+"text/font-size-adjust/simple-case.svg" = "skip"
+
+# text/font-stretch — untriaged backlog
+"text/font-stretch/extra-condensed.svg" = "skip"
+"text/font-stretch/inherit.svg" = "skip"
+"text/font-stretch/narrower.svg" = "skip"
+
+# text/font-variant — untriaged backlog
+"text/font-variant/inherit.svg" = "skip"
+"text/font-variant/small-caps.svg" = "skip"
+
+# text/font — untriaged backlog
+"text/font/font-shorthand.svg" = "skip"
+"text/font/simple-case.svg" = "skip"
+
+# text/glyph-orientation-horizontal — untriaged backlog
+"text/glyph-orientation-horizontal/simple-case.svg" = "skip"
+
+# text/glyph-orientation-vertical — untriaged backlog
+"text/glyph-orientation-vertical/simple-case.svg" = "skip"
+
+# text/kerning — untriaged backlog
+"text/kerning/0.svg" = "skip"
+"text/kerning/10percent.svg" = "skip"
+
+# text/text-rendering — untriaged backlog
+"text/text-rendering/geometricPrecision.svg" = "skip"
+"text/text-rendering/on-tspan.svg" = "skip"
+"text/text-rendering/optimizeLegibility.svg" = "skip"
+"text/text-rendering/optimizeSpeed.svg" = "skip"
+"text/text-rendering/with-underline.svg" = "skip"
