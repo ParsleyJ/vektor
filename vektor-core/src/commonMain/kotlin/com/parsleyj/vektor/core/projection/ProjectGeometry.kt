@@ -87,6 +87,14 @@ import kotlin.math.floor
  * (pruning its subtree) instead of projecting it as a
  * `PathLike`/`Container`/…; the Compose adapter overlays a user
  * composable there.
+ *
+ * **Stage contract (#264):** input must already be use-expanded
+ * ([ExpandUses], stage 1) and cascade-resolved (`CascadeStyle`, stage 2).
+ * Violations fail soft but not silently: a raw [SvgUse] reaching this
+ * stage reports a Warning [SvgIssue] and renders nothing; an un-cascaded
+ * document falls back to SVG *initial* values (via [ResolvedStyle]'s
+ * defaulting) instead of inherited ones. The canonical stage order is
+ * stated once at [renderTree].
  */
 internal fun interface ProjectGeometry {
     operator fun invoke(
@@ -106,12 +114,14 @@ internal fun interface ProjectGeometry {
  * time.
  *
  * This class is the projection-stage contract owner; the per-domain
- * work delegates to stateless `internal` collaborators in
- * `com.parsleyj.vektor.core.internal`: paint → [PaintProjection], clip →
- * [ClipProjection], shape geometry → [ShapeGeometry], text flattening →
- * [TextFlattening]. The projector↔clip recursion back-edge is broken by
- * injecting [ClipChildLowering] (see [clipChildLowering]) into [ClipProjection]
- * rather than letting it call back into this class.
+ * work delegates to stateless collaborators in the per-area `internal`
+ * packages (ADR-0001 §3): paint → [PaintProjection]
+ * (`core.paint.internal`), clip → [ClipProjection] and text flattening →
+ * [TextFlattening] (`core.projection.internal`), shape geometry →
+ * [ShapeGeometry] (`core.path.internal`). The projector↔clip recursion
+ * back-edge is broken by injecting [ClipChildLowering] (see
+ * [clipChildLowering]) into [ClipProjection] rather than letting it call
+ * back into this class.
  *
  * Geometry guards live here, not in the parser: the spec treats
  * negative/zero dimensions as "error, element not rendered", and the
@@ -161,14 +171,14 @@ internal class BasicShapesProjectGeometry(
                     isSlotToken = isSlot,
                     // Quantise ONCE here so the bucket is the same operand used
                     // BOTH as the cache-key axis AND as the cull intersect rect
-                    // (plan §2.4): null viewport → the stable None sentinel; a
+                    // null viewport → the stable None sentinel; a
                     // viewport → an outward-rounded Cell (bucket ⊇ viewport,
                     // so the bucket never wrongly culls a node in-viewport).
                     viewportBucket = viewport?.let { ViewportBucket.Cell(quantiseViewport(it)) } ?: ViewportBucket.None,
                 ),
                 // The accumulated parent CTM for the root is identity; each
                 // container multiplies in its child's node-local transform
-                // (plan §2.2). Used ONLY for the cull test — never stored on a
+                // Used ONLY for the cull test — never stored on a
                 // Renderable, so the toCanvas/render contract is untouched.
                 Affine.identity(),
                 emptySet(),
@@ -236,7 +246,7 @@ internal class BasicShapesProjectGeometry(
             }
 
             else -> {
-                // The viewport bucket is the 4th key axis (plan §2.4): a node
+                // The viewport bucket is the 4th key axis: a node
                 // culled to null against one bucket recomputes under a different
                 // bucket, so scroll-back projects correctly instead of serving a
                 // stale culled null. None on the no-cull path keeps the key
@@ -294,11 +304,11 @@ internal class BasicShapesProjectGeometry(
     ): Renderable? = if (ctx.isSlot(node)) slotMarker(node, ctx, parentCtm, visited) else projectNode(node, ctx, parentCtm, visited)
 
     /**
-     * The viewport-cull decision (issue #78, plan §2.3): `true` when [node]'s
+     * The viewport-cull decision (issue #78): `true` when [node]'s
      * mapped bounds fall ENTIRELY outside [bucket] and the node may therefore
      * be skipped before its expensive projection body runs.
      *
-     * Maps the node's geometry bound (stroke outset included — plan §2.5) by
+     * Maps the node's geometry bound (stroke outset included) by
      * [parentCtm] into bucket space and tests `mapped.intersect(bucket.rect)`;
      * a partial overlap is NOT a cull (the node straddles the edge and stays
      * visible). The intersect operand is the SAME bucket rect that keys the
@@ -411,23 +421,33 @@ internal class BasicShapesProjectGeometry(
                 null
             }
 
-            // An unexpanded <use> renders nothing: expansion precedes
-            // projection in the pipeline; direct stage calls skip it.
+            // An un-expanded <use> here means stage 1 (ExpandUses) did not
+            // run — a pipeline-order violation (#264). Fail soft but LOUD:
+            // report a Warning and render nothing, instead of the silent
+            // empty output that made the stage order tribal knowledge.
             is SvgUse -> {
+                ctx.onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "un-expanded <use> reached projection (renders nothing); " +
+                            "ExpandUses must run before ProjectGeometry — renderTree() does",
+                        null,
+                    ),
+                )
                 null
             }
 
             is SvgContainer -> {
-                // Accumulate the CTM down the spine for the cull test only
-                // (plan §2.2): each child's cull basis is parentCtm composed
-                // with the child's node-local transform, in child-to-root order
+                // Accumulate the CTM down the spine for the cull test only:
+                // each child's cull basis is parentCtm composed with the
+                // child's node-local transform, in child-to-root order
                 // (Affine.times applies the right operand first). The stored
                 // Renderable.ctm stays node-local — this product is never stored.
                 val projectedChildren = node.children.mapNotNull { project(it, ctx, parentCtm * it.transform, visited) }
-                // Prune empty containers under an active viewport (plan §2.3):
-                // all children culled → the subtree has nothing to render.
-                // On the no-cull path (None) keep today's behaviour of emitting
-                // the empty container (no behaviour change on the default path).
+                // Prune empty containers under an active viewport: all children
+                // culled → the subtree has nothing to render. On the no-cull
+                // path (None) the empty container is still emitted, so culling
+                // never changes the default path's output shape.
                 if (projectedChildren.isEmpty()) {
                     when (ctx.viewportBucket) {
                         ViewportBucket.None -> Unit
@@ -1296,7 +1316,7 @@ internal class BasicShapesProjectGeometry(
         // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
         // the object bounding box per spec excludes stroke width.
         // Pass the element's effective stroke width so StrokeBox can outset
-        // the reference box by half-stroke (MSK-2 #168).
+        // the reference box by half-stroke (issue #168).
         val clipDefinition =
             when (
                 val clip =
@@ -1392,11 +1412,10 @@ internal class BasicShapesProjectGeometry(
      * - Non-null origin but no viewBox on the root `<svg>`: falls back to
      *   [nodeTransform] unchanged (reference box unavailable).
      *
-     * **Gotcha — null fast-path is load-bearing for regression safety.** The
-     * fast-path on `null` guarantees that every element without a `transform-origin`
-     * produces a CTM byte-identical to the pre-STR-5 output, even though
-     * `pivotedCtm` is now called at every leaf and container site. Do not remove or
-     * weaken this guard.
+     * **Gotcha — the null fast-path is load-bearing.** `pivotedCtm` is called at
+     * every leaf and container site; the `null` fast-path is what guarantees an
+     * element without a `transform-origin` keeps its node transform bit-for-bit
+     * (no re-composition, no float drift). Do not remove or weaken this guard.
      *
      * **Gotcha — viewBox, not element bbox.** The pivot resolves against the root
      * viewBox (SVG2 `transform-box: view-box` default), not the element's own
@@ -1465,7 +1484,7 @@ private const val VIEWPORT_CELL_SIZE: Float = 100f
 /**
  * Quantise a user/viewBox-space [viewport] rect to the coarse, outward-rounded
  * cull bucket that keys the projection cache and operands the cull test
- * (issue #78, plan §2.4). The result is a CONSERVATIVE superset of [viewport]:
+ * (issue #78). The result is a CONSERVATIVE superset of [viewport]:
  * min edges floored, max edges ceiled to [cell]-sized grid, so small pans land
  * in the same bucket (preserving #75's incremental win) and a node visible for
  * the real viewport is never wrongly culled (the bucket can only over-include).
@@ -1573,7 +1592,7 @@ private fun nodeCullBound(node: SvgNode): Rect? =
         }
 
         // Containers (and the definitional <filter>): children self-cull
-        // individually (plan §2.3); a <filter> never renders directly.
+        // individually; a <filter> never renders directly.
         is SvgSvg,
         is SvgG,
         is SvgDefs,

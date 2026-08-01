@@ -34,7 +34,7 @@ import com.parsleyj.vektor.remove
 
 /**
  * Prune the parsed SVG tree so that conditional-processing constraints are
- * satisfied before the document is built (issue #176 / STR-2, ADR-0012).
+ * satisfied before the document is built (issue #176, ADR-0012).
  *
  * **Behaviour:**
  * - If [root]'s own conditional attributes fail, returns a root with no
@@ -280,7 +280,7 @@ private fun recurseIfContainer(
 
 /**
  * Evaluate whether an element with conditional-processing attributes [cp] passes
- * against the configured [systemLanguages] (issue #176 / STR-2).
+ * against the configured [systemLanguages] (issue #176).
  *
  * Semantics (SVG 1.1 §5.8.1 + AndroidSVG parity):
  * - `requiredFeatures`: `null` (absent) → passes. Non-null → EVERY token must be
@@ -361,7 +361,7 @@ private fun matchesAnyConfiguredLanguage(
 
 /**
  * The SVG feature URIs VeKTor reports as supported for `requiredFeatures`
- * matching (issue #176 / STR-2).
+ * matching (issue #176).
  *
  * Best-effort and resvg-aligned: covers the SVG 1.1 §F.2 static-feature strings
  * for capabilities the VeKTor subset genuinely implements. Both the canonical

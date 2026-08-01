@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 
 /**
- * The SVG 1.1 `<view>` element (issue #224, STR-8): a DEFINITIONAL node
+ * The SVG 1.1 `<view>` element (issue #224): a DEFINITIONAL node
  * that declares a named alternate viewport — its own [viewBox] and
  * [preserveAspectRatio] — which a consumer navigates to by fragment
  * (`file.svg#viewId`).

@@ -328,7 +328,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         // Apply the per-node winding rule to a defensive COPY of the
         // translated path: structurally-equal PathData shares one cached
         // instance within the draw pass, so mutating it in place would let
-        // one node's fillType clobber another's (issue #39, plan §1/§3).
+        // one node's fillType clobber another's (issue #39).
         // Mirrors buildClipRegion's copy-before-mutate pattern.
         val composePath =
             Path().apply {
@@ -394,15 +394,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * premultiplied into the color), gradients by platform brush with
      * the paint-level alpha applied as the draw's layer alpha.
      *
-     * The solid-vs-gradient alpha fork is intentional-by-design, not an
-     * oversight: a Compose [ComposeColor] carries an alpha channel (so a
-     * solid folds its composed alpha straight into the color), but a
-     * [androidx.compose.ui.graphics.Brush] does not — there is no way to
-     * carry a group alpha on the brush the way [withGroupAlpha] folds one
-     * into a solid's `Color`. So gradient opacity must ride the draw
-     * call's own `alpha` parameter instead, which is why this branch is
-     * deliberately NOT routed through [withGroupAlpha]. This is a real
-     * platform constraint, kept and documented rather than unified away.
+     * **Gotcha — the solid/gradient alpha fork is a platform constraint.** A
+     * Compose [ComposeColor] carries an alpha channel, so a solid folds its
+     * composed alpha straight into the color via [withGroupAlpha]; an
+     * [androidx.compose.ui.graphics.Brush] carries none, so gradient opacity
+     * has to ride the draw call's own `alpha` parameter. Do not "unify" the
+     * gradient branch through [withGroupAlpha] — there is nothing to fold into.
      */
     private fun DrawScope.paintPath(
         composePath: Path,
@@ -502,9 +499,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * - [blendMode] is not [BlendMode.Normal] (non-standard compositing operator)
      * - [isolated] is `true` (explicit `isolation:isolate` forces an isolated group)
      *
-     * `opacity <= 0` draws nothing (subtree invisible). The no-layer fast path
-     * (opacity ≥ 1 && Normal && !isolated) is byte-identical to the pre-PAI-7
-     * behaviour for every existing fixture.
+     * `opacity <= 0` draws nothing (subtree invisible). When none of the three
+     * conditions holds, [block] draws straight onto the caller's canvas — no
+     * layer, no offscreen buffer, no cost.
      */
     private inline fun DrawScope.withCompositingLayer(
         opacity: Float,

@@ -144,7 +144,7 @@ internal val elementHandlers: Map<String, ElementHandler> =
 // --- containers ------------------------------------------------------------
 
 /**
- * Nested (non-root) `<svg>` (issue #179, STR-4): establishes a new
+ * Nested (non-root) `<svg>` (issue #179): establishes a new
  * viewport — a coordinate system at (`x`,`y`) of size (`width`,`height`),
  * its `viewBox` mapped in via `preserveAspectRatio`, contents clipped to
  * the viewport unless `overflow:visible`.
@@ -362,7 +362,7 @@ internal fun parseAnchor(ctx: ParseContext): SvgG {
 }
 
 /**
- * Parse `<switch>` (issue #176 / STR-2, ADR-0012). Produces a transparent
+ * Parse `<switch>` (issue #176, ADR-0012). Produces a transparent
  * [SvgG] whose [NodeId] is registered in [ParseContext.switchGroups] so that
  * [applyConditionalProcessing] applies first-passing-child selection to it,
  * while a plain `<g>` retains all children.
@@ -566,7 +566,7 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
 }
 
 /**
- * Parse `<solidColor>` (issue #225, PAI-11). Definitional paint server
+ * Parse `<solidColor>` (issue #225). Definitional paint server
  * resolved by id via `fill="url(#id)"` / `stroke="url(#id)"`. Mirrors
  * [parseStop]: `solid-color` / `solid-opacity` are read both as
  * presentation attributes and from a `style=""` declaration block.
@@ -632,7 +632,7 @@ private class SolidColorStyleAccumulator(
 }
 
 /**
- * Parse `<view>` (issue #224, STR-8). Definitional named viewport indexed
+ * Parse `<view>` (issue #224). Definitional named viewport indexed
  * by id; navigated to by fragment (`file.svg#viewId`). Mirrors
  * [parseSymbol]'s viewBox / preserveAspectRatio reads.
  *
@@ -660,7 +660,7 @@ internal fun parseView(ctx: ParseContext): SvgView {
  * `feOffset` (issue #199), `feMorphology` (issue #203), and `feConvolveMatrix`
  * (issue #204). Any other
  * `fe*` element produces exactly one [Severity.Info] issue and is skipped.
- * The defaults come from the plan §2.2:
+ * Unspecified-attribute defaults:
  * - `feDropShadow` dx=2, dy=2, stdDeviation=2, flood-color=black, flood-opacity=1.
  */
 private fun parseFilterPrimitives(
@@ -1852,7 +1852,7 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
             color = common.color,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
-    // (issue #176 / STR-2) — gradients skip recordMatchKeyFor, so record here.
+    // (issue #176) — gradients skip recordMatchKeyFor, so record here.
     ctx.recordConditionalFor(node.nodeId, common.conditional)
     return node
 }
@@ -1883,7 +1883,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
             color = common.color,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
-    // (issue #176 / STR-2) — gradients skip recordMatchKeyFor, so record here.
+    // (issue #176) — gradients skip recordMatchKeyFor, so record here.
     ctx.recordConditionalFor(node.nodeId, common.conditional)
     return node
 }
@@ -1898,10 +1898,10 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
  * an [com.parsleyj.vektor.core.model.SvgContainer], so the children land in the
  * [SvgPattern.tile] field rather than on a container surface).
  *
- * RED-phase note: the attrs ARE read now (preferred over deferring), so a
- * red test can assert them off the produced node; only the GREEN resolution
- * stays stubbed. Tile children are retained verbatim — tile `<image>` /
- * `<use>` semantics are deferred (see [SvgPattern]).
+ * Every attribute is read onto the node even where resolution does not yet
+ * consume it, so the parsed model is complete and assertable. Tile children
+ * are retained verbatim — tile `<image>` / `<use>` semantics are deferred
+ * (see [SvgPattern]).
  */
 internal fun parsePattern(ctx: ParseContext): SvgPattern {
     val x = ctx.readLengthAttr("x")
@@ -1942,7 +1942,7 @@ private class GradientCommonAttrs(
  * The attributes shared by both gradient elements. Unset stays null.
  *
  * Also captures the conditional-processing attrs into the context's pending
- * slot (issue #176 / STR-2) — gradients bypass [ParseContext.readCommonStylable]
+ * slot (issue #176) — gradients bypass [ParseContext.readCommonStylable]
  * but the `on-linearGradient` fixture carries `systemLanguage`, so the read must
  * happen here while the START is current. The gradient handler commits the
  * captured value via [ParseContext.recordConditionalFor] once the node is built.

@@ -67,20 +67,33 @@ sealed interface Renderable {
      * [PathLike.bounds] and `PathBounds`.
      */
     val localBounds: Rect
-
-    /**
-     * A shallow copy of this node with [ctm] replaced by the given value;
-     * all other fields — including a [Container]'s [Container.children]
-     * reference — are preserved unchanged. The projection's canvas-fit
-     * stage uses it to post-multiply the fit onto each root's CTM without
-     * a per-subtype `when`.
-     *
-     * **Gotcha:** only this node's own [ctm] changes. Descendant nodes
-     * inside a [Container] are NOT updated — their [ctm] values remain
-     * as-projected.
-     */
-    fun withCtm(ctm: Affine): Renderable
 }
+
+/**
+ * A shallow copy of this renderable with [ctm] replaced by the given
+ * value; all other fields — including a [Container]'s
+ * [Container.children] reference — are preserved unchanged (children are
+ * reused, never rebuilt). The projection's canvas-fit stage uses it to
+ * post-multiply the fit onto each root's CTM.
+ *
+ * One definition site by design (#299): this exhaustive `when` replaces
+ * the identical `withCtm(ctm) = copy(ctm = ctm)` override every subtype
+ * had to re-implement — a new [Renderable] subtype now breaks HERE at
+ * compile time and gets its arm, instead of shipping a forgotten or
+ * silently drifted override.
+ *
+ * **Gotcha:** only this node's own [Renderable.ctm] changes. Descendant
+ * nodes inside a [Container] are NOT updated — their `ctm` values remain
+ * as-projected.
+ */
+fun Renderable.withCtm(ctm: Affine): Renderable =
+    when (this) {
+        is PathLike -> copy(ctm = ctm)
+        is Container -> copy(ctm = ctm)
+        is ImageLike -> copy(ctm = ctm)
+        is TextLike -> copy(ctm = ctm)
+        is SlotMarker -> copy(ctm = ctm)
+    }
 
 /**
  * A resolved `<mask>` reference attached to a masked [Container]: the
@@ -764,8 +777,6 @@ data class PathLike(
 ) : Renderable {
     /** The stroke-outset geometry AABB ([bounds]). */
     override val localBounds: Rect get() = bounds
-
-    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /**
@@ -886,8 +897,6 @@ data class Container(
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds
-
-    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /**
@@ -924,8 +933,6 @@ data class ImageLike(
 ) : Renderable {
     /** The destination rect the bitmap is fitted into ([dst]). */
     override val localBounds: Rect get() = dst
-
-    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /**
@@ -978,9 +985,7 @@ data class TextLike(
     val opacity: Float = 1f,
     /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
     val clip: ClipDefinition? = null,
-) : Renderable {
-    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
-}
+) : Renderable
 
 /**
  * The resolved geometry a `<textPath>` run is laid along: the referenced
@@ -1197,8 +1202,6 @@ data class SlotMarker(
 ) : Renderable {
     /** The node-local placement AABB the slot sizes and clips to ([bounds]). */
     override val localBounds: Rect get() = bounds
-
-    override fun withCtm(ctm: Affine): Renderable = copy(ctm = ctm)
 }
 
 /** Coarse classification of the node a [SlotMarker] stands in for. */

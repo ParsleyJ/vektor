@@ -119,7 +119,7 @@ internal fun resolvePaintServer(
                 return unsupportedPaintTarget(refId, onIssue)
             }
 
-            // <solidColor> (#225, PAI-11) IS a paint server: it resolves to a
+            // <solidColor> (#225) IS a paint server: it resolves to a
             // single Solid paint (solid-color × solid-opacity), a degenerate
             // gradient. Mirror the single-stop gradient path: fold the composed
             // alpha (c.a × solidOpacity × composed-alpha) into the color channel

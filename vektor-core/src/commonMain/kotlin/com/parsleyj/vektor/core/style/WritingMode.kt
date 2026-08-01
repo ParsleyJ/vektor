@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.style
 
 /**
- * The `writing-mode` property (issue #205, TXT-12): the block-flow
+ * The `writing-mode` property (issue #205): the block-flow
  * direction of `<text>` layout. **Inherited.** Initial: [HORIZONTAL_TB].
  *
  * The SVG 1.1 legacy keywords fold onto the CSS values at parse time:

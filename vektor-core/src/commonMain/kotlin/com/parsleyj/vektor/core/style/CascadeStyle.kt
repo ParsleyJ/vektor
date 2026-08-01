@@ -52,6 +52,15 @@ import kotlinx.collections.immutable.toPersistentList
  * thread one shared sink through each. CascadeStyle accepts the sink to
  * match its peers but currently reports nothing; it may begin emitting
  * cascade diagnostics later without a signature change.
+ *
+ * **Stage contract (#264):** input must have passed `ExpandUses` (stage 1)
+ * — inlined `<use>` clones inherit from their use site, so cascading an
+ * un-expanded document would bake the wrong ancestor chain into clones
+ * inlined later. Postcondition: every stylable node carries its fully
+ * inherited effective style; `ProjectGeometry`'s `ResolvedStyle`
+ * initial-value defaulting downstream is a stage-isolation safety net,
+ * not the cascade. The canonical stage order is stated once at
+ * `renderTree`.
  */
 internal fun interface CascadeStyle {
     operator fun invoke(

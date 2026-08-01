@@ -39,7 +39,7 @@ sealed interface FilterValue {
      * The CSS filter-function form: apply the [primitives] desugared from a
      * `<filter-function-list>` (e.g. `blur(2px) saturate(150%) drop-shadow(…)`).
      *
-     * Desugaring is performed at parse time (FLT-8 #206); [primitives] is the
+     * Desugaring is performed at parse time (issue #206); [primitives] is the
      * resulting ordered list. The projection consumes [primitives] identically to how
      * it consumes a referenced `<filter>`'s primitive list — no synthetic document
      * element is created.

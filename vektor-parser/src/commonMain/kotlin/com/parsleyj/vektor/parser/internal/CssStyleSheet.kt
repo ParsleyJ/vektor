@@ -924,7 +924,7 @@ private class StyleCascadeFolder(
 }
 
 // =============================================================================
-// STR-1 stage 1+2: node-level CSS write channel (transform + geometry)
+// Node-level CSS write channel (transform + geometry)
 // =============================================================================
 
 /**
@@ -980,7 +980,7 @@ internal val NODE_LEVEL_CSS_PROPERTIES: Set<String> =
     )
 
 // =============================================================================
-// STR-1 stage 3: complex selectors + structural context + @media
+// Complex selectors + structural context + @media
 // =============================================================================
 
 /**

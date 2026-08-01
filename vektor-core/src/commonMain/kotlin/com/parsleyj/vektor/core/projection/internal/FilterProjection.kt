@@ -50,6 +50,27 @@ internal fun interface FragmentLowering {
  * Resolves a [FilterValue] against an [SvgDocument] into a [FilterGraphSpec]
  * consumed by the renderer, or `null` when no filter applies.
  *
+ * **Filter lifecycle — the one place the three vocabularies meet (#268):**
+ * a filter crosses three layers, each with its own types:
+ *
+ * 1. **Model** — `model/FilterPrimitives.kt`: [FilterPrimitive] and its
+ *    value types, produced by the parser from `fe*` elements. Raw strings
+ *    (`in`/`result` names) and unresolved units.
+ * 2. **Spec IR** — `projection/Renderable.kt`: [FilterGraphSpec] →
+ *    [FilterNodeSpec] → [RenderEffectSpec], produced HERE. Names are
+ *    resolved to [FilterInputSpec] references and units to user-space
+ *    floats; the renderer never sees strings.
+ * 3. **Platform effect** — the render module's backends lower each
+ *    [RenderEffectSpec] to a platform image filter (Skia `ImageFilter` on
+ *    skiko; Android support is partial and documented in the render
+ *    module's per-primitive support table).
+ *
+ * Model → spec naming maps 1:1 ([FilterPrimitive.Blend] →
+ * [RenderEffectSpec.Blend], etc.) with two exceptions:
+ * [FilterPrimitive.GaussianBlur] → [RenderEffectSpec.Blur], and
+ * [FilterPrimitive.Image] → [RenderEffectSpec.ImageRaster] (raster `href`)
+ * or [RenderEffectSpec.ImageFragment] (same-document fragment reference).
+ *
  * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
  * document's element index; [FilterValue.Inline] uses its inline primitive
  * list directly. Every primitive in the list becomes one [FilterNodeSpec]

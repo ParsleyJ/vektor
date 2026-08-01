@@ -15,13 +15,13 @@ internal class ProjectionContext(
     val doc: SvgDocument,
     val isSlot: (SvgNode) -> Boolean,
     val onIssue: IssueSink,
-    /** The document-wide definition version for this walk (cache key, plan §2.2). */
+    /** The document-wide definition version for this walk (cache key). */
     val defsEpoch: Int,
-    /** The slot-predicate identity token for this walk (cache key, plan §2.2). */
+    /** The slot-predicate identity token for this walk (cache key). */
     val isSlotToken: Any,
     /**
-     * The viewport-cull bucket for this walk (cache key + cull operand,
-     * plan §2.4). [ViewportBucket.None] on the no-cull path; a
+     * The viewport-cull bucket for this walk (cache key + cull operand).
+     * [ViewportBucket.None] on the no-cull path; a
      * [ViewportBucket.Cell] carrying the outward-rounded bucket rect when a
      * viewport is active. Same value used as the [ProjectionKey] 4th axis
      * AND as the intersect operand inside the cull gate.

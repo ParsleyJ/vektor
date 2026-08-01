@@ -8,18 +8,17 @@ package com.parsleyj.vektor.parser
  * selectors — they only ever see resolved styles.
  *
  * * [None] — no CSS processing at all. `<style>` blocks are dropped like any
- *   other unsupported element (an `Info` issue is recorded). Output is
- *   byte-identical to the pre-STR-1 parser. Use as an explicit opt-out when
- *   the document is known not to carry author CSS.
+ *   other unsupported element (an `Info` issue is recorded). Use as an
+ *   explicit opt-out when the document is known not to carry author CSS.
  * * [Inline] — inline `<style>` blocks are parsed and their rules matched and
  *   cascaded into each element's resolved style at parse time. External
  *   stylesheets (`<?xml-stylesheet?>`, `@import`) are out of scope. This is
- *   the default (since STR-1), matching AndroidSVG/browser behavior.
+ *   the default, matching AndroidSVG/browser behavior.
  */
 enum class CssPolicy {
-    /** No CSS processing; `<style>` is dropped (records an `Info` issue). Explicit opt-out from STR-1 default. */
+    /** No CSS processing; `<style>` is dropped (records an `Info` issue). */
     None,
 
-    /** Process inline `<style>` blocks: match selectors and cascade into resolved styles. Default since STR-1. */
+    /** Process inline `<style>` blocks: match selectors and cascade into resolved styles. The default. */
     Inline,
 }

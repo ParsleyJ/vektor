@@ -62,7 +62,7 @@
     <ID>LongMethod:FilterProjection.kt$FilterProjection$private fun primitiveToSpec( primitive: FilterPrimitive, ctx: UnitsContext, onIssue: IssueSink, fragments: FragmentLowering?, ): RenderEffectSpec</ID>
     <ID>LongMethod:GradientBrush.skiko.kt$&lt;no name provided&gt;$override fun createShader(size: Size): Shader</ID>
     <ID>LongMethod:Images.kt$suspend fun loadAssets( doc: SvgDocument, resolver: AssetResolver, decoder: ImageDecoder, onIssue: (SvgIssue) -&gt; Unit = {}, ): SvgDocument</ID>
-    <ID>LongMethod:InteractiveDemos.kt$internal fun buildInitialDocument(): InitialDocument</ID>
+    <ID>LongMethod:DemoDocument.kt$internal fun buildInitialDocument(): InitialDocument</ID>
     <ID>LongMethod:MarkerProjection.kt$MarkerProjection$internal fun expandTagged( doc: SvgDocument, shapePath: PathData, resolvedStyle: ResolvedStyle, viewport: Rect, visited: Set&lt;String&gt;, onIssue: IssueSink, ): List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
     <ID>LongMethod:PaintResolution.kt$internal fun resolvePaintServer( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, ): ResolvedPaint</ID>
     <ID>LongMethod:PathBounds.kt$internal fun pathBounds(data: PathData): Rect?</ID>
