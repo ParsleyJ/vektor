@@ -33,11 +33,17 @@ internal data class PaintParse(
     val paint: Paint?,
 )
 
-/** Shared `url(<ref>)` reference microgrammar (paint and clip-path). */
-// Matches `url(<ref>)<trailing>` where <ref> is the content inside the parentheses
-// (anything except `)`) and <trailing> is everything after the closing `)`.
-// No whitespace is tolerated inside `url(…)`: `url( #id )` will not match `#id`
-// with `startsWith("#")` and will correctly return null for the unsupported form.
+/**
+ * Shared `url(<ref>)` reference microgrammar (paint and clip-path).
+ *
+ * Matches `url(<ref>)<trailing>` where `<ref>` is the content inside the
+ * parentheses (anything except `)`) and `<trailing>` is everything after the
+ * closing `)`.
+ *
+ * Gotcha: no whitespace is tolerated inside `url(…)` — `url( #id )` will not
+ * match `#id` with `startsWith("#")` and will correctly return null for that
+ * unsupported form.
+ */
 internal val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
 
 /**
