@@ -27,10 +27,10 @@ import org.koin.core.parameter.parametersOf
  *   subset. Default [UnknownPolicy.Drop] silently discards them
  *   (with an `Info` issue recorded).
  * @param css how `<style>` blocks are handled. [CssPolicy.Inline] (the
- *   default since STR-1) parses inline `<style>` blocks and cascades
- *   their rules into each element's resolved style. [CssPolicy.None]
- *   performs no CSS processing — output is byte-identical to pre-CSS
- *   parser output and no selector matching occurs. See [CssPolicy].
+ *   default) parses inline `<style>` blocks and cascades their rules into
+ *   each element's resolved style. [CssPolicy.None] performs no CSS
+ *   processing: `<style>` is dropped and no selector matching occurs.
+ *   See [CssPolicy].
  * @param systemLanguages BCP-47 primary-subtag tags used for
  *   `<switch>`/conditional-processing selection (ADR-0012). An element's
  *   `systemLanguage` attribute passes when any of its tags prefix-matches

@@ -1,6 +1,7 @@
 // Internal test-only tooling. NOT published and deliberately OUT of the
-// Detekt KDoc gate / publish gates (the gate's module list in the root
-// build is hard-coded and intentionally does not name this module). It
+// Detekt KDoc gate / publish gates (the gate derives its module list from
+// the `convention.kmp-library` plugin; this module is the one explicit
+// opt-out — `kdocGateExcludedModules` in the root build.gradle.kts). It
 // is the cross-module substitute for `java-test-fixtures`, which does not
 // work with `kotlin("multiplatform")` (see issue #52 plan §1a/§1b): its
 // `commonMain` hosts shared test helpers that any module's `commonTest`

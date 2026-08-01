@@ -1,0 +1,111 @@
+package com.parsleyj.vektor.core.path
+
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.PathFrame
+import com.parsleyj.vektor.core.path.frameAtLength
+import com.parsleyj.vektor.core.path.length
+import com.parsleyj.vektor.core.path.pointAtLength
+import com.parsleyj.vektor.core.path.tangentAtLength
+import com.parsleyj.vektor.core.testutil.assertCloseTo
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+
+/**
+ * Tests for [PathData.frameAtLength]: the combined [PathFrame] must agree
+ * with [PathData.pointAtLength] and [PathData.tangentAtLength] at the same t.
+ *
+ * Tolerance guide (shared by the PathData arc-length test files):
+ *  - Lines / Close: exact via Pythagoras — use 1e-4f.
+ *  - Sampled curves (QuadTo, CubicTo): approximation — use 1e-2f unless
+ *    the test case is degenerate/collinear, where 1e-2f is also safe.
+ *  - Arcs: parametric sampling over a circle — use 1e-2f; full-circle
+ *    case uses 2e-2f to stay within accumulation error over 2 semicircles.
+ *  - Point coordinates on curves/arcs: 5e-2f (sampling error + lerp).
+ */
+class PathFrameAtLengthTest {
+    // ─────────────────────────────────────────────────────────────────────────
+    // T8a  frameAtLength diagonal: .point equals pointAtLength at same t
+    // ─────────────────────────────────────────────────────────────────────────
+    @Test
+    fun `frameAtLength point on diagonal equals pointAtLength at same t`() {
+        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 10f))
+        listOf(0f, 0.3f, 0.7f, 1f).forEach { tVal ->
+            val frame = path.frameAtLength(tVal)
+            val pt = path.pointAtLength(tVal)
+            assertCloseTo(pt.x, frame.point.x, epsilon = 1e-4f, message = "point.x at t=$tVal")
+            assertCloseTo(pt.y, frame.point.y, epsilon = 1e-4f, message = "point.y at t=$tVal")
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // T8b  frameAtLength diagonal: .tangent equals tangentAtLength at same t
+    // ─────────────────────────────────────────────────────────────────────────
+    @Test
+    fun `frameAtLength tangent on diagonal equals tangentAtLength at same t`() {
+        val path = pd(PathCommand.MoveTo(0f, 0f), PathCommand.LineTo(10f, 10f))
+        listOf(0f, 0.5f, 1f).forEach { tVal ->
+            val frame = path.frameAtLength(tVal)
+            val tan = path.tangentAtLength(tVal)
+            assertCloseTo(tan.x, frame.tangent.x, epsilon = 1e-4f, message = "tangent.x at t=$tVal")
+            assertCloseTo(tan.y, frame.tangent.y, epsilon = 1e-4f, message = "tangent.y at t=$tVal")
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // T8c  frameAtLength arc: .point equals pointAtLength at same t
+    //      Uses the semicircle arc from L9/P6; tolerance 5e-2f (arc sampling).
+    // ─────────────────────────────────────────────────────────────────────────
+    @Test
+    fun `frameAtLength point on arc equals pointAtLength at same t`() {
+        val path =
+            pd(
+                PathCommand.MoveTo(0f, 0f),
+                PathCommand.ArcTo(
+                    rx = 10f,
+                    ry = 10f,
+                    xAxisRotation = 0f,
+                    largeArc = false,
+                    sweep = true,
+                    x = 20f,
+                    y = 0f,
+                ),
+            )
+        listOf(0.25f, 0.5f, 0.75f).forEach { tVal ->
+            val frame = path.frameAtLength(tVal)
+            val pt = path.pointAtLength(tVal)
+            assertCloseTo(pt.x, frame.point.x, epsilon = 5e-2f, message = "point.x at t=$tVal")
+            assertCloseTo(pt.y, frame.point.y, epsilon = 5e-2f, message = "point.y at t=$tVal")
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // T8d  frameAtLength arc: .tangent equals tangentAtLength at same t
+    //      Tolerance 1e-2f (arc sampling approximation).
+    // ─────────────────────────────────────────────────────────────────────────
+    @Test
+    fun `frameAtLength tangent on arc equals tangentAtLength at same t`() {
+        val path =
+            pd(
+                PathCommand.MoveTo(0f, 0f),
+                PathCommand.ArcTo(
+                    rx = 10f,
+                    ry = 10f,
+                    xAxisRotation = 0f,
+                    largeArc = false,
+                    sweep = true,
+                    x = 20f,
+                    y = 0f,
+                ),
+            )
+        listOf(0.25f, 0.5f, 0.75f).forEach { tVal ->
+            val frame = path.frameAtLength(tVal)
+            val tan = path.tangentAtLength(tVal)
+            assertCloseTo(tan.x, frame.tangent.x, epsilon = 1e-2f, message = "tangent.x at t=$tVal")
+            assertCloseTo(tan.y, frame.tangent.y, epsilon = 1e-2f, message = "tangent.y at t=$tVal")
+        }
+    }
+}
+
+private fun pd(vararg cmds: PathCommand): PathData = PathData(persistentListOf(*cmds))

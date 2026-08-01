@@ -392,7 +392,7 @@ object Build {
         )
 
     /**
-     * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225, PAI-11).
+     * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225).
      *
      * The produced node is a definitional paint server — it projects to
      * nothing and is resolved only when an element references it via
@@ -442,7 +442,7 @@ object Build {
     ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style, transform, id)
 
     /**
-     * Mint a fresh [SvgView] with a new [NodeId] (issue #224, STR-8).
+     * Mint a fresh [SvgView] with a new [NodeId] (issue #224).
      *
      * The produced node is a definitional named viewport — it projects to
      * nothing and is consulted only when the document is rendered by a

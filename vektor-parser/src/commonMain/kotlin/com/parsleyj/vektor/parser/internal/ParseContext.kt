@@ -88,7 +88,7 @@ internal class ParseContext(
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. The user-facing system
     // languages against which `systemLanguage` conditionals are matched at
-    // prune time (issue #176 / STR-2).
+    // prune time (issue #176).
     val systemLanguages: List<String> = listOf("en"),
 ) {
     val pull: XmlPull = XmlPull(xml)
@@ -285,7 +285,7 @@ internal class ParseContext(
         matchKeys[nodeId] = buildMatchKey(tag, info)
     }
 
-    // --- conditional-processing accumulators (issue #176 / STR-2) ---
+    // --- conditional-processing accumulators (issue #176) ---
     //
     // Side-band capture of the conditional-processing attributes
     // (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and of which

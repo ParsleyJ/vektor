@@ -34,25 +34,21 @@ import com.parsleyj.vektor.core.style.CascadeStyle
  *   accepts projects to a [SlotMarker] (its subtree pruned) instead of the
  *   usual renderable. The Compose adapter overlays the resolved composable
  *   there; the headless rasterize path draws nothing in its place.
- * @param viewport Optional cull rectangle in **user/viewBox space** (issue
- *   #78). When `null` (the default), no culling happens and the output is
- *   byte-for-byte identical to pre-#78 behaviour. When supplied, a subtree
- *   whose mapped bounds fall entirely outside this rectangle is skipped
- *   (returns no [Renderable]); nodes that are fully in-view, partially
- *   overlapping the edge, or whose stroke halo straddles the boundary are
- *   kept. The caller maps the canvas viewport into viewBox space itself
- *   (e.g. `fit.inverse().apply(canvasRect)`); no Compose/canvas type
- *   crosses the `vektor-core` boundary.
+ * @param viewport Optional cull rectangle in **user/viewBox space**. `null`
+ *   (the default) disables culling entirely. When supplied, a subtree whose
+ *   mapped bounds fall entirely outside this rectangle is skipped (returns no
+ *   [Renderable]); nodes that are fully in-view, partially overlapping the
+ *   edge, or whose stroke halo straddles the boundary are kept. The caller
+ *   maps the canvas viewport into viewBox space itself (e.g.
+ *   `fit.inverse().apply(canvasRect)`); no Compose/canvas type crosses the
+ *   `vektor-core` boundary.
  *
- *   **Gotcha:** the cull composes with #75's projection cache via a coarse
+ *   **Gotcha:** the cull composes with the projection cache via a coarse
  *   outward-rounded [ViewportBucket] in the cache key. Small pans that stay
  *   within the same bucket reuse cached entries; a node scrolled back into
  *   view under a *different* bucket is always recomputed — never served a
  *   stale culled `null`. The bucket is a strict superset of the raw viewport,
  *   so the cull can only over-include, never wrongly drop a visible node.
- *
- *   **Note (issue #78 scope):** streaming / large-doc *parse* was descoped
- *   from this issue and deferred; only viewport-culled projection landed.
  * @param onIssue Receiver for runtime [SvgIssue]s raised under the
  *   lenient-runtime contract (use cycles, unresolved references); the
  *   default discards them.

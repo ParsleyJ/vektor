@@ -249,9 +249,9 @@ data class Style(
      * third exception to the all-non-null [INITIAL] convention, alongside
      * [clipPath] and [fontFamily]).
      *
-     * **Gotcha — sum type (breaking change):** this field was `String?` before FLT-8
-     * (#206). Any code that previously handled it as a bare url fragment id must
-     * now branch on [FilterValue.Ref] vs [FilterValue.Inline]. See ADR-0007.
+     * **Gotcha — sum type, not a url string:** readers must branch on
+     * [FilterValue.Ref] vs [FilterValue.Inline] rather than treat the value as
+     * a bare fragment id. See ADR-0007.
      */
     val filter: FilterValue? = null,
     /**

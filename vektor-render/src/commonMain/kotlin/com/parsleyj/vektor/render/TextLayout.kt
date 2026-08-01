@@ -557,7 +557,7 @@ internal data class PathPlacedGlyph(
  *
  * Walks [run]'s content one grapheme at a time, advancing the along-path
  * distance by each glyph's measured width from [placement]'s start offset, and
- * samples the path frame (`PathData.frameAtLength`, TXT-7) at each step to
+ * samples the path frame (`PathData.frameAtLength`) at each step to
  * obtain the point and tangent. Glyphs whose advance midpoint falls outside
  * `[0, total]` are dropped (SVG §10.13.3). [measurer] supplies per-glyph
  * widths at [MEASURE_DENSITY].

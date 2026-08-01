@@ -73,7 +73,7 @@ internal class SvgParser(
     css: CssPolicy = CssPolicy.None,
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. Matched against each element's
-    // `systemLanguage` at conditional-processing prune time (issue #176 / STR-2).
+    // `systemLanguage` at conditional-processing prune time (issue #176).
     systemLanguages: List<String> = listOf("en"),
 ) {
     private val ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
@@ -112,7 +112,7 @@ internal class SvgParser(
         }
         val root = parseSvg(ctx)
         val styled = if (ctx.css == CssPolicy.None) root else applyCssCascade(ctx, root)
-        // Conditional processing (issue #176 / STR-2): prune <switch> groups and
+        // Conditional processing (issue #176): prune <switch> groups and
         // failing conditional elements AFTER the CSS cascade, BEFORE the document
         // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
         val pruned = applyConditionalProcessing(ctx, styled)

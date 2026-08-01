@@ -22,7 +22,8 @@ sealed interface Example {
 
 /**
  * A catalog entry backed by inline SVG source. [svg] is the document text
- * itself (see [com.parsleyj.vektor.samples.ExampleSvgs]); the detail screen
+ * itself (a constant from one of the per-group `*Svgs.kt` files, e.g.
+ * [WELCOME_SVG]); the detail screen
  * renders it directly with the string [com.parsleyj.vektor.compose.Vektor]
  * overload and shows the same text in the raw-source panel.
  */
