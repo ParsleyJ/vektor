@@ -125,7 +125,7 @@ class ComputeOverlayTest {
         )
     }
 
-    // ---- epsilon rect-close helper (mirrors ComputeContentFitTest style) ----
+    // ---- epsilon rect-close helper (mirrors ComposeContentFitTest style) ----
 
     private val epsilon = 1e-4f
 

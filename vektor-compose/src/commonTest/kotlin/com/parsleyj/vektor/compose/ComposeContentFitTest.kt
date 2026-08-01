@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.fail
 
 /**
- * Pins [computeContentFit] against the observable contract in its KDoc:
+ * Pins [composeContentFit] against the observable contract in its KDoc:
  *
  *   fit = translate(offset.x, offset.y)
  *           * scale(sf.scaleX, sf.scaleY)
@@ -34,7 +34,7 @@ import kotlin.test.fail
  * Affine components for `translate(tx,ty) * scale(sx,sy) * translate(-vx,-vy)`:
  *   a=sx, b=0, c=0, d=sy, e=tx − vx*sx, f=ty − vy*sy
  */
-class ComputeContentFitTest {
+class ComposeContentFitTest {
     // ---- private assertion helpers -----------------------------------------------
 
     private val epsilon = 1e-4f
@@ -76,7 +76,7 @@ class ComputeContentFitTest {
     @Test
     fun `null viewBox returns identity affine`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = null,
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.Fit,
@@ -94,7 +94,7 @@ class ComputeContentFitTest {
     @Test
     fun `Fit + Center scales uniformly to the smaller axis and centers vertically`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.Fit,
@@ -110,7 +110,7 @@ class ComputeContentFitTest {
     @Test
     fun `Crop + Center scales uniformly to the larger axis and centers the crop`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.Crop,
@@ -126,7 +126,7 @@ class ComputeContentFitTest {
     @Test
     fun `FillBounds stretches axes independently and produces no offset`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.FillBounds,
@@ -142,7 +142,7 @@ class ComputeContentFitTest {
     @Test
     fun `None + TopStart LTR keeps identity scale with zero offset`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.None,
@@ -159,7 +159,7 @@ class ComputeContentFitTest {
     @Test
     fun `None + Center LTR translates content to the canvas centre`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.None,
@@ -177,7 +177,7 @@ class ComputeContentFitTest {
     @Test
     fun `FillWidth fills the canvas width uniformly — overflows height in tall canvas`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(300f, 100f),
                 contentScale = ContentScale.FillWidth,
@@ -195,7 +195,7 @@ class ComputeContentFitTest {
     @Test
     fun `Fit on wide canvas scales to the height axis when that is the tighter constraint`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(300f, 100f),
                 contentScale = ContentScale.Fit,
@@ -215,7 +215,7 @@ class ComputeContentFitTest {
     @Test
     fun `None + TopStart RTL anchors to the right edge`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(0f, 0f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.None,
@@ -235,7 +235,7 @@ class ComputeContentFitTest {
     @Test
     fun `non-zero viewBox origin folds the pre-translate into the affine`() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = Rect(10f, 20f, 100f, 50f),
                 canvasSize = Size(200f, 200f),
                 contentScale = ContentScale.Fit,

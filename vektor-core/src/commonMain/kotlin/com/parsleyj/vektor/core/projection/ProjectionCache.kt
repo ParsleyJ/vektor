@@ -16,6 +16,10 @@ import kotlinx.atomicfu.locks.synchronized
  * different `SvgDocument` instances sharing subtrees reuse each other's
  * entries — the structural-sharing win the immutable model depends on.
  *
+ * Sibling cache: the render module's `DocumentProjectionCache` memoizes the
+ * whole-document projection and is keyed by document REFERENCE identity;
+ * this one is per-subtree and value-keyed.
+ *
  * **Behaviour:**
  * - Bounded LRU: evicts the least-recently-used entry once capacity
  *   reaches [maxEntries], bounding memory across many `doc.set` mutations.

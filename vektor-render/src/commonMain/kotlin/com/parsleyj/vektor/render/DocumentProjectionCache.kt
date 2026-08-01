@@ -12,6 +12,10 @@ import kotlinx.atomicfu.locks.synchronized
  * so that repeated [rasterize] calls on the same document skip that
  * pipeline entirely and proceed directly to the per-call fit and draw.
  *
+ * Sibling cache: core's `ProjectionCache` memoizes per-subtree projections
+ * inside `renderTree()` and is value-keyed; this one is whole-document and
+ * reference-keyed.
+ *
  * The cache is keyed on [DocProjectionKey]: document reference identity,
  * asset-resolver token, slot-predicate token, and viewport. One entry
  * serves all output densities and sizes, because the stored tree is in

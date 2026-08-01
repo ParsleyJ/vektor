@@ -163,7 +163,7 @@ suspend fun rasterize(
             ),
         )
     }
-    val fit = computeContentFit(document, geo, density, resolveViewById(document, viewId))
+    val fit = headlessContentFit(document, geo, density, resolveViewById(document, viewId))
     CanvasDrawScope().draw(
         density = density,
         layoutDirection = LayoutDirection.Ltr,
@@ -256,6 +256,11 @@ private fun computeOutputGeometry(
 /**
  * Build the content-fit [Affine] for the given [document] and [geo].
  *
+ * Counterpart: `composeContentFit` in `vektor-compose`'s `ContentFit.kt`,
+ * which deliberately IGNORES the document's `preserveAspectRatio` and fits by
+ * the caller's `ContentScale`/`Alignment` instead. The two policies differ by
+ * design (#278) — a fit-behaviour change usually needs a look at both.
+ *
  * For documents with a viewBox: `translate(fitLeft, fitTop) * viewBoxFit(viewBox, Size(fitW, fitH), par)`.
  * For documents without a viewBox: `translate(fitLeft, fitTop) * scale(D, D)` so that density
  * is honoured on the no-viewBox path (where the enlarged canvas would otherwise not scale content).
@@ -269,7 +274,7 @@ private fun computeOutputGeometry(
  *  - viewBox path: `translate(0,0) * viewBoxFit(vb, Size(W,H), par)` == `viewBoxFit(...)`.
  *  - no-viewBox path: `translate(0,0) * scale(1,1)` == `identity`.
  */
-private fun computeContentFit(
+private fun headlessContentFit(
     document: SvgDocument,
     geo: OutputGeometry,
     density: Density,
