@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.VersionCatalog
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.AbstractTestTask
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -8,6 +10,22 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
+}
+
+// Single-source the Android SDK levels from gradle/libs.versions.toml
+// (issue #282). The typed `libs` accessor is not visible inside a
+// precompiled script plugin, so the catalog is reached through the
+// VersionCatalogsExtension of the project this plugin is applied to.
+val libs = the<VersionCatalogsExtension>().named("libs")
+
+/** The catalog version [alias] as an Int, failing loud when absent or non-numeric. */
+fun VersionCatalog.requiredIntVersion(alias: String): Int {
+    val version =
+        findVersion(alias).orElseThrow {
+            IllegalStateException("version alias `$alias` missing from gradle/libs.versions.toml")
+        }
+    return version.requiredVersion.toIntOrNull()
+        ?: error("version alias `$alias` (`$version`) is not an integer")
 }
 
 kotlin {
@@ -34,8 +52,8 @@ kotlin {
 
     androidLibrary {
         // namespace set per-module.
-        compileSdk = 36 // keep in sync with libs.versions.toml android-compileSdk
-        minSdk = 24 // keep in sync with libs.versions.toml android-minSdk
+        compileSdk = libs.requiredIntVersion("android-compileSdk")
+        minSdk = libs.requiredIntVersion("android-minSdk")
 
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
