@@ -132,6 +132,21 @@ synthesized as ordinary `SvgG` nodes at **projection time** (one per placement
 vertex) and re-projected through the normal walk — no new renderer code path.
 Full geometry spec and consequence table: **ADR-0016**.
 
+### Context paints — the surviving object-sentinel idiom (#186)
+
+`fill="context-fill"` / `context-stroke` (SVG 2) ride through the cascade as
+the object sentinels `Paint.ContextFill` / `Paint.ContextStroke`. This is the
+one deliberate exception to the typed-null idiom used for every other
+"resolve-me-later" value (e.g. ellipse auto-radius as `Float?`): a sentinel is
+a legal member of the `Paint` sealed set, so it can inherit and cascade like
+any paint until a *referencing element* supplies the context — marker
+expansion substitutes the marker-bearing shape's resolved fill/stroke, and
+`<use>` expansion lowers it to plain inheritance. Parse, cascade, and the
+expansion stages (`ExpandUses`, marker expansion, text flattening) may all
+legitimately see a sentinel; paint resolution is the boundary — a sentinel
+arriving there un-substituted means "no context" and paints nothing,
+mirroring `none` (KDoc on `Paint.ContextFill`).
+
 ### Acceptance paths for non-resvg features (ADR-0013)
 
 Two paths: **custom resvg fixtures** (`test-resources/custom-fixtures/`,
