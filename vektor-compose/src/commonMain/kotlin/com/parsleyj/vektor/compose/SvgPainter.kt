@@ -47,7 +47,7 @@ private class SvgPainter(
 
     override fun DrawScope.onDraw() {
         val fit =
-            computeContentFit(
+            composeContentFit(
                 viewBox = prepared.viewBox,
                 canvasSize = size,
                 contentScale = contentScale,

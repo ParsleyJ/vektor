@@ -1,7 +1,5 @@
-package com.parsleyj.vektor.render
+package com.parsleyj.vektor.core.path
 
-import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.core.path.arcCenterParameterization
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -11,10 +9,9 @@ import kotlin.math.tan
 
 /**
  * Lower [arc] to cubic Bézier segments — the SVG endpoint arc via the
- * shared center parameterization in `:vektor-core`
- * ([arcCenterParameterization], spec F.6.5; the same helper the
- * projection uses for arc bounds, so the radius-correction rules live
- * once).
+ * shared center parameterization ([arcCenterParameterization], spec
+ * F.6.5; the same helper the projection uses for arc bounds, so the
+ * radius-correction rules live once).
  *
  * The sweep splits into one cubic per quarter-turn (1–4 segments for a
  * legal arc), each using the standard tangent-scaled control offset
@@ -28,7 +25,7 @@ import kotlin.math.tan
  * endpoint instead, which is exact for zero radius and a harmless
  * no-op for coincident endpoints.
  */
-internal fun arcToCubics(
+fun arcToCubics(
     x0: Float,
     y0: Float,
     arc: PathCommand.ArcTo,

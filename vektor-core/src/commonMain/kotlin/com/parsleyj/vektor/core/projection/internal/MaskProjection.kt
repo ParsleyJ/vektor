@@ -27,7 +27,7 @@ import kotlinx.collections.immutable.toPersistentList
  * Mask children are projected with filters enabled — they contribute
  * full pixel coverage, not only silhouette geometry. Distinct from
  * [ClipChildLowering], which projects clip children with
- * `applyFilter = false`.
+ * silhouette-only mode (`ProjectionMode.ClipSilhouette`).
  */
 internal fun interface MaskChildLowering {
     operator fun invoke(

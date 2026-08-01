@@ -177,7 +177,7 @@ internal class BasicShapesProjectGeometry(
 
     /**
      * Produce the [ClipChildLowering] for [ctx]: lowers a `<clipPath>`
-     * child through [projectNode] with `applyFilter = false`.
+     * child through [projectNode] in [ProjectionMode.ClipSilhouette].
      *
      * Per SVG spec, `filter` (like `fill`/`stroke`/`opacity`) has NO
      * effect on `<clipPath>` children — they contribute only their
@@ -193,17 +193,17 @@ internal class BasicShapesProjectGeometry(
     private fun clipChildLowering(
         ctx: ProjectionContext,
         parentCtm: Affine,
-    ): ClipChildLowering = ClipChildLowering { n, v -> projectNode(n, ctx, parentCtm, v, applyFilter = false) }
+    ): ClipChildLowering = ClipChildLowering { n, v -> projectNode(n, ctx, parentCtm, v, mode = ProjectionMode.ClipSilhouette) }
 
     /**
      * Produce the [MaskChildLowering] for [ctx]: lowers a `<mask>` child
-     * through the full `project` path (including the per-subtree memo and
-     * `applyFilter = true`).
+     * through the full `project` path (including the per-subtree memo,
+     * in the default [ProjectionMode.Rendered]).
      *
      * Mask children ARE projected with filters — they contribute full
      * pixel coverage, not only silhouette geometry. This is the key
-     * distinction from [clipChildLowering], which passes
-     * `applyFilter = false`. [parentCtm] is forwarded for the viewport-cull
+     * distinction from [clipChildLowering], which projects in
+     * [ProjectionMode.ClipSilhouette]. [parentCtm] is forwarded for the viewport-cull
      * basis only. A member (not a local fun) per house rules.
      */
     private fun maskChildLowering(
@@ -367,17 +367,17 @@ internal class BasicShapesProjectGeometry(
         }
 
     /**
-     * @param applyFilter when `false`, the filter post-effect wrap is skipped
-     *   for leaf shapes. Pass `false` when projecting a `<clipPath>` child:
-     *   the SVG spec says `filter` has no effect on clip-path children; they
-     *   contribute only their silhouette geometry.
+     * @param mode [ProjectionMode.ClipSilhouette] skips the filter, mask,
+     *   and marker wraps for leaf shapes. Pass it when projecting a
+     *   `<clipPath>` child: the SVG spec says those have no effect on
+     *   clip-path children; they contribute only their silhouette geometry.
      */
     private fun projectNode(
         node: SvgNode,
         ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
-        applyFilter: Boolean = true,
+        mode: ProjectionMode = ProjectionMode.Rendered,
     ): Renderable? {
         // display:none prunes this node AND its entire subtree.
         // SvgStylable is a cross-cutting capability interface (not a sealed
@@ -485,52 +485,52 @@ internal class BasicShapesProjectGeometry(
 
             is SvgCircle -> {
                 val pathLike = projectCircle(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgRect -> {
                 val pathLike = projectRect(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgEllipse -> {
                 val pathLike = projectEllipse(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgLine -> {
                 val pathLike = projectLine(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgPolygon -> {
                 val pathLike = projectPointChain(node, node.points, node.style, closed = true, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgPolyline -> {
                 val pathLike = projectPointChain(node, node.points, node.style, closed = false, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgPath -> {
                 val pathLike = projectPath(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, applyFilter)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, applyFilter)
+                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
             }
 
             is SvgImage -> {
-                wrapWithEffects(node.style, ctx, projectImage(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                wrapWithEffects(node.style, ctx, projectImage(node, ctx, parentCtm, visited), parentCtm, visited, mode)
             }
 
             is SvgText -> {
-                wrapWithEffects(node.style, ctx, projectText(node, ctx, parentCtm, visited), parentCtm, visited, applyFilter)
+                wrapWithEffects(node.style, ctx, projectText(node, ctx, parentCtm, visited), parentCtm, visited, mode)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -556,12 +556,12 @@ internal class BasicShapesProjectGeometry(
      * mask( filter( raw ) )
      * ```
      *
-     * Both wraps are no-ops when [applyFilter] is `false` (clip-path
+     * Both wraps are no-ops in [ProjectionMode.ClipSilhouette] (clip-path
      * children bypass both filter and mask — they contribute only
      * silhouette geometry), or when [raw] is `null` (degenerate / culled
      * shape). Consolidates the repeated nesting across every leaf arm.
      *
-     * **Gotcha:** `applyFilter = false` also suppresses the mask wrap,
+     * **Gotcha:** [ProjectionMode.ClipSilhouette] also suppresses the mask wrap,
      * so `<clipPath>` children are never masked. This matches SVG spec §14:
      * only rendered content participates in masking.
      */
@@ -571,15 +571,15 @@ internal class BasicShapesProjectGeometry(
         raw: Renderable?,
         parentCtm: Affine,
         visited: Set<String>,
-        applyFilter: Boolean,
+        mode: ProjectionMode,
     ): Renderable? =
         maybeWrapWithMask(
             style,
             ctx,
-            maybeWrapWithFilter(style, ctx, raw, applyFilter, parentCtm, visited),
+            maybeWrapWithFilter(style, ctx, raw, mode, parentCtm, visited),
             parentCtm,
             visited,
-            applyFilter,
+            mode,
         )
 
     /**
@@ -605,10 +605,10 @@ internal class BasicShapesProjectGeometry(
      *
      * A member (not a local fun) per house rules.
      *
-     * @param applyFilter when `false`, marker expansion is skipped and [shapeRenderable]
-     *   is returned unchanged. Per SVG spec, `<clipPath>` children contribute only their
-     *   silhouette geometry — markers (like filter and mask) have no effect. Mirrors the
-     *   `if (!applyFilter) return child` guard in [maybeWrapWithMask].
+     * @param mode in [ProjectionMode.ClipSilhouette], marker expansion is skipped and
+     *   [shapeRenderable] is returned unchanged. Per SVG spec, `<clipPath>` children
+     *   contribute only their silhouette geometry — markers (like filter and mask) have
+     *   no effect. Mirrors the silhouette guard in [maybeWrapWithMask].
      */
     private fun withMarkersExpanded(
         shapeRenderable: Renderable?,
@@ -617,9 +617,9 @@ internal class BasicShapesProjectGeometry(
         ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
-        applyFilter: Boolean = true,
+        mode: ProjectionMode = ProjectionMode.Rendered,
     ): Renderable? {
-        if (!applyFilter) return shapeRenderable
+        if (mode == ProjectionMode.ClipSilhouette) return shapeRenderable
         val resolved = style.resolved()
         if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
             return shapeRenderable
@@ -659,8 +659,8 @@ internal class BasicShapesProjectGeometry(
      *
      * Returns `null` when:
      * - [child] is `null` (degenerate or culled leaf),
-     * - [applyFilter] is `false` (caller is projecting a clip-path child;
-     *   `<clipPath>` children skip masking per SVG spec §14), or
+     * - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip-path
+     *   child; `<clipPath>` children skip masking per SVG spec §14), or
      * - the mask resolves to [MaskProjection.MaskResolution.Hidden] (empty
      *   `<mask>` → fully-transparent coverage → element renders nothing).
      *
@@ -684,10 +684,10 @@ internal class BasicShapesProjectGeometry(
         child: Renderable?,
         parentCtm: Affine,
         visited: Set<String>,
-        applyFilter: Boolean = true,
+        mode: ProjectionMode = ProjectionMode.Rendered,
     ): Renderable? {
         child ?: return null
-        if (!applyFilter) return child
+        if (mode == ProjectionMode.ClipSilhouette) return child
         val childBounds = child.localBounds
         val maskSpec =
             when (
@@ -722,7 +722,7 @@ internal class BasicShapesProjectGeometry(
      * when the source [style] references a filter that resolves
      * successfully. Returns [child] unchanged when:
      *   - [child] is null (degenerate leaf),
-     *   - [applyFilter] is `false` (caller is projecting a clip child),
+     *   - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip child),
      *   - [style.filter] is null (no filter reference), or
      *   - the filter reference cannot be resolved (an issue is already
      *     reported inside [FilterProjection.resolve]).
@@ -744,12 +744,12 @@ internal class BasicShapesProjectGeometry(
         style: Style,
         ctx: ProjectionContext,
         child: Renderable?,
-        applyFilter: Boolean = true,
+        mode: ProjectionMode = ProjectionMode.Rendered,
         parentCtm: Affine = Affine.identity(),
         visited: Set<String> = emptySet(),
     ): Renderable? {
         child ?: return null
-        if (!applyFilter) return child
+        if (mode == ProjectionMode.ClipSilhouette) return child
         val childBounds = child.localBounds
         val effect =
             FilterProjection.resolve(

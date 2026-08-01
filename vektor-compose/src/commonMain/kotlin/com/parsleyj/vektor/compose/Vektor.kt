@@ -78,7 +78,7 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  * document API), it is re-prepared from the root.
  *
  * The prepared tree holds **viewBox-space** renderables. The viewBox→canvas
- * fit is computed per frame inside the draw lambda by [computeContentFit]
+ * fit is computed per frame inside the draw lambda by [composeContentFit]
  * — pure O(roots) affine math that intentionally does not flow through
  * Compose state, so a resize repaints without recomposing. This is the
  * second level of the two-level memo: tree memoized on the document,
@@ -86,7 +86,7 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *
  * Fit is driven by [contentScale] + [alignment] (parity with
  * `androidx.compose.foundation.Image`), **not** by the document's own
- * `preserveAspectRatio` — see [computeContentFit] for the rationale.
+ * `preserveAspectRatio` — see [composeContentFit] for the rationale.
  *
  * @param document the parsed SVG model to render.
  * @param modifier the [Modifier] applied to the outer container that wraps the
@@ -248,7 +248,7 @@ fun Vektor(
             // without recomposing. Byte-for-byte the pre-slot draw.
             Canvas(Modifier.fillMaxSize()) {
                 val fit =
-                    computeContentFit(
+                    composeContentFit(
                         viewBox = viewBox,
                         canvasSize = size,
                         contentScale = contentScale,
@@ -279,7 +279,7 @@ fun Vektor(
                 }
                 Canvas(Modifier.fillMaxSize()) {
                     val fit =
-                        computeContentFit(
+                        composeContentFit(
                             viewBox = viewBox,
                             canvasSize = size,
                             contentScale = contentScale,
@@ -308,7 +308,7 @@ fun Vektor(
             // pixel constraints (a resize recomposes — slots must relayout).
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val fit =
-                    computeContentFit(
+                    composeContentFit(
                         viewBox = viewBox,
                         canvasSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
                         contentScale = contentScale,

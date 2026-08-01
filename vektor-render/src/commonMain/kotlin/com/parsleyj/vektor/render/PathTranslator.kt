@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PathOperation
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.path.arcToCubics
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.style.FillRule
 

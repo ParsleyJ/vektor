@@ -431,7 +431,7 @@ private fun flattenQuad(
  * the current point to the arc endpoint.
  *
  * Otherwise the ellipse is sampled parametrically using the E(θ) formula
- * (same rotation math as the render-module's `arcToCubics`). N is derived
+ * (same rotation math as [arcToCubics]). N is derived
  * from |deltaTheta| / [ARC_MAX_RADS_PER_CHORD], clamped to
  * [[ARC_SEGMENTS_MIN], [ARC_SEGMENTS_MAX]]. The last sample is pinned to
  * the authored endpoint ([arc.x], [arc.y]) to prevent float-drift gaps.

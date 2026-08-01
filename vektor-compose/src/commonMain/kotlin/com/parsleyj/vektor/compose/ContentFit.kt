@@ -13,8 +13,10 @@ import kotlin.math.roundToInt
  * Computes the viewBox-to-canvas fit affine for the Compose adapter, mapping
  * viewBox user-space coordinates into [canvasSize] pixel coordinates.
  *
- * Unlike the SVG-native fit (`viewBoxFit`, used by `rasterize`), the Compose
- * adapter does **not** consult the document's own `preserveAspectRatio`: fit is
+ * Unlike its headless sibling (`headlessContentFit` in the render module's
+ * `Rasterize.kt`, which honours the document's own `preserveAspectRatio` via
+ * `viewBoxFit`), the Compose adapter does **not** consult
+ * `preserveAspectRatio`: fit is
  * driven entirely by the caller-supplied [contentScale] and [alignment], for
  * API parity with `androidx.compose.foundation.Image`. There is intentionally
  * no `ContentScale` → `PreserveAspectRatio` mapping table — the scale factor is
@@ -55,7 +57,7 @@ import kotlin.math.roundToInt
  *   [Alignment.align] so RTL anchoring resolves correctly.
  * @return An [Affine] mapping viewBox user-space points to canvas pixels.
  */
-internal fun computeContentFit(
+internal fun composeContentFit(
     viewBox: Rect?,
     canvasSize: Size,
     contentScale: ContentScale,
