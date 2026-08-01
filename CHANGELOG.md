@@ -20,6 +20,11 @@ git tag and any artifact publishing happen separately.
 - **Slot dispatch** — `slotResolver` replaces any matched SVG node with a
   developer `@Composable`, positioned, transformed, and clipped to the node's
   place; unrelated mutations skip the slot's recomposition.
+- **Compose-native animation bindings** — `@Composable AnimatedVektor(document,
+  …) { animate(target, attr, value / transform) }` animates a document with
+  Compose's own animation runtime by declaring attribute bindings instead of a
+  per-frame `doc.set` fold (#166). Missing/mismatched targets warn and skip; base
+  assets preload once via the new public `loadSvgAssets` seam in `:vektor-render`.
 - **Headless rasterization** — `rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.

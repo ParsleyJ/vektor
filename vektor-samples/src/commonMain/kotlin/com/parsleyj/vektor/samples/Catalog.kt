@@ -477,6 +477,14 @@ object Catalog {
                             content = { DashRevealSample() },
                         ),
                         CustomExample(
+                            title = "Animated bindings",
+                            description =
+                                "AnimatedVektor drives a pulsing circle (direct SvgCircle.R binding) " +
+                                    "and a fading square (Style transform binding) from one " +
+                                    "rememberInfiniteTransition — no per-frame doc.set fold.",
+                            content = { AnimatedVektorSample() },
+                        ),
+                        CustomExample(
                             title = "Debug overlay",
                             description =
                                 "The same document with Vektor's debug overlay enabled: node bounds, " +

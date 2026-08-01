@@ -15,11 +15,14 @@ that will catch you* — and to the ones you should extend.
 | `WptCorpusSuiteTest` | same | Chromium PNGs (committed) | Curated W3C web-platform-tests `/svg` slice — one feature per file, floors in `corpus/wpt-expected.toml` |
 | `SmokeSuiteTest` | same | tiny self-contained fixtures | The suite harness itself (policy branches, scoring) |
 | Headless `*RenderTest` | `vektor-render/.../headless/` | per-test pixel assertions | Feature-targeted pixel proofs without a corpus |
+| `ConformanceTraceabilityTest` | `vektor-conformance/src/test/` | SVG 1.1 requirement catalog (`docs/conformance/`) | Every `implemented` requirement has a covering `@covers`-tagged test and every marker names a real id — graduated enforcement, ADR-0023 |
+| Compose UI tests | `*.composition.*` packages in `vektor-compose` / `vektor-samples` (opt-in `-Pcomposition`) | Compose test clock | Composition contracts: slot dispatch, recomposition scoping, onIssue liveness, overlays, semantics, catalog navigation |
 | `PerfProbe` | `vektor-render` (opt-in) | perf targets | `RUN_PERF=1 ./gradlew :vektor-render:jvmTest --tests "*PerfProbe*"` — soft targets, not CI-gated (`docs/perf-baseline.md`) |
+| `AnimatedVektorPerfProbe` | `vektor-compose` (opt-in) | perf targets | Same `RUN_PERF=1` gating — the `AnimatedVektor` per-frame fold + re-projection cost (`docs/perf-baseline.md`) |
 
-One metric everywhere: **luma×alpha SSIM** (Rec.601 luma × alpha), floor-pinned
-per fixture. Floors are *ratchets*: `floor(measured) − margin`, so scores may
-drift within the margin but a real regression fails loudly.
+One metric on every pixel suite: **luma×alpha SSIM** (Rec.601 luma × alpha),
+floor-pinned per fixture. Floors are *ratchets*: `floor(measured) − margin`, so
+scores may drift within the margin but a real regression fails loudly.
 
 ## Manifest policy (`expected.toml` and friends)
 
@@ -45,8 +48,9 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 | Style cascade / inheritance | `vektor-core/style` unit tests | `CascadeStyleTest` + resvg suite |
 | Projection (geometry, paint, text, clip/mask/filter) | `vektor-core/projection` unit tests + a pixel proof | resvg suite + corpora — most fixture floors live here |
 | Renderer / platform actuals | headless `*RenderTest` | resvg suite (JVM/Skiko path); **note Android actuals have no pixel oracle in CI — test on device/emulator** |
-| Compose layer (Vektor, slots, painter) | `vektor-compose` tests | compose tests only — pixel suites don't exercise composition |
+| Compose layer (Vektor, AnimatedVektor, slots, painter) | `vektor-compose` tests | compose tests only — pixel suites don't exercise composition |
 | New rendered feature | see the ADR-0013 decision tree in [`adding-a-feature.md`](adding-a-feature.md#c-prove-it-which-tests-adr-0013-decision-tree) | — |
+| A test that proves an SVG 1.1 normative statement | tag it `@covers SVG11.<section>.<ordinal>` and graduate the catalog entry to `implemented` (`docs/conformance/README.md`) | `ConformanceTraceabilityTest` fails on an `implemented` requirement with no covering test, and on markers naming unknown ids |
 
 ## Practical notes
 
@@ -63,6 +67,9 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 - Corpus suites print an *advisory* score table when their `ENFORCE_FLOORS`
   flag is off — that mode exists only for re-pinning after adding fixtures
   (one run yields a ready-to-pin floor table).
+- Two env-gated diagnostic probes live beside the suites (dev tools, never
+  CI-run): `FeImageDebugProbe` (`RUN_FEIMAGE_DEBUG=1`) and
+  `ShapeFixtureScoreProbe` (`RUN_SCORE_PROBE=1`).
 - SSIM is lenient on flat/uniform images (two solid rectangles of different
   colors can still score ~84) — a suspiciously-passing new fixture deserves a
   visual diff before you trust it.

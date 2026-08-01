@@ -52,8 +52,11 @@ container builder has a detached `Build.*` twin returning the node un-appended,
 for use as edit payloads. The attribute helper DSLs (`style { }`,
 `transform { }`, color/angle builders) are specified in **ADR-0004**.
 Consumers needing `implementation(projects.vektorBuild)`: `:vektor-parser` and
-`:vektor-samples` main; test source sets of core/render/compose. `vektor-build`
-is in the detekt KDoc gate's hardcoded module list (root `build.gradle.kts`).
+`:vektor-samples` main; test source sets of core/render. `:vektor-compose`
+`commonMain` uses `api(projects.vektorBuild)` instead — its `AnimatedVektor`
+binding DSL exposes `@VektorDsl` and the `set`/`get` lenses publicly.
+`vektor-build` is in the detekt KDoc gate's hardcoded module list (root
+`build.gradle.kts`).
 
 ## Feature semantics (glossary)
 
@@ -131,6 +134,19 @@ skipped SVG2 forms: **ADR-0015**.
 synthesized as ordinary `SvgG` nodes at **projection time** (one per placement
 vertex) and re-projected through the normal walk — no new renderer code path.
 Full geometry spec and consequence table: **ADR-0016**.
+
+### `AnimatedVektor` — Compose-native animation bindings (#166)
+
+`@Composable AnimatedVektor(document, …, bindings)` (`:vektor-compose`) is a
+sibling of `Vektor`: the trailing `context(AnimationBindingScope)` block
+declares `(target, Attribute)` bindings — four `animate` overloads,
+(`NodeId` | svg-id `String`) × (value | transform) — re-collected per
+recomposition and folded over the base document with `set(...)` into a plain
+`val`, then delegated to `Vektor` verbatim. Compose owns all timing; bindings
+fold in declaration order, last wins. Missing or type-mismatched targets warn
+through `onIssue` and are skipped. The base document's `<image>` assets preload
+once per `(document, assetResolver)` via the public `loadSvgAssets` seam in
+`:vektor-render`. Recipe: `docs/recipes/animated-vektor-bindings.md`.
 
 ### Acceptance paths for non-resvg features (ADR-0013)
 

@@ -21,6 +21,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.vektorRender)
+            // api: AnimatedVektor's binding DSL exposes vektor-build types in
+            // its public surface (@VektorDsl on AnimationBindingScope) and
+            // consumers call the public set/get lenses to build bindings.
+            api(projects.vektorBuild)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
             implementation(libs.compose.foundation)
@@ -30,7 +34,6 @@ kotlin {
             implementation(libs.kotlinx.coroutinesTest)
             // Shared cross-module test helpers (Koin override, TestColors).
             implementation(projects.vektorTestSupport)
-            implementation(projects.vektorBuild)
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
             implementation(compose.uiTest)
         }
