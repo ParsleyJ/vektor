@@ -38,8 +38,8 @@ import kotlin.math.roundToInt
  * composite paint), never the filter input. The unfiltered pass-through
  * early-outs below (empty graph, blur σ ≤ 0, morphology radius ≤ 0) still
  * DROP [opacity]; the skiko reference wraps those in a group-alpha layer.
- * TODO(GREEN #198/#204 parity): apply the group alpha on the pass-through
- * paths when the Android GREEN work lands.
+ * TODO(#198/#204 parity): apply the group alpha on the pass-through paths
+ * once the Android primitive implementations land.
  */
 internal actual fun renderWithEffect(
     scope: DrawScope,
@@ -148,19 +148,19 @@ private fun renderViaFlood(
  *
  * Android exposes no *purpose-built* convolution `RenderEffect` (no
  * `createConvolveEffect`, and `ColorMatrixColorFilter` is a per-pixel colour op,
- * not a spatial kernel) — but the GREEN impl is NOT limited to the CPU. An AGSL
- * `RuntimeShader` via `RenderEffect.createRuntimeShaderEffect` (API ≥ 33) can
+ * not a spatial kernel) — but the implementation is NOT limited to the CPU.
+ * An AGSL `RuntimeShader` via `RenderEffect.createRuntimeShaderEffect` (API ≥ 33) can
  * sample neighbour texels to run this separable kernel on the GPU, plugging into
  * the same `RenderNode` path as the blur; raw GLES (`android.opengl.*`, ES3) is a
  * broader-reach option that can also cover the software-canvas tier. A CPU
  * offscreen pass (mirroring [renderViaMorphology]) stays the deterministic,
  * headless-safe fallback.
  *
- * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
- * FLT-6's [renderViaMorphology] stub. The behaviour is still proven absent by the
- * Skiko-graded reference render tests.
+ * Not implemented yet: renders [drawChildren] UNFILTERED (pass-through), like
+ * [renderViaMorphology]. The gap is pinned by the Skiko-graded reference
+ * render tests.
  *
- * TODO(GREEN #204): apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
+ * TODO(#204): apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
  *   gain `1 / [plan].divisor`, [plan].bias, anchor [plan].targetX × [plan].targetY,
  *   [plan].edgeMode, [plan].preserveAlpha) — prefer a `createRuntimeShaderEffect`
  *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
@@ -175,7 +175,7 @@ private fun renderViaConvolveMatrix(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    // RED stub: no convolution applied yet — render unfiltered. See TODO above.
+    // Not implemented yet: no convolution applied yet — render unfiltered. See TODO above.
     scope.drawChildren()
 }
 
@@ -184,7 +184,7 @@ private fun renderViaConvolveMatrix(
  *
  * Android exposes no *purpose-built* morphology `RenderEffect` (no
  * `createErodeEffect` / `createDilateEffect`, and `ColorMatrixColorFilter` is a
- * per-pixel colour op, not a spatial kernel) — but the GREEN impl is NOT limited
+ * per-pixel colour op, not a spatial kernel) — but the implementation is NOT limited
  * to the CPU. An AGSL `RuntimeShader` via `RenderEffect.createRuntimeShaderEffect`
  * (API ≥ 33) can take per-channel min/max over the neighbourhood on the GPU
  * (separable into two 1-D passes), plugging into the same `RenderNode` path as the
@@ -192,11 +192,11 @@ private fun renderViaConvolveMatrix(
  * cover the software-canvas tier. A CPU offscreen pass stays the deterministic,
  * headless-safe fallback.
  *
- * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
- * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
- * by the Skiko-graded reference render tests.
+ * Not implemented yet: renders [drawChildren] UNFILTERED (pass-through), like
+ * [renderViaComponentTransfer]. The gap is pinned by the Skiko-graded
+ * reference render tests.
  *
- * TODO(GREEN #203): apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
+ * TODO(#203): apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
  *   [plan].ry, per [plan].operator) — prefer a `createRuntimeShaderEffect`
  *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
  *   fallback — then composite at [opacity].
@@ -208,24 +208,24 @@ private fun renderViaMorphology(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    // RED stub: no erode/dilate applied yet — render unfiltered. See TODO above.
+    // Not implemented yet: no erode/dilate applied yet — render unfiltered. See TODO above.
     scope.drawChildren()
 }
 
 /**
  * Pure-translation path (`feOffset`, issue #199).
  *
- * The GREEN implementation must shift the source by ([AndroidEffectPlan.Offset.dx],
+ * The implementation must shift the source by ([AndroidEffectPlan.Offset.dx],
  * [AndroidEffectPlan.Offset.dy]) — on API ≥ 31 via a
  * `android.graphics.RenderEffect.createOffsetEffect` attached to a `RenderNode`
  * (mirroring [renderViaRenderNode]), with an offscreen-bitmap + `translate`
  * fallback for pre-API-31 / software canvases.
  *
- * RED-phase stub: renders [drawChildren] UNTRANSLATED (pass-through), mirroring
- * FLT-3's [renderViaComponentTransfer] stub. The behaviour is still proven absent
- * by the Skiko-graded reference render tests.
+ * Not implemented yet: renders [drawChildren] UNTRANSLATED (pass-through), like
+ * [renderViaComponentTransfer]. The gap is pinned by the Skiko-graded
+ * reference render tests.
  *
- * TODO(GREEN #199): translate the recorded children by ([plan].dx, [plan].dy) via
+ * TODO(#199): translate the recorded children by ([plan].dx, [plan].dy) via
  *   `RenderEffect.createOffsetEffect` on API ≥ 31, plus a software fallback that
  *   draws the offscreen bitmap at the offset; composite at [opacity].
  */
@@ -236,7 +236,7 @@ private fun renderViaOffset(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    // RED stub: no translation applied yet — render unfiltered. See TODO above.
+    // Not implemented yet: no translation applied yet — render unfiltered. See TODO above.
     scope.drawChildren()
 }
 
@@ -251,11 +251,11 @@ private fun renderViaOffset(
  * `RenderEffect.createRuntimeShaderEffect` (API ≥ 33) is a possible GPU
  * alternative but rarely worth it here.
  *
- * RED-phase stub: renders [drawChildren] UNFILTERED (pass-through), mirroring
- * FLT-2's pre-API-31 colour-matrix stub. The behaviour is still proven absent
- * by the Skiko-graded reference render tests.
+ * Not implemented yet: renders [drawChildren] UNFILTERED (pass-through), like
+ * the pre-API-31 colour-matrix path in [renderViaColorMatrix]. The gap is
+ * pinned by the Skiko-graded reference render tests.
  *
- * TODO(GREEN #198): apply [plan]'s four 256-entry LUTs per channel over an
+ * TODO(#198): apply [plan]'s four 256-entry LUTs per channel over an
  *   offscreen bitmap (read pixels, map each channel byte through its table,
  *   write back), then composite at [opacity]. A `createRuntimeShaderEffect`
  *   (API ≥ 33) LUT shader is an optional GPU alternative.
@@ -267,7 +267,7 @@ private fun renderViaComponentTransfer(
     opacity: Float,
     drawChildren: DrawScope.() -> Unit,
 ) {
-    // RED stub: no per-channel LUT application yet — render unfiltered. See TODO above.
+    // Not implemented yet: no per-channel LUT application yet — render unfiltered. See TODO above.
     scope.drawChildren()
 }
 
@@ -279,10 +279,10 @@ private fun renderViaComponentTransfer(
  * `android.graphics.ColorMatrixColorFilter` over the plan's 20-float matrix
  * (API ≥ 31), then draws the node back at [opacity].
  *
- * RED-phase stub: applies the colour filter but performs NO offscreen/software
+ * Incomplete: applies the colour filter but has NO offscreen/software
  * fallback for pre-API-31 or software canvases.
  *
- * TODO(GREEN #197): add a pre-API-31 / software-canvas fallback that applies
+ * TODO(#197): add a pre-API-31 / software-canvas fallback that applies
  *   the ColorMatrixColorFilter via an offscreen bitmap + paint colorFilter,
  *   mirroring [renderViaOffscreenFallback]. Wire the plan selection in
  *   [planAndroidEffect] accordingly if a fallback tier is introduced.
@@ -295,7 +295,7 @@ private fun renderViaColorMatrix(
     drawChildren: DrawScope.() -> Unit,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-        // RED stub: no pre-S fallback yet — render unfiltered. See TODO above.
+        // Not implemented yet: no pre-S fallback yet — render unfiltered. See TODO above.
         scope.drawChildren()
         return
     }

@@ -4,7 +4,7 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.Color
 
 /**
- * The SVG Tiny 1.2 `<solidColor>` element (issue #225, PAI-11): a
+ * The SVG Tiny 1.2 `<solidColor>` element (issue #225): a
  * DEFINITIONAL PAINT-SERVER leaf defining a single solid paint —
  * a colour ([solidColor]) multiplied by an alpha ([solidOpacity]) —
  * referenceable as `fill="url(#id)"` / `stroke="url(#id)"`.

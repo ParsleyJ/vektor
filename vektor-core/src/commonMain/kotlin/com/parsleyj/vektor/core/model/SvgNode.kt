@@ -865,8 +865,8 @@ sealed interface FilterPrimitive {
      * (`matrix`, `saturate`, `hueRotate`, `luminanceToAlpha`) as a
      * [ColorMatrixType] sum — and the projection lowers each to the
      * single expanded 20-float RGBA matrix in [RenderEffectSpec.ColorMatrix].
-     * This two-stage design lets FLT-8 (CSS filter-functions, issue #206)
-     * lower directly to [ColorMatrixType] without re-parsing SVG attributes,
+     * This two-stage design lets CSS filter-functions (issue #206) lower
+     * directly to [ColorMatrixType] without re-parsing SVG attributes,
      * and it means renderers never need to inspect `type`.
      *
      * **Gotcha:** an unknown or absent `type` keyword at parse time falls
@@ -1488,8 +1488,8 @@ sealed interface TransferFunction {
  * projection lowers every variant to the single expanded 20-float RGBA
  * matrix carried by [RenderEffectSpec.ColorMatrix] (see `colorMatrixFor`
  * in `FilterProjection.kt`); the model layer stays Compose-free and
- * re-usable (FLT-8/issue #206 lowers CSS filter-functions to these same
- * variants without touching SVG attribute parsing).
+ * re-usable (CSS filter-functions, issue #206, lower to these same variants
+ * without touching SVG attribute parsing).
  *
  * **Gotcha:** `saturate` and `hueRotate` operate on sRGB channel values,
  * not the SVG-default linearRGB `color-interpolation-filters`. Colours

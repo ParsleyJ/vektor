@@ -132,8 +132,8 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  * @param debug when non-`null`, overlays a debug/inspector layer (node
  *   bounds, ids, slot regions, and/or recomposition-flash highlights per
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
- *   content. `null` (the default) leaves the existing draw paths
- *   byte-identical — zero overhead. See [DebugOverlay] / [computeOverlay].
+ *   content. `null` (the default) leaves the draw paths untouched — zero
+ *   overhead. See [DebugOverlay] / [computeOverlay].
  */
 @Composable
 fun Vektor(
@@ -168,14 +168,13 @@ fun Vektor(
                 }
             }
         }
-    // Site A: the projection predicate IS the resolver's single match
-    // decision, so projection and the overlay walk cannot disagree about
-    // which nodes are slots. The prepared memo re-keys on slotResolver.keys
-    // (not just isSlot's lambda identity) so a behaviour-changing matcher
-    // paired with a changed keys re-projects; a stable keys never
-    // re-projects on resize.
+    // The projection predicate IS the resolver's single match decision, so
+    // projection and the overlay walk cannot disagree about which nodes are
+    // slots. The prepared memo re-keys on slotResolver.keys (not just isSlot's
+    // lambda identity) so a behaviour-changing matcher paired with a changed
+    // keys re-projects; a stable keys never re-projects on resize.
     val isSlot = remember(slotResolver) { slotResolver.matches }
-    // Issue #50: produceState is keyed on (document, assetResolver,
+    // produceState is keyed on (document, assetResolver,
     // slotResolver.keys, isSlot) — NOT onIssue — so a fresh onIssue with those
     // keys unchanged leaves the IN-FLIGHT prepareSvg reporting to the OLD
     // callback. rememberUpdatedState yields a State whose .value tracks the
@@ -189,10 +188,10 @@ fun Vektor(
     // One seam: load + project, async. Seeded with the synchronous projection
     // of the UNLOADED document so frame 0 draws the document immediately
     // (unresolved images reserve their bounds), then prepareSvg swaps in the
-    // loaded version when its asset load completes. Keyed exactly as the old
-    // produceState (document, assetResolver) unioned with the old tree memo
-    // (slotResolver.keys, isSlot), so the recomposition/skip profile is
-    // unchanged.
+    // loaded version when its asset load completes. Keyed on everything the
+    // projection depends on — the document and asset resolver plus the slot
+    // identity (slotResolver.keys, isSlot) — and nothing else, so a resize
+    // never re-projects.
     val prepared by produceState(
         initialValue = prepareSvgUnloaded(document, isSlot, liveOnIssue),
         document,
@@ -210,8 +209,8 @@ fun Vektor(
 
     // Flash state — only allocated when debug?.flash != null.
     // When flash is null these three remembers evaluate to null/emptyMap/0 but
-    // the results are never read (all usage sites are gated on debug?.flash != null),
-    // so the #72 paths remain byte-identical in behaviour.
+    // the results are never read (every usage site is gated on
+    // debug?.flash != null), so the non-debug draw paths pay nothing.
     val flashStarts = remember { mutableStateMapOf<NodeId, Long>() }
     var prevSnapshot by remember { mutableStateOf<Map<NodeId, Rect>>(emptyMap()) }
     val nowNanosState = remember { mutableLongStateOf(0L) }
@@ -245,7 +244,7 @@ fun Vektor(
         if (!hasSlots) {
             // Fast path (no slots): one fill-the-Box Canvas, fit recomputed
             // in the draw lambda from DrawScope.size so a resize repaints
-            // without recomposing. Byte-for-byte the pre-slot draw.
+            // without recomposing.
             Canvas(Modifier.fillMaxSize()) {
                 val fit =
                     composeContentFit(
@@ -265,7 +264,7 @@ fun Vektor(
                     // withFrameNanos gives us a live frame timestamp from the SAME
                     // MonotonicFrameClock as the frame loop, so start and now share one
                     // timebase and flashAlpha ramps correctly 1→0 instead of being
-                    // pruned immediately (the M1 fix).
+                    // pruned immediately.
                     LaunchedEffect(prepared) {
                         val curr = overlaySnapshot(prepared.canvasTree(Affine.identity()))
                         val changed = flashDiff(prevSnapshot, curr)
@@ -342,7 +341,7 @@ fun Vektor(
                         // withFrameNanos gives us a live frame timestamp from the SAME
                         // MonotonicFrameClock as the frame loop, so start and now share one
                         // timebase and flashAlpha ramps correctly 1→0 instead of being
-                        // pruned immediately (the M1 fix).
+                        // pruned immediately.
                         LaunchedEffect(canvasTree) {
                             val curr = overlaySnapshot(canvasTree)
                             val changed = flashDiff(prevSnapshot, curr)
