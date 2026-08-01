@@ -2,11 +2,11 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:AttributeCoercion.kt$internal fun parseSvgFontStretch(raw: String): FontStretch?</ID>
-    <ID>CyclomaticComplexMethod:AttributeCoercion.kt$internal fun parseSvgMixBlendMode(raw: String): BlendMode?</ID>
-    <ID>CyclomaticComplexMethod:AttributeCoercion.kt$internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio?</ID>
-    <ID>CyclomaticComplexMethod:AttributeCoercion.kt$private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse?</ID>
-    <ID>CyclomaticComplexMethod:AttributeCoercion.kt$private fun parseBasicShapeInset(body: String): BasicShape.Inset?</ID>
+    <ID>CyclomaticComplexMethod:FontCoercion.kt$internal fun parseSvgFontStretch(raw: String): FontStretch?</ID>
+    <ID>CyclomaticComplexMethod:RenderingCoercion.kt$internal fun parseSvgMixBlendMode(raw: String): BlendMode?</ID>
+    <ID>CyclomaticComplexMethod:GeometryCoercion.kt$internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio?</ID>
+    <ID>CyclomaticComplexMethod:BasicShapeCoercion.kt$private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse?</ID>
+    <ID>CyclomaticComplexMethod:BasicShapeCoercion.kt$private fun parseBasicShapeInset(body: String): BasicShape.Inset?</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun cascadeNode( node: SvgNode, inherited: Style, ): SvgNode</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
     <ID>CyclomaticComplexMethod:ClipProjection.kt$ClipProjection$fun resolve( doc: SvgDocument, clipPath: ClipPathValue?, targetBounds: Rect, visited: Set&lt;String&gt;, lower: ClipChildLowering, strokeWidth: Float = 0f, fontSize: Float = 16f, ): ClipResolution</ID>
@@ -128,7 +128,6 @@
     <ID>NestedBlockDepth:SlotBox.kt$private fun accumulateSlots( tree: List&lt;Renderable&gt;, parent: Affine, resolver: SlotResolver, onIssue: (SvgIssue) -&gt; Unit, out: MutableList&lt;PlacedSlot&gt;, )</ID>
     <ID>NestedBlockDepth:XmlPull.kt$XmlPull$fun next(): XmlEvent</ID>
     <ID>NestedBlockDepth:XmlPull.kt$XmlPull$private fun readAttributes()</ID>
-    <ID>TooManyFunctions:AttributeCoercion.kt$com.parsleyj.vektor.parser.internal.AttributeCoercion.kt</ID>
     <ID>TooManyFunctions:Build.kt$Build</ID>
     <ID>TooManyFunctions:ClipProjection.kt$ClipProjection</ID>
     <ID>TooManyFunctions:ComposeCanvasRenderer.kt$ComposeCanvasRenderer : TreeRenderer</ID>

@@ -1,0 +1,199 @@
+package com.parsleyj.vektor.parser.internal
+
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+
+// Numeric attribute coercers (#269, split from AttributeCoercion.kt): the
+// number/length/angle tier map and its parsers.
+
+// ---- number parsing: the tier map ------------------------------------------
+// An attribute-level numeric value parses through exactly ONE of these, picked
+// by the grammar the attribute accepts — do not add another float parser:
+//   * parseSvgFloat   — bare `<number>`, no units (filter-primitive numerics).
+//   * parseSvgNumber  — `<number>` with the `px` alias only (geometry
+//                       presentation attributes).
+//   * parseSvgLength  — full `<length>` with units (%/px/pt/pc/mm/cm/in/em/ex).
+//   * parseSvgOpacity — `<alpha-value>`: number or percentage, clamped [0, 1].
+// Character-STREAM microgrammars deliberately own their scanners locally and
+// must not be routed through the helpers above: path data
+// (PathDataParser.readNumber — packed forms like `1.5.5` split by grammar),
+// transform lists (TransformParser.readNumber — charset run + validation),
+// CSS filter-function tokens (CssFilterFunctions), and CSS color components
+// (vektor-core's CssColorParser, which cannot depend on this module).
+
+/**
+ * Parse a bare `<number>` attribute value — no unit suffixes at all.
+ *
+ * Used for the unitless numeric attributes (filter-primitive scalars such as
+ * `stdDeviation`, `surfaceScale`, `k1..k4`, light-source coordinates). For
+ * the `px`-alias form use [parseSvgNumber]; for full units use
+ * [parseSvgLength]. See the tier map above.
+ */
+internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
+
+/** Shared `<list-of-Ts>` separator run: commas and/or whitespace. */
+/** Separator for whitespace-and/or-comma value lists (viewBox, points, dash-array). */
+internal val LIST_SEPARATORS = Regex("[\\s,]+")
+
+/**
+ * Parse a presentation-attribute number that may carry a `px` suffix.
+ *
+ * Accepts a plain float (`"3"`, `"-1.5"`, `"0.25"`) or the same with a
+ * trailing `px` (`"3px"`) — `px` is treated as a 1:1 user-unit alias.
+ * Any other unit (`em`, `%`, `pt`, …) → `null`; the caller warns and
+ * leaves the attribute unset.
+ *
+ * Distinct from [parseSvgFloat] (bare numbers only) and [parseSvgLength]
+ * (full unit grammar) — see the tier map above [parseSvgFloat].
+ *
+ * @return the value in user units, or `null` if unparseable or an
+ *   unsupported unit suffix is present.
+ */
+internal fun parseSvgNumber(raw: String): Float? {
+    val trimmed = raw.trim()
+    val s = if (trimmed.endsWith("px")) trimmed.dropLast(2) else trimmed
+    // Strict: no whitespace between the number and a stripped suffix
+    // (keeps behavior deterministic across JVM/JS float parsing).
+    if (s != s.trim()) return null
+    return s.toFloatOrNull()
+}
+
+/**
+ * Parse an opacity-valued attribute (`fill-opacity`, `stroke-opacity`,
+ * `opacity`) to a number clamped into `[0, 1]`.
+ *
+ * Accepts a plain number (`"0.5"`, `"1"`, `"2"`→clamped to `1`) **and** a
+ * percentage (`"50%"`→`0.5`), per the CSS opacity grammar. `px` is **not**
+ * accepted (opacity is unitless). Unparseable input (other units,
+ * non-numeric) returns `null`; the caller warns and leaves the attribute
+ * unset.
+ *
+ * @return the clamped opacity in `[0, 1]`, or `null` if unparseable.
+ */
+internal fun parseSvgOpacity(raw: String): Float? {
+    val trimmed = raw.trim()
+    val value: Float =
+        if (trimmed.endsWith("%")) {
+            val num = trimmed.dropLast(1).toFloatOrNull() ?: return null
+            num / 100f
+        } else {
+            trimmed.toFloatOrNull() ?: return null
+        }
+    return value.coerceIn(0f, 1f)
+}
+
+/**
+ * Parse an SVG `<angle>` value (issue #185) into a magnitude in DEGREES.
+ *
+ * Accepts the four CSS angle units (case-insensitive suffix):
+ * - bare number or `deg` suffix → value as-is (already in degrees)
+ * - `rad` → value × 180/π
+ * - `grad` → value × 0.9 (400 grad = 360°)
+ * - `turn` → value × 360
+ *
+ * Returns `null` when the numeric part is missing or non-numeric, or the unit
+ * suffix is not one of the above. Sign is preserved.
+ */
+internal fun parseSvgAngle(raw: String): Float? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val (numStr, unit) = splitAngleUnit(trimmed)
+    val num = numStr.toFloatOrNull() ?: return null
+    return when (unit.lowercase()) {
+        "", "deg" -> num
+        "rad" -> (num * 180.0 / kotlin.math.PI).toFloat()
+        "grad" -> num * 0.9f
+        "turn" -> num * 360f
+        else -> null
+    }
+}
+
+/**
+ * Split a trimmed angle string into its numeric prefix and unit suffix.
+ *
+ * Scans backwards from the end of [s] consuming ASCII letters to find the
+ * unit suffix; the remainder is the numeric part. A string with no trailing
+ * letters returns the whole string as the numeric part with an empty unit.
+ */
+private fun splitAngleUnit(s: String): Pair<String, String> {
+    var unitStart = s.length
+    while (unitStart > 0 && s[unitStart - 1].isLetter()) {
+        unitStart--
+    }
+    return s.substring(0, unitStart) to s.substring(unitStart)
+}
+
+/**
+ * SVG `<length>` unit suffixes paired with their [LengthUnit], in
+ * match order. Iterated by [parseSvgLength]; the first suffix that the
+ * trimmed value ends with wins. A bare number (no suffix) is
+ * [LengthUnit.USER].
+ *
+ * The order is load-bearing: matching is a first-`endsWith`-wins scan,
+ * so do not reorder the entries or convert this to a `Map`. A `Map`
+ * cannot express suffix matching (lookup is by key equality, not
+ * suffix), and reordering changes which suffix wins for any value whose
+ * tail matches more than one entry.
+ */
+private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
+    listOf(
+        "%" to LengthUnit.PERCENT,
+        "px" to LengthUnit.PX,
+        "pt" to LengthUnit.PT,
+        "pc" to LengthUnit.PC,
+        "mm" to LengthUnit.MM,
+        "cm" to LengthUnit.CM,
+        "in" to LengthUnit.IN,
+        "em" to LengthUnit.EM,
+        "ex" to LengthUnit.EX,
+    )
+
+/**
+ * Parse an SVG `<length>` value: a number with an optional unit
+ * suffix (`%`, `px`, `pt`, `pc`, `mm`, `cm`, `in`, `em`, `ex`). A bare
+ * number is a user-space coordinate. Returns `null` on anything else.
+ *
+ * The widest tier of the number parsers — see the tier map above
+ * [parseSvgFloat]; use the narrower [parseSvgNumber] / [parseSvgFloat]
+ * when the attribute's grammar does not admit units.
+ */
+internal fun parseSvgLength(raw: String): Length? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    for ((suffix, unit) in LENGTH_UNITS) {
+        if (trimmed.endsWith(suffix)) {
+            val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
+            return Length(num, unit)
+        }
+    }
+    val num = trimmed.toFloatOrNull() ?: return null
+    return Length(num, LengthUnit.USER)
+}
+
+/**
+ * First number of a whitespace/comma-separated list — `<text>`/`<tspan>`
+ * x/y/dx/dy accept LISTS (per-glyph positioning); the parser honours the first
+ * value only.
+ */
+internal fun parseSvgFirstNumber(raw: String): Float? =
+    raw
+        .trim()
+        .split(' ', ',', '\t', '\n')
+        .firstOrNull { it.isNotEmpty() }
+        ?.toFloatOrNull()
+
+/**
+ * Full whitespace/comma-separated number list — `<text>`/`<tspan>`
+ * `x`/`y`/`dx`/`dy`/`rotate` per-character lists (issue #201). Parsing stops
+ * at the first unparseable token (best-effort prefix, mirroring SVG's
+ * error-recovery for list attributes); an empty/blank attribute yields an
+ * empty list. The first entry always agrees with [parseSvgFirstNumber].
+ */
+internal fun parseSvgNumberList(raw: String): List<Float> {
+    val out = mutableListOf<Float>()
+    for (token in raw.trim().split(' ', ',', '\t', '\n')) {
+        if (token.isEmpty()) continue
+        out += token.toFloatOrNull() ?: break
+    }
+    return out
+}
