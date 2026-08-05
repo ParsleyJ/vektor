@@ -31,9 +31,7 @@
     <ID>CyclomaticComplexMethod:PathDataParser.kt$PathScanner$fun readNumber(): Float?</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt$internal fun parseSvgPathData(raw: String): PathDataParse</ID>
     <ID>CyclomaticComplexMethod:PatternProjection.kt$private fun projectTileImage(node: SvgImage): ImageLike?</ID>
-    <ID>CyclomaticComplexMethod:ProjectGeometry.kt$BasicShapesProjectGeometry$private fun projectImage( node: SvgImage, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, ): ImageLike?</ID>
     <ID>CyclomaticComplexMethod:ProjectGeometry.kt$BasicShapesProjectGeometry$private fun projectNode( node: SvgNode, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, mode: ProjectionMode = ProjectionMode.Rendered, ): Renderable?</ID>
-    <ID>CyclomaticComplexMethod:ProjectGeometry.kt$private fun nodeCullBound(node: SvgNode): Rect?</ID>
     <ID>CyclomaticComplexMethod:RenderWithEffect.android.kt$internal actual fun renderWithEffect( scope: DrawScope, bounds: Rect, effect: FilterGraphSpec, opacity: Float, drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, drawChildren: DrawScope.() -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:RenderWithEffect.skiko.kt$internal actual fun renderWithEffect( scope: DrawScope, bounds: Rect, effect: FilterGraphSpec, opacity: Float, drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, drawChildren: DrawScope.() -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:ShapeGeometry.kt$JoinWalker$fun advance( cmd: PathCommand, hw: Float, miterLimit: Float, acc: MiterAccumulator, )</ID>
@@ -48,7 +46,6 @@
     <ID>CyclomaticComplexMethod:Vektor.kt$@Composable fun Vektor( document: SvgDocument, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center, contentDescription: String? = null, assetResolver: AssetResolver = DefaultAssetResolver, onIssue: (SvgIssue) -&gt; Unit = {}, slotResolver: SlotResolver = NoopSlotResolver, debug: DebugOverlay? = null, )</ID>
     <ID>CyclomaticComplexMethod:XmlPull.kt$XmlPull$fun next(): XmlEvent</ID>
     <ID>CyclomaticComplexMethod:XmlPull.kt$XmlPull$private fun readAttributes()</ID>
-    <ID>LargeClass:ProjectGeometry.kt$BasicShapesProjectGeometry : ProjectGeometry</ID>
     <ID>LongMethod:AndroidEffectPlan.kt$internal fun planAndroidEffect( effect: RenderEffectSpec, hardwareAccelerated: Boolean, apiLevel: Int, ): AndroidEffectPlan</ID>
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun cascadeNode( node: SvgNode, inherited: Style, ): SvgNode</ID>
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
@@ -68,9 +65,7 @@
     <ID>LongMethod:PathBounds.kt$internal fun pathTightBounds(data: PathData): Rect?</ID>
     <ID>LongMethod:PathDataParser.kt$internal fun parseSvgPathData(raw: String): PathDataParse</ID>
     <ID>LongMethod:PatternResolution.kt$internal fun resolvePattern( doc: SvgDocument, target: SvgPattern, bounds: Rect, alpha: Float, onIssue: IssueSink, visited: Set&lt;String&gt;, ): ResolvedPaint</ID>
-    <ID>LongMethod:ProjectGeometry.kt$BasicShapesProjectGeometry$private fun projectImage( node: SvgImage, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, ): ImageLike?</ID>
     <ID>LongMethod:ProjectGeometry.kt$BasicShapesProjectGeometry$private fun projectNode( node: SvgNode, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, mode: ProjectionMode = ProjectionMode.Rendered, ): Renderable?</ID>
-    <ID>LongMethod:ProjectGeometry.kt$private fun nodeCullBound(node: SvgNode): Rect?</ID>
     <ID>LongMethod:Rasterize.kt$suspend fun rasterize( document: SvgDocument, size: IntSize, density: Density = Density(1f), background: Color = Color.Transparent, padding: PaddingValues = PaddingValues(0.dp), viewId: String? = null, assetResolver: AssetResolver = DataUriAssetResolver(), onIssue: (SvgIssue) -&gt; Unit = {}, imageDecoder: ImageDecoder? = null, ): RasterizeResult</ID>
     <ID>LongMethod:RenderWithEffect.skiko.kt$internal actual fun renderWithEffect( scope: DrawScope, bounds: Rect, effect: FilterGraphSpec, opacity: Float, drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, drawChildren: DrawScope.() -&gt; Unit, )</ID>
     <ID>LongMethod:RenderWithMask.android.kt$internal actual fun renderWithMask( scope: DrawScope, region: Rect, maskType: MaskType, drawMaskContent: DrawScope.() -&gt; Unit, drawMaskedContent: DrawScope.() -&gt; Unit, )</ID>
@@ -95,11 +90,6 @@
     <ID>LongParameterList:PatternProjection.kt$( node: SvgNode, style: Style, path: PathData, bounds: Rect, doc: SvgDocument, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
     <ID>LongParameterList:PatternProjection.kt$( tile: List&lt;SvgNode&gt;, contentUnits: PatternContentUnits, hostBounds: Rect, doc: SvgDocument, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
     <ID>LongParameterList:PatternResolution.kt$( doc: SvgDocument, target: SvgPattern, bounds: Rect, alpha: Float, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
-    <ID>LongParameterList:ProjectGeometry.kt$BasicShapesProjectGeometry$( node: SvgNode, points: List&lt;Point&gt;, style: Style, closed: Boolean, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, )</ID>
-    <ID>LongParameterList:ProjectGeometry.kt$BasicShapesProjectGeometry$( node: SvgNode, style: Style, path: PathData, bounds: Rect, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, )</ID>
-    <ID>LongParameterList:ProjectGeometry.kt$BasicShapesProjectGeometry$( node: SvgText, anchor: Point, flattened: TextFlattening.FlattenedText, textAnchor: TextAnchor, localBounds: Rect, clip: ClipDefinition?, ctx: ProjectionContext, )</ID>
-    <ID>LongParameterList:ProjectGeometry.kt$BasicShapesProjectGeometry$( shapeRenderable: Renderable?, pathLike: PathLike?, style: Style, ctx: ProjectionContext, parentCtm: Affine, visited: Set&lt;String&gt;, mode: ProjectionMode = ProjectionMode.Rendered, )</ID>
-    <ID>LongParameterList:ProjectGeometry.kt$BasicShapesProjectGeometry$( style: Style, ctx: ProjectionContext, raw: Renderable?, parentCtm: Affine, visited: Set&lt;String&gt;, mode: ProjectionMode, )</ID>
     <ID>LongParameterList:RenderWithEffect.android.kt$( scope: DrawScope, bounds: Rect, effect: FilterGraphSpec, opacity: Float, drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, drawChildren: DrawScope.() -&gt; Unit, )</ID>
     <ID>LongParameterList:RenderWithEffect.android.kt$( scope: DrawScope, bounds: Rect, offscreen: ImageBitmap, radiusX: Float, radiusY: Float, opacity: Float, )</ID>
     <ID>LongParameterList:RenderWithEffect.android.kt$( scope: DrawScope, bounds: Rect, source: ImageBitmap, shadow: ShadowGeometry, blurRadius: Float, opacity: Float, )</ID>
@@ -135,7 +125,6 @@
     <ID>TooManyFunctions:ParseContext.kt$ParseContext</ID>
     <ID>TooManyFunctions:PathBounds.kt$com.parsleyj.vektor.core.path.PathBounds.kt</ID>
     <ID>TooManyFunctions:PatternProjection.kt$com.parsleyj.vektor.core.paint.internal.PatternProjection.kt</ID>
-    <ID>TooManyFunctions:ProjectGeometry.kt$BasicShapesProjectGeometry : ProjectGeometry</ID>
     <ID>TooManyFunctions:RenderWithEffect.android.kt$com.parsleyj.vektor.render.RenderWithEffect.android.kt</ID>
     <ID>TooManyFunctions:StyleAttributeReader.kt$StyleAttributeReader</ID>
     <ID>TooManyFunctions:SvgDocument.kt$SvgDocument</ID>

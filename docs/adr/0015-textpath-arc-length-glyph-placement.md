@@ -73,7 +73,7 @@ parallel to `Tspan` and `Tref`. It carries:
 
 #### Parser — `parseTextPath`
 
-`parseTextPath` in `ElementHandlers.kt` reads `href`, `startOffset`, and style
+`parseTextPath` in `TextHandlers.kt` reads `href`, `startOffset`, and style
 attributes, then recurses into the child content runs via the shared text-run
 walker. The referenced `<path>` is NOT resolved at parse time — the parser has
 no document id-map.
@@ -119,7 +119,7 @@ distinction.
 
 #### Render layout — `placeGlyphsOnPath` / `PathPlacedGlyph`
 
-`placeGlyphsOnPath` in `TextLayout.kt` converts a `<textPath>` `ResolvedTextRun`
+`placeGlyphsOnPath` in `TextPathLayout.kt` converts a `<textPath>` `ResolvedTextRun`
 into a `List<PathPlacedGlyph>`, one entry per Unicode character (not grapheme
 cluster — known limitation). The cursor walk:
 

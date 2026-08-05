@@ -6,7 +6,7 @@ backends** behind a single `expect/actual` seam
 
 | Backend | Source | Mechanism |
 |---|---|---|
-| **Skiko** — JVM, iOS, JS, Wasm | `skikoMain/RenderWithEffect.skiko.kt` | lowers the whole `FilterGraphSpec` to a composed Skia `ImageFilter` graph inside one `saveLayer` |
+| **Skiko** — JVM, iOS, JS, Wasm | `skikoMain/RenderWithEffect.skiko.kt` (+ `skikoMain/FilterNodeLowering.skiko.kt`, the per-node `RenderEffectSpec` → `ImageFilter` lowering) | lowers the whole `FilterGraphSpec` to a composed Skia `ImageFilter` graph inside one `saveLayer` |
 | **Android** | `androidMain/RenderWithEffect.android.kt` + `commonMain/AndroidEffectPlan.kt` | records children into a `RenderNode` (API ≥ 31, hardware canvas) or an offscreen `Bitmap`, then attaches a single `android.graphics.RenderEffect` |
 
 Skiko is the graded reference: the resvg / Chromium oracles
@@ -74,7 +74,7 @@ on this device; affected elements render without it
 Observe them with `rememberSvgIssues()` in Compose, or via
 `RasterizeResult.issues` headlessly. The decision table behind those warnings is
 `commonMain/AndroidEffectGaps.kt` — pure, commonly tested
-(`AndroidEffectGapsTest`), and mirroring `renderWithEffect.android.kt` arm for
+(`AndroidEffectGapsTest`), and mirroring `RenderWithEffect.android.kt` arm for
 arm. **When you close one of the issues above, delete its arm there in the same
 change** and update the row in this table; the reporting shrinks automatically.
 
@@ -103,7 +103,7 @@ The canonical, always-current version of this list is the KDoc on
 
 | Symptom | Start here |
 |---|---|
-| Wrong pixels on JVM/iOS/web | `skikoMain/RenderWithEffect.skiko.kt` (the `ImageFilter` lowering) |
+| Wrong pixels on JVM/iOS/web | `skikoMain/FilterNodeLowering.skiko.kt` (the per-primitive `ImageFilter` lowering), then `skikoMain/RenderWithEffect.skiko.kt` (the `saveLayer` composition) |
 | Wrong pixels only on Android | this table, then `androidMain/RenderWithEffect.android.kt` |
-| Wrong graph *shape* (inputs, subregions, region) on every platform | `vektor-core/.../internal/FilterProjection.kt` |
-| A primitive vanishing before render | the parser (`ElementHandlers.kt`) — unsupported primitives drop there |
+| Wrong graph *shape* (inputs, subregions, region) on every platform | `vektor-core/.../projection/internal/FilterGraphBuilder.kt` (graph wiring), `FilterRegion.kt` (region/subregion), `FilterPrimitiveLowering.kt` (primitive → spec), all entered from `FilterProjection.kt` |
+| A primitive vanishing before render | the parser (`Filter*Handlers.kt`) — unsupported primitives drop there |
