@@ -25,10 +25,11 @@ import kotlinx.collections.immutable.toPersistentList
 internal const val DEFAULT_FONT_SIZE = 16f
 
 /**
- * The shared resolution facts the outer [resolvePaintServer] pass computes
- * once, before the linear/radial split, and hands to the geometry-owning
- * [GradientTemplate] members. A plain value holder: every field is an
- * already-derived fact, not a raw template attribute.
+ * The shared resolution facts the paint owner's server pass
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * computes once, before the linear/radial split, and hands to the
+ * geometry-owning [GradientTemplate] members. A plain value holder: every
+ * field is an already-derived fact, not a raw template attribute.
  *
  * - [resolvedStops]: at least two stops by construction (empty → None and
  *   single-stop → Solid are decided before this is built).
@@ -327,7 +328,10 @@ private class GradientChainAccumulator {
 }
 
 /**
- * Walk [start]'s `href` chain accumulating unset attributes. Common
+ * Walk [start]'s `href` chain accumulating unset attributes. A STEP of the
+ * paint pipeline, not an entry point: the paint owner
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * is the only caller. Common
  * attributes (units, transform, spread, stops) inherit across gradient
  * TYPES — read through [SvgGradient] via [mergeSharedInto] regardless of
  * the visited node's concrete type; geometry attributes inherit only

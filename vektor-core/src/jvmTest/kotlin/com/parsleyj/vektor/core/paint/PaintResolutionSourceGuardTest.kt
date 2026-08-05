@@ -6,11 +6,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
 /**
- * Structural guard for the paint-resolution split (issue #24): reads each of
- * the three split files as text and asserts the house rules hold at the seam
- * the refactor touches: no unsafe `!!`, no `as?` narrowing, and no `as` cast
- * to the sealed gradient template or `Svg` node types (the refactor must
- * dispatch via exhaustive `when`, not casts).
+ * Structural guard for the paint-resolution sources (issue #24; re-homed by
+ * issue #292 when the server/fallback logic folded into the single owner
+ * `paint/internal/PaintProjection.kt`): reads the owner and the two
+ * per-server-type lowering files as text and asserts the house rules hold at
+ * the seam the refactor touches: no unsafe `!!`, no `as?` narrowing, and no
+ * `as` cast to the sealed gradient template or `Svg` node types (the refactor
+ * must dispatch via exhaustive `when`, not casts).
  *
  * Lives in `jvmTest` rather than `commonTest` because `commonTest` has no
  * portable file reader and the plan forbids adding a platform dependency
@@ -30,9 +32,9 @@ class PaintResolutionSourceGuardTest {
     }
 
     @Test
-    fun `PaintResolution source has no banned operators`() {
-        val source = readSourceFile(PAINT_RESOLUTION_RELATIVE_PATH).let(::assertNotNull)
-        assertBannedOperatorsAbsent(source, "PaintResolution.kt")
+    fun `PaintProjection source has no banned operators`() {
+        val source = readSourceFile(PAINT_PROJECTION_RELATIVE_PATH).let(::assertNotNull)
+        assertBannedOperatorsAbsent(source, "PaintProjection.kt")
     }
 }
 
@@ -42,8 +44,8 @@ private const val GRADIENT_RESOLUTION_RELATIVE_PATH =
 private const val PATTERN_RESOLUTION_RELATIVE_PATH =
     "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PatternResolution.kt"
 
-private const val PAINT_RESOLUTION_RELATIVE_PATH =
-    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/PaintResolution.kt"
+private const val PAINT_PROJECTION_RELATIVE_PATH =
+    "src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/PaintProjection.kt"
 
 private fun assertBannedOperatorsAbsent(
     source: String,

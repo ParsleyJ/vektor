@@ -18,9 +18,10 @@ import com.parsleyj.vektor.core.paint.Color
  *
  * Like every paint server (gradients, patterns) it projects to nothing
  * on its own; it is reached only when an element references it through a
- * `url(#id)` paint, where `resolvePaintServer`
- * ([com.parsleyj.vektor.core.paint.resolvePaintServer]) collapses it to a
- * single `Solid` paint (colour × opacity) — a degenerate gradient.
+ * `url(#id)` paint, where the paint owner
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * collapses it to a single `Solid` paint (colour × opacity) — a degenerate
+ * gradient.
  *
  * The primary constructor is `internal`; mint via [Build.solidColor].
  */
