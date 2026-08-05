@@ -45,11 +45,14 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
+import com.parsleyj.vektor.core.projection.internal.ContainerProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.ImageProjection
 import com.parsleyj.vektor.core.projection.internal.MarkerProjection
 import com.parsleyj.vektor.core.projection.internal.MaskProjection
 import com.parsleyj.vektor.core.projection.internal.ShapeProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
+import com.parsleyj.vektor.core.projection.internal.TextProjection
 import com.parsleyj.vektor.core.projection.internal.effectiveStrokeWidth
 import com.parsleyj.vektor.core.projection.internal.pivotedCtm
 import com.parsleyj.vektor.core.projection.internal.pointsGeometryBound
@@ -417,54 +420,7 @@ internal class BasicShapesProjectGeometry(
                         is ViewportBucket.Cell -> return null
                     }
                 }
-                // Filter (#70) outsets the container bounds so the blur/shadow
-                // halo is not clipped by the parent layer; clip still resolves
-                // against the un-outset geometry bounds (childBounds) per spec.
-                val childBounds = unionMappedBounds(projectedChildren)
-                val resolved = node.style.resolved()
-                val effect =
-                    FilterProjection.resolve(
-                        scope.doc,
-                        node.style.filter,
-                        scope.onIssue,
-                        subjectBounds = childBounds,
-                        viewport = scope.rootViewBox,
-                        fragments = scope.fragments(),
-                    )
-                val bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds
-                val clipDefinition =
-                    when (
-                        val clip =
-                            ClipProjection.resolve(
-                                scope.doc,
-                                node.style.clipPath,
-                                childBounds,
-                                scope.visited,
-                                scope.clipChildren(),
-                                fontSize = resolved.fontSize,
-                            )
-                    ) {
-                        ClipProjection.ClipResolution.Hidden -> return null
-                        ClipProjection.ClipResolution.None -> null
-                        is ClipProjection.ClipResolution.Clipped -> clip.definition
-                    }
-                val maskSpec =
-                    when (
-                        val mask =
-                            MaskProjection.resolve(
-                                scope.doc,
-                                node.style.mask,
-                                childBounds,
-                                scope.visited,
-                                scope.maskChildren(),
-                                fontSize = resolved.fontSize,
-                            )
-                    ) {
-                        MaskProjection.MaskResolution.Hidden -> return null
-                        MaskProjection.MaskResolution.None -> null
-                        is MaskProjection.MaskResolution.Masked -> mask.spec
-                    }
-                buildContainer(node, projectedChildren, bounds, clipDefinition, effect, maskSpec, scope = scope)
+                ContainerProjection.container(node, projectedChildren, scope)
             }
 
             is SvgCircle -> {
@@ -510,11 +466,11 @@ internal class BasicShapesProjectGeometry(
             }
 
             is SvgImage -> {
-                wrapWithEffects(node.style, projectImage(node, scope), scope, mode)
+                wrapWithEffects(node.style, ImageProjection.image(node, scope), scope, mode)
             }
 
             is SvgText -> {
-                wrapWithEffects(node.style, projectText(node, scope), scope, mode)
+                wrapWithEffects(node.style, TextProjection.text(node, scope), scope, mode)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -811,194 +767,6 @@ internal class BasicShapesProjectGeometry(
         }
     }
 
-    /**
-     * Assemble a [Container] for [node] from its projected [children]
-     * and union [bounds]. The node's OWN opacity rides as group-
-     * compositing alpha (the cascade no longer bakes products; the
-     * renderer saveLayers). [effect] is the resolved post-effect, or
-     * `null` when none.
-     *
-     * For [SvgSvg] nodes that carry a `viewport-fill` style property
-     * (issue #227, currently root `<svg>` only), the resolved paint and
-     * the viewport rect are carried on the returned [Container] so the
-     * renderer can paint the background before the children.
-     *
-     * The `transform-origin` pivot resolves against the root viewBox via [scope].
-     */
-    private fun buildContainer(
-        node: SvgContainer,
-        children: List<Renderable>,
-        bounds: Rect,
-        clip: ClipDefinition?,
-        effect: FilterGraphSpec? = null,
-        mask: MaskSpec? = null,
-        scope: ProjectionScope,
-    ): Container {
-        val resolved = node.style.resolved()
-        val viewportFillPaint: ResolvedPaint?
-        val viewportRect: Rect?
-        if (node is SvgSvg) {
-            val fillPaint = resolved.viewportFill
-            val svgViewBox = node.viewBox
-            viewportRect = svgViewBox
-            viewportFillPaint =
-                if (fillPaint != null && svgViewBox != null) {
-                    resolveViewportFill(fillPaint, resolved.viewportFillOpacity, scope)
-                } else {
-                    null
-                }
-        } else {
-            viewportFillPaint = null
-            viewportRect = null
-        }
-        return Container(
-            nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
-            children = children.toPersistentList(),
-            bounds = bounds,
-            opacity = resolved.opacity,
-            clip = clip,
-            effect = effect,
-            blendMode = resolved.mixBlendMode,
-            isolated = resolved.isolation == Isolation.ISOLATE,
-            viewportFill = viewportFillPaint,
-            viewportRect = viewportRect,
-            mask = mask,
-        )
-    }
-
-    /**
-     * Project an `<image>` to an [ImageLike]. The destination rect
-     * comes from the declared x/y/width/height; `auto` (null)
-     * dimensions fall back to the resolved image's intrinsic size.
-     * Lenient corners, all reported through the sink:
-     * - unresolved source with usable dims → [ImageLike] emitted with
-     *   the [ImageRef.Unresolved] source (bounds reserved, renderer
-     *   paints nothing);
-     * - unresolved source with `auto` dims → nothing (no size to
-     *   reserve);
-     * - non-positive dims → nothing (spec error semantics, silent
-     *   like the shape guards).
-     */
-    private fun projectImage(
-        node: SvgImage,
-        scope: ProjectionScope,
-    ): ImageLike? {
-        val dst = imageDestRect(node, scope.onIssue) ?: return null
-        val resolved = node.style.resolved()
-        val clipPathDefinition =
-            when (
-                val clip =
-                    ClipProjection.resolve(
-                        scope.doc,
-                        node.style.clipPath,
-                        dst,
-                        scope.visited,
-                        scope.clipChildren(),
-                        fontSize = resolved.fontSize,
-                    )
-            ) {
-                ClipProjection.ClipResolution.Hidden -> return null
-                ClipProjection.ClipResolution.None -> null
-                is ClipProjection.ClipResolution.Clipped -> clip.definition
-            }
-        // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
-        val deprecatedClip = ClipProjection.resolveDeprecatedClip(resolved.clip, dst, resolved.fontSize)
-        val clipDefinition =
-            when {
-                clipPathDefinition != null && deprecatedClip != null -> {
-                    appendIntersect(clipPathDefinition, deprecatedClip)
-                }
-
-                clipPathDefinition != null -> {
-                    clipPathDefinition
-                }
-
-                else -> {
-                    deprecatedClip
-                }
-            }
-        when (node.href) {
-            is ImageRef.Unresolved -> {
-                scope.onIssue.report(
-                    SvgIssue(Severity.Warning, "image not loaded; reserving bounds and painting nothing", null),
-                )
-            }
-
-            is ImageRef.Resolved -> {
-                Unit
-            }
-        }
-        return ImageLike(
-            nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
-            source = node.href,
-            dst = dst,
-            fit = node.preserveAspectRatio,
-            opacity = resolved.opacity,
-            clip = clipDefinition,
-            visible = resolved.visibility == Visibility.Visible,
-            imageRendering = resolved.imageRendering,
-        )
-    }
-
-    /**
-     * Project a `<text>` to a [TextLike]: the tspan tree flattens to
-     * ordered [ResolvedTextRun]s (via [TextFlattening.flatten]), each
-     * carrying the pen controls of its tspan chain (absolute x/y reset,
-     * accumulated dx/dy applied to the chain's FIRST text run) and a
-     * fully-folded style (tspan layers replace unset fields over the
-     * element's cascaded style). Text with no non-empty content projects
-     * to nothing.
-     */
-    private fun projectText(
-        node: SvgText,
-        scope: ProjectionScope,
-    ): TextLike? {
-        val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue)
-        val runs = flattened.runs
-        if (runs.isEmpty()) return null
-        val resolved = node.style.resolved()
-        val anchor = Point(node.x, node.y)
-        val estimate = TextFlattening.estimatedBounds(anchor, runs)
-        val clipDefinition =
-            when (
-                val clip =
-                    ClipProjection.resolve(
-                        scope.doc,
-                        node.style.clipPath,
-                        estimate,
-                        scope.visited,
-                        scope.clipChildren(),
-                        fontSize = resolved.fontSize,
-                    )
-            ) {
-                ClipProjection.ClipResolution.Hidden -> return null
-                ClipProjection.ClipResolution.None -> null
-                is ClipProjection.ClipResolution.Clipped -> clip.definition
-            }
-        return TextLike(
-            nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
-            anchor = anchor,
-            runs = runs.toPersistentList(),
-            textAnchor = resolved.textAnchor,
-            writingMode = resolved.writingMode,
-            localBounds = estimate,
-            opacity = resolved.opacity,
-            clip = clipDefinition,
-            lengthGroups = flattened.lengthGroups.toPersistentList(),
-        )
-    }
-
-    /** Union of [children]'s bounds mapped through their own CTMs, in the parent's local space. */
-    private fun unionMappedBounds(children: List<Renderable>): Rect =
-        children
-            .map { it.ctm.apply(it.localBounds) }
-            .filterNot { it.isEmpty }
-            .reduceOrNull(Rect::union)
-            ?: Rect(0f, 0f, 0f, 0f)
-
     companion object {
         /**
          * The standard Bézier approximation constant for a quarter
@@ -1009,76 +777,6 @@ internal class BasicShapesProjectGeometry(
         const val KAPPA: Float = ShapeGeometry.KAPPA
     }
 }
-
-/**
- * Derive the destination rect of an `<image>` from its declared
- * x/y/width/height, filling `auto` (null) dimensions from the resolved
- * image's intrinsic size (SVG2 default sizing).
- *
- * Returns `null` — nothing to render — when the size cannot be established:
- * - `auto` dimensions over a source that has no usable intrinsic size, which
- *   reports a Warning through [onIssue] (the caller has no bounds to reserve), or
- * - a non-positive extent (spec error semantics, silent like the shape guards).
- *
- * A file-level `private fun` (not a local fun) per house rules.
- */
-private fun imageDestRect(
-    node: SvgImage,
-    onIssue: IssueSink,
-): Rect? {
-    val intrinsic = intrinsicSize(node.href)
-    // SVG2 default sizing: a single auto dimension derives from the
-    // declared one through the intrinsic ASPECT RATIO; both auto →
-    // the intrinsic size itself.
-    val width = intrinsic?.let { (iw, ih) -> derivedExtent(node.width, node.height, iw, ih) } ?: node.width
-    val height = intrinsic?.let { (iw, ih) -> derivedExtent(node.height, node.width, ih, iw) } ?: node.height
-    if (width == null || height == null) {
-        onIssue.report(
-            SvgIssue(
-                Severity.Warning,
-                "image is not loaded and has auto dimensions; nothing to render",
-                null,
-            ),
-        )
-        return null
-    }
-    if (width <= 0f || height <= 0f) return null
-    return Rect(node.x, node.y, width, height)
-}
-
-/**
- * The intrinsic pixel size of [href] as `width to height`, or `null` when the
- * source is unresolved or has no TRUE intrinsic size.
- *
- * Content without a true intrinsic size (an SVG payload whose root has no
- * absolute width/height, issue #184a) must not feed the auto-sizing
- * derivation — resvg renders nothing for an auto-sized `<image>` over such
- * content.
- */
-private fun intrinsicSize(href: ImageRef): Pair<Float, Float>? =
-    when (href) {
-        is ImageRef.Resolved -> if (href.hasIntrinsicSize) href.width.toFloat() to href.height.toFloat() else null
-        is ImageRef.Unresolved -> null
-    }
-
-/**
- * Resolve one axis of an `<image>`'s destination size against a known
- * intrinsic size: the [declared] length when present, otherwise
- * [otherDeclared] scaled through the intrinsic aspect ratio
- * ([intrinsicSelf] / [intrinsicOther]), otherwise [intrinsicSelf] itself.
- *
- * A zero or negative [intrinsicOther] makes the ratio meaningless, so the
- * intrinsic extent is used unscaled rather than dividing by zero.
- */
-private fun derivedExtent(
-    declared: Float?,
-    otherDeclared: Float?,
-    intrinsicSelf: Float,
-    intrinsicOther: Float,
-): Float =
-    declared
-        ?: otherDeclared?.let { other -> if (intrinsicOther > 0f) other * intrinsicSelf / intrinsicOther else intrinsicSelf }
-        ?: intrinsicSelf
 
 /** Tag a normally-projected renderable as a slot's underlying kind. */
 private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
@@ -1266,64 +964,4 @@ private fun outsetBoundForStroke(
 ): Rect {
     val halfWidth = effectiveStrokeWidth(style) / 2f
     return if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
-}
-
-/**
- * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
- * container (issue #227) through the paint owner, [PaintProjection.resolvePaint].
- *
- * `viewport-fill` is a document-level paint with no element style and no element
- * bbox, so the three arguments the style-driven façades ([PaintProjection.resolveFill])
- * would derive are supplied directly here:
- *
- * - `currentColor` = [SvgInitialValues.COLOR] (black). Defensive: the cascade
- *   ([InheritingCascadeStyle.resolveStyle]) rewrites `viewport-fill: currentColor`
- *   to [Paint.Solid] of the element's own cascaded `color` before this function is
- *   called, so the sentinel only survives when the cascade was bypassed (e.g.
- *   [IdentityCascadeStyle]).
- * - `bounds` = a zero-area rect (objectBoundingBox units have no box to map).
- * - `visited` = empty (this is the head of a paint-reference chain).
- *
- * [viewportFillOpacity] rides in as the composed alpha. Returns `null` — no
- * background rect drawn — when the paint resolves to [ResolvedPaint.None]
- * (`none`, an un-substituted context paint, or a server that paints nothing).
- *
- * A file-level `private fun` (not a local fun) per house rules.
- */
-private fun resolveViewportFill(
-    fill: Paint,
-    viewportFillOpacity: Float,
-    scope: ProjectionScope,
-): ResolvedPaint? {
-    val resolved =
-        PaintProjection.resolvePaint(
-            paint = fill,
-            currentColor = SvgInitialValues.COLOR,
-            alpha = viewportFillOpacity,
-            doc = scope.doc,
-            bounds = Rect(0f, 0f, 0f, 0f),
-            onIssue = scope.onIssue,
-            visited = emptySet(),
-        )
-    return if (resolved == ResolvedPaint.None) null else resolved
-}
-
-/**
- * Append [extra] to the tail of [base]'s `intersect` chain, rebuilding
- * each [ClipDefinition] link via `copy` (the type is immutable).
- *
- * The tail is the innermost [ClipDefinition] whose `intersect` is `null`.
- * Preserves every existing link in the chain so that a `<clipPath>` that
- * itself carries a `clip-path` (its `ownIntersect`) is not overwritten.
- */
-private fun appendIntersect(
-    base: ClipDefinition,
-    extra: ClipDefinition,
-): ClipDefinition {
-    val existingIntersect = base.intersect
-    return if (existingIntersect == null) {
-        base.copy(intersect = extra)
-    } else {
-        base.copy(intersect = appendIntersect(existingIntersect, extra))
-    }
 }
