@@ -5,10 +5,8 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -43,29 +41,26 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
-import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
-import com.parsleyj.vektor.core.path.pathTightBounds
-import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
-import com.parsleyj.vektor.core.projection.internal.FragmentLowering
 import com.parsleyj.vektor.core.projection.internal.MarkerProjection
-import com.parsleyj.vektor.core.projection.internal.MaskChildLowering
 import com.parsleyj.vektor.core.projection.internal.MaskProjection
+import com.parsleyj.vektor.core.projection.internal.ShapeProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
+import com.parsleyj.vektor.core.projection.internal.effectiveStrokeWidth
+import com.parsleyj.vektor.core.projection.internal.pivotedCtm
+import com.parsleyj.vektor.core.projection.internal.pointsGeometryBound
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.TransformOrigin
 import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.persistentListOf
@@ -109,22 +104,26 @@ internal fun interface ProjectGeometry {
  * exhaustive `when` over [SvgNode] flags any missing case at compile
  * time.
  *
- * This class is the projection-stage contract owner; the per-domain
- * work delegates to stateless collaborators in the per-area `internal`
- * packages (ADR-0001 §3): paint → [PaintProjection]
- * (`core.paint.internal`), clip → [ClipProjection] and text flattening →
- * [TextFlattening] (`core.projection.internal`), shape geometry →
- * [ShapeGeometry] (`core.path.internal`). The projector↔clip recursion
- * back-edge is broken by injecting [ClipChildLowering] (see
- * [clipChildLowering]) into [ClipProjection] rather than letting it call
- * back into this class.
+ * This class owns exactly one thing: **the walk**. The memo, the
+ * viewport-cull gate, the slot gate, the sealed-node dispatch, and the
+ * [ProjectionScope] that carries the walk position to everyone else. It is
+ * also the only holder of mutable state in the stage — the injected [cache].
  *
- * Geometry guards live here, not in the parser: the spec treats
+ * Everything else is a stateless collaborator reached through a
+ * [ProjectionScope] (ADR-0001 §3): geometry → [ShapeProjection],
+ * `<image>`/`<text>` → `ImageProjection`/`TextProjection`, container
+ * assembly → `ContainerProjection`, post-effects → `EffectWrapping`, pivot
+ * math → `pivotedCtm`, paint → [PaintProjection] (`core.paint.internal`),
+ * clip/mask/filter/marker reference resolution → [ClipProjection] /
+ * [MaskProjection] / [FilterProjection] / [MarkerProjection], text flattening
+ * → [TextFlattening]. The projector↔collaborator recursion back-edges are all
+ * broken by injecting [NodeLowering] into the scope rather than letting a
+ * collaborator call back into this class.
+ *
+ * Geometry guards live in the projection, not in the parser: the spec treats
  * negative/zero dimensions as "error, element not rendered", and the
- * mutation API can introduce such values after parsing — so the
- * projection is the only safe gate. Degenerate shapes project to
- * `null` (no [Renderable] emitted). Lines are *not* degenerate: they
- * have zero fillable area but carry geometry for stroking.
+ * mutation API can introduce such values after parsing. Degenerate shapes
+ * project to `null` (no [Renderable] emitted).
  *
  * Style resolution: every leaf reads presentation attributes through
  * a [ResolvedStyle] view built once per node, which substitutes the
@@ -150,6 +149,23 @@ internal fun interface ProjectGeometry {
 internal class BasicShapesProjectGeometry(
     private val cache: ProjectionCache = ProjectionCache(),
 ) : ProjectGeometry {
+    /**
+     * The recursion back-edge handed to every [ProjectionScope] this projector
+     * builds. Allocated once per projector (a Koin `single`), never per node.
+     *
+     * The two modes are two different entries, not two flavours of one:
+     * [ProjectionMode.Rendered] re-enters at [project] (memo + cull gate +
+     * slot gate), [ProjectionMode.ClipSilhouette] re-enters at [projectNode],
+     * deliberately bypassing all three.
+     */
+    private val lowering =
+        NodeLowering { node, ctx, parentCtm, visited, mode ->
+            when (mode) {
+                ProjectionMode.Rendered -> project(node, ctx, parentCtm, visited)
+                ProjectionMode.ClipSilhouette -> projectNode(node, ctx, parentCtm, visited, mode)
+            }
+        }
+
     override fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
@@ -180,42 +196,6 @@ internal class BasicShapesProjectGeometry(
                 emptySet(),
             ),
         )
-
-    /**
-     * Produce the [ClipChildLowering] for [ctx]: lowers a `<clipPath>`
-     * child through [projectNode] in [ProjectionMode.ClipSilhouette].
-     *
-     * Per SVG spec, `filter` (like `fill`/`stroke`/`opacity`) has NO
-     * effect on `<clipPath>` children — they contribute only their
-     * silhouette geometry. Skipping the filter wrap ensures the projected
-     * [PathLike] is not promoted to a [Container] (which [ClipProjection]
-     * would then drop as `is Container`, producing a spurious
-     * [ClipProjection.ClipResolution.Hidden]).
-     *
-     * [parentCtm] is forwarded for the viewport-cull basis only; it is
-     * never stored on a [Renderable]. A member (not a local fun) per
-     * house rules.
-     */
-    private fun clipChildLowering(
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-    ): ClipChildLowering = ClipChildLowering { n, v -> projectNode(n, ctx, parentCtm, v, mode = ProjectionMode.ClipSilhouette) }
-
-    /**
-     * Produce the [MaskChildLowering] for [ctx]: lowers a `<mask>` child
-     * through the full `project` path (including the per-subtree memo,
-     * in the default [ProjectionMode.Rendered]).
-     *
-     * Mask children ARE projected with filters — they contribute full
-     * pixel coverage, not only silhouette geometry. This is the key
-     * distinction from [clipChildLowering], which projects in
-     * [ProjectionMode.ClipSilhouette]. [parentCtm] is forwarded for the viewport-cull
-     * basis only. A member (not a local fun) per house rules.
-     */
-    private fun maskChildLowering(
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-    ): MaskChildLowering = MaskChildLowering { n, v -> project(n, ctx, parentCtm, v) }
 
     /**
      * The recursion entry consulted at EVERY node. [visited] is the set of
@@ -358,20 +338,6 @@ internal class BasicShapesProjectGeometry(
         )
     }
 
-    /** Tag a normally-projected renderable as a slot's underlying kind. */
-    private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
-        when (underlying) {
-            is TextLike -> SlotUnderlyingKind.Text
-
-            is PathLike,
-            is Container,
-            is ImageLike,
-            -> SlotUnderlyingKind.Geometry
-
-            // projectNode is the non-slot dispatch; it can never produce one.
-            is SlotMarker -> error("projectNode produced a SlotMarker for ${underlying.nodeId}")
-        }
-
     /**
      * @param mode [ProjectionMode.ClipSilhouette] skips the filter, mask,
      *   and marker wraps for leaf shapes. Pass it when projecting a
@@ -391,6 +357,7 @@ internal class BasicShapesProjectGeometry(
         // it gates on capability (has a style) rather than dispatching over
         // the sealed SvgNode hierarchy.
         if (node is SvgStylable && node.style.resolved().display == Display.None) return null
+        val scope = ProjectionScope(ctx, parentCtm, visited, lowering)
         return when (node) {
             // Definitional nodes: their content is reached only through
             // reference resolution (clip-path, filter, href) and never
@@ -454,26 +421,27 @@ internal class BasicShapesProjectGeometry(
                 // halo is not clipped by the parent layer; clip still resolves
                 // against the un-outset geometry bounds (childBounds) per spec.
                 val childBounds = unionMappedBounds(projectedChildren)
+                val resolved = node.style.resolved()
                 val effect =
                     FilterProjection.resolve(
-                        ctx.doc,
+                        scope.doc,
                         node.style.filter,
-                        ctx.onIssue,
+                        scope.onIssue,
                         subjectBounds = childBounds,
-                        viewport = ctx.doc.root.viewBox,
-                        fragments = filterFragmentLowering(ctx, parentCtm, visited),
+                        viewport = scope.rootViewBox,
+                        fragments = scope.fragments(),
                     )
                 val bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds
                 val clipDefinition =
                     when (
                         val clip =
                             ClipProjection.resolve(
-                                ctx.doc,
+                                scope.doc,
                                 node.style.clipPath,
                                 childBounds,
-                                visited,
-                                clipChildLowering(ctx, parentCtm),
-                                fontSize = node.style.resolved().fontSize,
+                                scope.visited,
+                                scope.clipChildren(),
+                                fontSize = resolved.fontSize,
                             )
                     ) {
                         ClipProjection.ClipResolution.Hidden -> return null
@@ -484,69 +452,69 @@ internal class BasicShapesProjectGeometry(
                     when (
                         val mask =
                             MaskProjection.resolve(
-                                ctx.doc,
+                                scope.doc,
                                 node.style.mask,
                                 childBounds,
-                                visited,
-                                maskChildLowering(ctx, parentCtm),
-                                fontSize = node.style.resolved().fontSize,
+                                scope.visited,
+                                scope.maskChildren(),
+                                fontSize = resolved.fontSize,
                             )
                     ) {
                         MaskProjection.MaskResolution.Hidden -> return null
                         MaskProjection.MaskResolution.None -> null
                         is MaskProjection.MaskResolution.Masked -> mask.spec
                     }
-                buildContainer(node, projectedChildren, bounds, clipDefinition, effect, maskSpec, ctx = ctx)
+                buildContainer(node, projectedChildren, bounds, clipDefinition, effect, maskSpec, scope = scope)
             }
 
             is SvgCircle -> {
-                val pathLike = projectCircle(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.circle(node, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgRect -> {
-                val pathLike = projectRect(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.rect(node, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgEllipse -> {
-                val pathLike = projectEllipse(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.ellipse(node, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgLine -> {
-                val pathLike = projectLine(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.line(node, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgPolygon -> {
-                val pathLike = projectPointChain(node, node.points, node.style, closed = true, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.pointChain(node, node.points, node.style, closed = true, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgPolyline -> {
-                val pathLike = projectPointChain(node, node.points, node.style, closed = false, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.pointChain(node, node.points, node.style, closed = false, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgPath -> {
-                val pathLike = projectPath(node, ctx, parentCtm, visited)
-                val shapeRenderable = wrapWithEffects(node.style, ctx, pathLike, parentCtm, visited, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, ctx, parentCtm, visited, mode)
+                val pathLike = ShapeProjection.path(node, scope)
+                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
+                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
             }
 
             is SvgImage -> {
-                wrapWithEffects(node.style, ctx, projectImage(node, ctx, parentCtm, visited), parentCtm, visited, mode)
+                wrapWithEffects(node.style, projectImage(node, scope), scope, mode)
             }
 
             is SvgText -> {
-                wrapWithEffects(node.style, ctx, projectText(node, ctx, parentCtm, visited), parentCtm, visited, mode)
+                wrapWithEffects(node.style, projectText(node, scope), scope, mode)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -583,20 +551,10 @@ internal class BasicShapesProjectGeometry(
      */
     private fun wrapWithEffects(
         style: Style,
-        ctx: ProjectionContext,
         raw: Renderable?,
-        parentCtm: Affine,
-        visited: Set<String>,
+        scope: ProjectionScope,
         mode: ProjectionMode,
-    ): Renderable? =
-        maybeWrapWithMask(
-            style,
-            ctx,
-            maybeWrapWithFilter(style, ctx, raw, mode, parentCtm, visited),
-            parentCtm,
-            visited,
-            mode,
-        )
+    ): Renderable? = maybeWrapWithMask(style, maybeWrapWithFilter(style, raw, scope, mode), scope, mode)
 
     /**
      * Append marker [Renderable]s alongside [shapeRenderable], if [style] carries
@@ -630,10 +588,8 @@ internal class BasicShapesProjectGeometry(
         shapeRenderable: Renderable?,
         pathLike: PathLike?,
         style: Style,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-        mode: ProjectionMode = ProjectionMode.Rendered,
+        scope: ProjectionScope,
+        mode: ProjectionMode,
     ): Renderable? {
         if (mode == ProjectionMode.ClipSilhouette) return shapeRenderable
         val resolved = style.resolved()
@@ -641,7 +597,7 @@ internal class BasicShapesProjectGeometry(
             return shapeRenderable
         }
         if (pathLike == null) return shapeRenderable
-        val markerRenderables = maybeExpandMarkers(style, ctx, pathLike.path, parentCtm, visited)
+        val markerRenderables = maybeExpandMarkers(style, pathLike.path, scope)
         if (markerRenderables.isEmpty()) return shapeRenderable
         val markersFirst =
             resolved.paintOrder.indexOf(PaintOrderSlot.MARKERS).let { markersIdx ->
@@ -685,8 +641,8 @@ internal class BasicShapesProjectGeometry(
      * own transform). Bounds equal [child]'s local bounds — a mask does
      * not geometrically expand the content.
      *
-     * [visited] is threaded through [MaskProjection.resolve] so a mask
-     * that is itself masked (nested reference) still respects the cycle
+     * [ProjectionScope.visited] is threaded through [MaskProjection.resolve] so
+     * a mask that is itself masked (nested reference) still respects the cycle
      * guard.
      *
      * **Gotcha:** call this AFTER [maybeWrapWithFilter]. The compositing
@@ -696,11 +652,9 @@ internal class BasicShapesProjectGeometry(
      */
     private fun maybeWrapWithMask(
         style: Style,
-        ctx: ProjectionContext,
         child: Renderable?,
-        parentCtm: Affine,
-        visited: Set<String>,
-        mode: ProjectionMode = ProjectionMode.Rendered,
+        scope: ProjectionScope,
+        mode: ProjectionMode,
     ): Renderable? {
         child ?: return null
         if (mode == ProjectionMode.ClipSilhouette) return child
@@ -709,11 +663,11 @@ internal class BasicShapesProjectGeometry(
             when (
                 val mask =
                     MaskProjection.resolve(
-                        ctx.doc,
+                        scope.doc,
                         style.mask,
                         childBounds,
-                        visited,
-                        maskChildLowering(ctx, parentCtm),
+                        scope.visited,
+                        scope.maskChildren(),
                         fontSize = style.resolved().fontSize,
                     )
             ) {
@@ -734,8 +688,8 @@ internal class BasicShapesProjectGeometry(
     }
 
     /**
-     * Wrap [child] in a synthetic 1-child [Container] carrying [effect]
-     * when the source [style] references a filter that resolves
+     * Wrap [child] in a synthetic 1-child [Container] carrying the resolved
+     * effect when the source [style] references a filter that resolves
      * successfully. Returns [child] unchanged when:
      *   - [child] is null (degenerate leaf),
      *   - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip child),
@@ -750,7 +704,7 @@ internal class BasicShapesProjectGeometry(
      *
      * **Element opacity hoist (issue #198):** a filtered [PathLike]'s
      * compositing [PathLike.opacity] (carried instead of paint-folded when a
-     * filter is referenced — see [pathLike]) moves onto the wrapper's
+     * filter is referenced — see [ShapeProjection]) moves onto the wrapper's
      * [Container.opacity], mirroring how a filtered `<g>` carries opacity and
      * effect on the same container. The render seam then applies it to the
      * FILTERED result (SVG rendering model: filter, then group opacity), so
@@ -758,23 +712,21 @@ internal class BasicShapesProjectGeometry(
      */
     private fun maybeWrapWithFilter(
         style: Style,
-        ctx: ProjectionContext,
         child: Renderable?,
-        mode: ProjectionMode = ProjectionMode.Rendered,
-        parentCtm: Affine = Affine.identity(),
-        visited: Set<String> = emptySet(),
+        scope: ProjectionScope,
+        mode: ProjectionMode,
     ): Renderable? {
         child ?: return null
         if (mode == ProjectionMode.ClipSilhouette) return child
         val childBounds = child.localBounds
         val effect =
             FilterProjection.resolve(
-                ctx.doc,
+                scope.doc,
                 style.filter,
-                ctx.onIssue,
+                scope.onIssue,
                 subjectBounds = childBounds,
-                viewport = ctx.doc.root.viewBox,
-                fragments = filterFragmentLowering(ctx, parentCtm, visited),
+                viewport = scope.rootViewBox,
+                fragments = scope.fragments(),
             ) ?: return child
         val wrapperBounds = FilterProjection.outsetBounds(childBounds, effect)
         val wrappedChild = child.withCtm(Affine.identity())
@@ -799,35 +751,6 @@ internal class BasicShapesProjectGeometry(
     }
 
     /**
-     * Build the `feImage` fragment lowering (issue #214) for one filter
-     * resolution: looks the target id up in the document, guards recursion
-     * through the shared [visited] set (a repeated id — self-recursive or
-     * mutually-recursive feImage chains — returns `null`, disabling the
-     * primitive), and projects the referenced element in its own user space.
-     */
-    private fun filterFragmentLowering(
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): FragmentLowering =
-        FragmentLowering { id ->
-            if (id in visited) {
-                ctx.onIssue.report(
-                    SvgIssue(Severity.Warning, "feImage href '#$id' is recursive; primitive disabled", null),
-                )
-                null
-            } else {
-                val target = ctx.doc.elementsById[id]
-                if (target == null) {
-                    null
-                } else {
-                    project(target, ctx, parentCtm, visited + id)
-                        ?.let { persistentListOf(it) }
-                }
-            }
-        }
-
-    /**
      * Project the `<marker>` symbol instances for one marker-bearing leaf whose
      * geometry is [shapePath] and resolved style is [style] (#185). Returns the
      * synthesised marker [Renderable]s — one per (placement, vertex) pair — ready to
@@ -838,18 +761,16 @@ internal class BasicShapesProjectGeometry(
      * `marker-end`: when all three are unset (the common case) this returns empty
      * WITHOUT touching [MarkerProjection], so un-markered shapes project
      * byte-identically to the pre-#185 path. When a ref is present, synthesis
-     * delegates to [MarkerProjection.expand], whose synthesised `<g>` nodes are
-     * each re-projected through [project] back into [Renderable]s.
+     * delegates to [MarkerProjection.expandTagged], whose synthesised `<g>` nodes
+     * are each re-projected through [ProjectionScope.lowerGuarded] back into
+     * [Renderable]s.
      *
-     * A member (not a local fun) per house rules; threads [parentCtm]/[visited]
-     * forward exactly as the sibling lowering helpers do.
+     * A member (not a local fun) per house rules.
      */
     private fun maybeExpandMarkers(
         style: Style,
-        ctx: ProjectionContext,
         shapePath: PathData,
-        parentCtm: Affine,
-        visited: Set<String>,
+        scope: ProjectionScope,
     ): List<Renderable> {
         val resolved = style.resolved()
         if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
@@ -858,15 +779,15 @@ internal class BasicShapesProjectGeometry(
         // Derive the viewport rect for marker length resolution: use the root
         // viewBox when present, fall back to a unit viewport (markers with only
         // USER/PX lengths are unaffected; % lengths would be resolved against zero).
-        val viewport = ctx.doc.root.viewBox ?: Rect(0f, 0f, 0f, 0f)
+        val viewport = scope.rootViewBox ?: Rect(0f, 0f, 0f, 0f)
         val syntheticNodes =
             MarkerProjection.expandTagged(
-                doc = ctx.doc,
+                doc = scope.doc,
                 shapePath = shapePath,
                 resolvedStyle = resolved,
                 viewport = viewport,
-                visited = visited,
-                onIssue = ctx.onIssue,
+                visited = scope.visited,
+                onIssue = scope.onIssue,
             )
         // Project each synthetic node with visited + the markerId that produced it,
         // so any self-referencing content inside the marker body is caught by the
@@ -875,7 +796,7 @@ internal class BasicShapesProjectGeometry(
         // clip-path reference, since projection-time synthetic nodes are not
         // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
         return syntheticNodes.mapNotNull { (g, markerId, clipBox) ->
-            val renderable = project(g, ctx, parentCtm, visited + markerId)
+            val renderable = scope.lowerGuarded(g, markerId)
             if (clipBox != null && renderable is Container) {
                 val clipChild =
                     ClipChild(
@@ -902,7 +823,7 @@ internal class BasicShapesProjectGeometry(
      * the viewport rect are carried on the returned [Container] so the
      * renderer can paint the background before the children.
      *
-     * The `transform-origin` pivot resolves against the root viewBox via [ctx].
+     * The `transform-origin` pivot resolves against the root viewBox via [scope].
      */
     private fun buildContainer(
         node: SvgContainer,
@@ -911,7 +832,7 @@ internal class BasicShapesProjectGeometry(
         clip: ClipDefinition?,
         effect: FilterGraphSpec? = null,
         mask: MaskSpec? = null,
-        ctx: ProjectionContext,
+        scope: ProjectionScope,
     ): Container {
         val resolved = node.style.resolved()
         val viewportFillPaint: ResolvedPaint?
@@ -922,7 +843,7 @@ internal class BasicShapesProjectGeometry(
             viewportRect = svgViewBox
             viewportFillPaint =
                 if (fillPaint != null && svgViewBox != null) {
-                    resolveViewportFill(fillPaint, resolved.viewportFillOpacity, ctx)
+                    resolveViewportFill(fillPaint, resolved.viewportFillOpacity, scope)
                 } else {
                     null
                 }
@@ -932,7 +853,7 @@ internal class BasicShapesProjectGeometry(
         }
         return Container(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, ctx),
+            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
             children = children.toPersistentList(),
             bounds = bounds,
             opacity = resolved.opacity,
@@ -943,106 +864,6 @@ internal class BasicShapesProjectGeometry(
             viewportFill = viewportFillPaint,
             viewportRect = viewportRect,
             mask = mask,
-        )
-    }
-
-    private fun projectCircle(
-        node: SvgCircle,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? {
-        if (node.r <= 0f) return null
-        return pathLike(
-            node = node,
-            style = node.style,
-            path = ShapeGeometry.ellipsePath(node.cx, node.cy, node.r, node.r),
-            bounds = Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
-            ctx = ctx,
-            parentCtm = parentCtm,
-            visited = visited,
-        )
-    }
-
-    private fun projectRect(
-        node: SvgRect,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? {
-        if (node.width <= 0f || node.height <= 0f) return null
-        // Corner radii: negative values are invalid → treated as auto;
-        // auto mirrors the other radius; both auto → sharp. Effective
-        // radii clamp to half the rect's extent (SVG2 geometry rules).
-        val rxIn = node.rx?.takeIf { it >= 0f }
-        val ryIn = node.ry?.takeIf { it >= 0f }
-        val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
-        val ry = minOf(ryIn ?: rxIn ?: 0f, node.height / 2f)
-        val path =
-            if (rx <= 0f || ry <= 0f) {
-                ShapeGeometry.sharpRectPath(node.x, node.y, node.width, node.height)
-            } else {
-                ShapeGeometry.roundedRectPath(node.x, node.y, node.width, node.height, rx, ry)
-            }
-        return pathLike(
-            node = node,
-            style = node.style,
-            path = path,
-            bounds = Rect(node.x, node.y, node.width, node.height),
-            ctx = ctx,
-            parentCtm = parentCtm,
-            visited = visited,
-        )
-    }
-
-    /**
-     * SVG2 §10.4 negative-radius auto-mirroring: a negative radius is
-     * invalid; when one is negative and the other is positive, the
-     * negative takes the other's value (producing a circle). When both
-     * are negative, or when either effective radius is zero, nothing
-     * is rendered.
-     */
-    private fun projectEllipse(
-        node: SvgEllipse,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? {
-        val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
-        val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
-        if (rx <= 0f || ry <= 0f) return null
-        return pathLike(
-            node = node,
-            style = node.style,
-            path = ShapeGeometry.ellipsePath(node.cx, node.cy, rx, ry),
-            bounds = Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
-            ctx = ctx,
-            parentCtm = parentCtm,
-            visited = visited,
-        )
-    }
-
-    /**
-     * Project a `<path>`: [SvgPath.d] passes through by REFERENCE (the
-     * renderer's translation cache keys on it); bounds come from
-     * [pathTightBounds] (tight extrema — see its contract). A path with no
-     * geometry projects to nothing.
-     */
-    private fun projectPath(
-        node: SvgPath,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? {
-        val bounds = pathTightBounds(node.d) ?: return null
-        return pathLike(
-            node = node,
-            style = node.style,
-            path = node.d,
-            bounds = bounds,
-            ctx = ctx,
-            parentCtm = parentCtm,
-            visited = visited,
         )
     }
 
@@ -1061,53 +882,20 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectImage(
         node: SvgImage,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
+        scope: ProjectionScope,
     ): ImageLike? {
-        // Content without a TRUE intrinsic size (an SVG payload whose root
-        // has no absolute width/height, issue #184a) must not feed the
-        // auto-sizing derivation — resvg renders nothing for an auto-sized
-        // <image> over such content.
-        val intrinsic: Pair<Float, Float>? =
-            when (val ref = node.href) {
-                is ImageRef.Resolved -> if (ref.hasIntrinsicSize) ref.width.toFloat() to ref.height.toFloat() else null
-                is ImageRef.Unresolved -> null
-            }
-        // SVG2 default sizing: a single auto dimension derives from the
-        // declared one through the intrinsic ASPECT RATIO; both auto →
-        // the intrinsic size itself.
-        val width =
-            node.width ?: intrinsic?.let { (iw, ih) ->
-                node.height?.let { h -> if (ih > 0f) h * iw / ih else iw } ?: iw
-            }
-        val height =
-            node.height ?: intrinsic?.let { (iw, ih) ->
-                node.width?.let { w -> if (iw > 0f) w * ih / iw else ih } ?: ih
-            }
-        if (width == null || height == null) {
-            ctx.onIssue.report(
-                SvgIssue(
-                    Severity.Warning,
-                    "image is not loaded and has auto dimensions; nothing to render",
-                    null,
-                ),
-            )
-            return null
-        }
-        if (width <= 0f || height <= 0f) return null
-        val dst = Rect(node.x, node.y, width, height)
-        val imageFontSize = node.style.resolved().fontSize
+        val dst = imageDestRect(node, scope.onIssue) ?: return null
+        val resolved = node.style.resolved()
         val clipPathDefinition =
             when (
                 val clip =
                     ClipProjection.resolve(
-                        ctx.doc,
+                        scope.doc,
                         node.style.clipPath,
                         dst,
-                        visited,
-                        clipChildLowering(ctx, parentCtm),
-                        fontSize = imageFontSize,
+                        scope.visited,
+                        scope.clipChildren(),
+                        fontSize = resolved.fontSize,
                     )
             ) {
                 ClipProjection.ClipResolution.Hidden -> return null
@@ -1115,7 +903,7 @@ internal class BasicShapesProjectGeometry(
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
         // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
-        val deprecatedClip = ClipProjection.resolveDeprecatedClip(node.style.resolved().clip, dst, imageFontSize)
+        val deprecatedClip = ClipProjection.resolveDeprecatedClip(resolved.clip, dst, resolved.fontSize)
         val clipDefinition =
             when {
                 clipPathDefinition != null && deprecatedClip != null -> {
@@ -1132,7 +920,7 @@ internal class BasicShapesProjectGeometry(
             }
         when (node.href) {
             is ImageRef.Unresolved -> {
-                ctx.onIssue.report(
+                scope.onIssue.report(
                     SvgIssue(Severity.Warning, "image not loaded; reserving bounds and painting nothing", null),
                 )
             }
@@ -1141,10 +929,9 @@ internal class BasicShapesProjectGeometry(
                 Unit
             }
         }
-        val resolved = node.style.resolved()
         return ImageLike(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, ctx),
+            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
             source = node.href,
             dst = dst,
             fit = node.preserveAspectRatio,
@@ -1166,289 +953,45 @@ internal class BasicShapesProjectGeometry(
      */
     private fun projectText(
         node: SvgText,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
+        scope: ProjectionScope,
     ): TextLike? {
-        val flattened = TextFlattening.flatten(node, ctx.doc, ctx.onIssue)
+        val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue)
         val runs = flattened.runs
         if (runs.isEmpty()) return null
+        val resolved = node.style.resolved()
         val anchor = Point(node.x, node.y)
-        val textAnchor = node.style.resolved().textAnchor
         val estimate = TextFlattening.estimatedBounds(anchor, runs)
-        val provisional = buildTextLike(node, anchor, flattened, textAnchor, estimate, null, ctx)
-        val clip =
-            ClipProjection.resolve(
-                ctx.doc,
-                node.style.clipPath,
-                estimate,
-                visited,
-                clipChildLowering(ctx, parentCtm),
-                fontSize = node.style.resolved().fontSize,
-            )
-        return when (clip) {
-            ClipProjection.ClipResolution.Hidden -> null
-            ClipProjection.ClipResolution.None -> provisional
-            is ClipProjection.ClipResolution.Clipped -> buildTextLike(node, anchor, flattened, textAnchor, estimate, clip.definition, ctx)
-        }
-    }
-
-    /**
-     * Assemble a [TextLike] for [node] from the flattened [runs] and its once-computed [localBounds] estimate.
-     * The `transform-origin` pivot resolves against the root viewBox via [ctx].
-     */
-    private fun buildTextLike(
-        node: SvgText,
-        anchor: Point,
-        flattened: TextFlattening.FlattenedText,
-        textAnchor: TextAnchor,
-        localBounds: Rect,
-        clip: ClipDefinition?,
-        ctx: ProjectionContext,
-    ): TextLike =
-        TextLike(
-            nodeId = node.nodeId,
-            ctm = pivotedCtm(node.style, node.transform, ctx),
-            anchor = anchor,
-            runs = flattened.runs.toPersistentList(),
-            textAnchor = textAnchor,
-            writingMode = node.style.resolved().writingMode,
-            localBounds = localBounds,
-            opacity = node.style.resolved().opacity,
-            clip = clip,
-            lengthGroups = flattened.lengthGroups.toPersistentList(),
-        )
-
-    private fun projectLine(
-        node: SvgLine,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? =
-        pathLike(
-            node = node,
-            style = node.style,
-            path =
-                PathData(
-                    persistentListOf(
-                        PathCommand.MoveTo(node.x1, node.y1),
-                        PathCommand.LineTo(node.x2, node.y2),
-                    ),
-                ),
-            bounds =
-                Rect(
-                    minOf(node.x1, node.x2),
-                    minOf(node.y1, node.y2),
-                    abs(node.x2 - node.x1),
-                    abs(node.y2 - node.y1),
-                ),
-            ctx = ctx,
-            parentCtm = parentCtm,
-            visited = visited,
-        )
-
-    private fun projectPointChain(
-        node: SvgNode,
-        points: List<Point>,
-        style: Style,
-        closed: Boolean,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? {
-        if (points.size < 2) return null
-        val commands =
-            buildList {
-                add(PathCommand.MoveTo(points[0].x, points[0].y))
-                for (i in 1 until points.size) add(PathCommand.LineTo(points[i].x, points[i].y))
-                if (closed) add(PathCommand.Close)
-            }
-        // pointsGeometryBound is non-null here: points.size ≥ 2 ensures the list is non-empty.
-        val bounds = checkNotNull(pointsGeometryBound(points)) { "pointsGeometryBound returned null for non-empty list" }
-        return pathLike(
-            node = node,
-            style = style,
-            path = PathData(commands.toPersistentList()),
-            bounds = bounds,
-            ctx = ctx,
-            parentCtm = parentCtm,
-            visited = visited,
-        )
-    }
-
-    /**
-     * Assembles a [PathLike] for [node] from the pre-computed [path] and
-     * geometry-only [bounds] (no stroke outset yet).
-     *
-     * Delegates fill/stroke resolution to [PaintProjection.resolveFill] and
-     * [PaintProjection.resolveStroke] (whose alphas exclude element `opacity`),
-     * then applies the hybrid element-opacity rule:
-     * - at most one of fill/stroke paints → element opacity folds into
-     *   that paint's alpha exactly; [PathLike.opacity] stays `1` (no
-     *   layer cost for the common case);
-     * - both paint and `opacity < 1` → paint alphas stay unmultiplied
-     *   and [PathLike.opacity] carries the compositing alpha for the
-     *   renderer's `saveLayer` (the stroke must cover the fill edge,
-     *   not blend against it);
-     * - a `filter` reference forces the carry regardless of paint count
-     *   (issue #198): element opacity is GROUP alpha and multiplies the
-     *   FILTERED result, so it must not contaminate the paint alphas the
-     *   filter reads as SourceGraphic — [maybeWrapWithFilter] then hoists
-     *   [PathLike.opacity] onto the effect wrapper for the render seam.
-     *
-     * When a stroke is present, [bounds] is outset (via
-     * [ShapeGeometry.outset]) by `stroke.width / 2` so the returned
-     * [PathLike.bounds] already accounts for stroke width.
-     */
-    private fun pathLike(
-        node: SvgNode,
-        style: Style,
-        path: PathData,
-        bounds: Rect,
-        ctx: ProjectionContext,
-        parentCtm: Affine,
-        visited: Set<String>,
-    ): PathLike? {
-        // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
-        // the object bounding box per spec excludes stroke width.
-        // Pass the element's effective stroke width so StrokeBox can outset
-        // the reference box by half-stroke (issue #168).
         val clipDefinition =
             when (
                 val clip =
                     ClipProjection.resolve(
-                        ctx.doc,
-                        style.clipPath,
-                        bounds,
-                        visited,
-                        clipChildLowering(ctx, parentCtm),
-                        strokeWidth = strokeWidthForClip(style),
-                        fontSize = style.resolved().fontSize,
+                        scope.doc,
+                        node.style.clipPath,
+                        estimate,
+                        scope.visited,
+                        scope.clipChildren(),
+                        fontSize = resolved.fontSize,
                     )
             ) {
                 ClipProjection.ClipResolution.Hidden -> return null
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
-        val resolved = style.resolved()
-        val elementOpacity = resolved.opacity
-        val fill = PaintProjection.resolveFill(style, ctx.doc, bounds, ctx.onIssue, visited)
-        val stroke = PaintProjection.resolveStroke(style, ctx.doc, bounds, ctx.onIssue, visited, parentCtm)
-        val fillPaints =
-            when (fill) {
-                ResolvedPaint.None -> false
-
-                is ResolvedPaint.Solid,
-                is ResolvedPaint.Linear,
-                is ResolvedPaint.Radial,
-                is ResolvedPaint.Pattern,
-                -> true
-            }
-        val composite = elementOpacity < 1f && (style.filter != null || (fillPaints && stroke != null))
-        return PathLike(
+        return TextLike(
             nodeId = node.nodeId,
-            ctm = pivotedCtm(style, node.transform, ctx),
-            path = path,
-            fill = if (composite) fill else PaintProjection.scaleAlpha(fill, elementOpacity),
-            fillRule = resolved.fillRule,
-            stroke = if (composite) stroke else stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) },
-            bounds =
-                if (stroke != null) {
-                    ShapeGeometry.strokeBounds(path, bounds, stroke.width, stroke.lineJoin, stroke.miterLimit)
-                } else {
-                    bounds
-                },
-            opacity = if (composite) elementOpacity else 1f,
+            ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
+            anchor = anchor,
+            runs = runs.toPersistentList(),
+            textAnchor = resolved.textAnchor,
+            writingMode = resolved.writingMode,
+            localBounds = estimate,
+            opacity = resolved.opacity,
             clip = clipDefinition,
-            visible = resolved.visibility == Visibility.Visible,
-            paintOrder = resolved.paintOrder,
-            blendMode = resolved.mixBlendMode,
+            lengthGroups = flattened.lengthGroups.toPersistentList(),
         )
     }
 
-    /**
-     * Resolve one [OriginComponent] axis to a concrete user-space coordinate
-     * against the SVG viewport viewBox.
-     *
-     * - [OriginComponent.Percent]: `viewBoxMin + fraction * viewBoxExtent`
-     * - [OriginComponent.Len]: `viewBoxMin + length.resolve(ctx)` where `ctx`
-     *   uses [viewBoxExtent] as the viewport reference length (percentage-lengths
-     *   inside a [Len] also resolve relative to the viewBox; physical units
-     *   are unaffected) and [fontSize] as the font-relative reference, so
-     *   `em`/`ex` pivot lengths resolve against the element's cascaded
-     *   font-size (issue #234).
-     */
-    private fun resolveAxis(
-        component: OriginComponent,
-        viewBoxMin: Float,
-        viewBoxExtent: Float,
-        fontSize: Float,
-    ): Float =
-        when (component) {
-            is OriginComponent.Percent -> {
-                viewBoxMin + component.fraction * viewBoxExtent
-            }
-
-            is OriginComponent.Len -> {
-                val lengthCtx = LengthContext(viewportRefLength = viewBoxExtent, fontSize = fontSize)
-                viewBoxMin + component.length.resolve(lengthCtx)
-            }
-        }
-
-    /**
-     * Returns the effective CTM for a node, wrapping [nodeTransform] about the
-     * pivot declared in [style.transformOrigin].
-     *
-     * **Behaviour:**
-     * - `style.transformOrigin == null` (initial value): returns [nodeTransform]
-     *   unchanged — no allocation, no viewBox lookup.
-     * - Non-null origin + viewBox present: returns `T(ox,oy) · nodeTransform · T(−ox,−oy)`
-     *   where `(ox,oy)` is the pivot resolved against the root `<svg>` viewBox via
-     *   [resolveAxis].
-     * - Non-null origin but no viewBox on the root `<svg>`: falls back to
-     *   [nodeTransform] unchanged (reference box unavailable).
-     *
-     * **Gotcha — the null fast-path is load-bearing.** `pivotedCtm` is called at
-     * every leaf and container site; the `null` fast-path is what guarantees an
-     * element without a `transform-origin` keeps its node transform bit-for-bit
-     * (no re-composition, no float drift). Do not remove or weaken this guard.
-     *
-     * **Gotcha — viewBox, not element bbox.** The pivot resolves against the root
-     * viewBox (SVG2 `transform-box: view-box` default), not the element's own
-     * bounding box. An element bbox model was implemented first and proven wrong
-     * by resvg fixtures; see ADR-0006 Decision 2.
-     *
-     * The translation components are constructed directly (not via three matrix
-     * multiplications) to preserve numerical accuracy when pivot coordinates are
-     * large relative to the residual transform terms.
-     */
-    private fun pivotedCtm(
-        style: Style,
-        nodeTransform: Affine,
-        ctx: ProjectionContext,
-    ): Affine {
-        val origin: TransformOrigin = style.transformOrigin ?: return nodeTransform
-        // SVG2 view-box reference: pivot resolves against the root <svg> viewBox.
-        // If no viewBox is declared the reference box is unavailable; fall back
-        // to no-op rather than crashing (all in-scope fixtures declare viewBox).
-        val viewBox: Rect = ctx.doc.root.viewBox ?: return nodeTransform
-        val fontSize = style.resolved().fontSize
-        val ox = resolveAxis(origin.x, viewBox.x, viewBox.width, fontSize)
-        val oy = resolveAxis(origin.y, viewBox.y, viewBox.height, fontSize)
-        val m = nodeTransform
-        // Direct construction of T(ox,oy) * m * T(-ox,-oy).
-        // e and f use a numerically stable ordering to avoid catastrophic
-        // cancellation when ox or oy are large relative to the residual terms.
-        return Affine(
-            a = m.a,
-            b = m.b,
-            c = m.c,
-            d = m.d,
-            e = m.e + ((-oy * m.c + ox) + (-ox * m.a)),
-            f = m.f + ((-ox * m.b + oy) + (-oy * m.d)),
-        )
-    }
-
+    /** Union of [children]'s bounds mapped through their own CTMs, in the parent's local space. */
     private fun unionMappedBounds(children: List<Renderable>): Rect =
         children
             .map { it.ctm.apply(it.localBounds) }
@@ -1466,6 +1009,90 @@ internal class BasicShapesProjectGeometry(
         const val KAPPA: Float = ShapeGeometry.KAPPA
     }
 }
+
+/**
+ * Derive the destination rect of an `<image>` from its declared
+ * x/y/width/height, filling `auto` (null) dimensions from the resolved
+ * image's intrinsic size (SVG2 default sizing).
+ *
+ * Returns `null` — nothing to render — when the size cannot be established:
+ * - `auto` dimensions over a source that has no usable intrinsic size, which
+ *   reports a Warning through [onIssue] (the caller has no bounds to reserve), or
+ * - a non-positive extent (spec error semantics, silent like the shape guards).
+ *
+ * A file-level `private fun` (not a local fun) per house rules.
+ */
+private fun imageDestRect(
+    node: SvgImage,
+    onIssue: IssueSink,
+): Rect? {
+    val intrinsic = intrinsicSize(node.href)
+    // SVG2 default sizing: a single auto dimension derives from the
+    // declared one through the intrinsic ASPECT RATIO; both auto →
+    // the intrinsic size itself.
+    val width = intrinsic?.let { (iw, ih) -> derivedExtent(node.width, node.height, iw, ih) } ?: node.width
+    val height = intrinsic?.let { (iw, ih) -> derivedExtent(node.height, node.width, ih, iw) } ?: node.height
+    if (width == null || height == null) {
+        onIssue.report(
+            SvgIssue(
+                Severity.Warning,
+                "image is not loaded and has auto dimensions; nothing to render",
+                null,
+            ),
+        )
+        return null
+    }
+    if (width <= 0f || height <= 0f) return null
+    return Rect(node.x, node.y, width, height)
+}
+
+/**
+ * The intrinsic pixel size of [href] as `width to height`, or `null` when the
+ * source is unresolved or has no TRUE intrinsic size.
+ *
+ * Content without a true intrinsic size (an SVG payload whose root has no
+ * absolute width/height, issue #184a) must not feed the auto-sizing
+ * derivation — resvg renders nothing for an auto-sized `<image>` over such
+ * content.
+ */
+private fun intrinsicSize(href: ImageRef): Pair<Float, Float>? =
+    when (href) {
+        is ImageRef.Resolved -> if (href.hasIntrinsicSize) href.width.toFloat() to href.height.toFloat() else null
+        is ImageRef.Unresolved -> null
+    }
+
+/**
+ * Resolve one axis of an `<image>`'s destination size against a known
+ * intrinsic size: the [declared] length when present, otherwise
+ * [otherDeclared] scaled through the intrinsic aspect ratio
+ * ([intrinsicSelf] / [intrinsicOther]), otherwise [intrinsicSelf] itself.
+ *
+ * A zero or negative [intrinsicOther] makes the ratio meaningless, so the
+ * intrinsic extent is used unscaled rather than dividing by zero.
+ */
+private fun derivedExtent(
+    declared: Float?,
+    otherDeclared: Float?,
+    intrinsicSelf: Float,
+    intrinsicOther: Float,
+): Float =
+    declared
+        ?: otherDeclared?.let { other -> if (intrinsicOther > 0f) other * intrinsicSelf / intrinsicOther else intrinsicSelf }
+        ?: intrinsicSelf
+
+/** Tag a normally-projected renderable as a slot's underlying kind. */
+private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
+    when (underlying) {
+        is TextLike -> SlotUnderlyingKind.Text
+
+        is PathLike,
+        is Container,
+        is ImageLike,
+        -> SlotUnderlyingKind.Geometry
+
+        // projectNode is the non-slot dispatch; it can never produce one.
+        is SlotMarker -> error("projectNode produced a SlotMarker for ${underlying.nodeId}")
+    }
 
 /**
  * The coarse grid cell size used by [quantiseViewport] to snap viewports
@@ -1509,10 +1136,10 @@ private fun quantiseViewport(
  * (text, images with auto-dimensions, containers, definitional/a11y
  * nodes) — the caller must NOT cull when `null` is returned.
  *
- * This is the same bound that [BasicShapesProjectGeometry]'s `projectX`
- * builders compute, so the cull decision is consistent with the
- * eventual [PathLike.bounds]: a node deemed intersecting the viewport
- * here will produce a [PathLike] whose bounds also intersect it.
+ * This is the same bound that [ShapeProjection]'s builders compute, so the
+ * cull decision is consistent with the eventual [PathLike.bounds]: a node
+ * deemed intersecting the viewport here will produce a [PathLike] whose
+ * bounds also intersect it.
  *
  * A file-level `private fun` (not a local fun) per house rules.
  */
@@ -1627,8 +1254,8 @@ private fun nodeCullBound(node: SvgNode): Rect? =
 
 /**
  * Apply stroke-width outset to [bound] if [style] has a visible stroke,
- * replicating the outset logic in [BasicShapesProjectGeometry.pathLike]
- * so the cull bound is consistent with the final [PathLike.bounds].
+ * replicating the outset logic in [ShapeProjection] so the cull bound is
+ * consistent with the final [PathLike.bounds].
  *
  * No stroke ([Paint.None]) → [bound] unchanged.
  * A file-level `private fun` per house rules.
@@ -1637,70 +1264,8 @@ private fun outsetBoundForStroke(
     bound: Rect,
     style: Style,
 ): Rect {
-    val stroke = style.stroke ?: SvgInitialValues.STROKE
-    return when (stroke) {
-        // Un-substituted context paints resolve to no paint (issue #186).
-        Paint.None,
-        Paint.ContextFill,
-        Paint.ContextStroke,
-        -> {
-            bound
-        }
-
-        is Paint.Solid,
-        Paint.CurrentColor,
-        is Paint.Ref,
-        -> {
-            val halfWidth = (style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH) / 2f
-            if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
-        }
-    }
-}
-
-/**
- * The effective stroke width of [style] for clip-path reference-box resolution.
- * Returns the stroke-width when the element has a visible stroke (Solid,
- * CurrentColor, or Ref); returns 0f when stroke is None so StrokeBox does not
- * outset the reference box for un-stroked elements.
- *
- * Mirrors the stroke-presence check in [outsetBoundForStroke].
- * A file-level `private fun` per house rules.
- */
-private fun strokeWidthForClip(style: Style): Float {
-    val stroke = style.stroke ?: SvgInitialValues.STROKE
-    return when (stroke) {
-        // Un-substituted context paints resolve to no paint (issue #186).
-        Paint.None,
-        Paint.ContextFill,
-        Paint.ContextStroke,
-        -> 0f
-
-        is Paint.Solid,
-        Paint.CurrentColor,
-        is Paint.Ref,
-        -> style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
-    }
-}
-
-/**
- * Compute the axis-aligned bounding rect of a [Point] list (for polygon /
- * polyline cull bounds). Returns `null` when [points] is empty.
- *
- * A file-level `private fun` per house rules; no closure over mutable vars.
- */
-private fun pointsGeometryBound(points: List<Point>): Rect? {
-    if (points.isEmpty()) return null
-    var minX = points[0].x
-    var minY = points[0].y
-    var maxX = minX
-    var maxY = minY
-    for (p in points) {
-        if (p.x < minX) minX = p.x
-        if (p.x > maxX) maxX = p.x
-        if (p.y < minY) minY = p.y
-        if (p.y > maxY) maxY = p.y
-    }
-    return Rect(minX, minY, maxX - minX, maxY - minY)
+    val halfWidth = effectiveStrokeWidth(style) / 2f
+    return if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
 }
 
 /**
@@ -1728,16 +1293,16 @@ private fun pointsGeometryBound(points: List<Point>): Rect? {
 private fun resolveViewportFill(
     fill: Paint,
     viewportFillOpacity: Float,
-    ctx: ProjectionContext,
+    scope: ProjectionScope,
 ): ResolvedPaint? {
     val resolved =
         PaintProjection.resolvePaint(
             paint = fill,
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
-            doc = ctx.doc,
+            doc = scope.doc,
             bounds = Rect(0f, 0f, 0f, 0f),
-            onIssue = ctx.onIssue,
+            onIssue = scope.onIssue,
             visited = emptySet(),
         )
     return if (resolved == ResolvedPaint.None) null else resolved
