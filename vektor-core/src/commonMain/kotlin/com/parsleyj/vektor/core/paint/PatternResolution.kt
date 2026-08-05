@@ -27,6 +27,10 @@ import kotlinx.collections.immutable.toPersistentList
  * pattern). [visited] already contains the resolving pattern's own id, so
  * a tile child that re-references it terminates at the cycle guard.
  *
+ * A STEP of the paint pipeline, not an entry point: the paint owner
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * is the only caller — reach patterns through it, never directly.
+ *
  * Steps: href-chain merge (first-set-wins); empty/zero size guard;
  * tileRect from effective patternUnits; transform = OBB-bbox-map(bounds) ∘
  * patternTransform with singular guard; tile projected via [projectTileChildren]

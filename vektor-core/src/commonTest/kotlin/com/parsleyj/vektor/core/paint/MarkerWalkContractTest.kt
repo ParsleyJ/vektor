@@ -32,8 +32,9 @@ import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.resolvePaintServer
+import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,9 +45,9 @@ import kotlin.test.assertTrue
 /**
  * Characterization tests pinning the **marker-branch contract** of the
  * three `when (node)` walks slated for the issue-25 collapse:
- * [resolvePaintServer]'s target dispatch (Site B), [resolvePaintServer]'s
- * internal `mergeChain` href walk (Site C), and [loadAssets]'s document
- * walk (Site A).
+ * the paint-server target dispatch behind [PaintProjection.resolvePaint]
+ * (Site B), its internal `mergeChain` href walk (Site C), and
+ * [loadAssets]'s document walk (Site A).
  *
  * These are deliberately category-representative: at least one gradient
  * leaf, the image leaf, a container, a non-image graphic leaf, and a
@@ -78,19 +79,19 @@ class MarkerWalkContractTest {
     ): Pair<ResolvedPaint, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
         val paint =
-            resolvePaintServer(
-                doc = doc,
-                refId = refId,
-                bounds = bounds,
-                alpha = 1f,
+            PaintProjection.resolvePaint(
+                paint = Paint.Ref(refId),
                 currentColor = black,
+                alpha = 1f,
+                doc = doc,
+                bounds = bounds,
                 onIssue = { issues += it },
                 visited = emptySet(),
             )
         return paint to issues
     }
 
-    // ---- Site B: resolvePaintServer target dispatch -----------------------------
+    // ---- Site B: paint-server target dispatch -----------------------------------
 
     @Test
     fun `resolvePaintServer resolves a linearGradient target`() {

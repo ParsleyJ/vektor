@@ -53,7 +53,7 @@ data class SvgStop(
  *
  * It exposes the inheritance-bearing fields common to both gradient
  * types — every attribute that the `href` template chain can borrow —
- * so a pass that merges them ([resolvePaintServer]'s chain merge) reads
+ * so a pass that merges them (the paint owner's `href` chain merge) reads
  * them through a single [SvgGradient]-typed code path instead of
  * duplicating identical reads per concrete leaf. Geometry stays
  * per-type: the linear vector (`x1/y1/x2/y2`) and the radial circles
@@ -86,7 +86,8 @@ sealed interface SvgGradient : SvgNode {
 /**
  * The `<linearGradient>` paint server: a definitional leaf node
  * referenced via `fill="url(#id)"` / `stroke="url(#id)"` and lowered
- * by [resolvePaintServer] at projection time. Never rendered directly.
+ * by [com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint]
+ * at projection time. Never rendered directly.
  * Implements [SvgGradient], carrying the seven inheritance-bearing
  * fields shared with [SvgRadialGradient].
  *

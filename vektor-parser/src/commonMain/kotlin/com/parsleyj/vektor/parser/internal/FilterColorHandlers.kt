@@ -1,0 +1,230 @@
+package com.parsleyj.vektor.parser.internal
+
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.model.ColorMatrixType
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.model.TransferFunction
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+// Colour-channel filter-primitive handlers (#266, split from
+// ElementHandlers.kt): the `fe*` primitives that rewrite pixels channel by
+// channel — `feColorMatrix` and `feComponentTransfer` with its `feFunc*`
+// transfer-function children.
+
+/** The 5×4 identity RGBA colour matrix, row-major (20 coefficients). */
+private val identity20: ImmutableList<Float> =
+    persistentListOf(
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+        0f,
+        0f,
+        0f,
+        0f,
+        1f,
+        0f,
+    )
+
+/**
+ * Parse an `<feColorMatrix>` primitive. Reads `type` (case-sensitive SVG
+ * keyword: `matrix` | `saturate` | `hueRotate` | `luminanceToAlpha`) and
+ * `values` (tokens split on `[ ,]+`), producing the matching
+ * [ColorMatrixType] variant.
+ *
+ * Defaults when `type` is absent or unknown: both fall back to the
+ * `matrix` lacuna (SVG spec §15.10), then parse `values` as 20 floats; a
+ * non-20-length or non-numeric `values` yields the identity matrix. For
+ * `saturate` the missing-`values` default is 1f (identity); for
+ * `hueRotate` it is 0°. `luminanceToAlpha` ignores `values` entirely.
+ *
+ * **Gotcha:** an unrecognised `type` keyword (e.g. a future SVG value) is
+ * silently treated as `matrix`, NOT as an error and NOT an issue is
+ * emitted — the SVG spec §15.10 lacuna value is `matrix`.
+ */
+internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix {
+    val typeAttr = ctx.pull.attribute("type")?.trim()
+    val tokens = tokenizeValues(ctx.pull.attribute("values"))
+    val colorMatrixType =
+        when (typeAttr) {
+            null, "matrix" -> parseColorMatrixTypeMatrix(tokens)
+
+            "saturate" -> ColorMatrixType.Saturate(tokens.firstOrNull()?.toFloatOrNull() ?: 1f)
+
+            "hueRotate" -> ColorMatrixType.HueRotate(tokens.firstOrNull()?.toFloatOrNull() ?: 0f)
+
+            "luminanceToAlpha" -> ColorMatrixType.LuminanceToAlpha
+
+            // Unknown type attr: SVG spec §15.10 says the lacuna value is "matrix",
+            // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
+            else -> parseColorMatrixTypeMatrix(tokens)
+        }
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = input, result = result)
+}
+
+private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
+    if (tokens.size != 20) return ColorMatrixType.Matrix(identity20)
+    val floats = tokens.map { it.toFloatOrNull() }
+    if (floats.any { it == null }) return ColorMatrixType.Matrix(identity20)
+    return ColorMatrixType.Matrix(floats.filterNotNull().toPersistentList())
+}
+
+/**
+ * Parse an `<feComponentTransfer>` primitive (issue #198). Consumes its own
+ * children to the matching END tag (like [parseGradientStops], NOT the generic
+ * container-children dispatch), reading each `feFuncR`/`feFuncG`/`feFuncB`/
+ * `feFuncA` child into a per-channel [TransferFunction] via
+ * [parseTransferFunction]. When a channel is specified more than once, the last
+ * assignment wins.
+ *
+ * Defaults when a `feFunc*` child is absent, or its `type` is missing/unknown:
+ * [TransferFunction.Identity] (channel passes through unchanged). Per-type
+ * defaults from [parseTransferFunction]:
+ * - `linear`: `slope=1`, `intercept=0`.
+ * - `gamma`: `amplitude=1`, `exponent=1`, `offset=0`.
+ * - `table` / `discrete`: a non-numeric or empty `tableValues` attribute
+ *   produces an empty list, which [lutFor] resolves to identity.
+ * - Unknown `type` keyword → [TransferFunction.Identity] (SVG §15.11 lacuna).
+ */
+internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
+    // Read the element's own attributes BEFORE consuming children — the pull
+    // parser moves past the start tag as soon as next() is called.
+    val (input, result) = filterIoAttrs(ctx)
+    val subregion = filterSubregionAttrs(ctx)
+    if (ctx.pull.selfClose) {
+        return FilterPrimitive.ComponentTransfer(
+            r = TransferFunction.Identity,
+            g = TransferFunction.Identity,
+            b = TransferFunction.Identity,
+            a = TransferFunction.Identity,
+            subregion = subregion,
+            input = input,
+            result = result,
+        )
+    }
+    var r: TransferFunction = TransferFunction.Identity
+    var g: TransferFunction = TransferFunction.Identity
+    var b: TransferFunction = TransferFunction.Identity
+    var a: TransferFunction = TransferFunction.Identity
+    while (ctx.pull.next() != XmlEvent.EOF) {
+        when (ctx.pull.event) {
+            XmlEvent.START -> {
+                val childName = ctx.pull.name
+                when (childName) {
+                    "feFuncR" -> {
+                        r = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncG" -> {
+                        g = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncB" -> {
+                        b = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    "feFuncA" -> {
+                        a = parseTransferFunction(ctx)
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+
+                    else -> {
+                        ctx.recordIssue(
+                            Severity.Info,
+                            "skipping unsupported element <$childName> inside <feComponentTransfer>",
+                            source = ctx.currentLoc(),
+                        )
+                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    }
+                }
+            }
+
+            XmlEvent.END -> {
+                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
+            }
+
+            XmlEvent.TEXT -> {
+                Unit
+            }
+
+            XmlEvent.EOF -> {
+                break
+            }
+        }
+    }
+    ctx.recordIssue(
+        Severity.Warning,
+        "reached end of input without closing <feComponentTransfer>",
+        source = ctx.currentLoc(),
+    )
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
+}
+
+/**
+ * Parse a `feFunc*` element's `type` attribute and associated parameters into
+ * a [TransferFunction]. Returns [TransferFunction.Identity] for absent, null,
+ * or unrecognised `type` keywords (SVG §15.11 lacuna).
+ */
+private fun parseTransferFunction(ctx: ParseContext): TransferFunction {
+    val type = ctx.pull.attribute("type")?.trim()
+    return when (type) {
+        "identity" -> {
+            TransferFunction.Identity
+        }
+
+        "table" -> {
+            TransferFunction.Table(parseFeFuncTableValues(ctx))
+        }
+
+        "discrete" -> {
+            TransferFunction.Discrete(parseFeFuncTableValues(ctx))
+        }
+
+        "linear" -> {
+            TransferFunction.Linear(
+                slope = ctx.pull.attribute("slope")?.toFloatOrNull() ?: 1f,
+                intercept = ctx.pull.attribute("intercept")?.toFloatOrNull() ?: 0f,
+            )
+        }
+
+        "gamma" -> {
+            TransferFunction.Gamma(
+                amplitude = ctx.pull.attribute("amplitude")?.toFloatOrNull() ?: 1f,
+                exponent = ctx.pull.attribute("exponent")?.toFloatOrNull() ?: 1f,
+                offset = ctx.pull.attribute("offset")?.toFloatOrNull() ?: 0f,
+            )
+        }
+
+        else -> {
+            TransferFunction.Identity
+        }
+    }
+}
+
+/**
+ * Read the `tableValues` attribute from the current `feFunc*` element and
+ * tokenize it into a [kotlinx.collections.immutable.PersistentList] of floats.
+ * Tokens that fail [String.toFloatOrNull] are dropped; an absent attribute or
+ * a fully-invalid string produces an empty list.
+ */
+private fun parseFeFuncTableValues(ctx: ParseContext): ImmutableList<Float> {
+    val raw = ctx.pull.attribute("tableValues") ?: return persistentListOf()
+    return tokenizeValues(raw).mapNotNull { it.toFloatOrNull() }.toPersistentList()
+}

@@ -35,12 +35,18 @@ root:
 ```
 core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio
 core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns, A11yNodes (SvgTitle/SvgDesc/SvgMetadata)
-core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution, PaintResolution
+core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution
 core.style         Style, CascadeStyle, ResolvedStyle
 core.projection    Renderable, RenderTree, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
 core.path          PathData, PathBuild, PathBounds, PathLength, ArcGeometry
 core               (flat) Build, BuildDsl, Issues, Images, A11y, CoreKoin
 ```
+
+*Amendment (issue #292):* `core.paint.PaintResolution` was folded into the single
+paint owner `core.paint.internal.PaintProjection` — per §3 below, paint-resolution
+internals belong in the mirrored `internal` subpackage. `GradientResolution` /
+`PatternResolution` remain in `core.paint` as the per-server-type lowering the
+owner calls.
 
 **2. `SvgNode` subtypes are co-located in `core.model`.** Gradient and pattern
 nodes (`SvgLinearGradient`, `SvgRadialGradient`, `SvgPattern`) are `SvgNode`

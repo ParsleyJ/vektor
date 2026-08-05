@@ -1,0 +1,199 @@
+package com.parsleyj.vektor.core.projection.internal
+
+import com.parsleyj.vektor.core.IssueSink
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.FilterPrimitive
+import com.parsleyj.vektor.core.projection.FilterGraphSpec
+import com.parsleyj.vektor.core.projection.FilterInputSpec
+import com.parsleyj.vektor.core.projection.FilterNodeSpec
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+// Filter graph building (#293, split from FilterProjection.kt): the ordered
+// FilterNodeSpec list, its effective-subregion defaults, and the Filter
+// Effects 9.4 `in`/`result` name resolution.
+
+/**
+ * Lower [primitives] to the ordered [FilterNodeSpec] list, resolving each
+ * primitive's `in` name against the `result` names of earlier primitives
+ * (last-definition-wins). Returns `null` for an empty list.
+ *
+ * Two-input primitives (feBlend/feComposite/feDisplacementMap, issues
+ * #207/#208/#211) resolve `in2` with the SAME rules as `in` (Filter
+ * Effects §9.6); feMerge (#209) resolves one input per `feMergeNode`,
+ * in document order.
+ */
+internal fun buildGraph(
+    primitives: ImmutableList<FilterPrimitive>,
+    onIssue: IssueSink,
+    ctx: UnitsContext,
+    fragments: FragmentLowering?,
+    linearRgb: Boolean,
+): FilterGraphSpec? {
+    if (primitives.isEmpty()) return null
+    val byResult = mutableMapOf<String, Int>()
+    val nodes = mutableListOf<FilterNodeSpec>()
+    // Effective subregion per node (SVG §15.7.5): an unset subregion (or
+    // unset components) defaults to the UNION of the referenced nodes'
+    // effective subregions; a standard input (SourceGraphic/SourceAlpha)
+    // anywhere makes that union the whole filter region. `null` = "the
+    // whole region, nothing authored upstream" — no crop is applied, which
+    // keeps every pre-F3 fixture byte-identical. feTile's own default is
+    // the whole region (it FILLS the region by tiling its input's tile).
+    val effective = arrayOfNulls<Rect?>(primitives.size)
+    for ((index, primitive) in primitives.withIndex()) {
+        val inputs =
+            when (primitive) {
+                is FilterPrimitive.Blend -> {
+                    persistentListOf(
+                        resolveInput(primitive.input, index, byResult, onIssue),
+                        resolveInput(primitive.input2, index, byResult, onIssue),
+                    )
+                }
+
+                is FilterPrimitive.Composite -> {
+                    persistentListOf(
+                        resolveInput(primitive.input, index, byResult, onIssue),
+                        resolveInput(primitive.input2, index, byResult, onIssue),
+                    )
+                }
+
+                is FilterPrimitive.DisplacementMap -> {
+                    persistentListOf(
+                        resolveInput(primitive.input, index, byResult, onIssue),
+                        resolveInput(primitive.input2, index, byResult, onIssue),
+                    )
+                }
+
+                is FilterPrimitive.Merge -> {
+                    primitive.nodeInputs
+                        .map { resolveInput(it, index, byResult, onIssue) }
+                        .toPersistentList()
+                }
+
+                else -> {
+                    persistentListOf(resolveInput(primitive.input, index, byResult, onIssue))
+                }
+            }
+        val inheritedDefault =
+            when (primitive) {
+                // feTile FILLS the region by tiling; generators (feFlood)
+                // have no referenced input at all — both default to the
+                // whole filter region per §15.7.5 (the implicit chained
+                // input a generator carries is ignored).
+                is FilterPrimitive.Tile,
+                is FilterPrimitive.Flood,
+                is FilterPrimitive.Turbulence,
+                is FilterPrimitive.Image,
+                -> null
+
+                else -> unionOfInputSubregions(inputs, effective)
+            }
+        val subregion = resolveSubregion(primitive.subregion, ctx, inheritedDefault) ?: inheritedDefault
+        effective[index] = subregion
+        nodes +=
+            FilterNodeSpec(
+                op = primitiveToSpec(primitive, ctx, onIssue, fragments),
+                inputs = inputs,
+                subregion = subregion,
+            )
+        primitive.result?.let { byResult[it] = index }
+    }
+    return FilterGraphSpec(nodes = nodes.toPersistentList(), region = ctx.region, linearRgb = linearRgb)
+}
+
+/**
+ * The §15.7.5 default subregion: the union of the referenced nodes'
+ * effective subregions — or `null` ("the whole filter region") when any
+ * referenced input is a standard input or an upstream node without an
+ * authored subregion.
+ */
+private fun unionOfInputSubregions(
+    inputs: ImmutableList<FilterInputSpec>,
+    effective: Array<Rect?>,
+): Rect? {
+    var union: Rect? = null
+    for (input in inputs) {
+        val rect =
+            when (input) {
+                is FilterInputSpec.Node -> effective[input.index] ?: return null
+                FilterInputSpec.SourceGraphic, FilterInputSpec.SourceAlpha -> return null
+            }
+        union = union?.union(rect) ?: rect
+    }
+    return union
+}
+
+/**
+ * Resolve one primitive's `in` [name] to a [FilterInputSpec], given the
+ * primitive's [index] and the `result`→node map of earlier primitives
+ * ([byResult], last-definition-wins).
+ */
+private fun resolveInput(
+    name: String?,
+    index: Int,
+    byResult: Map<String, Int>,
+    onIssue: IssueSink,
+): FilterInputSpec =
+    when (name) {
+        null -> {
+            defaultInput(index)
+        }
+
+        "SourceGraphic" -> {
+            FilterInputSpec.SourceGraphic
+        }
+
+        "SourceAlpha" -> {
+            FilterInputSpec.SourceAlpha
+        }
+
+        "BackgroundImage", "BackgroundAlpha" -> {
+            // ADR-0017: enable-background is wontfix. Filter Effects L1
+            // removed these keywords entirely, so per §9.4 the reference is
+            // "non-existent" and treated as if `in` were unspecified — the
+            // default input chain. This also matches the resvg oracle
+            // (filters/enable-background/filter-on-shape.svg pins it).
+            onIssue.report(
+                SvgIssue(
+                    Severity.Warning,
+                    "in=\"$name\" is unsupported (enable-background is wontfix, ADR-0017); using the default input",
+                    null,
+                ),
+            )
+            defaultInput(index)
+        }
+
+        "FillPaint", "StrokePaint" -> {
+            onIssue.report(
+                SvgIssue(
+                    Severity.Warning,
+                    "in=\"$name\" is unsupported; using the default input",
+                    null,
+                ),
+            )
+            defaultInput(index)
+        }
+
+        else -> {
+            val node = byResult[name]
+            if (node != null) {
+                FilterInputSpec.Node(node)
+            } else {
+                onIssue.report(
+                    SvgIssue(
+                        Severity.Warning,
+                        "in=\"$name\" does not match any earlier result; falling back to the default input",
+                        null,
+                    ),
+                )
+                defaultInput(index)
+            }
+        }
+    }
+
+/** The Filter Effects §9.4 unset-`in` default: previous node, or SourceGraphic for the first. */
+private fun defaultInput(index: Int): FilterInputSpec = if (index == 0) FilterInputSpec.SourceGraphic else FilterInputSpec.Node(index - 1)
