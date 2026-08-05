@@ -41,12 +41,9 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
-import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
-import com.parsleyj.vektor.core.paint.resolvePaintFallback
-import com.parsleyj.vektor.core.paint.resolvePaintServer
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
@@ -555,7 +552,7 @@ internal class BasicShapesProjectGeometry(
 
             // A11y nodes never render — parse-only, reachable via walk().
             // Paint servers are definitional: reached only through
-            // url(#id) resolution in resolvePaintServer.
+            // url(#id) resolution in PaintProjection.resolvePaint.
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,
@@ -1788,20 +1785,23 @@ private class DefsEpochAccumulator {
 
 /**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
- * container (issue #227). Folds [viewportFillOpacity] into the color
- * channel or gradient alpha, mirroring the fill-paint resolution in [pathLike].
+ * container (issue #227) through the paint owner, [PaintProjection.resolvePaint].
  *
- * - [Paint.None]: returns `null` (no background drawn).
- * - [Paint.Solid]: returns `ResolvedPaint.Solid(color × opacity)`.
- * - [Paint.CurrentColor]: defensive fallback — [InheritingCascadeStyle.resolveStyle]
- *   rewrites `viewport-fill: currentColor` to [Paint.Solid] of the element's own
- *   cascaded `color` before this function is called, so this arm is only reached
- *   when the cascade was bypassed (e.g. [IdentityCascadeStyle]). Falls back to
- *   [SvgInitialValues.COLOR] (black) in that case.
- * - [Paint.Ref]: delegates to [resolvePaintServer] with an empty cycle-guard set
- *   and a zero-area reference bounds (viewport-fill has no element bbox).
+ * `viewport-fill` is a document-level paint with no element style and no element
+ * bbox, so the three arguments the style-driven façades ([PaintProjection.resolveFill])
+ * would derive are supplied directly here:
  *
- * Returns `null` when the paint resolves to [ResolvedPaint.None] (no rect drawn).
+ * - `currentColor` = [SvgInitialValues.COLOR] (black). Defensive: the cascade
+ *   ([InheritingCascadeStyle.resolveStyle]) rewrites `viewport-fill: currentColor`
+ *   to [Paint.Solid] of the element's own cascaded `color` before this function is
+ *   called, so the sentinel only survives when the cascade was bypassed (e.g.
+ *   [IdentityCascadeStyle]).
+ * - `bounds` = a zero-area rect (objectBoundingBox units have no box to map).
+ * - `visited` = empty (this is the head of a paint-reference chain).
+ *
+ * [viewportFillOpacity] rides in as the composed alpha. Returns `null` — no
+ * background rect drawn — when the paint resolves to [ResolvedPaint.None]
+ * (`none`, an un-substituted context paint, or a server that paints nothing).
  *
  * A file-level `private fun` (not a local fun) per house rules.
  */
@@ -1810,53 +1810,16 @@ private fun resolveViewportFill(
     viewportFillOpacity: Float,
     ctx: ProjectionContext,
 ): ResolvedPaint? {
-    val resolved: ResolvedPaint =
-        when (fill) {
-            Paint.None -> {
-                return null
-            }
-
-            is Paint.Solid -> {
-                val base: Color.Resolved =
-                    when (val c = fill.color) {
-                        is Color.Resolved -> c
-                        Color.CurrentColor -> SvgInitialValues.COLOR
-                    }
-                ResolvedPaint.Solid(base.copy(a = base.a * viewportFillOpacity))
-            }
-
-            Paint.CurrentColor -> {
-                val base = SvgInitialValues.COLOR
-                ResolvedPaint.Solid(base.copy(a = base.a * viewportFillOpacity))
-            }
-
-            is Paint.Ref -> {
-                val server =
-                    resolvePaintServer(
-                        doc = ctx.doc,
-                        refId = fill.id,
-                        bounds = Rect(0f, 0f, 0f, 0f),
-                        alpha = viewportFillOpacity,
-                        currentColor = SvgInitialValues.COLOR,
-                        onIssue = ctx.onIssue,
-                        visited = emptySet(),
-                    )
-                // SVG <paint> fallback when the server paints nothing (issue #127).
-                if (server == ResolvedPaint.None && fill.fallback != null) {
-                    resolvePaintFallback(fill.fallback, viewportFillOpacity, SvgInitialValues.COLOR)
-                } else {
-                    server
-                }
-            }
-
-            // Context paints are meaningless on viewport-fill (no referencing
-            // shadow-tree context): no paint (issue #186).
-            Paint.ContextFill,
-            Paint.ContextStroke,
-            -> {
-                return null
-            }
-        }
+    val resolved =
+        PaintProjection.resolvePaint(
+            paint = fill,
+            currentColor = SvgInitialValues.COLOR,
+            alpha = viewportFillOpacity,
+            doc = ctx.doc,
+            bounds = Rect(0f, 0f, 0f, 0f),
+            onIssue = ctx.onIssue,
+            visited = emptySet(),
+        )
     return if (resolved == ResolvedPaint.None) null else resolved
 }
 

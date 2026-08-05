@@ -25,7 +25,7 @@
     <ID>CyclomaticComplexMethod:FilterProjection.kt$FilterProjection$private fun spreadPadding(spec: RenderEffectSpec): Pair&lt;Float, Float&gt;</ID>
     <ID>CyclomaticComplexMethod:Images.kt$suspend fun loadAssets( doc: SvgDocument, resolver: AssetResolver, decoder: ImageDecoder, onIssue: (SvgIssue) -&gt; Unit = {}, ): SvgDocument</ID>
     <ID>CyclomaticComplexMethod:MarkerProjection.kt$MarkerProjection$internal fun expandTagged( doc: SvgDocument, shapePath: PathData, resolvedStyle: ResolvedStyle, viewport: Rect, visited: Set&lt;String&gt;, onIssue: IssueSink, ): List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:PaintResolution.kt$internal fun resolvePaintServer( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, ): ResolvedPaint</ID>
+    <ID>CyclomaticComplexMethod:PaintProjection.kt$private fun resolvePaintServer( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, ): ResolvedPaint</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt$PathScanner$fun readNumber(): Float?</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt$internal fun parseSvgPathData(raw: String): PathDataParse</ID>
     <ID>CyclomaticComplexMethod:PatternProjection.kt$private fun projectTileImage(node: SvgImage): ImageLike?</ID>
@@ -62,7 +62,7 @@
     <ID>LongMethod:Images.kt$suspend fun loadAssets( doc: SvgDocument, resolver: AssetResolver, decoder: ImageDecoder, onIssue: (SvgIssue) -&gt; Unit = {}, ): SvgDocument</ID>
     <ID>LongMethod:DemoDocument.kt$internal fun buildInitialDocument(): InitialDocument</ID>
     <ID>LongMethod:MarkerProjection.kt$MarkerProjection$internal fun expandTagged( doc: SvgDocument, shapePath: PathData, resolvedStyle: ResolvedStyle, viewport: Rect, visited: Set&lt;String&gt;, onIssue: IssueSink, ): List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
-    <ID>LongMethod:PaintResolution.kt$internal fun resolvePaintServer( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, ): ResolvedPaint</ID>
+    <ID>LongMethod:PaintProjection.kt$private fun resolvePaintServer( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, ): ResolvedPaint</ID>
     <ID>LongMethod:PathBounds.kt$internal fun pathBounds(data: PathData): Rect?</ID>
     <ID>LongMethod:PathBounds.kt$internal fun pathTightBounds(data: PathData): Rect?</ID>
     <ID>LongMethod:PathDataParser.kt$internal fun parseSvgPathData(raw: String): PathDataParse</ID>
@@ -85,8 +85,8 @@
     <ID>LongParameterList:ElementHandlers.kt$GradientCommonAttrs$( val id: String?, val units: GradientUnits?, val transform: Affine?, val spread: SpreadMethod?, val href: String?, val color: Color?, val conditional: ConditionalProcessing?, )</ID>
     <ID>LongParameterList:GradientResolution.kt$GradientResolveContext$( val resolvedStops: List&lt;ResolvedStop&gt;, val units: GradientUnits, val transform: Affine, val spread: SpreadMethod, val alpha: Float, val refW: Float, val refH: Float, val refDiag: Float, val refId: String, val onIssue: IssueSink, )</ID>
     <ID>LongParameterList:MarkerProjection.kt$MarkerProjection$( doc: SvgDocument, shapePath: PathData, resolvedStyle: ResolvedStyle, viewport: Rect, visited: Set&lt;String&gt;, onIssue: IssueSink, )</ID>
-    <ID>LongParameterList:PaintProjection.kt$PaintProjection$( paint: Paint, resolved: ResolvedStyle, alpha: Float, doc: SvgDocument, bounds: Rect, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
-    <ID>LongParameterList:PaintResolution.kt$( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
+    <ID>LongParameterList:PaintProjection.kt$( doc: SvgDocument, refId: String, bounds: Rect, alpha: Float, currentColor: Color.Resolved, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
+    <ID>LongParameterList:PaintProjection.kt$PaintProjection$( paint: Paint, currentColor: Color.Resolved, alpha: Float, doc: SvgDocument, bounds: Rect, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
     <ID>LongParameterList:PathLength.kt$( px0: Float, py0: Float, pc1x: Float, pc1y: Float, pc2x: Float, pc2y: Float, px1: Float, py1: Float, out: FlattenedPath, )</ID>
     <ID>LongParameterList:PathLength.kt$( px0: Float, py0: Float, pc1x: Float, pc1y: Float, px1: Float, py1: Float, out: FlattenedPath, )</ID>
     <ID>LongParameterList:PatternProjection.kt$( node: SvgNode, points: List&lt;Point&gt;, style: Style, closed: Boolean, doc: SvgDocument, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>

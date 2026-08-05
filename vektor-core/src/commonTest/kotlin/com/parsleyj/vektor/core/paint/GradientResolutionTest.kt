@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.model.SpreadMethod
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.resolvePaintServer
+import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.renderTree
@@ -38,7 +38,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * [resolvePaintServer] — `url(#id)` paint references lower
+ * [PaintProjection.resolvePaint] — `url(#id)` paint references lower
  * into renderer-ready [ResolvedPaint.Gradient] values: coordinate
  * resolution per gradientUnits, gradientTransform composition, `href`
  * template chains, and the spec's degenerate-case fallbacks.
@@ -58,12 +58,12 @@ class GradientResolutionTest {
     ): Pair<ResolvedPaint, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
         val paint =
-            resolvePaintServer(
-                doc = doc,
-                refId = refId,
-                bounds = bounds,
-                alpha = alpha,
+            PaintProjection.resolvePaint(
+                paint = Paint.Ref(refId),
                 currentColor = TestColors.BLACK,
+                alpha = alpha,
+                doc = doc,
+                bounds = bounds,
                 onIssue = { issues += it },
                 visited = emptySet(),
             )
