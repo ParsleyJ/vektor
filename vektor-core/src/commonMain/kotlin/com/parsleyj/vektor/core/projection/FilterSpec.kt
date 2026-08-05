@@ -272,7 +272,7 @@ sealed interface RenderEffectSpec {
      * The projection has already lowered the authored
      * [FilterPrimitive.ComponentTransfer] (its four
      * [com.parsleyj.vektor.core.model.TransferFunction] channels) into these
-     * flat LUTs (see `lutFor` in `FilterProjection.kt`); renderers map each
+     * flat LUTs (see `lutFor` in `FilterTransferTables.kt`); renderers map each
      * input channel byte through its LUT and need not re-inspect the
      * `TransferFunction` sum. This carries on [Container.effect] (a filtered
      * leaf is wrapped in a synthetic single-child [Container]).
