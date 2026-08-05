@@ -15,9 +15,9 @@
     <ID>CyclomaticComplexMethod:CssColorParser.kt$internal fun parseHex(s: String): Color.Resolved?</ID>
     <ID>CyclomaticComplexMethod:CssStyleSheet.kt$SelectorScanner$fun nextSimpleSelector(): CssSimpleSelector?</ID>
     <ID>CyclomaticComplexMethod:CssStyleSheet.kt$private fun tokenizeSelectorTokens(selector: String): List&lt;String&gt;</ID>
-    <ID>CyclomaticComplexMethod:ElementHandlers.kt$internal fun parseNestedSvg(ctx: ParseContext): List&lt;SvgNode&gt;</ID>
-    <ID>CyclomaticComplexMethod:ElementHandlers.kt$private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
-    <ID>CyclomaticComplexMethod:ElementHandlers.kt$private fun parseLightSourceChildren( ctx: ParseContext, parentName: String, ): LightSource?</ID>
+    <ID>CyclomaticComplexMethod:ContainerHandlers.kt$internal fun parseNestedSvg(ctx: ParseContext): List&lt;SvgNode&gt;</ID>
+    <ID>CyclomaticComplexMethod:FilterColorHandlers.kt$internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
+    <ID>CyclomaticComplexMethod:FilterLightingHandlers.kt$private fun parseLightSourceChildren( ctx: ParseContext, parentName: String, ): LightSource?</ID>
     <ID>CyclomaticComplexMethod:ExpandUses.kt$InliningExpandUses$private fun expandUse( use: SvgUse, doc: SvgDocument, onIssue: IssueSink, stack: Set&lt;String&gt;, ): SvgNode?</ID>
     <ID>CyclomaticComplexMethod:ExpandUses.kt$internal fun Style.foldUseLayer(use: Style): Style</ID>
     <ID>CyclomaticComplexMethod:FilterProjection.kt$FilterProjection$private fun primitiveToSpec( primitive: FilterPrimitive, ctx: UnitsContext, onIssue: IssueSink, fragments: FragmentLowering?, ): RenderEffectSpec</ID>
@@ -54,7 +54,7 @@
     <ID>LongMethod:CascadeStyle.kt$InheritingCascadeStyle$private fun resolveStyle( own: Style, inherited: Style, ): Style</ID>
     <ID>LongMethod:ClipProjection.kt$ClipProjection$fun resolve( doc: SvgDocument, clipPath: ClipPathValue?, targetBounds: Rect, visited: Set&lt;String&gt;, lower: ClipChildLowering, strokeWidth: Float = 0f, fontSize: Float = 16f, ): ClipResolution</ID>
     <ID>LongMethod:TextDrawing.kt$internal fun drawTextNode( scope: DrawScope, node: TextLike, textMeasurer: TextMeasurer?, paths: PathTranslator, )</ID>
-    <ID>LongMethod:ElementHandlers.kt$private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
+    <ID>LongMethod:FilterColorHandlers.kt$internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
     <ID>LongMethod:ExpandUses.kt$InliningExpandUses$private fun expandUse( use: SvgUse, doc: SvgDocument, onIssue: IssueSink, stack: Set&lt;String&gt;, ): SvgNode?</ID>
     <ID>LongMethod:ExpandUses.kt$InliningExpandUses$private fun inlineShape( use: SvgUse, target: SvgGraphic, outerTransform: Affine, ): SvgGraphic</ID>
     <ID>LongMethod:FilterProjection.kt$FilterProjection$private fun primitiveToSpec( primitive: FilterPrimitive, ctx: UnitsContext, onIssue: IssueSink, fragments: FragmentLowering?, ): RenderEffectSpec</ID>
@@ -81,8 +81,8 @@
     <ID>LongMethod:XmlPull.kt$XmlPull$fun next(): XmlEvent</ID>
     <ID>LongParameterList:Affine.kt$Affine.Companion$( a: Float, b: Float, c: Float, d: Float, e: Float, f: Float, )</ID>
     <ID>LongParameterList:ComposeCanvasRenderer.kt$ComposeCanvasRenderer$( opacity: Float, bounds: Rect, effect: FilterGraphSpec?, blendMode: BlendMode, isolated: Boolean, noinline drawNodes: DrawScope.(List&lt;Renderable&gt;) -&gt; Unit, noinline block: DrawScope.() -&gt; Unit, )</ID>
-    <ID>LongParameterList:ElementHandlers.kt$( children: PersistentList&lt;SvgNode&gt;, common: StylableAttrs, originX: Float, originY: Float, fit: Affine, viewport: Size?, clipViewport: Boolean, )</ID>
-    <ID>LongParameterList:ElementHandlers.kt$GradientCommonAttrs$( val id: String?, val units: GradientUnits?, val transform: Affine?, val spread: SpreadMethod?, val href: String?, val color: Color?, val conditional: ConditionalProcessing?, )</ID>
+    <ID>LongParameterList:ContainerHandlers.kt$( children: PersistentList&lt;SvgNode&gt;, common: StylableAttrs, originX: Float, originY: Float, fit: Affine, viewport: Size?, clipViewport: Boolean, )</ID>
+    <ID>LongParameterList:GradientPatternHandlers.kt$GradientCommonAttrs$( val id: String?, val units: GradientUnits?, val transform: Affine?, val spread: SpreadMethod?, val href: String?, val color: Color?, val conditional: ConditionalProcessing?, )</ID>
     <ID>LongParameterList:GradientResolution.kt$GradientResolveContext$( val resolvedStops: List&lt;ResolvedStop&gt;, val units: GradientUnits, val transform: Affine, val spread: SpreadMethod, val alpha: Float, val refW: Float, val refH: Float, val refDiag: Float, val refId: String, val onIssue: IssueSink, )</ID>
     <ID>LongParameterList:MarkerProjection.kt$MarkerProjection$( doc: SvgDocument, shapePath: PathData, resolvedStyle: ResolvedStyle, viewport: Rect, visited: Set&lt;String&gt;, onIssue: IssueSink, )</ID>
     <ID>LongParameterList:PaintProjection.kt$PaintProjection$( paint: Paint, resolved: ResolvedStyle, alpha: Float, doc: SvgDocument, bounds: Rect, onIssue: IssueSink, visited: Set&lt;String&gt;, )</ID>
@@ -116,10 +116,10 @@
     <ID>LongParameterList:TextFlattening.kt$TextFlattening$( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, carry: PenCarry, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, )</ID>
     <ID>LongParameterList:TextFlattening.kt$TextFlattening$( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, stack: MutableList&lt;CharPositioning&gt;, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, groups: MutableList&lt;TextLengthGroup&gt; = mutableListOf(), currentGroup: Int? = null, viewportRef: Float = 0f, )</ID>
     <ID>NestedBlockDepth:CssStyleSheet.kt$internal fun matchAndMerge( rules: List&lt;CssRule&gt;, context: ElementContext, reader: StyleAttributeReader, warn: (String) -&gt; Unit, ): CascadeResult</ID>
-    <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
-    <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge</ID>
-    <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseGradientStops( ctx: ParseContext, parentName: String, ): List&lt;SvgStop&gt;</ID>
-    <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseTextRuns( ctx: ParseContext, parentName: String, ): List&lt;SvgTextRun&gt;</ID>
+    <ID>NestedBlockDepth:FilterColorHandlers.kt$internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
+    <ID>NestedBlockDepth:FilterCompositingHandlers.kt$internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge</ID>
+    <ID>NestedBlockDepth:GradientPatternHandlers.kt$private fun parseGradientStops( ctx: ParseContext, parentName: String, ): List&lt;SvgStop&gt;</ID>
+    <ID>NestedBlockDepth:TextHandlers.kt$private fun parseTextRuns( ctx: ParseContext, parentName: String, ): List&lt;SvgTextRun&gt;</ID>
     <ID>NestedBlockDepth:PathBounds.kt$internal fun pathTightBounds(data: PathData): Rect?</ID>
     <ID>NestedBlockDepth:PathTranslator.kt$PathTranslator$private fun build(data: PathData): Path</ID>
     <ID>NestedBlockDepth:SlotBox.kt$private fun accumulateSlots( tree: List&lt;Renderable&gt;, parent: Affine, resolver: SlotResolver, onIssue: (SvgIssue) -&gt; Unit, out: MutableList&lt;PlacedSlot&gt;, )</ID>
@@ -132,7 +132,6 @@
     <ID>TooManyFunctions:CssColorParser.kt$com.parsleyj.vektor.core.paint.internal.CssColorParser.kt</ID>
     <ID>TooManyFunctions:CssFilterFunctions.kt$com.parsleyj.vektor.parser.internal.CssFilterFunctions.kt</ID>
     <ID>TooManyFunctions:CssStyleSheet.kt$com.parsleyj.vektor.parser.internal.CssStyleSheet.kt</ID>
-    <ID>TooManyFunctions:ElementHandlers.kt$com.parsleyj.vektor.parser.internal.ElementHandlers.kt</ID>
     <ID>TooManyFunctions:FilterProjection.kt$FilterProjection</ID>
     <ID>TooManyFunctions:MarkerVertices.kt$MarkerWalkAccumulator</ID>
     <ID>TooManyFunctions:ParseContext.kt$ParseContext</ID>
