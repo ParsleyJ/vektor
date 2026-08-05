@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.core.style
 
-import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.g
@@ -41,6 +40,7 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -89,13 +89,8 @@ class CascadeStyleTest {
     fun `child with unset fill inherits parent fill`() {
         // svg(fill=red) { circle(unset fill) } → circle gets red
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(fill = Paint.Solid(TestColors.RED)),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
-                }
+            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -110,13 +105,8 @@ class CascadeStyleTest {
     fun `child explicit fill wins over parent fill`() {
         // svg(fill=red) { circle(fill=blue) } → circle stays blue
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(fill = Paint.Solid(TestColors.RED)),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(TestColors.BLUE)))
-                }
+            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.Solid(TestColors.BLUE)))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -131,13 +121,8 @@ class CascadeStyleTest {
     fun `fillOpacity inherits by replacement not multiplication - unset child gets parent value`() {
         // svg(fillOpacity=0.5) { circle(unset) } → circle.fillOpacity == 0.5
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(fillOpacity = 0.5f),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
-                }
+            svgDoc(style = Style(fillOpacity = 0.5f)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -152,13 +137,8 @@ class CascadeStyleTest {
     fun `fillOpacity is replacement not multiplication - child value wins exactly`() {
         // svg(fillOpacity=0.5) { circle(fillOpacity=0.8) } → circle.fillOpacity == 0.8 (not 0.4)
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(fillOpacity = 0.5f),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f))
-                }
+            svgDoc(style = Style(fillOpacity = 0.5f)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fillOpacity = 0.8f))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -183,13 +163,8 @@ class CascadeStyleTest {
     fun `child with unset opacity resolves to 1 regardless of parent`() {
         // svg(opacity=0.5) { circle(unset opacity) } → circle.opacity == 1
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(opacity = 0.5f),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
-                }
+            svgDoc(style = Style(opacity = 0.5f)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -204,13 +179,8 @@ class CascadeStyleTest {
     fun `parent and child each keep their own opacity`() {
         // svg(opacity=0.5) { circle(opacity=0.5) } → both stay 0.5; no product.
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(opacity = 0.5f),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f))
-                }
+            svgDoc(style = Style(opacity = 0.5f)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 0.5f))
             }
         val out = cascade(doc, NoopIssueSink)
         assertEquals(0.5f, out.root.style.opacity, "container keeps its own opacity")
@@ -225,13 +195,8 @@ class CascadeStyleTest {
     @Test
     fun `explicit opacity=1 stays 1 under a translucent parent`() {
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(opacity = 0.5f),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f))
-                }
+            svgDoc(style = Style(opacity = 0.5f)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(opacity = 1f))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -244,13 +209,8 @@ class CascadeStyleTest {
     fun `fill=CurrentColor resolves to the element's own cascaded color`() {
         // svg(color=red) { circle(fill=CurrentColor) } → circle fill == Paint.Solid(TestColors.RED)
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(color = TestColors.RED),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
-                }
+            svgDoc(style = Style(color = TestColors.RED)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -265,18 +225,13 @@ class CascadeStyleTest {
     fun `fill=CurrentColor resolves against element's OWN color when overriding parent color`() {
         // svg(color=red) { circle(color=blue, fill=CurrentColor) } → circle fill == Paint.Solid(TestColors.BLUE)
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(color = TestColors.RED),
-                ) {
-                    circle(
-                        cx = 0f,
-                        cy = 0f,
-                        r = 1f,
-                        style = Style(color = TestColors.BLUE, fill = Paint.CurrentColor),
-                    )
-                }
+            svgDoc(style = Style(color = TestColors.RED)) {
+                circle(
+                    cx = 0f,
+                    cy = 0f,
+                    r = 1f,
+                    style = Style(color = TestColors.BLUE, fill = Paint.CurrentColor),
+                )
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -291,10 +246,8 @@ class CascadeStyleTest {
     fun `fill=CurrentColor with no color set resolves to INITIAL black`() {
         // svg { circle(fill=CurrentColor) } — no color anywhere → INITIAL black
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
-                }
+            svgDoc {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -309,10 +262,7 @@ class CascadeStyleTest {
 
     @Test
     fun `root with no style set has all fields populated from Style INITIAL after cascade`() {
-        val doc =
-            Build.document {
-                svg(viewBox = null)
-            }
+        val doc = svgDoc()
         val out = cascade(doc, NoopIssueSink)
         val rootStyle = out.root.style
         // Every field must be non-null after cascade (seeded from Style.INITIAL)
@@ -368,10 +318,8 @@ class CascadeStyleTest {
                 shapeRendering = ShapeRendering.GeometricPrecision,
             )
         val doc =
-            Build.document {
-                svg(viewBox = null, style = fullStyle) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle)
-                }
+            svgDoc(style = fullStyle) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = fullStyle)
             }
         val out = cascade(doc, NoopIssueSink)
         // Both root and child should be reference-equal (no rebuild needed).
@@ -421,14 +369,9 @@ class CascadeStyleTest {
                 shapeRendering = ShapeRendering.GeometricPrecision,
             )
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(fill = Paint.Solid(TestColors.RED)),
-                ) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style()) // needs inheritance
-                    circle(cx = 1f, cy = 0f, r = 1f, style = fullStyle) // already fully set
-                }
+            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style()) // needs inheritance
+                circle(cx = 1f, cy = 0f, r = 1f, style = fullStyle) // already fully set
             }
         val needyId = doc.root.children[0].nodeId
         val fullId = doc.root.children[1].nodeId
@@ -459,11 +402,9 @@ class CascadeStyleTest {
     fun `a11y nodes are never replaced - always same instance after cascade`() {
         // SvgTitle is an a11y node: not stylable, must pass through untouched.
         val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(fill = Paint.Solid(TestColors.RED))) {
-                    title("Accessibility title")
-                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
-                }
+            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+                title("Accessibility title")
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val originalTitle = doc.root.children[0]
         val out = cascade(doc, NoopIssueSink)
@@ -481,13 +422,11 @@ class CascadeStyleTest {
         // resvg pins the DEFINITION-site color (the gradient's ancestor
         // chain), not the color of the element referencing the gradient.
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    g(style = Style(color = green)) {
-                        linearGradient(id = "g") {
-                            stop(0f, Color.CurrentColor)
-                            stop(1f, TestColors.BLUE)
-                        }
+            svgDoc {
+                g(style = Style(color = green)) {
+                    linearGradient(id = "g") {
+                        stop(0f, Color.CurrentColor)
+                        stop(1f, TestColors.BLUE)
                     }
                 }
             }
@@ -501,11 +440,9 @@ class CascadeStyleTest {
     @Test
     fun `gradient element's own color attribute wins for its stops`() {
         val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(color = TestColors.RED)) {
-                    linearGradient(id = "g", color = green) {
-                        stop(1f, Color.CurrentColor)
-                    }
+            svgDoc(style = Style(color = TestColors.RED)) {
+                linearGradient(id = "g", color = green) {
+                    stop(1f, Color.CurrentColor)
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -516,11 +453,9 @@ class CascadeStyleTest {
     @Test
     fun `gradient stop currentColor with no color in scope resolves to INITIAL black`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    radialGradient(id = "g") {
-                        stop(1f, Color.CurrentColor)
-                    }
+            svgDoc {
+                radialGradient(id = "g") {
+                    stop(1f, Color.CurrentColor)
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -531,12 +466,10 @@ class CascadeStyleTest {
     @Test
     fun `gradient without currentColor stops is preserved as the same instance`() {
         val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(color = green)) {
-                    linearGradient(id = "g") {
-                        stop(0f, TestColors.RED)
-                        stop(1f, TestColors.BLUE)
-                    }
+            svgDoc(style = Style(color = green)) {
+                linearGradient(id = "g") {
+                    stop(0f, TestColors.RED)
+                    stop(1f, TestColors.BLUE)
                 }
             }
         val original = doc.root.children.single()
@@ -551,18 +484,13 @@ class CascadeStyleTest {
         // svg(color=RED) { circle(stroke=CurrentColor, strokeWidth=1) }
         // → child resolved style.stroke == Paint.Solid(TestColors.RED)
         val doc =
-            Build.document {
-                svg(
-                    viewBox = null,
-                    style = Style(color = TestColors.RED),
-                ) {
-                    circle(
-                        cx = 0f,
-                        cy = 0f,
-                        r = 1f,
-                        style = Style(stroke = Paint.CurrentColor, strokeWidth = 1f),
-                    )
-                }
+            svgDoc(style = Style(color = TestColors.RED)) {
+                circle(
+                    cx = 0f,
+                    cy = 0f,
+                    r = 1f,
+                    style = Style(stroke = Paint.CurrentColor, strokeWidth = 1f),
+                )
             }
         val out = cascade(doc, NoopIssueSink)
         val child = stylable(out.root.children.single())
@@ -580,11 +508,9 @@ class CascadeStyleTest {
         // svg { g(color=GREEN) { circle(fill=CurrentColor) } }
         // → grandchild resolved style.fill == Paint.Solid(GREEN)
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    g(style = Style(color = TestColors.GREEN)) {
-                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
-                    }
+            svgDoc {
+                g(style = Style(color = TestColors.GREEN)) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                 }
             }
         val out = cascade(doc, NoopIssueSink)
@@ -606,11 +532,9 @@ class CascadeStyleTest {
         // change that starts reporting from the cascade must trip this guard.
         val recorder = RecordingIssueSink()
         val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(color = TestColors.RED)) {
-                    g(style = Style(fill = Paint.Solid(TestColors.BLUE))) {
-                        circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
-                    }
+            svgDoc(style = Style(color = TestColors.RED)) {
+                g(style = Style(fill = Paint.Solid(TestColors.BLUE))) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = Style(fill = Paint.CurrentColor))
                 }
             }
 
@@ -630,10 +554,8 @@ class CascadeStyleTest {
         // After cascade, walk order must be root → child, and findById must work.
         lateinit var circleNode: SvgCircle
         val doc =
-            Build.document {
-                svg(viewBox = null, style = Style(fill = Paint.Solid(TestColors.RED))) {
-                    circleNode = circle(cx = 0f, cy = 0f, r = 1f, style = Style())
-                }
+            svgDoc(style = Style(fill = Paint.Solid(TestColors.RED))) {
+                circleNode = circle(cx = 0f, cy = 0f, r = 1f, style = Style())
             }
         val circleId = circleNode.nodeId
         val out = cascade(doc, NoopIssueSink)

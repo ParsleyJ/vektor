@@ -8,7 +8,6 @@ import com.parsleyj.vektor.build.linearGradient
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
-import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.CoreKoin
 import com.parsleyj.vektor.core.corePipelineModule
@@ -38,6 +37,9 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.set
+import com.parsleyj.vektor.testsupport.asContainer
+import com.parsleyj.vektor.testsupport.asPathLike
+import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.dsl.module
@@ -80,30 +82,6 @@ class IncrementalProjectionTest {
     // Test helpers
     // -------------------------------------------------------------------------
 
-    /** Narrow a [Renderable] to [Container], failing with a clear message. */
-    private fun asContainer(node: Renderable): Container =
-        when (node) {
-            is Container -> node
-
-            is PathLike,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> fail("expected Container, got ${node::class.simpleName}")
-        }
-
-    /** Narrow a [Renderable] to [PathLike], failing with a clear message. */
-    private fun asPathLike(node: Renderable): PathLike =
-        when (node) {
-            is PathLike -> node
-
-            is Container,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> fail("expected PathLike, got ${node::class.simpleName}")
-        }
-
     /**
      * Run [doc] through a fresh [BasicShapesProjectGeometry] (default
      * pass-through cache) via Koin so the full cascade/expand pipeline
@@ -141,11 +119,9 @@ class IncrementalProjectionTest {
     @Test
     fun `differential - cached and fresh projections are equal for a simple doc`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    circle(cx = 50f, cy = 50f, r = 20f)
-                    rect(x = 10f, y = 10f, width = 30f, height = 30f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(cx = 50f, cy = 50f, r = 20f)
+                rect(x = 10f, y = 10f, width = 30f, height = 30f)
             }
 
         val cachedTree = doc.renderTree()
@@ -162,11 +138,9 @@ class IncrementalProjectionTest {
     fun `differential - cached and fresh projections are equal after a doc set mutation`() {
         lateinit var targetCircle: SvgCircle
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    targetCircle = circle(cx = 50f, cy = 50f, r = 20f)
-                    rect(x = 10f, y = 10f, width = 30f, height = 30f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                targetCircle = circle(cx = 50f, cy = 50f, r = 20f)
+                rect(x = 10f, y = 10f, width = 30f, height = 30f)
             }
 
         val mutatedDoc = doc.set(targetCircle.nodeId, SvgCircle.R, 5f)
@@ -184,20 +158,18 @@ class IncrementalProjectionTest {
     @Test
     fun `differential - cached and fresh projections are equal for a doc with gradient fill`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
-                    linearGradient(id = "g") {
-                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
-                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
-                    }
-                    rect(
-                        x = 0f,
-                        y = 0f,
-                        width = 100f,
-                        height = 100f,
-                        style = Style(fill = Paint.Ref("g")),
-                    )
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                linearGradient(id = "g") {
+                    stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
+                    stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
                 }
+                rect(
+                    x = 0f,
+                    y = 0f,
+                    width = 100f,
+                    height = 100f,
+                    style = Style(fill = Paint.Ref("g")),
+                )
             }
 
         val cachedTree = doc.renderTree()
@@ -213,13 +185,11 @@ class IncrementalProjectionTest {
     @Test
     fun `differential - cached and fresh projections are equal for a doc with clip-path`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    clipPath(id = "clip") {
-                        rect(x = 10f, y = 10f, width = 40f, height = 40f)
-                    }
-                    circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = ClipPathValue.Ref("clip")))
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                clipPath(id = "clip") {
+                    rect(x = 10f, y = 10f, width = 40f, height = 40f)
                 }
+                circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = ClipPathValue.Ref("clip")))
             }
 
         val cachedTree = doc.renderTree()
@@ -273,15 +243,13 @@ class IncrementalProjectionTest {
         val siblingIds = mutableListOf<SvgCircle>()
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 200f)) {
-                    g {
-                        mutatedLeaf = circle(cx = 10f, cy = 10f, r = 5f)
-                        repeat(skipFixtureWidth - 1) { i ->
-                            siblingIds.add(
-                                circle(cx = (20f + i * 15f), cy = 10f, r = 5f),
-                            )
-                        }
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 200f)) {
+                g {
+                    mutatedLeaf = circle(cx = 10f, cy = 10f, r = 5f)
+                    repeat(skipFixtureWidth - 1) { i ->
+                        siblingIds.add(
+                            circle(cx = (20f + i * 15f), cy = 10f, r = 5f),
+                        )
                     }
                 }
             }
@@ -313,12 +281,10 @@ class IncrementalProjectionTest {
         val cacheSmall = ProjectionCache()
         lateinit var mutatedSmall: SvgCircle
         val docSmall =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 500f, 100f)) {
-                    g {
-                        mutatedSmall = circle(cx = 10f, cy = 50f, r = 5f)
-                        repeat(9) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
-                    }
+            svgDoc(viewBox = Rect(0f, 0f, 500f, 100f)) {
+                g {
+                    mutatedSmall = circle(cx = 10f, cy = 50f, r = 5f)
+                    repeat(9) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
                 }
             }
         projectWith(cacheSmall, docSmall)
@@ -331,12 +297,10 @@ class IncrementalProjectionTest {
         val cacheLarge = ProjectionCache()
         lateinit var mutatedLarge: SvgCircle
         val docLarge =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 2000f, 100f)) {
-                    g {
-                        mutatedLarge = circle(cx = 10f, cy = 50f, r = 5f)
-                        repeat(99) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
-                    }
+            svgDoc(viewBox = Rect(0f, 0f, 2000f, 100f)) {
+                g {
+                    mutatedLarge = circle(cx = 10f, cy = 50f, r = 5f)
+                    repeat(99) { i -> circle(cx = (30f + i * 20f), cy = 50f, r = 5f) }
                 }
             }
         projectWith(cacheLarge, docLarge)
@@ -373,11 +337,9 @@ class IncrementalProjectionTest {
         lateinit var stableCircle: SvgCircle
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    mutatedCircle = circle(cx = 10f, cy = 50f, r = 5f)
-                    stableCircle = circle(cx = 60f, cy = 50f, r = 5f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                mutatedCircle = circle(cx = 10f, cy = 50f, r = 5f)
+                stableCircle = circle(cx = 60f, cy = 50f, r = 5f)
             }
 
         // Warm-up: first projection.
@@ -420,16 +382,14 @@ class IncrementalProjectionTest {
         lateinit var stableGroup: SvgG
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
-                    mutatedLeaf = circle(cx = 10f, cy = 50f, r = 5f)
-                    // stableGroup is a separate branch — nothing inside it changes.
-                    stableGroup =
-                        g {
-                            circle(cx = 100f, cy = 50f, r = 10f)
-                            circle(cx = 150f, cy = 50f, r = 10f)
-                        }
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                mutatedLeaf = circle(cx = 10f, cy = 50f, r = 5f)
+                // stableGroup is a separate branch — nothing inside it changes.
+                stableGroup =
+                    g {
+                        circle(cx = 100f, cy = 50f, r = 10f)
+                        circle(cx = 150f, cy = 50f, r = 10f)
+                    }
             }
 
         // Warm-up.
@@ -496,21 +456,19 @@ class IncrementalProjectionTest {
         lateinit var gradientNode: SvgLinearGradient
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    gradientNode =
-                        linearGradient(id = "g") {
-                            stop(0f, Color.Resolved(1f, 0f, 0f, 1f)) // red at offset 0
-                            stop(1f, Color.Resolved(0f, 0f, 1f, 1f)) // blue at offset 1
-                        }
-                    rect(
-                        x = 0f,
-                        y = 0f,
-                        width = 100f,
-                        height = 100f,
-                        style = Style(fill = Paint.Ref("g")),
-                    )
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                gradientNode =
+                    linearGradient(id = "g") {
+                        stop(0f, Color.Resolved(1f, 0f, 0f, 1f)) // red at offset 0
+                        stop(1f, Color.Resolved(0f, 0f, 1f, 1f)) // blue at offset 1
+                    }
+                rect(
+                    x = 0f,
+                    y = 0f,
+                    width = 100f,
+                    height = 100f,
+                    style = Style(fill = Paint.Ref("g")),
+                )
             }
 
         // Warm-up: project once with the original gradient.
@@ -552,19 +510,17 @@ class IncrementalProjectionTest {
         lateinit var clipNode: SvgClipPath
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    clipNode =
-                        clipPath(id = "clip") {
-                            rect(x = 10f, y = 10f, width = 30f, height = 30f)
-                        }
-                    circle(
-                        cx = 50f,
-                        cy = 50f,
-                        r = 40f,
-                        style = Style(clipPath = ClipPathValue.Ref("clip")),
-                    )
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                clipNode =
+                    clipPath(id = "clip") {
+                        rect(x = 10f, y = 10f, width = 30f, height = 30f)
+                    }
+                circle(
+                    cx = 50f,
+                    cy = 50f,
+                    r = 40f,
+                    style = Style(clipPath = ClipPathValue.Ref("clip")),
+                )
             }
 
         // Warm-up: project once with the original clip-path.
@@ -622,12 +578,10 @@ class IncrementalProjectionTest {
         lateinit var mutatedLeaf: SvgCircle
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 1000f, 100f)) {
-                    mutatedLeaf = circle(cx = 10f, cy = 50f, r = 5f)
-                    repeat(99) { i ->
-                        circle(cx = (30f + i * 10f), cy = 50f, r = 5f)
-                    }
+            svgDoc(viewBox = Rect(0f, 0f, 1000f, 100f)) {
+                mutatedLeaf = circle(cx = 10f, cy = 50f, r = 5f)
+                repeat(99) { i ->
+                    circle(cx = (30f + i * 10f), cy = 50f, r = 5f)
                 }
             }
 
@@ -652,11 +606,9 @@ class IncrementalProjectionTest {
         val cache100 = ProjectionCache()
         lateinit var mutated100: SvgCircle
         val doc100 =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 1000f, 100f)) {
-                    mutated100 = circle(cx = 10f, cy = 50f, r = 5f)
-                    repeat(99) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 1000f, 100f)) {
+                mutated100 = circle(cx = 10f, cy = 50f, r = 5f)
+                repeat(99) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
             }
         projectWith(cache100, doc100)
         cache100.resetMisses()
@@ -667,11 +619,9 @@ class IncrementalProjectionTest {
         val cache1000 = ProjectionCache()
         lateinit var mutated1000: SvgCircle
         val doc1000 =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 10000f, 100f)) {
-                    mutated1000 = circle(cx = 10f, cy = 50f, r = 5f)
-                    repeat(999) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 10000f, 100f)) {
+                mutated1000 = circle(cx = 10f, cy = 50f, r = 5f)
+                repeat(999) { i -> circle(cx = (30f + i * 10f), cy = 50f, r = 5f) }
             }
         projectWith(cache1000, doc1000)
         cache1000.resetMisses()

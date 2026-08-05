@@ -4,12 +4,11 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.coroutines.test.runTest
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /**
  * Parser coverage for `<feMorphology>` (issue #203, FLT-6).
@@ -52,8 +51,8 @@ class FeMorphologyParseTest {
                 parseSingleMorphology(
                     """<svg><filter id="f"><feMorphology radius="5"/></filter></svg>""",
                 )
-            assertFloatEq(5f, m.radiusX, "radiusX must be 5 for radius=\"5\"")
-            assertFloatEq(5f, m.radiusY, "radiusY must be 5 for radius=\"5\"")
+            assertCloseTo(5f, m.radiusX, message = "radiusX must be 5 for radius=\"5\"")
+            assertCloseTo(5f, m.radiusY, message = "radiusY must be 5 for radius=\"5\"")
         }
 
     // ---- Two-value radius sets axes independently ----------------------------
@@ -70,8 +69,8 @@ class FeMorphologyParseTest {
                 parseSingleMorphology(
                     """<svg><filter id="f"><feMorphology radius="10 1"/></filter></svg>""",
                 )
-            assertFloatEq(10f, m.radiusX, "radiusX must be 10 for radius=\"10 1\"")
-            assertFloatEq(1f, m.radiusY, "radiusY must be 1 for radius=\"10 1\"")
+            assertCloseTo(10f, m.radiusX, message = "radiusX must be 10 for radius=\"10 1\"")
+            assertCloseTo(1f, m.radiusY, message = "radiusY must be 1 for radius=\"10 1\"")
         }
 
     // ---- operator default erode (forward lock) --------------------------------
@@ -142,8 +141,8 @@ class FeMorphologyParseTest {
                 parseSingleMorphology(
                     """<svg><filter id="f"><feMorphology/></filter></svg>""",
                 )
-            assertFloatEq(0f, m.radiusX, "absent radius must default to radiusX=0")
-            assertFloatEq(0f, m.radiusY, "absent radius must default to radiusY=0")
+            assertCloseTo(0f, m.radiusX, message = "absent radius must default to radiusX=0")
+            assertCloseTo(0f, m.radiusY, message = "absent radius must default to radiusY=0")
         }
 
     // ---- empty radius string → 0 (forward lock) -----------------------------
@@ -161,8 +160,8 @@ class FeMorphologyParseTest {
                 parseSingleMorphology(
                     """<svg><filter id="f"><feMorphology radius=""/></filter></svg>""",
                 )
-            assertFloatEq(0f, m.radiusX, "empty radius must default to radiusX=0")
-            assertFloatEq(0f, m.radiusY, "empty radius must default to radiusY=0")
+            assertCloseTo(0f, m.radiusX, message = "empty radius must default to radiusX=0")
+            assertCloseTo(0f, m.radiusY, message = "empty radius must default to radiusY=0")
         }
 
     // ---- negative radius is preserved raw -----------------------------------
@@ -181,8 +180,8 @@ class FeMorphologyParseTest {
                 parseSingleMorphology(
                     """<svg><filter id="f"><feMorphology radius="-5"/></filter></svg>""",
                 )
-            assertFloatEq(-5f, m.radiusX, "negative radius must be preserved as radiusX=-5")
-            assertFloatEq(-5f, m.radiusY, "negative radius must be preserved as radiusY=-5")
+            assertCloseTo(-5f, m.radiusX, message = "negative radius must be preserved as radiusX=-5")
+            assertCloseTo(-5f, m.radiusY, message = "negative radius must be preserved as radiusY=-5")
         }
 
     // ---- too many radius values → disable (0, 0) (forward lock at stub) -----
@@ -206,25 +205,11 @@ class FeMorphologyParseTest {
                 parseSingleMorphology(
                     """<svg><filter id="f"><feMorphology radius="10 20 30"/></filter></svg>""",
                 )
-            assertFloatEq(0f, m.radiusX, "3-value radius must disable (radiusX=0)")
-            assertFloatEq(0f, m.radiusY, "3-value radius must disable (radiusY=0)")
+            assertCloseTo(0f, m.radiusX, message = "3-value radius must disable (radiusX=0)")
+            assertCloseTo(0f, m.radiusY, message = "3-value radius must disable (radiusY=0)")
         }
 }
 
 // ---------------------------------------------------------------------------
 // File-level private helpers (no local functions)
 // ---------------------------------------------------------------------------
-
-private fun assertFloatEq(
-    expected: Float,
-    actual: Float,
-    message: String? = null,
-    eps: Float = 0.0001f,
-) {
-    val diff = abs(expected - actual)
-    assertTrue(
-        diff <= eps,
-        (message?.let { "$it: " } ?: "") +
-            "expected $actual ≈ $expected (tolerance $eps, diff=$diff)",
-    )
-}

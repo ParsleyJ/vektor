@@ -4,8 +4,8 @@ import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.coroutines.test.runTest
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -127,9 +127,9 @@ class FeConvolveMatrixParseTest {
                 </filter></svg>""",
                 )
             assertEquals(9, c.kernel.size, "3×3 kernel must produce a 9-element list")
-            assertFloatEq(0f, c.kernel[0], "kernel[0] must be 0")
-            assertFloatEq(1f, c.kernel[4], "kernel[4] (centre) must be 1")
-            assertFloatEq(0f, c.kernel[8], "kernel[8] must be 0")
+            assertCloseTo(0f, c.kernel[0], message = "kernel[0] must be 0")
+            assertCloseTo(1f, c.kernel[4], message = "kernel[4] (centre) must be 1")
+            assertCloseTo(0f, c.kernel[8], message = "kernel[8] must be 0")
             assertFalse(c.inError, "identity kernel must not be in-error")
         }
 
@@ -139,7 +139,7 @@ class FeConvolveMatrixParseTest {
      * When `divisor` is absent, SVG §15.18 says to use the sum of the kernel
      * coefficients. A kernel of `1 1 0 0` sums to 2, so divisor must be 2.
      *
-     * RED: stub always returns divisor=1f → assertFloatEq(2f, divisor) fails.
+     * RED: stub always returns divisor=1f → assertCloseTo(2f, divisor) fails.
      */
     @Test
     fun `divisor defaults to the kernel sum when absent`() =
@@ -150,7 +150,7 @@ class FeConvolveMatrixParseTest {
                     <feConvolveMatrix order="2" kernelMatrix="1 1 0 0"/>
                 </filter></svg>""",
                 )
-            assertFloatEq(2f, c.divisor, "divisor must default to kernel sum (1+1+0+0=2)")
+            assertCloseTo(2f, c.divisor, message = "divisor must default to kernel sum (1+1+0+0=2)")
             assertFalse(c.inError, "kernel summing to 2 without explicit divisor must not be in-error")
         }
 
@@ -171,7 +171,7 @@ class FeConvolveMatrixParseTest {
                     <feConvolveMatrix order="2" kernelMatrix="1 -1  -1 1"/>
                 </filter></svg>""",
                 )
-            assertFloatEq(1f, c.divisor, "zero-sum kernel without divisor must use divisor=1")
+            assertCloseTo(1f, c.divisor, message = "zero-sum kernel without divisor must use divisor=1")
             assertFalse(c.inError, "zero-sum kernel with implicit divisor=1 must not be in-error")
         }
 
@@ -194,7 +194,7 @@ class FeConvolveMatrixParseTest {
                     <feConvolveMatrix order="1" kernelMatrix="1"/>
                 </filter></svg>""",
                 )
-            assertFloatEq(0f, defaultC.bias, "absent bias must default to 0")
+            assertCloseTo(0f, defaultC.bias, message = "absent bias must default to 0")
             assertFalse(defaultC.inError, "identity 1×1 kernel must not be in-error")
 
             // Test explicit negative bias
@@ -204,7 +204,7 @@ class FeConvolveMatrixParseTest {
                     <feConvolveMatrix order="1" kernelMatrix="1" bias="-0.5"/>
                 </filter></svg>""",
                 )
-            assertFloatEq(-0.5f, negC.bias, "explicit negative bias must be preserved")
+            assertCloseTo(-0.5f, negC.bias, message = "explicit negative bias must be preserved")
             assertFalse(negC.inError, "kernel with explicit negative bias must not be in-error")
         }
 
@@ -516,17 +516,3 @@ class FeConvolveMatrixParseTest {
 // ---------------------------------------------------------------------------
 // File-level private helpers (no local functions)
 // ---------------------------------------------------------------------------
-
-private fun assertFloatEq(
-    expected: Float,
-    actual: Float,
-    message: String? = null,
-    eps: Float = 0.0001f,
-) {
-    val diff = abs(expected - actual)
-    assertTrue(
-        diff <= eps,
-        (message?.let { "$it: " } ?: "") +
-            "expected $actual ≈ $expected (tolerance $eps, diff=$diff)",
-    )
-}

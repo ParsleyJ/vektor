@@ -18,7 +18,7 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.testutil.assertAffine
+import com.parsleyj.vektor.testsupport.assertAffine
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.dsl.module

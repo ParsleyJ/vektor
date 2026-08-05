@@ -30,9 +30,9 @@ import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

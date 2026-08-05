@@ -16,6 +16,7 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.replace
+import com.parsleyj.vektor.testsupport.asPathLike
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
