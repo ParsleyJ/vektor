@@ -115,7 +115,7 @@
     <ID>LongParameterList:TextFlattening.kt$TextFlattening$( content: String, style: Style, stack: List&lt;CharPositioning&gt;, accumulatedShift: Float, out: MutableList&lt;ResolvedTextRun&gt;, pathPlacement: TextPathPlacement?, currentGroup: Int? = null, )</ID>
     <ID>LongParameterList:TextFlattening.kt$TextFlattening$( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, carry: PenCarry, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, )</ID>
     <ID>LongParameterList:TextFlattening.kt$TextFlattening$( runs: List&lt;SvgTextRun&gt;, parentStyle: Style, stack: MutableList&lt;CharPositioning&gt;, accumulatedShift: Float, doc: SvgDocument, onIssue: IssueSink, out: MutableList&lt;ResolvedTextRun&gt;, resolving: Set&lt;String&gt; = emptySet(), pathPlacement: TextPathPlacement? = null, groups: MutableList&lt;TextLengthGroup&gt; = mutableListOf(), currentGroup: Int? = null, viewportRef: Float = 0f, )</ID>
-    <ID>NestedBlockDepth:CssStyleSheet.kt$internal fun matchAndMerge( rules: List&lt;CssRule&gt;, context: ElementContext, reader: StyleAttributeReader, warn: (String) -&gt; Unit, ): CascadeResult</ID>
+    <ID>NestedBlockDepth:CssCascade.kt$internal fun matchAndMerge( rules: List&lt;CssRule&gt;, context: ElementContext, reader: StyleAttributeReader, warn: (String) -&gt; Unit, ): CascadeResult</ID>
     <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer</ID>
     <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge</ID>
     <ID>NestedBlockDepth:ElementHandlers.kt$private fun parseGradientStops( ctx: ParseContext, parentName: String, ): List&lt;SvgStop&gt;</ID>
@@ -131,7 +131,6 @@
     <ID>TooManyFunctions:ConditionalProcessing.kt$com.parsleyj.vektor.parser.internal.ConditionalProcessing.kt</ID>
     <ID>TooManyFunctions:CssColorParser.kt$com.parsleyj.vektor.core.paint.internal.CssColorParser.kt</ID>
     <ID>TooManyFunctions:CssFilterFunctions.kt$com.parsleyj.vektor.parser.internal.CssFilterFunctions.kt</ID>
-    <ID>TooManyFunctions:CssStyleSheet.kt$com.parsleyj.vektor.parser.internal.CssStyleSheet.kt</ID>
     <ID>TooManyFunctions:ElementHandlers.kt$com.parsleyj.vektor.parser.internal.ElementHandlers.kt</ID>
     <ID>TooManyFunctions:MarkerVertices.kt$MarkerWalkAccumulator</ID>
     <ID>TooManyFunctions:ParseContext.kt$ParseContext</ID>
