@@ -19,7 +19,6 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.core.model.SvgGraphic
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
@@ -1705,85 +1704,6 @@ private fun pointsGeometryBound(points: List<Point>): Rect? {
 }
 
 /**
- * Derive a document-wide definition epoch — a coarse integer that changes
- * whenever any `<clipPath>`, `<linearGradient>`, or `<radialGradient>`
- * definition in [doc] changes. Used as the [ProjectionKey.defsEpoch] axis.
- *
- * Walks the document once, hashing every definition node encountered via
- * [combineDefHashes]. A mutated definition produces a new node value with
- * a different hash → different epoch → cache miss on any referencing subtree,
- * even when that subtree's own value is stable.
- *
- * Over-invalidation (epoch bumps when an unrelated definition changes) is
- * safe: it produces unnecessary recomputation, never stale results.
- *
- * Called once per [BasicShapesProjectGeometry.invoke], not per node.
- */
-private fun computeDefsEpochForDoc(doc: SvgDocument): Int {
-    val acc = DefsEpochAccumulator()
-    doc.walk { node -> acc.visit(node) }
-    return acc.result()
-}
-
-/**
- * Accumulates a polynomial hash of definition nodes encountered during a
- * [SvgDocument.walk], producing a combined epoch integer via [result].
- *
- * Feed every node via [visit]; call [result] once when the walk is done.
- * Not reusable across walks.
- */
-private class DefsEpochAccumulator {
-    private var combined: Int = 0
-
-    /**
-     * Fold [node] into the epoch if it is a definition node (`<clipPath>`,
-     * `<linearGradient>`, `<radialGradient>`); silently ignore all others.
-     * The exhaustive `when` ensures a new definition type forces a compile-time
-     * decision about whether it should affect the epoch.
-     */
-    fun visit(node: SvgNode) {
-        when (node) {
-            // Definition nodes: a mutation to any of these must bump the epoch so
-            // referencing subtrees re-project with the updated definition.
-            // - clip-path / mask: coverage geometry changed.
-            // - gradient / pattern / solidColor: paint-server values changed.
-            // - filter: primitive parameters changed (stdDeviation, flood colour, …).
-            // - marker (#185): children, viewport, or orient changed.
-            // When a new definition type is added, it belongs here so the epoch
-            // stays consistent with the cache correctness contract.
-            is SvgClipPath,
-            is SvgMask,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgFilter,
-            is SvgSolidColor,
-            is SvgMarker,
-            -> combined = combineDefHashes(combined, node.hashCode())
-
-            // Non-definition nodes: their identity does not affect the epoch.
-            // <view> (#224) is definitional but NOT a paint/clip/filter definition:
-            // it only affects rendering when the document is entered by view-id (a
-            // separate path), so it does not participate in this paint-cache epoch.
-            is SvgSvg,
-            is SvgG,
-            is SvgDefs,
-            is SvgSymbol,
-            is SvgGraphic,
-            is SvgUse,
-            is SvgView,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            -> Unit
-        }
-    }
-
-    /** Return the combined epoch for all visited definition nodes. */
-    fun result(): Int = combined
-}
-
-/**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
  * container (issue #227) through the paint owner, [PaintProjection.resolvePaint].
  *
@@ -1822,19 +1742,6 @@ private fun resolveViewportFill(
         )
     return if (resolved == ResolvedPaint.None) null else resolved
 }
-
-/** Multiplier for [combineDefHashes]' polynomial rolling hash. */
-private const val DEFS_HASH_PRIME: Int = 31
-
-/**
- * Fold [hash] into the running epoch [acc] via a polynomial rolling step.
- * Sensitive to both the set and the document-order of definition nodes,
- * so distinct definition sets do not accidentally produce the same epoch.
- */
-private fun combineDefHashes(
-    acc: Int,
-    hash: Int,
-): Int = DEFS_HASH_PRIME * acc + hash
 
 /**
  * Append [extra] to the tail of [base]'s `intersect` chain, rebuilding
