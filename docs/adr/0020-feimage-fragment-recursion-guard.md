@@ -19,7 +19,8 @@ referencing document.
 ## Decision 1 — fragments lower at projection through the existing `visited` set
 
 `FilterProjection.resolve` accepts an optional `FragmentLowering` callback;
-`ProjectGeometry` supplies one (`filterFragmentLowering`) that:
+the projection walk supplies one (`ProjectionScope.fragments()`, in
+`projection/ProjectionScope.kt`) that:
 
 1. refuses any id already in the projection's ambient `visited` set (the
    same set that guards `<use>` and `clip-path` cycles) — reporting one

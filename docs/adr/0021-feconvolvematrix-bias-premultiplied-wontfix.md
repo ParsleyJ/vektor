@@ -72,7 +72,8 @@ precision investigation may graduate it independently of this ADR.
   not issue #204. The candidate implementations (SkSL runtime shader on
   straight alpha; CPU offscreen convolution via the `FragmentRasterizer`
   precedent) are recorded here for that eventuality.
-- The `ConvolveMatrix` KDocs in `Renderable.kt` describe the bias-units
+- The `ConvolveMatrix` KDocs in `FilterSpec.kt` (split out of `Renderable.kt`
+  in #293) describe the bias-units
   gap as a permanent documented deviation referencing this ADR.
 - The Android GREEN work for #204 (`renderViaConvolveMatrix`, still a RED
   stub) inherits this scope: it need not implement unpremultiplied bias

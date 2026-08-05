@@ -48,6 +48,17 @@ internals belong in the mirrored `internal` subpackage. `GradientResolution` /
 `PatternResolution` remain in `core.paint` as the per-server-type lowering the
 owner calls.
 
+*Amendment (issues #293, #267):* the two `core.projection` monoliths were split
+along §4's file-naming rule. `Renderable.kt` keeps the sealed root and `withCtm`;
+its variants moved to `ShapeRenderables.kt` / `TextRenderables.kt` /
+`SlotRenderables.kt`, with `ClipAndMask.kt` and `FilterSpec.kt` for the
+definition and effect-spec types. `ProjectGeometry.kt` keeps only the walk
+(cache, recursion, dispatch) plus `ProjectionScope.kt`, `ViewportCulling.kt` and
+`DefsEpoch.kt` — the memo-key and cull machinery that is part of the stage seam;
+the per-concern lowerings (`{Shape,Image,Text,Container}Projection`,
+`EffectWrapping`, `TransformPivot`) are internals and therefore live in
+`core.projection.internal` per §3.
+
 **2. `SvgNode` subtypes are co-located in `core.model`.** Gradient and pattern
 nodes (`SvgLinearGradient`, `SvgRadialGradient`, `SvgPattern`) are `SvgNode`
 subtypes that *also* act as paint servers. They live with the rest of the sealed

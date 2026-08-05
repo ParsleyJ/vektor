@@ -42,8 +42,10 @@ post-cascade, per-leaf data unavailable to a document-level pass:
 
 The synthesis is performed by `MarkerProjection.expandTagged` (in
 `vektor-core/…/projection/internal/MarkerProjection.kt`). The dispatch from each
-leaf arm goes through `withMarkersExpanded` and `maybeExpandMarkers` in
-`ProjectGeometry.kt`. When no marker property is set (the common case) the leaf
+leaf arm goes through `EffectWrapping.withMarkers` and its private
+`expandMarkers` (in `projection/internal/EffectWrapping.kt`), reached from the
+shared `projectShapeLeaf` tail in `ProjectGeometry.kt`. When no marker property
+is set (the common case) the leaf
 arm returns unchanged — no allocation, byte-identical output to the pre-#185 path.
 
 ### 2 — Vertex and tangent enumeration

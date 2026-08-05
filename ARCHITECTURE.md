@@ -28,8 +28,11 @@ androidApp / desktopApp / webApp     thin platform hosts for App()
 
 Supporting pieces:
 
-- **`vektor-test-support`** — cross-module test helpers (Koin overrides,
-  `TestColors`). Not published, excluded from quality gates.
+- **`vektor-test-support`** — cross-module test helpers: Koin overrides
+  (`KoinTestSupport.kt`), the `svgDoc { … }` fixture DSL (`SvgDocFixtures.kt`,
+  #285 — prefer it over hand-rolling `Build.document { svg { … } }`),
+  `IssueRecorder`, `NodeQueries`, the float/renderable assertions, and
+  `TestColors`. Not published, excluded from quality gates.
 - **`build-logic`** (included build) — one convention plugin,
   `convention.kmp-library`, declaring the common KMP target set.
 - **`iosApp/`** is *deliberately not a Gradle module*: a plain Xcode project
@@ -77,13 +80,22 @@ Entry: `suspend fun parse(...)` in
 Internals live in `com.parsleyj.vektor.parser.internal`:
 
 - `SvgParser.kt` — pull-parser loop and dispatch.
-- `ElementHandlers.kt` — one `parse*` handler per SVG element.
+- `ElementHandlers.kt` — the element-dispatch *table* only (`ElementHandler`,
+  `elementHandlers`). The `parse*` bodies live in per-family siblings (#266):
+  `ContainerHandlers.kt`, `ShapeHandlers.kt`, `TextHandlers.kt`,
+  `DefinitionalHandlers.kt`, `ReferenceHandlers.kt`,
+  `GradientPatternHandlers.kt`, `MetadataHandlers.kt`, and the
+  `Filter*Handlers.kt` set.
 - `*Coercion.kt` (ten domain files: `NumberCoercion.kt`, `PaintCoercion.kt`,
   `FontCoercion.kt`, …) — string → typed value parsers (`parseSvgPaint`,
   `parseSvgLength`, …), grouped by attribute domain (#269).
-- `CssStyleSheet.kt` — the `<style>` selector cascade (ADR-0011). Resolved **at
-  parse time**: winning declarations merge into each node's `Style` /
-  `transform` / geometry, and *no selectors survive into the model*.
+- `CssStyleSheet.kt` / `CssSelectorModel.kt` / `CssCascade.kt` — the `<style>`
+  selector cascade (ADR-0011), split (#293) into stylesheet+selector parsing,
+  the selector model, and specificity/matching/merge respectively; the
+  node-level and `filter:`-function property paths sit in
+  `CssNodeLevelProperties.kt` and `CssFilterFunctions.kt`. Resolved **at parse
+  time**: winning declarations merge into each node's `Style` / `transform` /
+  geometry, and *no selectors survive into the model*.
 - Conditional processing (`<switch>`, `requiredFeatures`, `systemLanguage`) also
   prunes at parse time (ADR-0012).
 - `ParseContext.kt` — the parser's mutable state (viewport stack, issue list,
@@ -109,26 +121,42 @@ by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 ### 3. Projection — `vektor-core/projection`
 
 Entry: `SvgDocument.renderTree(...)` in `projection/RenderTree.kt`. The engine is
-`BasicShapesProjectGeometry` in `projection/ProjectGeometry.kt` (the largest and
-densest file in core — see the audit epic). It:
+`BasicShapesProjectGeometry` in `projection/ProjectGeometry.kt`, which owns only
+the *walk*: the memo cache, the recursion, and the node-type dispatch. Every
+per-concern lowering was split out (#267) into stateless collaborators that take
+a `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
+bundle, `projection/ProjectionScope.kt`):
+`internal/ShapeProjection.kt` (the seven shape leaves),
+`internal/ImageProjection.kt`, `internal/TextProjection.kt`,
+`internal/ContainerProjection.kt`, `internal/EffectWrapping.kt` (the
+clip/filter/mask/marker wrap tail) and `internal/TransformPivot.kt`, with the
+memo-key/cull machinery in `projection/DefsEpoch.kt` and
+`projection/ViewportCulling.kt`. Together they:
 
-- resolves CTMs and the style cascade to concrete values,
-- expands `<use>` (`ExpandUses.kt`) and synthesizes `<marker>` instances
+- resolve CTMs and the style cascade to concrete values,
+- expand `<use>` (`ExpandUses.kt`) and synthesize `<marker>` instances
   (ADR-0016),
-- resolves paints — one owner, `PaintProjection` in
+- resolve paints — one owner, `PaintProjection` in
   `paint/internal/PaintProjection.kt`: `resolvePaint(paint, currentColor, …)` is
   the single entry point (`resolveFill` / `resolveStroke` are its style-driven
   façades), and `url(#id)` server lookup — gradients/patterns/`solidColor` — plus
   the `<paint>` fallback grammar are file-private helpers beneath it,
-- flattens text to positioned runs (`projection/internal/TextFlattening.kt`,
+- flatten text to positioned runs (`projection/internal/TextFlattening.kt`,
   incl. `<textPath>` arc-length placement, ADR-0015),
-- projects filters / clips / masks
-  (`projection/internal/{Filter,Clip,Mask}Projection.kt`, ADR-0014).
+- project filters / clips / masks
+  (`projection/internal/{Filter,Clip,Mask}Projection.kt`, ADR-0014; the filter
+  side is itself split into `FilterProjection.kt` — the entry object and its
+  region/padding policy — plus `FilterGraphBuilder.kt`,
+  `FilterPrimitiveLowering.kt`, `FilterRegion.kt` and `FilterTransferTables.kt`).
 
-Output: `List<Renderable>` — the second sealed hierarchy to learn
-(`projection/Renderable.kt`): `PathLike`, `Container`, `TextLike`, `ImageLike`,
-plus effect specs (`RenderEffectSpec`, `FilterGraphSpec`). This is the
-resolved "render command" form: no ids, no inheritance, no document lookups left.
+Output: `List<Renderable>` — the second sealed hierarchy to learn. The root
+interface and `withCtm` live in `projection/Renderable.kt`; the variants are in
+sibling files (#293): `PathLike` / `Container` / `ImageLike` in
+`ShapeRenderables.kt`, `TextLike` in `TextRenderables.kt`, `SlotMarker` in
+`SlotRenderables.kt`, the clip/mask definitions in `ClipAndMask.kt`, and the
+effect specs (`RenderEffectSpec`, `FilterGraphSpec`) in `FilterSpec.kt`. This is
+the resolved "render command" form: no ids, no inheritance, no document lookups
+left.
 
 `projection/ToCanvas.kt` applies the viewport fit (`viewBox` ×
 `preserveAspectRatio`) as one affine. Projection results are cached
@@ -209,16 +237,17 @@ Things that appear everywhere and must be learned once:
 
 | Concern | Files |
 |---|---|
-| Element parsing | `vektor-parser/.../parser/internal/ElementHandlers.kt` |
+| Element parsing | `vektor-parser/.../parser/internal/ElementHandlers.kt` (the dispatch table) + the per-family `*Handlers.kt` siblings (the `parse*` bodies) |
 | Attribute string → typed value | `vektor-parser/.../parser/internal/*Coercion.kt` (by domain: number, paint, font, text, clip, …) |
-| CSS cascade | `vektor-parser/.../parser/internal/CssStyleSheet.kt` (ADR-0011) |
+| CSS cascade | `vektor-parser/.../parser/internal/Css*.kt` — `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
 | Node types & lenses | `vektor-core/.../core/model/` (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | `vektor-core/.../core/style/` (`Style.kt`, `CascadeStyle.kt`) |
 | Paint resolution (gradients, patterns, fallback) | `vektor-core/.../core/paint/internal/PaintProjection.kt` — the one owner; entry point `PaintProjection.resolvePaint(…)`. Per-server-type lowering it calls: `paint/GradientResolution.kt`, `paint/PatternResolution.kt` (+ `internal/PatternProjection.kt`) |
 | Path math | `vektor-core/.../core/path/` (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
-| Projection engine | `vektor-core/.../core/projection/ProjectGeometry.kt` |
+| Projection engine | `vektor-core/.../core/projection/ProjectGeometry.kt` (the walk) + `projection/internal/{Shape,Image,Text,Container}Projection.kt` and `internal/EffectWrapping.kt` (the per-concern lowerings) |
+| Projection memo key & viewport cull | `vektor-core/.../core/projection/ProjectionCache.kt`, `DefsEpoch.kt`, `ViewportCulling.kt` |
 | Filters / clip / mask projection | `vektor-core/.../core/projection/internal/` |
-| Text layout & flattening | `vektor-core/.../projection/internal/TextFlattening.kt`, `vektor-render/.../render/TextLayout.kt` |
+| Text layout & flattening | `vektor-core/.../projection/internal/TextFlattening.kt`, `vektor-render/.../render/TextLayout{Horizontal,Vertical}.kt`, `TextPathLayout.kt` |
 | Drawing to canvas | `vektor-render/.../render/ComposeCanvasRenderer.kt` |
 | Platform effects / brushes / encode | `vektor-render/src/{skikoMain,androidMain}/` |
 | Compose integration & slots | `vektor-compose/.../compose/` |

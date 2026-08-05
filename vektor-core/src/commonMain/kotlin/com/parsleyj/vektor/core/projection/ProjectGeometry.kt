@@ -95,9 +95,9 @@ internal fun interface ProjectGeometry {
  *
  * Everything else is a stateless collaborator reached through a
  * [ProjectionScope] (ADR-0001 §3): geometry → [ShapeProjection],
- * `<image>`/`<text>` → `ImageProjection`/`TextProjection`, container
- * assembly → `ContainerProjection`, post-effects → `EffectWrapping`, pivot
- * math → `pivotedCtm`, paint → [PaintProjection] (`core.paint.internal`),
+ * `<image>`/`<text>` → [ImageProjection] / [TextProjection], container
+ * assembly → [ContainerProjection], post-effects → [EffectWrapping], pivot
+ * math → [pivotedCtm], paint → [PaintProjection] (`core.paint.internal`),
  * clip/mask/filter/marker reference resolution → [ClipProjection] /
  * [MaskProjection] / [FilterProjection] / [MarkerProjection], text flattening
  * → [TextFlattening]. The projector↔collaborator recursion back-edges are all

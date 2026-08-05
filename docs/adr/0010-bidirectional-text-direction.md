@@ -11,7 +11,9 @@ direction for text and the reference edge for `text-anchor`. `unicode-bidi`
 plaintext`) controls how an element participates in the Unicode Bidirectional
 Algorithm (UBA) relative to its `direction` base.
 
-Before TXT-3 (issue #190), `TextLayout.kt` hardcoded `LayoutDirection.Ltr` in
+Before TXT-3 (issue #190), the render-side text layout (then `TextLayout.kt`,
+since split into `TextLayoutHorizontal.kt` / `TextLayoutVertical.kt`)
+hardcoded `LayoutDirection.Ltr` in
 the Compose measurement call. Neither property was modelled, parsed, or
 threaded to the renderer; `text-anchor` always anchored to the left edge
 regardless of text direction.

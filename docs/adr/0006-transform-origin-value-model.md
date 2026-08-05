@@ -92,9 +92,10 @@ wrong for `transform-origin`:
 - For elements centered in the viewBox the two references coincide; the
   error only manifests off-center, which masked the bug in casual testing.
 
-The pivot is resolved by `resolveAxis` (private member) and assembled into
-the effective matrix by `pivotedCtm` (private member) inside
-`BasicShapesProjectGeometry`, both called at projection time (stage 3).
+The pivot is resolved by the file-private `resolveAxis` and assembled into
+the effective matrix by `pivotedCtm` in
+`vektor-core/…/projection/internal/TransformPivot.kt` (split out of
+`BasicShapesProjectGeometry` in #267), both called at projection time (stage 3).
 
 ## Decision 3 — Null Fast-Path
 
@@ -117,9 +118,11 @@ declare `viewBox`.
 
 - **Consequences (done):** `TransformOrigin` and `OriginComponent` are pure
   value types (sealed interface / data class); they carry no projection
-  logic. Pivot resolution is wholly contained in `BasicShapesProjectGeometry`
-  — `pivotedCtm` is called at every leaf and container assembly site
-  (`pathLike`, `buildContainer`, `buildTextLike`, `projectImage`).
+  logic. Pivot resolution is wholly contained in
+  `projection/internal/TransformPivot.kt` — `pivotedCtm` is called at every leaf
+  and container assembly site (`ShapeProjection.pathLike`,
+  `ContainerProjection.container`, `TextProjection.text`,
+  `ImageProjection.image`).
 - **Known limitation — `transform-origin` on reference elements (deferred):**
   `transform-origin` on `<clipPath>` (pivoting `clipPathUnits`),
   `<linearGradient>` / `<radialGradient>` (pivoting `gradientTransform`),

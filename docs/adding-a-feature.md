@@ -31,15 +31,18 @@ Work the pipeline top to bottom; each stage has a test seam.
      rare. Invalid input never throws: return null and let the caller report an
      `SvgIssue`.
 3. **Read it** (`vektor-parser/.../internal/`)
-   - Element-specific attribute: the element's `parse*` handler in
-     `ElementHandlers.kt`.
+   - Element-specific attribute: the element's `parse*` handler in the family
+     file that owns it (`ShapeHandlers.kt`, `TextHandlers.kt`,
+     `ContainerHandlers.kt`, …); `ElementHandlers.kt` holds only the dispatch
+     table.
    - Style property: `StyleAttributeReader.kt` (covers both the presentation
      attribute and `style="…"` forms in one place).
    - If the property is also settable via CSS (`<style>` rules), check the
-     cascade merge in `SvgParser.kt` / `CssStyleSheet.kt` handles it — geometry
+     cascade merge in `SvgParser.kt` / `CssCascade.kt` handles it — geometry
      properties go through `applyGeometryCssToDoc`.
 4. **Consume it in projection** (`vektor-core/projection`)
-   - Geometry: the shape's branch in `ProjectGeometry.kt` (+ helpers like
+   - Geometry: the shape's builder in `projection/internal/ShapeProjection.kt`,
+     reached from the dispatch arm in `ProjectGeometry.kt` (+ helpers like
      `ShapeGeometry`). Example: auto radii resolve via
      `mirroredEllipseRadius(value, fallback)` at projection time — the model
      stores what was authored, projection resolves it.
@@ -72,8 +75,9 @@ Everything in section A, plus:
    exhaustive `when` over the hierarchy — **that is the feature**: the compiler
    is handing you the complete list of dispatch sites to visit (projection,
    edits, expansion, samples). Do not silence any branch with a default.
-2. **Handler + dispatch** (`vektor-parser/.../internal/ElementHandlers.kt`) —
-   a `parse<Element>` function and its tag-name dispatch entry.
+2. **Handler + dispatch** (`vektor-parser/.../internal/`) — a `parse<Element>`
+   function in the matching `*Handlers.kt` family file, plus its tag-name entry
+   in the `elementHandlers` table in `ElementHandlers.kt`.
 3. **Build factory** (`vektor-build/Build.kt` + `BuildDsl.kt`) — both the
    in-scope builder and the detached `Build.*` twin.
 4. **Referencing semantics** — if the element is referenced by id (paint
