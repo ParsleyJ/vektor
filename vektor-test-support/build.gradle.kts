@@ -26,12 +26,28 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            // Color.Resolved for the TestColors palette.
-            implementation(projects.vektorCore)
+            // Color.Resolved for the TestColors palette, plus the whole
+            // document/node model the fixture DSL returns. `api` so that a
+            // consuming `commonTest` sees the model types the DSL exposes
+            // without re-declaring the dependency.
+            api(projects.vektorCore)
+            // The `svgDoc { ... }` fixture DSL is thin sugar over `Build` /
+            // `BuildDsl`, and its callers write `svg { circle(...) }` with
+            // those very builders — so the dependency has to be `api`.
+            //
+            // Direction check: :vektor-build depends on :vektor-core (main)
+            // and on :vektor-test-support only from `commonTest`. Adding
+            // test-support → build therefore closes no cycle: nothing's
+            // *main* configuration depends on test-support, so the main
+            // graph stays core ← build ← test-support.
+            api(projects.vektorBuild)
             // Koin + Module parameters for the cross-module override helper.
             implementation(libs.koin.core)
-            // Helpers may call assert*/fail from the kotlin.test API.
-            implementation(libs.kotlin.test)
+            // Helpers ARE assertions — `assertCloseTo`, `asPathLike`,
+            // `IssueRecorder.assertNone` all call into kotlin.test, and
+            // `nodeAs` is inline, so its body compiles at the call site.
+            // `api` so consumers resolve it without re-declaring.
+            api(libs.kotlin.test)
         }
     }
 }
