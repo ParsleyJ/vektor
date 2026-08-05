@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.length
 import com.parsleyj.vektor.core.path.pointAtLength
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

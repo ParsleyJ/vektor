@@ -1,9 +1,7 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.path
-import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.CoreKoin
 import com.parsleyj.vektor.core.corePipelineModule
@@ -26,6 +24,7 @@ import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
+import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -71,30 +70,6 @@ class ViewportCulledProjectionTest {
     // Test helpers — mirror IncrementalProjectionTest conventions
     // -------------------------------------------------------------------------
 
-    /** Narrow to [Container] via exhaustive `when`; fail with a clear message. */
-    private fun asContainer(node: Renderable): Container =
-        when (node) {
-            is Container -> node
-
-            is PathLike,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> fail("expected Container, got ${node::class.simpleName}")
-        }
-
-    /** Narrow to [PathLike] via exhaustive `when`; fail with a clear message. */
-    private fun asPathLike(node: Renderable): PathLike =
-        when (node) {
-            is PathLike -> node
-
-            is Container,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> fail("expected PathLike, got ${node::class.simpleName}")
-        }
-
     /**
      * Run [doc] through the full cascade/expand/project pipeline with
      * a specific [cache] and optional [viewport], via Koin override so the
@@ -135,11 +110,9 @@ class ViewportCulledProjectionTest {
     fun `in-view - null viewport and default call are equal no-arg default is null`() {
         // A doc with two circles in the viewBox.
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    circle(cx = 30f, cy = 50f, r = 10f)
-                    circle(cx = 70f, cy = 50f, r = 10f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(cx = 30f, cy = 50f, r = 10f)
+                circle(cx = 70f, cy = 50f, r = 10f)
             }
 
         val defaultTree = doc.renderTree()
@@ -156,11 +129,9 @@ class ViewportCulledProjectionTest {
     fun `in-view - viewport covering the whole viewBox equals null-viewport output`() {
         // viewBox is 100×100. The "huge" viewport completely covers it.
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    circle(cx = 30f, cy = 50f, r = 10f)
-                    circle(cx = 70f, cy = 50f, r = 10f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(cx = 30f, cy = 50f, r = 10f)
+                circle(cx = 70f, cy = 50f, r = 10f)
             }
 
         // A viewport that exactly matches the viewBox: nothing can be outside it.
@@ -198,13 +169,11 @@ class ViewportCulledProjectionTest {
         lateinit var leafB: SvgCircle
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
-                    // Leaf A: centre cx=30, r=10 → geometry [20,40)×[40,60) — in viewport [0,80)×[0,100)
-                    leafA = circle(cx = 30f, cy = 50f, r = 10f)
-                    // Leaf B: centre cx=170, r=10 → geometry [160,180)×[40,60) — outside viewport on x
-                    leafB = circle(cx = 170f, cy = 50f, r = 10f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                // Leaf A: centre cx=30, r=10 → geometry [20,40)×[40,60) — in viewport [0,80)×[0,100)
+                leafA = circle(cx = 30f, cy = 50f, r = 10f)
+                // Leaf B: centre cx=170, r=10 → geometry [160,180)×[40,60) — outside viewport on x
+                leafB = circle(cx = 170f, cy = 50f, r = 10f)
             }
 
         // Viewport covers only the left 80 units of the 200-wide viewBox.
@@ -247,11 +216,9 @@ class ViewportCulledProjectionTest {
         lateinit var leafC: SvgCircle
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
-                    // cx=80, r=15 → geometry x∈[65,95); viewport x∈[0,80) → overlap at [65,80)
-                    leafC = circle(cx = 80f, cy = 50f, r = 15f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                // cx=80, r=15 → geometry x∈[65,95); viewport x∈[0,80) → overlap at [65,80)
+                leafC = circle(cx = 80f, cy = 50f, r = 15f)
             }
 
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
@@ -306,23 +273,21 @@ class ViewportCulledProjectionTest {
 
         val strokeWidth = 20f
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
-                    // cx=88, r=3 → geometry x∈[85,91) — fully outside viewport x∈[0,80)
-                    // stroke outset by strokeWidth/2=10 → stroke bounds x∈[75,101)
-                    // stroke bounds DO intersect viewport [0,80): overlap at [75,80) → keep
-                    leafD =
-                        circle(
-                            cx = 88f,
-                            cy = 50f,
-                            r = 3f,
-                            style =
-                                Style(
-                                    stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-                                    strokeWidth = strokeWidth,
-                                ),
-                        )
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                // cx=88, r=3 → geometry x∈[85,91) — fully outside viewport x∈[0,80)
+                // stroke outset by strokeWidth/2=10 → stroke bounds x∈[75,101)
+                // stroke bounds DO intersect viewport [0,80): overlap at [75,80) → keep
+                leafD =
+                    circle(
+                        cx = 88f,
+                        cy = 50f,
+                        r = 3f,
+                        style =
+                            Style(
+                                stroke = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+                                strokeWidth = strokeWidth,
+                            ),
+                    )
             }
 
         // Viewport covers only x∈[0,80): leaf D's geometry [85,91) is outside,
@@ -375,13 +340,11 @@ class ViewportCulledProjectionTest {
         lateinit var nodeY: SvgCircle // a stable "always visible" anchor
 
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 200f, 100f)) {
-                    // Node Y: always in the left viewport — anchor for "output is non-empty"
-                    nodeY = circle(cx = 30f, cy = 50f, r = 10f)
-                    // Node X: cx=150, r=10 → geometry [140,160)×[40,60)
-                    nodeX = circle(cx = 150f, cy = 50f, r = 10f)
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 200f, 100f)) {
+                // Node Y: always in the left viewport — anchor for "output is non-empty"
+                nodeY = circle(cx = 30f, cy = 50f, r = 10f)
+                // Node X: cx=150, r=10 → geometry [140,160)×[40,60)
+                nodeX = circle(cx = 150f, cy = 50f, r = 10f)
             }
 
         val cache = ProjectionCache()
@@ -509,11 +472,9 @@ class ViewportCulledProjectionTest {
  * accumulation (the DSL builder accumulates internally).
  */
 private fun buildFlatLeafDoc(n: Int): SvgDocument =
-    Build.document {
-        svg(viewBox = Rect(0f, 0f, n.toFloat(), 20f)) {
-            repeat(n) { i ->
-                circle(cx = (i.toFloat() + 0.5f), cy = 10f, r = 0.4f)
-            }
+    svgDoc(viewBox = Rect(0f, 0f, n.toFloat(), 20f)) {
+        repeat(n) { i ->
+            circle(cx = (i.toFloat() + 0.5f), cy = 10f, r = 0.4f)
         }
     }
 

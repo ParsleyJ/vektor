@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.length
 import com.parsleyj.vektor.core.path.tangentAtLength
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.PI
 import kotlin.math.atan2

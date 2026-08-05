@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.PatternContentUnits
 import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.testsupport.asPathLike
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.path.PathCommand.Close
 import com.parsleyj.vektor.core.path.PathCommand.CubicTo
 import com.parsleyj.vektor.core.path.PathCommand.LineTo
 import com.parsleyj.vektor.core.path.PathCommand.MoveTo
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.hypot
 import kotlin.test.Test

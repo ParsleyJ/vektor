@@ -26,9 +26,9 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

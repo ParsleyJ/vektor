@@ -38,6 +38,7 @@ import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.IdentityCascadeStyle
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.testsupport.svgDoc
 import com.parsleyj.vektor.testsupport.withModuleOverride
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -54,10 +55,8 @@ class ProjectGeometryTest {
     @Test
     fun `projects a one-circle SvgSvg into one Container holding one PathLike`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill))
-                }
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(cx = 50f, cy = 50f, r = 10f, style = Style(fill = redFill))
             }
         val tree = pg(doc, { false }, null, NoopIssueSink)
         assertEquals(1, tree.size)
@@ -71,10 +70,8 @@ class ProjectGeometryTest {
     @Test
     fun `PathLike bounds is the circle's local AABB`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    circle(cx = 50f, cy = 60f, r = 10f)
-                }
+            svgDoc {
+                circle(cx = 50f, cy = 60f, r = 10f)
             }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         val leaf = root.children[0] as PathLike
@@ -86,10 +83,8 @@ class ProjectGeometryTest {
         val xform = Affine.translate(5f, 7f)
         lateinit var c: SvgCircle
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    c = circle(cx = 0f, cy = 0f, r = 1f, transform = xform)
-                }
+            svgDoc {
+                c = circle(cx = 0f, cy = 0f, r = 1f, transform = xform)
             }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         val leaf = root.children[0] as PathLike
@@ -101,10 +96,8 @@ class ProjectGeometryTest {
     @Test
     fun `circle path is the 4-cubic-Bezier approximation around cx and cy`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    circle(cx = 10f, cy = 20f, r = 4f)
-                }
+            svgDoc {
+                circle(cx = 10f, cy = 20f, r = 4f)
             }
         val leaf = (pg(doc, { false }, null, NoopIssueSink).single() as Container).children[0] as PathLike
         val commands = leaf.path.commands
@@ -124,11 +117,9 @@ class ProjectGeometryTest {
     @Test
     fun `Container bounds unions the children's mapped bounds`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    circle(cx = 10f, cy = 10f, r = 5f)
-                    circle(cx = 50f, cy = 50f, r = 5f)
-                }
+            svgDoc {
+                circle(cx = 10f, cy = 10f, r = 5f)
+                circle(cx = 50f, cy = 50f, r = 5f)
             }
         val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
         // Both children have identity ctm and local AABBs:
@@ -148,10 +139,8 @@ class ProjectGeometryTest {
     @Test
     fun `pipeline binding chain runs identity stages plus projectGeometry`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f)
-                }
+            svgDoc {
+                circle(cx = 0f, cy = 0f, r = 1f)
             }
         val tree = doc.renderTree()
         assertEquals(1, tree.size)
@@ -208,10 +197,8 @@ class ProjectGeometryTest {
         val xform = Affine.translate(5f, 7f)
         lateinit var c: SvgCircle
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    c = circle(cx = 50f, cy = 60f, r = 10f, transform = xform)
-                }
+            svgDoc {
+                c = circle(cx = 50f, cy = 60f, r = 10f, transform = xform)
             }
         val root = pg(doc, { it === c }, null, NoopIssueSink).single() as Container
         val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
@@ -231,10 +218,8 @@ class ProjectGeometryTest {
     fun `isSlot match on text emits a SlotMarker tagged Text with the generous estimate`() {
         lateinit var t: SvgText
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    t = text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hi" }
-                }
+            svgDoc {
+                t = text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"Hi" }
             }
         val root = pg(doc, { it === t }, null, NoopIssueSink).single() as Container
         val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
@@ -250,14 +235,12 @@ class ProjectGeometryTest {
     fun `isSlot match on a container emits one SlotMarker and drops the whole subtree`() {
         lateinit var grp: SvgG
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    grp =
-                        g {
-                            circle(cx = 0f, cy = 0f, r = 5f)
-                            circle(cx = 20f, cy = 20f, r = 5f)
-                        }
-                }
+            svgDoc {
+                grp =
+                    g {
+                        circle(cx = 0f, cy = 0f, r = 5f)
+                        circle(cx = 20f, cy = 20f, r = 5f)
+                    }
             }
         val root = pg(doc, { it === grp }, null, NoopIssueSink).single() as Container
         val marker = root.children.single() as? SlotMarker ?: fail("child should be a SlotMarker")
@@ -273,11 +256,9 @@ class ProjectGeometryTest {
     fun `non-matched siblings project normally alongside a slot`() {
         lateinit var slotted: SvgCircle
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    slotted = circle(cx = 10f, cy = 10f, r = 5f)
-                    circle(cx = 50f, cy = 50f, r = 5f)
-                }
+            svgDoc {
+                slotted = circle(cx = 10f, cy = 10f, r = 5f)
+                circle(cx = 50f, cy = 50f, r = 5f)
             }
         val root = pg(doc, { it === slotted }, null, NoopIssueSink).single() as Container
         assertEquals(2, root.children.size)

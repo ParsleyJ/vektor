@@ -7,7 +7,7 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.testutil.assertAffine
+import com.parsleyj.vektor.testsupport.assertAffine
 import kotlin.test.Test
 
 /**

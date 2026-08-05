@@ -8,8 +8,8 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.projection.intrinsicBounds
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.core.testutil.assertCloseTo
 import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

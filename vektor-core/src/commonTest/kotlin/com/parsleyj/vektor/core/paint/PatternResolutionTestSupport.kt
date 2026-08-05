@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.core.paint
 
 import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -21,7 +20,9 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.testsupport.IssueRecorder
 import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.svgDocOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
@@ -71,12 +72,7 @@ internal fun docWithPattern(
             height = 30f,
             style = Style(fill = Paint.Ref(id)),
         )
-    return SvgDocument.wrap(
-        Build.svg(
-            viewBox = Rect(0f, 0f, 200f, 100f),
-            children = persistentListOf(pat, refRect),
-        ),
-    )
+    return svgDocOf(pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
 }
 
 /**
@@ -89,7 +85,7 @@ internal fun resolvePat(
     alpha: Float = 1f,
     visited: Set<String> = emptySet(),
 ): Pair<ResolvedPaint, List<SvgIssue>> {
-    val issues = mutableListOf<SvgIssue>()
+    val issues = IssueRecorder()
     val paint =
         resolvePaintServer(
             doc = doc,
@@ -97,38 +93,8 @@ internal fun resolvePat(
             bounds = bounds,
             alpha = alpha,
             currentColor = TestColors.BLACK,
-            onIssue = { issues += it },
+            onIssue = issues,
             visited = visited,
         )
-    return paint to issues
+    return paint to issues.issues
 }
-
-/**
- * Narrow a [Renderable] to [Container] with a clear failure message.
- * Exhaustive over the sealed hierarchy — no `else`.
- */
-internal fun asContainer(node: Renderable): Container =
-    when (node) {
-        is Container -> node
-
-        is PathLike,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> fail("expected Container, got ${node::class.simpleName}")
-    }
-
-/**
- * Narrow a [Renderable] to [PathLike] with a clear failure message.
- * Exhaustive over the sealed hierarchy — no `else`.
- */
-internal fun asPathLike(node: Renderable): PathLike =
-    when (node) {
-        is PathLike -> node
-
-        is Container,
-        is ImageLike,
-        is TextLike,
-        is SlotMarker,
-        -> fail("expected PathLike, got ${node::class.simpleName}")
-    }

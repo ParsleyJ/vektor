@@ -13,7 +13,7 @@ import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals

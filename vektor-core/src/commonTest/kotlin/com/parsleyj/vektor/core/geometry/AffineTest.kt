@@ -3,7 +3,7 @@ package com.parsleyj.vektor.core.geometry
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals

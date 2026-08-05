@@ -1,12 +1,10 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
 import com.parsleyj.vektor.build.defs
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
-import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.symbol
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.NoopIssueSink
@@ -37,6 +35,7 @@ import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.testsupport.TestColors
+import com.parsleyj.vektor.testsupport.svgDoc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -77,11 +76,9 @@ class ExpandUsesTest {
     fun `use of a shape inlines a clone carrying the use NodeId`() {
         var useNode: SvgUse? = null
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
-                    useNode = use(href = "#dot", x = 10f, y = 5f)
-                }
+            svgDoc {
+                defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
+                useNode = use(href = "#dot", x = 10f, y = 5f)
             }
         val u = useNode.let(::assertNotNull)
         val (out, issues) = expandCollecting(doc)
@@ -98,13 +95,11 @@ class ExpandUsesTest {
     @Test
     fun `use style folds under the target's own style`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        circle(cx = 0f, cy = 0f, r = 1f, id = "dot", style = Style(strokeWidth = 2f))
-                    }
-                    use(href = "#dot", style = Style(fill = red(), strokeWidth = 9f))
+            svgDoc {
+                defs {
+                    circle(cx = 0f, cy = 0f, r = 1f, id = "dot", style = Style(strokeWidth = 2f))
                 }
+                use(href = "#dot", style = Style(fill = red(), strokeWidth = 9f))
             }
         val (out, _) = expandCollecting(doc)
         val clone = assertIs<SvgCircle>(out.root.children[1])
@@ -115,13 +110,11 @@ class ExpandUsesTest {
     @Test
     fun `use and target opacities multiply`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "r", style = Style(opacity = 0.5f))
-                    }
-                    use(href = "#r", style = Style(opacity = 0.5f))
+            svgDoc {
+                defs {
+                    rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "r", style = Style(opacity = 0.5f))
                 }
+                use(href = "#r", style = Style(opacity = 0.5f))
             }
         val (out, _) = expandCollecting(doc)
         val clone = assertIs<SvgRect>(out.root.children[1])
@@ -131,20 +124,18 @@ class ExpandUsesTest {
     @Test
     fun `use transform composes before the x-y translate`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        rect(
-                            x = 0f,
-                            y = 0f,
-                            width = 1f,
-                            height = 1f,
-                            id = "r",
-                            transform = Affine.scale(2f, 2f),
-                        )
-                    }
-                    use(href = "#r", x = 10f, y = 0f, transform = Affine.rotate(90f))
+            svgDoc {
+                defs {
+                    rect(
+                        x = 0f,
+                        y = 0f,
+                        width = 1f,
+                        height = 1f,
+                        id = "r",
+                        transform = Affine.scale(2f, 2f),
+                    )
                 }
+                use(href = "#r", x = 10f, y = 0f, transform = Affine.rotate(90f))
             }
         val (out, _) = expandCollecting(doc)
         val clone = assertIs<SvgRect>(out.root.children[1])
@@ -164,15 +155,13 @@ class ExpandUsesTest {
         var useNode: SvgUse? = null
         var targetChild: SvgCircle? = null
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        g(id = "grp") {
-                            targetChild = circle(cx = 0f, cy = 0f, r = 1f)
-                        }
+            svgDoc {
+                defs {
+                    g(id = "grp") {
+                        targetChild = circle(cx = 0f, cy = 0f, r = 1f)
                     }
-                    useNode = use(href = "#grp", x = 4f, y = 0f, style = Style(fill = red()))
                 }
+                useNode = use(href = "#grp", x = 4f, y = 0f, style = Style(fill = red()))
             }
         val u = useNode.let(::assertNotNull)
         val original = targetChild.let(::assertNotNull)
@@ -189,14 +178,12 @@ class ExpandUsesTest {
     @Test
     fun `nested use chains expand fully`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        circle(cx = 0f, cy = 0f, r = 1f, id = "leaf")
-                        use(href = "#leaf", x = 1f, y = 0f, id = "mid")
-                    }
-                    use(href = "#mid", x = 10f, y = 0f)
+            svgDoc {
+                defs {
+                    circle(cx = 0f, cy = 0f, r = 1f, id = "leaf")
+                    use(href = "#leaf", x = 1f, y = 0f, id = "mid")
                 }
+                use(href = "#mid", x = 10f, y = 0f)
             }
         val (out, issues) = expandCollecting(doc)
         assertTrue(issues.isEmpty(), "got $issues")
@@ -211,13 +198,11 @@ class ExpandUsesTest {
     @Test
     fun `symbol with viewBox fits into the use's width and height`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    symbol(id = "sym", viewBox = Rect(0f, 0f, 10f, 10f)) {
-                        circle(cx = 5f, cy = 5f, r = 5f)
-                    }
-                    use(href = "#sym", x = 30f, y = 30f, width = 20f, height = 20f)
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                symbol(id = "sym", viewBox = Rect(0f, 0f, 10f, 10f)) {
+                    circle(cx = 5f, cy = 5f, r = 5f)
                 }
+                use(href = "#sym", x = 30f, y = 30f, width = 20f, height = 20f)
             }
         val (out, issues) = expandCollecting(doc)
         assertTrue(issues.isEmpty(), "got $issues")
@@ -246,11 +231,9 @@ class ExpandUsesTest {
     @Test
     fun `symbols are definitional outside use expansion`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    symbol(id = "sym") { circle(cx = 0f, cy = 0f, r = 1f) }
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
-                }
+            svgDoc {
+                symbol(id = "sym") { circle(cx = 0f, cy = 0f, r = 1f) }
+                rect(x = 0f, y = 0f, width = 1f, height = 1f)
             }
         val pg = BasicShapesProjectGeometry()
         val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
@@ -262,11 +245,9 @@ class ExpandUsesTest {
     @Test
     fun `unresolved href reports a warning and drops the node`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    use(href = "#nope")
-                    rect(x = 0f, y = 0f, width = 1f, height = 1f)
-                }
+            svgDoc {
+                use(href = "#nope")
+                rect(x = 0f, y = 0f, width = 1f, height = 1f)
             }
         val (out, issues) = expandCollecting(doc)
         assertEquals(1, out.root.children.size, "the unresolved use is dropped")
@@ -280,14 +261,12 @@ class ExpandUsesTest {
     fun `use cycle reports an error and drops the node`() {
         // a -> b -> a: the repeating edge is dropped with an Error.
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        g(id = "a") { use(href = "#b") }
-                        g(id = "b") { use(href = "#a") }
-                    }
-                    use(href = "#a")
+            svgDoc {
+                defs {
+                    g(id = "a") { use(href = "#b") }
+                    g(id = "b") { use(href = "#a") }
                 }
+                use(href = "#a")
             }
         val (out, issues) = expandCollecting(doc)
         assertTrue(
@@ -302,11 +281,9 @@ class ExpandUsesTest {
     @Test
     fun `use of a non-renderable target reports and drops`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
-                    use(href = "#c")
-                }
+            svgDoc {
+                clipPath(id = "c") { circle(cx = 0f, cy = 0f, r = 1f) }
+                use(href = "#c")
             }
         val (out, issues) = expandCollecting(doc)
         assertEquals(1, out.root.children.size, "only the clipPath definition remains")
@@ -318,12 +295,10 @@ class ExpandUsesTest {
     @Test
     fun `renderTree expands uses and surfaces issues through onIssue`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
-                    use(href = "#dot")
-                    use(href = "#missing")
-                }
+            svgDoc {
+                defs { circle(cx = 0f, cy = 0f, r = 5f, id = "dot") }
+                use(href = "#dot")
+                use(href = "#missing")
             }
         val issues = mutableListOf<SvgIssue>()
         val tree = doc.renderTree(onIssue = { issues += it })
@@ -336,12 +311,10 @@ class ExpandUsesTest {
     @Test
     fun `use inside clipPath contributes clip geometry`() {
         val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs { rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "r") }
-                    clipPath(id = "c") { use(href = "#r") }
-                    rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
-                }
+            svgDoc {
+                defs { rect(x = 0f, y = 0f, width = 4f, height = 4f, id = "r") }
+                clipPath(id = "c") { use(href = "#r") }
+                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
             }
         val tree = doc.renderTree()
         val root = assertIs<Container>(tree.single())
@@ -366,17 +339,15 @@ class ExpandUsesTest {
     @Test
     fun `symbol with overflow visible suppresses the viewport clip`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    symbol(
-                        id = "sym",
-                        viewBox = Rect(0f, 0f, 10f, 10f),
-                        style = Style(overflow = Overflow.VISIBLE),
-                    ) {
-                        circle(cx = 5f, cy = 5f, r = 5f)
-                    }
-                    use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                symbol(
+                    id = "sym",
+                    viewBox = Rect(0f, 0f, 10f, 10f),
+                    style = Style(overflow = Overflow.VISIBLE),
+                ) {
+                    circle(cx = 5f, cy = 5f, r = 5f)
                 }
+                use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
             }
         val (out, issues) = expandCollecting(doc)
         assertTrue(issues.isEmpty(), "got $issues")
@@ -411,17 +382,15 @@ class ExpandUsesTest {
     @Test
     fun `symbol with overflow auto still clips the viewport`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    symbol(
-                        id = "sym",
-                        viewBox = Rect(0f, 0f, 10f, 10f),
-                        style = Style(overflow = Overflow.AUTO),
-                    ) {
-                        circle(cx = 5f, cy = 5f, r = 5f)
-                    }
-                    use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                symbol(
+                    id = "sym",
+                    viewBox = Rect(0f, 0f, 10f, 10f),
+                    style = Style(overflow = Overflow.AUTO),
+                ) {
+                    circle(cx = 5f, cy = 5f, r = 5f)
                 }
+                use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
             }
         val (out, issues) = expandCollecting(doc)
         assertTrue(issues.isEmpty(), "got $issues")
@@ -456,17 +425,15 @@ class ExpandUsesTest {
     @Test
     fun `symbol with unset overflow clips the viewport by default`() {
         val doc =
-            Build.document {
-                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                    symbol(
-                        id = "sym",
-                        viewBox = Rect(0f, 0f, 10f, 10f),
-                        // style = Style() — no overflow field set
-                    ) {
-                        circle(cx = 5f, cy = 5f, r = 5f)
-                    }
-                    use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
+            svgDoc(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                symbol(
+                    id = "sym",
+                    viewBox = Rect(0f, 0f, 10f, 10f),
+                    // style = Style() — no overflow field set
+                ) {
+                    circle(cx = 5f, cy = 5f, r = 5f)
                 }
+                use(href = "#sym", x = 0f, y = 0f, width = 20f, height = 20f)
             }
         val (out, issues) = expandCollecting(doc)
         assertTrue(issues.isEmpty(), "got $issues")

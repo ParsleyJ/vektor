@@ -2,7 +2,7 @@ package com.parsleyj.vektor.core.path
 
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.model.MarkerOrient
-import com.parsleyj.vektor.core.testutil.assertCloseTo
+import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlin.test.Test
 import kotlin.test.assertFalse
 

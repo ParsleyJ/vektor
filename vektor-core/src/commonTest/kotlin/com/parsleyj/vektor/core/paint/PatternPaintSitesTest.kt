@@ -16,6 +16,8 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.replace
+import com.parsleyj.vektor.testsupport.asContainer
+import com.parsleyj.vektor.testsupport.asPathLike
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
