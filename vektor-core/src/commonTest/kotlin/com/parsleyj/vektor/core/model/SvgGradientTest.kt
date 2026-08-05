@@ -20,8 +20,9 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
-import com.parsleyj.vektor.core.paint.resolvePaintServer
+import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,12 +64,12 @@ class SvgGradientTest {
     ): ResolvedPaint {
         val issues = mutableListOf<SvgIssue>()
         val paint =
-            resolvePaintServer(
-                doc = doc,
-                refId = refId,
-                bounds = bounds,
-                alpha = alpha,
+            PaintProjection.resolvePaint(
+                paint = Paint.Ref(refId),
                 currentColor = black,
+                alpha = alpha,
+                doc = doc,
+                bounds = bounds,
                 onIssue = { issues += it },
                 visited = emptySet(),
             )

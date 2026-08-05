@@ -24,12 +24,13 @@ import kotlin.test.fail
  *
  * All tests fail at scaffold because [parseSolidColor] ignores the
  * `solid-color` / `solid-opacity` attributes (returns opaque-black), and
- * [resolvePaintServer] returns [ResolvedPaint.None] for [SvgSolidColor]
+ * paint-server resolution returns [ResolvedPaint.None] for [SvgSolidColor]
  * targets instead of resolving to a [ResolvedPaint.Solid].
  *
  * GREEN phase needs to:
  *  1. Read `solid-color` + `solid-opacity` in [parseSolidColor] (mirror parseStop).
- *  2. Resolve `SvgSolidColor` in `resolvePaintServer` to `Solid(color × opacity × alpha)`.
+ *  2. Resolve `SvgSolidColor` in the paint owner (`PaintProjection`) to
+ *     `Solid(color × opacity × alpha)`.
  *  3. Handle `solid-color="currentColor"` by substituting the reference-site `color`.
  */
 class SolidColorParseTest {
@@ -68,7 +69,7 @@ class SolidColorParseTest {
     /**
      * A `<rect fill="url(#c)">` referencing the solidColor above must project to
      * a [ResolvedPaint.Solid] whose alpha is `solidOpacity × fillOpacity = 0.5 × 1 = 0.5`.
-     * The scaffold's `resolvePaintServer` arm returns [ResolvedPaint.None] → the assertion
+     * The scaffold's paint-server arm returns [ResolvedPaint.None] → the assertion
      * that `leaf.fill is ResolvedPaint.Solid` fails.
      */
     @Test
