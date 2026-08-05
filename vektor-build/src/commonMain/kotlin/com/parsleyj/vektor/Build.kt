@@ -89,14 +89,14 @@ import kotlinx.collections.immutable.toPersistentList
  * `BuildDsl.kt`) has a detached `Build.*` twin that returns the constructed
  * node instead of appending it to a surrounding scope.
  */
-object Build {
+public object Build {
     /**
      * Mint a fresh [SvgCircle] with a new [NodeId].
      *
      * The imperative form — also reachable as
      * `ContainerScope.circle(...)` inside a DSL block.
      */
-    fun circle(
+    public fun circle(
         cx: Float,
         cy: Float,
         r: Float,
@@ -110,7 +110,7 @@ object Build {
      * follow the SVG `auto` semantics (mirror the other; both null =
      * sharp corners).
      */
-    fun rect(
+    public fun rect(
         x: Float,
         y: Float,
         width: Float,
@@ -126,7 +126,7 @@ object Build {
      * Mint a fresh [SvgEllipse] with a new [NodeId]. A `null` radius means
      * `auto` (SVG2 §10.4): it mirrors the other axis at projection time.
      */
-    fun ellipse(
+    public fun ellipse(
         cx: Float,
         cy: Float,
         rx: Float? = null,
@@ -137,7 +137,7 @@ object Build {
     ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id)
 
     /** Mint a fresh [SvgLine] with a new [NodeId]. */
-    fun line(
+    public fun line(
         x1: Float,
         y1: Float,
         x2: Float,
@@ -148,7 +148,7 @@ object Build {
     ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id)
 
     /** Mint a fresh [SvgPolygon] with a new [NodeId]. */
-    fun polygon(
+    public fun polygon(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -156,7 +156,7 @@ object Build {
     ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id)
 
     /** Mint a fresh [SvgPolyline] with a new [NodeId]. */
-    fun polyline(
+    public fun polyline(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -168,7 +168,7 @@ object Build {
      * [PathData] — the imperative form used by the parser. DSL
      * consumers use the `path { moveTo(...) }` block instead.
      */
-    fun path(
+    public fun path(
         d: PathData,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -179,7 +179,7 @@ object Build {
      * Mint a fresh [SvgPath] via the [PathScope] command DSL:
      * `Build.path { moveTo(0f, 0f); lineTo(10f, 0f); close() }`.
      */
-    fun path(
+    public fun path(
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
@@ -200,7 +200,7 @@ object Build {
      * as-authored reference; `null` [width]/[height] mean `auto`
      * (the resolved image's intrinsic size).
      */
-    fun image(
+    public fun image(
         href: ImageRef,
         x: Float = 0f,
         y: Float = 0f,
@@ -229,7 +229,7 @@ object Build {
      * [runs] — the imperative form used by the parser. DSL consumers
      * use the `text(x, y) { +"content" }` block instead.
      */
-    fun text(
+    public fun text(
         x: Float = 0f,
         y: Float = 0f,
         runs: ImmutableList<SvgTextRun> = persistentListOf(),
@@ -252,7 +252,7 @@ object Build {
      * The imperative form — used by the parser. DSL consumers use
      * `ContainerScope.g { ... }` instead.
      */
-    fun g(
+    public fun g(
         children: ImmutableList<SvgNode>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -263,7 +263,7 @@ object Build {
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
-    fun clipPath(
+    public fun clipPath(
         children: ImmutableList<SvgNode>,
         id: String? = null,
         units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
@@ -282,7 +282,7 @@ object Build {
      * (default USER_SPACE_ON_USE); [x]/[y]/[width]/[height] are the optional
      * mask region (`null` = the SVG default region).
      */
-    fun mask(
+    public fun mask(
         children: ImmutableList<SvgNode>,
         id: String? = null,
         maskUnits: MaskUnits = MaskUnits.OBJECT_BOUNDING_BOX,
@@ -318,7 +318,7 @@ object Build {
      * stroke-width scaling (default) vs user space; [orient] selects rotation;
      * [viewBox]/[preserveAspectRatio] establish the content fit.
      */
-    fun marker(
+    public fun marker(
         children: ImmutableList<SvgNode>,
         id: String? = null,
         refX: Length = Length(0f, LengthUnit.USER),
@@ -365,7 +365,7 @@ object Build {
      *   or [FilterPrimitive.DropShadow]). An empty list produces a
      *   no-op filter (no effect applied).
      */
-    fun filter(
+    public fun filter(
         id: String? = null,
         primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
         transform: Affine = Affine.identity(),
@@ -405,7 +405,7 @@ object Build {
      * @param solidColor The `solid-color` paint colour.
      * @param solidOpacity The `solid-opacity` alpha multiplier (0..1).
      */
-    fun solidColor(
+    public fun solidColor(
         id: String? = null,
         solidColor: Color,
         solidOpacity: Float = 1f,
@@ -417,7 +417,7 @@ object Build {
      * the authored `"#star"` form and the bare id; the model stores
      * the bare id.
      */
-    fun use(
+    public fun use(
         href: String,
         x: Float = 0f,
         y: Float = 0f,
@@ -432,7 +432,7 @@ object Build {
      * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
-    fun symbol(
+    public fun symbol(
         children: ImmutableList<SvgNode>,
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
@@ -454,7 +454,7 @@ object Build {
      * @param viewBox The named viewport's `viewBox`, or `null` when none.
      * @param preserveAspectRatio The named viewport's fit policy.
      */
-    fun view(
+    public fun view(
         id: String? = null,
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
@@ -467,7 +467,7 @@ object Build {
      * defaults resolve them at projection). [href] accepts both
      * `"#base"` and the bare id.
      */
-    fun linearGradient(
+    public fun linearGradient(
         id: String? = null,
         x1: Length? = null,
         y1: Length? = null,
@@ -496,7 +496,7 @@ object Build {
         )
 
     /** Mint a fresh [SvgRadialGradient] — see [linearGradient] for the contract. */
-    fun radialGradient(
+    public fun radialGradient(
         id: String? = null,
         cx: Length? = null,
         cy: Length? = null,
@@ -534,7 +534,7 @@ object Build {
      * at projection, mirroring [linearGradient]). [href] accepts both
      * `"#base"` and the bare id.
      */
-    fun pattern(
+    public fun pattern(
         id: String? = null,
         tile: ImmutableList<SvgNode> = persistentListOf(),
         x: Length? = null,
@@ -566,7 +566,7 @@ object Build {
      * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
-    fun defs(
+    public fun defs(
         children: ImmutableList<SvgNode>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -574,19 +574,19 @@ object Build {
     ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id)
 
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
-    fun title(
+    public fun title(
         text: String,
         id: String? = null,
     ): SvgTitle = SvgTitle(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgDesc] with a new [NodeId]. */
-    fun desc(
+    public fun desc(
         text: String,
         id: String? = null,
     ): SvgDesc = SvgDesc(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgMetadata] with a new [NodeId]. */
-    fun metadata(
+    public fun metadata(
         rawXml: String,
         id: String? = null,
     ): SvgMetadata = SvgMetadata(NodeId.mint(), rawXml, id = id)
@@ -602,7 +602,7 @@ object Build {
      * @param style Presentation attributes for the `<svg>` element.
      * @param transform Node-local affine applied before the canvas-fit transform.
      */
-    fun svg(
+    public fun svg(
         viewBox: Rect?,
         children: ImmutableList<SvgNode>,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
@@ -629,7 +629,7 @@ object Build {
      * `SvgDocument.wrap(root)`, kept on [Build] for namespace
      * consistency.
      */
-    fun document(root: SvgSvg): SvgDocument = SvgDocument.wrap(root)
+    public fun document(root: SvgSvg): SvgDocument = SvgDocument.wrap(root)
 
     /**
      * Build a document via a DSL block. The block must call exactly
@@ -643,7 +643,7 @@ object Build {
      * }
      * ```
      */
-    fun document(block: context(DocumentScope) () -> Unit): SvgDocument {
+    public fun document(block: context(DocumentScope) () -> Unit): SvgDocument {
         val ds = DocumentScope()
         with(ds) { block() }
         val root =
@@ -661,7 +661,7 @@ object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun g(...)` builder in `BuildDsl.kt`.
      */
-    fun g(
+    public fun g(
         transform: Affine = Affine.identity(),
         style: Style = Style(),
         id: String? = null,
@@ -680,7 +680,7 @@ object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun defs(...)` builder in `BuildDsl.kt`.
      */
-    fun defs(
+    public fun defs(
         id: String? = null,
         transform: Affine = Affine.identity(),
         style: Style = Style(),
@@ -699,7 +699,7 @@ object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun symbol(...)` builder in `BuildDsl.kt`.
      */
-    fun symbol(
+    public fun symbol(
         id: String? = null,
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
@@ -721,7 +721,7 @@ object Build {
      * For in-scope appending use the DSL-context `marker(...)` builder.
      * See [Build.marker] (the `ImmutableList` overload) for parameter semantics.
      */
-    fun marker(
+    public fun marker(
         id: String? = null,
         refX: Length = Length(0f, LengthUnit.USER),
         refY: Length = Length(0f, LengthUnit.USER),
@@ -761,7 +761,7 @@ object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun clipPath(...)` builder in `BuildDsl.kt`.
      */
-    fun clipPath(
+    public fun clipPath(
         id: String? = null,
         units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
         transform: Affine = Affine.identity(),
@@ -781,7 +781,7 @@ object Build {
      * scope-appending use the
      * `context(ContainerScope) fun text(...)` builder in `BuildDsl.kt`.
      */
-    fun text(
+    public fun text(
         x: Float = 0f,
         y: Float = 0f,
         style: Style = Style(),
@@ -802,7 +802,7 @@ object Build {
      * scope-appending use the
      * `context(ContainerScope) fun linearGradient(...)` builder in `BuildDsl.kt`.
      */
-    fun linearGradient(
+    public fun linearGradient(
         id: String? = null,
         x1: Length? = null,
         y1: Length? = null,
@@ -840,7 +840,7 @@ object Build {
      * scope-appending use the
      * `context(ContainerScope) fun radialGradient(...)` builder in `BuildDsl.kt`.
      */
-    fun radialGradient(
+    public fun radialGradient(
         id: String? = null,
         cx: Length? = null,
         cy: Length? = null,
@@ -882,7 +882,7 @@ object Build {
      * payload. For scope-appending, declare the root inside
      * `Build.document { svg(viewBox) { ... } }` instead.
      */
-    fun svg(
+    public fun svg(
         viewBox: Rect?,
         style: Style = Style(),
         transform: Affine = Affine.identity(),

@@ -26,7 +26,7 @@ import com.parsleyj.vektor.core.paint.Color
  * The primary constructor is `internal`; mint via [Build.solidColor].
  */
 @ConsistentCopyVisibility
-data class SvgSolidColor internal constructor(
+public data class SvgSolidColor internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     /** The `solid-color` paint colour (before [solidOpacity] multiplication). */

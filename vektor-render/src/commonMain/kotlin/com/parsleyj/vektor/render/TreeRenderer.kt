@@ -14,13 +14,13 @@ import com.parsleyj.vektor.core.projection.Renderable
  * callers go through the [SvgRenderer] façade and never see which
  * implementation is live.
  */
-fun interface TreeRenderer {
+public fun interface TreeRenderer {
     /**
      * Draw every element of [tree] into [scope]. [textMeasurer] lays
      * out `TextLike` nodes; when `null`, text draws nothing (the
      * caller is responsible for surfacing the gap as an issue).
      */
-    fun draw(
+    public fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,

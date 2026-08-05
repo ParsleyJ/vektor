@@ -14,7 +14,7 @@ package com.parsleyj.vektor.core.geometry
  * Named `ParAlignment` rather than `Alignment` to avoid a name collision with
  * `androidx.compose.ui.Alignment` in the downstream `:vektor-compose` adapter.
  */
-enum class ParAlignment {
+public enum class ParAlignment {
     /** No aspect-ratio preservation; stretch each axis independently (`none`). */
     NONE,
 
@@ -55,7 +55,7 @@ enum class ParAlignment {
  * [SLICE] picks `max(scaleX, scaleY)` — the canvas is covered completely;
  * the viewBox content that falls outside the canvas boundary is clipped.
  */
-enum class MeetOrSlice {
+public enum class MeetOrSlice {
     /** Fit the viewBox entirely inside the canvas (min scale); may letterbox/pillarbox. */
     MEET,
 
@@ -74,17 +74,17 @@ enum class MeetOrSlice {
  * @param meetOrSlice Whether to use the smaller ([MeetOrSlice.MEET]) or
  *   larger ([MeetOrSlice.SLICE]) of the two axis scale factors.
  */
-data class PreserveAspectRatio(
+public data class PreserveAspectRatio(
     val align: ParAlignment = ParAlignment.XMID_YMID,
     val meetOrSlice: MeetOrSlice = MeetOrSlice.MEET,
 ) {
     /** Holds [DEFAULT], the SVG-spec `xMidYMid meet`. */
-    companion object {
+    public companion object {
         /**
          * The SVG-spec default: `xMidYMid meet` — identical to
          * `PreserveAspectRatio()`, named for expressive call sites.
          */
-        val DEFAULT: PreserveAspectRatio = PreserveAspectRatio()
+        public val DEFAULT: PreserveAspectRatio = PreserveAspectRatio()
     }
 }
 
@@ -114,7 +114,7 @@ data class PreserveAspectRatio(
  * @param par The `preserveAspectRatio` value controlling scaling and anchoring.
  * @return An [Affine] that transforms viewBox user-space points to canvas pixels.
  */
-fun viewBoxFit(
+public fun viewBoxFit(
     viewBox: Rect,
     canvas: Size,
     par: PreserveAspectRatio,

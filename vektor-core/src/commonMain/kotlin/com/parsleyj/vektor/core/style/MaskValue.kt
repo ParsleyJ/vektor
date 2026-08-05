@@ -18,7 +18,7 @@ package com.parsleyj.vektor.core.style
  *
  * @see Style.mask
  */
-sealed interface MaskValue {
+public sealed interface MaskValue {
     /**
      * `url(#id)`: reference the `<mask>` element whose SVG string id
      * matches the bare fragment [id] (without `#`).
@@ -26,7 +26,7 @@ sealed interface MaskValue {
      * The projection resolves [id] via the document's mask index; a
      * missing or wrong-type id yields no-mask (lenient, no issue emitted).
      */
-    data class Ref(
+    public data class Ref(
         /** The bare SVG id fragment (no leading `#`). */
         val id: String,
     ) : MaskValue
@@ -37,5 +37,5 @@ sealed interface MaskValue {
      * suppressed. Distinct from a `null` [Style.mask], which simply means
      * the property was never authored on this element.
      */
-    data object None : MaskValue
+    public data object None : MaskValue
 }

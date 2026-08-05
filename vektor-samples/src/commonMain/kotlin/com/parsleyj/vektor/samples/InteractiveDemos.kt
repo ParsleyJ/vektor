@@ -46,7 +46,7 @@ import com.parsleyj.vektor.set
  * are visibly distinct.
  */
 @Composable
-fun ContentScaleDemo() {
+internal fun ContentScaleDemo() {
     val doc = remember { buildInitialDocument().doc }
     var contentScale by remember { mutableStateOf<ContentScale>(ContentScale.Fit) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -74,7 +74,7 @@ fun ContentScaleDemo() {
  * painter (no slot support; use [Vektor] for slots).
  */
 @Composable
-fun PainterApiDemo() {
+internal fun PainterApiDemo() {
     val doc = remember { buildInitialDocument().doc }
     Box(
         modifier =
@@ -99,7 +99,7 @@ fun PainterApiDemo() {
  * below the canvas, proving pointer input flows through the slot.
  */
 @Composable
-fun SlotDispatchDemo() {
+internal fun SlotDispatchDemo() {
     val doc = remember { buildInitialDocument().doc }
     var slotClicks by remember { mutableStateOf(0) }
     // remembered (no keys) so the resolver and its content lambda keep stable
@@ -146,7 +146,7 @@ fun SlotDispatchDemo() {
  * invariant survives the Compose adapter end to end.
  */
 @Composable
-fun ReactiveMutationDemo() {
+internal fun ReactiveMutationDemo() {
     val initial = remember { buildInitialDocument() }
     var doc by remember { mutableStateOf(initial.doc) }
     val circleId = initial.circleId
@@ -184,7 +184,7 @@ fun ReactiveMutationDemo() {
  * drawn on top of the scene.
  */
 @Composable
-fun DebugOverlayDemo() {
+internal fun DebugOverlayDemo() {
     val doc = remember { buildInitialDocument().doc }
     Box(
         modifier =

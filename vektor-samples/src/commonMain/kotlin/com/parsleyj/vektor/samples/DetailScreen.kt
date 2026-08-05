@@ -39,7 +39,7 @@ import com.parsleyj.vektor.compose.Vektor
  * [onBack] returns to the catalog list.
  */
 @Composable
-fun DetailScreen(
+internal fun DetailScreen(
     example: Example,
     onBack: () -> Unit,
 ) {

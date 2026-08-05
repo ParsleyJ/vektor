@@ -32,9 +32,9 @@ import com.parsleyj.vektor.core.projection.toCanvas
  * @property tree the viewBox-space projection output (carries `SlotMarker`s
  *   when, and only when, the caller's `isSlot` matched a node).
  */
-class PreparedSvg internal constructor(
-    val viewBox: Rect?,
-    val tree: List<Renderable>,
+public class PreparedSvg internal constructor(
+    public val viewBox: Rect?,
+    public val tree: List<Renderable>,
     // Render-internal: held only so the headless [documentFit] can read the
     // resolved root's preserveAspectRatio without re-naming loadAssets. Compose
     // never touches it. Unused on the compose path collapsed by #47; the
@@ -45,7 +45,7 @@ class PreparedSvg internal constructor(
      * Map the viewBox-space [tree] into canvas space via [fit] and draw it into
      * [scope] — the fast path (no slots): one `toCanvas` allocation per call.
      */
-    fun draw(
+    public fun draw(
         scope: DrawScope,
         fit: Affine,
         textMeasurer: TextMeasurer?,
@@ -58,7 +58,7 @@ class PreparedSvg internal constructor(
      * path, which fits the tree once for the slot walk and draws that same
      * instance here rather than re-fitting.
      */
-    fun drawCanvasTree(
+    public fun drawCanvasTree(
         scope: DrawScope,
         canvasTree: List<Renderable>,
         textMeasurer: TextMeasurer?,
@@ -71,7 +71,7 @@ class PreparedSvg internal constructor(
      * input the slot overlay walks to place slots, and the same instance
      * [drawCanvasTree] then draws (one `toCanvas` per fit).
      */
-    fun canvasTree(fit: Affine): List<Renderable> = tree.toCanvas(fit)
+    public fun canvasTree(fit: Affine): List<Renderable> = tree.toCanvas(fit)
 }
 
 /**
@@ -91,7 +91,7 @@ class PreparedSvg internal constructor(
  * @see PreparedSvg.draw
  * @see prepareSvgUnloaded
  */
-suspend fun prepareSvg(
+public suspend fun prepareSvg(
     document: SvgDocument,
     resolver: AssetResolver,
     onIssue: (SvgIssue) -> Unit = {},
@@ -112,7 +112,7 @@ suspend fun prepareSvg(
  *
  * @see prepareSvg
  */
-fun prepareSvgUnloaded(
+public fun prepareSvgUnloaded(
     document: SvgDocument,
     isSlot: (SvgNode) -> Boolean = { false },
     onIssue: (SvgIssue) -> Unit = {},

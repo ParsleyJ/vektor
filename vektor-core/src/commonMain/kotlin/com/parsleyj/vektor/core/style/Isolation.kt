@@ -31,7 +31,7 @@ package com.parsleyj.vektor.core.style
  * @see SvgInitialValues.ISOLATION
  * @see ResolvedStyle.isolation
  */
-enum class Isolation {
+public enum class Isolation {
     /**
      * Form an isolated group only when another property (opacity, filter,
      * mask, clip, or own blend mode) already forces one. The initial value.

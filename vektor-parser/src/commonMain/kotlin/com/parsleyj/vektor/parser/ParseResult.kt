@@ -17,7 +17,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
  * @property doc the parsed (possibly best-effort partial) document.
  * @property issues every issue raised during parsing, in order.
  */
-data class ParseResult(
+public data class ParseResult(
     val doc: SvgDocument,
     val issues: List<SvgIssue>,
 )

@@ -25,7 +25,7 @@ package com.parsleyj.vektor.core.style
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.PAINT_ORDER
  * @see ResolvedStyle.paintOrder
  */
-enum class PaintOrderSlot {
+public enum class PaintOrderSlot {
     /** The fill layer. First in the canonical initial order. */
     FILL,
 

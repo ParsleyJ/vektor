@@ -18,11 +18,11 @@ import kotlin.jvm.JvmInline
  * @property raw the packed identity value; treat as opaque.
  */
 @JvmInline
-value class NodeId(
-    val raw: Long,
+public value class NodeId(
+    public val raw: Long,
 ) {
     /** Mints fresh, process-unique [NodeId]s (see [mint]). */
-    companion object {
+    public companion object {
         private val counter = AtomicLong(0L)
 
         /**
@@ -33,6 +33,6 @@ value class NodeId(
          * IDs are strictly increasing within a single process run, but
          * the numeric ordering carries no semantic meaning beyond that.
          */
-        fun mint(): NodeId = NodeId(counter.addAndFetch(1L))
+        public fun mint(): NodeId = NodeId(counter.addAndFetch(1L))
     }
 }

@@ -15,7 +15,7 @@ package com.parsleyj.vektor.parser
  *   stylesheets (`<?xml-stylesheet?>`, `@import`) are out of scope. This is
  *   the default, matching AndroidSVG/browser behavior.
  */
-enum class CssPolicy {
+public enum class CssPolicy {
     /** No CSS processing; `<style>` is dropped (records an `Info` issue). */
     None,
 

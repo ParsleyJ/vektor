@@ -1,0 +1,48 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.parsleyj:vektor-parser>
+final enum class com.parsleyj.vektor.parser/CssPolicy : kotlin/Enum<com.parsleyj.vektor.parser/CssPolicy> { // com.parsleyj.vektor.parser/CssPolicy|null[0]
+    enum entry Inline // com.parsleyj.vektor.parser/CssPolicy.Inline|null[0]
+    enum entry None // com.parsleyj.vektor.parser/CssPolicy.None|null[0]
+
+    final val entries // com.parsleyj.vektor.parser/CssPolicy.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.parsleyj.vektor.parser/CssPolicy> // com.parsleyj.vektor.parser/CssPolicy.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.parsleyj.vektor.parser/CssPolicy // com.parsleyj.vektor.parser/CssPolicy.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.parsleyj.vektor.parser/CssPolicy> // com.parsleyj.vektor.parser/CssPolicy.values|values#static(){}[0]
+}
+
+final enum class com.parsleyj.vektor.parser/UnknownPolicy : kotlin/Enum<com.parsleyj.vektor.parser/UnknownPolicy> { // com.parsleyj.vektor.parser/UnknownPolicy|null[0]
+    enum entry Drop // com.parsleyj.vektor.parser/UnknownPolicy.Drop|null[0]
+    enum entry RecurseChildren // com.parsleyj.vektor.parser/UnknownPolicy.RecurseChildren|null[0]
+
+    final val entries // com.parsleyj.vektor.parser/UnknownPolicy.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.parsleyj.vektor.parser/UnknownPolicy> // com.parsleyj.vektor.parser/UnknownPolicy.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.parsleyj.vektor.parser/UnknownPolicy // com.parsleyj.vektor.parser/UnknownPolicy.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.parsleyj.vektor.parser/UnknownPolicy> // com.parsleyj.vektor.parser/UnknownPolicy.values|values#static(){}[0]
+}
+
+final class com.parsleyj.vektor.parser/ParseResult { // com.parsleyj.vektor.parser/ParseResult|null[0]
+    constructor <init>(com.parsleyj.vektor.core.model/SvgDocument, kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue>) // com.parsleyj.vektor.parser/ParseResult.<init>|<init>(com.parsleyj.vektor.core.model.SvgDocument;kotlin.collections.List<com.parsleyj.vektor.core.SvgIssue>){}[0]
+
+    final val doc // com.parsleyj.vektor.parser/ParseResult.doc|{}doc[0]
+        final fun <get-doc>(): com.parsleyj.vektor.core.model/SvgDocument // com.parsleyj.vektor.parser/ParseResult.doc.<get-doc>|<get-doc>(){}[0]
+    final val issues // com.parsleyj.vektor.parser/ParseResult.issues|{}issues[0]
+        final fun <get-issues>(): kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue> // com.parsleyj.vektor.parser/ParseResult.issues.<get-issues>|<get-issues>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.model/SvgDocument // com.parsleyj.vektor.parser/ParseResult.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue> // com.parsleyj.vektor.parser/ParseResult.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.core.model/SvgDocument = ..., kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue> = ...): com.parsleyj.vektor.parser/ParseResult // com.parsleyj.vektor.parser/ParseResult.copy|copy(com.parsleyj.vektor.core.model.SvgDocument;kotlin.collections.List<com.parsleyj.vektor.core.SvgIssue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.parser/ParseResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.parser/ParseResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.parser/ParseResult.toString|toString(){}[0]
+}
+
+final fun (com.parsleyj.vektor.parser/ParseResult).com.parsleyj.vektor.parser/unsupportedFeatures(): kotlin.collections/Set<kotlin/String> // com.parsleyj.vektor.parser/unsupportedFeatures|unsupportedFeatures@com.parsleyj.vektor.parser.ParseResult(){}[0]
+final suspend fun com.parsleyj.vektor/parse(kotlin/String, kotlin/Boolean = ..., com.parsleyj.vektor.parser/UnknownPolicy = ..., com.parsleyj.vektor.parser/CssPolicy = ..., kotlin.collections/List<kotlin/String> = ...): com.parsleyj.vektor.parser/ParseResult // com.parsleyj.vektor/parse|parse(kotlin.String;kotlin.Boolean;com.parsleyj.vektor.parser.UnknownPolicy;com.parsleyj.vektor.parser.CssPolicy;kotlin.collections.List<kotlin.String>){}[0]

@@ -30,7 +30,7 @@ import kotlinx.collections.immutable.ImmutableList
  * when returning from a detail screen.
  */
 @Composable
-fun CatalogScreen(
+internal fun CatalogScreen(
     groups: ImmutableList<ExampleGroup>,
     onSelect: (exampleId: String) -> Unit,
 ) {

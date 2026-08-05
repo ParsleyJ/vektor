@@ -38,13 +38,13 @@ import kotlin.io.encoding.Base64
  * and treat [Unresolved] as "reserve the bounds, paint nothing"
  * (lenient-runtime contract).
  */
-sealed interface ImageRef {
+public sealed interface ImageRef {
     /**
      * An href string nothing has resolved yet.
      *
      * @property href the raw `href` attribute value as authored.
      */
-    data class Unresolved(
+    public data class Unresolved(
         val href: String,
     ) : ImageRef
 
@@ -53,7 +53,7 @@ sealed interface ImageRef {
      * handle minted by the platform [ImageDecoder] (D18) — the
      * matching renderer knows how to get the bitmap back out of it.
      */
-    data class Resolved(
+    public data class Resolved(
         val key: Key,
         val width: Int,
         val height: Int,
@@ -76,7 +76,7 @@ sealed interface ImageRef {
      * exhaustive `when` (no `else`): a handle the renderer recognises draws,
      * a [CustomKey] it does not is skipped, and nothing else can exist.
      */
-    sealed interface Key
+    public sealed interface Key
 
     /**
      * The open escape hatch for foreign decoders, and [Key]'s sole
@@ -88,7 +88,7 @@ sealed interface ImageRef {
      * applies to [Unresolved]). A renderer that DOES understand a given
      * `CustomKey` narrows to it inside its own `is CustomKey ->` handling.
      */
-    interface CustomKey : Key
+    public interface CustomKey : Key
 }
 
 /**
@@ -97,13 +97,13 @@ sealed interface ImageRef {
  * Suspend so consumer implementations can do real IO. Compose with
  * [chain].
  */
-fun interface AssetResolver {
+public fun interface AssetResolver {
     /** Resolve [href] to encoded bytes, or `null` if this resolver doesn't handle it. */
-    suspend fun resolve(href: String): ByteArray?
+    public suspend fun resolve(href: String): ByteArray?
 }
 
 /** First non-null resolution wins: `this`, then [other]. */
-fun AssetResolver.chain(other: AssetResolver): AssetResolver = AssetResolver { href -> this.resolve(href) ?: other.resolve(href) }
+public fun AssetResolver.chain(other: AssetResolver): AssetResolver = AssetResolver { href -> this.resolve(href) ?: other.resolve(href) }
 
 /** Parsed `data:` metadata: the mediatype and whether `;base64` was present. */
 private data class DataUriMeta(
@@ -150,7 +150,7 @@ private fun parseMeta(meta: String): DataUriMeta {
  *   `data:image/png;charset=utf-8;base64,...` and
  *   `data:image/png;base64;charset=utf-8,...` both decode correctly.
  */
-class DataUriAssetResolver : AssetResolver {
+public class DataUriAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
         if (!href.startsWith("data:")) return null
         val comma = href.indexOf(',')
@@ -201,9 +201,9 @@ class DataUriAssetResolver : AssetResolver {
  * or `null` when the payload is not a decodable image. Platform
  * implementations live in `:vektor-render` (`DefaultImageDecoder`).
  */
-interface ImageDecoder {
+public interface ImageDecoder {
     /** Decode encoded image [bytes] into a [DecodedImage], or `null` if undecodable. */
-    suspend fun decode(bytes: ByteArray): DecodedImage?
+    public suspend fun decode(bytes: ByteArray): DecodedImage?
 }
 
 /**
@@ -213,7 +213,7 @@ interface ImageDecoder {
  * @property width intrinsic width in pixels.
  * @property height intrinsic height in pixels.
  */
-data class DecodedImage(
+public data class DecodedImage(
     val width: Int,
     val height: Int,
     val key: ImageRef.Key,
@@ -256,7 +256,7 @@ data class DecodedImage(
  *   [ImageRef.Unresolved] and a Warning [SvgIssue] is emitted. Use
  *   `<use>` or inline the SVG markup instead.
  */
-suspend fun loadAssets(
+public suspend fun loadAssets(
     doc: SvgDocument,
     resolver: AssetResolver,
     decoder: ImageDecoder,

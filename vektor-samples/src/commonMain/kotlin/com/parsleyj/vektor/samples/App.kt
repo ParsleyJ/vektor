@@ -65,7 +65,7 @@ private val navSavedStateConfiguration =
  * "Interactive" group as [CustomExample]s (see [InteractiveDemos]).
  */
 @Composable
-fun App() {
+public fun App() {
     MaterialTheme {
         Surface {
             val backStack = rememberNavBackStack(navSavedStateConfiguration, CatalogRoute)

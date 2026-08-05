@@ -13,7 +13,7 @@ package com.parsleyj.vektor.core.geometry
  * @property width extent along x.
  * @property height extent along y.
  */
-data class Rect(
+public data class Rect(
     val x: Float,
     val y: Float,
     val width: Float,
@@ -38,7 +38,7 @@ data class Rect(
      * Empty operands are skipped — `empty.union(r) == r` and
      * `r.union(empty) == r`. The union of two empties is empty.
      */
-    fun union(other: Rect): Rect =
+    public fun union(other: Rect): Rect =
         when {
             isEmpty -> {
                 other
@@ -61,7 +61,7 @@ data class Rect(
      * The overlap of `this` and [other], or `null` if they are
      * disjoint or touch only at an edge (zero-area overlap).
      */
-    fun intersect(other: Rect): Rect? {
+    public fun intersect(other: Rect): Rect? {
         val l = maxOf(x, other.x)
         val t = maxOf(y, other.y)
         val r = minOf(right, other.right)
@@ -75,5 +75,5 @@ data class Rect(
      * convention: the top-left edges are inclusive, the bottom-right
      * edges exclusive.
      */
-    fun contains(p: Point): Boolean = p.x >= x && p.x < right && p.y >= y && p.y < bottom
+    public fun contains(p: Point): Boolean = p.x >= x && p.x < right && p.y >= y && p.y < bottom
 }

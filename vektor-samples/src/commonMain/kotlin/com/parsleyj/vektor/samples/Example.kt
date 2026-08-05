@@ -15,9 +15,9 @@ import androidx.compose.runtime.Composable
  *    the interactive demos (content-scale, slot dispatch, slider mutation,
  *    dash-reveal, debug overlay) that need live Compose state.
  */
-sealed interface Example {
-    val title: String
-    val description: String
+internal sealed interface Example {
+    public val title: String
+    public val description: String
 }
 
 /**
@@ -27,7 +27,7 @@ sealed interface Example {
  * renders it directly with the string [com.parsleyj.vektor.compose.Vektor]
  * overload and shows the same text in the raw-source panel.
  */
-data class SvgExample(
+internal data class SvgExample(
     override val title: String,
     override val description: String,
     val svg: String,
@@ -41,8 +41,8 @@ data class SvgExample(
  * A plain `class` (not `data class`) because a composable-lambda field has no
  * meaningful structural equality.
  */
-class CustomExample(
+internal class CustomExample(
     override val title: String,
     override val description: String,
-    val content: @Composable () -> Unit,
+    public val content: @Composable () -> Unit,
 ) : Example

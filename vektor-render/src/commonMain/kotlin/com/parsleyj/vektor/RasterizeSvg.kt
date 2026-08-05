@@ -44,7 +44,7 @@ import com.parsleyj.vektor.parser.UnknownPolicy
  *   followed by render issues in causal order.
  * @see rasterize
  */
-suspend fun rasterizeSvg(
+public suspend fun rasterizeSvg(
     xml: String,
     size: IntSize,
     density: Density = Density(1f),
@@ -106,7 +106,7 @@ suspend fun rasterizeSvg(
  * @see rasterizeSvg
  * @see rasterizeTo
  */
-suspend fun rasterizeSvgTo(
+public suspend fun rasterizeSvgTo(
     xml: String,
     size: IntSize,
     format: ImageFormat,

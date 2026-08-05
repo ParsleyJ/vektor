@@ -11,4 +11,4 @@ import platform.UIKit.UIViewController
  * function-naming rule is suppressed here.
  */
 @Suppress("ktlint:standard:function-naming")
-fun MainViewController(): UIViewController = ComposeUIViewController { App() }
+public fun MainViewController(): UIViewController = ComposeUIViewController { App() }

@@ -15,7 +15,7 @@ import kotlin.test.fail
  * (curve/arc arc-length, glyph-less text estimates) need a looser epsilon and
  * must pass one explicitly.
  */
-const val DEFAULT_EPSILON: Float = 1e-4f
+public const val DEFAULT_EPSILON: Float = 1e-4f
 
 /**
  * Assert that [actual] is within [epsilon] of [expected].
@@ -29,7 +29,7 @@ const val DEFAULT_EPSILON: Float = 1e-4f
  * @param epsilon absolute tolerance; defaults to [DEFAULT_EPSILON].
  * @param message optional prefix identifying the quantity being compared.
  */
-fun assertCloseTo(
+public fun assertCloseTo(
     expected: Float,
     actual: Float,
     epsilon: Float = DEFAULT_EPSILON,
@@ -62,7 +62,7 @@ fun assertCloseTo(
  * @param label optional tag prefixed to every component's failure message.
  */
 @Suppress("LongParameterList")
-fun assertAffine(
+public fun assertAffine(
     a: Float,
     b: Float,
     c: Float,
@@ -89,11 +89,11 @@ fun assertAffine(
  * @param actual the matrix it did produce.
  * @param label optional tag prefixed to every component's failure message.
  */
-fun assertAffineCloseTo(
+public fun assertAffineCloseTo(
     expected: Affine,
     actual: Affine,
     label: String = "",
-) = assertAffine(expected.a, expected.b, expected.c, expected.d, expected.e, expected.f, actual, label)
+): Unit = assertAffine(expected.a, expected.b, expected.c, expected.d, expected.e, expected.f, actual, label)
 
 /**
  * Assert both coordinates of [actual] against [expected] within [epsilon].
@@ -103,7 +103,7 @@ fun assertAffineCloseTo(
  * @param epsilon absolute per-coordinate tolerance; defaults to [DEFAULT_EPSILON].
  * @param label optional tag prefixed to each coordinate's failure message.
  */
-fun assertPointCloseTo(
+public fun assertPointCloseTo(
     expected: Point,
     actual: Point,
     epsilon: Float = DEFAULT_EPSILON,
@@ -122,7 +122,7 @@ fun assertPointCloseTo(
  * @param epsilon absolute per-component tolerance; defaults to [DEFAULT_EPSILON].
  * @param label optional tag prefixed to each component's failure message.
  */
-fun assertRectCloseTo(
+public fun assertRectCloseTo(
     expected: Rect,
     actual: Rect,
     epsilon: Float = DEFAULT_EPSILON,

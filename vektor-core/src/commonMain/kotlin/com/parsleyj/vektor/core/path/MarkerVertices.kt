@@ -45,7 +45,7 @@ import kotlin.math.hypot
  * @property outDir the raw outgoing segment direction, or the zero vector at a
  *   subpath end / degenerate vertex.
  */
-data class MarkerVertex(
+public data class MarkerVertex(
     val point: Point,
     val inDir: Point,
     val outDir: Point,
@@ -62,7 +62,7 @@ data class MarkerVertex(
  * use a single one-sided tangent, [MID] uses the bisector, and only [START]
  * receives the extra 180° flip under [MarkerOrient.AutoStartReverse].
  */
-enum class MarkerPlacement {
+public enum class MarkerPlacement {
     /** The first authored vertex of the path — receives `marker-start`. */
     START,
 
@@ -88,7 +88,7 @@ enum class MarkerPlacement {
  * follow the zero-vector convention documented on [MarkerVertex] at subpath
  * starts, subpath ends, and degenerate vertices; consumers must honour it.
  */
-fun PathData.markerVertices(): ImmutableList<MarkerVertex> {
+public fun PathData.markerVertices(): ImmutableList<MarkerVertex> {
     val acc = MarkerWalkAccumulator()
     for (command in commands) {
         when (command) {
@@ -125,7 +125,7 @@ fun PathData.markerVertices(): ImmutableList<MarkerVertex> {
  * `0°` rather than producing a `NaN` from `atan2(0, 0)`. Callers must not
  * assume a non-zero direction at a degenerate or subpath-boundary vertex.
  */
-fun orientAngleDegrees(
+public fun orientAngleDegrees(
     vertex: MarkerVertex,
     placement: MarkerPlacement,
     orient: MarkerOrient,

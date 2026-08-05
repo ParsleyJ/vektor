@@ -16,6 +16,7 @@ plugins {
     base
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.binaryCompatibilityValidator)
 }
 
 // ---- group + version -------------------------------------
@@ -103,8 +104,49 @@ tasks.withType<Detekt>().configureEach {
     }
 }
 
+// ---- binary-compatibility validator (public ABI dumps) ---------------------
+// `explicitApi()` (build-logic convention plugin) makes the API surface
+// explicit in the SOURCE; this makes it explicit in the DIFF. Every validated
+// module carries a committed `api/<module>.api` (JVM ABI) and
+// `api/<module>.klib.api` (the Kotlin/Native + JS/Wasm klib surface); `apiCheck`
+// fails when the compiled surface drifts from the dump, so adding or removing a
+// public declaration shows up as reviewable lines instead of passing silently.
+// Regenerate with `./gradlew apiDump` and commit the result.
+//
+// Scope is the five library modules. `:vektor-samples` (demo gallery) and
+// `:vektor-test-support` (test-only tooling) are not published, and the app
+// modules + `:vektor-conformance` are not libraries at all, so none of them
+// carries a dump. `explicitApi()` is NOT scoped this way — the compiler gate
+// applies to every module using the `convention.kmp-library` plugin; only the
+// ABI dump is publication-scoped.
+val apiValidatedModules =
+    setOf(
+        "vektor-core",
+        "vektor-build",
+        "vektor-parser",
+        "vektor-render",
+        "vektor-compose",
+    )
+
+apiValidation {
+    ignoredProjects += subprojects.map { it.name } - apiValidatedModules
+
+    // klib (Kotlin/Native + JS/Wasm) ABI validation is still marked
+    // experimental upstream, but it is the only way a KMP library's non-JVM
+    // surface gets gated at all — without it the iOS/JS/Wasm ABI is unchecked.
+    // It cross-compiles every declared target, so the dump is host-independent.
+    @OptIn(kotlinx.validation.ExperimentalBCVApi::class)
+    klib {
+        enabled = true
+    }
+}
+
 // `./gradlew check` (run across all projects) now also enforces the root-level
-// formatting + KDoc gates.
+// formatting + KDoc gates and the public-ABI dumps. The BCV plugin already
+// wires each module's `apiCheck` into that module's own `check`; the explicit
+// dependency here additionally makes the ROOT `check` (`./gradlew :check`)
+// cover them, so no invocation of `check` can skip the API gate.
 tasks.named("check") {
     dependsOn("spotlessCheck", tasks.withType<Detekt>())
+    dependsOn(apiValidatedModules.map { ":$it:apiCheck" })
 }

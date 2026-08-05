@@ -21,7 +21,7 @@ package com.parsleyj.vektor.core.style
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_VARIANT
  * @see ResolvedStyle.fontVariant
  */
-enum class FontVariant {
+public enum class FontVariant {
     /** Normal rendering — lowercase letters unchanged. The initial value. */
     NORMAL,
 

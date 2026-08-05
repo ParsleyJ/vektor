@@ -25,7 +25,7 @@ import kotlinx.collections.immutable.toPersistentList
  * the last write to a given field wins.
  */
 @VektorDsl
-class StyleScope internal constructor() {
+public class StyleScope internal constructor() {
     internal var current: Style = Style()
 }
 
@@ -37,14 +37,14 @@ class StyleScope internal constructor() {
  * Instantiates a [StyleScope], runs [block] against it, and returns
  * `scope.current`. An empty block yields `Style()`.
  */
-fun style(block: context(StyleScope) () -> Unit): Style {
+public fun style(block: context(StyleScope) () -> Unit): Style {
     val scope = StyleScope()
     with(scope) { block() }
     return scope.current
 }
 
 context(scope: StyleScope)
-fun fill(paint: Paint) {
+public fun fill(paint: Paint) {
     scope.current = scope.current.copy(fill = paint)
 }
 
@@ -59,12 +59,12 @@ fun fill(paint: Paint) {
  * [Color]; `fill` stays `null`.
  */
 context(scope: StyleScope)
-fun fill(color: Color) {
+public fun fill(color: Color) {
     scope.current = scope.current.copy(fill = Paint.Solid(color))
 }
 
 context(scope: StyleScope)
-fun stroke(paint: Paint) {
+public fun stroke(paint: Paint) {
     scope.current = scope.current.copy(stroke = paint)
 }
 
@@ -77,27 +77,27 @@ fun stroke(paint: Paint) {
  * A bare helper call without wrapping discards the value; `stroke` stays `null`.
  */
 context(scope: StyleScope)
-fun stroke(color: Color) {
+public fun stroke(color: Color) {
     scope.current = scope.current.copy(stroke = Paint.Solid(color))
 }
 
 context(scope: StyleScope)
-fun strokeWidth(value: Float) {
+public fun strokeWidth(value: Float) {
     scope.current = scope.current.copy(strokeWidth = value)
 }
 
 context(scope: StyleScope)
-fun strokeLineCap(value: StrokeLineCap) {
+public fun strokeLineCap(value: StrokeLineCap) {
     scope.current = scope.current.copy(strokeLineCap = value)
 }
 
 context(scope: StyleScope)
-fun strokeLineJoin(value: StrokeLineJoin) {
+public fun strokeLineJoin(value: StrokeLineJoin) {
     scope.current = scope.current.copy(strokeLineJoin = value)
 }
 
 context(scope: StyleScope)
-fun strokeMiterLimit(value: Float) {
+public fun strokeMiterLimit(value: Float) {
     scope.current = scope.current.copy(strokeMiterLimit = value)
 }
 
@@ -106,32 +106,32 @@ fun strokeMiterLimit(value: Float) {
  * immutable persistent list. Last write wins.
  */
 context(scope: StyleScope)
-fun strokeDashArray(vararg values: Float) {
+public fun strokeDashArray(vararg values: Float) {
     scope.current = scope.current.copy(strokeDashArray = values.toList().toPersistentList())
 }
 
 context(scope: StyleScope)
-fun strokeDashOffset(value: Float) {
+public fun strokeDashOffset(value: Float) {
     scope.current = scope.current.copy(strokeDashOffset = value)
 }
 
 context(scope: StyleScope)
-fun fillOpacity(value: Float) {
+public fun fillOpacity(value: Float) {
     scope.current = scope.current.copy(fillOpacity = value)
 }
 
 context(scope: StyleScope)
-fun strokeOpacity(value: Float) {
+public fun strokeOpacity(value: Float) {
     scope.current = scope.current.copy(strokeOpacity = value)
 }
 
 context(scope: StyleScope)
-fun opacity(value: Float) {
+public fun opacity(value: Float) {
     scope.current = scope.current.copy(opacity = value)
 }
 
 context(scope: StyleScope)
-fun fillRule(value: FillRule) {
+public fun fillRule(value: FillRule) {
     scope.current = scope.current.copy(fillRule = value)
 }
 
@@ -147,7 +147,7 @@ fun fillRule(value: FillRule) {
  * and the `color` field stays `null`.
  */
 context(scope: StyleScope)
-fun color(value: Color) {
+public fun color(value: Color) {
     scope.current = scope.current.copy(color = value)
 }
 
@@ -161,12 +161,12 @@ fun color(value: Color) {
  * builder setter yet; add one when the shapes land.
  */
 context(scope: StyleScope)
-fun clipPath(value: String) {
+public fun clipPath(value: String) {
     scope.current = scope.current.copy(clipPath = ClipPathValue.Ref(value))
 }
 
 context(scope: StyleScope)
-fun clipRule(value: FillRule) {
+public fun clipRule(value: FillRule) {
     scope.current = scope.current.copy(clipRule = value)
 }
 
@@ -180,31 +180,31 @@ fun clipRule(value: FillRule) {
  * the desugar lands.
  */
 context(scope: StyleScope)
-fun filter(value: String) {
+public fun filter(value: String) {
     scope.current = scope.current.copy(filter = FilterValue.Ref(value))
 }
 
 context(scope: StyleScope)
-fun fontFamily(value: String) {
+public fun fontFamily(value: String) {
     scope.current = scope.current.copy(fontFamily = value)
 }
 
 context(scope: StyleScope)
-fun fontSize(value: Float) {
+public fun fontSize(value: Float) {
     scope.current = scope.current.copy(fontSize = value)
 }
 
 context(scope: StyleScope)
-fun fontWeight(value: Int) {
+public fun fontWeight(value: Int) {
     scope.current = scope.current.copy(fontWeight = value)
 }
 
 context(scope: StyleScope)
-fun fontStyle(value: FontStyle) {
+public fun fontStyle(value: FontStyle) {
     scope.current = scope.current.copy(fontStyle = value)
 }
 
 context(scope: StyleScope)
-fun textAnchor(value: TextAnchor) {
+public fun textAnchor(value: TextAnchor) {
     scope.current = scope.current.copy(textAnchor = value)
 }

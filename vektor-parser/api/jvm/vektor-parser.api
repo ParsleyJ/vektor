@@ -1,0 +1,38 @@
+public final class com/parsleyj/vektor/ParseKt {
+	public static final fun parse (Ljava/lang/String;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lcom/parsleyj/vektor/parser/CssPolicy;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun parse$default (Ljava/lang/String;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lcom/parsleyj/vektor/parser/CssPolicy;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/parsleyj/vektor/parser/CssPolicy : java/lang/Enum {
+	public static final field Inline Lcom/parsleyj/vektor/parser/CssPolicy;
+	public static final field None Lcom/parsleyj/vektor/parser/CssPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/parser/CssPolicy;
+	public static fun values ()[Lcom/parsleyj/vektor/parser/CssPolicy;
+}
+
+public final class com/parsleyj/vektor/parser/ParseResult {
+	public fun <init> (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/util/List;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/util/List;)Lcom/parsleyj/vektor/parser/ParseResult;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/parser/ParseResult;Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/util/List;ILjava/lang/Object;)Lcom/parsleyj/vektor/parser/ParseResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDoc ()Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public final fun getIssues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/parser/UnknownPolicy : java/lang/Enum {
+	public static final field Drop Lcom/parsleyj/vektor/parser/UnknownPolicy;
+	public static final field RecurseChildren Lcom/parsleyj/vektor/parser/UnknownPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/parser/UnknownPolicy;
+	public static fun values ()[Lcom/parsleyj/vektor/parser/UnknownPolicy;
+}
+
+public final class com/parsleyj/vektor/parser/UnsupportedFeaturesKt {
+	public static final fun unsupportedFeatures (Lcom/parsleyj/vektor/parser/ParseResult;)Ljava/util/Set;
+}
+

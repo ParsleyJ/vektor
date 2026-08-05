@@ -22,33 +22,33 @@ package com.parsleyj.vektor.core.style
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_STRETCH
  * @see ResolvedStyle.fontStretch
  */
-sealed interface FontStretch {
+public sealed interface FontStretch {
     /** `normal` width — the SVG/CSS initial value (100% along the width axis). */
-    data object Normal : FontStretch
+    public data object Normal : FontStretch
 
     /** `ultra-condensed` — the narrowest named width (50%). */
-    data object UltraCondensed : FontStretch
+    public data object UltraCondensed : FontStretch
 
     /** `extra-condensed` — narrower than [Condensed] (62.5%). */
-    data object ExtraCondensed : FontStretch
+    public data object ExtraCondensed : FontStretch
 
     /** `condensed` — a condensed face (75%). */
-    data object Condensed : FontStretch
+    public data object Condensed : FontStretch
 
     /** `semi-condensed` — slightly condensed (87.5%). */
-    data object SemiCondensed : FontStretch
+    public data object SemiCondensed : FontStretch
 
     /** `semi-expanded` — slightly expanded (112.5%). */
-    data object SemiExpanded : FontStretch
+    public data object SemiExpanded : FontStretch
 
     /** `expanded` — an expanded face (125%). */
-    data object Expanded : FontStretch
+    public data object Expanded : FontStretch
 
     /** `extra-expanded` — wider than [Expanded] (150%). */
-    data object ExtraExpanded : FontStretch
+    public data object ExtraExpanded : FontStretch
 
     /** `ultra-expanded` — the widest named width (200%). */
-    data object UltraExpanded : FontStretch
+    public data object UltraExpanded : FontStretch
 
     /**
      * An explicit `<percentage>` along the font's width axis (CSS Fonts
@@ -60,7 +60,7 @@ sealed interface FontStretch {
      *
      * @property fraction the percentage as a decimal fraction (e.g. `0.5` for 50%).
      */
-    data class Percentage(
+    public data class Percentage(
         val fraction: Float,
     ) : FontStretch
 }

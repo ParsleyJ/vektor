@@ -32,7 +32,7 @@ package com.parsleyj.vektor.core.style
  * @see SvgInitialValues.OVERFLOW
  * @see ResolvedStyle.overflow
  */
-enum class Overflow {
+public enum class Overflow {
     /** Content outside the viewport box is NOT clipped — the `overflow:visible` opt-out. */
     VISIBLE,
 

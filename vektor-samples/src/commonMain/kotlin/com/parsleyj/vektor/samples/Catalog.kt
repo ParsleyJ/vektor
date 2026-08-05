@@ -11,7 +11,7 @@ import kotlinx.collections.immutable.persistentListOf
  * @property name the section heading shown above the group's rows.
  * @property entries the ordered [Example]s in this group.
  */
-data class ExampleGroup(
+internal data class ExampleGroup(
     val name: String,
     val entries: ImmutableList<Example>,
 )
@@ -27,13 +27,13 @@ data class ExampleGroup(
  *  - **Interactive** — the live demos folded out of the old `App()`, each a
  *    [CustomExample] that owns its own Compose state (see [InteractiveDemos]).
  */
-object Catalog {
+internal object Catalog {
     /**
      * Stable identity of [example] within [group], used both as the
      * navigation route argument for the detail screen and as the catalog
      * row key. Group name + title is unique across the catalog.
      */
-    fun exampleId(
+    public fun exampleId(
         group: ExampleGroup,
         example: Example,
     ): String = "${group.name}:${example.title}"
@@ -43,12 +43,12 @@ object Catalog {
      * when [id] matches no current entry (e.g. a back stack restored from
      * a build whose catalog no longer contains it).
      */
-    fun findExample(id: String): Example? =
+    public fun findExample(id: String): Example? =
         groups.firstNotNullOfOrNull { group ->
             group.entries.firstOrNull { exampleId(group, it) == id }
         }
 
-    val groups: ImmutableList<ExampleGroup> =
+    public val groups: ImmutableList<ExampleGroup> =
         persistentListOf(
             ExampleGroup(
                 name = "Getting started",

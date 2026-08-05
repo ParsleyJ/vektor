@@ -25,7 +25,7 @@ import kotlin.math.sin
  * [PathCommand.MoveTo] is a pen-up jump and contributes no length.
  * Empty paths and paths with no drawn segments return `0f`.
  */
-fun PathData.length(): Float = flatten(this).total()
+public fun PathData.length(): Float = flatten(this).total()
 
 /**
  * The [Point] at normalized arc-length fraction [t] ∈ [0, 1] along
@@ -42,7 +42,7 @@ fun PathData.length(): Float = flatten(this).total()
  * returned sentinel is the first [PathCommand.MoveTo] coordinate if one
  * exists, otherwise `Point(0f, 0f)`.
  */
-fun PathData.pointAtLength(t: Float): Point {
+public fun PathData.pointAtLength(t: Float): Point {
     val flat = flatten(this)
     val total = flat.total()
     val sentinel = flat.startPointOrOrigin()
@@ -62,7 +62,7 @@ fun PathData.pointAtLength(t: Float): Point {
  * in the direction of increasing arc-length; it is a direction, not a
  * position, so its components are not user-space coordinates.
  */
-data class PathFrame(
+public data class PathFrame(
     val point: Point,
     val tangent: Point,
 )
@@ -83,7 +83,7 @@ data class PathFrame(
  * Directions on curves and arcs carry the same flattening approximation as
  * [length] and [pointAtLength].
  */
-fun PathData.tangentAtLength(t: Float): Point {
+public fun PathData.tangentAtLength(t: Float): Point {
     val flat = flatten(this)
     val total = flat.total()
     val sentinel = flat.startPointOrOrigin()
@@ -103,7 +103,7 @@ fun PathData.tangentAtLength(t: Float): Point {
  * (interior joint → incoming chord direction, past end → last non-zero chord
  * direction, zero-length path → `Point(1f, 0f)`).
  */
-fun PathData.frameAtLength(t: Float): PathFrame {
+public fun PathData.frameAtLength(t: Float): PathFrame {
     val flat = flatten(this)
     val total = flat.total()
     val sentinel = flat.startPointOrOrigin()

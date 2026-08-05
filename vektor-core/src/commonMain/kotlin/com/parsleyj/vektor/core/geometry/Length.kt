@@ -8,7 +8,7 @@ package com.parsleyj.vektor.core.geometry
  * (DPI for physical units, font size for `em`/`ex`, viewport length
  * for `%`).
  */
-enum class LengthUnit {
+public enum class LengthUnit {
     /** Unitless user-space coordinate. Passes through resolution unchanged. */
     USER,
 
@@ -54,7 +54,7 @@ enum class LengthUnit {
  * @property value the numeric magnitude as authored.
  * @property unit the unit [value] is expressed in.
  */
-data class Length(
+public data class Length(
     val value: Float,
     val unit: LengthUnit,
 )
@@ -70,7 +70,7 @@ data class Length(
  * @property dpi Dots-per-inch used for physical units. Defaults to the
  *   CSS reference DPI of 96.
  */
-data class LengthContext(
+public data class LengthContext(
     val viewportRefLength: Float,
     val fontSize: Float,
     val dpi: Float = 96f,
@@ -83,7 +83,7 @@ data class LengthContext(
  * `IN`) use [LengthContext.dpi]; `EM`/`EX` use [LengthContext.fontSize];
  * `PERCENT` uses [LengthContext.viewportRefLength].
  */
-fun Length.resolve(ctx: LengthContext): Float =
+public fun Length.resolve(ctx: LengthContext): Float =
     when (unit) {
         LengthUnit.USER, LengthUnit.PX -> value
         LengthUnit.PT -> value * (ctx.dpi / 72f)

@@ -18,12 +18,12 @@ import com.parsleyj.vektor.core.model.NodeId
  * and [SlotMarker] (the slot-dispatch placeholder the Compose adapter
  * overlays a user composable onto).
  */
-sealed interface Renderable {
+public sealed interface Renderable {
     /** Source-node identity, preserved from the document model. */
-    val nodeId: NodeId
+    public val nodeId: NodeId
 
     /** Node-local affine transform; the renderer applies parent CTMs separately via nested transforms. */
-    val ctm: Affine
+    public val ctm: Affine
 
     /**
      * Node-local axis-aligned bounding box. Exact projected geometry for
@@ -32,7 +32,7 @@ sealed interface Renderable {
      * drawn geometry rather than tightly bounding it, consistent with
      * [PathLike.bounds] and `PathBounds`.
      */
-    val localBounds: Rect
+    public val localBounds: Rect
 }
 
 /**
@@ -52,7 +52,7 @@ sealed interface Renderable {
  * nodes inside a [Container] are NOT updated — their `ctm` values remain
  * as-projected.
  */
-fun Renderable.withCtm(ctm: Affine): Renderable =
+public fun Renderable.withCtm(ctm: Affine): Renderable =
     when (this) {
         is PathLike -> copy(ctm = ctm)
         is Container -> copy(ctm = ctm)

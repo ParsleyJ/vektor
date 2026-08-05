@@ -33,7 +33,7 @@ import kotlinx.collections.immutable.ImmutableList
  * limitation (see [RenderEffectSpec]); the flip is staged separately so graph
  * regressions and colour-space regressions stay attributable (ADR-0018).
  */
-data class FilterGraphSpec(
+public data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
     val nodes: ImmutableList<FilterNodeSpec>,
     /**
@@ -72,7 +72,7 @@ data class FilterGraphSpec(
  * (feBlend/feComposite/feDisplacementMap: 2, feMerge: N) extend this list when
  * they land (#207/#208/#209/#211).
  */
-data class FilterNodeSpec(
+public data class FilterNodeSpec(
     /** The effect payload — same sealed type the single-effect model used. */
     val op: RenderEffectSpec,
     /** Resolved inputs, in SVG attribute order (`in`, then `in2`/merge nodes). */
@@ -95,19 +95,19 @@ data class FilterNodeSpec(
  * `BackgroundAlpha` keywords, ADR-0017 — warns and falls back to the same
  * default).
  */
-sealed interface FilterInputSpec {
+public sealed interface FilterInputSpec {
     /** The element's own rendered pixels (`in="SourceGraphic"` / Skia `null` input). */
-    data object SourceGraphic : FilterInputSpec
+    public data object SourceGraphic : FilterInputSpec
 
     /**
      * The element's alpha channel as greyscale coverage
      * (`in="SourceAlpha"`): RGB forced to 0, alpha preserved. Renderers lower
      * this as a colour-matrix over [SourceGraphic].
      */
-    data object SourceAlpha : FilterInputSpec
+    public data object SourceAlpha : FilterInputSpec
 
     /** The output of an earlier node in the same graph (always `index < ` this node's index). */
-    data class Node(
+    public data class Node(
         /** Position of the producing node in [FilterGraphSpec.nodes]; always before the consumer. */
         val index: Int,
     ) : FilterInputSpec
@@ -178,7 +178,7 @@ sealed interface FilterInputSpec {
  * - Android renders via `RenderNode` (API ≥ 31, hardware canvas) or a CPU
  *   stack-blur fallback; the Skiko backends are the resvg-graded reference.
  */
-sealed interface RenderEffectSpec {
+public sealed interface RenderEffectSpec {
     /**
      * A symmetric Gaussian blur of σ = [radius] user units.
      *
@@ -186,7 +186,7 @@ sealed interface RenderEffectSpec {
      * [FilterPrimitive.GaussianBlur.stdDeviation]; the render seam passes
      * it directly to the platform blur as sigma.
      */
-    data class Blur(
+    public data class Blur(
         /** Gaussian σ in user units (= SVG `stdDeviation`). */
         val radius: Float,
     ) : RenderEffectSpec
@@ -202,7 +202,7 @@ sealed interface RenderEffectSpec {
      * NOT apply any additional opacity). [radius] is σ in user units; see
      * [Blur.radius].
      */
-    data class DropShadow(
+    public data class DropShadow(
         /** Shadow X offset in user units. */
         val dx: Float,
         /** Shadow Y offset in user units. */
@@ -234,7 +234,7 @@ sealed interface RenderEffectSpec {
      * so renderers must NOT apply any additional opacity beyond the element's own
      * group-compositing `opacity`.
      */
-    data class Flood(
+    public data class Flood(
         /** Flood colour with `flood-opacity` pre-multiplied into alpha. */
         val color: Color.Resolved,
     ) : RenderEffectSpec
@@ -259,7 +259,7 @@ sealed interface RenderEffectSpec {
      * per-pixel operation with no geometric spread — it requires no layer-rect
      * outset and the source [Container.bounds] remains unchanged.
      */
-    data class ColorMatrix(
+    public data class ColorMatrix(
         /** The 20 expanded RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). Always size 20. */
         val matrix: ImmutableList<Float>,
     ) : RenderEffectSpec
@@ -294,7 +294,7 @@ sealed interface RenderEffectSpec {
      * rendering model; issue #198 — the historical `type=table-on-alpha.svg`
      * skip was this ordering defect, misdiagnosed as a premultiply gap).
      */
-    data class ComponentTransfer(
+    public data class ComponentTransfer(
         /** Red-channel LUT: 256 entries, each `0..255`. Identity is the ramp `table[i] == i`. */
         val tableR: ImmutableList<Int>,
         /** Green-channel LUT: 256 entries, each `0..255`. */
@@ -319,7 +319,7 @@ sealed interface RenderEffectSpec {
      * accounts for its own offset term — so that the shifted content is never
      * clipped by the layer rect, regardless of the sign of [dx]/[dy].
      */
-    data class Offset(
+    public data class Offset(
         /** X offset in user units. */
         val dx: Float,
         /** Y offset in user units. */
@@ -346,7 +346,7 @@ sealed interface RenderEffectSpec {
      * value in either direction disables the effect") and passes through the source
      * unchanged in that case.
      */
-    data class Morphology(
+    public data class Morphology(
         /** Erode vs. dilate (carried from [FilterPrimitive.Morphology.operator]). */
         val operator: MorphologyOperator,
         /** Kernel half-extent on the X axis, in user units. */
@@ -384,7 +384,7 @@ sealed interface RenderEffectSpec {
      * documented deviation (wontfix, issue #204, ADR-0021); see the known
      * limitations note on the [RenderEffectSpec] sealed interface.
      */
-    data class ConvolveMatrix(
+    public data class ConvolveMatrix(
         /** Kernel width in cells (= `order` X component). */
         val orderX: Int,
         /** Kernel height in cells (= `order` Y component). */
@@ -421,7 +421,7 @@ sealed interface RenderEffectSpec {
      * (`[in, in2]`); this op carries only the operator. Lowered to Skia
      * `ImageFilter.makeBlend(mode, bg = in2, fg = in)`.
      */
-    data class Blend(
+    public data class Blend(
         /** The blend operator; the shared `mix-blend-mode` enum (ADR-0009). */
         val mode: BlendMode,
     ) : RenderEffectSpec
@@ -435,7 +435,7 @@ sealed interface RenderEffectSpec {
      * (identical premultiplied formula, `enforcePMColor = true` for the
      * spec's [0, 1] clamp).
      */
-    data class Composite(
+    public data class Composite(
         /** The compositing operator. */
         val operator: CompositeOperator,
         /** Arithmetic k1 (ignored for Porter-Duff operators). */
@@ -454,7 +454,7 @@ sealed interface RenderEffectSpec {
      * (first = bottom); the op itself carries nothing. Lowered to Skia
      * `ImageFilter.makeMerge` (array order = draw order = bottom-to-top).
      */
-    data object Merge : RenderEffectSpec
+    public data object Merge : RenderEffectSpec
 
     /**
      * Displace the node's first input by offsets read from its second
@@ -463,7 +463,7 @@ sealed interface RenderEffectSpec {
      * on [FilterNodeSpec.inputs] (`[in, in2]`). Lowered to Skia
      * `makeDisplacementMap(xChan, yChan, scale, displacement = in2, color = in)`.
      */
-    data class DisplacementMap(
+    public data class DisplacementMap(
         /** Displacement magnitude in user units; 0 = identity. */
         val scale: Float,
         /** Channel of in2 driving the X offset. */
@@ -479,14 +479,14 @@ sealed interface RenderEffectSpec {
      * each falling back to the filter region); the op itself carries
      * nothing. Lowered to Skia `ImageFilter.makeTile(src, dst, input)`.
      */
-    data object Tile : RenderEffectSpec
+    public data object Tile : RenderEffectSpec
 
     /**
      * Phong diffuse lighting over the input's alpha bump map
      * (`feDiffuseLighting`, issue #212). Lowered to the Skia
      * `make{Distant,Point,Spot}LitDiffuse` family by [light] kind.
      */
-    data class DiffuseLighting(
+    public data class DiffuseLighting(
         /** Bump-map height scale. */
         val surfaceScale: Float,
         /** Diffuse constant kd. */
@@ -502,7 +502,7 @@ sealed interface RenderEffectSpec {
      * (`feSpecularLighting`, issue #212). Lowered to the Skia
      * `make{Distant,Point,Spot}LitSpecular` family by [light] kind.
      */
-    data class SpecularLighting(
+    public data class SpecularLighting(
         /** Bump-map height scale. */
         val surfaceScale: Float,
         /** Specular constant ks. */
@@ -523,7 +523,7 @@ sealed interface RenderEffectSpec {
      * `ImageFilter.makeShader` (Skia's Perlin shader implements the SVG
      * §15.24 reference algorithm).
      */
-    data class Turbulence(
+    public data class Turbulence(
         /** X base frequency (cycles per user unit). */
         val baseFrequencyX: Float,
         /** Y base frequency. */
@@ -545,7 +545,7 @@ sealed interface RenderEffectSpec {
      * `ImageFilter.makeImage(image, src, dst, sampling)`; the bitmap rides
      * in the [ImageRef.Resolved] key exactly as for [ImageLike].
      */
-    data class ImageRaster(
+    public data class ImageRaster(
         /** The decoded image reference (asset pass already ran). */
         val image: ImageRef.Resolved,
         /**
@@ -565,7 +565,7 @@ sealed interface RenderEffectSpec {
      * renderables (recursion-guarded); the renderer rasterizes it into an
      * offscreen at the filter region and feeds it as an image filter.
      */
-    data class ImageFragment(
+    public data class ImageFragment(
         /** The projected fragment content. */
         val content: ImmutableList<Renderable>,
         /** X translation from an AUTHORED subregion `x` (SVG §15.17), else 0. */

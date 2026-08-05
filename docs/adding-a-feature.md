@@ -108,9 +108,15 @@ change, then `expected.toml` graduated three `shapes/ellipse/*` fixtures from
 
 ```bash
 ./gradlew spotlessApply   # format
-./gradlew check           # KDoc gate + detekt + all suites (needs the resvg submodule)
+./gradlew check           # KDoc gate + detekt + apiCheck + all suites (needs the resvg submodule)
+./gradlew apiDump         # only when the change intentionally alters the public API
 ```
 
 House rules that will bite you in review if forgotten: no `!!`, no local
-functions, exhaustive `when` with no `else` over sealed types (see
-`CONTRIBUTING.md` / `CLAUDE.md`).
+functions, exhaustive `when` with no `else` over sealed types, explicit
+`public`/`internal` on every main-source declaration (see `CONTRIBUTING.md` /
+`CLAUDE.md`).
+
+If `apiCheck` fails, the change moved the public ABI. That is allowed pre-1.0 —
+run `./gradlew apiDump` and commit the updated `<module>/api/*.api` files so the
+surface change is visible in review.

@@ -1,0 +1,114 @@
+public final class com/parsleyj/vektor/compose/DebugOverlay {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZZZLcom/parsleyj/vektor/compose/FlashConfig;)V
+	public synthetic fun <init> (ZZZLcom/parsleyj/vektor/compose/FlashConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Lcom/parsleyj/vektor/compose/FlashConfig;
+	public final fun copy (ZZZLcom/parsleyj/vektor/compose/FlashConfig;)Lcom/parsleyj/vektor/compose/DebugOverlay;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/DebugOverlay;ZZZLcom/parsleyj/vektor/compose/FlashConfig;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/DebugOverlay;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Z
+	public final fun getFlash ()Lcom/parsleyj/vektor/compose/FlashConfig;
+	public final fun getIds ()Z
+	public final fun getSlots ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/DebugOverlayKt {
+	public static final fun computeOverlay (Ljava/util/List;Lcom/parsleyj/vektor/compose/DebugOverlay;)Ljava/util/List;
+	public static final fun flashAlpha (JJJ)F
+	public static final fun flashDiff (Ljava/util/Map;Ljava/util/Map;)Ljava/util/Set;
+	public static final fun overlaySnapshot (Ljava/util/List;)Ljava/util/Map;
+}
+
+public final class com/parsleyj/vektor/compose/FlashConfig {
+	public static final field $stable I
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun copy-4WTKRHQ (JJ)Lcom/parsleyj/vektor/compose/FlashConfig;
+	public static synthetic fun copy-4WTKRHQ$default (Lcom/parsleyj/vektor/compose/FlashConfig;JJILjava/lang/Object;)Lcom/parsleyj/vektor/compose/FlashConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor-0d7_KjU ()J
+	public final fun getFadeMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/OverlayItem {
+	public static final field $stable I
+	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/String;Lcom/parsleyj/vektor/compose/OverlayKind;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lcom/parsleyj/vektor/compose/OverlayKind;
+	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/String;Lcom/parsleyj/vektor/compose/OverlayKind;)Lcom/parsleyj/vektor/compose/OverlayItem;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/OverlayItem;Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/String;Lcom/parsleyj/vektor/compose/OverlayKind;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/OverlayItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lcom/parsleyj/vektor/compose/OverlayKind;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getRect ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/OverlayKind : java/lang/Enum {
+	public static final field NodeBounds Lcom/parsleyj/vektor/compose/OverlayKind;
+	public static final field SlotRegion Lcom/parsleyj/vektor/compose/OverlayKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/parsleyj/vektor/compose/OverlayKind;
+	public static fun values ()[Lcom/parsleyj/vektor/compose/OverlayKind;
+}
+
+public final class com/parsleyj/vektor/compose/SlotInfo {
+	public static final field $stable I
+	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SvgNode;)V
+	public final fun component1 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component3 ()Lcom/parsleyj/vektor/core/model/SvgNode;
+	public final fun copy (Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SvgNode;)Lcom/parsleyj/vektor/compose/SlotInfo;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/SlotInfo;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SvgNode;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SlotInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun getCtm ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun getNode ()Lcom/parsleyj/vektor/core/model/SvgNode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/parsleyj/vektor/compose/SlotKt {
+	public static final fun slotResolver (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/compose/SlotResolver;
+	public static synthetic fun slotResolver$default (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SlotResolver;
+}
+
+public final class com/parsleyj/vektor/compose/SlotResolver {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public final fun getContent ()Lkotlin/jvm/functions/Function1;
+	public final fun getKeys ()Ljava/lang/Object;
+	public final fun getMatches ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/parsleyj/vektor/compose/SvgIssues {
+	public static final field $stable I
+	public final fun clear ()V
+	public final fun getIssues ()Ljava/util/List;
+}
+
+public final class com/parsleyj/vektor/compose/SvgIssuesKt {
+	public static final fun rememberSvgIssues (Landroidx/compose/runtime/Composer;I)Lcom/parsleyj/vektor/compose/SvgIssues;
+}
+
+public final class com/parsleyj/vektor/compose/SvgPainterKt {
+	public static final fun rememberSvgPainter (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/graphics/painter/Painter;
+}
+
+public final class com/parsleyj/vektor/compose/VektorKt {
+	public static final fun Vektor (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/SlotResolver;Lcom/parsleyj/vektor/compose/DebugOverlay;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Vektor (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/SlotResolver;Lcom/parsleyj/vektor/compose/DebugOverlay;Landroidx/compose/runtime/Composer;III)V
+}
+

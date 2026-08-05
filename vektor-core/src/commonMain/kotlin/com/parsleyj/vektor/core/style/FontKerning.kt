@@ -20,7 +20,7 @@ package com.parsleyj.vektor.core.style
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.FONT_KERNING
  * @see ResolvedStyle.fontKerning
  */
-enum class FontKerning {
+public enum class FontKerning {
     /** Let the user agent decide whether to apply kerning. The initial value. */
     AUTO,
 

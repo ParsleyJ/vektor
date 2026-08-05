@@ -52,7 +52,7 @@ import kotlinx.collections.immutable.persistentListOf
  * structural sharing via `SvgDocument.set` keeps other nodes stable.
  */
 @Composable
-fun DashRevealSample() {
+internal fun DashRevealSample() {
     val sample = remember { buildDashRevealDocument() }
     val pathLen = remember { sample.pathData.length() }
 

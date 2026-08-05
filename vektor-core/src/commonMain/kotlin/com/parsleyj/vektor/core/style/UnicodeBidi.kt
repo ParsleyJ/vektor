@@ -32,7 +32,7 @@ package com.parsleyj.vektor.core.style
  * @see ResolvedStyle.unicodeBidi
  * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.unicodeBidi
  */
-enum class UnicodeBidi {
+public enum class UnicodeBidi {
     /** Default bidi participation — the element opens no new embedding level (`normal`). The initial value. */
     NORMAL,
 

@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
  *
  * @property commands the ordered drawing commands.
  */
-data class PathData(
+public data class PathData(
     val commands: ImmutableList<PathCommand>,
 )
 
@@ -29,15 +29,15 @@ data class PathData(
  *
  * All coordinates are absolute and in the path's local space.
  */
-sealed interface PathCommand {
+public sealed interface PathCommand {
     /** Move the cursor to ([x], [y]) without drawing. */
-    data class MoveTo(
+    public data class MoveTo(
         val x: Float,
         val y: Float,
     ) : PathCommand
 
     /** Draw a straight line from the cursor to ([x], [y]). */
-    data class LineTo(
+    public data class LineTo(
         val x: Float,
         val y: Float,
     ) : PathCommand
@@ -46,7 +46,7 @@ sealed interface PathCommand {
      * Draw a cubic Bézier from the cursor to ([x], [y]) with control
      * points ([x1], [y1]) and ([x2], [y2]).
      */
-    data class CubicTo(
+    public data class CubicTo(
         val x1: Float,
         val y1: Float,
         val x2: Float,
@@ -59,7 +59,7 @@ sealed interface PathCommand {
      * Draw a quadratic Bézier from the cursor to ([x], [y]) with
      * control point ([x1], [y1]).
      */
-    data class QuadTo(
+    public data class QuadTo(
         val x1: Float,
         val y1: Float,
         val x: Float,
@@ -74,7 +74,7 @@ sealed interface PathCommand {
      * Survives as a first-class primitive so the cubic approximation
      * is a render-time concern, not a model-time one.
      */
-    data class ArcTo(
+    public data class ArcTo(
         val rx: Float,
         val ry: Float,
         val xAxisRotation: Float,
@@ -85,5 +85,5 @@ sealed interface PathCommand {
     ) : PathCommand
 
     /** Close the current sub-path back to its starting point. */
-    data object Close : PathCommand
+    public data object Close : PathCommand
 }

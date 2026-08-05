@@ -39,7 +39,7 @@ private const val UNKNOWN_ELEMENT_PREFIX = "skipping unsupported element <"
  * }
  * ```
  */
-fun ParseResult.unsupportedFeatures(): Set<String> = issues.mapNotNullTo(mutableSetOf(), ::featureOf)
+public fun ParseResult.unsupportedFeatures(): Set<String> = issues.mapNotNullTo(mutableSetOf(), ::featureOf)
 
 /**
  * Classifies a single [SvgIssue] as a scope-gap feature identifier, or

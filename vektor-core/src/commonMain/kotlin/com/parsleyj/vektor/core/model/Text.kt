@@ -14,13 +14,13 @@ import kotlinx.collections.immutable.persistentListOf
  * overrides. Runs are NOT [SvgNode]s — they live inside [SvgText]
  * and never participate in the document walk or id index.
  */
-sealed interface SvgTextRun {
+public sealed interface SvgTextRun {
     /**
      * Literal character data (whitespace already collapsed by the parser).
      *
      * @property content the literal text of this run.
      */
-    data class Text(
+    public data class Text(
         val content: String,
     ) : SvgTextRun
 
@@ -39,7 +39,7 @@ sealed interface SvgTextRun {
      * flattener's per-character mode only when a list has ≥ 2 entries or
      * [rotate] is non-empty.
      */
-    data class Tspan(
+    public data class Tspan(
         val x: Float? = null,
         val y: Float? = null,
         val dx: Float = 0f,
@@ -85,7 +85,7 @@ sealed interface SvgTextRun {
      * @property href the raw reference string (e.g. `#label`); resolved
      *   against the document id-map by the flattening stage.
      */
-    data class Tref(
+    public data class Tref(
         val href: String,
         val x: Float? = null,
         val y: Float? = null,
@@ -118,7 +118,7 @@ sealed interface SvgTextRun {
      * @property style the run's own style layer, folded over the parent's
      *   effective style during projection (per-field replacement, like [Tspan]).
      */
-    data class TextPath(
+    public data class TextPath(
         val href: String,
         val startOffset: Length = Length(0f, LengthUnit.USER),
         val runs: ImmutableList<SvgTextRun> = persistentListOf(),
@@ -136,7 +136,7 @@ sealed interface SvgTextRun {
  * or the `text(x, y) { +"content"; tspan(...) }` DSL block.
  */
 @ConsistentCopyVisibility
-data class SvgText internal constructor(
+public data class SvgText internal constructor(
     override val nodeId: NodeId,
     val x: Float = 0f,
     val y: Float = 0f,
@@ -167,23 +167,23 @@ data class SvgText internal constructor(
     val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Pen origin X (`x`). */
-        val X: Attribute<SvgText, Float> =
+        public val X: Attribute<SvgText, Float> =
             attribute(
                 get = { it.x },
                 set = { node, value -> node.copy(x = value) },
             )
 
         /** Pen origin Y (`y`, the baseline). */
-        val Y: Attribute<SvgText, Float> =
+        public val Y: Attribute<SvgText, Float> =
             attribute(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
             )
 
         /** The ordered content runs. */
-        val Runs: Attribute<SvgText, ImmutableList<SvgTextRun>> =
+        public val Runs: Attribute<SvgText, ImmutableList<SvgTextRun>> =
             attribute(
                 get = { it.runs },
                 set = { node, value -> node.copy(runs = value) },

@@ -12,20 +12,20 @@ package com.parsleyj.vektor.core.paint
  * fallbacks (initial color black; unresolvable reference paints
  * nothing).
  */
-sealed interface Paint {
+public sealed interface Paint {
     /** A flat fill of the given [color] — the simplest paint. */
-    data class Solid(
+    public data class Solid(
         val color: Color,
     ) : Paint
 
     /** `fill="none"` / `stroke="none"` — the primitive is not painted. */
-    data object None : Paint
+    public data object None : Paint
 
     /**
      * `fill="currentColor"` — deferred reference to the element's
      * inherited `color` property, resolved during the style cascade.
      */
-    data object CurrentColor : Paint
+    public data object CurrentColor : Paint
 
     /**
      * `fill="url(#id)"` — a reference to a paint server (gradient or
@@ -38,7 +38,7 @@ sealed interface Paint {
      *   was given. Per the SVG `<paint>` grammar the fallback is a `<color>` or
      *   `none`, so it is only ever [Solid], [CurrentColor], or [None].
      */
-    data class Ref(
+    public data class Ref(
         val id: String,
         val fallback: Paint? = null,
     ) : Paint
@@ -53,12 +53,12 @@ sealed interface Paint {
      * position). With no context — reaching paint resolution un-substituted —
      * it falls back to no paint, mirroring `none`.
      */
-    data object ContextFill : Paint
+    public data object ContextFill : Paint
 
     /**
      * `fill="context-stroke"` (SVG 2, issue #186): like [ContextFill] but
      * defers to the referencing element's STROKE paint. Same substitution
      * points and same no-context fallback.
      */
-    data object ContextStroke : Paint
+    public data object ContextStroke : Paint
 }

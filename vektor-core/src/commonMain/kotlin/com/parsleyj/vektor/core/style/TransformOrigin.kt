@@ -21,14 +21,14 @@ import com.parsleyj.vektor.core.geometry.Length
  * `transform-box: view-box` default), NOT the element's own bounding box.
  * See [TransformOrigin] and ADR-0006 for the rationale.
  */
-sealed interface OriginComponent {
+public sealed interface OriginComponent {
     /**
      * A concrete length component (e.g. `10px`, `2em`, unitless user-space
      * value). Resolved at projection time as
      * `viewBoxMin + length.resolve(ctx)` where `ctx` uses the viewBox
      * extent as the viewport reference length.
      */
-    data class Len(
+    public data class Len(
         /** The authored length (px/em/unitless user-space) for this axis. */
         val length: Length,
     ) : OriginComponent
@@ -39,7 +39,7 @@ sealed interface OriginComponent {
      * `50%` → `Percent(0.5f)`; `center` → `Percent(0.5f)`.
      * Resolved at projection time as `viewBoxMin + fraction * viewBoxExtent`.
      */
-    data class Percent(
+    public data class Percent(
         /** The fractional position along the axis: `0f` start edge, `1f` end edge, `0.5f` center. */
         val fraction: Float,
     ) : OriginComponent
@@ -62,7 +62,7 @@ sealed interface OriginComponent {
  * bounding box. `transform-origin: center` on an off-center element pivots
  * around the viewBox center, not the element's centroid. See ADR-0006.
  */
-data class TransformOrigin(
+public data class TransformOrigin(
     val x: OriginComponent,
     val y: OriginComponent,
 )

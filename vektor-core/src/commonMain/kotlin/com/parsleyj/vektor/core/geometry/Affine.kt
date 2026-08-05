@@ -28,7 +28,7 @@ import kotlin.math.tan
  * @property e x-translation / row-0 col-2.
  * @property f y-translation / row-1 col-2.
  */
-data class Affine(
+public data class Affine(
     val a: Float,
     val b: Float,
     val c: Float,
@@ -40,7 +40,7 @@ data class Affine(
      * Compose two affine transforms: applying `(this * other)` to a
      * point is equivalent to first applying [other], then `this`.
      */
-    operator fun times(other: Affine): Affine =
+    public operator fun times(other: Affine): Affine =
         Affine(
             a = a * other.a + c * other.b,
             b = b * other.a + d * other.b,
@@ -57,7 +57,7 @@ data class Affine(
      * @throws ArithmeticException when the determinant is too close
      *   to zero to invert reliably (`|det| < EPSILON_DETERMINANT`).
      */
-    fun inverse(): Affine {
+    public fun inverse(): Affine {
         val det = a * d - b * c
         if (kotlin.math.abs(det) < EPSILON_DETERMINANT) {
             throw ArithmeticException("Singular affine (det=$det)")
@@ -81,7 +81,7 @@ data class Affine(
      * inputs (zero-scale on the Y axis, near-singular matrices) produce
      * a [Decomposition] whose `skewX` falls back to 0 rather than `NaN`.
      */
-    fun decompose(): Decomposition {
+    public fun decompose(): Decomposition {
         val tx = e
         val ty = f
         val sx = sqrt(a * a + b * b)
@@ -96,7 +96,7 @@ data class Affine(
     }
 
     /** Apply this transform to a [Point], returning the transformed point. */
-    fun apply(p: Point): Point {
+    public fun apply(p: Point): Point {
         val nx = a * p.x + c * p.y + e
         val ny = b * p.x + d * p.y + f
         return Point(nx, ny)
@@ -111,7 +111,7 @@ data class Affine(
      * rotated square's AABB is a larger square, not the original tilted
      * one.
      */
-    fun apply(r: Rect): Rect {
+    public fun apply(r: Rect): Rect {
         val p0 = apply(Point(r.x, r.y))
         val p1 = apply(Point(r.right, r.y))
         val p2 = apply(Point(r.right, r.bottom))
@@ -124,18 +124,18 @@ data class Affine(
     }
 
     /** Factory helpers for the common SVG transform primitives. */
-    companion object {
+    public companion object {
         /** The identity transform: leaves every point unchanged. */
-        fun identity(): Affine = Affine(1f, 0f, 0f, 1f, 0f, 0f)
+        public fun identity(): Affine = Affine(1f, 0f, 0f, 1f, 0f, 0f)
 
         /** A pure translation by ([tx], [ty]). */
-        fun translate(
+        public fun translate(
             tx: Float,
             ty: Float,
         ): Affine = Affine(1f, 0f, 0f, 1f, tx, ty)
 
         /** A pure axis-aligned scale by ([sx], [sy]) about the origin. */
-        fun scale(
+        public fun scale(
             sx: Float,
             sy: Float,
         ): Affine = Affine(sx, 0f, 0f, sy, 0f, 0f)
@@ -147,7 +147,7 @@ data class Affine(
          * `translate(cx, cy) * rotate(θ) * translate(-cx, -cy)` so the
          * pivot point itself maps to itself.
          */
-        fun rotate(
+        public fun rotate(
             radians: Float,
             cx: Float = 0f,
             cy: Float = 0f,
@@ -160,17 +160,17 @@ data class Affine(
         }
 
         /** A horizontal skew (shear along the X axis) by [radians]. */
-        fun skewX(radians: Float): Affine = Affine(1f, 0f, tan(radians), 1f, 0f, 0f)
+        public fun skewX(radians: Float): Affine = Affine(1f, 0f, tan(radians), 1f, 0f, 0f)
 
         /** A vertical skew (shear along the Y axis) by [radians]. */
-        fun skewY(radians: Float): Affine = Affine(1f, tan(radians), 0f, 1f, 0f, 0f)
+        public fun skewY(radians: Float): Affine = Affine(1f, tan(radians), 0f, 1f, 0f, 0f)
 
         /**
          * Construct directly from the six SVG `matrix(...)` components.
          * Equivalent to invoking the primary constructor — kept for
          * symmetry with the other factories so call-sites are uniform.
          */
-        fun matrix(
+        public fun matrix(
             a: Float,
             b: Float,
             c: Float,
@@ -197,7 +197,7 @@ data class Affine(
  * @property scaleY scale factor along y.
  * @property skewX x-axis skew angle in radians.
  */
-data class Decomposition(
+public data class Decomposition(
     val translate: Point,
     val rotation: Float,
     val scaleX: Float,

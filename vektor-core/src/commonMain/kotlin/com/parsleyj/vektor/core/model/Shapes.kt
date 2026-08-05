@@ -19,7 +19,7 @@ import kotlinx.collections.immutable.ImmutableList
  * The primary constructor is `internal`; mint via `Build.rect(...)`.
  */
 @ConsistentCopyVisibility
-data class SvgRect internal constructor(
+public data class SvgRect internal constructor(
     override val nodeId: NodeId,
     val x: Float,
     val y: Float,
@@ -32,44 +32,44 @@ data class SvgRect internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Left edge (`x`). */
-        val X: Attribute<SvgRect, Float> =
+        public val X: Attribute<SvgRect, Float> =
             attribute(
                 get = { it.x },
                 set = { node, value -> node.copy(x = value) },
             )
 
         /** Top edge (`y`). */
-        val Y: Attribute<SvgRect, Float> =
+        public val Y: Attribute<SvgRect, Float> =
             attribute(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
             )
 
         /** Width (`width`). */
-        val Width: Attribute<SvgRect, Float> =
+        public val Width: Attribute<SvgRect, Float> =
             attribute(
                 get = { it.width },
                 set = { node, value -> node.copy(width = value) },
             )
 
         /** Height (`height`). */
-        val Height: Attribute<SvgRect, Float> =
+        public val Height: Attribute<SvgRect, Float> =
             attribute(
                 get = { it.height },
                 set = { node, value -> node.copy(height = value) },
             )
 
         /** Corner X radius (`rx`); `null` = auto (mirror [Ry]). */
-        val Rx: Attribute<SvgRect, Float?> =
+        public val Rx: Attribute<SvgRect, Float?> =
             attribute(
                 get = { it.rx },
                 set = { node, value -> node.copy(rx = value) },
             )
 
         /** Corner Y radius (`ry`); `null` = auto (mirror [Rx]). */
-        val Ry: Attribute<SvgRect, Float?> =
+        public val Ry: Attribute<SvgRect, Float?> =
             attribute(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },
@@ -87,7 +87,7 @@ data class SvgRect internal constructor(
  * The primary constructor is `internal`; mint via `Build.ellipse(...)`.
  */
 @ConsistentCopyVisibility
-data class SvgEllipse internal constructor(
+public data class SvgEllipse internal constructor(
     override val nodeId: NodeId,
     val cx: Float,
     val cy: Float,
@@ -98,30 +98,30 @@ data class SvgEllipse internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Center X (`cx`). */
-        val Cx: Attribute<SvgEllipse, Float> =
+        public val Cx: Attribute<SvgEllipse, Float> =
             attribute(
                 get = { it.cx },
                 set = { node, value -> node.copy(cx = value) },
             )
 
         /** Center Y (`cy`). */
-        val Cy: Attribute<SvgEllipse, Float> =
+        public val Cy: Attribute<SvgEllipse, Float> =
             attribute(
                 get = { it.cy },
                 set = { node, value -> node.copy(cy = value) },
             )
 
         /** X radius (`rx`); null = auto (mirror [Ry]). */
-        val Rx: Attribute<SvgEllipse, Float?> =
+        public val Rx: Attribute<SvgEllipse, Float?> =
             attribute(
                 get = { it.rx },
                 set = { node, value -> node.copy(rx = value) },
             )
 
         /** Y radius (`ry`); null = auto (mirror [Rx]). */
-        val Ry: Attribute<SvgEllipse, Float?> =
+        public val Ry: Attribute<SvgEllipse, Float?> =
             attribute(
                 get = { it.ry },
                 set = { node, value -> node.copy(ry = value) },
@@ -139,7 +139,7 @@ data class SvgEllipse internal constructor(
  * The primary constructor is `internal`; mint via `Build.line(...)`.
  */
 @ConsistentCopyVisibility
-data class SvgLine internal constructor(
+public data class SvgLine internal constructor(
     override val nodeId: NodeId,
     val x1: Float,
     val y1: Float,
@@ -150,30 +150,30 @@ data class SvgLine internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Start X (`x1`). */
-        val X1: Attribute<SvgLine, Float> =
+        public val X1: Attribute<SvgLine, Float> =
             attribute(
                 get = { it.x1 },
                 set = { node, value -> node.copy(x1 = value) },
             )
 
         /** Start Y (`y1`). */
-        val Y1: Attribute<SvgLine, Float> =
+        public val Y1: Attribute<SvgLine, Float> =
             attribute(
                 get = { it.y1 },
                 set = { node, value -> node.copy(y1 = value) },
             )
 
         /** End X (`x2`). */
-        val X2: Attribute<SvgLine, Float> =
+        public val X2: Attribute<SvgLine, Float> =
             attribute(
                 get = { it.x2 },
                 set = { node, value -> node.copy(x2 = value) },
             )
 
         /** End Y (`y2`). */
-        val Y2: Attribute<SvgLine, Float> =
+        public val Y2: Attribute<SvgLine, Float> =
             attribute(
                 get = { it.y2 },
                 set = { node, value -> node.copy(y2 = value) },
@@ -189,7 +189,7 @@ data class SvgLine internal constructor(
  * @property points the polygon vertices, in order.
  */
 @ConsistentCopyVisibility
-data class SvgPolygon internal constructor(
+public data class SvgPolygon internal constructor(
     override val nodeId: NodeId,
     val points: ImmutableList<Point>,
     override val style: Style = Style(),
@@ -197,9 +197,9 @@ data class SvgPolygon internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Vertex list (`points`). */
-        val Points: Attribute<SvgPolygon, ImmutableList<Point>> =
+        public val Points: Attribute<SvgPolygon, ImmutableList<Point>> =
             attribute(
                 get = { it.points },
                 set = { node, value -> node.copy(points = value) },
@@ -217,7 +217,7 @@ data class SvgPolygon internal constructor(
  * @property points the polyline vertices, in order.
  */
 @ConsistentCopyVisibility
-data class SvgPolyline internal constructor(
+public data class SvgPolyline internal constructor(
     override val nodeId: NodeId,
     val points: ImmutableList<Point>,
     override val style: Style = Style(),
@@ -225,9 +225,9 @@ data class SvgPolyline internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Vertex list (`points`). */
-        val Points: Attribute<SvgPolyline, ImmutableList<Point>> =
+        public val Points: Attribute<SvgPolyline, ImmutableList<Point>> =
             attribute(
                 get = { it.points },
                 set = { node, value -> node.copy(points = value) },
@@ -250,7 +250,7 @@ data class SvgPolyline internal constructor(
  * or the `path { moveTo(...) }` DSL block.
  */
 @ConsistentCopyVisibility
-data class SvgPath internal constructor(
+public data class SvgPath internal constructor(
     override val nodeId: NodeId,
     val d: PathData,
     override val style: Style = Style(),
@@ -258,9 +258,9 @@ data class SvgPath internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The path geometry (`d`). */
-        val D: Attribute<SvgPath, PathData> =
+        public val D: Attribute<SvgPath, PathData> =
             attribute(
                 get = { it.d },
                 set = { node, value -> node.copy(d = value) },

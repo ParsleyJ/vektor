@@ -32,7 +32,7 @@ import com.parsleyj.vektor.core.model.SvgNode
  * - [underlyingKind] is a coarse shape-vs-text tag for adapters that
  *   branch on it.
  */
-data class SlotMarker(
+public data class SlotMarker(
     override val nodeId: NodeId,
     override val ctm: Affine,
     val bounds: Rect,
@@ -44,16 +44,16 @@ data class SlotMarker(
 }
 
 /** Coarse classification of the node a [SlotMarker] stands in for. */
-sealed interface SlotUnderlyingKind {
+public sealed interface SlotUnderlyingKind {
     /**
      * A shape, image, or container — [SlotMarker.bounds] is the exact
      * projected geometry AABB.
      */
-    data object Geometry : SlotUnderlyingKind
+    public data object Geometry : SlotUnderlyingKind
 
     /**
      * A `<text>` element — [SlotMarker.bounds] is the generous,
      * glyph-less core estimate (the adapter may re-measure).
      */
-    data object Text : SlotUnderlyingKind
+    public data object Text : SlotUnderlyingKind
 }

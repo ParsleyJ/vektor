@@ -10,7 +10,7 @@ import kotlinx.collections.immutable.persistentListOf
 /**
  * Shape of a stroke's endpoints (`stroke-linecap`).
  */
-enum class StrokeLineCap {
+public enum class StrokeLineCap {
     /** Flat cap, flush with the endpoint. */
     Butt,
 
@@ -24,7 +24,7 @@ enum class StrokeLineCap {
 /**
  * Shape of a stroke's corners (`stroke-linejoin`).
  */
-enum class StrokeLineJoin {
+public enum class StrokeLineJoin {
     /** Sharp corner extended to a point (subject to `stroke-miterlimit`). */
     Miter,
 
@@ -38,7 +38,7 @@ enum class StrokeLineJoin {
 /**
  * Winding rule used to decide interior-ness when filling (`fill-rule`).
  */
-enum class FillRule {
+public enum class FillRule {
     /** Non-zero winding: a point is inside if the signed crossing count is non-zero. */
     NonZero,
 
@@ -60,7 +60,7 @@ enum class FillRule {
  *
  * Initial value: [Inline].
  */
-enum class Display {
+public enum class Display {
     /** Element participates in layout and rendering. The initial value. */
     Inline,
 
@@ -96,7 +96,7 @@ enum class Display {
  * all non-table elements (SVG has no table layout); it is not a distinct
  * enum member.
  */
-enum class Visibility {
+public enum class Visibility {
     /** Element content is painted. The initial value. */
     Visible,
 
@@ -119,7 +119,7 @@ enum class Visibility {
  * `high-quality`, `optimizeSpeed`, `crisp-edges`, `pixelated`) collapse to
  * these two effective modes at parse time.
  */
-enum class ImageRendering {
+public enum class ImageRendering {
     /** Smooth (bilinear/quality) resampling. The initial value. */
     Smooth,
 
@@ -140,7 +140,7 @@ enum class ImageRendering {
  * native-paint fork); the hint is parsed, cascaded, and resolvable but
  * render-honoring is not yet implemented.
  */
-enum class ShapeRendering {
+public enum class ShapeRendering {
     /** Antialiased shape edges (`auto`/`geometricPrecision`). The initial value. */
     GeometricPrecision,
 
@@ -149,7 +149,7 @@ enum class ShapeRendering {
 }
 
 /** Horizontal anchoring of a text chunk around its x position (`text-anchor`). */
-enum class TextAnchor {
+public enum class TextAnchor {
     /** Anchor the start edge of the text at x. */
     START,
 
@@ -161,7 +161,7 @@ enum class TextAnchor {
 }
 
 /** Slant selection (`font-style`); `oblique` lowers to [ITALIC]. */
-enum class FontStyle {
+public enum class FontStyle {
     /** Upright. */
     NORMAL,
 
@@ -185,7 +185,7 @@ enum class FontStyle {
  * change shape again. Many properties are now parsed and cascade-resolved;
  * see [ResolvedStyle] for the defaulted projection view.
  */
-data class Style(
+public data class Style(
     /** Fill paint (`fill`). Initial: solid black. */
     val fill: Paint? = null,
     /** Stroke paint (`stroke`). Initial: [Paint.None]. */
@@ -669,7 +669,7 @@ data class Style(
     val viewportFillOpacity: Float? = null,
 ) {
     /** Holds [INITIAL], the SVG initial value for every presentation attribute. */
-    companion object {
+    public companion object {
         /**
          * The SVG initial values for every presentation attribute, with
          * every field non-null. Built from [SvgInitialValues] — fall back
@@ -682,7 +682,7 @@ data class Style(
          * for fields that are still `null` on a node after the cascade
          * (e.g. in stage-isolation tests that skip [CascadeStyle]).
          */
-        val INITIAL: Style =
+        public val INITIAL: Style =
             Style(
                 fill = SvgInitialValues.FILL,
                 stroke = SvgInitialValues.STROKE,

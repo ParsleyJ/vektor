@@ -29,6 +29,15 @@ fun VersionCatalog.requiredIntVersion(alias: String): Int {
 }
 
 kotlin {
+    // Explicit API mode, strict (issue #295). Every declaration reachable from
+    // outside its module must state its visibility, and public functions /
+    // properties must state their return type. The compiler — not review
+    // convention — is now what stops an implementation detail from leaking
+    // into the published surface, and it pairs with the `.api` dumps that
+    // binary-compatibility-validator checks in `check`.
+    // Applies to main compilations only; test sources are untouched.
+    explicitApi()
+
     listOf(
         iosArm64(),
         iosSimulatorArm64(),

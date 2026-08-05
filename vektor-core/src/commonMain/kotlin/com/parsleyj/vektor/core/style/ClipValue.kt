@@ -17,9 +17,9 @@ import com.parsleyj.vektor.core.geometry.Length
  * **Currently only `<image>` elements honour this property;** other
  * viewport-establishing elements are not yet supported.
  */
-sealed interface ClipValue {
+public sealed interface ClipValue {
     /** The `auto` keyword: no clipping rectangle is established. */
-    data object Auto : ClipValue
+    public data object Auto : ClipValue
 
     /**
      * The `rect(top, right, bottom, left)` form: a clipping rectangle whose
@@ -29,7 +29,7 @@ sealed interface ClipValue {
      * the right and bottom edges — so `rect(10,10,10,10)` insets the box by 10
      * on all sides. (Matches resvg's interpretation of the deprecated property.)
      */
-    data class Rect(
+    public data class Rect(
         /** The top edge, inset downward from the element's top edge. */
         val top: ClipEdge,
         /** The right edge, inset leftward from the element's right edge. */
@@ -48,12 +48,12 @@ sealed interface ClipValue {
  * corresponding reference edge) or a concrete [Offset] length that insets
  * the edge from that reference edge.
  */
-sealed interface ClipEdge {
+public sealed interface ClipEdge {
     /** The `auto` keyword: this edge coincides with the element's reference edge. */
-    data object Auto : ClipEdge
+    public data object Auto : ClipEdge
 
     /** A concrete edge position: the [length] inset from the reference edge. */
-    data class Offset(
+    public data class Offset(
         val length: Length,
     ) : ClipEdge
 }

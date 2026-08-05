@@ -14,7 +14,12 @@ jobs:
     # Linux host: the Kotlin Multiplatform plugin only registers the Apple
     # (iOS) targets on a macOS host, so `check` here covers the JVM, JS,
     # wasmJs and Android targets plus the root-level quality gates
-    # (spotless + the detekt KDoc gate). iOS is validated on macOS / on-device.
+    # (spotless, the detekt KDoc gate, and `apiCheck` against the committed
+    # public-ABI dumps). iOS is validated on macOS / on-device — and so is the
+    # iOS slice of the klib ABI: binary-compatibility-validator strips the
+    # host-unsupported targets out of `<module>/api/*.klib.api` before
+    # comparing, so a Linux run gates the js/wasmJs surface only. Regenerate
+    # the dumps with `./gradlew apiDump` on macOS so every target is covered.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

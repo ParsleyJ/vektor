@@ -66,7 +66,7 @@ internal class IdentityToCanvas : ToCanvas {
  * @return A new list of [Renderable]s with root-level CTMs adjusted for the
  *   target canvas. Nested children are unchanged.
  */
-fun List<Renderable>.toCanvas(fit: Affine): List<Renderable> {
+public fun List<Renderable>.toCanvas(fit: Affine): List<Renderable> {
     val koin = CoreKoin.koin
     return koin.get<ToCanvas>()(this, fit)
 }

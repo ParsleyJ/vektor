@@ -22,7 +22,7 @@ import com.parsleyj.vektor.core.geometry.Rect
  * The primary constructor is `internal`; mint via [Build.view].
  */
 @ConsistentCopyVisibility
-data class SvgView internal constructor(
+public data class SvgView internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     /** The named viewport's `viewBox`, or `null` when none is declared. */

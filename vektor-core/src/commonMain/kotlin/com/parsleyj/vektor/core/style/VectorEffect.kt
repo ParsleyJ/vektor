@@ -15,7 +15,7 @@ package com.parsleyj.vektor.core.style
  * The resolved default ([None]) is applied at the resolved boundary
  * ([ResolvedStyle.vectorEffect]) via [SvgInitialValues.VECTOR_EFFECT].
  */
-enum class VectorEffect {
+public enum class VectorEffect {
     /** No vector effect — geometry and stroke both transform normally. The initial value. */
     None,
 

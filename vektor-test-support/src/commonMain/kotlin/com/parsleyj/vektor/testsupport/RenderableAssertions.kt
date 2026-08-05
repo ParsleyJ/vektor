@@ -21,7 +21,7 @@ import kotlin.test.fail
  * @param node the renderable to narrow.
  * @return [node] typed as [Container].
  */
-fun asContainer(node: Renderable): Container =
+public fun asContainer(node: Renderable): Container =
     when (node) {
         is Container -> node
 
@@ -38,7 +38,7 @@ fun asContainer(node: Renderable): Container =
  * @param node the renderable to narrow.
  * @return [node] typed as [PathLike].
  */
-fun asPathLike(node: Renderable): PathLike =
+public fun asPathLike(node: Renderable): PathLike =
     when (node) {
         is PathLike -> node
 
@@ -55,7 +55,7 @@ fun asPathLike(node: Renderable): PathLike =
  * @param node the renderable to narrow.
  * @return [node] typed as [ImageLike].
  */
-fun asImageLike(node: Renderable): ImageLike =
+public fun asImageLike(node: Renderable): ImageLike =
     when (node) {
         is ImageLike -> node
 
@@ -72,7 +72,7 @@ fun asImageLike(node: Renderable): ImageLike =
  * @param node the renderable to narrow.
  * @return [node] typed as [TextLike].
  */
-fun asTextLike(node: Renderable): TextLike =
+public fun asTextLike(node: Renderable): TextLike =
     when (node) {
         is TextLike -> node
 
@@ -89,7 +89,7 @@ fun asTextLike(node: Renderable): TextLike =
  * @param node the renderable to narrow.
  * @return [node] typed as [SlotMarker].
  */
-fun asSlotMarker(node: Renderable): SlotMarker =
+public fun asSlotMarker(node: Renderable): SlotMarker =
     when (node) {
         is SlotMarker -> node
 
