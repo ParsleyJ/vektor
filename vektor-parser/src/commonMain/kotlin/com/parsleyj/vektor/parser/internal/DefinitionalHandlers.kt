@@ -1,0 +1,159 @@
+package com.parsleyj.vektor.parser.internal
+
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.model.ClipPathUnits
+import com.parsleyj.vektor.core.model.MarkerOrient
+import com.parsleyj.vektor.core.model.MarkerUnits
+import com.parsleyj.vektor.core.model.MaskContentUnits
+import com.parsleyj.vektor.core.model.MaskUnits
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.core.model.SvgMask
+import com.parsleyj.vektor.core.model.SvgView
+
+// Definitional handlers (#266, split from ElementHandlers.kt): the elements
+// that define something resolved elsewhere by id — `<clipPath>`, `<mask>`,
+// `<marker>`, `<view>`.
+
+internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
+    // clipPathUnits is warn-capable and MUST stay before the common triple
+    // (parseContainer) to keep the [clipPathUnits, transform] warn ordering;
+    // the now-later (warn-free) id read is unobservable.
+    val units =
+        ctx.readAttr("clipPathUnits", ::parseSvgClipPathUnits) ?: ClipPathUnits.USER_SPACE_ON_USE
+    return ctx.parseContainer("clipPath") { children, common ->
+        Build.clipPath(
+            children = children,
+            id = common.id,
+            units = units,
+            style = common.style,
+            transform = common.transform,
+        )
+    }
+}
+
+/**
+ * Parse a `<mask>` element into an [SvgMask] definitional container.
+ *
+ * Reads `maskUnits`, `maskContentUnits`, and the region attributes
+ * (`x`/`y`/`width`/`height`) before the common container triple so they
+ * are consumed while the START event is still current:
+ * - `maskUnits` / `maskContentUnits` are warn-capable (an unrecognised
+ *   keyword emits a Warning) and MUST precede the common triple to keep
+ *   the warn ordering consistent with [parseClipPath] and [parseSymbol].
+ * - Region attrs are warn-free and may appear in any order relative to the
+ *   common triple; they are placed here only because the START event window
+ *   requires consuming all attributes before [ctx.parseContainer] advances
+ *   the pull parser. `null` on any dimension is preserved as-is — the
+ *   projection ([MaskProjection.resolve]) applies the SVG default
+ *   `−10%..120%` outset in that case.
+ * - `mask-type` flows through [ParseContext.readCommonStylable] via the
+ *   shared `styleHandlers` table; no dedicated read is required here.
+ */
+internal fun parseMask(ctx: ParseContext): SvgMask {
+    // maskUnits / maskContentUnits are warn-capable and MUST stay before the
+    // common triple (parseContainer) to keep the warn ordering with transform;
+    // the now-later (warn-free) id read is unobservable.
+    val maskUnits =
+        ctx.readAttr("maskUnits", ::parseSvgMaskUnits) ?: MaskUnits.OBJECT_BOUNDING_BOX
+    val maskContentUnits =
+        ctx.readAttr("maskContentUnits", ::parseSvgMaskContentUnits) ?: MaskContentUnits.USER_SPACE_ON_USE
+    // Region attrs are warn-free — read here before parseContainer while the
+    // START event is still current. null means "use the SVG default outset".
+    val x = ctx.readLengthAttr("x")
+    val y = ctx.readLengthAttr("y")
+    val width = ctx.readLengthAttr("width")
+    val height = ctx.readLengthAttr("height")
+    return ctx.parseContainer("mask") { children, common ->
+        Build.mask(
+            children = children,
+            id = common.id,
+            maskUnits = maskUnits,
+            maskContentUnits = maskContentUnits,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            style = common.style,
+            transform = common.transform,
+        )
+    }
+}
+
+/**
+ * Parse a `<marker>` element into an [SvgMarker] definitional container
+ * (issue #185).
+ *
+ * Reads `markerUnits` and `orient` before the common container triple so any
+ * warnings they emit keep the same ordering discipline as [parseMask] and
+ * [parseClipPath]. The length/viewBox/preserveAspectRatio reads that follow are
+ * warn-free and may appear in any order; they are placed here because all
+ * attribute reads must complete while the START event is still current (before
+ * [ParseContext.parseContainer] advances the pull parser).
+ *
+ * Defaults mirror the SVG §11.6 lacunae:
+ * - `markerUnits` absent or unrecognised → [MarkerUnits.STROKE_WIDTH]
+ * - `orient` absent or unrecognised → [MarkerOrient.Angle] of `0f`
+ * - `refX`/`refY` → `0` user units
+ * - `markerWidth`/`markerHeight` → `3` user units
+ * - `viewBox` → `null` (no fitted viewport)
+ * - `preserveAspectRatio` → [PreserveAspectRatio.DEFAULT]
+ */
+internal fun parseMarker(ctx: ParseContext): SvgMarker {
+    // warn-capable reads first, mirroring parseMask's warn-ordering discipline
+    val markerUnits =
+        ctx.readAttr("markerUnits", ::parseSvgMarkerUnits) ?: MarkerUnits.STROKE_WIDTH
+    val orient =
+        ctx.readAttr("orient", ::parseSvgOrient) ?: MarkerOrient.Angle(0f)
+    // warn-free length/viewport reads — must complete before parseContainer advances
+    val refX = ctx.readLengthAttr("refX") ?: Length(0f, LengthUnit.USER)
+    val refY = ctx.readLengthAttr("refY") ?: Length(0f, LengthUnit.USER)
+    val markerWidth = ctx.readLengthAttr("markerWidth") ?: Length(3f, LengthUnit.USER)
+    val markerHeight = ctx.readLengthAttr("markerHeight") ?: Length(3f, LengthUnit.USER)
+    val viewBox = readViewBoxAttr(ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    return ctx.parseContainer("marker") { children, common ->
+        Build.marker(
+            children = children,
+            id = common.id,
+            refX = refX,
+            refY = refY,
+            markerWidth = markerWidth,
+            markerHeight = markerHeight,
+            markerUnits = markerUnits,
+            orient = orient,
+            viewBox = viewBox,
+            preserveAspectRatio = preserveAspectRatio,
+            style = common.style,
+            transform = common.transform,
+        )
+    }
+}
+
+/**
+ * Parse `<view>` (issue #224). Definitional named viewport indexed
+ * by id; navigated to by fragment (`file.svg#viewId`). Mirrors
+ * [parseSymbol]'s viewBox / preserveAspectRatio reads.
+ *
+ * Reads `viewBox` (via [readViewBoxAttr]) and `preserveAspectRatio` (via
+ * [readPreserveAspectRatioAttr]) before consuming the element to its closing
+ * tag. The [SvgView] is indexed by id in the document's `elementsById` table
+ * (standard registration via [Build.view]) so a consumer can look it up by
+ * fragment identifier.
+ *
+ * [name] is the element name the dispatch table matched on, used to skip to
+ * the matching end tag without re-spelling the literal here (#275).
+ */
+internal fun parseView(
+    ctx: ParseContext,
+    name: String,
+): SvgView {
+    val id = ctx.readIdAttr()
+    val viewBox = readViewBoxAttr(ctx)
+    val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
+    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    return Build.view(id = id, viewBox = viewBox, preserveAspectRatio = preserveAspectRatio)
+}
