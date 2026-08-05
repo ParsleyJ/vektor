@@ -1,13 +1,10 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
-import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
-import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgContainer
@@ -39,13 +36,12 @@ import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
-import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
 import com.parsleyj.vektor.core.path.pathBounds
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.ContainerProjection
+import com.parsleyj.vektor.core.projection.internal.EffectWrapping
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
 import com.parsleyj.vektor.core.projection.internal.ImageProjection
 import com.parsleyj.vektor.core.projection.internal.MarkerProjection
@@ -57,17 +53,10 @@ import com.parsleyj.vektor.core.projection.internal.effectiveStrokeWidth
 import com.parsleyj.vektor.core.projection.internal.pivotedCtm
 import com.parsleyj.vektor.core.projection.internal.pointsGeometryBound
 import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
-import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -423,54 +412,55 @@ internal class BasicShapesProjectGeometry(
                 ContainerProjection.container(node, projectedChildren, scope)
             }
 
+            // The seven shape leaves differ ONLY in which ShapeProjection
+            // builder produces their geometry; the wrap-and-marker tail is
+            // shared, in projectShapeLeaf.
             is SvgCircle -> {
-                val pathLike = ShapeProjection.circle(node, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.circle(node, scope), scope, mode)
             }
 
             is SvgRect -> {
-                val pathLike = ShapeProjection.rect(node, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.rect(node, scope), scope, mode)
             }
 
             is SvgEllipse -> {
-                val pathLike = ShapeProjection.ellipse(node, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.ellipse(node, scope), scope, mode)
             }
 
             is SvgLine -> {
-                val pathLike = ShapeProjection.line(node, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.line(node, scope), scope, mode)
             }
 
             is SvgPolygon -> {
-                val pathLike = ShapeProjection.pointChain(node, node.points, node.style, closed = true, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(
+                    node.style,
+                    ShapeProjection.pointChain(node, node.points, node.style, closed = true, scope),
+                    scope,
+                    mode,
+                )
             }
 
             is SvgPolyline -> {
-                val pathLike = ShapeProjection.pointChain(node, node.points, node.style, closed = false, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(
+                    node.style,
+                    ShapeProjection.pointChain(node, node.points, node.style, closed = false, scope),
+                    scope,
+                    mode,
+                )
             }
 
             is SvgPath -> {
-                val pathLike = ShapeProjection.path(node, scope)
-                val shapeRenderable = wrapWithEffects(node.style, pathLike, scope, mode)
-                withMarkersExpanded(shapeRenderable, pathLike, node.style, scope, mode)
+                projectShapeLeaf(node.style, ShapeProjection.path(node, scope), scope, mode)
             }
 
+            // <image> and <text> take the same post-effects wrap but carry no
+            // path geometry, so no marker expansion applies to them.
             is SvgImage -> {
-                wrapWithEffects(node.style, ImageProjection.image(node, scope), scope, mode)
+                EffectWrapping.wrap(node.style, ImageProjection.image(node, scope), scope, mode)
             }
 
             is SvgText -> {
-                wrapWithEffects(node.style, TextProjection.text(node, scope), scope, mode)
+                EffectWrapping.wrap(node.style, TextProjection.text(node, scope), scope, mode)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -488,285 +478,6 @@ internal class BasicShapesProjectGeometry(
         }
     }
 
-    /**
-     * Apply the leaf post-effects chain to [raw] in SVG compositing order:
-     * filter first (innermost), then mask (outermost). The call sequence is:
-     *
-     * ```
-     * mask( filter( raw ) )
-     * ```
-     *
-     * Both wraps are no-ops in [ProjectionMode.ClipSilhouette] (clip-path
-     * children bypass both filter and mask — they contribute only
-     * silhouette geometry), or when [raw] is `null` (degenerate / culled
-     * shape). Consolidates the repeated nesting across every leaf arm.
-     *
-     * **Gotcha:** [ProjectionMode.ClipSilhouette] also suppresses the mask wrap,
-     * so `<clipPath>` children are never masked. This matches SVG spec §14:
-     * only rendered content participates in masking.
-     */
-    private fun wrapWithEffects(
-        style: Style,
-        raw: Renderable?,
-        scope: ProjectionScope,
-        mode: ProjectionMode,
-    ): Renderable? = maybeWrapWithMask(style, maybeWrapWithFilter(style, raw, scope, mode), scope, mode)
-
-    /**
-     * Append marker [Renderable]s alongside [shapeRenderable], if [style] carries
-     * at least one of `marker-start` / `marker-mid` / `marker-end`.
-     *
-     * When no marker property is set (the common case), returns [shapeRenderable]
-     * UNCHANGED — no allocation, byte-identical output.  When markers are present
-     * but [pathLike] is `null` (the shape was culled/degenerate), also returns
-     * [shapeRenderable] unchanged (there is no geometry to attach markers to).
-     *
-     * Paint order: per SVG §12.3, markers are drawn in `paint-order` order relative
-     * to fill and stroke.  The resolved [PaintOrderSlot.MARKERS] position is read
-     * from [style]; when it precedes both [PaintOrderSlot.FILL] and
-     * [PaintOrderSlot.STROKE] the markers are placed BEFORE the shape in the
-     * [Container]'s child list; otherwise they are placed AFTER (the default
-     * `FILL, STROKE, MARKERS` order).
-     *
-     * The synthetic [Container] uses an identity CTM and carries the shape and
-     * marker renderables as children, with [Renderable.localBounds] union as its
-     * bounds.  The [shapeRenderable]'s own CTM is preserved (it remains on the
-     * shape child).
-     *
-     * A member (not a local fun) per house rules.
-     *
-     * @param mode in [ProjectionMode.ClipSilhouette], marker expansion is skipped and
-     *   [shapeRenderable] is returned unchanged. Per SVG spec, `<clipPath>` children
-     *   contribute only their silhouette geometry — markers (like filter and mask) have
-     *   no effect. Mirrors the silhouette guard in [maybeWrapWithMask].
-     */
-    private fun withMarkersExpanded(
-        shapeRenderable: Renderable?,
-        pathLike: PathLike?,
-        style: Style,
-        scope: ProjectionScope,
-        mode: ProjectionMode,
-    ): Renderable? {
-        if (mode == ProjectionMode.ClipSilhouette) return shapeRenderable
-        val resolved = style.resolved()
-        if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
-            return shapeRenderable
-        }
-        if (pathLike == null) return shapeRenderable
-        val markerRenderables = maybeExpandMarkers(style, pathLike.path, scope)
-        if (markerRenderables.isEmpty()) return shapeRenderable
-        val markersFirst =
-            resolved.paintOrder.indexOf(PaintOrderSlot.MARKERS).let { markersIdx ->
-                val fillIdx = resolved.paintOrder.indexOf(PaintOrderSlot.FILL)
-                val strokeIdx = resolved.paintOrder.indexOf(PaintOrderSlot.STROKE)
-                markersIdx < fillIdx && markersIdx < strokeIdx
-            }
-        val children =
-            if (markersFirst) {
-                (markerRenderables + listOfNotNull(shapeRenderable)).toPersistentList()
-            } else {
-                (listOfNotNull(shapeRenderable) + markerRenderables).toPersistentList()
-            }
-        val bounds =
-            children.fold(Rect(0f, 0f, 0f, 0f)) { acc, child -> acc.union(child.localBounds) }
-        return Container(
-            nodeId = NodeId.mint(),
-            ctm = Affine.identity(),
-            children = children,
-            bounds = bounds,
-        )
-    }
-
-    /**
-     * Wrap [child] in a synthetic single-child [Container] carrying the
-     * resolved [MaskSpec] when the element's [style] references a mask
-     * that resolves to [MaskProjection.MaskResolution.Masked].
-     *
-     * Returns the child unchanged when [style.mask] is `null` or
-     * [MaskValue.None] ([MaskProjection.MaskResolution.None]).
-     *
-     * Returns `null` when:
-     * - [child] is `null` (degenerate or culled leaf),
-     * - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip-path
-     *   child; `<clipPath>` children skip masking per SVG spec §14), or
-     * - the mask resolves to [MaskProjection.MaskResolution.Hidden] (empty
-     *   `<mask>` → fully-transparent coverage → element renders nothing).
-     *
-     * The wrapper container inherits [child]'s [Renderable.ctm]; the
-     * wrapped child's CTM is reset to identity (it already carries its
-     * own transform). Bounds equal [child]'s local bounds — a mask does
-     * not geometrically expand the content.
-     *
-     * [ProjectionScope.visited] is threaded through [MaskProjection.resolve] so
-     * a mask that is itself masked (nested reference) still respects the cycle
-     * guard.
-     *
-     * **Gotcha:** call this AFTER [maybeWrapWithFilter]. The compositing
-     * order is filter (innermost) → mask (outermost). Swapping them
-     * causes the mask coverage to be derived from the pre-filter pixels,
-     * which deviates from the SVG compositing stack.
-     */
-    private fun maybeWrapWithMask(
-        style: Style,
-        child: Renderable?,
-        scope: ProjectionScope,
-        mode: ProjectionMode,
-    ): Renderable? {
-        child ?: return null
-        if (mode == ProjectionMode.ClipSilhouette) return child
-        val childBounds = child.localBounds
-        val maskSpec =
-            when (
-                val mask =
-                    MaskProjection.resolve(
-                        scope.doc,
-                        style.mask,
-                        childBounds,
-                        scope.visited,
-                        scope.maskChildren(),
-                        fontSize = style.resolved().fontSize,
-                    )
-            ) {
-                MaskProjection.MaskResolution.None -> return child
-                MaskProjection.MaskResolution.Hidden -> return null
-                is MaskProjection.MaskResolution.Masked -> mask.spec
-            }
-        val wrappedChild = child.withCtm(Affine.identity())
-        return Container(
-            nodeId = child.nodeId,
-            ctm = child.ctm,
-            children = persistentListOf(wrappedChild),
-            bounds = childBounds,
-            opacity = 1f,
-            clip = null,
-            mask = maskSpec,
-        )
-    }
-
-    /**
-     * Wrap [child] in a synthetic 1-child [Container] carrying the resolved
-     * effect when the source [style] references a filter that resolves
-     * successfully. Returns [child] unchanged when:
-     *   - [child] is null (degenerate leaf),
-     *   - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip child),
-     *   - [style.filter] is null (no filter reference), or
-     *   - the filter reference cannot be resolved (an issue is already
-     *     reported inside [FilterProjection.resolve]).
-     *
-     * The wrapper inherits [child]'s [Renderable.ctm] as the container CTM
-     * and uses an identity transform for the child itself (the child already
-     * carries its own CTM); bounds are the child's local bounds outset by
-     * the effect's spread.
-     *
-     * **Element opacity hoist (issue #198):** a filtered [PathLike]'s
-     * compositing [PathLike.opacity] (carried instead of paint-folded when a
-     * filter is referenced — see [ShapeProjection]) moves onto the wrapper's
-     * [Container.opacity], mirroring how a filtered `<g>` carries opacity and
-     * effect on the same container. The render seam then applies it to the
-     * FILTERED result (SVG rendering model: filter, then group opacity), so
-     * alpha-sensitive primitives read the element's intrinsic alpha.
-     */
-    private fun maybeWrapWithFilter(
-        style: Style,
-        child: Renderable?,
-        scope: ProjectionScope,
-        mode: ProjectionMode,
-    ): Renderable? {
-        child ?: return null
-        if (mode == ProjectionMode.ClipSilhouette) return child
-        val childBounds = child.localBounds
-        val effect =
-            FilterProjection.resolve(
-                scope.doc,
-                style.filter,
-                scope.onIssue,
-                subjectBounds = childBounds,
-                viewport = scope.rootViewBox,
-                fragments = scope.fragments(),
-            ) ?: return child
-        val wrapperBounds = FilterProjection.outsetBounds(childBounds, effect)
-        val wrappedChild = child.withCtm(Affine.identity())
-        val groupOpacity: Float
-        val filteredChild: Renderable
-        if (wrappedChild is PathLike && wrappedChild.opacity < 1f) {
-            groupOpacity = wrappedChild.opacity
-            filteredChild = wrappedChild.copy(opacity = 1f)
-        } else {
-            groupOpacity = 1f
-            filteredChild = wrappedChild
-        }
-        return Container(
-            nodeId = child.nodeId,
-            ctm = child.ctm,
-            children = persistentListOf(filteredChild),
-            bounds = wrapperBounds,
-            opacity = groupOpacity,
-            clip = null,
-            effect = effect,
-        )
-    }
-
-    /**
-     * Project the `<marker>` symbol instances for one marker-bearing leaf whose
-     * geometry is [shapePath] and resolved style is [style] (#185). Returns the
-     * synthesised marker [Renderable]s — one per (placement, vertex) pair — ready to
-     * be appended after the shape's own renderable so markers paint on top; or the
-     * empty list when the leaf carries no marker reference.
-     *
-     * Gated on [style] carrying at least one of `marker-start` / `marker-mid` /
-     * `marker-end`: when all three are unset (the common case) this returns empty
-     * WITHOUT touching [MarkerProjection], so un-markered shapes project
-     * byte-identically to the pre-#185 path. When a ref is present, synthesis
-     * delegates to [MarkerProjection.expandTagged], whose synthesised `<g>` nodes
-     * are each re-projected through [ProjectionScope.lowerGuarded] back into
-     * [Renderable]s.
-     *
-     * A member (not a local fun) per house rules.
-     */
-    private fun maybeExpandMarkers(
-        style: Style,
-        shapePath: PathData,
-        scope: ProjectionScope,
-    ): List<Renderable> {
-        val resolved = style.resolved()
-        if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
-            return emptyList()
-        }
-        // Derive the viewport rect for marker length resolution: use the root
-        // viewBox when present, fall back to a unit viewport (markers with only
-        // USER/PX lengths are unaffected; % lengths would be resolved against zero).
-        val viewport = scope.rootViewBox ?: Rect(0f, 0f, 0f, 0f)
-        val syntheticNodes =
-            MarkerProjection.expandTagged(
-                doc = scope.doc,
-                shapePath = shapePath,
-                resolvedStyle = resolved,
-                viewport = viewport,
-                visited = scope.visited,
-                onIssue = scope.onIssue,
-            )
-        // Project each synthetic node with visited + the markerId that produced it,
-        // so any self-referencing content inside the marker body is caught by the
-        // cycle guard on the next expansion call (recursive markers, #185).
-        // Apply the overflow clip directly rather than via a document-lookup
-        // clip-path reference, since projection-time synthetic nodes are not
-        // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
-        return syntheticNodes.mapNotNull { (g, markerId, clipBox) ->
-            val renderable = scope.lowerGuarded(g, markerId)
-            if (clipBox != null && renderable is Container) {
-                val clipChild =
-                    ClipChild(
-                        path = ShapeGeometry.sharpRectPath(clipBox.x, clipBox.y, clipBox.width, clipBox.height),
-                        ctm = Affine.identity(),
-                        fillRule = FillRule.NonZero,
-                    )
-                renderable.copy(clip = ClipDefinition(children = persistentListOf(clipChild)))
-            } else {
-                renderable
-            }
-        }
-    }
-
     companion object {
         /**
          * The standard Bézier approximation constant for a quarter
@@ -777,6 +488,27 @@ internal class BasicShapesProjectGeometry(
         const val KAPPA: Float = ShapeGeometry.KAPPA
     }
 }
+
+/**
+ * The tail shared by all seven shape-leaf arms of the dispatch: wrap the
+ * projected [geometry] in its post-effects chain (filter, then mask), then
+ * append any `marker-*` instances.
+ *
+ * The arms differ ONLY in which [ShapeProjection] builder produced
+ * [geometry] — every one of them then applies the same two wraps in the same
+ * order, and both wraps need the same [style], [scope] and [mode]. Keeping
+ * that tail in one place is what stops a new shape arm from silently shipping
+ * without markers, or with mask applied before filter.
+ *
+ * A file-level `private fun` (not a local fun, no instance state) per house
+ * rules.
+ */
+private fun projectShapeLeaf(
+    style: Style,
+    geometry: PathLike?,
+    scope: ProjectionScope,
+    mode: ProjectionMode,
+): Renderable? = EffectWrapping.withMarkers(EffectWrapping.wrap(style, geometry, scope, mode), geometry, style, scope, mode)
 
 /** Tag a normally-projected renderable as a slot's underlying kind. */
 private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
