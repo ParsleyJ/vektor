@@ -13,7 +13,6 @@ import com.parsleyj.vektor.core.model.SvgDesc
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgEllipse
 import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgLinearGradient
@@ -29,7 +28,6 @@ import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
-import com.parsleyj.vektor.core.model.SvgSvg
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTitle
@@ -38,7 +36,6 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
-import com.parsleyj.vektor.core.path.pathBounds
 import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.ContainerProjection
 import com.parsleyj.vektor.core.projection.internal.EffectWrapping
@@ -49,17 +46,12 @@ import com.parsleyj.vektor.core.projection.internal.MaskProjection
 import com.parsleyj.vektor.core.projection.internal.ShapeProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
 import com.parsleyj.vektor.core.projection.internal.TextProjection
-import com.parsleyj.vektor.core.projection.internal.effectiveStrokeWidth
 import com.parsleyj.vektor.core.projection.internal.pivotedCtm
-import com.parsleyj.vektor.core.projection.internal.pointsGeometryBound
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.resolved
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /**
  * Pipeline stage 3: lower the (post-cascade, post-expand) [SvgDocument]
@@ -178,7 +170,7 @@ internal class BasicShapesProjectGeometry(
                     // null viewport → the stable None sentinel; a
                     // viewport → an outward-rounded Cell (bucket ⊇ viewport,
                     // so the bucket never wrongly culls a node in-viewport).
-                    viewportBucket = viewport?.let { ViewportBucket.Cell(quantiseViewport(it)) } ?: ViewportBucket.None,
+                    viewportBucket = ViewportCulling.bucketFor(viewport),
                 ),
                 // The accumulated parent CTM for the root is identity; each
                 // container multiplies in its child's node-local transform
@@ -250,7 +242,7 @@ internal class BasicShapesProjectGeometry(
 
             // Viewport active: gate on the bucket before the expensive body.
             is ViewportBucket.Cell -> {
-                if (isCulled(node, parentCtm, bucket)) {
+                if (ViewportCulling.isCulled(node, parentCtm, bucket)) {
                     null
                 } else {
                     projectBody(node, ctx, parentCtm, visited)
@@ -270,36 +262,6 @@ internal class BasicShapesProjectGeometry(
         parentCtm: Affine,
         visited: Set<String>,
     ): Renderable? = if (ctx.isSlot(node)) slotMarker(node, ctx, parentCtm, visited) else projectNode(node, ctx, parentCtm, visited)
-
-    /**
-     * The viewport-cull decision (issue #78): `true` when [node]'s
-     * mapped bounds fall ENTIRELY outside [bucket] and the node may therefore
-     * be skipped before its expensive projection body runs.
-     *
-     * Maps the node's geometry bound (stroke outset included) by
-     * [parentCtm] into bucket space and tests `mapped.intersect(bucket.rect)`;
-     * a partial overlap is NOT a cull (the node straddles the edge and stays
-     * visible). The intersect operand is the SAME bucket rect that keys the
-     * cache entry, so the key ⟺ cull-decision mapping is a function.
-     *
-     * Containers always return `false` here — they have no cheap pre-projection
-     * bound; their children self-cull individually. Empty containers under an
-     * active viewport are pruned in [projectNode]'s [SvgContainer] arm instead.
-     *
-     * Nodes for which no cheap geometry bound is available (text, images with
-     * auto-dimensions, definitional/a11y nodes) also return `false` (conserv-
-     * ative: prefer to project a node that might be off-screen over incorrectly
-     * dropping a visible node).
-     */
-    private fun isCulled(
-        node: SvgNode,
-        parentCtm: Affine,
-        bucket: ViewportBucket.Cell,
-    ): Boolean {
-        val localBound = nodeCullBound(node) ?: return false
-        val mappedBound = parentCtm.apply(localBound)
-        return mappedBound.intersect(bucket.rect) == null
-    }
 
     /**
      * Project [node] as a [SlotMarker]: the Compose adapter replaces
@@ -523,177 +485,3 @@ private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
         // projectNode is the non-slot dispatch; it can never produce one.
         is SlotMarker -> error("projectNode produced a SlotMarker for ${underlying.nodeId}")
     }
-
-/**
- * The coarse grid cell size used by [quantiseViewport] to snap viewports
- * outward into bucket rects. Chosen so a typical document fits in a small
- * handful of buckets (e.g. a 1000-unit-wide viewBox → ≤10 column buckets
- * at cell=100) while still giving fine enough resolution that a large pan
- * (> one cell width) produces a new bucket and recomputes culled nodes.
- * Tunable: override by passing a different value to [quantiseViewport].
- */
-private const val VIEWPORT_CELL_SIZE: Float = 100f
-
-/**
- * Quantise a user/viewBox-space [viewport] rect to the coarse, outward-rounded
- * cull bucket that keys the projection cache and operands the cull test
- * (issue #78). The result is a CONSERVATIVE superset of [viewport]:
- * min edges floored, max edges ceiled to [cell]-sized grid, so small pans land
- * in the same bucket (preserving #75's incremental win) and a node visible for
- * the real viewport is never wrongly culled (the bucket can only over-include).
- *
- * Outward rounding: floor x/y (expand left/top), ceil right/bottom (expand
- * right/bottom). Result rect always contains the original viewport.
- *
- * A file-level `private fun` (not a local fun, no closed-over mutable state) per
- * house rules.
- */
-private fun quantiseViewport(
-    viewport: Rect,
-    cell: Float = VIEWPORT_CELL_SIZE,
-): Rect {
-    val x = floor(viewport.x / cell) * cell
-    val y = floor(viewport.y / cell) * cell
-    val right = ceil(viewport.right / cell) * cell
-    val bottom = ceil(viewport.bottom / cell) * cell
-    return Rect(x, y, right - x, bottom - y)
-}
-
-/**
- * Compute the local (node-space) cull bound for [node]: the geometry
- * bounding rect outset by stroke-width/2 when the node is stroked.
- * Returns `null` when no conservative bound can be computed cheaply
- * (text, images with auto-dimensions, containers, definitional/a11y
- * nodes) — the caller must NOT cull when `null` is returned.
- *
- * This is the same bound that [ShapeProjection]'s builders compute, so the
- * cull decision is consistent with the eventual [PathLike.bounds]: a node
- * deemed intersecting the viewport here will produce a [PathLike] whose
- * bounds also intersect it.
- *
- * A file-level `private fun` (not a local fun) per house rules.
- */
-private fun nodeCullBound(node: SvgNode): Rect? =
-    when (node) {
-        is SvgCircle -> {
-            if (node.r <= 0f) {
-                null
-            } else {
-                outsetBoundForStroke(
-                    Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
-                    node.style,
-                )
-            }
-        }
-
-        is SvgRect -> {
-            if (node.width <= 0f || node.height <= 0f) {
-                null
-            } else {
-                outsetBoundForStroke(Rect(node.x, node.y, node.width, node.height), node.style)
-            }
-        }
-
-        is SvgEllipse -> {
-            val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry)
-            val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx)
-            if (rx == null || ry == null || rx <= 0f || ry <= 0f) {
-                null
-            } else {
-                outsetBoundForStroke(
-                    Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry),
-                    node.style,
-                )
-            }
-        }
-
-        is SvgLine -> {
-            outsetBoundForStroke(
-                Rect(
-                    minOf(node.x1, node.x2),
-                    minOf(node.y1, node.y2),
-                    abs(node.x2 - node.x1),
-                    abs(node.y2 - node.y1),
-                ),
-                node.style,
-            )
-        }
-
-        is SvgPolygon -> {
-            pointsGeometryBound(node.points)?.let { outsetBoundForStroke(it, node.style) }
-        }
-
-        is SvgPolyline -> {
-            pointsGeometryBound(node.points)?.let { outsetBoundForStroke(it, node.style) }
-        }
-
-        is SvgPath -> {
-            pathBounds(node.d)?.let { outsetBoundForStroke(it, node.style) }
-        }
-
-        is SvgImage -> {
-            // Only cull when both dimensions are declared; auto-sized images
-            // have unknown bounds — conservative: don't cull.
-            val w = node.width ?: return null
-            val h = node.height ?: return null
-            Rect(node.x, node.y, w, h)
-        }
-
-        // Text: no cheap pre-layout bound — conservative: don't cull.
-        is SvgText -> {
-            null
-        }
-
-        // Containers (and the definitional <filter>): children self-cull
-        // individually; a <filter> never renders directly.
-        is SvgSvg,
-        is SvgG,
-        is SvgDefs,
-        is SvgSymbol,
-        is SvgClipPath,
-        is SvgMask,
-        is SvgMarker,
-        is SvgFilter,
-        -> {
-            null
-        }
-
-        // SvgUse is expanded before projection — projection returns null; skip.
-        is SvgUse -> {
-            null
-        }
-
-        // Definitional nodes: projection emits nothing; cull guard irrelevant.
-        is SvgLinearGradient,
-        is SvgRadialGradient,
-        is SvgPattern,
-        is SvgSolidColor,
-        is SvgView,
-        -> {
-            null
-        }
-
-        // A11y nodes: projection emits nothing; cull guard irrelevant.
-        is SvgTitle,
-        is SvgDesc,
-        is SvgMetadata,
-        -> {
-            null
-        }
-    }
-
-/**
- * Apply stroke-width outset to [bound] if [style] has a visible stroke,
- * replicating the outset logic in [ShapeProjection] so the cull bound is
- * consistent with the final [PathLike.bounds].
- *
- * No stroke ([Paint.None]) → [bound] unchanged.
- * A file-level `private fun` per house rules.
- */
-private fun outsetBoundForStroke(
-    bound: Rect,
-    style: Style,
-): Rect {
-    val halfWidth = effectiveStrokeWidth(style) / 2f
-    return if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
-}
