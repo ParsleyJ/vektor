@@ -1,0 +1,253 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.core.ImageRef
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgContainer
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.paint.ResolvedPaint
+import com.parsleyj.vektor.core.paint.ResolvedStroke
+import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.style.BlendMode
+import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.ImageRendering
+import com.parsleyj.vektor.core.style.PaintOrderSlot
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
+// Shape, group and raster renderables (#293, split from Renderable.kt):
+// the PathLike / Container / ImageLike variants of the projected tree.
+
+/**
+ * A drawable shape projected from a single source node.
+ *
+ * [path] holds the geometry in node-local coordinates. [bounds] is the
+ * AABB in node-local coordinates: when [stroke] is non-null, [bounds]
+ * is already outset by `stroke.width / 2` on every side. Miter joints
+ * can spike beyond that outset when the miter ratio exceeds
+ * `strokeMiterLimit`; callers that need a tight clip rect must account
+ * for this separately.
+ *
+ * [fill] and [stroke] are post-cascade values — [ResolvedPaint] alpha
+ * is already composed and `currentColor` is already resolved. [stroke]
+ * is `null` when the element is not stroked (paint is
+ * [ResolvedPaint.None] or width ≤ 0). [fillRule] is the winding rule
+ * the renderer must apply before drawing the fill.
+ *
+ * [opacity] is the element's group-compositing alpha. It is `1` for
+ * almost every leaf: when at most one of fill/stroke paints, the
+ * projection folds element opacity into that paint's alpha exactly
+ * (no layer cost). A leaf painting BOTH fill and stroke at
+ * `opacity < 1` carries it here — the renderer must then draw fill and
+ * stroke into one offscreen layer and composite the layer at [opacity]
+ * (`saveLayer`), so the stroke covers the fill edge instead of blending
+ * against it. Paint alphas exclude element opacity in that case. A leaf
+ * referencing a `filter` also refuses the paint fold (issue #198): the
+ * filter must read the element's intrinsic alpha as SourceGraphic, so
+ * the projection carries opacity here and the filter wrapper hoists it
+ * onto its [Container.opacity] for the render seam to apply POST-filter.
+ */
+data class PathLike(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val path: PathData,
+    val fill: ResolvedPaint,
+    val fillRule: FillRule,
+    val stroke: ResolvedStroke?,
+    val bounds: Rect,
+    val opacity: Float = 1f,
+    /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
+    val clip: ClipDefinition? = null,
+    /**
+     * Paint suppression from `visibility:hidden`; `false` = the shape is
+     * not drawn but still occupies layout space and contributes to
+     * bounding-box computation. Default `true` (painted).
+     */
+    val visible: Boolean = true,
+    /**
+     * Resolved `paint-order`: the sequence in which the renderer paints this
+     * shape's fill, stroke, and markers. Defaults to the canonical
+     * `FILL, STROKE, MARKERS` order so pre-existing `PathLike(...)` / `copy`
+     * / `withCtm` call sites remain source-compatible.
+     *
+     * **Known limitation:** the [PaintOrderSlot.MARKERS] arm is inert — markers are
+     * not yet implemented, so that slot paints nothing; only
+     * the relative order of fill and stroke is observable.
+     */
+    val paintOrder: ImmutableList<PaintOrderSlot> =
+        persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS),
+    /**
+     * Resolved `mix-blend-mode` for this leaf — the operator the renderer
+     * uses to composite the whole shape against the backdrop beneath it.
+     * Defaults to [BlendMode.Normal] so pre-existing `PathLike(...)` / `copy`
+     * / `withCtm` call sites remain source-compatible.
+     *
+     * A non-[BlendMode.Normal] leaf needs its OWN offscreen group layer so the
+     * shape composites against the backdrop as a single unit (fill and stroke
+     * blend together first, then the result blends down) rather than each paint
+     * blending independently. The renderer opens that layer via
+     * [com.parsleyj.vektor.render.ComposeCanvasRenderer]'s `withCompositingLayer`.
+     */
+    val blendMode: BlendMode = BlendMode.Normal,
+) : Renderable {
+    /** The stroke-outset geometry AABB ([bounds]). */
+    override val localBounds: Rect get() = bounds
+}
+
+/**
+ * A group of [Renderable] children produced from an [SvgContainer]
+ * source node.
+ *
+ * [children] preserves source-document order. [bounds] is the union of
+ * each child's [bounds] mapped into this container's local space via
+ * the child's [ctm].
+ *
+ * [opacity] is the group's compositing alpha (the source node's own
+ * `opacity`, NOT a product of ancestors — opacity does not inherit).
+ * When `< 1` the renderer must composite the children through one
+ * offscreen layer (`saveLayer`) so overlapping children darken once,
+ * not per overlap.
+ *
+ * Lives as `Renderable.Container` (FQN
+ * `com.parsleyj.vektor.core.projection.Renderable.Container`) — distinct from
+ * the top-level [SvgContainer] in the source-model hierarchy.
+ */
+data class Container(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val children: ImmutableList<Renderable>,
+    val bounds: Rect,
+    val opacity: Float = 1f,
+    /**
+     * Resolved `clip-path` region in container-local space; `null` =
+     * unclipped. Clipping the GROUP's rendered output is how
+     * `clip-path` on `<g>`/`<svg>` works — the property does not
+     * inherit into children.
+     */
+    val clip: ClipDefinition? = null,
+    /**
+     * Resolved `filter` post-effect graph applied to this group's rendered
+     * output; `null` = no filter (the common fast path).
+     *
+     * A `<g>`/`<svg>` with `filter=` carries the graph directly on its own
+     * [Container]. A filtered LEAF (rect/circle/path/text/image) is wrapped
+     * by projection in a synthetic single-child [Container] that carries
+     * the effect — the leaf itself is unmodified.
+     *
+     * When non-null, [bounds] is already outset by the graph's aggregated
+     * spread (per the [RenderEffectSpec] approximation) so parent layers and
+     * the canvas-fit pass do not clip the halo.
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. `effect == null` is the renderer's fast path — no offscreen
+     * layer is required.
+     */
+    val effect: FilterGraphSpec? = null,
+    /**
+     * Resolved `mix-blend-mode` for this group — the operator the renderer
+     * uses to composite the group's rendered output against the backdrop
+     * beneath it. Defaults to [BlendMode.Normal] so pre-existing `Container(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     *
+     * A non-[BlendMode.Normal] group implicitly isolates (its children composite
+     * into the group layer first, then the layer blends down). The renderer
+     * opens the compositing layer via `withGroupLayer` → `withCompositingLayer`.
+     */
+    val blendMode: BlendMode = BlendMode.Normal,
+    /**
+     * Resolved `isolation: isolate` for this group: when `true` the group
+     * forces a fresh, isolated compositing group for its descendants — their
+     * `mix-blend-mode` blending is confined to a transparent-black backdrop
+     * inside the group layer, instead of reaching the outer backdrop.
+     * Defaults to `false` (`isolation: auto`) so pre-existing `Container(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     *
+     * `auto` groups are already isolated implicitly by `opacity < 1`, a
+     * [effect], [clip], or a non-[BlendMode.Normal] [blendMode]; this flag
+     * captures the EXPLICIT `isolate` that forces the layer when none of those
+     * apply.
+     */
+    val isolated: Boolean = false,
+    /**
+     * Resolved `viewport-fill` background paint for this container (issue #227,
+     * currently only the root `<svg>`). When non-null, the renderer draws a filled
+     * rectangle covering [viewportRect] BEFORE the container's children, painting
+     * the SVG viewport background.
+     *
+     * `null` (the default) means no viewport background is drawn — no overhead
+     * for the common case. The paint is already opacity-folded
+     * (`viewport-fill-opacity × composed fill alpha`).
+     *
+     * **Currently** only the root `<svg>` carries a non-null value. Nested `<svg>`
+     * and `<symbol>` viewports are not currently supported (tracked #227).
+     * The [SvgSvg.Style.viewportFill] KDoc documents this scope boundary.
+     *
+     * Defaulted so all pre-existing `Container(...)` / `copy` / `withCtm` call
+     * sites remain source-compatible.
+     */
+    val viewportFill: ResolvedPaint? = null,
+    /**
+     * The viewport rectangle to fill with [viewportFill], in node-local
+     * coordinates. Non-null if and only if [viewportFill] is non-null.
+     *
+     * For the root `<svg>` this is the declared `viewBox` rect (the content
+     * canvas in user-space coordinates). When the root has no `viewBox`, this
+     * is `null` even if `viewport-fill` is authored (the viewport extent is
+     * undefined — fill is silently omitted).
+     */
+    val viewportRect: Rect? = null,
+    /**
+     * Resolved `mask` reference applied as a per-pixel coverage layer over
+     * this group's rendered output; `null` = unmasked (the common fast
+     * path). A `<g>`/`<svg>` with `mask=` carries the spec on its own
+     * [Container]; a masked LEAF is wrapped by projection in a synthetic
+     * single-child [Container] that carries the [MaskSpec] (mirroring the
+     * [effect] wrapping).
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. `mask == null` is the renderer's fast path — no offscreen
+     * coverage layer is required.
+     */
+    val mask: MaskSpec? = null,
+) : Renderable {
+    /** The union of mapped child bounds ([bounds]). */
+    override val localBounds: Rect get() = bounds
+}
+
+/**
+ * Raster content projected from an `<image>` source node.
+ *
+ * [source] is either [ImageRef.Resolved] (draw the bitmap behind the
+ * key, fitted into [dst] per [fit], clipped to [dst]) or
+ * [ImageRef.Unresolved] (draw NOTHING; the projection already
+ * reported the issue — bounds stay reserved per the lenient
+ * runtime). [opacity] is the element's composed alpha; the renderer
+ * applies it as the image draw's layer alpha.
+ */
+data class ImageLike(
+    override val nodeId: NodeId,
+    override val ctm: Affine,
+    val source: ImageRef,
+    val dst: Rect,
+    val fit: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
+    val opacity: Float = 1f,
+    /** Resolved `clip-path` region in node-local space; `null` = unclipped. */
+    val clip: ClipDefinition? = null,
+    /**
+     * Paint suppression from `visibility:hidden`; `false` = the image is
+     * not drawn but still occupies layout space and contributes to
+     * bounding-box computation. Default `true` (painted).
+     */
+    val visible: Boolean = true,
+    /**
+     * Resolved `image-rendering` scaling hint for this raster image.
+     * Defaults to [ImageRendering.Smooth] so pre-existing `ImageLike(...)`
+     * / `copy` / `withCtm` call sites remain source-compatible.
+     */
+    val imageRendering: ImageRendering = ImageRendering.Smooth,
+) : Renderable {
+    /** The destination rect the bitmap is fitted into ([dst]). */
+    override val localBounds: Rect get() = dst
+}
