@@ -1,8 +1,9 @@
 # Testing map — which suite guards which change
 
-`./gradlew check` runs everything below plus the spotless/ktlint and detekt
-KDoc gates. This page maps *the kind of change you're making* to *the tests
-that will catch you* — and to the ones you should extend.
+`./gradlew check` runs everything below plus the spotless/ktlint gate, the
+detekt KDoc gate, and `apiCheck` (the committed public-ABI dumps under
+`<module>/api/`). This page maps *the kind of change you're making* to *the
+tests that will catch you* — and to the ones you should extend.
 
 ## The suites
 

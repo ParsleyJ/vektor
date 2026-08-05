@@ -19,6 +19,17 @@ without any additional conditions. No separate CLA is required.
 - **Formatting** is enforced by [spotless](https://github.com/diffplug/spotless)
   with [ktlint](https://github.com/pinterest/ktlint) (the official code style).
   Run `./gradlew spotlessApply` before committing.
+- **Visibility is explicit.** The library modules compile with
+  `explicitApi()` in strict mode, so every declaration in a main source set
+  states its visibility (`public` / `internal` / `private`) and every public
+  function and property states its return type. Write `public` when you mean
+  it and `internal` when the declaration is implementation detail — the
+  compiler will not pick for you.
+- **The public ABI is committed.** The five library modules keep dumps under
+  `<module>/api/`; `./gradlew apiCheck` (part of `check`) fails when the
+  compiled surface drifts. If a change intentionally alters the public API,
+  run `./gradlew apiDump` and commit the updated `.api` files in the same
+  commit.
 - **Public-API documentation** is enforced by a focused
   [detekt](https://detekt.dev/) gate: every public symbol in the library and
   samples modules must have KDoc. Run `./gradlew detekt` to check.
@@ -40,10 +51,10 @@ test suite guards which change.
 ## Verifying a change
 
 ```bash
-./gradlew check        # spotless + detekt + all unit/UI tests across targets
+./gradlew check        # spotless + detekt + apiCheck + all unit/UI tests across targets
 ```
 
-`check` runs the formatting and KDoc gates plus the test suites. The
+`check` runs the formatting, KDoc and public-ABI gates plus the test suites. The
 `:vektor-render` resvg acceptance suite needs the test-suite submodule:
 
 ```bash

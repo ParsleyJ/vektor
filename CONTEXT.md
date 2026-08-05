@@ -21,6 +21,13 @@ entry points** at the short root `com.parsleyj.vektor.*`, **implementation** in
 rule, and the rationale are recorded in **ADR-0001**; the per-module Koin DI
 isolation in **ADR-0002** (`docs/adr/`).
 
+Visibility is **explicit** (issue #295): every library module compiles with
+`explicitApi()` in strict mode, so a main-source declaration must say `public`,
+`internal` or `private`, and a public function or property must state its
+return type. The five published modules additionally commit their public ABI
+under `<module>/api/` (`apiCheck` in `check`; `apiDump` to regenerate) — see
+`ARCHITECTURE.md` §API surface & gates.
+
 ## Platform / build topology
 
 VeKTor's premise is **zero platform-specific demo code**: a single Compose

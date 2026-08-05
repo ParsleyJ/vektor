@@ -65,8 +65,13 @@ git tag and any artifact publishing happen separately.
 
 ### Tooling
 
-- Quality gates wired into `./gradlew check`: spotless (ktlint) formatting and a
-  detekt public-API KDoc gate; a GitHub Actions CI workflow.
+- Quality gates wired into `./gradlew check`: spotless (ktlint) formatting, a
+  detekt public-API KDoc gate, and `apiCheck` against the committed public-ABI
+  dumps; a GitHub Actions CI workflow.
+- `explicitApi()` (strict) on every library module: visibility and public
+  return types are stated in source rather than inferred, and the five
+  published modules commit JVM + klib ABI dumps under `<module>/api/`
+  (`./gradlew apiDump` to regenerate).
 - Rendering correctness measured against the vendored resvg test suite via SSIM;
   Acceptance is ≥ 80% of in-scope entries at SSIM ≥ 90.
 

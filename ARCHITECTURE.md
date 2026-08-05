@@ -256,13 +256,39 @@ Things that appear everywhere and must be learned once:
 
 ## API surface & gates
 
-- No `explicitApi()` mode and no binary-compatibility validator yet (pre-1.0;
-  tracked in the audit epic). The public surface is governed by the ADR-0001
-  package convention, `internal` visibility, and a **detekt gate** with two
-  parts: every public symbol in library/samples modules must have KDoc, and a
-  size/complexity ratchet (existing debt grandfathered in
+- **`explicitApi()` (strict) is on** for every module applying
+  `convention.kmp-library` — `:vektor-core`, `:vektor-build`, `:vektor-parser`,
+  `:vektor-render`, `:vektor-compose`, `:vektor-samples`,
+  `:vektor-test-support`. The compiler rejects any main-source declaration
+  without an explicit visibility modifier, and any public function/property
+  without an explicit return type. **Convention (issue #295): write `public`.**
+  The pre-#295 house style of leaving intentionally-public declarations
+  unmarked is repealed — an unmarked declaration is now a compile error, so
+  `public` is a deliberate signature, and `internal` is what implementation
+  detail must say. Test source sets are unaffected.
+- **Binary-compatibility validator** — the five library modules
+  (`:vektor-core`, `:vektor-build`, `:vektor-parser`, `:vektor-render`,
+  `:vektor-compose`) each commit their public ABI under `<module>/api/`:
+  `jvm/<module>.api` (JVM ABI) and `<module>.klib.api` (the merged
+  Kotlin/Native + JS/Wasm klib ABI). `./gradlew apiCheck` fails when the
+  compiled surface drifts from the dump and runs as part of `check`;
+  `./gradlew apiDump` regenerates the dumps, and the regenerated files are
+  committed with the change that caused them. An added or removed public
+  declaration is therefore a reviewable line in the diff, not an invisible
+  side effect. `:vektor-samples` and `:vektor-test-support` are not published
+  and carry no dump — they get the compiler gate but not the ABI gate.
+  Known gap: the AGP `androidLibrary` target is not picked up by
+  binary-compatibility-validator 0.18.0, so the Android ABI is covered only
+  indirectly (via the shared `commonMain` surface in the JVM and klib dumps).
+- The layout side of the surface is still governed by the ADR-0001 package
+  convention (public entry points at the short root, implementation in the
+  nested module package, private implementation in `.internal`), plus the
+  **detekt gate**: every public symbol in library/samples modules must have
+  KDoc, and a size/complexity ratchet (existing debt grandfathered in
   `config/detekt/baseline.xml`) stops new oversized units (`./gradlew detekt`).
-- Formatting: spotless + ktlint (`./gradlew spotlessApply`).
+- Formatting: spotless + ktlint (`./gradlew spotlessApply`). ktlint's official
+  style has no redundant-visibility rule, so explicit `public` and the
+  formatter coexist without configuration.
 - Full verification: `./gradlew check` — see
   [`docs/testing-map.md`](docs/testing-map.md) for what runs and which suite
   guards which kind of change.
