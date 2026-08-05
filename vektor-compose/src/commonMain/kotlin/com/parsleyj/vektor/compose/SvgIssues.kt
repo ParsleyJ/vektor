@@ -41,14 +41,14 @@ import com.parsleyj.vektor.core.SvgIssue
  * accumulates and reads correctly, but without recomposition tracking.
  */
 @Stable
-class SvgIssues internal constructor() {
+public class SvgIssues internal constructor() {
     private val backing: SnapshotStateList<SvgIssue> = mutableStateListOf()
 
     /**
      * The issues reported so far, in emission order. Reading this inside a
      * `@Composable`/snapshot scope subscribes the reader to later [report]s.
      */
-    val issues: List<SvgIssue> get() = backing
+    public val issues: List<SvgIssue> get() = backing
 
     /** Append [issue] to [issues] in emission order. Pass as `onIssue = issues::report`. */
     internal fun report(issue: SvgIssue) {
@@ -56,7 +56,7 @@ class SvgIssues internal constructor() {
     }
 
     /** Empty the issue list (e.g. before a re-render). */
-    fun clear() {
+    public fun clear() {
         backing.clear()
     }
 }
@@ -72,4 +72,4 @@ class SvgIssues internal constructor() {
  * @return a recomposition-stable [SvgIssues] handle.
  */
 @Composable
-fun rememberSvgIssues(): SvgIssues = remember { SvgIssues() }
+public fun rememberSvgIssues(): SvgIssues = remember { SvgIssues() }

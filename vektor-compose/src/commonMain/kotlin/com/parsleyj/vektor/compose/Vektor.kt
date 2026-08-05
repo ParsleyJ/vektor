@@ -136,7 +136,7 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   overhead. See [DebugOverlay] / [computeOverlay].
  */
 @Composable
-fun Vektor(
+public fun Vektor(
     document: SvgDocument,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
@@ -423,7 +423,7 @@ fun Vektor(
  * @see Vektor
  */
 @Composable
-fun Vektor(
+public fun Vektor(
     svg: String,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,

@@ -28,7 +28,7 @@ package com.parsleyj.vektor.core.style
  * @see ResolvedStyle.direction
  * @see com.parsleyj.vektor.core.projection.ResolvedTextStyle.direction
  */
-enum class Direction {
+public enum class Direction {
     /** Left-to-right base writing direction (`ltr`). The initial value. */
     LTR,
 

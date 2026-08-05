@@ -13,13 +13,13 @@ import kotlinx.collections.immutable.ImmutableList
  * time. The closed sum enables exhaustive dispatch across all five shape
  * kinds.
  */
-sealed interface BasicShape {
+public sealed interface BasicShape {
     /**
      * `circle(<radius> at <cx> <cy>)`. [radius] is a [ShapeRadius]
      * (fixed length or a `closest-side` / `farthest-side` keyword);
      * [cx]/[cy] are the centre position.
      */
-    data class Circle(
+    public data class Circle(
         val radius: ShapeRadius,
         val cx: Length,
         val cy: Length,
@@ -29,7 +29,7 @@ sealed interface BasicShape {
      * `ellipse(<rx> <ry> at <cx> <cy>)`. [rx]/[ry] are per-axis
      * [ShapeRadius]; [cx]/[cy] are the centre position.
      */
-    data class Ellipse(
+    public data class Ellipse(
         val rx: ShapeRadius,
         val ry: ShapeRadius,
         val cx: Length,
@@ -41,7 +41,7 @@ sealed interface BasicShape {
      * axis-aligned rectangle inset from the reference box edges with
      * optional corner radii.
      */
-    data class Inset(
+    public data class Inset(
         /** Inset offset from the top edge of the reference box. */
         val top: Length,
         /** Inset offset from the right edge of the reference box. */
@@ -60,7 +60,7 @@ sealed interface BasicShape {
      * `polygon(<fill-rule>? <x> <y>, …)`: a closed polygon over the
      * listed vertices, filled by [rule].
      */
-    data class Polygon(
+    public data class Polygon(
         val rule: FillRule,
         /** Polygon vertices as (x, y) [Length] pairs in authored order. */
         val points: ImmutableList<Pair<Length, Length>>,
@@ -70,7 +70,7 @@ sealed interface BasicShape {
      * `path(<fill-rule>? "<path-data>")`: an arbitrary path region
      * filled by [rule].
      */
-    data class Path(
+    public data class Path(
         val rule: FillRule,
         /** The authored path data defining the clip region. */
         val data: PathData,
@@ -82,17 +82,17 @@ sealed interface BasicShape {
  * either a fixed [Length] or one of the two CSS sizing keywords that
  * resolve against the reference box at projection time.
  */
-sealed interface ShapeRadius {
+public sealed interface ShapeRadius {
     /** A fixed authored radius (resolves its [length]'s unit at projection). */
-    data class Fixed(
+    public data class Fixed(
         val length: Length,
     ) : ShapeRadius
 
     /** `closest-side`: the distance to the nearest reference-box edge. */
-    data object ClosestSide : ShapeRadius
+    public data object ClosestSide : ShapeRadius
 
     /** `farthest-side`: the distance to the farthest reference-box edge. */
-    data object FarthestSide : ShapeRadius
+    public data object FarthestSide : ShapeRadius
 }
 
 /**
@@ -103,7 +103,7 @@ sealed interface ShapeRadius {
  * system of this box. For SVG elements each value collapses onto the
  * element's geometry or viewport box at render time.
  */
-enum class GeometryBox {
+public enum class GeometryBox {
     /** `border-box` — the element's border box. */
     BorderBox,
 

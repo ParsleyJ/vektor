@@ -13,7 +13,7 @@ import com.parsleyj.vektor.core.projection.Renderable
  * object, not on a concrete renderer, so backends can swap behind
  * the container without touching call sites.
  */
-object SvgRenderer {
+public object SvgRenderer {
     /**
      * Draw every element of [tree] into [scope].
      *
@@ -22,7 +22,7 @@ object SvgRenderer {
      * composable path supplies `rememberTextMeasurer()` instead).
      * With a `null` measurer text nodes draw nothing.
      */
-    fun draw(
+    public fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer? = platformTextMeasurer(),

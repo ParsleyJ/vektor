@@ -9,7 +9,7 @@ import kotlinx.collections.immutable.persistentListOf
 /**
  * Coordinate-system choice for gradient geometry (`gradientUnits`).
  */
-enum class GradientUnits {
+public enum class GradientUnits {
     /** Coordinates are user-space values at reference time. */
     USER_SPACE_ON_USE,
 
@@ -18,7 +18,7 @@ enum class GradientUnits {
 }
 
 /** What a gradient paints beyond its defined vector (`spreadMethod`). */
-enum class SpreadMethod {
+public enum class SpreadMethod {
     /** Clamp to the terminal stop colors. Default. */
     PAD,
 
@@ -41,7 +41,7 @@ enum class SpreadMethod {
  *   against the referencing element's cascaded `color`.
  * @property stopOpacity per-stop alpha multiplier in `0..1` (default `1`).
  */
-data class SvgStop(
+public data class SvgStop(
     val offset: Float,
     val stopColor: Color = Color.Resolved(0f, 0f, 0f, 1f),
     val stopOpacity: Float = 1f,
@@ -74,13 +74,13 @@ data class SvgStop(
  * @property stops the color stops; empty means "inherit via [href]".
  * @property color the element's `color`, feeding `stop-color="currentColor"`.
  */
-sealed interface SvgGradient : SvgNode {
-    val gradientUnits: GradientUnits?
-    val gradientTransform: Affine?
-    val spreadMethod: SpreadMethod?
-    val href: String?
-    val stops: ImmutableList<SvgStop>
-    val color: Color?
+public sealed interface SvgGradient : SvgNode {
+    public val gradientUnits: GradientUnits?
+    public val gradientTransform: Affine?
+    public val spreadMethod: SpreadMethod?
+    public val href: String?
+    public val stops: ImmutableList<SvgStop>
+    public val color: Color?
 }
 
 /**
@@ -117,7 +117,7 @@ sealed interface SvgGradient : SvgNode {
  * @property color the element's `color`, feeding `stop-color="currentColor"`.
  */
 @ConsistentCopyVisibility
-data class SvgLinearGradient internal constructor(
+public data class SvgLinearGradient internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     val x1: Length? = null,
@@ -158,7 +158,7 @@ data class SvgLinearGradient internal constructor(
  * @property color the element's `color`, feeding `stop-color="currentColor"`.
  */
 @ConsistentCopyVisibility
-data class SvgRadialGradient internal constructor(
+public data class SvgRadialGradient internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     val cx: Length? = null,

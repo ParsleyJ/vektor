@@ -9,7 +9,7 @@ package com.parsleyj.vektor.core.geometry
  * @property width extent along x.
  * @property height extent along y.
  */
-data class Size(
+public data class Size(
     val width: Float,
     val height: Float,
 ) {

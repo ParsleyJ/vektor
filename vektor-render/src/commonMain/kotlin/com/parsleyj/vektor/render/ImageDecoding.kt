@@ -22,7 +22,7 @@ internal class BitmapKey(
  * Android. Undecodable payloads yield `null` per the [ImageDecoder]
  * contract — never an exception.
  */
-object DefaultImageDecoder : ImageDecoder {
+public object DefaultImageDecoder : ImageDecoder {
     override suspend fun decode(bytes: ByteArray): DecodedImage? =
         decodeImageBytes(bytes)?.let { DecodedImage(it.width, it.height, BitmapKey(it)) }
 }

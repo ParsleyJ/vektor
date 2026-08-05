@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
  * dropped at parse time (an Info [SvgIssue]) and never become a
  * [FilterPrimitive].
  */
-sealed interface FilterPrimitive {
+public sealed interface FilterPrimitive {
     /**
      * The primitive's `in` attribute verbatim (issue #196): the name of the
      * input this primitive consumes — a well-known keyword (`SourceGraphic`,
@@ -24,7 +24,7 @@ sealed interface FilterPrimitive {
      * primitive). Name→node resolution happens at projection time in
      * `FilterProjection`; the model carries the raw string.
      */
-    val input: String?
+    public val input: String?
 
     /**
      * The primitive's `result` attribute verbatim (issue #196): the name under
@@ -32,7 +32,7 @@ sealed interface FilterPrimitive {
      * `in`/`in2`. `null` = unnamed (only implicitly consumable as "previous
      * output"). Scoping is last-definition-wins, resolved at projection time.
      */
-    val result: String?
+    public val result: String?
 
     /**
      * The primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
@@ -40,7 +40,7 @@ sealed interface FilterPrimitive {
      * Resolved against `primitiveUnits` at projection time (issue #215/#235,
      * the F3 region wave); unset components fall back to the filter region.
      */
-    val subregion: FilterSubregion?
+    public val subregion: FilterSubregion?
 
     /**
      * `feGaussianBlur`: a symmetric Gaussian blur with standard deviation
@@ -49,7 +49,7 @@ sealed interface FilterPrimitive {
      * **Gotcha:** the optional second (y-axis) σ value in `stdDeviation`
      * is ignored — x and y always use the same value in this subset.
      */
-    data class GaussianBlur(
+    public data class GaussianBlur(
         /** Gaussian σ in user units — the blur radius as defined by SVG. */
         val stdDeviation: Float,
         override val subregion: FilterSubregion? = null,
@@ -70,7 +70,7 @@ sealed interface FilterPrimitive {
      * pre-multiplied [Color.Resolved] and need not apply [floodOpacity]
      * separately.
      */
-    data class DropShadow(
+    public data class DropShadow(
         /** Shadow X offset in user units. */
         val dx: Float,
         /** Shadow Y offset in user units. */
@@ -115,7 +115,7 @@ sealed interface FilterPrimitive {
      * `width`, `height` on the `<feFlood>` element) are NOT currently honored —
      * feFlood always fills the default filter region.
      */
-    data class Flood(
+    public data class Flood(
         /** Resolved flood colour (before opacity multiplication). */
         val floodColor: Color.Resolved,
         /** Flood alpha multiplier (`flood-opacity`), 0..1. */
@@ -143,7 +143,7 @@ sealed interface FilterPrimitive {
      * non-20-element `values` attribute further degrades to the identity
      * matrix. Both are silent (no issue emitted).
      */
-    data class ColorMatrix(
+    public data class ColorMatrix(
         /** The `type`-selected colour transform (see [ColorMatrixType]). */
         val type: ColorMatrixType,
         override val subregion: FilterSubregion? = null,
@@ -170,7 +170,7 @@ sealed interface FilterPrimitive {
      * (`matrix`); for `feFunc*` the SVG spec §15.11 lacuna IS `identity`, so
      * the two primitives degrade differently on a missing `type`.
      */
-    data class ComponentTransfer(
+    public data class ComponentTransfer(
         /** Transfer function for the red channel (`feFuncR`). */
         val r: TransferFunction,
         /** Transfer function for the green channel (`feFuncG`). */
@@ -204,7 +204,7 @@ sealed interface FilterPrimitive {
      * is silently ignored. Content authored in fractional OBB units will render
      * with the wrong offset until this gap is closed.
      */
-    data class Offset(
+    public data class Offset(
         /** X offset in user units. */
         val dx: Float,
         /** Y offset in user units. */
@@ -243,7 +243,7 @@ sealed interface FilterPrimitive {
      * **Gotcha:** an absent or unknown `operator` keyword falls back to
      * `erode` (SVG §15.21 lacuna).
      */
-    data class Morphology(
+    public data class Morphology(
         /** Erode vs. dilate (the SVG `operator` keyword). */
         val operator: MorphologyOperator,
         /** Kernel half-extent on the X axis, in user units. */
@@ -289,7 +289,7 @@ sealed interface FilterPrimitive {
      * **Gotcha:** `kernelUnitLength` and `primitiveUnits=objectBoundingBox` scaling
      * are NOT currently applied — a documented gap.
      */
-    data class ConvolveMatrix(
+    public data class ConvolveMatrix(
         /** Kernel width in cells (`order` X component). */
         val orderX: Int,
         /** Kernel height in cells (`order` Y component). */
@@ -343,7 +343,7 @@ sealed interface FilterPrimitive {
      * [com.parsleyj.vektor.core.style.BlendMode] (same keyword set as
      * `mix-blend-mode`, ADR-0009).
      */
-    data class Blend(
+    public data class Blend(
         /** The blend operator (`mode`); [com.parsleyj.vektor.core.style.BlendMode.Normal] lacuna. */
         val mode: com.parsleyj.vektor.core.style.BlendMode,
         /** The backdrop input (`in2` attribute verbatim; same resolution rules as [input]). */
@@ -359,7 +359,7 @@ sealed interface FilterPrimitive {
      * per-channel formula `k1·i1·i2 + k2·i1 + k3·i2 + k4` on premultiplied
      * values, clamped to [0, 1] (SVG §15.13). Two-input; requires #196.
      */
-    data class Composite(
+    public data class Composite(
         /** The compositing operator; [CompositeOperator.Over] lacuna. */
         val operator: CompositeOperator,
         /** Arithmetic coefficient k1 (ignored for Porter-Duff operators). */
@@ -387,7 +387,7 @@ sealed interface FilterPrimitive {
      * document order; a `null` entry follows the standard unset-`in`
      * resolution rules of the enclosing merge primitive.
      */
-    data class Merge(
+    public data class Merge(
         /** Each `feMergeNode`'s `in` reference, bottom-to-top document order. */
         val nodeInputs: ImmutableList<String?>,
         override val subregion: FilterSubregion? = null,
@@ -406,7 +406,7 @@ sealed interface FilterPrimitive {
      * **Gotcha:** the channel-selector lacuna is [DisplacementChannel.A]
      * (alpha), and the `scale` lacuna is `0` (identity displacement).
      */
-    data class DisplacementMap(
+    public data class DisplacementMap(
         /** Displacement magnitude in user units (`scale`); 0 = identity. */
         val scale: Float,
         /** Channel of [input2] driving the X offset; [DisplacementChannel.A] lacuna. */
@@ -428,7 +428,7 @@ sealed interface FilterPrimitive {
      * is this node's own resolved subregion (each falling back to the filter
      * region when unset).
      */
-    data class Tile(
+    public data class Tile(
         override val subregion: FilterSubregion? = null,
         override val input: String? = null,
         override val result: String? = null,
@@ -441,7 +441,7 @@ sealed interface FilterPrimitive {
      * unrecognised light source disables the primitive (renders nothing —
      * matching resvg).
      */
-    data class DiffuseLighting(
+    public data class DiffuseLighting(
         /** Bump-map height scale (`surfaceScale`, lacuna 1). */
         val surfaceScale: Float,
         /** Diffuse reflection constant kd (`diffuseConstant`, lacuna 1). */
@@ -460,7 +460,7 @@ sealed interface FilterPrimitive {
      * `ks · (N·H)^specularExponent · lightColor` over [input]'s alpha bump
      * map (SVG §15.25). Same light-source rules as [DiffuseLighting].
      */
-    data class SpecularLighting(
+    public data class SpecularLighting(
         /** Bump-map height scale (`surfaceScale`, lacuna 1). */
         val surfaceScale: Float,
         /** Specular reflection constant ks (`specularConstant`, lacuna 1). */
@@ -481,7 +481,7 @@ sealed interface FilterPrimitive {
      * GENERATOR filling the primitive's subregion (SVG §15.24). Like
      * [Flood], it consumes no input.
      */
-    data class Turbulence(
+    public data class Turbulence(
         /** X base frequency (`baseFrequency` first value, lacuna 0). */
         val baseFrequencyX: Float,
         /** Y base frequency (second value; mirrors X when single-valued). */
@@ -510,7 +510,7 @@ sealed interface FilterPrimitive {
      * pipeline as `<image>` (the [image] slot is populated by the asset
      * pass), fragment hrefs re-enter projection with a recursion guard.
      */
-    data class Image(
+    public data class Image(
         /** The `href`/`xlink:href` attribute verbatim. */
         val href: String,
         /** The `preserveAspectRatio` fit policy for raster hrefs. */
@@ -528,9 +528,9 @@ sealed interface FilterPrimitive {
  * The light source of a lighting primitive (issue #212): exactly one of
  * `feDistantLight` / `fePointLight` / `feSpotLight` (SVG §15.8.2).
  */
-sealed interface LightSource {
+public sealed interface LightSource {
     /** `feDistantLight`: parallel light from ([azimuth], [elevation]) degrees. */
-    data class Distant(
+    public data class Distant(
         /** Direction angle in the XY plane, degrees clockwise from +x. */
         val azimuth: Float,
         /** Direction angle from the XY plane towards +z, degrees. */
@@ -538,7 +538,7 @@ sealed interface LightSource {
     ) : LightSource
 
     /** `fePointLight`: an omnidirectional light at ([x], [y], [z]) user units. */
-    data class Point(
+    public data class Point(
         /** Light X position in user units. */
         val x: Float,
         /** Light Y position in user units. */
@@ -548,7 +548,7 @@ sealed interface LightSource {
     ) : LightSource
 
     /** `feSpotLight`: a cone light at ([x], [y], [z]) aimed at the pointsAt target. */
-    data class Spot(
+    public data class Spot(
         /** Light X position in user units. */
         val x: Float,
         /** Light Y position in user units. */
@@ -577,24 +577,24 @@ sealed interface LightSource {
  * **Gotcha:** the §15.13 lacuna for an absent or unrecognised `operator` is
  * [Over].
  */
-sealed interface CompositeOperator {
+public sealed interface CompositeOperator {
     /** `operator="over"` (the lacuna): source over destination. */
-    data object Over : CompositeOperator
+    public data object Over : CompositeOperator
 
     /** `operator="in"`: source where the destination has coverage. */
-    data object In : CompositeOperator
+    public data object In : CompositeOperator
 
     /** `operator="out"`: source where the destination has NO coverage. */
-    data object Out : CompositeOperator
+    public data object Out : CompositeOperator
 
     /** `operator="atop"`: source atop the destination's coverage. */
-    data object Atop : CompositeOperator
+    public data object Atop : CompositeOperator
 
     /** `operator="xor"`: coverage where exactly one input covers. */
-    data object Xor : CompositeOperator
+    public data object Xor : CompositeOperator
 
     /** `operator="arithmetic"`: `k1·i1·i2 + k2·i1 + k3·i2 + k4` per channel. */
-    data object Arithmetic : CompositeOperator
+    public data object Arithmetic : CompositeOperator
 }
 
 /**
@@ -606,18 +606,18 @@ sealed interface CompositeOperator {
  *
  * **Gotcha:** the §15.15 lacuna is [A] (alpha), not [R].
  */
-sealed interface DisplacementChannel {
+public sealed interface DisplacementChannel {
     /** The red channel. */
-    data object R : DisplacementChannel
+    public data object R : DisplacementChannel
 
     /** The green channel. */
-    data object G : DisplacementChannel
+    public data object G : DisplacementChannel
 
     /** The blue channel. */
-    data object B : DisplacementChannel
+    public data object B : DisplacementChannel
 
     /** The alpha channel (also the §15.15 lacuna). */
-    data object A : DisplacementChannel
+    public data object A : DisplacementChannel
 }
 
 /**
@@ -631,18 +631,18 @@ sealed interface DisplacementChannel {
  * **Gotcha:** the SVG §15.21 lacuna for an absent or unrecognised `operator`
  * attribute is `erode` (not `dilate`).
  */
-sealed interface MorphologyOperator {
+public sealed interface MorphologyOperator {
     /**
      * `operator="erode"` (also the §15.21 lacuna): the per-channel MIN over
      * the kernel — shrinks/thins the source graphic.
      */
-    data object Erode : MorphologyOperator
+    public data object Erode : MorphologyOperator
 
     /**
      * `operator="dilate"`: the per-channel MAX over the kernel — grows/fattens
      * the source graphic and expands its bounds.
      */
-    data object Dilate : MorphologyOperator
+    public data object Dilate : MorphologyOperator
 }
 
 /**
@@ -655,23 +655,23 @@ sealed interface MorphologyOperator {
  * **Gotcha:** the §15.18 lacuna for an absent or unrecognised `edgeMode` attribute
  * is [Duplicate] (not [None]).
  */
-sealed interface ConvolveEdgeMode {
+public sealed interface ConvolveEdgeMode {
     /**
      * `edgeMode="duplicate"` (also the §15.18 lacuna): out-of-bounds samples
      * clamp to the nearest source-image edge pixel.
      */
-    data object Duplicate : ConvolveEdgeMode
+    public data object Duplicate : ConvolveEdgeMode
 
     /**
      * `edgeMode="wrap"`: out-of-bounds samples tile (wrap) to the opposite edge.
      */
-    data object Wrap : ConvolveEdgeMode
+    public data object Wrap : ConvolveEdgeMode
 
     /**
      * `edgeMode="none"`: out-of-bounds samples are treated as transparent black
      * (RGBA 0,0,0,0).
      */
-    data object None : ConvolveEdgeMode
+    public data object None : ConvolveEdgeMode
 }
 
 /**
@@ -689,12 +689,12 @@ sealed interface ConvolveEdgeMode {
  * keyword degrades to [Identity] (the channel passes through unchanged);
  * a malformed `tableValues` likewise degrades to [Identity].
  */
-sealed interface TransferFunction {
+public sealed interface TransferFunction {
     /**
      * `type="identity"` (also the lacuna / absent-child default): the
      * channel passes through unchanged — output equals input.
      */
-    data object Identity : TransferFunction
+    public data object Identity : TransferFunction
 
     /**
      * `type="table"`: piecewise-linear interpolation across the
@@ -707,7 +707,7 @@ sealed interface TransferFunction {
      * `equals`/`hashCode`, keeping the owning [FilterPrimitive.ComponentTransfer]
      * value-comparable.
      */
-    data class Table(
+    public data class Table(
         /** The `tableValues` interpolation knots, in author order (each 0..1). */
         val values: ImmutableList<Float>,
     ) : TransferFunction
@@ -718,7 +718,7 @@ sealed interface TransferFunction {
      * `n` equal bins and the output is the table entry for the bin
      * containing the input (no interpolation).
      */
-    data class Discrete(
+    public data class Discrete(
         /** The `tableValues` step levels, in author order (each 0..1). */
         val values: ImmutableList<Float>,
     ) : TransferFunction
@@ -727,7 +727,7 @@ sealed interface TransferFunction {
      * `type="linear"`: an affine remap `output = slope·input + intercept`
      * (SVG §15.11). Defaults are `slope=1`, `intercept=0` (the identity).
      */
-    data class Linear(
+    public data class Linear(
         /** The `slope` coefficient (default 1). */
         val slope: Float,
         /** The `intercept` bias (default 0). */
@@ -739,7 +739,7 @@ sealed interface TransferFunction {
      * (SVG §15.11). Defaults are `amplitude=1`, `exponent=1`, `offset=0`
      * (the identity).
      */
-    data class Gamma(
+    public data class Gamma(
         /** The `amplitude` coefficient (default 1). */
         val amplitude: Float,
         /** The `exponent` power (default 1). */
@@ -766,7 +766,7 @@ sealed interface TransferFunction {
  * resvg reference (a known limitation; see [com.parsleyj.vektor.core.projection.RenderEffectSpec]
  * limitations note).
  */
-sealed interface ColorMatrixType {
+public sealed interface ColorMatrixType {
     /**
      * `type="matrix"`: an explicit 5×4 RGBA colour matrix supplied by the
      * author, passed through to [RenderEffectSpec.ColorMatrix.matrix] without
@@ -783,7 +783,7 @@ sealed interface ColorMatrixType {
      * more values, or when any token is non-numeric. Renderers receive the
      * already-validated list and may assume size == 20.
      */
-    data class Matrix(
+    public data class Matrix(
         /** The 20 RGBA matrix coefficients, row-major (R/G/B/A rows × R/G/B/A/bias cols). */
         val values: ImmutableList<Float>,
     ) : ColorMatrixType
@@ -797,7 +797,7 @@ sealed interface ColorMatrixType {
      * <0 inverts hue). The projection expands [s] to the 20-float SVG
      * spec §15.10 saturate matrix.
      */
-    data class Saturate(
+    public data class Saturate(
         /** Saturation factor; `0` = greyscale, `1` = identity. */
         val s: Float,
     ) : ColorMatrixType
@@ -812,7 +812,7 @@ sealed interface ColorMatrixType {
      * [degrees] is valid; 360° returns a matrix numerically close to
      * identity (floating-point rounding may introduce tiny deviations).
      */
-    data class HueRotate(
+    public data class HueRotate(
         /** Hue rotation angle in degrees; any real value accepted. */
         val degrees: Float,
     ) : ColorMatrixType
@@ -827,5 +827,5 @@ sealed interface ColorMatrixType {
      * specified in SVG §15.10). The `values` attribute is ignored by the
      * SVG spec and is not parsed.
      */
-    data object LuminanceToAlpha : ColorMatrixType
+    public data object LuminanceToAlpha : ColorMatrixType
 }

@@ -29,7 +29,7 @@ import org.koin.core.module.Module
  * @param block the code run against the overridden container.
  * @return whatever [block] returns.
  */
-inline fun <T> withModuleOverride(
+public inline fun <T> withModuleOverride(
     koin: Koin,
     defaultModule: Module,
     override: Module,

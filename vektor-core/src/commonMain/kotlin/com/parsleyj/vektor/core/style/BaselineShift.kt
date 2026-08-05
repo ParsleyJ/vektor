@@ -21,7 +21,7 @@ package com.parsleyj.vektor.core.style
  * @see com.parsleyj.vektor.core.projection.ResolvedTextRun.baselineShift
  * @see com.parsleyj.vektor.core.style.SvgInitialValues.BASELINE_SHIFT
  */
-sealed interface BaselineShift {
+public sealed interface BaselineShift {
     /**
      * No shift — the element's baseline aligns with its parent's.
      *
@@ -29,7 +29,7 @@ sealed interface BaselineShift {
      * during accumulation, it contributes `0` to the running shift total;
      * it does NOT reset a previously accumulated shift from an ancestor.
      */
-    data object Baseline : BaselineShift
+    public data object Baseline : BaselineShift
 
     /**
      * Shift to the subscript baseline (downward).
@@ -38,7 +38,7 @@ sealed interface BaselineShift {
      * declaring element, resolved at layout time. The fraction is
      * approximately 1/3 em, SSIM-tuned.
      */
-    data object Sub : BaselineShift
+    public data object Sub : BaselineShift
 
     /**
      * Shift to the superscript baseline (upward).
@@ -47,7 +47,7 @@ sealed interface BaselineShift {
      * declaring element, resolved at layout time. The fraction is
      * approximately 1/3 em, SSIM-tuned.
      */
-    data object Super : BaselineShift
+    public data object Super : BaselineShift
 
     /**
      * An explicit `<length>` raise in user units (positive = upward).
@@ -58,7 +58,7 @@ sealed interface BaselineShift {
      *
      * @property userUnits the vertical raise in user units; negative shifts downward.
      */
-    data class Length(
+    public data class Length(
         val userUnits: Float,
     ) : BaselineShift
 
@@ -74,7 +74,7 @@ sealed interface BaselineShift {
      *
      * @property fraction the percentage as a decimal fraction (e.g. `0.5` for 50%).
      */
-    data class Percentage(
+    public data class Percentage(
         val fraction: Float,
     ) : BaselineShift
 }

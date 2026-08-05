@@ -61,7 +61,7 @@ private val FlashHighlightColor = Color(0xFFFFEB3B.toInt())
  * @see Vektor
  */
 @Immutable
-data class DebugOverlay(
+public data class DebugOverlay(
     val bounds: Boolean = false,
     val ids: Boolean = false,
     val slots: Boolean = false,
@@ -83,7 +83,7 @@ data class DebugOverlay(
  *   rect at decaying alpha.
  */
 @Immutable
-data class FlashConfig(
+public data class FlashConfig(
     val fadeMillis: Long = 450L,
     val color: Color = FlashHighlightColor,
 )
@@ -100,7 +100,7 @@ data class FlashConfig(
  * @property kind the visual category; drives stroke colour, fill, and line width when
  *   the item is rendered.
  */
-data class OverlayItem(
+public data class OverlayItem(
     val rect: Rect,
     val label: String?,
     val kind: OverlayKind,
@@ -110,7 +110,7 @@ data class OverlayItem(
  * Visual category for an [OverlayItem]; controls the colour and fill applied during
  * rendering.
  */
-enum class OverlayKind {
+public enum class OverlayKind {
     /** The axis-aligned bounding box of a drawable node (geometry, image, text, or container). */
     NodeBounds,
 
@@ -132,7 +132,7 @@ enum class OverlayKind {
  * @param overlay the set of flags controlling which items are emitted.
  * @return the overlay primitives to render, in tree-walk order (parent before children).
  */
-fun computeOverlay(
+public fun computeOverlay(
     canvasTree: List<Renderable>,
     overlay: DebugOverlay,
 ): List<OverlayItem> {
@@ -299,7 +299,7 @@ private fun drawOverlayLabel(
  *   spurious diffs.
  * @return a map from every node's id to its composed rect in [canvasTree]'s space.
  */
-fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
+public fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
     val out = mutableMapOf<NodeId, Rect>()
     accumulateSnapshot(canvasTree, Affine.identity(), out)
     return out
@@ -317,7 +317,7 @@ fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
  * @param curr the current snapshot.
  * @return the ids present in [curr] that are new or whose rect differs from [prev].
  */
-fun flashDiff(
+public fun flashDiff(
     prev: Map<NodeId, Rect>,
     curr: Map<NodeId, Rect>,
 ): Set<NodeId> = curr.keys.filter { it !in prev || prev[it] != curr[it] }.toSet()
@@ -334,7 +334,7 @@ fun flashDiff(
  * @param fadeMillis the total fade duration, in milliseconds.
  * @return the alpha multiplier in `[0f, 1f]`.
  */
-fun flashAlpha(
+public fun flashAlpha(
     start: Long,
     now: Long,
     fadeMillis: Long,

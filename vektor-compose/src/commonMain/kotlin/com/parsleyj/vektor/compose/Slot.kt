@@ -43,10 +43,10 @@ import com.parsleyj.vektor.core.model.SvgNode
  * rather than silent. See [SlotInfo.ctm].
  */
 @Immutable
-class SlotResolver(
-    val keys: Any?,
-    val matches: (SvgNode) -> Boolean,
-    val content: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
+public class SlotResolver(
+    public val keys: Any?,
+    public val matches: (SvgNode) -> Boolean,
+    public val content: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
 )
 
 /**
@@ -58,7 +58,7 @@ class SlotResolver(
  * re-projects on resize); pass a value that changes whenever [resolve]
  * would decide differently to drive re-projection.
  */
-fun slotResolver(
+public fun slotResolver(
     keys: Any? = Unit,
     resolve: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?,
 ): SlotResolver =
@@ -89,7 +89,7 @@ fun slotResolver(
  * [node] (and usually [bounds]/[ctm]), so the box recomposes.
  */
 @Immutable
-data class SlotInfo(
+public data class SlotInfo(
     val bounds: Rect,
     val ctm: Affine,
     val node: SvgNode,

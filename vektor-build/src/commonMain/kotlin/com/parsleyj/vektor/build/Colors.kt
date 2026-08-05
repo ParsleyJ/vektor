@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.paint.Color
  * required by [Color.Resolved]. Alpha is always 1 (fully opaque).
  * For a transparent variant see [rgba].
  */
-fun rgb(
+public fun rgb(
     r: Int,
     g: Int,
     b: Int,
@@ -21,7 +21,7 @@ fun rgb(
  * RGB channels are divided by 255; alpha is taken as-is in the `[0, 1]` range.
  * For a fully opaque shorthand see [rgb].
  */
-fun rgba(
+public fun rgba(
     r: Int,
     g: Int,
     b: Int,
@@ -37,7 +37,7 @@ fun rgba(
  *
  * Throws [IllegalArgumentException] if the value cannot be parsed.
  */
-fun hex(value: String): Color =
+public fun hex(value: String): Color =
     requireNotNull(Color.parse(if (value.startsWith("#")) value else "#$value")) {
         "not a valid hex color: $value"
     }
@@ -52,5 +52,5 @@ fun hex(value: String): Color =
  * Throws [IllegalArgumentException] on unparseable input — use [Color.parse]
  * directly if you need a nullable result instead.
  */
-fun color(css: String): Color =
+public fun color(css: String): Color =
     requireNotNull(Color.parse(css)) { "not a valid CSS color: $css" }

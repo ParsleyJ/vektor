@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.model.setAttrInternal
  * @throws IllegalArgumentException when [id] is not in the document
  * or its node type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.set(
+public fun <N : SvgNode, V> SvgDocument.set(
     id: NodeId,
     attr: Attribute<N, V>,
     value: V,
@@ -35,7 +35,7 @@ fun <N : SvgNode, V> SvgDocument.set(
  * @throws IllegalArgumentException when [id] is not in the document
  * or its node type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.get(
+public fun <N : SvgNode, V> SvgDocument.get(
     id: NodeId,
     attr: Attribute<N, V>,
 ): V = getAttrInternal(id, attr)
@@ -51,7 +51,7 @@ fun <N : SvgNode, V> SvgDocument.get(
  * @throws IllegalArgumentException when no node carries [svgId], or when the
  * matched node's type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.set(
+public fun <N : SvgNode, V> SvgDocument.set(
     svgId: String,
     attr: Attribute<N, V>,
     value: V,
@@ -67,7 +67,7 @@ fun <N : SvgNode, V> SvgDocument.set(
  * @throws IllegalArgumentException when no node carries [svgId], or when the
  * matched node's type does not match [attr]'s receiver type.
  */
-fun <N : SvgNode, V> SvgDocument.get(
+public fun <N : SvgNode, V> SvgDocument.get(
     svgId: String,
     attr: Attribute<N, V>,
 ): V = getAttrInternal(nodeIdForSvgId(svgId), attr)
@@ -80,7 +80,7 @@ fun <N : SvgNode, V> SvgDocument.get(
  * @throws IllegalArgumentException when [parentId] is not in the
  * document or does not identify a container.
  */
-fun SvgDocument.append(
+public fun SvgDocument.append(
     parentId: NodeId,
     child: SvgNode,
 ): SvgDocument = appendInternal(parentId, child)
@@ -92,7 +92,7 @@ fun SvgDocument.append(
  * @throws IllegalArgumentException when [nodeId] is the root or is not
  * in the document (the root cannot be removed).
  */
-fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(nodeId)
+public fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(nodeId)
 
 /**
  * Replace the node at [nodeId] with [new]. [new] adopts [nodeId]'s
@@ -102,7 +102,7 @@ fun SvgDocument.remove(nodeId: NodeId): SvgDocument = removeInternal(nodeId)
  * @throws IllegalArgumentException when [nodeId] is the root or is not
  * in the document (the root cannot be replaced).
  */
-fun SvgDocument.replace(
+public fun SvgDocument.replace(
     nodeId: NodeId,
     new: SvgNode,
 ): SvgDocument = replaceInternal(nodeId, new)

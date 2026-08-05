@@ -10,12 +10,12 @@ package com.parsleyj.vektor.core.style
  * "no clip", so the absence is carried by the nullable field rather
  * than a variant here.
  */
-sealed interface ClipPathValue {
+public sealed interface ClipPathValue {
     /**
      * The `url(#id)` form: clip to the `<clipPath>` element identified
      * by the bare fragment [id].
      */
-    data class Ref(
+    public data class Ref(
         val id: String,
     ) : ClipPathValue
 
@@ -24,7 +24,7 @@ sealed interface ClipPathValue {
      * [referenceBox]. Produced from `circle(...)`, `ellipse(...)`,
      * `inset(...)`, `polygon(...)`, and `path(...)` CSS values.
      */
-    data class Shape(
+    public data class Shape(
         val shape: BasicShape,
         val referenceBox: GeometryBox,
     ) : ClipPathValue

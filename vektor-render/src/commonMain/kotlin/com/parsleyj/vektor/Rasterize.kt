@@ -98,7 +98,7 @@ private val SLOT_NONE: (SvgNode) -> Boolean = { false }
  * @return a [RasterizeResult] carrying the `size.width × size.height` pixel
  *   bitmap and the issues emitted during the render.
  */
-suspend fun rasterize(
+public suspend fun rasterize(
     document: SvgDocument,
     size: IntSize,
     density: Density = Density(1f),
@@ -402,7 +402,7 @@ private class IssueCollector(
  * @return the encoded byte stream.
  * @throws IllegalArgumentException if [quality] is outside `0..100`.
  */
-fun ImageBitmap.encode(
+public fun ImageBitmap.encode(
     format: ImageFormat,
     quality: Int = 100,
 ): ByteArray {
@@ -422,7 +422,7 @@ fun ImageBitmap.encode(
  *
  * @throws IllegalArgumentException if [quality] is outside `0..100`.
  */
-suspend fun rasterizeTo(
+public suspend fun rasterizeTo(
     document: SvgDocument,
     size: IntSize,
     format: ImageFormat,
@@ -455,7 +455,7 @@ suspend fun rasterizeTo(
  * `rasterize(...).encode(ImageFormat.PNG)` and pays one render-pipeline
  * pass plus one PNG encode per call.
  */
-suspend fun rasterizeToPng(
+public suspend fun rasterizeToPng(
     document: SvgDocument,
     size: IntSize,
     density: Density = Density(1f),

@@ -23,9 +23,9 @@ import kotlinx.collections.immutable.ImmutableList
  * Distinct from [Paint] (the as-authored, pre-cascade form), which still
  * carries [Paint.CurrentColor].
  */
-sealed interface ResolvedPaint {
+public sealed interface ResolvedPaint {
     /** `fill="none"` / `stroke="none"` — the primitive is not painted. */
-    data object None : ResolvedPaint
+    public data object None : ResolvedPaint
 
     /**
      * A flat fill of [color].
@@ -35,7 +35,7 @@ sealed interface ResolvedPaint {
      * premultiplied into [Color.Resolved.a]. Renderers must not apply any
      * further opacity multiplier.
      */
-    data class Solid(
+    public data class Solid(
         val color: Color.Resolved,
     ) : ResolvedPaint
 
@@ -58,18 +58,18 @@ sealed interface ResolvedPaint {
      * @property spread how the gradient paints beyond its defined vector.
      * @property alpha composed paint opacity applied as a uniform layer alpha.
      */
-    sealed interface Gradient : ResolvedPaint {
+    public sealed interface Gradient : ResolvedPaint {
         /** The resolved color stops, in offset order. */
-        val stops: ImmutableList<ResolvedStop>
+        public val stops: ImmutableList<ResolvedStop>
 
         /** The shader's local matrix (units mapping ∘ gradientTransform). */
-        val transform: Affine
+        public val transform: Affine
 
         /** How the gradient paints beyond its defined vector. */
-        val spread: SpreadMethod
+        public val spread: SpreadMethod
 
         /** Composed paint opacity applied as a uniform layer alpha. */
-        val alpha: Float
+        public val alpha: Float
     }
 
     /**
@@ -78,7 +78,7 @@ sealed interface ResolvedPaint {
      * @property from the gradient-vector start point.
      * @property to the gradient-vector end point.
      */
-    data class Linear(
+    public data class Linear(
         val from: Point,
         val to: Point,
         override val stops: ImmutableList<ResolvedStop>,
@@ -100,7 +100,7 @@ sealed interface ResolvedPaint {
      * @property focal the focal point, non-null only when it differs from [center].
      * @property focalRadius the SVG2 focal-circle radius (`fr`).
      */
-    data class Radial(
+    public data class Radial(
         val center: Point,
         val radius: Float,
         val focal: Point?,
@@ -128,7 +128,7 @@ sealed interface ResolvedPaint {
      * @property transform the shader's local matrix (units mapping ∘ patternTransform).
      * @property alpha composed paint opacity applied as a uniform layer alpha.
      */
-    data class Pattern(
+    public data class Pattern(
         val tile: ImmutableList<Renderable>,
         val tileRect: Rect,
         val transform: Affine,
@@ -142,7 +142,7 @@ sealed interface ResolvedPaint {
  * @property offset position along the gradient vector, in `0..1`.
  * @property color the stop color with `stop-opacity` premultiplied in.
  */
-data class ResolvedStop(
+public data class ResolvedStop(
     val offset: Float,
     val color: Color.Resolved,
 )
@@ -168,7 +168,7 @@ data class ResolvedStop(
  * @property dashArray normalized dash pattern (even-length or empty, non-negative).
  * @property dashOffset starting offset into the dash pattern.
  */
-data class ResolvedStroke(
+public data class ResolvedStroke(
     val paint: ResolvedPaint,
     val width: Float,
     val lineCap: StrokeLineCap,

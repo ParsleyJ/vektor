@@ -57,7 +57,7 @@ import com.parsleyj.vektor.core.style.CascadeStyle
  * @see List.toCanvas
  * @see viewBoxFit
  */
-fun SvgDocument.renderTree(
+public fun SvgDocument.renderTree(
     isSlot: (SvgNode) -> Boolean = { false },
     viewport: Rect? = null,
     onIssue: (SvgIssue) -> Unit = {},
@@ -87,7 +87,7 @@ fun SvgDocument.renderTree(
  * estimate only — true glyph metrics are unavailable at this layer, so the
  * returned bounds may under-report text extents.
  */
-fun SvgDocument.intrinsicBounds(): Rect =
+public fun SvgDocument.intrinsicBounds(): Rect =
     renderTree().fold(Rect(0f, 0f, 0f, 0f)) { acc, r ->
         val mapped = mappedBounds(r)
         if (acc.isEmpty) {

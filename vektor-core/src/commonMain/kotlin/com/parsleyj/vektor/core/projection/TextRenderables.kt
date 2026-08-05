@@ -27,7 +27,7 @@ import kotlinx.collections.immutable.persistentListOf
  * One `textLength` group (issue #200): the exact advance the group's runs
  * must occupy and how the delta vs the natural advance is absorbed.
  */
-data class TextLengthGroup(
+public data class TextLengthGroup(
     /** Target advance in user units (resolved `textLength`). */
     val targetLength: Float,
     /** Spacing-only vs spacing-and-glyph-scaling absorption. */
@@ -48,7 +48,7 @@ data class TextLengthGroup(
  *
  * @property opacity composed element alpha multiplier (default `1`).
  */
-data class TextLike(
+public data class TextLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
     /**
@@ -96,7 +96,7 @@ data class TextLike(
  * @property startOffset along-path distance to the first glyph; `%` resolves
  *   against [path]'s total length.
  */
-data class TextPathPlacement(
+public data class TextPathPlacement(
     val path: PathData,
     val pathTransform: Affine,
     val startOffset: Length,
@@ -108,7 +108,7 @@ data class TextPathPlacement(
  * a new anchor chunk) and the relative [dx]/[dy] shift applied before
  * the run — and the [style] the renderer draws it with.
  */
-data class ResolvedTextRun(
+public data class ResolvedTextRun(
     val content: String,
     val x: Float? = null,
     val y: Float? = null,
@@ -166,7 +166,7 @@ data class ResolvedTextRun(
  * @property fontStyle resolved slant.
  * @property textAnchor resolved text-chunk anchoring.
  */
-data class ResolvedTextStyle(
+public data class ResolvedTextStyle(
     val fontFamily: String?,
     val fontSize: Float,
     val fontWeight: Int,

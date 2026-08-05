@@ -20,9 +20,9 @@ import kotlinx.collections.immutable.persistentListOf
  * projection pipeline and the mutation API can iterate the tree
  * uniformly without per-subtype branching.
  */
-sealed interface SvgNode {
+public sealed interface SvgNode {
     /** Stable, process-unique identity used by the mutation API. */
-    val nodeId: NodeId
+    public val nodeId: NodeId
 
     /**
      * The SVG `id=` string attribute, or `null` when the element has
@@ -31,10 +31,10 @@ sealed interface SvgNode {
      * [SvgDocument.getElementById] with first-occurrence-wins
      * semantics for duplicate ids.
      */
-    val id: String?
+    public val id: String?
 
     /** The node-local affine transform applied before the parent's CTM. */
-    val transform: Affine
+    public val transform: Affine
 }
 
 /**
@@ -43,9 +43,9 @@ sealed interface SvgNode {
  * containers (`<svg>`, later `<g>`). The a11y nodes (`<title>`,
  * `<desc>`, `<metadata>`) are *not* stylable: they never render.
  */
-sealed interface SvgStylable : SvgNode {
+public sealed interface SvgStylable : SvgNode {
     /** Presentation attributes as written on this element; unset fields inherit. */
-    val style: Style
+    public val style: Style
 }
 
 /**
@@ -61,7 +61,7 @@ sealed interface SvgStylable : SvgNode {
  * while an exhaustive `when` over the closed set still breaks at
  * compile time when a new graphics leaf is introduced.
  */
-sealed interface SvgGraphic : SvgStylable
+public sealed interface SvgGraphic : SvgStylable
 
 /**
  * A node that holds zero or more child nodes — `<svg>` and `<g>`.
@@ -79,9 +79,9 @@ sealed interface SvgGraphic : SvgStylable
  * spec) so it does not collide with [Renderable.Container] in the
  * projection hierarchy.
  */
-sealed interface SvgContainer : SvgStylable {
+public sealed interface SvgContainer : SvgStylable {
     /** Direct children, in document order. */
-    val children: ImmutableList<SvgNode>
+    public val children: ImmutableList<SvgNode>
 }
 
 /**
@@ -99,7 +99,7 @@ sealed interface SvgContainer : SvgStylable {
  * always freshly allocated.
  */
 @ConsistentCopyVisibility
-data class SvgSvg internal constructor(
+public data class SvgSvg internal constructor(
     override val nodeId: NodeId,
     val viewBox: Rect?,
     override val children: ImmutableList<SvgNode>,
@@ -113,9 +113,9 @@ data class SvgSvg internal constructor(
     val height: Length? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
-        val ViewBox: Attribute<SvgSvg, Rect?> =
+        public val ViewBox: Attribute<SvgSvg, Rect?> =
             attribute(
                 get = { it.viewBox },
                 set = { node, value -> node.copy(viewBox = value) },
@@ -129,7 +129,7 @@ data class SvgSvg internal constructor(
          * type name within this companion; reference the type by its full qualifier
          * when both are needed in the same scope.
          */
-        val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.geometry.PreserveAspectRatio> =
+        public val PreserveAspectRatio: Attribute<SvgSvg, com.parsleyj.vektor.core.geometry.PreserveAspectRatio> =
             attribute(
                 get = { it.preserveAspectRatio },
                 set = { node, value -> node.copy(preserveAspectRatio = value) },
@@ -149,7 +149,7 @@ data class SvgSvg internal constructor(
  * allocated.
  */
 @ConsistentCopyVisibility
-data class SvgG internal constructor(
+public data class SvgG internal constructor(
     override val nodeId: NodeId,
     override val children: ImmutableList<SvgNode>,
     override val style: Style = Style(),
@@ -161,7 +161,7 @@ data class SvgG internal constructor(
  * Coordinate-system choice for `<clipPath>` child geometry
  * (`clipPathUnits`).
  */
-enum class ClipPathUnits {
+public enum class ClipPathUnits {
     /** Children are in the user coordinate system in place when the clip is referenced. Default. */
     USER_SPACE_ON_USE,
 
@@ -187,7 +187,7 @@ enum class ClipPathUnits {
  * the `clipPath(id) { ... }` DSL block.
  */
 @ConsistentCopyVisibility
-data class SvgClipPath internal constructor(
+public data class SvgClipPath internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     override val children: ImmutableList<SvgNode>,
@@ -196,9 +196,9 @@ data class SvgClipPath internal constructor(
     override val transform: Affine = Affine.identity(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The `clipPathUnits` attribute. */
-        val Units: Attribute<SvgClipPath, ClipPathUnits> =
+        public val Units: Attribute<SvgClipPath, ClipPathUnits> =
             attribute(
                 get = { it.clipPathUnits },
                 set = { node, value -> node.copy(clipPathUnits = value) },
@@ -216,7 +216,7 @@ data class SvgClipPath internal constructor(
  * `−10%..120%` outset regardless of which unit mode is in effect
  * (see [MaskProjection.resolve]).
  */
-enum class MaskUnits {
+public enum class MaskUnits {
     /**
      * Region rect is in the user coordinate system in place when the
      * mask is referenced. Coordinate values are absolute user-space
@@ -244,7 +244,7 @@ enum class MaskUnits {
  * CTM into each child's node-local transform so that `(0,0)` maps to the
  * masked element's bbox origin and `(1,1)` maps to its far corner.
  */
-enum class MaskContentUnits {
+public enum class MaskContentUnits {
     /**
      * Mask children are in the user coordinate system in place when the
      * mask is referenced. The SVG default.
@@ -271,7 +271,7 @@ enum class MaskContentUnits {
  * resolved style**, not from the referencing element. A
  * `style="mask-type:alpha"` on the masked shape has no effect.
  */
-enum class MaskType {
+public enum class MaskType {
     /**
      * Coverage = `luma(color) × alpha` of the mask content (SVG
      * §16.6.3, ITU-R BT.709 coefficients: 0.2125R + 0.7154G + 0.0721B).
@@ -323,7 +323,7 @@ enum class MaskType {
  * @see SvgDocument.maskById
  */
 @ConsistentCopyVisibility
-data class SvgMask internal constructor(
+public data class SvgMask internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     override val children: ImmutableList<SvgNode>,
@@ -340,13 +340,13 @@ data class SvgMask internal constructor(
      * Typed [Attribute] lenses over this node's fields, used by the
      * mutation API (`SvgDocument.set`).
      */
-    companion object {
+    public companion object {
         /**
          * The `maskUnits` attribute — selects the coordinate system for
          * the region rect ([SvgMask.x]/[SvgMask.y]/[SvgMask.width]/
          * [SvgMask.height]). Default: [MaskUnits.OBJECT_BOUNDING_BOX].
          */
-        val Units: Attribute<SvgMask, MaskUnits> =
+        public val Units: Attribute<SvgMask, MaskUnits> =
             attribute(
                 get = { it.maskUnits },
                 set = { node, value -> node.copy(maskUnits = value) },
@@ -357,7 +357,7 @@ data class SvgMask internal constructor(
          * for the mask children's geometry. Default:
          * [MaskContentUnits.USER_SPACE_ON_USE].
          */
-        val ContentUnits: Attribute<SvgMask, MaskContentUnits> =
+        public val ContentUnits: Attribute<SvgMask, MaskContentUnits> =
             attribute(
                 get = { it.maskContentUnits },
                 set = { node, value -> node.copy(maskContentUnits = value) },
@@ -376,7 +376,7 @@ data class SvgMask internal constructor(
  * `defs { ... }` DSL block.
  */
 @ConsistentCopyVisibility
-data class SvgDefs internal constructor(
+public data class SvgDefs internal constructor(
     override val nodeId: NodeId,
     override val children: ImmutableList<SvgNode>,
     override val style: Style = Style(),
@@ -401,7 +401,7 @@ data class SvgDefs internal constructor(
  * `use(href = ...)` DSL call.
  */
 @ConsistentCopyVisibility
-data class SvgUse internal constructor(
+public data class SvgUse internal constructor(
     override val nodeId: NodeId,
     val href: String,
     val x: Float = 0f,
@@ -413,23 +413,23 @@ data class SvgUse internal constructor(
     override val id: String? = null,
 ) : SvgStylable {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The referenced SVG id (`href`/`xlink:href`, without `#`). */
-        val Href: Attribute<SvgUse, String> =
+        public val Href: Attribute<SvgUse, String> =
             attribute(
                 get = { it.href },
                 set = { node, value -> node.copy(href = value) },
             )
 
         /** Additional X translate (`x`). */
-        val X: Attribute<SvgUse, Float> =
+        public val X: Attribute<SvgUse, Float> =
             attribute(
                 get = { it.x },
                 set = { node, value -> node.copy(x = value) },
             )
 
         /** Additional Y translate (`y`). */
-        val Y: Attribute<SvgUse, Float> =
+        public val Y: Attribute<SvgUse, Float> =
             attribute(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
@@ -453,7 +453,7 @@ data class SvgUse internal constructor(
  * the `symbol(id) { ... }` DSL block.
  */
 @ConsistentCopyVisibility
-data class SvgSymbol internal constructor(
+public data class SvgSymbol internal constructor(
     override val nodeId: NodeId,
     override val children: ImmutableList<SvgNode>,
     val viewBox: Rect? = null,
@@ -463,9 +463,9 @@ data class SvgSymbol internal constructor(
     override val id: String? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
-        val ViewBox: Attribute<SvgSymbol, Rect?> =
+        public val ViewBox: Attribute<SvgSymbol, Rect?> =
             attribute(
                 get = { it.viewBox },
                 set = { node, value -> node.copy(viewBox = value) },
@@ -490,7 +490,7 @@ data class SvgSymbol internal constructor(
  * default from [MaskUnits] (whose default is object-bounding-box). A marker on a
  * zero-width stroke under [STROKE_WIDTH] therefore collapses to nothing.
  */
-enum class MarkerUnits {
+public enum class MarkerUnits {
     /**
      * Marker content and viewport scale by the referencing element's
      * `stroke-width`. The SVG default.
@@ -514,13 +514,13 @@ enum class MarkerUnits {
  * attribute is a fixed `0°` rotation — encoded here as `Angle(0f)`, NOT a
  * dedicated variant.
  */
-sealed interface MarkerOrient {
+public sealed interface MarkerOrient {
     /**
      * `orient="auto"`: the marker is rotated so its positive x-axis points
      * along the direction of the path at the vertex (the bisector of the
      * incoming/outgoing tangents at interior vertices).
      */
-    data object Auto : MarkerOrient
+    public data object Auto : MarkerOrient
 
     /**
      * `orient="auto-start-reverse"` (SVG2): identical to [Auto] at every vertex
@@ -528,13 +528,13 @@ sealed interface MarkerOrient {
      * 180° — the convention that makes a single arrowhead marker usable as both
      * a start and end cap.
      */
-    data object AutoStartReverse : MarkerOrient
+    public data object AutoStartReverse : MarkerOrient
 
     /**
      * `orient="<angle>"`: a fixed rotation of [degrees] applied at every vertex,
      * independent of path direction. The absent/unparseable lacuna is `Angle(0f)`.
      */
-    data class Angle(
+    public data class Angle(
         /** The fixed rotation in degrees (the resolved form of any `deg`/`rad`/`grad`/`turn` unit). */
         val degrees: Float,
     ) : MarkerOrient
@@ -571,7 +571,7 @@ sealed interface MarkerOrient {
  * @see com.parsleyj.vektor.core.style.Style.markerStart
  */
 @ConsistentCopyVisibility
-data class SvgMarker internal constructor(
+public data class SvgMarker internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     override val children: ImmutableList<SvgNode>,
@@ -587,51 +587,51 @@ data class SvgMarker internal constructor(
     override val transform: Affine = Affine.identity(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The `refX` attribute — the marker-content x aligned onto the vertex. */
-        val RefX: Attribute<SvgMarker, Length> =
+        public val RefX: Attribute<SvgMarker, Length> =
             attribute(
                 get = { it.refX },
                 set = { node, value -> node.copy(refX = value) },
             )
 
         /** The `refY` attribute — the marker-content y aligned onto the vertex. */
-        val RefY: Attribute<SvgMarker, Length> =
+        public val RefY: Attribute<SvgMarker, Length> =
             attribute(
                 get = { it.refY },
                 set = { node, value -> node.copy(refY = value) },
             )
 
         /** The `markerWidth` attribute — the viewport box width. */
-        val MarkerWidth: Attribute<SvgMarker, Length> =
+        public val MarkerWidth: Attribute<SvgMarker, Length> =
             attribute(
                 get = { it.markerWidth },
                 set = { node, value -> node.copy(markerWidth = value) },
             )
 
         /** The `markerHeight` attribute — the viewport box height. */
-        val MarkerHeight: Attribute<SvgMarker, Length> =
+        public val MarkerHeight: Attribute<SvgMarker, Length> =
             attribute(
                 get = { it.markerHeight },
                 set = { node, value -> node.copy(markerHeight = value) },
             )
 
         /** The `markerUnits` attribute. Default: [MarkerUnits.STROKE_WIDTH]. */
-        val Units: Attribute<SvgMarker, MarkerUnits> =
+        public val Units: Attribute<SvgMarker, MarkerUnits> =
             attribute(
                 get = { it.markerUnits },
                 set = { node, value -> node.copy(markerUnits = value) },
             )
 
         /** The `orient` attribute. Default: [MarkerOrient.Angle] of `0f`. */
-        val Orient: Attribute<SvgMarker, MarkerOrient> =
+        public val Orient: Attribute<SvgMarker, MarkerOrient> =
             attribute(
                 get = { it.orient },
                 set = { node, value -> node.copy(orient = value) },
             )
 
         /** The `viewBox` attribute — `null` means "no viewBox declared". */
-        val ViewBox: Attribute<SvgMarker, Rect?> =
+        public val ViewBox: Attribute<SvgMarker, Rect?> =
             attribute(
                 get = { it.viewBox },
                 set = { node, value -> node.copy(viewBox = value) },
@@ -669,7 +669,7 @@ data class SvgMarker internal constructor(
  * The primary constructor is `internal`; mint via [Build.filter].
  */
 @ConsistentCopyVisibility
-data class SvgFilter internal constructor(
+public data class SvgFilter internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     val primitives: ImmutableList<FilterPrimitive>,
@@ -695,9 +695,9 @@ data class SvgFilter internal constructor(
     val colorInterpolationLinear: Boolean = true,
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The primitive list — replaced whole by the asset pass (raster `feImage`, issue #214). */
-        val Primitives: Attribute<SvgFilter, ImmutableList<FilterPrimitive>> =
+        public val Primitives: Attribute<SvgFilter, ImmutableList<FilterPrimitive>> =
             attribute(
                 get = { it.primitives },
                 set = { node, value -> node.copy(primitives = value) },
@@ -710,7 +710,7 @@ data class SvgFilter internal constructor(
  * whether region and primitive lengths resolve in user space or as fractions of
  * the filtered element's bounding box.
  */
-enum class FilterUnits {
+public enum class FilterUnits {
     /** Lengths are user-space coordinates (`%` against the viewport). */
     USER_SPACE_ON_USE,
 
@@ -724,7 +724,7 @@ enum class FilterUnits {
  * Components are independent — an unset component falls back to the
  * corresponding filter-region edge at resolution time.
  */
-data class FilterSubregion(
+public data class FilterSubregion(
     /** Subregion `x`, or `null` (falls back to the filter region's x). */
     val x: Length? = null,
     /** Subregion `y`, or `null`. */
@@ -745,7 +745,7 @@ data class FilterSubregion(
  * across the rebuild.
  */
 @ConsistentCopyVisibility
-data class SvgCircle internal constructor(
+public data class SvgCircle internal constructor(
     override val nodeId: NodeId,
     val cx: Float,
     val cy: Float,
@@ -755,23 +755,23 @@ data class SvgCircle internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** Center X (`cx`). */
-        val Cx: Attribute<SvgCircle, Float> =
+        public val Cx: Attribute<SvgCircle, Float> =
             attribute(
                 get = { it.cx },
                 set = { node, value -> node.copy(cx = value) },
             )
 
         /** Center Y (`cy`). */
-        val Cy: Attribute<SvgCircle, Float> =
+        public val Cy: Attribute<SvgCircle, Float> =
             attribute(
                 get = { it.cy },
                 set = { node, value -> node.copy(cy = value) },
             )
 
         /** Radius (`r`). */
-        val R: Attribute<SvgCircle, Float> =
+        public val R: Attribute<SvgCircle, Float> =
             attribute(
                 get = { it.r },
                 set = { node, value -> node.copy(r = value) },
@@ -791,7 +791,7 @@ data class SvgCircle internal constructor(
  * The primary constructor is `internal`; mint via `Build.image(...)`.
  */
 @ConsistentCopyVisibility
-data class SvgImage internal constructor(
+public data class SvgImage internal constructor(
     override val nodeId: NodeId,
     val href: ImageRef,
     val x: Float = 0f,
@@ -804,23 +804,23 @@ data class SvgImage internal constructor(
     override val id: String? = null,
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
-    companion object {
+    public companion object {
         /** The image reference — [loadAssets] writes [ImageRef.Resolved] through this. */
-        val Href: Attribute<SvgImage, ImageRef> =
+        public val Href: Attribute<SvgImage, ImageRef> =
             attribute(
                 get = { it.href },
                 set = { node, value -> node.copy(href = value) },
             )
 
         /** Viewport rect X (`x`). */
-        val X: Attribute<SvgImage, Float> =
+        public val X: Attribute<SvgImage, Float> =
             attribute(
                 get = { it.x },
                 set = { node, value -> node.copy(x = value) },
             )
 
         /** Viewport rect Y (`y`). */
-        val Y: Attribute<SvgImage, Float> =
+        public val Y: Attribute<SvgImage, Float> =
             attribute(
                 get = { it.y },
                 set = { node, value -> node.copy(y = value) },
@@ -950,7 +950,7 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
  * single place. Per-shape geometry lenses (`Cx`, `ViewBox`, `Fill`, …)
  * still live on their own companions.
  */
-object Attributes {
+public object Attributes {
     /**
      * The presentation-attribute bundle (`style`) on any stylable node.
      *
@@ -959,7 +959,7 @@ object Attributes {
      * `<desc>`, `<metadata>`, or gradient) — the same "wrong type"
      * contract every typed lens carries.
      */
-    val Style: Attribute<SvgStylable, Style> =
+    public val Style: Attribute<SvgStylable, Style> =
         attribute(
             get = { it.style },
             set = { node, value -> node.withStyle(value) },
@@ -973,7 +973,7 @@ object Attributes {
      * whose `transform` is present but never rendered: setting it
      * succeeds and round-trips but has no visible effect.
      */
-    val Transform: Attribute<SvgNode, Affine> =
+    public val Transform: Attribute<SvgNode, Affine> =
         attribute(
             get = { it.transform },
             set = { node, value -> node.withTransform(value) },

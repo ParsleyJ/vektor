@@ -16,7 +16,7 @@ import kotlinx.collections.immutable.toPersistentList
  * and [GradientUnits] / [ClipPathUnits] (different semantics and different
  * defaults).
  */
-enum class PatternUnits {
+public enum class PatternUnits {
     /** `x/y/width/height` are user-space coordinates at the time of reference. */
     USER_SPACE_ON_USE,
 
@@ -35,7 +35,7 @@ enum class PatternUnits {
  * geometry and the tile content can use different coordinate systems
  * simultaneously.
  */
-enum class PatternContentUnits {
+public enum class PatternContentUnits {
     /** Tile child coordinates are user-space values. Default. */
     USER_SPACE_ON_USE,
 
@@ -80,7 +80,7 @@ enum class PatternContentUnits {
  * @property href id of another `<pattern>` to inherit unset attributes and tile from.
  */
 @ConsistentCopyVisibility
-data class SvgPattern internal constructor(
+public data class SvgPattern internal constructor(
     override val nodeId: NodeId,
     override val id: String?,
     val tile: ImmutableList<SvgNode> = persistentListOf(),
@@ -95,7 +95,7 @@ data class SvgPattern internal constructor(
     override val transform: Affine = Affine.identity(),
 ) : SvgNode {
     /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
-    companion object {
+    public companion object {
         /**
          * Typed attribute lens over [tile].
          *

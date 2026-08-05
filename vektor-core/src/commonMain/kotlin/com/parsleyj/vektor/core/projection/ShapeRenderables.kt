@@ -49,7 +49,7 @@ import kotlinx.collections.immutable.persistentListOf
  * the projection carries opacity here and the filter wrapper hoists it
  * onto its [Container.opacity] for the render seam to apply POST-filter.
  */
-data class PathLike(
+public data class PathLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
     val path: PathData,
@@ -114,7 +114,7 @@ data class PathLike(
  * `com.parsleyj.vektor.core.projection.Renderable.Container`) — distinct from
  * the top-level [SvgContainer] in the source-model hierarchy.
  */
-data class Container(
+public data class Container(
     override val nodeId: NodeId,
     override val ctm: Affine,
     val children: ImmutableList<Renderable>,
@@ -226,7 +226,7 @@ data class Container(
  * runtime). [opacity] is the element's composed alpha; the renderer
  * applies it as the image draw's layer alpha.
  */
-data class ImageLike(
+public data class ImageLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
     val source: ImageRef,

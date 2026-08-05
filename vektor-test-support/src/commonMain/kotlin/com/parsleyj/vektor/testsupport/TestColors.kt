@@ -11,19 +11,19 @@ import com.parsleyj.vektor.core.paint.Color
  * Only the broadly-shared primaries live here; a color used by a single test
  * (e.g. SVG-keyword dark green `(0, 0.5, 0, 1)`) stays local to that test.
  */
-object TestColors {
+public object TestColors {
     /** Opaque red `(1, 0, 0, 1)`. */
-    val RED = Color.Resolved(1f, 0f, 0f, 1f)
+    public val RED: Color.Resolved = Color.Resolved(1f, 0f, 0f, 1f)
 
     /** Opaque green `(0, 1, 0, 1)`. */
-    val GREEN = Color.Resolved(0f, 1f, 0f, 1f)
+    public val GREEN: Color.Resolved = Color.Resolved(0f, 1f, 0f, 1f)
 
     /** Opaque blue `(0, 0, 1, 1)`. */
-    val BLUE = Color.Resolved(0f, 0f, 1f, 1f)
+    public val BLUE: Color.Resolved = Color.Resolved(0f, 0f, 1f, 1f)
 
     /** Opaque white `(1, 1, 1, 1)`. */
-    val WHITE = Color.Resolved(1f, 1f, 1f, 1f)
+    public val WHITE: Color.Resolved = Color.Resolved(1f, 1f, 1f, 1f)
 
     /** Opaque black `(0, 0, 0, 1)`. */
-    val BLACK = Color.Resolved(0f, 0f, 0f, 1f)
+    public val BLACK: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
 }

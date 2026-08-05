@@ -22,19 +22,19 @@ package com.parsleyj.vektor.core.style
  * @property overline `true` when the overline rule is active.
  * @property lineThrough `true` when the line-through (strikethrough) rule is active.
  */
-data class TextDecoration(
+public data class TextDecoration(
     val underline: Boolean,
     val overline: Boolean,
     val lineThrough: Boolean,
 ) {
     /** Canonical [TextDecoration] constants. */
-    companion object {
+    public companion object {
         /**
          * No decoration lines — the SVG/CSS initial value and the
          * resolved-boundary default when [Style.textDecoration] is `null`.
          *
          * @see com.parsleyj.vektor.core.style.SvgInitialValues.TEXT_DECORATION
          */
-        val NONE = TextDecoration(false, false, false)
+        public val NONE: TextDecoration = TextDecoration(false, false, false)
     }
 }

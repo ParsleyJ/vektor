@@ -21,9 +21,9 @@ import kotlinx.collections.immutable.toPersistentList
  * Instances live behind an `internal` constructor — consumers obtain
  * an [SvgDocument] through `Build.document(...)` or by parsing.
  */
-class SvgDocument internal constructor(
+public class SvgDocument internal constructor(
     /** The single `<svg>` root of the document. */
-    val root: SvgSvg,
+    public val root: SvgSvg,
     internal val parentOf: PersistentMap<NodeId, NodeId>,
     internal val childIndexOf: PersistentMap<NodeId, Int>,
 ) {
@@ -48,7 +48,7 @@ class SvgDocument internal constructor(
      * Look up a node by its [NodeId]. O(depth-of-node) when present.
      * Returns `null` when [id] is not in this document.
      */
-    fun findById(id: NodeId): SvgNode? {
+    public fun findById(id: NodeId): SvgNode? {
         if (id == root.nodeId) return root
         val chain = pathFromRoot(id) ?: return null
         // Walk root→target using childIndexOf at each step.
@@ -68,7 +68,7 @@ class SvgDocument internal constructor(
      * first occurrence in document order. O(1) after the first call
      * (lazy index, cached per document instance).
      */
-    fun getElementById(svgId: String): SvgNode? = elementsById[svgId]
+    public fun getElementById(svgId: String): SvgNode? = elementsById[svgId]
 
     /**
      * The `<clipPath>` carrying [svgId], or `null` when no node has that id
@@ -366,7 +366,7 @@ class SvgDocument internal constructor(
         }
 
     /** Visit every node in document order (root, then children, depth-first). */
-    fun walk(visit: (SvgNode) -> Unit) {
+    public fun walk(visit: (SvgNode) -> Unit) {
         walkNode(root, visit)
     }
 
@@ -381,14 +381,14 @@ class SvgDocument internal constructor(
     }
 
     /** Holds [EMPTY], the canonical empty document. */
-    companion object {
+    public companion object {
         /**
          * An empty document — a root `<svg>` with no `viewBox` and
          * no children. Kept as the existing test-harness stand-in
          * (`SuiteHarness`, `HeadlessJvmRasterizeTest`) until those
          * grow real fixtures.
          */
-        fun placeholder(): SvgDocument {
+        public fun placeholder(): SvgDocument {
             val root =
                 SvgSvg(
                     nodeId = NodeId.mint(),

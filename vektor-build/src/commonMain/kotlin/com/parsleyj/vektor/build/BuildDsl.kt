@@ -59,14 +59,14 @@ import kotlinx.collections.immutable.toPersistentList
  * `svg(...)` from inside a `ContainerScope`).
  */
 @DslMarker
-annotation class VektorDsl
+public annotation class VektorDsl
 
 /**
  * Receiver scope inside a [Build.document] block — the place where
  * the single root `<svg>` is declared via [svg].
  */
 @VektorDsl
-class DocumentScope internal constructor() {
+public class DocumentScope internal constructor() {
     internal var root: SvgSvg? = null
 }
 
@@ -86,7 +86,7 @@ class DocumentScope internal constructor() {
  *   [DocumentScope] — SVG documents have a single root element.
  */
 context(doc: DocumentScope)
-fun svg(
+public fun svg(
     viewBox: Rect?,
     style: Style = Style(),
     transform: Affine = Affine.identity(),
@@ -119,13 +119,13 @@ fun svg(
  * its `NodeId` for downstream [SvgDocument.set] / `findById` use.
  */
 @VektorDsl
-class ContainerScope internal constructor() {
+public class ContainerScope internal constructor() {
     internal val children: MutableList<SvgNode> = mutableListOf()
 }
 
 /** Append a freshly minted [SvgCircle] to this container. */
 context(scope: ContainerScope)
-fun circle(
+public fun circle(
     cx: Float,
     cy: Float,
     r: Float,
@@ -136,7 +136,7 @@ fun circle(
 
 /** Append a freshly minted [SvgRect] to this container. */
 context(scope: ContainerScope)
-fun rect(
+public fun rect(
     x: Float,
     y: Float,
     width: Float,
@@ -150,7 +150,7 @@ fun rect(
 
 /** Append a freshly minted [SvgEllipse] to this container. */
 context(scope: ContainerScope)
-fun ellipse(
+public fun ellipse(
     cx: Float,
     cy: Float,
     rx: Float? = null,
@@ -162,7 +162,7 @@ fun ellipse(
 
 /** Append a freshly minted [SvgLine] to this container. */
 context(scope: ContainerScope)
-fun line(
+public fun line(
     x1: Float,
     y1: Float,
     x2: Float,
@@ -174,7 +174,7 @@ fun line(
 
 /** Append a freshly minted [SvgPolygon] to this container. */
 context(scope: ContainerScope)
-fun polygon(
+public fun polygon(
     points: ImmutableList<Point>,
     style: Style = Style(),
     transform: Affine = Affine.identity(),
@@ -183,7 +183,7 @@ fun polygon(
 
 /** Append a freshly minted [SvgPolyline] to this container. */
 context(scope: ContainerScope)
-fun polyline(
+public fun polyline(
     points: ImmutableList<Point>,
     style: Style = Style(),
     transform: Affine = Affine.identity(),
@@ -197,7 +197,7 @@ fun polyline(
  * the block's receiver.
  */
 context(scope: ContainerScope)
-fun path(
+public fun path(
     style: Style = Style(),
     transform: Affine = Affine.identity(),
     id: String? = null,
@@ -210,7 +210,7 @@ fun path(
  * groups nest arbitrarily.
  */
 context(scope: ContainerScope)
-fun g(
+public fun g(
     transform: Affine = Affine.identity(),
     style: Style = Style(),
     id: String? = null,
@@ -227,7 +227,7 @@ fun g(
  * it from any element via `Style(clipPath = id)`.
  */
 context(scope: ContainerScope)
-fun clipPath(
+public fun clipPath(
     id: String? = null,
     units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
     transform: Affine = Affine.identity(),
@@ -250,7 +250,7 @@ fun clipPath(
  * `defs { ... }` block. See [Build.filter] for parameter semantics.
  */
 context(scope: ContainerScope)
-fun filter(
+public fun filter(
     id: String? = null,
     primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
     transform: Affine = Affine.identity(),
@@ -265,7 +265,7 @@ fun filter(
  * the [block]: `linearGradient(id = "g") { stop(0f, red); stop(1f, blue) }`.
  */
 context(scope: ContainerScope)
-fun linearGradient(
+public fun linearGradient(
     id: String? = null,
     x1: Length? = null,
     y1: Length? = null,
@@ -298,7 +298,7 @@ fun linearGradient(
 
 /** Append a freshly minted [SvgRadialGradient] — see [linearGradient]. */
 context(scope: ContainerScope)
-fun radialGradient(
+public fun radialGradient(
     id: String? = null,
     cx: Length? = null,
     cy: Length? = null,
@@ -339,7 +339,7 @@ fun radialGradient(
  * `text(x = 10f, y = 20f) { +"Hello "; tspan(style = italic) { +"world" } }`.
  */
 context(scope: ContainerScope)
-fun text(
+public fun text(
     x: Float = 0f,
     y: Float = 0f,
     style: Style = Style(),
@@ -362,7 +362,7 @@ fun text(
 
 /** Append a freshly minted [SvgImage] holding an already-built [ImageRef]. */
 context(scope: ContainerScope)
-fun image(
+public fun image(
     href: ImageRef,
     x: Float = 0f,
     y: Float = 0f,
@@ -379,7 +379,7 @@ fun image(
 
 /** Append a freshly minted [SvgImage] with an [ImageRef.Unresolved] href. */
 context(scope: ContainerScope)
-fun image(
+public fun image(
     href: String,
     x: Float = 0f,
     y: Float = 0f,
@@ -407,7 +407,7 @@ fun image(
  * id is [href] (no leading `#`).
  */
 context(scope: ContainerScope)
-fun use(
+public fun use(
     href: String,
     x: Float = 0f,
     y: Float = 0f,
@@ -423,7 +423,7 @@ fun use(
  * rendered only when referenced via `use(href = ...)`.
  */
 context(scope: ContainerScope)
-fun symbol(
+public fun symbol(
     id: String? = null,
     viewBox: Rect? = null,
     preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
@@ -455,7 +455,7 @@ fun symbol(
  */
 context(scope: ContainerScope)
 @Suppress("LongParameterList")
-fun marker(
+public fun marker(
     id: String? = null,
     refX: Length = Length(0f, LengthUnit.USER),
     refY: Length = Length(0f, LengthUnit.USER),
@@ -494,7 +494,7 @@ fun marker(
  * resolves out of it by SVG `id`.
  */
 context(scope: ContainerScope)
-fun defs(
+public fun defs(
     id: String? = null,
     transform: Affine = Affine.identity(),
     style: Style = Style(),
@@ -509,21 +509,21 @@ fun defs(
 
 /** Append a freshly minted [SvgTitle] to this container. */
 context(scope: ContainerScope)
-fun title(
+public fun title(
     text: String,
     id: String? = null,
 ): SvgTitle = Build.title(text, id).also(scope.children::add)
 
 /** Append a freshly minted [SvgDesc] to this container. */
 context(scope: ContainerScope)
-fun desc(
+public fun desc(
     text: String,
     id: String? = null,
 ): SvgDesc = Build.desc(text, id).also(scope.children::add)
 
 /** Append a freshly minted [SvgMetadata] to this container. */
 context(scope: ContainerScope)
-fun metadata(
+public fun metadata(
     rawXml: String,
     id: String? = null,
 ): SvgMetadata = Build.metadata(rawXml, id).also(scope.children::add)
@@ -533,19 +533,19 @@ fun metadata(
  * plus; [tspan] nests a styled/positioned sub-scope.
  */
 @VektorDsl
-class TextScope internal constructor() {
+public class TextScope internal constructor() {
     internal val runs: MutableList<SvgTextRun> = mutableListOf()
 }
 
 /** Append literal character data to a [TextScope]. */
 context(scope: TextScope)
-operator fun String.unaryPlus() {
+public operator fun String.unaryPlus() {
     scope.runs += SvgTextRun.Text(this)
 }
 
 /** Append a `<tspan>` run with its own pen controls and style layer. */
 context(scope: TextScope)
-fun tspan(
+public fun tspan(
     x: Float? = null,
     y: Float? = null,
     dx: Float = 0f,
@@ -573,13 +573,13 @@ fun tspan(
  * stop-list normalization the parser applies too).
  */
 @VektorDsl
-class GradientScope internal constructor() {
+public class GradientScope internal constructor() {
     internal val stops: MutableList<SvgStop> = mutableListOf()
 }
 
 /** Append one gradient stop to a [GradientScope]. */
 context(scope: GradientScope)
-fun stop(
+public fun stop(
     offset: Float,
     color: Color,
     opacity: Float = 1f,

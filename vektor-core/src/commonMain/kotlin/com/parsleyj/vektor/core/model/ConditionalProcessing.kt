@@ -21,7 +21,7 @@ import kotlinx.collections.immutable.ImmutableList
  * @property systemLanguage the `systemLanguage` tokens (BCP-47 language tags),
  *   or `null` when the attribute is absent.
  */
-data class ConditionalProcessing(
+public data class ConditionalProcessing(
     val requiredFeatures: ImmutableList<String>?,
     val requiredExtensions: ImmutableList<String>?,
     val systemLanguage: ImmutableList<String>?,

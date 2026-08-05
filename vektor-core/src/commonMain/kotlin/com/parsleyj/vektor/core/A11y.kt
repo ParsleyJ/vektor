@@ -15,7 +15,7 @@ import com.parsleyj.vektor.core.model.SvgTitle
  * Returned verbatim — the parser already trims leading/trailing
  * whitespace at parse time, so no extra trim/collapse is applied here.
  */
-val SvgDocument.title: String?
+public val SvgDocument.title: String?
     get() =
         root.children
             .filterIsInstance<SvgTitle>()
@@ -29,7 +29,7 @@ val SvgDocument.title: String?
  * scanned one level deep; a nested `<desc>` is ignored. Returned
  * verbatim (parser trims at parse time).
  */
-val SvgDocument.description: String?
+public val SvgDocument.description: String?
     get() =
         root.children
             .filterIsInstance<SvgDesc>()
@@ -42,7 +42,7 @@ val SvgDocument.description: String?
  * (first-wins), or `null` when the root has no direct `<metadata>`. Like
  * [title], only `root.children` is scanned one level deep.
  */
-val SvgDocument.metadata: String?
+public val SvgDocument.metadata: String?
     get() =
         root.children
             .filterIsInstance<SvgMetadata>()

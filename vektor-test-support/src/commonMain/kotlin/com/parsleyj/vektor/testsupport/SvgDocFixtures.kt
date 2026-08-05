@@ -42,7 +42,7 @@ import kotlinx.collections.immutable.toPersistentList
  * @param block populates the root's children via the `vektor-build` DSL.
  * @return a fully indexed document wrapping the built root.
  */
-fun svgDoc(
+public fun svgDoc(
     viewBox: Rect? = null,
     style: Style = Style(),
     transform: Affine = Affine.identity(),
@@ -86,7 +86,7 @@ fun svgDoc(
  * @param height the root's `height` attribute, or `null` to leave it unset.
  * @return a fully indexed document wrapping the built root.
  */
-fun svgDocOf(
+public fun svgDocOf(
     vararg children: SvgNode,
     viewBox: Rect? = null,
     style: Style = Style(),

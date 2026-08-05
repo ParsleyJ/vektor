@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.geometry.Affine
  * ...) post-multiply their factory into [current] in declaration order.
  */
 @VektorDsl
-class TransformScope internal constructor() {
+public class TransformScope internal constructor() {
     internal var current: Affine = Affine.identity()
 }
 
@@ -30,7 +30,7 @@ class TransformScope internal constructor() {
  * Note: `deg` and `rad` helpers convert to radians before being passed to the
  * radian-taking `rotate`, `skewX`, and `skewY` setters.
  */
-fun transform(block: context(TransformScope) () -> Unit): Affine {
+public fun transform(block: context(TransformScope) () -> Unit): Affine {
     val scope = TransformScope()
     with(scope) { block() }
     return scope.current
@@ -42,7 +42,7 @@ fun transform(block: context(TransformScope) () -> Unit): Affine {
  * `scope.current = scope.current * Affine.translate(tx, ty)`.
  */
 context(scope: TransformScope)
-fun translate(
+public fun translate(
     tx: Float,
     ty: Float,
 ) {
@@ -55,7 +55,7 @@ fun translate(
  * `scope.current = scope.current * Affine.scale(s, s)`.
  */
 context(scope: TransformScope)
-fun scale(s: Float) {
+public fun scale(s: Float) {
     scope.current = scope.current * Affine.scale(s, s)
 }
 
@@ -65,7 +65,7 @@ fun scale(s: Float) {
  * `scope.current = scope.current * Affine.scale(sx, sy)`.
  */
 context(scope: TransformScope)
-fun scale(
+public fun scale(
     sx: Float,
     sy: Float,
 ) {
@@ -79,7 +79,7 @@ fun scale(
  * to convert from degrees or to assert radians before calling.
  */
 context(scope: TransformScope)
-fun rotate(radians: Float) {
+public fun rotate(radians: Float) {
     scope.current = scope.current * Affine.rotate(radians)
 }
 
@@ -91,7 +91,7 @@ fun rotate(radians: Float) {
  * or [rad] to convert from degrees or to assert radians before calling.
  */
 context(scope: TransformScope)
-fun rotate(
+public fun rotate(
     radians: Float,
     cx: Float,
     cy: Float,
@@ -106,7 +106,7 @@ fun rotate(
  * to convert from degrees or to assert radians before calling.
  */
 context(scope: TransformScope)
-fun skewX(radians: Float) {
+public fun skewX(radians: Float) {
     scope.current = scope.current * Affine.skewX(radians)
 }
 
@@ -117,7 +117,7 @@ fun skewX(radians: Float) {
  * to convert from degrees or to assert radians before calling.
  */
 context(scope: TransformScope)
-fun skewY(radians: Float) {
+public fun skewY(radians: Float) {
     scope.current = scope.current * Affine.skewY(radians)
 }
 
@@ -128,7 +128,7 @@ fun skewY(radians: Float) {
  * `scope.current = scope.current * Affine.matrix(a, b, c, d, e, f)`.
  */
 context(scope: TransformScope)
-fun matrix(
+public fun matrix(
     a: Float,
     b: Float,
     c: Float,

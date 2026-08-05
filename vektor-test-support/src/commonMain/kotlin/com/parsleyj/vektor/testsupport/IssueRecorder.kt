@@ -24,11 +24,11 @@ import kotlin.test.assertTrue
  * Not thread-safe, and deliberately so: pipeline stages report on the calling
  * thread, and tests drive them from one.
  */
-class IssueRecorder : IssueSink {
+public class IssueRecorder : IssueSink {
     private val collected: MutableList<SvgIssue> = mutableListOf()
 
     /** Everything reported so far, in report order. */
-    val issues: List<SvgIssue> get() = collected.toList()
+    public val issues: List<SvgIssue> get() = collected.toList()
 
     override fun report(issue: SvgIssue) {
         collected += issue
@@ -39,7 +39,7 @@ class IssueRecorder : IssueSink {
      *
      * @param message optional prefix explaining what should have been clean.
      */
-    fun assertNone(message: String? = null) {
+    public fun assertNone(message: String? = null) {
         assertTrue(
             collected.isEmpty(),
             (message?.let { "$it: " } ?: "") + "expected no issues, got $collected",
@@ -52,14 +52,15 @@ class IssueRecorder : IssueSink {
      * @param count the expected number of reports.
      * @param message optional prefix explaining what was being exercised.
      */
-    fun assertCount(
+    public fun assertCount(
         count: Int,
         message: String? = null,
-    ) = assertEquals(
-        count,
-        collected.size,
-        (message?.let { "$it: " } ?: "") + "wrong issue count; got $collected",
-    )
+    ): Unit =
+        assertEquals(
+            count,
+            collected.size,
+            (message?.let { "$it: " } ?: "") + "wrong issue count; got $collected",
+        )
 
     /**
      * Assert at least one reported issue matches both filters.
@@ -68,14 +69,15 @@ class IssueRecorder : IssueSink {
      * @param messageContains substring the issue message must contain, or
      *   `null` to accept any message.
      */
-    fun assertAny(
+    public fun assertAny(
         severity: Severity? = null,
         messageContains: String? = null,
-    ) = assertTrue(
-        collected.any { issue ->
-            (severity == null || issue.severity == severity) &&
-                (messageContains == null || messageContains in issue.message)
-        },
-        "no issue matched severity=$severity, messageContains=$messageContains; got $collected",
-    )
+    ): Unit =
+        assertTrue(
+            collected.any { issue ->
+                (severity == null || issue.severity == severity) &&
+                    (messageContains == null || messageContains in issue.message)
+            },
+            "no issue matched severity=$severity, messageContains=$messageContains; got $collected",
+        )
 }

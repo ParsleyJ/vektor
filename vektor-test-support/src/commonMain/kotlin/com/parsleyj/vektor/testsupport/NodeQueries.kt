@@ -18,7 +18,7 @@ import kotlin.test.assertNotNull
  * @param svgId the `id` attribute value to look up.
  * @return the matching node.
  */
-fun SvgDocument.node(svgId: String): SvgNode = assertNotNull(getElementById(svgId), "no node with id=\"$svgId\" in the document")
+public fun SvgDocument.node(svgId: String): SvgNode = assertNotNull(getElementById(svgId), "no node with id=\"$svgId\" in the document")
 
 /**
  * The node carrying SVG `id="`[svgId]`"`, narrowed to [T].
@@ -34,7 +34,7 @@ fun SvgDocument.node(svgId: String): SvgNode = assertNotNull(getElementById(svgI
  * @param svgId the `id` attribute value to look up.
  * @return the matching node, typed as [T].
  */
-inline fun <reified T : SvgNode> SvgDocument.nodeAs(svgId: String): T =
+public inline fun <reified T : SvgNode> SvgDocument.nodeAs(svgId: String): T =
     assertIs<T>(node(svgId), "node id=\"$svgId\" is not a ${T::class.simpleName}")
 
 /**
@@ -42,7 +42,7 @@ inline fun <reified T : SvgNode> SvgDocument.nodeAs(svgId: String): T =
  *
  * @return the flattened node list, always non-empty (it starts at the root).
  */
-fun SvgDocument.allNodes(): List<SvgNode> = root.subtree()
+public fun SvgDocument.allNodes(): List<SvgNode> = root.subtree()
 
 /**
  * This node followed by all of its descendants, in depth-first document
@@ -50,7 +50,7 @@ fun SvgDocument.allNodes(): List<SvgNode> = root.subtree()
  *
  * @return the flattened subtree, this node first.
  */
-fun SvgNode.subtree(): List<SvgNode> {
+public fun SvgNode.subtree(): List<SvgNode> {
     val out = mutableListOf<SvgNode>()
     collectSubtree(this, out)
     return out
@@ -66,7 +66,7 @@ fun SvgNode.subtree(): List<SvgNode> {
  * @return the subtree's node ids; its size equals `subtree().size` unless
  *   ids collide, which is exactly what such tests assert against.
  */
-fun SvgNode.subtreeNodeIds(): Set<NodeId> = subtree().mapTo(mutableSetOf()) { it.nodeId }
+public fun SvgNode.subtreeNodeIds(): Set<NodeId> = subtree().mapTo(mutableSetOf()) { it.nodeId }
 
 /**
  * Depth-first accumulation helper behind [subtree] — a file-level function

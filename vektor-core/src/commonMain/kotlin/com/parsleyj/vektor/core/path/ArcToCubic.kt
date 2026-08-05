@@ -25,7 +25,7 @@ import kotlin.math.tan
  * endpoint instead, which is exact for zero radius and a harmless
  * no-op for coincident endpoints.
  */
-fun arcToCubics(
+public fun arcToCubics(
     x0: Float,
     y0: Float,
     arc: PathCommand.ArcTo,

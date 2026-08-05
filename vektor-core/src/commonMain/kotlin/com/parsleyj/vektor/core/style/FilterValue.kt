@@ -22,7 +22,7 @@ import kotlinx.collections.immutable.ImmutableList
  * chains are parsed and stored in full, but only the first primitive renders until the
  * multi-primitive DAG compositor lands. See ADR-0007.
  */
-sealed interface FilterValue {
+public sealed interface FilterValue {
     /**
      * The `url(#id)` form: apply the `<filter>` element identified by the bare
      * fragment [id].
@@ -31,7 +31,7 @@ sealed interface FilterValue {
      * element index and maps the first supported primitive it finds. An unresolvable
      * reference renders the element unfiltered with a Warning.
      */
-    data class Ref(
+    public data class Ref(
         val id: String,
     ) : FilterValue
 
@@ -53,7 +53,7 @@ sealed interface FilterValue {
      * applied in sRGB. The SVG spec default for `color-interpolation-filters` is
      * `linearRGB`; the resulting systematic SSIM offset is a known limitation.
      */
-    data class Inline(
+    public data class Inline(
         val primitives: ImmutableList<FilterPrimitive>,
     ) : FilterValue
 }

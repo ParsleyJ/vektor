@@ -25,7 +25,7 @@ import kotlinx.collections.immutable.ImmutableList
  * Distinct from [ClipDefinition], which carries a hard 1-bit clip region;
  * a mask is a soft (anti-aliased, partial) coverage map.
  */
-data class MaskSpec(
+public data class MaskSpec(
     /** The lowered mask sub-tree — the renderables that paint the coverage map. */
     val content: ImmutableList<Renderable>,
     /** The mask clipping rect in masked-element-local space. */
@@ -41,7 +41,7 @@ data class MaskSpec(
  * chaining). The renderer materializes it with path booleans and
  * clips the node's drawing to it.
  */
-data class ClipDefinition(
+public data class ClipDefinition(
     val children: ImmutableList<ClipChild>,
     val intersect: ClipDefinition? = null,
 )
@@ -53,7 +53,7 @@ data class ClipDefinition(
  * transform are already composed in), the cascaded `clip-rule` as
  * [fillRule], and the child's own chained clip as [intersect].
  */
-data class ClipChild(
+public data class ClipChild(
     val path: PathData,
     val ctm: Affine,
     val fillRule: FillRule,

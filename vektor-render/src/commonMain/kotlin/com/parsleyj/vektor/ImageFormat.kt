@@ -11,7 +11,7 @@ package com.parsleyj.vektor
  * Branched only by an exhaustive `when` in the per-platform `encodeImage`
  * `actual`s — adding a format breaks both branch sites at compile time.
  */
-enum class ImageFormat {
+public enum class ImageFormat {
     /** Lossless PNG; the `quality` parameter is ignored. */
     PNG,
 

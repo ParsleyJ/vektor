@@ -9,7 +9,7 @@ import kotlin.math.PI
  * call sites instead of spelling out the conversion each time.
  * For an identity no-op see [rad].
  */
-fun deg(degrees: Float): Float = (degrees * PI / 180.0).toFloat()
+public fun deg(degrees: Float): Float = (degrees * PI / 180.0).toFloat()
 
 /**
  * Identity pass-through for a radian value, for read-clarity at call sites.
@@ -18,4 +18,4 @@ fun deg(degrees: Float): Float = (degrees * PI / 180.0).toFloat()
  * both helpers make the unit explicit when mixing degree and radian sources
  * in the same file.
  */
-fun rad(radians: Float): Float = radians
+public fun rad(radians: Float): Float = radians

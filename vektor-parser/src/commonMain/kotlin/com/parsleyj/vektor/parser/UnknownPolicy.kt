@@ -10,7 +10,7 @@ package com.parsleyj.vektor.parser
  *   element's parent. Useful for unknown wrapper tags that decorate
  *   a known subtree without changing its meaning.
  */
-enum class UnknownPolicy {
+public enum class UnknownPolicy {
     /** Skip the element and its entire subtree silently (records an `Info` issue). */
     Drop,
 

@@ -15,9 +15,9 @@ package com.parsleyj.vektor.core.model
  * document's NodeId index so structural sharing and the immutability
  * contract are preserved.
  */
-abstract class Attribute<N : SvgNode, V> internal constructor() {
+public abstract class Attribute<N : SvgNode, V> internal constructor() {
     /** Read [V] from [node]. */
-    abstract fun get(node: N): V
+    public abstract fun get(node: N): V
 
     /**
      * Return a copy of [node] with this attribute set to [value],

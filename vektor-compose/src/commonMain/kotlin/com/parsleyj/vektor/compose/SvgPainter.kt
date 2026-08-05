@@ -107,7 +107,7 @@ private class SvgPainter(
  *   mid-load still receives that load's issues. Defaults to dropping them.
  */
 @Composable
-fun rememberSvgPainter(
+public fun rememberSvgPainter(
     document: SvgDocument,
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,

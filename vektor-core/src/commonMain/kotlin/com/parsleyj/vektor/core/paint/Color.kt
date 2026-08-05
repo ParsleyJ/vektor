@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.paint.internal.parseRgb
  * actually known, rather than being baked to a wrong value at parse
  * time.
  */
-sealed interface Color {
+public sealed interface Color {
     /**
      * A fully resolved color with components normalized to `[0, 1]`.
      *
@@ -26,7 +26,7 @@ sealed interface Color {
      * @property b blue channel in `[0, 1]`.
      * @property a alpha channel in `[0, 1]`.
      */
-    data class Resolved(
+    public data class Resolved(
         val r: Float,
         val g: Float,
         val b: Float,
@@ -37,10 +37,10 @@ sealed interface Color {
      * Sentinel for CSS `currentColor` — resolution is deferred to the
      * caller who knows the surrounding element's inherited `color`.
      */
-    data object CurrentColor : Color
+    public data object CurrentColor : Color
 
     /** Color parsing entry point ([parse]). */
-    companion object {
+    public companion object {
         /**
          * Parse a CSS Level 3 color string.
          *
@@ -55,7 +55,7 @@ sealed interface Color {
          * Returns `null` for any input that does not parse cleanly,
          * rather than throwing.
          */
-        fun parse(input: String): Color? {
+        public fun parse(input: String): Color? {
             val trimmed = input.trim()
             if (trimmed.isEmpty()) return null
             if (trimmed.equals("currentColor", ignoreCase = true)) return CurrentColor

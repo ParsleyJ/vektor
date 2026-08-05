@@ -10,7 +10,7 @@ package com.parsleyj.vektor.core.style
  * Applies to `<text>` elements only — a tspan-level value changes
  * nothing mid-element (SVG 1.1 §10.7.2).
  */
-enum class WritingMode {
+public enum class WritingMode {
     /** Horizontal lines, top-to-bottom block flow (the initial). */
     HORIZONTAL_TB,
 

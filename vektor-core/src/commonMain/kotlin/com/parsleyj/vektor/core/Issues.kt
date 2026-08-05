@@ -9,7 +9,7 @@ package com.parsleyj.vektor.core
  * resolution, asset loading) never throw regardless of severity — the
  * lenient-runtime contract.
  */
-enum class Severity {
+public enum class Severity {
     /** Informational note; never affects parsing. */
     Info,
 
@@ -27,7 +27,7 @@ enum class Severity {
  * @property line 1-based line number.
  * @property column 1-based column number.
  */
-data class SourceLoc(
+public data class SourceLoc(
     val line: Int,
     val column: Int,
 )
@@ -43,7 +43,7 @@ data class SourceLoc(
  * @property message human-readable description.
  * @property source source location for parse-time issues, or `null` for runtime issues.
  */
-data class SvgIssue(
+public data class SvgIssue(
     val severity: Severity,
     val message: String,
     val source: SourceLoc?,
@@ -58,10 +58,10 @@ data class SvgIssue(
  * Callers observe via the `onIssue` parameters on the public render
  * surfaces; [NoopIssueSink] is the default when nobody listens.
  */
-fun interface IssueSink {
+public fun interface IssueSink {
     /** Report a single [issue] to this sink. */
-    fun report(issue: SvgIssue)
+    public fun report(issue: SvgIssue)
 }
 
 /** Sink that drops every issue — the default when callers don't observe. */
-val NoopIssueSink: IssueSink = IssueSink { }
+public val NoopIssueSink: IssueSink = IssueSink { }

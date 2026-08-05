@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.SvgIssue
  * @property issues an immutable snapshot of the diagnostics emitted during the
  *   render, in emission order.
  */
-data class RasterizeResult(
+public data class RasterizeResult(
     val bitmap: ImageBitmap,
     val issues: List<SvgIssue>,
 )

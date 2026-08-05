@@ -9,7 +9,7 @@ package com.parsleyj.vektor.core.style
  * ascent/descent (Compose exposes no full baseline table — a documented
  * approximation, see the render seam).
  */
-enum class DominantBaseline {
+public enum class DominantBaseline {
     /** The writing-system default — alphabetic for horizontal text. */
     AUTO,
 
@@ -52,7 +52,7 @@ enum class DominantBaseline {
  * THIS run aligns to the parent's dominant baseline. **Not inherited.**
  * Initial: [BASELINE] (align to the parent's dominant baseline as-is).
  */
-enum class AlignmentBaseline {
+public enum class AlignmentBaseline {
     /** Align this run's dominant baseline to the parent's (the default). */
     BASELINE,
 
@@ -92,7 +92,7 @@ enum class AlignmentBaseline {
  * how the delta between the natural advance and an authored `textLength`
  * is absorbed.
  */
-enum class LengthAdjust {
+public enum class LengthAdjust {
     /** Distribute the delta between glyphs (the lacuna). */
     SPACING,
 

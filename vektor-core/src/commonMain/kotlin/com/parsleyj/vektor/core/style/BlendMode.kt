@@ -28,7 +28,7 @@ package com.parsleyj.vektor.core.style
  * @see SvgInitialValues.MIX_BLEND_MODE
  * @see ResolvedStyle.mixBlendMode
  */
-enum class BlendMode {
+public enum class BlendMode {
     /** Plain source-over alpha compositing — no blending. The initial value. */
     Normal,
 

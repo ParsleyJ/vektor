@@ -34,13 +34,13 @@ import com.parsleyj.vektor.core.path.PathCommand
  * variants; Kotlin call sites compute coordinates directly.
  */
 @VektorDsl
-class PathScope internal constructor() {
+public class PathScope internal constructor() {
     internal val commands = mutableListOf<PathCommand>()
 }
 
 /** Append a [PathCommand.MoveTo] — start a new subpath at ([x], [y]). */
 context(scope: PathScope)
-fun moveTo(
+public fun moveTo(
     x: Float,
     y: Float,
 ) {
@@ -49,7 +49,7 @@ fun moveTo(
 
 /** Append a [PathCommand.LineTo] to ([x], [y]). */
 context(scope: PathScope)
-fun lineTo(
+public fun lineTo(
     x: Float,
     y: Float,
 ) {
@@ -58,7 +58,7 @@ fun lineTo(
 
 /** Append a [PathCommand.CubicTo] with controls ([x1], [y1]), ([x2], [y2]). */
 context(scope: PathScope)
-fun cubicTo(
+public fun cubicTo(
     x1: Float,
     y1: Float,
     x2: Float,
@@ -71,7 +71,7 @@ fun cubicTo(
 
 /** Append a [PathCommand.QuadTo] with control ([x1], [y1]). */
 context(scope: PathScope)
-fun quadTo(
+public fun quadTo(
     x1: Float,
     y1: Float,
     x: Float,
@@ -86,7 +86,7 @@ fun quadTo(
  * converted at parse time; DSL callers pass radians directly).
  */
 context(scope: PathScope)
-fun arcTo(
+public fun arcTo(
     rx: Float,
     ry: Float,
     xAxisRotation: Float,
@@ -100,6 +100,6 @@ fun arcTo(
 
 /** Append a [PathCommand.Close], closing the current subpath. */
 context(scope: PathScope)
-fun close() {
+public fun close() {
     scope.commands += PathCommand.Close
 }

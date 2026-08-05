@@ -38,7 +38,7 @@ import org.koin.core.parameter.parametersOf
  *   to `["en"]`. Override for i18n host environments.
  */
 @Suppress("RedundantSuspendModifier")
-suspend fun parse(
+public suspend fun parse(
     xml: String,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,

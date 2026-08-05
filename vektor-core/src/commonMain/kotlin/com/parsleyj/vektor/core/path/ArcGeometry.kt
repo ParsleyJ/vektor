@@ -21,7 +21,7 @@ import kotlin.math.sqrt
  * @property cx the ellipse center x.
  * @property cy the ellipse center y.
  */
-data class ArcCenter(
+public data class ArcCenter(
     val cx: Float,
     val cy: Float,
     val rx: Float,
@@ -46,7 +46,7 @@ data class ArcCenter(
  * module — treat it as low-level geometry API, not a stable surface
  * for general consumers.
  */
-fun arcCenterParameterization(
+public fun arcCenterParameterization(
     x0: Float,
     y0: Float,
     arc: PathCommand.ArcTo,
