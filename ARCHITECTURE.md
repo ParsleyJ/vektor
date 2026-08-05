@@ -115,9 +115,11 @@ densest file in core — see the audit epic). It:
 - resolves CTMs and the style cascade to concrete values,
 - expands `<use>` (`ExpandUses.kt`) and synthesizes `<marker>` instances
   (ADR-0016),
-- resolves paints — gradients/patterns/`solidColor` via `resolvePaintServer` in
-  `paint/PaintResolution.kt`, with per-shape glue in
-  `paint/internal/PaintProjection.kt`,
+- resolves paints — one owner, `PaintProjection` in
+  `paint/internal/PaintProjection.kt`: `resolvePaint(paint, currentColor, …)` is
+  the single entry point (`resolveFill` / `resolveStroke` are its style-driven
+  façades), and `url(#id)` server lookup — gradients/patterns/`solidColor` — plus
+  the `<paint>` fallback grammar are file-private helpers beneath it,
 - flattens text to positioned runs (`projection/internal/TextFlattening.kt`,
   incl. `<textPath>` arc-length placement, ADR-0015),
 - projects filters / clips / masks
@@ -212,7 +214,7 @@ Things that appear everywhere and must be learned once:
 | CSS cascade | `vektor-parser/.../parser/internal/CssStyleSheet.kt` (ADR-0011) |
 | Node types & lenses | `vektor-core/.../core/model/` (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | `vektor-core/.../core/style/` (`Style.kt`, `CascadeStyle.kt`) |
-| Paint resolution (gradients, patterns, fallback) | `vektor-core/.../core/paint/` (`PaintResolution.kt` + `internal/`) |
+| Paint resolution (gradients, patterns, fallback) | `vektor-core/.../core/paint/internal/PaintProjection.kt` — the one owner; entry point `PaintProjection.resolvePaint(…)`. Per-server-type lowering it calls: `paint/GradientResolution.kt`, `paint/PatternResolution.kt` (+ `internal/PatternProjection.kt`) |
 | Path math | `vektor-core/.../core/path/` (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
 | Projection engine | `vektor-core/.../core/projection/ProjectGeometry.kt` |
 | Filters / clip / mask projection | `vektor-core/.../core/projection/internal/` |

@@ -43,7 +43,9 @@ Work the pipeline top to bottom; each stage has a test seam.
      `ShapeGeometry`). Example: auto radii resolve via
      `mirroredEllipseRadius(value, fallback)` at projection time — the model
      stores what was authored, projection resolves it.
-   - Paint/style: `paint/PaintResolution.kt` / `paint/internal/PaintProjection.kt`.
+   - Paint/style: `paint/internal/PaintProjection.kt` (the one paint owner —
+     entry point `PaintProjection.resolvePaint`; per-server-type lowering lives
+     in `paint/GradientResolution.kt` / `paint/PatternResolution.kt`).
    - Ask: does the *renderer* need to know, or can projection fully resolve it
      into existing `Renderable` fields? Prefer full resolution — the renderer
      should stay dumb.
@@ -77,7 +79,9 @@ Everything in section A, plus:
 4. **Referencing semantics** — if the element is referenced by id (paint
    server, `<use>` target, marker…), wire the lookup through the document's
    `elementsById` at *projection* time, never at render time (the renderer has
-   no `SvgDocument`). Follow `resolvePaintServer`'s dispatch as the template.
+   no `SvgDocument`). Follow the paint-server dispatch inside
+   `paint/internal/PaintProjection.kt` (the `resolvePaintServer` helper under
+   `PaintProjection.resolvePaint`) as the template.
 
 ## C. Prove it: which tests (ADR-0013 decision tree)
 
