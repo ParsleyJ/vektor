@@ -26,37 +26,34 @@ import kotlin.test.assertIs
  * text-decoration.
  *
  * Cascade inheritance and [TextFlattening.foldRunStyle] are both wired via
- * `own.letterSpacing ?: inherited.letterSpacing` in the production code.
- * Those wiring paths **already exist** in the scaffold, so:
+ * `own.letterSpacing ?: inherited.letterSpacing` in the production code, so:
  *
- * - Tests that exercise the cascade inheritance wire are **GREEN-at-scaffold**
- *   (labeled below): the structural plumbing is in place. They serve as
- *   regression guards.
+ * - Tests that exercise the cascade inheritance wire serve as regression
+ *   guards over that structural plumbing.
  *
  * - Tests that read `ResolvedStyle.letterSpacing` on a **root-unset** node
- *   are also GREEN-at-scaffold (INITIAL seeds 0f, so the value is 0f even
- *   without a parse).
+ *   pin the INITIAL seed: the value is 0f even without a parse.
  *
- * The RED tests at this layer exercise the resolved view on an OWN-set node:
- * when `Style.letterSpacing` is populated directly (bypassing the parser stub),
- * the cascade and resolved-boundary must pass it through. These confirm that
- * the downstream plumbing reads whatever value the parser eventually delivers.
+ * Tests at this layer also exercise the resolved view on an OWN-set node:
+ * when `Style.letterSpacing` is populated directly, the cascade and
+ * resolved-boundary must pass it through. These confirm that the downstream
+ * plumbing reads whatever value the parser delivers.
  *
- * Parser tests (RED there because the stub returns null) drive the actual
- * "letter-spacing parses correctly and the full stack works end-to-end" cases.
+ * Parser tests drive the actual "letter-spacing parses correctly and the full
+ * stack works end-to-end" cases.
  */
 class LetterSpacingCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset letterSpacing → 0f
-    // GREEN-AT-SCAFFOLD: INITIAL seeds 0f, so ResolvedStyle always returns 0f
-    // for an unset node. This is a regression guard.
+    // INITIAL seeds 0f, so ResolvedStyle always returns 0f for an unset node.
+    // This is a regression guard.
     // =========================================================================
 
     @Test
     fun `unset letter-spacing on text element resolves to 0f when no parent sets it`() {
-        // GREEN-AT-SCAFFOLD: INITIAL seeds letterSpacing = 0f.
+        // INITIAL seeds letterSpacing = 0f.
         // ResolvedStyle.letterSpacing returns style.letterSpacing ?: 0f.
         val doc =
             Build.document {
@@ -76,12 +73,12 @@ class LetterSpacingCascadeTest {
 
     // =========================================================================
     // Own value wins over inherited.
-    // GREEN-AT-SCAFFOLD: resolveStyle already has letterSpacing = own ?: inherited.
+    // resolveStyle has letterSpacing = own ?: inherited.
     // =========================================================================
 
     @Test
     fun `text element with own letter-spacing wins over inherited parent value`() {
-        // GREEN-AT-SCAFFOLD: own value wins via the ?: chain.
+        // Own value wins via the ?: chain.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(letterSpacing = 3f)) {
@@ -100,12 +97,12 @@ class LetterSpacingCascadeTest {
 
     // =========================================================================
     // Unset child inherits parent's resolved value.
-    // GREEN-AT-SCAFFOLD: resolveStyle wire confirmed.
+    // Confirms the resolveStyle wire.
     // =========================================================================
 
     @Test
     fun `unset text child inherits letter-spacing from parent svg element`() {
-        // GREEN-AT-SCAFFOLD: letterSpacing = own ?: inherited wire confirmed.
+        // Confirms the letterSpacing = own ?: inherited wire.
         // Uses svg as the parent (mirrors the textDecoration cascade precedent).
         val doc =
             Build.document {
@@ -124,15 +121,14 @@ class LetterSpacingCascadeTest {
 
     // =========================================================================
     // ResolvedStyle pass-through for own-set value.
-    // RED: the parser stub returns null so in practice .letterSpacing is never
-    // set by parse; a direct Style(letterSpacing=7f) construction bypasses the
-    // stub and exercises the resolved view. This confirms the downstream chain
-    // carries whatever the parser eventually delivers.
+    // A direct Style(letterSpacing=7f) construction exercises the resolved view
+    // in isolation. This confirms the downstream chain carries whatever the
+    // parser delivers.
     // =========================================================================
 
     @Test
     fun `ResolvedStyle passes through an explicitly set letter-spacing value`() {
-        // Build a style directly so we bypass the parser stub.
+        // Build a style directly so the resolved view is exercised in isolation.
         // If the resolved layer were to ignore or reset the field this would fail.
         val style = Style(letterSpacing = 7f)
         assertEquals(
@@ -145,12 +141,12 @@ class LetterSpacingCascadeTest {
 
     // =========================================================================
     // TextFlattening.foldRunStyle — tspan letter-spacing layering.
-    // GREEN-AT-SCAFFOLD: foldRunStyle already has letterSpacing = own ?: parent.
+    // foldRunStyle has letterSpacing = own ?: parent.
     // =========================================================================
 
     @Test
     fun `tspan with letter-spacing inside text propagates the tspan value to the run`() {
-        // GREEN-AT-SCAFFOLD: foldRunStyle wire confirmed.
+        // Confirms the foldRunStyle wire.
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
@@ -170,7 +166,7 @@ class LetterSpacingCascadeTest {
 
     @Test
     fun `tspan with no letter-spacing inherits the parent text element value`() {
-        // GREEN-AT-SCAFFOLD: foldRunStyle inheritance wire confirmed.
+        // Confirms the foldRunStyle inheritance wire.
         val parentStyle = Style(letterSpacing = 3f)
         val runs =
             persistentListOf(
@@ -191,7 +187,7 @@ class LetterSpacingCascadeTest {
 
     @Test
     fun `tspan explicit letter-spacing overrides the parent text element value`() {
-        // GREEN-AT-SCAFFOLD: own wins.
+        // Own wins.
         val parentStyle = Style(letterSpacing = 3f)
         val runs =
             persistentListOf(
@@ -212,7 +208,7 @@ class LetterSpacingCascadeTest {
 
     @Test
     fun `unset run in unset text resolves to 0f on the run via INITIAL seeding`() {
-        // GREEN-AT-SCAFFOLD: INITIAL seeds letterSpacing=0f; foldRunStyle propagates it.
+        // INITIAL seeds letterSpacing=0f; foldRunStyle propagates it.
         val runs = persistentListOf(SvgTextRun.Text("plain"))
         val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)

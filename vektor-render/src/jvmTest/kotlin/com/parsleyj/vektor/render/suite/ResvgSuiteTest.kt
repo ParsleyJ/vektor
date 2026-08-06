@@ -20,18 +20,18 @@ import kotlin.test.assertTrue
  *
  * Issue #56 adds two additional tests:
  *
- * * **oracle-bite (characterization — GREEN from the start):** an inline
+ * * **oracle-bite (characterization):** an inline
  *   [Manifest] with a floor deliberately set above any plausible live score
  *   for `shapes/rect/rounded-rect.svg` must cause [SuiteResult.passed] to
  *   be false, naming that fixture in [SuiteResult.failures]. This pins the
  *   bite behaviour of [checkPolicy] / [runSuite] so it cannot be silently
  *   loosened.
  *
- * * **dead-path guard (RED until issue #56 GREEN step):** the live
+ * * **dead-path guard (issue #56):** the live
  *   [Manifest] loaded from `expected.toml` must contain at least one
  *   [EntryPolicy.Pass] entry with `textHeavy == true` and a non-empty
- *   `perTarget` map. This fails until a text fixture is converted to a
- *   `text_heavy` rich entry with `per_target` overrides in `expected.toml`.
+ *   `perTarget` map — i.e. at least one text fixture carries a `text_heavy`
+ *   rich entry with `per_target` overrides in `expected.toml`.
  */
 class ResvgSuiteTest {
     @Test
@@ -66,8 +66,6 @@ class ResvgSuiteTest {
      * by any SSIM score) for `shapes/rect/rounded-rect.svg` (live score 99.62–99.87).
      * Asserts [SuiteResult.passed] is false and the fixture is named in
      * [SuiteResult.failures].
-     *
-     * GREEN from the start — this is not the RED deliverable for issue #56.
      */
     @Test
     fun `oracle bites when floor exceeds live score for a rect fixture`() {
@@ -96,13 +94,11 @@ class ResvgSuiteTest {
      * has at least one live user in [MANIFEST_PATH], keeping that code path exercised
      * end-to-end and preventing silent regression of Tier-2 (text-heavy) floor tiering.
      *
-     * Fails until `expected.toml` contains at least one rich entry with
+     * Requires `expected.toml` to contain at least one rich entry with
      * `text_heavy = true` and a non-empty `per_target` map (issue #56 AC1 — route-b
-     * closure). The [ManifestTest] unit tests cover parse correctness; this test
-     * covers liveness in the real manifest.
-     *
-     * RED until the GREEN step converts a text fixture (e.g. `text/text/simple-case.svg`)
-     * to a rich Tier-2 entry in `expected.toml`.
+     * closure) — e.g. a text fixture such as `text/text/simple-case.svg` promoted to
+     * a rich Tier-2 entry. The [ManifestTest] unit tests cover parse correctness;
+     * this test covers liveness in the real manifest.
      */
     @Test
     fun `manifest exercises the per_target text_heavy path with at least one real entry`() {

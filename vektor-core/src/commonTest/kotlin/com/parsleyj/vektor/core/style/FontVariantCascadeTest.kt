@@ -20,25 +20,24 @@ import kotlin.test.assertIs
  * boundary [ResolvedStyle.fontVariant] returns `style.fontVariant ?: FontVariant.NORMAL`
  * (the initial value via [SvgInitialValues.FONT_VARIANT]).
  *
- * All three cascade shapes are **GREEN-at-scaffold** because the wiring already
- * exists in [CascadeStyle] and [ResolvedStyle]. They serve as regression guards,
- * ensuring the plumbing stays connected once the GREEN parser populates the field.
+ * All three cascade shapes serve as regression guards over the wiring in
+ * [CascadeStyle] and [ResolvedStyle], ensuring the plumbing stays connected.
  *
- * The parser tests (in `FontVariantParseTest`) are the genuine RED tests —
- * the stubs return `null` so no SVG source can populate `Style.fontVariant` yet.
+ * The parser side — populating `Style.fontVariant` from SVG source — is
+ * covered by `FontVariantParseTest`.
  */
 class FontVariantCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset fontVariant → FontVariant.NORMAL
-    // GREEN-AT-SCAFFOLD: ResolvedStyle already defaults null → FontVariant.NORMAL
+    // ResolvedStyle defaults null → FontVariant.NORMAL
     // via SvgInitialValues.FONT_VARIANT. Regression guard.
     // =========================================================================
 
     @Test
     fun `unset font-variant resolves to NORMAL at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.fontVariant = style.fontVariant ?: FontVariant.NORMAL.
+        // ResolvedStyle.fontVariant = style.fontVariant ?: FontVariant.NORMAL.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -57,14 +56,14 @@ class FontVariantCascadeTest {
 
     // =========================================================================
     // Own value passes through ResolvedStyle unchanged.
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.fontVariant = style.fontVariant ?: NORMAL.
-    // Confirms the resolved accessor reads whatever the parser eventually sets.
+    // ResolvedStyle.fontVariant = style.fontVariant ?: NORMAL.
+    // Confirms the resolved accessor reads whatever the parser sets.
     // =========================================================================
 
     @Test
     fun `text element with own font-variant SMALL_CAPS passes through ResolvedStyle`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle reads own value directly.
-        // Build a Style directly, bypassing the parser stub.
+        // ResolvedStyle reads own value directly.
+        // Build a Style directly, bypassing the parser.
         val style = Style(fontVariant = FontVariant.SMALL_CAPS)
         assertEquals(
             FontVariant.SMALL_CAPS,
@@ -76,12 +75,11 @@ class FontVariantCascadeTest {
 
     // =========================================================================
     // Unset child inherits parent's value through the cascade.
-    // GREEN-AT-SCAFFOLD: cascade wire is own ?: inherited; confirmed in CascadeStyle.
+    // The cascade wire is own ?: inherited; see CascadeStyle.
     // =========================================================================
 
     @Test
     fun `unset text child inherits font-variant SMALL_CAPS from parent svg element`() {
-        // GREEN-AT-SCAFFOLD: fontVariant = own ?: inherited wire confirmed.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(fontVariant = FontVariant.SMALL_CAPS)) {

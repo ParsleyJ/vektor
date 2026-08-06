@@ -35,15 +35,6 @@ import kotlin.test.fail
  * both gradient leaves implement it, the seven inheritance-bearing
  * fields are reachable polymorphically through it, geometry stays
  * per-type, and the marker is sealed (exhaustive `when`, no `else`).
- *
- * RED-phase note: these tests are written against the [SvgGradient]
- * scaffolding. On a tree WITHOUT that interface declared they fail to
- * compile (no `SvgGradient` type; shared fields not exposed on a common
- * supertype) — a valid RED. Against the in-place scaffolding tests 1–5
- * compile and PASS (they pin the intended shape the scaffold already
- * satisfies). Test 6 is a behaviour-preserving regression guard for the
- * GREEN `mergeChain` rewrite: it passes now and must keep passing after
- * the duplicated shared-field reads collapse to one interface read.
  */
 class SvgGradientTest {
     private val red = Color.Resolved(1f, 0f, 0f, 1f)

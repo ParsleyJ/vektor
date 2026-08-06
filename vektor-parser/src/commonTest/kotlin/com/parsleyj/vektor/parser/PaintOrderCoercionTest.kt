@@ -12,18 +12,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `paint-order` coercion (PAI-6).
+ * Parser tests for `paint-order` coercion (PAI-6, issue #180).
  *
  * Covers:
  * - Pure coercion via [parseSvgPaintOrder] (unit level).
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * RED until issue #180 GREEN implements the real [parseSvgPaintOrder].
- * The stub always returns `null`, so every test that asserts a non-null
- * value will fail for the right reason ("expected [..] but got null").
- * The end-to-end tests fail because the parsed `SvgRect.style.paintOrder`
- * stays `null` instead of the expected permutation.
  */
 class PaintOrderCoercionTest {
     // =========================================================================

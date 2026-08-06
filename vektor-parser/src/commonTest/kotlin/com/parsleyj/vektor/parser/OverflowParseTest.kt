@@ -23,13 +23,6 @@ import kotlin.test.assertTrue
  * - End-to-end round-trip: bare presentation attribute `overflow="visible"` on
  *   a `<symbol>` parses to `style.overflow == Overflow.VISIBLE`; inline
  *   `style="overflow:hidden"` on a `<g>` also parses correctly.
- *
- * **Why tests fail at scaffold:**
- * [parseSvgOverflow] is stubbed to return `null` unconditionally. Every test
- * that asserts a non-null [Overflow] fails with "expected X but got null".
- * The blank / inherit / garbage null-guard tests PASS at scaffold (null == null).
- * The end-to-end tests fail because `style.overflow` stays `null` instead of
- * the expected [Overflow] constant.
  */
 class OverflowParseTest {
     // =========================================================================
@@ -129,9 +122,6 @@ class OverflowParseTest {
      * A bare `overflow="visible"` attribute on a `<symbol>` IS a valid SVG
      * presentation attribute. The handler table wires it with `cssOnly = false`,
      * so it must be honoured in the presentation-attribute loop.
-     *
-     * RED at scaffold: [parseSvgOverflow] returns null so `style.overflow` stays
-     * null instead of [Overflow.VISIBLE].
      */
     @Test
     fun `symbol with overflow visible presentation attribute parses to Overflow VISIBLE`() =
@@ -158,8 +148,6 @@ class OverflowParseTest {
      * `style="overflow:hidden"` on a `<g>` uses the CSS declaration path
      * rather than the bare presentation-attribute path. Both paths funnel into
      * the same [parseSvgOverflow] coercer; this test exercises the style="" route.
-     *
-     * RED at scaffold: [parseSvgOverflow] returns null so `style.overflow` stays null.
      */
     @Test
     fun `g with style overflow hidden in style attribute parses to Overflow HIDDEN`() =
@@ -184,8 +172,6 @@ class OverflowParseTest {
     /**
      * `overflow="auto"` as a bare presentation attribute on a `<rect>` is a
      * normal (non-cssOnly) attribute — it lands on any element's style.
-     *
-     * RED at scaffold: stub returns null.
      */
     @Test
     fun `rect with overflow auto presentation attribute parses to Overflow AUTO`() =

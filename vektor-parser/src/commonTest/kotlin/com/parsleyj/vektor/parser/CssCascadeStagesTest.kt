@@ -17,7 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * RED-phase tests for STR-1 (#174): CSS `<style>` cascade, Stages 0–3.
+ * Tests for STR-1 (#174): CSS `<style>` cascade, Stages 0–3.
  *
  * All tests drive the public [parse] entry point with NO test touching
  * production code.
@@ -38,8 +38,6 @@ class CssCascadeStagesTest {
 
     // --------------------------------------------------------------------------
     // S0-T1: parse(xml) with no css arg must apply <style> by default.
-    //   Currently RED: the default is CssPolicy.None, so the <style> block is
-    //   dropped and fill stays null.
     // --------------------------------------------------------------------------
 
     @Test
@@ -61,8 +59,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S0-T2: <style type="not-a-css"> must be IGNORED.
     //   The element keeps its presentation attribute fill="green".
-    //   Currently RED: isCssStyleType always returns true (stub), so the
-    //   non-CSS block is parsed and fills with red anyway.
     // --------------------------------------------------------------------------
 
     @Test
@@ -86,9 +82,8 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S0-T3: <style type="text/css"> and bare <style> (no type) ARE processed.
     //   This is a guard for the type gate's allow-list (these two forms must
-    //   reach the cascade). Currently GREEN at scaffold if T2 passes, but
-    //   if the gate is over-aggressive it would flip RED; include as a safety
-    //   net. Expected to stay GREEN.
+    //   reach the cascade): if the gate were over-aggressive it would flip
+    //   RED. A safety net, expected to stay GREEN.
     // --------------------------------------------------------------------------
 
     @Test
@@ -124,10 +119,8 @@ class CssCascadeStagesTest {
 
     // --------------------------------------------------------------------------
     // S0-T4: Inline style="/*c*/fill:green/*c*/" resolves to green.
-    //   stripStyleAttributeComments is stubbed but not wired into the inline
-    //   style parser, so the raw value "/*c*/fill:green/*c*/" fails to parse
-    //   as a color and the fill stays null.
-    //   Currently RED: comment stripping is not wired.
+    //   stripStyleAttributeComments runs before the inline style parser sees
+    //   the declaration, so the comments do not reach the colour coercion.
     // --------------------------------------------------------------------------
 
     @Test
@@ -194,8 +187,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S1-T7: style="transform:scale(2)" inline rewrites the rect's transform.
     //   Same road but the inline-style path instead of a <style> rule.
-    //   Currently RED: the "transform" property is not coerced from inline
-    //   style="" either.
     // --------------------------------------------------------------------------
 
     @Test
@@ -213,9 +204,7 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S1-T8: Malformed transform:scale(@@@) is ignored — no crash.
     //   The transform must stay at its explicit attribute value (or identity).
-    //   Expected to be GREEN at scaffold because the transform pathway is
-    //   unimplemented and will simply leave the transform as-is; include to
-    //   guard against exceptions being thrown on malformed values.
+    //   Included to guard against exceptions being thrown on malformed values.
     // --------------------------------------------------------------------------
 
     @Test
@@ -256,7 +245,6 @@ class CssCascadeStagesTest {
 
     // --------------------------------------------------------------------------
     // S2-T10: style="height:160px" inline sets the rect height.
-    //   Currently RED: the geometry CSS path for inline style is not wired.
     // --------------------------------------------------------------------------
 
     @Test
@@ -384,7 +372,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S3-T12: Child combinator `svg > rect{fill:green}` matches a direct-child
     //   rect but NOT a rect nested inside a <g>.
-    //   Currently RED: complex selectors are not parsed/matched.
     // --------------------------------------------------------------------------
 
     @Test
@@ -414,7 +401,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S3-T13: Descendant combinator `g rect{fill:green}` matches a rect nested
     //   inside a <g> (space / descendant combinator).
-    //   Currently RED.
     // --------------------------------------------------------------------------
 
     @Test
@@ -445,7 +431,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S3-T14: Adjacent sibling combinator `rect + rect{fill:green}` matches the
     //   second rect (immediately following) but not the first.
-    //   Currently RED.
     // --------------------------------------------------------------------------
 
     @Test
@@ -474,7 +459,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S3-T15: Attribute-exists selector `[x]{fill:green}` matches an element
     //   that carries an `x` attribute.
-    //   Currently RED: AttributeSelector.Exists always returns false.
     // --------------------------------------------------------------------------
 
     @Test
@@ -499,7 +483,6 @@ class CssCascadeStagesTest {
 
     // --------------------------------------------------------------------------
     // S3-T16: Attribute-equals selectors `[id=rect1]` and `[class=fil]` match.
-    //   Currently RED: AttributeSelector.Equals always returns false.
     // --------------------------------------------------------------------------
 
     @Test
@@ -545,7 +528,6 @@ class CssCascadeStagesTest {
 
     // --------------------------------------------------------------------------
     // S3-T17: Pseudo-class `:first-child` matches the first child element.
-    //   Currently RED: PseudoClassSelector always returns false.
     // --------------------------------------------------------------------------
 
     @Test
@@ -572,7 +554,6 @@ class CssCascadeStagesTest {
     // S3-T18: @media screen applies; @media print does NOT.
     //   VeKTor renders to a screen-like surface, so screen rules apply and
     //   print rules are dropped.
-    //   Currently RED: @media rules are skipped as at-rules in the stub.
     // --------------------------------------------------------------------------
 
     @Test
@@ -599,8 +580,6 @@ class CssCascadeStagesTest {
     // --------------------------------------------------------------------------
     // S3-T19: Specificity — `rect[x]{fill:green}` (type + attribute = 0,1,1)
     //   beats `rect{fill:red}` (type only = 0,0,1). Both match a <rect x="5">.
-    //   Currently RED: attribute selectors are never-matching stubs, so the
-    //   attribute rule contributes nothing and the later type rule wins (red).
     // --------------------------------------------------------------------------
 
     @Test

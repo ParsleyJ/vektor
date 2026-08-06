@@ -76,8 +76,6 @@ class LetterSpacingRenderTest {
         // more columns.
         //
         // Probe: inked extent in the glyph row band x=8..195, y=15..50.
-        // With no wiring (RED), both renders produce the same extent
-        // so the assertion extentSpaced > extentZero fails.
         val glyphY0 = 15
         val glyphY1 = 50
         val x0 = 8
@@ -136,9 +134,6 @@ class LetterSpacingRenderTest {
         // and would leak into any fixed right zone, confounding a "where does
         // BB start" probe. The line's right edge is unambiguous — it can only
         // grow if run 2 was actually pushed right by run 1's advance.
-        //
-        // At stub (no wiring), both renders place "BB" identically, so
-        // rightmostSpaced == rightmostZero and the assertion fails.
         val glyphY0 = 15
         val glyphY1 = 50
         val x0 = 8
@@ -188,8 +183,6 @@ class LetterSpacingRenderTest {
         //
         // -3 is conservative enough that glyphs don't fully collapse on each
         // other for 24px text; the assertion is direction-only.
-        //
-        // At stub (no wiring), both renders look identical so the assertion fails.
         val glyphY0 = 15
         val glyphY1 = 50
         val x0 = 8

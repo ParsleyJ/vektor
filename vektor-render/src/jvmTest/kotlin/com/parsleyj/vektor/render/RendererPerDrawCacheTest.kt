@@ -46,9 +46,9 @@ class RendererPerDrawCacheTest {
      * cache lives only for one `draw` pass (a per-draw local), never a
      * container-owned singleton shared across concurrent renders.
      *
-     * RED on `main`: `renderModule` binds `PathTranslator` as a `single`,
-     * so the container resolves a non-null instance. GREEN once the
-     * binding is dropped (plan §5.2) and resolution returns `null`.
+     * Before the fix `renderModule` bound `PathTranslator` as a `single`,
+     * so the container resolved a non-null instance. With the binding
+     * dropped (plan §5.2) resolution returns `null`.
      */
     @Test
     fun `PathTranslator is not bound as a process-wide single`() {

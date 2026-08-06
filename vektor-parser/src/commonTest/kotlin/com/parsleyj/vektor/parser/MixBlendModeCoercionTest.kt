@@ -21,12 +21,6 @@ import kotlin.test.assertNull
  * - End-to-end CSS-only gating: the property must NOT be parsed from a
  *   bare presentation attribute (`mix-blend-mode="overlay"` is ignored),
  *   but MUST be parsed from a `style=""` declaration.
- *
- * **Why tests fail at scaffold:**
- * [parseSvgMixBlendMode] is stubbed to return `null` unconditionally, so
- * every test asserting a non-null [BlendMode] fails with
- * "expected X but got null". The CSS-only attribute-ignored guard passes
- * at scaffold (the presentation-attribute surface skips `cssOnly` handlers).
  */
 class MixBlendModeCoercionTest {
     // =========================================================================
@@ -258,10 +252,6 @@ class MixBlendModeCoercionTest {
      * A bare `mix-blend-mode="overlay"` attribute is NOT a valid presentation
      * attribute for SVG.  The [StyleAttributeReader.readPresentationOnly] loop
      * skips all cssOnly handlers, so the value must never reach the coercer.
-     *
-     * GREEN-AT-SCAFFOLD: the cssOnly skip is already wired in the handler table;
-     * the stub coercer never fires from the presentation-attribute path.
-     * Regression guard — must stay GREEN after implementation.
      */
     @Test
     fun `mix-blend-mode presentation attribute is ignored as it is CSS only`() =
@@ -282,9 +272,6 @@ class MixBlendModeCoercionTest {
 
     /**
      * `mix-blend-mode: overlay` in a `style=""` declaration MUST be honoured.
-     *
-     * RED at scaffold: [parseSvgMixBlendMode] returns null so the declaration is
-     * effectively ignored and `style.mixBlendMode` stays null instead of Overlay.
      */
     @Test
     fun `mix-blend-mode in style attribute is honored`() =
@@ -310,8 +297,6 @@ class MixBlendModeCoercionTest {
     /**
      * A bare `isolation="isolate"` attribute is NOT a valid presentation
      * attribute for SVG (cssOnly). It must be ignored, leaving `isolation == null`.
-     *
-     * GREEN-AT-SCAFFOLD: cssOnly skip is already wired. Regression guard.
      */
     @Test
     fun `isolation presentation attribute is ignored as it is CSS only`() =
@@ -332,9 +317,6 @@ class MixBlendModeCoercionTest {
 
     /**
      * `isolation: isolate` in a `style=""` declaration MUST be honoured.
-     *
-     * RED at scaffold: [parseSvgIsolation] returns null so the declaration is
-     * effectively ignored and `style.isolation` stays null instead of ISOLATE.
      */
     @Test
     fun `isolation in style attribute is honored`() =

@@ -13,8 +13,7 @@ import kotlin.test.assertNull
 /**
  * Unit tests for [parseSvgAngle] and [parseSvgOrient] (PAI-9 #185), Increment 1.
  *
- * Both functions are TODO stubs throwing [NotImplementedError], so every test
- * here is RED. GREEN implements the unit-suffix detection + conversion and the
+ * Between them they cover unit-suffix detection + conversion and the
  * `auto`/`auto-start-reverse`/angle keyword dispatch.
  *
  * Angle conversion expectations:
@@ -30,7 +29,7 @@ import kotlin.test.assertNull
  */
 class AttributeCoercionAngleTest {
     // =========================================================================
-    // parseSvgAngle — unit conversion (all RED: stub throws NotImplementedError)
+    // parseSvgAngle — unit conversion
     // =========================================================================
 
     @Test
@@ -88,7 +87,7 @@ class AttributeCoercionAngleTest {
     }
 
     // =========================================================================
-    // parseSvgOrient — keyword + angle dispatch (all RED: stub throws NotImplementedError)
+    // parseSvgOrient — keyword + angle dispatch
     // =========================================================================
 
     @Test

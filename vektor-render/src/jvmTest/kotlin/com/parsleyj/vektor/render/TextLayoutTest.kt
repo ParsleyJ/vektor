@@ -33,10 +33,6 @@ import kotlin.test.assertTrue
  * and exact pen-reset coordinates (which do not depend on glyph metrics),
  * never absolute glyph widths (which diverge per platform font). This
  * mirrors `TextRenderTest`'s tolerance philosophy.
- *
- * RED today: [layoutText] is a `TODO("issue #40 GREEN")`, so every test
- * body fails with `kotlin.NotImplementedError`. They go GREEN once the
- * pure factory is implemented to reproduce the inline pen model.
  */
 class TextLayoutTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)

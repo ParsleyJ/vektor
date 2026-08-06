@@ -233,7 +233,7 @@ class GradientParseTest {
             )
         }
 
-    // ---- Pin set B: the new canonical phrasing (RED until funneled through readAttr) ----
+    // ---- Pin set B: the new canonical phrasing ------------------------------------------
 
     @Test
     fun `bad gradientTransform warning uses the canonical treating-as-unset phrasing`() =

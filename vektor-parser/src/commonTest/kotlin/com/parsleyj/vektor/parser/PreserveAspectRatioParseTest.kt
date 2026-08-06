@@ -146,7 +146,7 @@ class PreserveAspectRatioParseTest {
             )
         }
 
-    // ---- Pin set B: the new canonical phrasing (RED until funneled through readAttr) ----
+    // ---- Pin set B: the canonical phrasing, funneled through readAttr ----
 
     @Test
     fun `invalid preserveAspectRatio warning uses the canonical treating-as-unset phrasing`() =

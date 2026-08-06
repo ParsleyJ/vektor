@@ -10,13 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Parser RED tests for `<tref xlink:href="#id">` (TXT-13 #210).
+ * Parser tests for `<tref xlink:href="#id">` (TXT-13 #210).
  *
- * All four tests are RED at scaffold: the parser's [parseTextRuns] falls
- * through `<tref>` to its unknown-element skip (records an Info issue and
- * emits no run), so `runs` never contains a [SvgTextRun.Tref].
- *
- * GREEN wires a `"tref" -> parseTref(ctx)` arm in [parseTextRuns].
+ * `<tref>` is handled by a `"tref" -> parseTref(ctx)` arm in [parseTextRuns],
+ * which emits an [SvgTextRun.Tref] into the enclosing `<text>`'s `runs`.
  */
 class TrefParseTest {
     // -------------------------------------------------------------------------
@@ -26,9 +23,6 @@ class TrefParseTest {
     /**
      * A `<tref xlink:href="#t"/>` inside a `<text>` must produce exactly one
      * [SvgTextRun.Tref] with [SvgTextRun.Tref.href] == `"t"` (leading `#` stripped).
-     *
-     * RED: parser skips `<tref>` entirely → [SvgText.runs] is empty →
-     * `assertIs<SvgTextRun.Tref>` fails on the missing run.
      */
     @Test
     fun `tref inside text parses to a Tref run with the href captured`() =
@@ -54,8 +48,6 @@ class TrefParseTest {
     /**
      * `x`, `dx`, and presentation attributes (e.g. `fill`) on the `<tref>` itself
      * must land on the resulting [SvgTextRun.Tref]'s pen fields and [SvgTextRun.Tref.style].
-     *
-     * RED: same cause — no Tref run is produced.
      */
     @Test
     fun `tref reads its own x and dx and style attributes`() =
@@ -89,8 +81,6 @@ class TrefParseTest {
     /**
      * The plain `href` attribute (without `xlink:` prefix) must also be read.
      * The same [SvgTextRun.Tref.href] stripping applies.
-     *
-     * RED: no Tref run is produced at scaffold.
      */
     @Test
     fun `tref with href attribute without xlink prefix is read`() =
@@ -117,9 +107,6 @@ class TrefParseTest {
      * `<tref>` is an SVG-1.1 deprecated element with no recognized children.
      * Any child nodes (e.g. `<title>`) must NOT be promoted into the run list.
      * The result is exactly ONE [SvgTextRun.Tref]; the title is silently consumed.
-     *
-     * RED: at scaffold the parser skips `<tref>` → zero runs → `single()` throws
-     * on the empty list, or assertIs fails.
      */
     @Test
     fun `tref children are not parsed as content`() =

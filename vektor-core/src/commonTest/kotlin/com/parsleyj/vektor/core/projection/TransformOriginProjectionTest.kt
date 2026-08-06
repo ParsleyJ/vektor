@@ -37,22 +37,22 @@ import kotlin.test.assertTrue
  * All tests drive [BasicShapesProjectGeometry] directly (identity cascade) so
  * the cascade stage's state does not interfere.
  *
- * Expected outcomes per test:
- *  T1 `rotate with center origin pivots about viewBox center` — RED: projector
- *     resolves the pivot against the element bbox instead of the viewBox.
- *  T2 `zero zero default leaves ctm equal to node transform` — GREEN (regression
- *     lock): no transform-origin → stub returns node.transform unchanged; the
- *     pivot wrap is never entered.
- *  T3 `percentage origin resolves against the viewBox` — RED: projector
- *     resolves 100% against bbox extent (80) instead of viewBox extent (200).
- *  T4 `length origin resolves against the viewBox origin` — RED: projector
- *     adds the length to bbox.min (10) instead of viewBox.min (0).
- *  T5 `element without transform-origin has unchanged ctm` — GREEN (regression
- *     lock): no transform-origin → stub returns node.transform unchanged.
+ * What each test pins:
+ *  T1 `rotate with center origin pivots about viewBox center` — the pivot
+ *     resolves against the viewBox, not the element bbox.
+ *  T2 `zero zero default leaves ctm equal to node transform` — regression
+ *     lock: no transform-origin → ctm stays node.transform; the pivot wrap
+ *     is never entered.
+ *  T3 `percentage origin resolves against the viewBox` — 100% resolves
+ *     against the viewBox extent (200), not the bbox extent (80).
+ *  T4 `length origin resolves against the viewBox origin` — the length is
+ *     added to viewBox.min (0), not bbox.min (10).
+ *  T5 `element without transform-origin has unchanged ctm` — regression
+ *     lock: no transform-origin → ctm stays node.transform.
  *  T6 `keyword origin on an off-center element pivots about the viewBox not the element bbox` —
- *     RED: projector uses bbox corner (10,10) instead of viewBox top-left (0,0).
+ *     the pivot is the viewBox top-left (0,0), not the bbox corner (10,10).
  *  T7 `percentage origin on an off-center element resolves to viewBox max not bbox max` —
- *     RED: projector uses bbox max corner (30,30) instead of viewBox max (100,100).
+ *     the pivot is the viewBox max (100,100), not the bbox max corner (30,30).
  */
 class TransformOriginProjectionTest {
     private val pg = BasicShapesProjectGeometry()
@@ -91,8 +91,8 @@ class TransformOriginProjectionTest {
     ): Point = affine.apply(point)
 
     // =========================================================================
-    // T1 — RED: center origin must pivot about the viewBox center, not the
-    //           element bbox center
+    // T1 — center origin must pivot about the viewBox center, not the
+    //      element bbox center
     // =========================================================================
 
     @Test
@@ -104,9 +104,8 @@ class TransformOriginProjectionTest {
         // Effective ctm = T(100,100) * rotate(90°) * T(-100,-100)
         //               = Affine.rotate(90°, 100f, 100f).
         //
-        // FAILS because the projector currently resolves against the bbox:
-        //   pivot = (10 + 0.5*80, 10 + 0.5*80) = (50,50).
-        // Expected pivot (100,100) ≠ actual bbox pivot (50,50).
+        // A bbox-relative pivot would instead be
+        //   (10 + 0.5*80, 10 + 0.5*80) = (50,50) — deliberately different.
         val rotate90 = Affine.rotate(radians(90f))
         val centerOrigin =
             TransformOrigin(
@@ -131,7 +130,7 @@ class TransformOriginProjectionTest {
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
-        // Current bbox-based code produces Affine.rotate(π/2, 50f, 50f) — different.
+        // A bbox-based pivot would produce Affine.rotate(π/2, 50f, 50f) — different.
         val expectedCtm = Affine.rotate(radians(90f), 100f, 100f)
         assertAffineEquals(
             expected = expectedCtm,
@@ -195,14 +194,13 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T2 — GREEN at scaffold (regression lock): null transform-origin == 0 0 == no-op
+    // T2 — regression lock: null transform-origin == 0 0 == no-op
     // =========================================================================
 
     @Test
     fun `zero zero default leaves ctm equal to node transform`() {
         // No transform-origin set → null → initial 0 0.
         // Pivot at (0,0): T(0,0)*m*T(0,0) == m, so ctm must equal node.transform exactly.
-        // The stub already satisfies this (it returns node.transform unchanged).
         val rotate45 = Affine.rotate(radians(45f))
         val doc =
             Build.document {
@@ -230,7 +228,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T3 — RED: percentage origin must resolve against the viewBox, not the bbox
+    // T3 — percentage origin must resolve against the viewBox, not the bbox
     // =========================================================================
 
     @Test
@@ -242,9 +240,8 @@ class TransformOriginProjectionTest {
         // Effective ctm = T(200,200) * rotate(90°) * T(-200,-200)
         //               = Affine.rotate(90°, 200f, 200f).
         //
-        // FAILS because the projector currently resolves against the bbox:
-        //   pivot = (10 + 1*80, 10 + 1*80) = (90,90).
-        // Expected pivot (200,200) ≠ actual bbox pivot (90,90).
+        // A bbox-relative pivot would instead be
+        //   (10 + 1*80, 10 + 1*80) = (90,90) — deliberately different.
         val rotate90 = Affine.rotate(radians(90f))
         val maxCornerOrigin =
             TransformOrigin(
@@ -269,7 +266,7 @@ class TransformOriginProjectionTest {
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(200,200) * rotate(90°) * T(-200,-200) = Affine.rotate(π/2, 200f, 200f).
-        // Current bbox-based code produces Affine.rotate(π/2, 90f, 90f) — different.
+        // A bbox-based pivot would produce Affine.rotate(π/2, 90f, 90f) — different.
         val expectedCtm = Affine.rotate(radians(90f), 200f, 200f)
         assertAffineEquals(
             expected = expectedCtm,
@@ -290,7 +287,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T4 — RED: length origin resolves against the viewBox origin, not bbox.min
+    // T4 — length origin resolves against the viewBox origin, not bbox.min
     // =========================================================================
 
     @Test
@@ -302,9 +299,8 @@ class TransformOriginProjectionTest {
         // Effective ctm = T(10,10) * rotate(90°) * T(-10,-10)
         //               = Affine.rotate(90°, 10f, 10f).
         //
-        // FAILS because the projector currently resolves against the bbox:
-        //   pivot = (bbox.min.x + 10, bbox.min.y + 10) = (10 + 10, 10 + 10) = (20,20).
-        // Expected pivot (10,10) ≠ actual bbox pivot (20,20).
+        // A bbox-relative pivot would instead be
+        //   (bbox.min.x + 10, bbox.min.y + 10) = (20,20) — deliberately different.
         val rotate90 = Affine.rotate(radians(90f))
         val lengthOrigin =
             TransformOrigin(
@@ -329,7 +325,7 @@ class TransformOriginProjectionTest {
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(10,10) * rotate(90°) * T(-10,-10) = Affine.rotate(π/2, 10f, 10f).
-        // Current bbox-based code produces Affine.rotate(π/2, 20f, 20f) — different.
+        // A bbox-based pivot would produce Affine.rotate(π/2, 20f, 20f) — different.
         val expectedCtm = Affine.rotate(radians(90f), 10f, 10f)
         assertAffineEquals(
             expected = expectedCtm,
@@ -351,7 +347,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T5 — GREEN at scaffold (regression lock): plain shape, no transform-origin
+    // T5 — regression lock: plain shape, no transform-origin
     // =========================================================================
 
     @Test
@@ -382,7 +378,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T6 — RED (discriminating): keyword origin on an off-center element must
+    // T6 — discriminating: keyword origin on an off-center element must
     //      pivot about the viewBox corner, not the element bbox corner
     // =========================================================================
 
@@ -394,8 +390,8 @@ class TransformOriginProjectionTest {
         // SVG2 view-box reference: pivot = (0 + 0*100, 0 + 0*100) = (0,0).
         // Effective ctm = T(0,0) * rotate(90°) * T(0,0) = Affine.rotate(90°) = Affine.rotate(90°, 0f, 0f).
         //
-        // FAILS because the projector currently resolves against the bbox:
-        //   pivot = (bbox.min.x + 0*20, bbox.min.y + 0*20) = (10,10).
+        // A bbox-relative pivot would instead be
+        //   (bbox.min.x + 0*20, bbox.min.y + 0*20) = (10,10), i.e.
         //   Affine.rotate(90°, 10f, 10f) ≠ Affine.rotate(90°, 0f, 0f).
         //
         // This is the canonical discriminating case: bbox corner = (10,10),
@@ -424,7 +420,7 @@ class TransformOriginProjectionTest {
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(0,0) * rotate(90°) * T(0,0) = Affine.rotate(90°, 0f, 0f).
-        // Current bbox-based code produces Affine.rotate(90°, 10f, 10f) — different.
+        // A bbox-based pivot would produce Affine.rotate(90°, 10f, 10f) — different.
         val expectedCtm = Affine.rotate(radians(90f), 0f, 0f)
         assertAffineEquals(
             expected = expectedCtm,
@@ -445,8 +441,8 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T7 — RED: 100% 100% on an off-center element resolves to viewBox max,
-    //           not the bbox max corner
+    // T7 — 100% 100% on an off-center element resolves to viewBox max,
+    //      not the bbox max corner
     // =========================================================================
 
     @Test
@@ -458,8 +454,8 @@ class TransformOriginProjectionTest {
         // Effective ctm = T(100,100) * rotate(90°) * T(-100,-100)
         //               = Affine.rotate(90°, 100f, 100f).
         //
-        // FAILS because the projector currently resolves against the bbox:
-        //   pivot = (10 + 1*20, 10 + 1*20) = (30,30).
+        // A bbox-relative pivot would instead be
+        //   (10 + 1*20, 10 + 1*20) = (30,30), i.e.
         //   Affine.rotate(90°, 30f, 30f) ≠ Affine.rotate(90°, 100f, 100f).
         val rotate90 = Affine.rotate(radians(90f))
         val maxPercentOrigin =
@@ -485,7 +481,7 @@ class TransformOriginProjectionTest {
         val leaf = assertIs<PathLike>(root.children.single())
 
         // Expected: T(100,100) * rotate(90°) * T(-100,-100) = Affine.rotate(π/2, 100f, 100f).
-        // Current bbox-based code produces Affine.rotate(π/2, 30f, 30f) — different.
+        // A bbox-based pivot would produce Affine.rotate(π/2, 30f, 30f) — different.
         val expectedCtm = Affine.rotate(radians(90f), 100f, 100f)
         assertAffineEquals(
             expected = expectedCtm,

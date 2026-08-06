@@ -19,40 +19,16 @@ import kotlin.test.assertNotNull
 /**
  * Projection contracts for CSS `filter` shorthand functions (FLT-8 #206).
  *
- * The production path for `FilterValue.Inline` in [FilterProjection.resolve]
- * is already wired: it picks the first primitive and calls [primitiveToSpec].
- * So once a parser yields a real [FilterValue.Inline] this layer requires no
- * new production code — these tests confirm the PROJECTION end-to-end using
- * directly-built [FilterValue.Inline] documents. They are RED today because
- * the parser stub always returns null (inline filter values never reach
- * projection in a parse-round-trip) and exercise that the layer correctly
- * converts inline primitives to the expected [RenderEffectSpec] variant.
+ * [FilterProjection.resolve] lowers each primitive in
+ * [FilterValue.Inline.primitives] through [primitiveToSpec]. These tests
+ * confirm the PROJECTION end-to-end using directly-built
+ * [FilterValue.Inline] documents, exercising that the layer correctly
+ * converts inline primitives to the expected [RenderEffectSpec] variant —
+ * single-primitive shorthands one node at a time, and multi-function
+ * shorthands as the full default-chained graph (issue #196).
  *
  * Note: we build documents with `FilterValue.Inline` set directly on the
- * style, bypassing the parser — this isolates the projection behaviour from
- * the parse stub.
- *
- * **Failure mode:** until the parser is implemented the inline path from
- * `parse()` produces no Inline values. These tests bypass the parser and
- * build docs directly, so they will fail only if the projection layer for
- * Inline is broken. All four tests are expected to PASS already (since
- * FilterProjection.resolve handles Inline). They serve as forward regression
- * locks and document the single-primitive limit.
- *
- * **RED tests:** the truly RED tests in this file are:
- * - `inline grayscale filter projects to a ColorMatrix effect` — RED because
- *   stub colorMatrixFor(Saturate/HueRotate) returns identity; but for
- *   Matrix-type (as produced by the grayscale desugar) the stub PASSES through.
- *   → Actually this test is a GREEN-at-scaffold test verifying that an Inline
- *   carrying a Matrix primitive projects to RenderEffectSpec.ColorMatrix.
- * - `inline blur filter projects to a Blur effect` — forward lock (projects now).
- * - `inline multi-function filter renders only the first primitive` — RED: asserts
- *   the first of two primitives' spec is the only one in the effect.
- * - `a url filter reference still resolves via the document index` — forward lock.
- *
- * All inline-primitive tests exercise the subset single-primitive limit documented
- * in [FilterProjection]: only the FIRST primitive in [FilterValue.Inline.primitives]
- * is mapped to a [RenderEffectSpec].
+ * style, bypassing the parser — this isolates the projection behaviour.
  */
 class CssFilterFunctionsProjectionTest {
     private val pg = BasicShapesProjectGeometry()
@@ -65,9 +41,8 @@ class CssFilterFunctionsProjectionTest {
      * must project to a wrapping [Container] with a [RenderEffectSpec.ColorMatrix]
      * effect.
      *
-     * This is a forward regression lock: [FilterProjection.resolve] already
-     * handles [FilterValue.Inline] for Matrix-type, so this must pass now and
-     * must remain passing when the parser lands.
+     * This is a forward regression lock: [FilterProjection.resolve] handles
+     * [FilterValue.Inline] for Matrix-type, and must keep doing so.
      */
     @Test
     fun `inline grayscale filter projects to a ColorMatrix effect`() {

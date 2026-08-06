@@ -16,15 +16,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * RED-phase tests for CSS `<style>` block support (issue #69).
+ * Tests for CSS `<style>` block support (issue #69).
  *
  * All tests drive the public [parse] entry point. Tests exercising
  * inline CSS processing pass `css = CssPolicy.Inline`; the opt-out
  * regression (T10) uses the default `CssPolicy.None`.
- *
- * The cascade stubs — [parseStyleSheet] (returns empty) and
- * [applyCssCascade] (returns root unchanged) — guarantee these tests
- * fail while the GREEN phase is pending.
  *
  * Helper [parseSvgInlineRect] and [parseSvgInlineRectPair] are
  * file-level private functions (house rule: no local functions).

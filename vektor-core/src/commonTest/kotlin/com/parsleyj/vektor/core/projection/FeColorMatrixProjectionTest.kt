@@ -34,9 +34,6 @@ import kotlin.test.assertTrue
  * [RenderEffectSpec.ColorMatrix.matrix] carries the SVG-spec-correct 20-float
  * expansion.
  *
- * The stub in [colorMatrixFor] returns identity for every arm except
- * [ColorMatrixType.Matrix], so all lowering tests except T1 fail until GREEN.
- *
  * Fixture idiom mirrors [FilterProjectionTest]: `Build.document { svg { filter(...) rect(...) } }`,
  * then project via [BasicShapesProjectGeometry] and unwrap the [Container.effect].
  */
@@ -47,8 +44,8 @@ class FeColorMatrixProjectionTest {
 
     @Test
     fun `feColorMatrix matrix lowers to the supplied 20 float matrix`() {
-        // The stub already passes Matrix values through verbatim — this is a
-        // forward regression lock, not a RED test.
+        // Matrix values pass through verbatim — this is a forward
+        // regression lock.
         val custom20 =
             persistentListOf(
                 0f,
@@ -251,9 +248,8 @@ class FeColorMatrixProjectionTest {
      * The [Container.bounds] for a filtered element must equal the unfiltered bounds
      * (i.e. `outsetBounds` returns the source rect unchanged).
      *
-     * This test is a structural assertion rather than a stub-sensitivity test —
-     * the outset-bounds code path is already implemented (returns Pair(0,0) for
-     * ColorMatrix) — but it locks the behavior as a regression guard.
+     * The outset-bounds code path returns Pair(0,0) for ColorMatrix; this test
+     * locks that behavior as a regression guard.
      */
     @Test
     fun `feColorMatrix filtered leaf does not outset bounds`() {

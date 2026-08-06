@@ -23,22 +23,20 @@ import kotlin.test.assertTrue
  * Fixtures mirror [FeOffsetRenderTest]: [Build.document] DSL,
  * [TestColors] palette, coarse pixel-presence assertions.
  *
- * **What's stubbed vs real:**
- * - `makeErode`/`makeDilate` (Skiko) are REAL — a built [RenderEffectSpec.Morphology]
+ * **What this class exercises:**
+ * - `makeErode`/`makeDilate` (Skiko) — a built [RenderEffectSpec.Morphology]
  *   with rx > 0 && ry > 0 actually erodes/dilates the rendered content.
- * - `spreadPadding` for [RenderEffectSpec.Morphology] is STUBBED to (0, 0) —
- *   so the VeKTor `Container.bounds` is not outset, breaking parent-level layout
- *   and clipping. The authoritative RED tests for bounds outset are in
- *   [FeMorphologyProjectionTest].
- * - The rx ≤ 0 || ry ≤ 0 disable-guard is REAL — zero/negative radius renders
+ * - The rx ≤ 0 || ry ≤ 0 disable-guard — zero/negative radius renders
  *   unchanged.
+ * - `spreadPadding` outsets the VeKTor `Container.bounds` by the kernel radius;
+ *   the bounds-outset assertions live in [FeMorphologyProjectionTest].
  *
- * **Why there is no pixel-level RED in this test class:** When Skia receives a
+ * **Why the pixel probes cannot witness the bounds outset:** When Skia receives a
  * `saveLayer(bounds, paint)` where `paint.imageFilter` is non-null (makeDilate),
  * Skia internally expands the backing layer surface to accommodate the filter's
  * spread, regardless of the bounds hint. The dilated fringe therefore appears at
- * the correct pixels even with stub `spreadPadding=(0,0)`. The stub breaks
- * `Container.bounds` (projection layer), not the Skia rasterization, so all four
+ * the correct pixels whatever `spreadPadding` returns — the outset matters for
+ * `Container.bounds` (projection layer), not for the Skia rasterization, so all four
  * render tests are forward locks that verify the correct pixel effects are wired.
  *
  * **Forward locks:** T1 (dilate pixel presence, Skia expands layer), T2 (erode
@@ -57,10 +55,10 @@ class FeMorphologyRenderTest {
      *   but inside the dilated fringe.
      *
      * FORWARD LOCK: Skia automatically expands the backing layer when an
-     * ImageFilter is in use, so the dilated fringe at x=14 is visible even with
-     * stub `spreadPadding=(0,0)`. This passes at scaffold and acts as a regression
-     * guard that `makeDilate` is correctly wired. The bounds outset RED tests live
-     * in [FeMorphologyProjectionTest].
+     * ImageFilter is in use, so the dilated fringe at x=14 is visible
+     * independently of `spreadPadding`. Acts as a regression guard that
+     * `makeDilate` is correctly wired. The bounds-outset assertions live in
+     * [FeMorphologyProjectionTest].
      *
      * Discriminator: blue fill has R=0, so `red < 0.3` distinguishes it from
      * white background (R=1). `blue > 0.7` confirms the fill is present.
@@ -99,8 +97,8 @@ class FeMorphologyRenderTest {
 
         // x=14 is 8 px outside the original rect left edge (x=22) but 1 px inside
         // the dilated fringe left edge (14). y=32 is the rect centre row.
-        // Stub: saveLayer right-clips at x=22 → (14,32) is white background (R=1, G=1, B=1).
-        // GREEN: layer extends left by rx=8 → (14,32) is blue fill (R=0, G=0, B=1).
+        // A layer right-clipped at x=22 leaves (14,32) white background (R=1, G=1, B=1);
+        // a layer extended left by rx=8 makes (14,32) blue fill (R=0, G=0, B=1).
         // Discriminator: red (R=1 for white, R=0 for blue) — assert R < 0.3.
         val sample = px[14, 32]
         assertTrue(
@@ -130,9 +128,8 @@ class FeMorphologyRenderTest {
      * Centre of the rect (32,32) is 15 px from every edge → survives a 6-px
      * erode and must remain red (R=1, G=0, B=0).
      *
-     * FORWARD LOCK: erode is REAL (makeErode is wired) and needs no bounds outset
-     * (content shrinks inward), so this passes at scaffold. Acts as a regression
-     * guard that the erode effect is actually applied.
+     * FORWARD LOCK: erode needs no bounds outset (content shrinks inward).
+     * Acts as a regression guard that the erode effect is actually applied.
      */
     @Test
     fun `feMorphology erode shrinks an opaque shape`() {
@@ -197,7 +194,7 @@ class FeMorphologyRenderTest {
      * Zero radius triggers the disable-guard (rx ≤ 0 || ry ≤ 0 → draw children
      * unchanged), so the original rect must be visible unmodified.
      *
-     * FORWARD LOCK: the disable-guard is REAL; passes at scaffold.
+     * FORWARD LOCK: pins the disable-guard.
      */
     @Test
     fun `feMorphology with zero radius leaves the source unchanged`() {
@@ -250,8 +247,8 @@ class FeMorphologyRenderTest {
      * Negative radius also triggers the disable-guard (rx ≤ 0 || ry ≤ 0 →
      * draw children unchanged), so the original rect must be visible unmodified.
      *
-     * FORWARD LOCK: the disable-guard is REAL; passes at scaffold. Complements
-     * T3 by covering the negative-sign path of the same guard.
+     * FORWARD LOCK: complements T3 by covering the negative-sign path of the
+     * same disable-guard.
      */
     @Test
     fun `feMorphology with negative radius leaves the source unchanged`() {

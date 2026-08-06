@@ -11,18 +11,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `font-variant` coercion (TXT-6).
+ * Parser tests for `font-variant` coercion (TXT-6, issue #193).
  *
  * Covers:
  * - Pure coercion via [parseSvgFontVariant] (unit level).
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * RED until issue #193 GREEN implements the real [parseSvgFontVariant].
- * The stub always returns `null`, so every test that asserts a non-null
- * value will fail for the right reason ("received null instead of expected
- * value"). The end-to-end tests will fail because the parsed
- * `SvgText.style.fontVariant` stays `null` instead of [FontVariant.SMALL_CAPS].
  */
 class FontVariantParseTest {
     // =========================================================================

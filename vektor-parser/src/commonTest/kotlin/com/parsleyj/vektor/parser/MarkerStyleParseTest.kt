@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser RED tests for `marker-start` / `marker-mid` / `marker-end` style
+ * Parser tests for `marker-start` / `marker-mid` / `marker-end` style
  * properties and the `marker` shorthand (PAI-9 #185), Increment 1.
  *
  * The presentation-attribute and `style=""` surfaces are registered in
@@ -19,13 +19,6 @@ import kotlin.test.assertTrue
  * [parseSvgClipRef] grammar, so these tests exercise the wiring into
  * [Style.markerStart] / [Style.markerMid] / [Style.markerEnd].
  *
- * All tests here are RED: the style handlers are registered, but their
- * correct url→bare-id mapping must be exercised through a full parse round-trip,
- * which now routes through the TODO-stubbed parseMarker path for the marker
- * element. The rect/path shapes that carry the marker properties are stubbed in
- * the style reader — the urlRefProp entries are registered but haven't been
- * confirmed in an actual parse result yet.
- *
  * Note: these tests operate on shapes (rect) that reference markers by id,
  * NOT on the marker element itself. They test that the referencing shape's
  * style fields are populated correctly.
@@ -33,8 +26,6 @@ import kotlin.test.assertTrue
 class MarkerStyleParseTest {
     // =========================================================================
     // S1 — marker-start presentation attribute: bare id stored, others null
-    // RED: wiring exists but untested; asserting markerStart=="m" will fail
-    //      if the urlRefProp handler is missing or the url-strip is wrong.
     // =========================================================================
 
     @Test
@@ -67,7 +58,6 @@ class MarkerStyleParseTest {
 
     // =========================================================================
     // S2 — marker shorthand: fans out to all three longhands
-    // RED: markerShorthandProp registered but not yet confirmed via parse.
     // =========================================================================
 
     @Test
@@ -102,7 +92,6 @@ class MarkerStyleParseTest {
 
     // =========================================================================
     // S3 — marker-end="none" → markerEnd is null (none unsets the property)
-    // RED: urlRefProp None branch sets null; not yet confirmed end-to-end.
     // =========================================================================
 
     @Test
@@ -126,7 +115,6 @@ class MarkerStyleParseTest {
 
     // =========================================================================
     // S4 — same via style="" CSS property surface
-    // RED: style attribute CSS-property path also wired but untested end-to-end.
     // =========================================================================
 
     @Test

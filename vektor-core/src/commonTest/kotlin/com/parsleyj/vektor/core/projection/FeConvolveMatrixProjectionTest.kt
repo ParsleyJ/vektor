@@ -22,32 +22,30 @@ import kotlin.test.assertTrue
  * Projection / lowering contracts for `feConvolveMatrix` (issue #204, FLT-7).
  *
  * Each test builds a document containing a [FilterPrimitive.ConvolveMatrix] via
- * [Build.document] (bypassing the parser stub) and asserts on the resulting
+ * [Build.document] (bypassing the parser) and asserts on the resulting
  * [RenderEffectSpec.ConvolveMatrix] and the wrapper [Container.bounds].
  *
- * What's stubbed vs real:
- * - `primitiveToSpec` is REAL: passes all ConvolveMatrix fields through unchanged,
- *   mapping `inError` → `disabled`. T1 is therefore a **forward lock**.
- * - `spreadPadding` for [RenderEffectSpec.ConvolveMatrix] is REAL (returns
- *   `(orderX, orderY)` when not disabled, or `(0,0)` when disabled). So T2–T4
- *   are also **forward locks** proving the bounds outset.
- * - The disable-guard (inError=true → pass-through) is REAL. T5 is a forward lock.
+ * Behaviour under test:
+ * - `primitiveToSpec` passes all ConvolveMatrix fields through unchanged,
+ *   mapping `inError` → `disabled` (T1).
+ * - `spreadPadding` for [RenderEffectSpec.ConvolveMatrix] returns
+ *   `(orderX, orderY)` when not disabled, or `(0,0)` when disabled — the
+ *   bounds outset T2–T4 prove.
+ * - The disable-guard turns inError=true into a pass-through.
  *
  * Structure mirrors [FeMorphologyProjectionTest]: `Build.document { svg { filter rect } }`,
  * then project via [BasicShapesProjectGeometry] and inspect the wrapper [Container].
  *
- * All tests in this class are forward locks since both `primitiveToSpec` and
- * `spreadPadding` are real. They verify the ConvolveMatrix projection pipeline is
- * correctly wired and act as regression guards for the GREEN implementation.
+ * All tests in this class are forward locks: they verify the ConvolveMatrix
+ * projection pipeline is correctly wired and act as regression guards.
  */
 class FeConvolveMatrixProjectionTest {
     // ---- T1: primitive → RenderEffectSpec pass-through (forward lock) -------
 
     /**
-     * `primitiveToSpec` for [FilterPrimitive.ConvolveMatrix] is real. The projected
-     * [RenderEffectSpec.ConvolveMatrix] must carry all authored field values.
-     *
-     * FORWARD LOCK: passes at scaffold.
+     * `primitiveToSpec` for [FilterPrimitive.ConvolveMatrix] passes every field
+     * through: the projected [RenderEffectSpec.ConvolveMatrix] must carry all
+     * authored field values.
      */
     @Test
     fun `primitive projects to a ConvolveMatrix effect carrying all fields`() {
@@ -106,8 +104,6 @@ class FeConvolveMatrixProjectionTest {
      * A rect 20 wide × 10 tall filtered by a valid 3×3 ConvolveMatrix.
      * `spreadPadding` returns `(orderX=3, orderY=3)` → bounds outset by 3 each side.
      * Expected: width = 20+2*3=26, height = 10+2*3=16.
-     *
-     * FORWARD LOCK: spreadPadding for ConvolveMatrix is real → passes at scaffold.
      */
     @Test
     fun `spread outsets bounds by the kernel order`() {
@@ -237,7 +233,7 @@ class FeConvolveMatrixProjectionTest {
      * An in-error [FilterPrimitive.ConvolveMatrix] (inError=true → disabled=true)
      * must not outset bounds. `spreadPadding` returns (0,0) when disabled.
      *
-     * FORWARD LOCK: passes at scaffold because disabled path returns (0,0).
+     * FORWARD LOCK: the disabled path returns (0,0).
      */
     @Test
     fun `in-error primitive causes no bounds outset`() {

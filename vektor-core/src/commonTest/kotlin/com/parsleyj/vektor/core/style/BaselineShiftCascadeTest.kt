@@ -33,27 +33,20 @@ import kotlin.test.assertTrue
  * `baseline` contributes 0 (it does NOT reset an existing accumulation).
  * `sub`/`super`/`<percentage>` resolve against the declaring element's
  * resolved `fontSize` at flatten time. `<length>` is direct user units.
- *
- * **What is GREEN-at-scaffold vs RED:**
- * - The cascade own-only wire (`baselineShift = own.baselineShift`) already
- *   exists — so non-inheritance cascade tests are GREEN-at-scaffold (guards).
- * - ResolvedStyle null-boundary default is already wired — GREEN-at-scaffold.
- * - TextFlattening does NOT yet wire baselineShift accumulation → all
- *   accumulation tests return 0f and are genuinely RED.
  */
 class BaselineShiftCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset baselineShift → Baseline via ResolvedStyle
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.baselineShift already returns
+    // ResolvedStyle.baselineShift returns
     //   style.baselineShift ?: SvgInitialValues.BASELINE_SHIFT (Baseline).
     // Regression guard — must stay GREEN.
     // =========================================================================
 
     @Test
     fun `unset baseline-shift resolves to Baseline at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle already defaults null → Baseline.
+        // ResolvedStyle defaults null → Baseline.
         val style = Style()
         assertIs<BaselineShift.Baseline>(
             ResolvedStyle(style).baselineShift,
@@ -64,13 +57,12 @@ class BaselineShiftCascadeTest {
 
     // =========================================================================
     // NOT inherited: parent baseline-shift does NOT propagate to child.
-    // GREEN-AT-SCAFFOLD: cascade wires baselineShift = own.baselineShift (own only).
+    // The cascade wires baselineShift = own.baselineShift (own only).
     // Regression guard — contrast with letter-spacing which DOES inherit.
     // =========================================================================
 
     @Test
     fun `baseline-shift on parent svg does NOT propagate to child text element`() {
-        // GREEN-AT-SCAFFOLD: cascade own-only wire confirmed.
         // If this were inherited, child.style.baselineShift would equal Super;
         // since it is NOT inherited, child.style.baselineShift must remain null.
         val doc =
@@ -90,7 +82,7 @@ class BaselineShiftCascadeTest {
 
     @Test
     fun `baseline-shift on parent text element does NOT propagate to inner tspan via cascade`() {
-        // GREEN-AT-SCAFFOLD: the cascade only touches SvgText (not tspan children —
+        // The cascade only touches SvgText (not tspan children —
         // tspan style layering happens in TextFlattening, not the cascade).
         // Tspan style is a per-run Style object, not a cascaded node.
         // We drive through TextFlattening directly to verify foldRunStyle does NOT
@@ -120,12 +112,11 @@ class BaselineShiftCascadeTest {
 
     // =========================================================================
     // Own value is carried through when set.
-    // GREEN-AT-SCAFFOLD: cascade own-only wire.
+    // Cascade own-only wire.
     // =========================================================================
 
     @Test
     fun `text element with own baseline-shift retains it after cascade`() {
-        // GREEN-AT-SCAFFOLD: own.baselineShift wired.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -142,15 +133,10 @@ class BaselineShiftCascadeTest {
 
     // =========================================================================
     // TextFlattening accumulation — the core new behavior.
-    // ALL TESTS BELOW ARE GENUINELY RED:
-    // TextFlattening does not yet wire baselineShift; flatten() always returns
-    // ResolvedTextRun with baselineShift=0f (the default). Tests that assert
-    // a non-zero result will fail with "expected X but got 0f".
     // =========================================================================
 
     @Test
     fun `single tspan with Length 10 yields run baselineShift of 10f`() {
-        // RED: TextFlattening does not accumulate baselineShift yet.
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
@@ -170,7 +156,7 @@ class BaselineShiftCascadeTest {
 
     @Test
     fun `single tspan with Percentage 50 pct and fontSize F yields run baselineShift of 0 point 5 times F`() {
-        // RED: Percentage resolves against the declaring tspan's font-size at flatten time.
+        // Percentage resolves against the declaring tspan's font-size at flatten time.
         // Here fontSize = 20f so 50% → 0.5 × 20f = 10f.
         val fontSize = 20f
         val runs =
@@ -194,7 +180,6 @@ class BaselineShiftCascadeTest {
 
     @Test
     fun `nested tspans with Length 10 and Length 5 yield cumulative baselineShift of 15f`() {
-        // RED: accumulation is unwired; both tspans contribute 0.
         // Outer tspan shifts 10f up; inner tspan shifts 5f more up.
         // Total cumulative shift on the inner run = 10 + 5 = 15f.
         val runs =
@@ -222,7 +207,6 @@ class BaselineShiftCascadeTest {
 
     @Test
     fun `baseline keyword contributes 0 and does NOT reset accumulated shift`() {
-        // RED: accumulation is unwired; baseline passthrough adds nothing to 0f anyway.
         // Structure: outer 20%, middle Baseline, inner 20% (at fontSize F each).
         // Expected: 0.2F + 0 + 0.2F = 0.4F. Baseline does NOT reset.
         val fontSize = 30f
@@ -263,8 +247,7 @@ class BaselineShiftCascadeTest {
 
     @Test
     fun `super tspan yields positive baselineShift that is a fraction of the font size`() {
-        // RED: Super resolution is unwired; returns 0f.
-        // We don't pin the exact fraction (the GREEN impl picks the constant);
+        // We don't pin the exact fraction (the implementation picks the constant);
         // we assert the SIGN and that the shift is a positive fraction of fontSize.
         val fontSize = 24f
         val runs =
@@ -289,7 +272,6 @@ class BaselineShiftCascadeTest {
 
     @Test
     fun `sub tspan yields negative baselineShift that is a fraction of the font size`() {
-        // RED: Sub resolution is unwired; returns 0f.
         // We assert the SIGN (negative = downward in upward-positive coordinates).
         val fontSize = 24f
         val runs =

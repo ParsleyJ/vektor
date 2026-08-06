@@ -18,28 +18,27 @@ import kotlin.test.assertNull
  * ([ResolvedStyle.mixBlendMode] / [ResolvedStyle.isolation]) defaults
  * `null` → [BlendMode.Normal] / [Isolation.AUTO] respectively.
  *
- * **What is GREEN-at-scaffold vs RED:**
- * - The cascade already wires `mixBlendMode = own.mixBlendMode` and
+ * **Wiring:**
+ * - The cascade wires `mixBlendMode = own.mixBlendMode` and
  *   `isolation = own.isolation` (own-only) — so all three non-inheritance
- *   pattern tests here are GREEN-at-scaffold (regression guards).
- * - [ResolvedStyle] already defaults both — boundary-default tests are
- *   GREEN-at-scaffold.
+ *   pattern tests here are regression guards.
+ * - [ResolvedStyle] defaults both; the boundary-default tests pin that.
  *
  * All tests are regression guards that confirm the non-inherited contract
- * is already wired and continues to hold through implementation.
+ * continues to hold.
  */
 class MixBlendModeCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaults: unset → initial value via ResolvedStyle
-    // GREEN-AT-SCAFFOLD: both defaulting lines are already wired.
+    // Both defaulting lines are wired.
     // Regression guards — must stay GREEN.
     // =========================================================================
 
     @Test
     fun `unset mix-blend-mode resolves to Normal at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.mixBlendMode defaults null → BlendMode.Normal.
+        // ResolvedStyle.mixBlendMode defaults null → BlendMode.Normal.
         val style = Style()
         assertEquals(
             BlendMode.Normal,
@@ -51,7 +50,7 @@ class MixBlendModeCascadeTest {
 
     @Test
     fun `unset isolation resolves to AUTO at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.isolation defaults null → Isolation.AUTO.
+        // ResolvedStyle.isolation defaults null → Isolation.AUTO.
         val style = Style()
         assertEquals(
             Isolation.AUTO,
@@ -64,7 +63,7 @@ class MixBlendModeCascadeTest {
     // =========================================================================
     // NOT inherited: parent's value does NOT propagate to a child without
     // its own value. The child's style field stays null after cascade.
-    // GREEN-AT-SCAFFOLD: own-only wiring already in place.
+    // Own-only wiring.
     // Regression guards — contrast with font-size which DOES inherit.
     // =========================================================================
 
@@ -108,7 +107,7 @@ class MixBlendModeCascadeTest {
 
     // =========================================================================
     // Own value is preserved through cascade.
-    // GREEN-AT-SCAFFOLD: own-only wiring means the child's own value is kept.
+    // Own-only wiring means the child's own value is kept.
     // =========================================================================
 
     @Test

@@ -34,9 +34,6 @@ import kotlin.test.fail
  * `BasicShapesProjectGeometry()` stage; here we isolate the degenerate
  * outcomes (None / Hidden) and the `Clipped` child harvest so the
  * collaborator is independently testable per the issue's criterion.
- *
- * RED until issue #27 GREEN moves `resolveClip`/`clipRuleOf` out of
- * `ProjectGeometry.kt` (the stub throws `NotImplementedError`).
  */
 class ClipResolutionUnitTest {
     private val bounds = Rect(0f, 0f, 10f, 10f)

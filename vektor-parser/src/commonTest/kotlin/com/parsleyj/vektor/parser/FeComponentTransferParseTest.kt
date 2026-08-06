@@ -13,14 +13,6 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feComponentTransfer>` (issue #198, FLT-3).
  *
- * The stub in [parseFeComponentTransfer] skips all `feFunc*` children and
- * returns all-[TransferFunction.Identity], so every test that asserts on a
- * non-Identity channel fails until GREEN is implemented.
- *
- * "Forward lock" tests (marked in comments) exercise the identity or
- * degenerate paths that the stub already handles correctly — they pass
- * against the current code and act as regression guards.
- *
  * Structure mirrors [FeColorMatrixParseTest]: `parse(svg)` → unwrap
  * [SvgFilter] → assert [FilterPrimitive.ComponentTransfer] channel fields.
  */
@@ -148,7 +140,6 @@ class FeComponentTransferParseTest {
     @Test
     fun `self-closing feComponentTransfer yields all identity channels`() =
         runTest {
-            // FORWARD LOCK: the stub already returns all-Identity for self-close.
             val ct =
                 parseSingleComponentTransfer(
                     """<svg><filter id="f">

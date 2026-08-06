@@ -20,8 +20,8 @@ import kotlin.test.assertTrue
 
 /**
  * Parser coverage for CSS `<basic-shape>` values on the `clip-path` property
- * (MSK-2 #168). These tests pin the intended final parse results and will
- * FAIL until GREEN implements [parseSvgBasicShapeClip].
+ * (MSK-2 #168). These tests pin the parse results of
+ * [parseSvgBasicShapeClip].
  *
  * All tests drive through the full `parse(svg)` entry-point so they exercise
  * the same `StyleAttributeReader.clipPathProp` + `parseSvgBasicShapeClip`

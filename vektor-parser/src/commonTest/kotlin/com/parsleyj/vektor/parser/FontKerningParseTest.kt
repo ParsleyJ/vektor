@@ -11,18 +11,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `font-kerning` coercion (TXT-6).
+ * Parser tests for `font-kerning` coercion (TXT-6, issue #193).
  *
  * Covers:
  * - Pure coercion via [parseSvgFontKerning] (unit level).
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * RED until issue #193 GREEN implements the real [parseSvgFontKerning].
- * The stub always returns `null`, so every test that asserts a non-null
- * value will fail for the right reason ("received null instead of expected
- * value"). The end-to-end tests will fail because the parsed
- * `SvgText.style.fontKerning` stays `null` instead of [FontKerning.NONE].
  */
 class FontKerningParseTest {
     // =========================================================================

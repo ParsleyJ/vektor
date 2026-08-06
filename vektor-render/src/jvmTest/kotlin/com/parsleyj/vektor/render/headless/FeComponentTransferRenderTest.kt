@@ -22,19 +22,11 @@ import kotlin.test.assertTrue
  * [RenderTestSupport.rasterizeToPixels]). Fixtures mirror [FeColorMatrixRenderTest]:
  * [Build.document] DSL, [TestColors] palette, coarse channel-dominance assertions.
  *
- * **Why most tests fail now:** the stub in `lutFor` returns the identity ramp
- * for every non-Identity [TransferFunction], so the colour channels pass through
- * unchanged and the filter has no visible effect. Documents are built directly
- * via [Build.document] (bypassing the parser stub), so failures are entirely in
- * the projection `lutFor` stub returning identity.
+ * The documents are built directly via [Build.document] (bypassing the parser),
+ * so these tests pin the projection `lutFor` ramps themselves.
  *
- * **Forward lock:** the identity-on-all-channels test (T5) passes against the
- * stub — the stub is already identity.
- *
- * **Threshold guidance:** thresholds are COARSE (pass margin ~0.25) because
- * the stub returns the wrong colour channel. GREEN implementors should MEASURE
- * actual values during the green phase; the tests flip RED→GREEN without
- * threshold changes.
+ * **Threshold guidance:** thresholds are COARSE (pass margin ~0.25), so the
+ * asserts do not need tightening.
  */
 class FeComponentTransferRenderTest {
     // ---- T1: linear transfer darkens the blue channel -----------------------
@@ -44,7 +36,6 @@ class FeComponentTransferRenderTest {
      * [TransferFunction.Linear] on feFuncB with slope=0.5, intercept=0.
      *
      * Expected: blue channel at centre ≈ 0.5 (half of original 1.0).
-     * Stub: identity → blue ≈ 1.0 → FAILS on the `blue < 0.65` assertion.
      */
     @Test
     fun `linear transfer darkens the blue channel`() {
@@ -83,7 +74,7 @@ class FeComponentTransferRenderTest {
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
         val centre = px[32, 32]
-        // slope=0.5 halves the blue channel; stub leaves it at 1.0.
+        // slope=0.5 halves the blue channel.
         assertTrue(
             centre.blue < 0.65f,
             "linear slope=0.5 on blue must darken it; got blue=${centre.blue} at $centre",
@@ -102,8 +93,6 @@ class FeComponentTransferRenderTest {
      *
      * type=table, n=2 entries: piecewise-linear over [0,1].
      * C=1 (full blue) → pinned to last value v[1]=0 → output blue ≈ 0.
-     *
-     * Stub (identity): blue stays ≈1.0 → FAILS.
      */
     @Test
     fun `table transfer inverts the blue channel`() {
@@ -164,7 +153,6 @@ class FeComponentTransferRenderTest {
      *
      * We compare against a control with the same dark fill but no filter (red≈0.3).
      * With offset=0.4, red rises to ≈0.7; we assert red > 0.55.
-     * Stub (identity): red stays ≈0.3 → FAILS.
      */
     @Test
     fun `gamma transfer brightens via offset`() {
@@ -201,7 +189,7 @@ class FeComponentTransferRenderTest {
             }
         val px = RenderTestSupport.rasterizeToPixels(doc)
         val centre = px[32, 32]
-        // gamma(1,1,0.4) on R=0.3 → 0.3+0.4=0.7 → red ≈ 0.7 (above stub's 0.3).
+        // gamma(1,1,0.4) on R=0.3 → 0.3+0.4=0.7 → red ≈ 0.7 (above the unfiltered 0.3).
         assertTrue(
             centre.red > 0.55f,
             "gamma(1,1,offset=0.4) on dark red must brighten the red channel; " +
@@ -216,8 +204,6 @@ class FeComponentTransferRenderTest {
      *
      * n=2 bins: C in [0, 0.5) → v[0]=1; C in [0.5, 1] → v[1]=0.
      * C=1 (full blue) → bin 1 → v[1]=0 → blue output ≈ 0.
-     *
-     * Stub (identity): blue stays ≈1.0 → FAILS.
      */
     @Test
     fun `discrete transfer steps a channel`() {
@@ -264,8 +250,8 @@ class FeComponentTransferRenderTest {
     /**
      * A red fill through all-identity ComponentTransfer must not change colour.
      *
-     * FORWARD LOCK — the stub is identity, so this passes now. Acts as a
-     * regression guard that the identity path (no-op filter) never regresses.
+     * FORWARD LOCK — a regression guard that the identity path (no-op filter)
+     * never regresses.
      */
     @Test
     fun `identity on all channels leaves the fill unchanged`() {
@@ -322,8 +308,6 @@ class FeComponentTransferRenderTest {
      * type=table on alpha, n=2 entries: C in [0,1], C=1 → v[1]=0 → alpha=0.
      * A fully-opaque red fill (alpha=1.0) → output alpha ≈ 0 → fully transparent.
      * Composited over white background → centre becomes white (high R, G, B).
-     *
-     * Stub (identity on alpha): alpha stays 1.0 → fill stays red → R≈1, G≈0 → FAILS.
      */
     @Test
     fun `feFuncA table drives a fill toward transparency`() {
@@ -359,7 +343,6 @@ class FeComponentTransferRenderTest {
         val centre = px[32, 32]
         // alpha→0 means the fill is transparent; composited over white background →
         // centre should be near-white (high green and blue from background bleed-through).
-        // Stub (alpha identity): fill stays opaque red → green≈0, blue≈0 → FAILs.
         assertTrue(
             centre.green > 0.7f,
             "feFuncA table [1,0]: fully-opaque red fill must become transparent " +

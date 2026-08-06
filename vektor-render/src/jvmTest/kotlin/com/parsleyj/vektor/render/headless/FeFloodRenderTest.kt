@@ -21,16 +21,15 @@ import kotlin.test.assertTrue
  * All documents use a 64×64 viewBox rasterized 1:1 (via
  * [RenderTestSupport.rasterizeToPixels]) over a white background.
  * Fixtures are built with [Build.document] DSL using explicit
- * [FilterPrimitive.Flood] instances — bypassing the parser stub entirely —
- * so the render path is REAL for all four tests. All tests are FORWARD LOCKS.
+ * [FilterPrimitive.Flood] instances — bypassing the parser entirely — so all
+ * four tests exercise the projection + render path directly. All tests are
+ * FORWARD LOCKS.
  *
- * **Why all render tests are forward locks:**
- * The only stubbed path for `feFlood` is the PARSER (`parseFeFlood` always
- * returns opaque black). `primitiveToSpec`, `spreadPadding` (returns Pair(0,0)),
- * and both render seams (skiko fills the bounds rect with the flood colour, Android
- * calls `renderViaFlood`) are fully implemented. Tests built directly against
- * `FilterPrimitive.Flood(...)` via the Build DSL exercise the REAL path and
- * pass at scaffold.
+ * **What the render path does:** `primitiveToSpec` folds `flood-opacity`
+ * into the flood colour's alpha; `spreadPadding` returns Pair(0,0) for
+ * [FilterPrimitive.Flood] because the generator's bbox-relative outset is
+ * computed in `outsetBounds`; both render seams paint the region (skiko fills
+ * the bounds rect with the flood colour, Android calls `renderViaFlood`).
  *
  * **Coordinate choices:** The shape occupies x=16..48, y=16..48 (a centred
  * 32×32 rect inside a 64×64 canvas). Centre sample (32,32) is safely inside.
@@ -45,9 +44,8 @@ class FeFloodRenderTest {
      *
      * The centre pixel (32,32) must be blue (the generator filled the region).
      *
-     * FORWARD LOCK: the render seam is REAL; passes at scaffold. Guards that
-     * `RenderEffectSpec.Flood` reaches the skiko fill path and produces the
-     * correct colour.
+     * FORWARD LOCK: guards that `RenderEffectSpec.Flood` reaches the skiko
+     * fill path and produces the correct colour.
      * @covers SVG11.15.16.01
      */
     @Test
@@ -102,9 +100,8 @@ class FeFloodRenderTest {
      * pixel (32,32) must be BLUE, not RED — proving the generator replaced the
      * source.
      *
-     * FORWARD LOCK: both skiko and Android render seams already implement the
-     * generator semantics. Passes at scaffold and is the crux behavior guard
-     * for issue #202.
+     * FORWARD LOCK: both skiko and Android render seams implement the
+     * generator semantics. This is the crux behavior guard for issue #202.
      */
     @Test
     fun `feFlood replaces the source content with the flood color`() {
@@ -161,7 +158,7 @@ class FeFloodRenderTest {
      *
      * FORWARD LOCK: `primitiveToSpec` folds opacity into alpha before the
      * render seam receives it, and the render seam's fill respects the alpha.
-     * Passes at scaffold and guards the opacity-fold-to-alpha contract.
+     * Guards the opacity-fold-to-alpha contract.
      */
     @Test
     fun `feFlood honors flood-opacity over a backdrop`() {
@@ -212,8 +209,8 @@ class FeFloodRenderTest {
      *
      * The centre pixel must be black (r≈0, g≈0, b≈0).
      *
-     * FORWARD LOCK: the render seam is REAL. Passes at scaffold and guards that
-     * the default black flood color produces a visible black fill.
+     * FORWARD LOCK: guards that the default black flood color produces a
+     * visible black fill.
      */
     @Test
     fun `feFlood with default values floods opaque black`() {

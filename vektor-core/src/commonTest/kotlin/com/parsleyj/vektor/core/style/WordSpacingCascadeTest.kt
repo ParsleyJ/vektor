@@ -25,37 +25,34 @@ import kotlin.test.assertIs
  * inheritance wire works the same way as font-size/letter-spacing.
  *
  * Cascade inheritance and [TextFlattening.foldRunStyle] are wired via
- * `own.wordSpacing ?: inherited.wordSpacing` in the production code.
- * Those wiring paths already exist in the scaffold, so:
+ * `own.wordSpacing ?: inherited.wordSpacing` in the production code, so:
  *
- * - Tests that exercise the cascade inheritance wire are **GREEN-at-scaffold**
- *   (labeled below): the structural plumbing is in place. They serve as
- *   regression guards.
+ * - Tests that exercise the cascade inheritance wire serve as regression
+ *   guards over that structural plumbing.
  *
- * - Tests that read `ResolvedStyle.wordSpacing` on an **unset** node are also
- *   GREEN-at-scaffold (INITIAL seeds 0f, so the value is 0f even without a parse).
+ * - Tests that read `ResolvedStyle.wordSpacing` on an **unset** node pin the
+ *   INITIAL seed: the value is 0f even without a parse.
  *
- * The RED test at this layer: [ResolvedStyle] must pass through an own-set
- * `wordSpacing` value. Because the parser stub always returns `null`, the parser
- * never populates the field; a direct `Style(wordSpacing = 7f)` construction
- * bypasses the stub and exercises the resolved view. This confirms the downstream
- * chain carries whatever value the parser eventually delivers.
+ * One test at this layer pins that [ResolvedStyle] passes through an own-set
+ * `wordSpacing` value: a direct `Style(wordSpacing = 7f)` construction
+ * exercises the resolved view in isolation. This confirms the downstream
+ * chain carries whatever value the parser delivers.
  *
- * Parser tests (RED because the stub returns null) drive the "word-spacing parses
- * correctly and the full stack works end-to-end" cases.
+ * Parser tests drive the "word-spacing parses correctly and the full stack
+ * works end-to-end" cases.
  */
 class WordSpacingCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset wordSpacing → 0f
-    // GREEN-AT-SCAFFOLD: INITIAL seeds wordSpacing = 0f, so ResolvedStyle always
-    // returns 0f for an unset node. This is a regression guard.
+    // INITIAL seeds wordSpacing = 0f, so ResolvedStyle always returns 0f for an
+    // unset node. This is a regression guard.
     // =========================================================================
 
     @Test
     fun `unset word-spacing on text element resolves to 0f when no parent sets it`() {
-        // GREEN-AT-SCAFFOLD: INITIAL seeds wordSpacing = 0f.
+        // INITIAL seeds wordSpacing = 0f.
         // ResolvedStyle.wordSpacing returns style.wordSpacing ?: 0f.
         val doc =
             Build.document {
@@ -75,12 +72,12 @@ class WordSpacingCascadeTest {
 
     // =========================================================================
     // Own value wins over inherited.
-    // GREEN-AT-SCAFFOLD: resolveStyle already has wordSpacing = own ?: inherited.
+    // resolveStyle has wordSpacing = own ?: inherited.
     // =========================================================================
 
     @Test
     fun `text element with own word-spacing wins over inherited parent value`() {
-        // GREEN-AT-SCAFFOLD: own value wins via the ?: chain.
+        // Own value wins via the ?: chain.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(wordSpacing = 3f)) {
@@ -99,12 +96,12 @@ class WordSpacingCascadeTest {
 
     // =========================================================================
     // Unset child inherits parent's resolved value.
-    // GREEN-AT-SCAFFOLD: resolveStyle wire confirmed.
+    // Confirms the resolveStyle wire.
     // =========================================================================
 
     @Test
     fun `unset text child inherits word-spacing from parent svg element`() {
-        // GREEN-AT-SCAFFOLD: wordSpacing = own ?: inherited wire confirmed.
+        // Confirms the wordSpacing = own ?: inherited wire.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(wordSpacing = 5f)) {
@@ -122,15 +119,14 @@ class WordSpacingCascadeTest {
 
     // =========================================================================
     // ResolvedStyle pass-through for own-set value.
-    // RED: the parser stub returns null so in practice .wordSpacing is never
-    // set by parse; a direct Style(wordSpacing=7f) construction bypasses the
-    // stub and exercises the resolved view. This confirms the downstream chain
-    // carries whatever the parser eventually delivers.
+    // A direct Style(wordSpacing=7f) construction exercises the resolved view
+    // in isolation. This confirms the downstream chain carries whatever the
+    // parser delivers.
     // =========================================================================
 
     @Test
     fun `ResolvedStyle passes through an explicitly set word-spacing value`() {
-        // Build a style directly so we bypass the parser stub.
+        // Build a style directly so the resolved view is exercised in isolation.
         // If the resolved layer were to ignore or reset the field this would fail.
         val style = Style(wordSpacing = 7f)
         assertEquals(
@@ -143,12 +139,12 @@ class WordSpacingCascadeTest {
 
     // =========================================================================
     // TextFlattening.foldRunStyle — tspan word-spacing layering.
-    // GREEN-AT-SCAFFOLD: foldRunStyle already has wordSpacing = own ?: parent.
+    // foldRunStyle has wordSpacing = own ?: parent.
     // =========================================================================
 
     @Test
     fun `tspan with word-spacing inside text propagates the tspan value to the run`() {
-        // GREEN-AT-SCAFFOLD: foldRunStyle wire confirmed.
+        // Confirms the foldRunStyle wire.
         val runs =
             persistentListOf(
                 SvgTextRun.Tspan(
@@ -168,7 +164,7 @@ class WordSpacingCascadeTest {
 
     @Test
     fun `tspan with no word-spacing inherits the parent text element value`() {
-        // GREEN-AT-SCAFFOLD: foldRunStyle inheritance wire confirmed.
+        // Confirms the foldRunStyle inheritance wire.
         val parentStyle = Style(wordSpacing = 3f)
         val runs =
             persistentListOf(
@@ -189,7 +185,7 @@ class WordSpacingCascadeTest {
 
     @Test
     fun `tspan explicit word-spacing overrides the parent text element value`() {
-        // GREEN-AT-SCAFFOLD: own wins.
+        // Own wins.
         val parentStyle = Style(wordSpacing = 3f)
         val runs =
             persistentListOf(
@@ -210,7 +206,7 @@ class WordSpacingCascadeTest {
 
     @Test
     fun `unset run in unset text resolves to 0f on the run via INITIAL seeding`() {
-        // GREEN-AT-SCAFFOLD: INITIAL seeds wordSpacing=0f; foldRunStyle propagates it.
+        // INITIAL seeds wordSpacing=0f; foldRunStyle propagates it.
         val runs = persistentListOf(SvgTextRun.Text("plain words"))
         val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)
         assertEquals(1, out.size)
@@ -255,7 +251,7 @@ class WordSpacingCascadeTest {
     // =========================================================================
     // Inheritance key behavioral assertion: tspan with no word-spacing inherits
     // from its containing text element.
-    // GREEN-AT-SCAFFOLD: the wiring is in place; this is a regression guard.
+    // This is a regression guard over that wiring.
     // =========================================================================
 
     @Test

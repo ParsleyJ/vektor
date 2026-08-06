@@ -32,12 +32,11 @@ import kotlin.test.fail
  * an injected [MaskChildLowering] stub — no full projection stage
  * required. Mirrors [ClipResolutionUnitTest].
  *
- * Tests asserting [MaskResolution.Masked] or [MaskResolution.Hidden]
- * are RED until GREEN #167 implements the full resolve path (the stub
- * always returns [MaskResolution.None]).
+ * Tests cover the [MaskResolution.Masked] and [MaskResolution.Hidden]
+ * outcomes of the full resolve path (#167).
  *
  * Tests asserting [MaskResolution.None] for null/MaskValue.None/missing-id
- * are GREEN at the stub and serve as regression locks.
+ * pin the lenient corners and serve as regression locks.
  */
 class MaskResolutionUnitTest {
     // The masked element's geometry bounding box used across all tests.
@@ -137,7 +136,7 @@ class MaskResolutionUnitTest {
                 stubPathLike()
             }
         val doc = docWithMaskContentUnits(id = "m", maskContentUnits = MaskContentUnits.OBJECT_BOUNDING_BOX)
-        // The resolve must produce Masked — RED until GREEN.
+        // The resolve must produce Masked.
         extractMasked(resolve(doc, MaskValue.Ref("m"), capturingLower))
         assertEquals(1, capturedTransforms.size, "exactly one child must be lowered")
         val ctm = capturedTransforms.single()
@@ -256,7 +255,7 @@ class MaskResolutionUnitTest {
         assertEquals(MaskResolution.Hidden, resolution, "all-null lowering must resolve to Hidden")
     }
 
-    // ---- None: lenient corners (GREEN at stub — regression locks post-GREEN) -----
+    // ---- None: lenient corners (regression locks) --------------------------------
 
     @Test
     fun `a null mask resolves to None without invoking the lowering`() {

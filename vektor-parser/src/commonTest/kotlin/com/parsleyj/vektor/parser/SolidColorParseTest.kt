@@ -20,18 +20,13 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * RED tests for issue #225 — `<solidColor>` paint server.
+ * Tests for issue #225 — `<solidColor>` paint server.
  *
- * All tests fail at scaffold because [parseSolidColor] ignores the
- * `solid-color` / `solid-opacity` attributes (returns opaque-black), and
- * paint-server resolution returns [ResolvedPaint.None] for [SvgSolidColor]
- * targets instead of resolving to a [ResolvedPaint.Solid].
- *
- * GREEN phase needs to:
- *  1. Read `solid-color` + `solid-opacity` in [parseSolidColor] (mirror parseStop).
- *  2. Resolve `SvgSolidColor` in the paint owner (`PaintProjection`) to
+ * Specifies that:
+ *  1. [parseSolidColor] reads `solid-color` + `solid-opacity` (mirroring parseStop).
+ *  2. The paint owner (`PaintProjection`) resolves `SvgSolidColor` to
  *     `Solid(color × opacity × alpha)`.
- *  3. Handle `solid-color="currentColor"` by substituting the reference-site `color`.
+ *  3. `solid-color="currentColor"` substitutes the reference-site `color`.
  */
 class SolidColorParseTest {
     // -------------------------------------------------------------------------
@@ -41,7 +36,7 @@ class SolidColorParseTest {
     /**
      * `<solidColor id="c" solid-color="red" solid-opacity="0.5"/>` must parse to an
      * [SvgSolidColor] carrying `solidColor = Color.Resolved(1, 0, 0, 1)` and
-     * `solidOpacity = 0.5`. The scaffold returns opaque-black/1f → both assertions fail.
+     * `solidOpacity = 0.5`.
      */
     @Test
     fun `solidColor parses solid-color and solid-opacity attributes`() =
@@ -69,8 +64,6 @@ class SolidColorParseTest {
     /**
      * A `<rect fill="url(#c)">` referencing the solidColor above must project to
      * a [ResolvedPaint.Solid] whose alpha is `solidOpacity × fillOpacity = 0.5 × 1 = 0.5`.
-     * The scaffold's paint-server arm returns [ResolvedPaint.None] → the assertion
-     * that `leaf.fill is ResolvedPaint.Solid` fails.
      */
     @Test
     fun `fill url referencing solidColor resolves to a Solid paint with folded alpha`() =
@@ -159,11 +152,6 @@ class SolidColorParseTest {
      * When `solid-color="currentColor"`, the resolved paint must take the `color`
      * property from the ELEMENT referencing the solidColor (the `<rect>` site), not
      * from any ancestor of the `<solidColor>` element itself.
-     *
-     * The scaffold parses solid-color as opaque-black regardless, so this fails at T1
-     * (parse step); at minimum the resolved solid color.r == 0 while expected == 0 for
-     * the blue reference site color (g=0, b=1). The assertion on blue channel isolates
-     * the bug.
      */
     @Test
     fun `solid-color currentColor resolves to the reference site color`() =

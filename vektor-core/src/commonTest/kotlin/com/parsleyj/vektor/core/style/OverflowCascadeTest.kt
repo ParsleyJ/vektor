@@ -17,30 +17,29 @@ import kotlin.test.assertNull
  * The resolved boundary ([ResolvedStyle.overflow]) defaults `null` → [Overflow.HIDDEN]
  * (the SVG UA viewport default — inverted from the CSS initial of `visible`).
  *
- * **What is GREEN-at-scaffold vs RED:**
- * - The cascade already wires `overflow = own.overflow` (own-only, verified at
+ * **Wiring:**
+ * - The cascade wires `overflow = own.overflow` (own-only, verified at
  *   `CascadeStyle.kt:393`) — so the non-inheritance tests and own-value preservation
- *   tests are GREEN-at-scaffold (regression guards).
- * - [ResolvedStyle.overflow] already defaults null → [Overflow.HIDDEN] (verified
- *   at `ResolvedStyle.kt:108`) — so the boundary-default test is also GREEN-at-scaffold.
+ *   tests are regression guards.
+ * - [ResolvedStyle.overflow] defaults null → [Overflow.HIDDEN] (verified
+ *   at `ResolvedStyle.kt:108`) — the boundary-default test pins that.
  *
- * All tests here are regression guards that confirm the non-inherited contract is
- * already wired and continues to hold through implementation. The genuine RED
- * tests for this issue are in [ExpandUsesTest] (projection) and [OverflowParseTest]
- * (coercer).
+ * All tests here are regression guards that confirm the non-inherited contract
+ * continues to hold. The end-to-end tests for this issue are in [ExpandUsesTest]
+ * (projection) and [OverflowParseTest] (coercer).
  */
 class OverflowCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary default: unset overflow → HIDDEN via ResolvedStyle
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.overflow is already defaulting null → HIDDEN.
+    // ResolvedStyle.overflow defaults null → HIDDEN.
     // Regression guard — must stay GREEN.
     // =========================================================================
 
     @Test
     fun `unset overflow resolves to HIDDEN at the boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.overflow returns style.overflow ?: Overflow.HIDDEN.
+        // ResolvedStyle.overflow returns style.overflow ?: Overflow.HIDDEN.
         val style = Style()
         assertEquals(
             Overflow.HIDDEN,
@@ -52,7 +51,7 @@ class OverflowCascadeTest {
 
     // =========================================================================
     // NOT inherited: parent overflow DOES NOT propagate to a child without own value.
-    // GREEN-AT-SCAFFOLD: cascade wires `overflow = own.overflow` (own-only).
+    // The cascade wires `overflow = own.overflow` (own-only).
     // Regression guard — contrast with font-size which DOES inherit.
     // =========================================================================
 
@@ -79,7 +78,7 @@ class OverflowCascadeTest {
 
     // =========================================================================
     // Own value is preserved through cascade.
-    // GREEN-AT-SCAFFOLD: own-only wiring keeps the child's own value.
+    // Own-only wiring keeps the child's own value.
     // =========================================================================
 
     @Test

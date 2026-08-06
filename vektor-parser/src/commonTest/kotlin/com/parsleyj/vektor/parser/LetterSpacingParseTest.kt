@@ -10,18 +10,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `letter-spacing` coercion (TXT-2).
+ * Parser tests for `letter-spacing` coercion (TXT-2, issue #189).
  *
  * Covers:
  * - Pure coercion via [parseSvgLetterSpacing] (unit level).
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * RED until issue #189 GREEN implements the real [parseSvgLetterSpacing].
- * The stub always returns `null`, so every test that asserts a non-null
- * value will fail for the right reason ("received null instead of expected
- * value"). The two end-to-end tests will fail because the parsed
- * `SvgText.style.letterSpacing` stays `null` instead of `5f`.
  */
 class LetterSpacingParseTest {
     // =========================================================================

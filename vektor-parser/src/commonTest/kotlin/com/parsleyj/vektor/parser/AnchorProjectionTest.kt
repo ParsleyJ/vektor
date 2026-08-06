@@ -20,11 +20,6 @@ import kotlin.test.fail
  * An `<a>` container must project identically to a `<g>` container
  * wrapping the same children: same child count, same geometry, same
  * resolved fill, same CTM contribution from a `transform` attribute.
- *
- * RED phase: every test below fails because `<a>` is not yet in the
- * dispatch table — the unknown-element drop policy discards both the
- * wrapper and its children, so the projected tree has no children
- * where one or more are expected.
  */
 class AnchorProjectionTest {
     /**

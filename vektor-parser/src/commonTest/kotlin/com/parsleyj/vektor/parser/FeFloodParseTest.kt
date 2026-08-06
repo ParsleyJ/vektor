@@ -14,14 +14,6 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feFlood>` (issue #202, FLT-5).
  *
- * The stub in `parseFeFlood` ALWAYS returns
- * `Flood(Color.Resolved(0,0,0,1), 1f)` regardless of authored
- * attributes, so every test that asserts a non-default flood-color or a
- * non-default flood-opacity FAILS until GREEN is implemented.
- *
- * "Forward lock" tests (marked in comments) exercise paths the stub already
- * handles correctly — they PASS now and act as regression guards.
- *
  * Structure mirrors [FeMorphologyParseTest]: `parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Flood] values.
  */
@@ -38,15 +30,11 @@ class FeFloodParseTest {
         return assertIs<FilterPrimitive.Flood>(filter.primitives.single())
     }
 
-    // ---- Default: no attributes → opaque black (forward lock) ----------------
+    // ---- Default: no attributes → opaque black -------------------------------
 
     /**
      * `<feFlood/>` with no attributes must default to
-     * [Color.Resolved](0,0,0,1) and opacity 1.
-     *
-     * FORWARD LOCK: stub always returns opaque black, which is exactly the
-     * correct SVG default (§15.12 lacuna). Passes at scaffold and acts as
-     * a regression guard that the default is never changed.
+     * [Color.Resolved](0,0,0,1) and opacity 1 — the SVG default (§15.12 lacuna).
      */
     @Test
     fun `feFlood with no attributes defaults to opaque black`() =
@@ -60,14 +48,11 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodOpacity, message = "default flood-opacity must be 1")
         }
 
-    // ---- Named color (RED — stub always black) --------------------------------
+    // ---- Named color ------------------------------------------------------------
 
     /**
      * `<feFlood flood-color="seagreen"/>` must parse to the CSS named color
      * `seagreen` = rgb(46,139,87) ≈ (0.1804, 0.5451, 0.3412, 1.0).
-     *
-     * RED: stub returns black (0,0,0,1), so both green and blue channel
-     * assertions fail until the real color parser is wired.
      */
     @Test
     fun `feFlood reads a named flood-color`() =
@@ -92,13 +77,11 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodColor.a, message = "seagreen: alpha must be 1 (fully opaque)")
         }
 
-    // ---- Hex color (RED — stub always black) ---------------------------------
+    // ---- Hex color -------------------------------------------------------------
 
     /**
      * `<feFlood flood-color="#008000"/>` must parse to
      * r=0, g=128/255≈0.502, b=0, a=1.
-     *
-     * RED: stub returns (0,0,0,1) — green channel stays 0 — assertion fails.
      */
     @Test
     fun `feFlood reads a hex flood-color`() =
@@ -117,13 +100,11 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodColor.a, message = "hex #008000: alpha must be 1")
         }
 
-    // ---- HSLA color with baked alpha (RED — stub always black, opacity 1) ----
+    // ---- HSLA color with baked alpha -------------------------------------------
 
     /**
      * `<feFlood flood-color="hsla(120,100%,25%,0.5)"/>` must parse to
      * the color (r=0, g=0.5, b=0) with alpha=0.5.
-     *
-     * RED: stub returns (0,0,0,1) — green is 0 and alpha is 1 — both fail.
      */
     @Test
     fun `feFlood reads an hsla flood-color with baked alpha`() =
@@ -147,15 +128,12 @@ class FeFloodParseTest {
             )
         }
 
-    // ---- currentColor → black (forward lock) ---------------------------------
+    // ---- currentColor → black ------------------------------------------------
 
     /**
      * `<feFlood flood-color="currentColor"/>` must fall back to opaque black
      * (no inherited color context — `resolveFloodColor` maps
      * [Color.CurrentColor] to [Color.Resolved](0,0,0,1)).
-     *
-     * FORWARD LOCK: stub returns black (correct behavior). Passes at
-     * scaffold and locks the documented currentColor contract.
      */
     @Test
     fun `feFlood with currentColor falls back to black`() =
@@ -171,12 +149,10 @@ class FeFloodParseTest {
             )
         }
 
-    // ---- Decimal flood-opacity (RED — stub always 1f) ------------------------
+    // ---- Decimal flood-opacity -------------------------------------------------
 
     /**
      * `<feFlood flood-opacity="0.5"/>` must parse to floodOpacity=0.5.
-     *
-     * RED: stub always returns 1f, so assertion fails.
      */
     @Test
     fun `feFlood reads decimal flood-opacity`() =
@@ -188,12 +164,10 @@ class FeFloodParseTest {
             assertCloseTo(0.5f, f.floodOpacity, message = "flood-opacity=\"0.5\" must parse to 0.5f")
         }
 
-    // ---- Percentage flood-opacity (RED — stub always 1f) --------------------
+    // ---- Percentage flood-opacity ---------------------------------------------
 
     /**
      * `<feFlood flood-opacity="50%"/>` must parse to floodOpacity=0.5.
-     *
-     * RED: stub always returns 1f, so assertion fails.
      */
     @Test
     fun `feFlood reads percentage flood-opacity`() =
@@ -205,14 +179,10 @@ class FeFloodParseTest {
             assertCloseTo(0.5f, f.floodOpacity, message = "flood-opacity=\"50%\" must parse to 0.5f")
         }
 
-    // ---- flood-opacity > 1 is clamped (forward lock at stub) ----------------
+    // ---- flood-opacity > 1 is clamped ---------------------------------------
 
     /**
      * `<feFlood flood-opacity="1.5"/>` with no color override must clamp to 1.0.
-     *
-     * FORWARD LOCK: stub always returns 1.0f, which is the correct clamped
-     * value. Passes at scaffold and guards the clamping contract once GREEN
-     * is in place.
      */
     @Test
     fun `feFlood clamps flood-opacity above one`() =
@@ -224,12 +194,10 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodOpacity, message = "flood-opacity=\"1.5\" must clamp to 1.0")
         }
 
-    // ---- Absent flood-opacity → 1 (forward lock) ----------------------------
+    // ---- Absent flood-opacity → 1 -------------------------------------------
 
     /**
      * `<feFlood/>` with no `flood-opacity` attribute must default to 1.
-     *
-     * FORWARD LOCK: stub always returns 1f. Passes at scaffold.
      */
     @Test
     fun `feFlood defaults flood-opacity to one when absent`() =

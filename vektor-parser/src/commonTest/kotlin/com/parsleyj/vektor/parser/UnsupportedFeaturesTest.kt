@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * RED-phase tests for [ParseResult.unsupportedFeatures].
+ * Tests for [ParseResult.unsupportedFeatures].
  *
  * All tests call the real [parse] entry point so that the issues they
  * assert on are produced by the actual parser — no hand-crafted
@@ -18,10 +18,6 @@ import kotlin.test.assertTrue
  *   - `"element:<tag>"` — unknown / unsupported element by tag name
  *   - `"element:svg-nested"` — nested <svg> (deduplicated with any
  *     follow-on generic "skipping" entry emitted by handleUnknownStart)
- *
- * Tests marked "GREEN must verify" pin exact strings that depend on
- * the actual messages emitted by the parser; the GREEN implementor
- * must confirm the match before removing the comment.
  */
 class UnsupportedFeaturesTest {
     // -----------------------------------------------------------------------

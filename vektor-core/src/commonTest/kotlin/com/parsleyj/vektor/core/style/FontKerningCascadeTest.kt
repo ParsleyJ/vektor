@@ -20,25 +20,24 @@ import kotlin.test.assertIs
  * boundary [ResolvedStyle.fontKerning] returns `style.fontKerning ?: FontKerning.AUTO`
  * (the initial value via [SvgInitialValues.FONT_KERNING]).
  *
- * All three cascade shapes are **GREEN-at-scaffold** because the wiring already
- * exists in [CascadeStyle] and [ResolvedStyle]. They serve as regression guards,
- * ensuring the plumbing stays connected once the GREEN parser populates the field.
+ * All three cascade shapes serve as regression guards over the wiring in
+ * [CascadeStyle] and [ResolvedStyle], ensuring the plumbing stays connected.
  *
- * The parser tests (in `FontKerningParseTest`) are the genuine RED tests —
- * the stubs return `null` so no SVG source can populate `Style.fontKerning` yet.
+ * The parser side — populating `Style.fontKerning` from SVG source — is
+ * covered by `FontKerningParseTest`.
  */
 class FontKerningCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset fontKerning → FontKerning.AUTO
-    // GREEN-AT-SCAFFOLD: ResolvedStyle already defaults null → FontKerning.AUTO
+    // ResolvedStyle defaults null → FontKerning.AUTO
     // via SvgInitialValues.FONT_KERNING. Regression guard.
     // =========================================================================
 
     @Test
     fun `unset font-kerning resolves to AUTO at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.fontKerning = style.fontKerning ?: FontKerning.AUTO.
+        // ResolvedStyle.fontKerning = style.fontKerning ?: FontKerning.AUTO.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -57,14 +56,14 @@ class FontKerningCascadeTest {
 
     // =========================================================================
     // Own value passes through ResolvedStyle unchanged.
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.fontKerning = style.fontKerning ?: AUTO.
-    // Confirms the resolved accessor reads whatever the parser eventually sets.
+    // ResolvedStyle.fontKerning = style.fontKerning ?: AUTO.
+    // Confirms the resolved accessor reads whatever the parser sets.
     // =========================================================================
 
     @Test
     fun `text element with own font-kerning NONE passes through ResolvedStyle`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle reads own value directly.
-        // Build a Style directly, bypassing the parser stub.
+        // ResolvedStyle reads own value directly.
+        // Build a Style directly, bypassing the parser.
         val style = Style(fontKerning = FontKerning.NONE)
         assertEquals(
             FontKerning.NONE,
@@ -76,12 +75,11 @@ class FontKerningCascadeTest {
 
     // =========================================================================
     // Unset child inherits parent's value through the cascade.
-    // GREEN-AT-SCAFFOLD: cascade wire is own ?: inherited; confirmed in CascadeStyle.
+    // The cascade wire is own ?: inherited; see CascadeStyle.
     // =========================================================================
 
     @Test
     fun `unset text child inherits font-kerning NONE from parent svg element`() {
-        // GREEN-AT-SCAFFOLD: fontKerning = own ?: inherited wire confirmed.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(fontKerning = FontKerning.NONE)) {

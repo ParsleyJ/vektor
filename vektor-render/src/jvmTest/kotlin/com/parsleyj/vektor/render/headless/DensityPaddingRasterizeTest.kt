@@ -27,19 +27,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * RED-phase tests for the density + padding parameters of [rasterize].
+ * Tests for the density + padding parameters of [rasterize].
  *
- * Today both parameters are inert:
- *  - `padding` carries `@Suppress("UNUSED_PARAMETER")` and is never read.
- *  - `density` is forwarded to [CanvasDrawScope] but produces no observable
- *    change in bitmap dimensions or pixel layout.
- *
- * All five tests in this class therefore FAIL in the current scaffold:
- *  - T1, T2, T4, T5 fail because the feature is unimplemented (wrong pixel
- *    values / wrong dimensions / wrong issue delivery).
- *  - T3 passes already — it is the regression pin that confirms defaults leave
- *    the pipeline unchanged once the feature lands; confirm this result
- *    explicitly so the suite is never accidentally silenced.
+ * T1, T2, T4 and T5 pin the feature itself (pixel values, bitmap dimensions,
+ * issue delivery); T3 is the regression pin that confirms `density=1` plus
+ * zero padding leave the pipeline unchanged.
  */
 class DensityPaddingRasterizeTest {
     // ------------------------------------------------------------------
@@ -48,20 +40,19 @@ class DensityPaddingRasterizeTest {
     // Rasterize the green-circle doc (viewBox 0 0 100 100, circle cx=50
     // cy=50 r=30) at IntSize(100, 100) with padding=PaddingValues(20.dp).
     //
-    // Expected geometry after GREEN:
+    // Expected geometry:
     //   padding=20dp @ density=1 → 20px inset on every edge.
     //   fit rect = 60×60 at offset (20, 20).
     //   circle r=30 in a 100×100 viewBox scaled into 60×60 →
     //     scale ≈ 0.6 → r_canvas ≈ 18px, centred at canvas (50, 50).
     //   Edge pixels and near-edge pixels are pure background (white).
     //
-    // Flagged coordinate for GREEN author to confirm:
+    // Flagged coordinate:
     //   [22, 50] — at padding=0 this pixel is inside the circle
     //   (canvas x=22 ≡ viewBox x=22; circle centred at x=50 with r=30 →
     //   x=22 is inside: |22-50|=28 < 30). At padding=20 the shrunk circle
     //   has r≈18 and is centred at canvas (50,50), so canvas x=22 is
     //   |22-50|=28 > 18 → outside → background.
-    //   GREEN author: confirm via the actual rasterized bitmap.
     // ------------------------------------------------------------------
 
     @Test
@@ -103,7 +94,7 @@ class DensityPaddingRasterizeTest {
 
         // A pixel that is inside the circle at padding=0 must become background
         // at padding=20.
-        // FLAG FOR GREEN: (22, 50) is green at padding=0 (|22-50|=28 < r=30)
+        // Note: (22, 50) is green at padding=0 (|22-50|=28 < r=30)
         // and must be white at padding=20 (circle shrinks to r≈18; |22-50|=28 > 18).
         val flaggedPx = pixels[22, 50]
         assertTrue(
@@ -126,7 +117,7 @@ class DensityPaddingRasterizeTest {
     // width=32 height=64 — left half) at IntSize(64, 64) with
     // density=Density(2f).
     //
-    // Expected geometry after GREEN:
+    // Expected geometry:
     //   pixelWidth = pixelHeight = round(64 * 2) = 128.
     //   documentFit: viewBoxFit(64×64, Size(128,128)) → uniform scale 2.
     //   viewBox x=0..32 → canvas x=0..64 (left half of 128 bitmap).
@@ -177,9 +168,8 @@ class DensityPaddingRasterizeTest {
     // T3 — regression: density=1, padding=0 is pixel-identical to defaults
     // (AC3)
     //
-    // This test is expected to PASS at scaffold (the inert params produce
-    // no change). It is included as an explicit pin so that the GREEN
-    // implementation cannot accidentally regress the defaults.
+    // An explicit pin so that changes to the density/padding path cannot
+    // accidentally regress the defaults.
     // ------------------------------------------------------------------
 
     @Test
@@ -276,10 +266,9 @@ class DensityPaddingRasterizeTest {
     //     with the background color (all pixels white)
     //   - draw no content
     //
-    // FLAG FOR GREEN: confirm the "warn + blank" contract is the chosen
-    // approach (vs. "clamp to 1px", "throw", etc.) — the plan documents
-    // this as the intended behaviour in §2.3 but marks it as a decision
-    // to confirm with the author. If the contract changes, update this test.
+    // The plan documents "warn + blank" in §2.3 as the intended behaviour
+    // (vs. "clamp to 1px", "throw", etc.). If the contract changes, update
+    // this test.
     // ------------------------------------------------------------------
 
     @Test

@@ -21,13 +21,12 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * RED tests for issue #227 — `viewport-fill` / `viewport-fill-opacity` parse wiring.
+ * Tests for issue #227 — `viewport-fill` / `viewport-fill-opacity` parse wiring.
  *
- * The parse wiring in [StyleAttributeReader] is already in place (`paintProp`
- * registration for both attributes), so most of these tests are expected to be
- * GREEN AT SCAFFOLD. They are included as regression locks.
+ * The parse wiring lives in [StyleAttributeReader] (`paintProp` registration for
+ * both attributes); these tests are regression locks over it.
  *
- * The TRULY RED test is T9 (render behavior) in [ViewportFillRenderTest] (jvmTest);
+ * The render behavior (T9) is covered in [ViewportFillRenderTest] (jvmTest);
  * the parse-side tests here confirm the data reaches the [Style] before projection.
  */
 class ViewportFillParseTest {
@@ -39,8 +38,8 @@ class ViewportFillParseTest {
      * `viewport-fill="blue"` on a `<rect>` must set `style.viewportFill` to
      * `Paint.Solid(Color.Resolved(0,0,1,1))`.
      *
-     * GREEN AT SCAFFOLD: the `paintProp("viewport-fill", ...)` registration is real
-     * and was wired before the RED phase. Included as a regression lock.
+     * Included as a regression lock over the `paintProp("viewport-fill", ...)`
+     * registration.
      */
     @Test
     fun `viewport-fill presentation attribute parses onto Style viewportFill`() =
@@ -68,7 +67,7 @@ class ViewportFillParseTest {
     /**
      * `viewport-fill-opacity="0.5"` on a `<rect>` must set `style.viewportFillOpacity = 0.5`.
      *
-     * GREEN AT SCAFFOLD: registration is real. Included as a regression lock.
+     * Included as a regression lock over the registration.
      */
     @Test
     fun `viewport-fill-opacity presentation attribute parses onto Style viewportFillOpacity`() =
@@ -97,8 +96,8 @@ class ViewportFillParseTest {
      * `style="viewport-fill:blue"` must set the same `Style.viewportFill` as the
      * presentation-attribute form.
      *
-     * GREEN AT SCAFFOLD: the CSS-style-property path reuses the same registration
-     * as the presentation-attribute path. Included as a regression lock.
+     * The CSS-style-property path reuses the same registration as the
+     * presentation-attribute path. Included as a regression lock.
      */
     @Test
     fun `viewport-fill in style attribute sets viewportFill identically to presentation attr`() =
@@ -136,7 +135,7 @@ class ViewportFillParseTest {
      * When `viewport-fill` is not authored, `style.viewportFill` must be `null`
      * (the `none` initial value encoded as null-by-design, per the Style KDoc).
      *
-     * GREEN AT SCAFFOLD: a no-op. Confirms the initial-null contract is upheld.
+     * Confirms the initial-null contract is upheld.
      */
     @Test
     fun `absent viewport-fill leaves viewportFill null`() =

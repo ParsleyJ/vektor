@@ -19,11 +19,6 @@ import kotlin.test.assertNull
  * - Case-insensitivity.
  * - Rejection of blank / `inherit` / garbage → null.
  * - End-to-end round-trip through [parse] for a presentation attribute.
- *
- * **Why tests fail at scaffold:**
- * [parseSvgUnicodeBidi] is stubbed to return `null` unconditionally, so every
- * test that asserts a non-null [UnicodeBidi] value fails with
- * "expected X but got null". The end-to-end test fails for the same reason.
  */
 class UnicodeBidiParseTest {
     // =========================================================================

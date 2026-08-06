@@ -43,9 +43,9 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  * (no-slot) and overlay (slotted) paths.
  *
  * `Vektor` selects its node tree on the INTERNAL, data-dependent
- * `hasSlots` flag: today the caller `modifier` attaches to a bare
- * `Canvas` on the no-slot path but to a `BoxWithConstraints` on the slot
- * path. Same inputs + same modifier therefore yield two different
+ * `hasSlots` flag: before the fix the caller `modifier` attached to a
+ * bare `Canvas` on the no-slot path but to a `BoxWithConstraints` on the
+ * slot path. Same inputs + same modifier therefore yielded two different
  * layout/measurement behaviours, picked by a detail the caller cannot
  * see. The fix wraps both in a single outer `Box(modifier)` so the
  * caller modifier always attaches to the same node.
@@ -55,8 +55,8 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  * size, so `wrapContentSize` collapses the no-slot node to 0×0; a
  * `BoxWithConstraints` reports its (filling) content's size, so the slot
  * node measures to the parent's 200dp. Measured in a throwaway worktree
- * on both the current code and the planned Shape-A unify:
- *   • current : no-slot wrap = 0×0,     slot wrap = 200×200  (DIVERGE → RED)
+ * on both the pre-fix code and the planned Shape-A unify:
+ *   • pre-fix : no-slot wrap = 0×0,     slot wrap = 200×200  (DIVERGE → RED)
  *   • unified : no-slot wrap = 200×200,  slot wrap = 200×200  (MATCH  → GREEN)
  * A pure `.size(120.dp).padding(20.dp)` bounds assertion does NOT diverge
  * (both report 120×120), so it cannot be the RED driver — `wrapContentSize`
@@ -82,14 +82,13 @@ class ModifierContractTest {
             }
         }
 
-    // RED 1 (RED-now → GREEN-after): the caller modifier attaches to the
-    // SAME node regardless of `hasSlots`. With `wrapContentSize()` the
-    // tagged node measures to its intrinsic content size; a bare Canvas
-    // (no-slot) has none (0×0) while a BoxWithConstraints (slotted) fills
-    // the 200dp parent (200×200). After the Box unify both wrap the same
-    // `fillMaxSize` content and measure identically. The test asserts the
-    // no-slot bounds equal the slotted bounds (both 200×200) — RED today
-    // because the no-slot Canvas collapses to 0×0.
+    // The caller modifier attaches to the SAME node regardless of
+    // `hasSlots`. With `wrapContentSize()` the tagged node measures to its
+    // intrinsic content size; a bare Canvas (no-slot) has none (0×0) while
+    // a BoxWithConstraints (slotted) fills the 200dp parent (200×200).
+    // After the Box unify both wrap the same `fillMaxSize` content and
+    // measure identically. The test asserts the no-slot bounds equal the
+    // slotted bounds (both 200×200).
     @Test
     fun caller_modifier_attaches_to_same_node_regardless_of_hasSlots() =
         runComposeUiTest {
@@ -123,10 +122,8 @@ class ModifierContractTest {
                 }
             }
             waitForIdle()
-            // The slotted path already measures to 200dp on current code;
-            // this is the fixed reference the no-slot case must match. It is
-            // GREEN before and after — pairing the RED driver with the value
-            // it is required to converge on.
+            // The slotted path measures to 200dp; this is the fixed
+            // reference the no-slot case must match.
             onNodeWithTag("vektor")
                 .assertWidthIsEqualTo(200.dp)
                 .assertHeightIsEqualTo(200.dp)

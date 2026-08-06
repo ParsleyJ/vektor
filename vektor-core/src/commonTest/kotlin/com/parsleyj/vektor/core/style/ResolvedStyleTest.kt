@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * RED-phase specification for [ResolvedStyle].
+ * Specification for [ResolvedStyle].
  *
  * Every accessor carries a two-branch invariant: it returns the
  * [SvgInitialValues] default when the underlying [Style] field is `null`,

@@ -28,6 +28,15 @@ return type. The five published modules additionally commit their public ABI
 under `<module>/api/` (`apiCheck` in `check`; `apiDump` to regenerate) — see
 `ARCHITECTURE.md` §API surface & gates.
 
+Variant sets follow the **payload rule** (issue #300): an `enum class` when the
+variants are pure names — no payload, no per-variant type — and none is
+expected to grow one; a `sealed` hierarchy as soon as any variant carries data
+or needs a type of its own. Per-variant *behavior* alone does not force
+`sealed`: an exhaustive `when` with no `else` is house style either way, so the
+enum still breaks every branch site when a variant is added, at less cost.
+Stragglers migrate opportunistically as their files are touched — no big-bang
+pass.
+
 ## Platform / build topology
 
 VeKTor's premise is **zero platform-specific demo code**: a single Compose

@@ -19,14 +19,13 @@ import kotlin.test.assertTrue
  * Pixel evidence for STR-7 (#187): a `<pattern>` whose tile is a raster
  * `<image>` must produce non-background pixels when used to fill a rect.
  *
- * Failure mode at current code (all four short-circuits active):
- * 1. `loadAssets` skips `SvgPattern.tile` → the tile image stays
+ * The defect this pins (the four short-circuits STR-7 removed):
+ * 1. `loadAssets` skipped `SvgPattern.tile` → the tile image stayed
  *    [com.parsleyj.vektor.core.ImageRef.Unresolved].
- * 2. `projectTileChild` returns `null` for `SvgImage` → tile is empty.
- * 3. The pattern paints nothing → the filled rect stays background (white).
+ * 2. `projectTileChild` returned `null` for `SvgImage` → tile was empty.
+ * 3. The pattern painted nothing → the filled rect stayed background (white).
  *
- * The test asserts that pixels inside the filled rect are NOT all white,
- * which RED-fails today and will GREEN-pass after STR-7 lands.
+ * The test asserts that pixels inside the filled rect are NOT all white.
  *
  * Reuses the same 8×8 PNG data-URI as [ImageRenderTest] (top half red,
  * bottom half blue) — no new fixture needed.
@@ -53,9 +52,6 @@ class PatternImageTileRenderTest {
         // The top half of each tile is red; the bottom half is blue.
         // We sample pixels that should be RED (top area of the first tile)
         // and pixels that should be BLUE (bottom area of the first tile).
-        //
-        // Under the current broken code, the tile image is never loaded and
-        // projectTileChild drops it → the whole rect stays white background.
         val tileImage =
             Build.image(
                 href = ImageRef.Unresolved(pngDataUri),

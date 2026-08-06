@@ -159,22 +159,21 @@ class TextRenderTest {
     //   right zone = x ∈ [101, 200] — right of anchor
     //
     // LTR + START: glyph advances rightward from x=100 → ink falls in the
-    //   right zone. LEFT zone must be empty. (Guard: stable at scaffold + after impl.)
+    //   right zone. LEFT zone must be empty. (Guard: direction-independent.)
     //
     // RTL + START: in RTL writing mode the "start" edge is on the RIGHT and
     //   the glyph cluster extends LEFTWARD from x=100 → ink falls in the left
-    //   zone, right zone must be empty.
-    //   RED at scaffold: TextLayout ignores direction so the RTL run renders
-    //   identically to LTR (ink on the right), causing the `right zone == 0`
-    //   assertion to FAIL. This is the core RED proof.
+    //   zone, right zone must be empty. A TextLayout that ignored direction
+    //   would render the RTL run identically to LTR (ink on the right), breaking
+    //   the `right zone == 0` assertion.
     // =========================================================================
 
     /**
-     * Guard (GREEN-at-scaffold and after impl): LTR with START anchor places
-     * ink strictly to the right of the anchor x.
+     * Guard: LTR with START anchor places ink strictly to the right of the
+     * anchor x.
      *
-     * Constructed directly with [Style] so this guard is independent of the
-     * [parseSvgDirection] stub.
+     * Constructed directly with [Style] so this guard is independent of
+     * [parseSvgDirection].
      */
     @Test
     fun `direction ltr with start anchor puts ink to the right of the anchor x`() {
@@ -205,15 +204,15 @@ class TextRenderTest {
     }
 
     /**
-     * RED at scaffold: RTL with START anchor must place ink to the LEFT of the
-     * anchor x. The RIGHT zone must be empty once the RTL layout flip is wired.
+     * RTL with START anchor places ink to the LEFT of the anchor x; the RIGHT
+     * zone is empty because of the RTL layout flip.
      *
-     * At scaffold [TextLayout] ignores [Direction.RTL], so the text still renders
-     * LTR (ink on the right), causing `inkIn(right zone) == 0` to FAIL.
-     * This is the pixel-evidence RED driver for #190.
+     * A [TextLayout] that ignored [Direction.RTL] would still render LTR (ink on
+     * the right), breaking `inkIn(right zone) == 0`. This is the pixel evidence
+     * for #190.
      *
-     * Constructed directly with [Style] so the RED is the TextLayout gap, not
-     * the [parseSvgDirection] parser stub.
+     * Constructed directly with [Style] so the probe pins the TextLayout flip,
+     * not [parseSvgDirection].
      * @covers SVG11.10.9.1.04
      */
     @Test
@@ -230,7 +229,6 @@ class TextRenderTest {
             }
         val px = RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS)
         // Right zone [101, 200]: must be empty — RTL START anchor flows leftward.
-        // RED: at scaffold direction is ignored → ink is on the right → this fails.
         assertEquals(
             0,
             px.inkIn(101, 0, 200, 60),

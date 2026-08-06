@@ -33,31 +33,30 @@ import kotlin.test.assertNotNull
 import kotlin.test.fail
 
 /**
- * RED-phase tests for issue #78: viewport-culled projection.
+ * Tests for issue #78: viewport-culled projection.
  *
  * Five test groups mirror the plan's §3 specifications:
  *
- * (3.1) In-view correctness UNCHANGED — passes now (the `isCulled` stub
- *   never culls). The master correctness net: must stay green after GREEN.
+ * (3.1) In-view correctness UNCHANGED — the master correctness net.
  *
- * (3.2a) Off-canvas node skipped — FAILS now (stub never culls). Node B
- *   whose geometry is fully outside the viewport must NOT appear in output.
+ * (3.2a) Off-canvas node skipped — node B whose geometry is fully outside
+ *   the viewport must NOT appear in output.
  *
- * (3.2b) Partial-overlap NOT culled — expected to pass now (no cull means
- *   all nodes are kept). Guard rule: a node straddling the edge stays.
+ * (3.2b) Partial-overlap NOT culled — guard rule: a node straddling the
+ *   edge stays.
  *
- * (3.2c) Stroke-halo NOT culled — expected to pass now (no cull). Geometry
- *   outside viewport but stroke outset crosses the boundary → keep.
+ * (3.2c) Stroke-halo NOT culled — geometry outside viewport but stroke
+ *   outset crosses the boundary → keep.
  *
- * (3.3) Scroll-back correctness — FAILS now. Using a shared cache, project
+ * (3.3) Scroll-back correctness — using a shared cache, project
  *   with viewport A that excludes node X (X culled → null cached under
  *   bucket(A)), then project with viewport B that includes X, and assert X
  *   is present and correct. The test locks the cache-trap fix: the
  *   viewport-bucket 4th key axis must make B recompute.
  *
- * (3.4) Count surrogate benchmark — FAILS now (no cull → all N projected).
- *   A flat N-leaf doc with a viewport covering ~10% of leaves: assert the
- *   projected-leaf count ≈ in-view count and is independent of N.
+ * (3.4) Count surrogate benchmark — a flat N-leaf doc with a viewport
+ *   covering ~10% of leaves: assert the projected-leaf count ≈ in-view
+ *   count and is independent of N.
  *
  * House rules enforced throughout:
  * - No `!!`: use `.let { assertNotNull(it, ...) }` or `assertNotNull(x).let`.
@@ -99,11 +98,10 @@ class ViewportCulledProjectionTest {
     // -------------------------------------------------------------------------
     // (3.1) In-view correctness UNCHANGED
     //
-    // The `isCulled` stub returns false unconditionally, so:
     //   - renderTree() (null viewport) == renderTree(viewport = null)   → trivially equal
-    //   - renderTree(viewport = hugeRect) == renderTree()               → passes now (nothing culls)
+    //   - renderTree(viewport = hugeRect) == renderTree()               → nothing culls
     //
-    // Both PASS at scaffold. They are the master guard: must stay green after GREEN.
+    // Both are the master guard: they must stay green.
     // -------------------------------------------------------------------------
 
     @Test
@@ -149,7 +147,7 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.2a) Off-canvas node skipped — REAL RED
+    // (3.2a) Off-canvas node skipped
     //
     // Fixture:
     //   viewBox = 0 0 200 100
@@ -159,8 +157,6 @@ class ViewportCulledProjectionTest {
     // Viewport: Rect(x=0, y=0, width=80, height=100)  → covers x∈[0,80), y∈[0,100)
     // Leaf A's bounds [20,40) × [40,60) intersect viewport → kept.
     // Leaf B's bounds [160,180) × [40,60) do NOT intersect viewport [0,80) on x → culled.
-    //
-    // FAILS now: isCulled always returns false, so B is projected and appears in output.
     // -------------------------------------------------------------------------
 
     @Test
@@ -187,7 +183,7 @@ class ViewportCulledProjectionTest {
             "leaf A (cx=30, inside viewport) must be present in projected output",
         )
 
-        // The real RED assertion: B must be absent when culling works.
+        // The core assertion: B must be absent when culling works.
         val leafBPresent = nodeIds.any { it == leafB.nodeId }
         assertEquals(
             false,
@@ -207,8 +203,6 @@ class ViewportCulledProjectionTest {
     //
     // Leaf C's bounds x∈[65,95) overlaps viewport x∈[0,80) (overlap at [65,80)).
     // So C straddles the edge and must NOT be culled.
-    //
-    // PASSES at scaffold (no cull). Guard: must keep passing after GREEN.
     // -------------------------------------------------------------------------
 
     @Test
@@ -264,7 +258,7 @@ class ViewportCulledProjectionTest {
     //   - geometry [85,91) is entirely outside viewport [0,80) → naive geometry cull would skip D
     //   - stroke bounds [75,101) DO intersect viewport [0,80) → D must NOT be culled
     //
-    // PASSES at scaffold (no cull). Guard: must keep passing after GREEN (§2.5).
+    // Guard: the stroke-halo cull rule (plan §2.5) must keep D.
     // -------------------------------------------------------------------------
 
     @Test
@@ -307,7 +301,7 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.3) ⚠️ SCROLL-BACK CORRECTNESS — the cache-trap gate — REAL RED
+    // (3.3) ⚠️ SCROLL-BACK CORRECTNESS — the cache-trap gate
     //
     // This is the critical test that locks the cache-correctness fix.
     //
@@ -322,16 +316,9 @@ class ViewportCulledProjectionTest {
     //   B covers x∈[100,200): X at [140,160) is fully inside B.
     //   X must appear in the output with correct projection (not the stale null from step 1).
     //
-    // Why it fails now:
-    //   With the identity-bucket quantiseViewport stub, A and B produce different Cell
-    //   rects, so step 2 already gets a different key and recomputes — but isCulled always
-    //   returns false, meaning step 1 never actually culls X. Once isCulled is implemented:
+    // Why the viewport-bucket key axis matters:
     //   - If the key axis is missing (option a), step 2 serves the stale null → FAIL.
     //   - If the key axis is present (option b), step 2 recomputes → PASS.
-    //
-    // The current scaffold failure path: step 1 does NOT cull X (isCulled=false), so X IS
-    // in the step-1 output — the "assert X absent after step 1" assertion fails first. This
-    // is the correct RED failure for the right reason (no culling implemented yet).
     // -------------------------------------------------------------------------
 
     @Test
@@ -355,7 +342,6 @@ class ViewportCulledProjectionTest {
         val step1Ids = collectPathLikeNodeIds(step1Output)
 
         // Gate: X must be absent after step 1 (it was culled under viewport A).
-        // FAILS now because isCulled is a stub that never culls.
         val xAbsentInStep1 = step1Ids.none { it == nodeX.nodeId }
         assertEquals(
             true,
@@ -388,7 +374,7 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.4) Count surrogate benchmark — FAILS now (no cull → all N projected)
+    // (3.4) Count surrogate benchmark
     //
     // Fixture layout:
     //   viewBox = 0 0 1000 20; leaf pitch = 1 unit (cx = 0.5, 1.5, 2.5, ... at y=10, r=0.4)
@@ -398,13 +384,12 @@ class ViewportCulledProjectionTest {
     //   Leaf at cx=100.4 has bounds [100, 100.8) → does NOT intersect viewport [0,100) → culled.
     //
     // Expected: projectWith(viewport=[0,100)) returns exactly 100 PathLike leaves.
-    // With no culling (scaffold): returns N leaves → count != 100 → FAILS.
     //
     // Independence check: N=1000 and N=4000 both yield 100 projected leaves with
-    // a viewport of [0,100). This fails now for the same reason.
+    // a viewport of [0,100).
     //
-    // FLAG FOR GREEN: the exact expected count is 100 leaves (cx=0.5 through cx=99.5).
-    // Confirm this matches the geometry: r=0.4 → bounds [cx-0.4, cx+0.4). For cx=99.5:
+    // The exact expected count is 100 leaves (cx=0.5 through cx=99.5), which
+    // matches the geometry: r=0.4 → bounds [cx-0.4, cx+0.4). For cx=99.5:
     // bounds [99.1, 99.9) ⊂ [0,100) → in-view. For cx=100.5: bounds [100.1, 100.9) →
     // not intersecting [0,100) → culled. So exactly 100 leaves are in-view.
     // -------------------------------------------------------------------------
@@ -414,7 +399,6 @@ class ViewportCulledProjectionTest {
      * when the viewport covers x∈[0,100) of a 1-unit-pitch flat layout.
      *
      * Leaves cx=0.5 through cx=99.5 (indices 0..99): 100 leaves.
-     * FLAG FOR GREEN: verify this is 100 after implementing the cull.
      */
     private val expectedInViewLeafCount = 100
 

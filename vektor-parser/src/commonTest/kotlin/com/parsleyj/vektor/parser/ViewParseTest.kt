@@ -16,18 +16,15 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * RED tests for issue #224 — `<view>` definitional named-viewport element.
+ * Tests for issue #224 — `<view>` definitional named-viewport element.
  *
- * T10 RED: the scaffold's [parseView] reads only the `id` attribute and ignores
- * `viewBox` / `preserveAspectRatio`; both fields default to `null` / DEFAULT.
- * Asserting the viewBox and PAR therefore fails.
+ * T10: [parseView] reads `viewBox` and `preserveAspectRatio` alongside the `id`.
  *
  * T11 guard: a document containing a `<view>` plus content must project to the
  * SAME renderables as a document with no `<view>`. The `<view>` is definitional/
- * inert — it must produce zero projected children. This passes once parse is real
- * (the scaffolded `<view>` handler already consumes the element and appends nothing
- * to the rendered tree; the projection layer skips definitional nodes).
- * Included as an inertness regression lock.
+ * inert — it must produce zero projected children (the `<view>` handler consumes
+ * the element and appends nothing to the rendered tree; the projection layer
+ * skips definitional nodes). Included as an inertness regression lock.
  */
 class ViewParseTest {
     // -------------------------------------------------------------------------
@@ -38,10 +35,6 @@ class ViewParseTest {
      * `<view id="v" viewBox="0 0 50 50" preserveAspectRatio="xMidYMid meet"/>` must
      * parse to an [SvgView] with `viewBox = Rect(0, 0, 50, 50)` and
      * `preserveAspectRatio = PreserveAspectRatio(XMID_YMID, MEET)`.
-     *
-     * RED at scaffold: [parseView] ignores both attributes; `viewBox` stays `null`
-     * and `preserveAspectRatio` stays [PreserveAspectRatio.DEFAULT] (which happens
-     * to equal `xMidYMid meet` so PAR assertion may pass, but viewBox != null fails).
      */
     @Test
     fun `view element parses viewBox and preserveAspectRatio`() =
@@ -76,10 +69,6 @@ class ViewParseTest {
     /**
      * A `<view>` with `viewBox` authored as zero-origin must be indexed by `id`
      * in the document's element-by-id table (so consumers can navigate to it later).
-     *
-     * RED at scaffold: the parse stub produces `viewBox = null`; the getElementById
-     * assertion on the SvgView itself may pass, but the non-null viewBox field check
-     * fails.
      */
     @Test
     fun `view element is indexed by id in the document`() =
@@ -109,8 +98,8 @@ class ViewParseTest {
      * the `<circle>`. The `<view>` is definitional and must not contribute any
      * rendered node.
      *
-     * GREEN AT SCAFFOLD: the projection dispatch already skips [SvgView] nodes; no
-     * change needed. Included as an inertness regression lock.
+     * The projection dispatch skips [SvgView] nodes. Included as an inertness
+     * regression lock.
      */
     @Test
     fun `view element is inert and does not appear in the projected render tree`() =
