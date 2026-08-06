@@ -1,0 +1,41 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:Affine.kt:Affine.Companion$public fun matrix: Affine</ID>
+    <ID>LongParameterList:ComposeCanvasRenderer.kt:ComposeCanvasRenderer$private inline fun DrawScope.withGroupLayer</ID>
+    <ID>LongParameterList:ContainerHandlers.kt:private fun buildNestedSvgWrapper: SvgG</ID>
+    <ID>LongParameterList:FilterFragmentRaster.skiko.kt:internal fun rasterizeFragment: Image?</ID>
+    <ID>LongParameterList:FilterNodeLowering.skiko.kt:internal fun skiaImageFilterFor: ImageFilter?</ID>
+    <ID>LongParameterList:GradientPatternHandlers.kt:GradientCommonAttrs</ID>
+    <ID>LongParameterList:GradientResolution.kt:GradientResolveContext</ID>
+    <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$fun expand: List&lt;SvgNode&gt;</ID>
+    <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
+    <ID>LongParameterList:PaintProjection.kt:PaintProjection$fun resolvePaint: ResolvedPaint</ID>
+    <ID>LongParameterList:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
+    <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun arcTo</ID>
+    <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun cubicTo</ID>
+    <ID>LongParameterList:PathLength.kt:private fun flattenCubic</ID>
+    <ID>LongParameterList:PathLength.kt:private fun flattenQuad</ID>
+    <ID>LongParameterList:PatternProjection.kt:internal fun projectTileChildren: List&lt;Renderable&gt;</ID>
+    <ID>LongParameterList:PatternProjection.kt:private fun projectTilePointChain: PathLike?</ID>
+    <ID>LongParameterList:PatternProjection.kt:private fun tilePath: PathLike</ID>
+    <ID>LongParameterList:PatternResolution.kt:internal fun resolvePattern: ResolvedPaint</ID>
+    <ID>LongParameterList:RenderWithEffect.android.kt:internal actual fun renderWithEffect</ID>
+    <ID>LongParameterList:RenderWithEffect.android.kt:private fun drawBlurFallback</ID>
+    <ID>LongParameterList:RenderWithEffect.android.kt:private fun drawDropShadowFallback</ID>
+    <ID>LongParameterList:RenderWithEffect.kt:internal expect fun renderWithEffect</ID>
+    <ID>LongParameterList:RenderWithEffect.skiko.kt:internal actual fun renderWithEffect</ID>
+    <ID>LongParameterList:RenderWithMask.android.kt:private fun recordIntoOffscreenBitmap: ImageBitmap</ID>
+    <ID>LongParameterList:ShapeGeometry.kt:private fun cubicEndTangent: Pair&lt;Float, Float&gt;?</ID>
+    <ID>LongParameterList:ShapeGeometry.kt:private fun cubicStartTangent: Pair&lt;Float, Float&gt;?</ID>
+    <ID>LongParameterList:ShapeGeometry.kt:private fun processMiterJoin</ID>
+    <ID>LongParameterList:ShapeGeometry.kt:ShapeGeometry$fun roundedRectPath: PathData</ID>
+    <ID>LongParameterList:SvgParser.kt:private fun collectCascadeUpdates</ID>
+    <ID>LongParameterList:SvgParser.kt:private fun collectStylableUpdates: ElementMatchKey?</ID>
+    <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun emitCharacters</ID>
+    <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun flattenRuns</ID>
+    <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun flattenRunsPerChar</ID>
+    <ID>LongParameterList:TransformBuild.kt:context(scope: TransformScope) public fun matrix</ID>
+  </CurrentIssues>
+</SmellBaseline>

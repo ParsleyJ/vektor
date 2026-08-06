@@ -1,0 +1,32 @@
+# Analysis-API gate for vektor: the detekt rules that need type resolution.
+#
+# Companion to config/detekt/detekt.yml. That file drives the root `detekt`
+# task, which runs in detekt's `light` analysis mode (no classpath) and
+# therefore CANNOT run any rule annotated `RequiresAnalysisApi` upstream —
+# `dev.detekt.core.RuleDescriptor` silently drops those. This file drives the
+# per-module `detektMainJvm` / `detektMainAndroid` tasks instead, which the
+# detekt Gradle plugin wires to a real Kotlin compilation classpath and which
+# therefore run in `full` mode.
+#
+# Keep the two files DISJOINT: every rule active here must be inactive in
+# detekt.yml and vice versa, so no finding is reported twice.
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  active: true
+  # The single `RequiresAnalysisApi` rule in this repo's gate. Values match
+  # the 1.23.8 thresholds: detekt 2.0 renamed every `threshold`-style key to
+  # an `allowed…` key AND flipped the comparison from `value >= threshold` to
+  # `value > allowed`, so `allowed = old threshold - 1`.
+  LongParameterList:
+    active: true
+    # were `functionThreshold: 6` / `constructorThreshold: 7`
+    allowedFunctionParameters: 5
+    allowedConstructorParameters: 6
+    # SVG node data classes and Build factories model many-attribute elements
+    # via defaulted parameters — that is the domain, not a smell.
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']

@@ -81,15 +81,23 @@ spotless {
 // before 2.0.0 stable; detekt is a build-only quality gate here, never a
 // shipped dependency. Changelog: https://detekt.dev/changelog-2.0.0
 //
-// KNOWN GAP under 2.0: `LongParameterList` is annotated `RequiresAnalysisApi`
-// upstream, so it does NOT run in detekt's `light` analysis mode — the mode
-// used whenever the Detekt task has no `classpath`, which is our case (there is
-// no coherent single classpath for an aggregate of six modules' commonMain plus
-// platform source sets). The rule self-disables quietly; set `debug.set(true)`
-// below to surface "The rule 'LongParameterList' requires type resolution but
-// it was run without it." Its 34 grandfathered baseline entries were therefore
-// dropped rather than re-keyed. Restoring it needs per-module detekt tasks with
-// real compilation classpaths, which is a separate piece of work.
+// SCOPE LIMIT of this task, by construction: it has no `classpath` — there is
+// no coherent single one for an aggregate of six modules' commonMain plus every
+// platform source set — so it runs in detekt's `light` analysis mode, and
+// `dev.detekt.core.RuleDescriptor` deactivates every rule upstream annotates
+// `RequiresAnalysisApi` in that mode. The deactivation is silent; adding
+// `debug = true` to the extension below surfaces "The rule '<X>' requires type
+// resolution but it was run without it." — with the config as committed there
+// are zero such lines, i.e. nothing this gate configures is being dropped.
+// The Analysis-API rules therefore live in config/detekt/detekt-analysis.yml
+// and run from per-module full-mode tasks that the detekt Gradle plugin wires
+// to real compilation classpaths — see the detekt block in
+// build-logic/src/main/kotlin/convention.kmp-library.gradle.kts (issue #322).
+// `LongParameterList` is the only such rule this repo activates; audited
+// 2026-08-06 against detekt 2.0.0-alpha.6, where 93 rules carry the marker but
+// only 4 of them (`LongParameterList`, `NamedArguments`, `NestedScopeFunctions`,
+// `ReplaceSafeCallChainWithRun`) sit in the `comments` / `complexity` sets this
+// config draws from.
 val kdocGateExcludedModules = setOf("vektor-test-support")
 val kdocGateMainSourceDirs =
     provider {
@@ -193,7 +201,21 @@ apiValidation {
 // wires each module's `apiCheck` into that module's own `check`; the explicit
 // dependency here additionally makes the ROOT `check` (`./gradlew :check`)
 // cover them, so no invocation of `check` can skip the API gate.
+//
+// The same applies to the Analysis-API detekt gate (issue #322): the convention
+// plugin hangs each module's full-mode `detektMain<Target>` tasks off that
+// module's own NO-SOURCE `detekt` task, which the detekt plugin already wires
+// into the module's `check`. Depending on those here extends the same guarantee
+// to `./gradlew :check`. The module list is the same derived one the KDoc gate
+// uses, resolved late enough for every subproject to have been evaluated.
 tasks.named("check") {
     dependsOn("spotlessCheck", tasks.withType<Detekt>())
     dependsOn(apiValidatedModules.map { ":$it:apiCheck" })
+    dependsOn(
+        provider {
+            subprojects
+                .filter { it.plugins.hasPlugin("convention.kmp-library") }
+                .map { "${it.path}:detekt" }
+        },
+    )
 }
