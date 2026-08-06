@@ -43,15 +43,15 @@ jobs:
     needs: freshness
     # A manual dispatch is an explicit ask — it bypasses the freshness skip.
     if: github.event_name == 'workflow_dispatch' || needs.freshness.outputs.fresh == 'true'
-    # Linux host: the Kotlin Multiplatform plugin only registers the Apple
-    # (iOS) targets on a macOS host, so `check` here covers the JVM, JS,
-    # wasmJs and Android targets plus the root-level quality gates
-    # (spotless, the detekt KDoc gate, and `apiCheck` against the committed
-    # public-ABI dumps). iOS is validated on macOS / on-device — and so is the
-    # iOS slice of the klib ABI: binary-compatibility-validator strips the
-    # host-unsupported targets out of `<module>/api/*.klib.api` before
-    # comparing, so a Linux run gates the js/wasmJs surface only. Regenerate
-    # the dumps with `./gradlew apiDump` on macOS so every target is covered.
+    # Linux host: iOS test binaries can't link or run here, so test
+    # EXECUTION covers the JVM, JS, wasmJs and Android targets plus the
+    # root-level quality gates (spotless, the detekt gates, and `apiCheck`
+    # against the committed public-ABI dumps). Apple-target sources still
+    # COMPILE to klibs on this host — the run catches Kotlin/Native-only
+    # compile errors (e.g. its stricter identifier rules; see the #324
+    # validation-run fix) and builds the Apple klib-ABI dumps for apiCheck
+    # — but iOS tests only run on macOS / on-device. Regenerate the dumps
+    # with `./gradlew apiDump` on macOS so every target is covered.
     runs-on: ubuntu-latest
     # Backstop so a hung target can't burn runner time for hours; the full
     # gate comfortably fits (see the killed-run analysis in #286 for the

@@ -138,7 +138,7 @@ class ElementIndexTest {
     }
 
     @Test
-    fun `set with a wrong-typed attribute throws IllegalArgumentException, not ClassCastException`() {
+    fun `set with a wrong-typed attribute throws IllegalArgumentException not ClassCastException`() {
         // #298: the accessor kernel must prove the receiver type via
         // Attribute.narrow — an erased cast would let the SvgRect through
         // and blow up inside the setter lambda as a ClassCastException.
@@ -150,7 +150,7 @@ class ElementIndexTest {
     }
 
     @Test
-    fun `get with a wrong-typed attribute throws IllegalArgumentException, not ClassCastException`() {
+    fun `get with a wrong-typed attribute throws IllegalArgumentException not ClassCastException`() {
         // #298: same proof on the read side.
         val doc =
             Build.document {
