@@ -672,15 +672,32 @@ internal class ParseContext(
         return parsed.data
     }
 
-    /** Record a Warning if [value] for [name] is negative. */
+    /**
+     * Record a Warning when the current element's [name] attribute resolved
+     * to the negative [value].
+     *
+     * The message quotes the AUTHORED text of [name], never [value]: `Float`
+     * rendering is target-dependent (JVM `-1.0` vs Kotlin/JS `-1`, and JS
+     * evaluates `Float` arithmetic in double precision, so a percentage-
+     * resolved value can differ in the digits themselves). `ParseResult.issues`
+     * is a public contract, so its message text must not vary by target.
+     * Quoting raw author text is also what every other parser diagnostic does
+     * ([readAttr], [coerceDecl], [readTransformAttr]) — this is the one that
+     * used to differ.
+     *
+     * Gotcha: [name] must be the attribute [value] was read from, still on the
+     * current element. If it has no text to quote the warning is still recorded,
+     * naming the attribute without a value.
+     */
     fun warnIfNegative(
         name: String,
         value: Float,
     ) {
         if (value < 0f) {
+            val quoted = pull.attribute(name)?.let { """$name="$it"""" } ?: name
             recordIssue(
                 Severity.Warning,
-                "negative $name=\"$value\"; element will not render",
+                "negative $quoted; element will not render",
                 source = currentLoc(),
             )
         }
