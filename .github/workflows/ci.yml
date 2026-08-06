@@ -1,8 +1,16 @@
 name: CI
 
+# The gate runs NIGHTLY against main rather than per-PR: runner-minute
+# consumption then scales with the calendar (~31 runs/month) instead of
+# the merge rate, and the full local gate stays the pre-merge bar.
+# `workflow_dispatch` allows on-demand runs (e.g. validating the workflow
+# itself, or checking a hot change).
 on:
-  push:
-  pull_request:
+  schedule:
+    # 03:17 UTC — an off-peak, non-zero minute; GitHub delays and sometimes
+    # drops runs scheduled exactly on the hour.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 # Cancel superseded runs on the same ref.
 concurrency:
@@ -10,7 +18,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Skip the expensive gate on nights when main didn't move: a shallow
+  # checkout + one date probe costs ~1 runner-minute vs ~40 for a full run.
+  # The 25 h window (not 24) absorbs GitHub's scheduling jitter so a run
+  # delayed one night can't open a coverage gap the next.
+  freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      fresh: ${{ steps.probe.outputs.fresh }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: probe
+        run: |
+          head_epoch=$(git log -1 --format=%ct)
+          cutoff_epoch=$(date -d '25 hours ago' +%s)
+          if [ "$head_epoch" -gt "$cutoff_epoch" ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
+    needs: freshness
+    # A manual dispatch is an explicit ask — it bypasses the freshness skip.
+    if: github.event_name == 'workflow_dispatch' || needs.freshness.outputs.fresh == 'true'
     # Linux host: the Kotlin Multiplatform plugin only registers the Apple
     # (iOS) targets on a macOS host, so `check` here covers the JVM, JS,
     # wasmJs and Android targets plus the root-level quality gates
@@ -21,6 +53,10 @@ jobs:
     # comparing, so a Linux run gates the js/wasmJs surface only. Regenerate
     # the dumps with `./gradlew apiDump` on macOS so every target is covered.
     runs-on: ubuntu-latest
+    # Backstop so a hung target can't burn runner time for hours; the full
+    # gate comfortably fits (see the killed-run analysis in #286 for the
+    # one historical hang, fixed in #288).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,5 +74,17 @@ jobs:
       - name: Install xvfb (Compose Desktop UI tests need a framebuffer)
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
+      # The four excluded suites are exactly the Compose-UI-in-a-headless-
+      # browser family, which fails wholesale until the Skiko wasm runtime
+      # is loaded into the Karma harness (#286 gate-health addendum, item 2)
+      # — drop the exclusions when that residual lands. The non-Compose
+      # browser suites stay in; :vektor-parser:jsBrowserTest is green since
+      # #319.
       - name: ./gradlew check
-        run: xvfb-run -a ./gradlew check -Pcomposition --no-daemon --stacktrace
+        run: >-
+          xvfb-run -a ./gradlew check -Pcomposition
+          -x :vektor-compose:jsBrowserTest
+          -x :vektor-compose:wasmJsBrowserTest
+          -x :vektor-samples:jsBrowserTest
+          -x :vektor-samples:wasmJsBrowserTest
+          --no-daemon --stacktrace
