@@ -1,14 +1,3 @@
-// detekt 1.23.8's bundled Kotlin compiler predates context parameters and cannot
-// associate a preceding KDoc with a `context(...)` declaration — false-positives
-// on UndocumentedPublicFunction for every setter below (same limitation handled in
-// BuildDsl.kt). Re-verified against the live gate in #307: with the suppression
-// lifted detekt flags all 23 context setters, documented or not.
-//
-// CAVEAT: the suppression is file-wide, so the KDoc gate cannot see this file at
-// all — KDoc here is enforced by review, not by the build. Drop the suppression
-// once detekt ships a Kotlin 2.2+ parser and let the gate take over.
-@file:Suppress("UndocumentedPublicFunction")
-
 package com.parsleyj.vektor.build
 
 import com.parsleyj.vektor.core.paint.Color
