@@ -147,6 +147,22 @@ class BasicShapesParseTest {
             )
         }
 
+    /**
+     * The negative-size warning quotes the AUTHORED attribute text, never the
+     * parsed `Float`. A percentage is the sharp case: the resolved number is a
+     * `Float` whose rendering — and on Kotlin/JS whose very digits, since JS
+     * evaluates `Float` arithmetic in double precision — is target-dependent,
+     * so echoing it would make `ParseResult.issues` differ per platform (#316).
+     */
+    @Test
+    fun `negative percentage size warns with the authored text not the resolved number`() =
+        runTest {
+            val result = parse("""<svg width="100" height="100"><rect width="-50%" height="10"/></svg>""")
+            val warnings = result.issues.filter { it.severity == Severity.Warning }
+            assertEquals(1, warnings.size, "expected exactly one warning; got ${result.issues}")
+            assertEquals("""negative width="-50%"; element will not render""", warnings[0].message)
+        }
+
     // ---- ellipse / line ---------------------------------------------------
 
     @Test
