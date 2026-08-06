@@ -88,3 +88,15 @@ jobs:
           -x :vektor-samples:jsBrowserTest
           -x :vektor-samples:wasmJsBrowserTest
           --no-daemon --stacktrace
+
+      # The console log truncates assertion messages to one line; the JUnit
+      # XMLs carry the full failure text (probe values, coordinates), which
+      # is the difference between diagnosing a red nightly from the artifact
+      # and guessing.
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/build/test-results/**/TEST-*.xml'
+          retention-days: 7

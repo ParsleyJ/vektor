@@ -25,7 +25,11 @@ import kotlin.test.assertTrue
  *
  * - Underline: pixels STRICTLY BELOW the baseline (y > 40). Without
  *   decoration there are only descender pixels here; with underline there
- *   must be a solid horizontal stripe.
+ *   must be a solid horizontal stripe. The band is deliberately DEEP
+ *   (y=41..55): underline offset and thickness are font metrics, and the
+ *   Linux default font places the stripe outside the original y=42..47
+ *   probe (the nightly's first green run is the evidence) — the fixtures
+ *   have no descenders, so depth costs nothing.
  * - Line-through: pixels at mid-glyph-height (y ≈ 24–35). Without
  *   decoration the strip is sparse glyph ink; with line-through there must
  *   be a solid stripe.
@@ -68,10 +72,12 @@ class TextDecorationRenderTest {
     @Test
     fun `underlined text has ink below the baseline that is absent without decoration`() {
         // Reference: same text with NO decoration must have zero (or near-zero)
-        // solid ink strictly below y=42 (below typical descender endpoints for
-        // "Mmm" at size 24). Then with underline=true that band must have ink.
-        val belowBaselineY0 = 42
-        val belowBaselineY1 = 47
+        // solid ink strictly below the baseline ("Mmm" at size 24 has no
+        // descenders). Then with underline=true that band must have ink. The
+        // band spans y=41..55 because the underline's offset below the
+        // baseline is a font metric that varies per platform.
+        val belowBaselineY0 = 41
+        val belowBaselineY1 = 55
         val x0 = 8
         val x1 = 100
 
@@ -252,14 +258,24 @@ class TextDecorationRenderTest {
     @Test
     fun `underline and line-through together paint both stripes`() {
         // A run with both underline=true and lineThrough=true must show ink in
-        // BOTH probe bands.
-        val underlineY0 = 42
-        val underlineY1 = 47
+        // BOTH probe bands. Both assertions compare against the same text
+        // undecorated — like the single-decoration tests — so antialiasing
+        // spill just below the baseline can neither fake nor mask a stripe.
+        // The underline band spans y=41..55 for the same platform-metric
+        // reason as the underline test.
+        val underlineY0 = 41
+        val underlineY1 = 55
         val lineThroughY0 = 28
         val lineThroughY1 = 36
         val x0 = 8
         val x1 = 120
 
+        val noDecoDoc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"MMMM" }
+                }
+            }
         val combinedDoc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
@@ -280,19 +296,24 @@ class TextDecorationRenderTest {
                 }
             }
 
+        val noDecoPx = RenderTestSupport.rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
         val px = RenderTestSupport.rasterizeToPixels(combinedDoc, RenderTestSupport.WIDE_CANVAS)
+        val noDecoBelowInk = noDecoPx.inkIn(x0, underlineY0, x1, underlineY1)
+        val noDecoMidInk = noDecoPx.inkIn(x0, lineThroughY0, x1, lineThroughY1)
         val belowInk = px.inkIn(x0, underlineY0, x1, underlineY1)
         val midInk = px.inkIn(x0, lineThroughY0, x1, lineThroughY1)
 
         assertTrue(
-            belowInk > 10,
-            "combined underline+lineThrough must have ink below the baseline (underline band); " +
-                "got $belowInk in y=$underlineY0..$underlineY1",
+            belowInk > noDecoBelowInk + 10,
+            "combined underline+lineThrough must have significantly more ink below the baseline " +
+                "(underline band) than undecorated text; undecorated=$noDecoBelowInk " +
+                "combined=$belowInk in y=$underlineY0..$underlineY1",
         )
         assertTrue(
-            midInk > 10,
-            "combined underline+lineThrough must have ink at mid-glyph (line-through band); " +
-                "got $midInk in y=$lineThroughY0..$lineThroughY1",
+            midInk > noDecoMidInk + 10,
+            "combined underline+lineThrough must have significantly more ink at mid-glyph " +
+                "(line-through band) than undecorated text; undecorated=$noDecoMidInk " +
+                "combined=$midInk in y=$lineThroughY0..$lineThroughY1",
         )
     }
 }
