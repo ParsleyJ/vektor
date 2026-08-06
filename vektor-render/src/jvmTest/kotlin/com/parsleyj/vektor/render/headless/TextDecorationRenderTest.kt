@@ -65,6 +65,19 @@ class TextDecorationRenderTest {
         return count
     }
 
+    /**
+     * Per-row ink counts in [x0..x1) for y in [y0..y1), formatted
+     * `y=NN:count …` — embedded in failure messages so a red run on a
+     * platform with different font metrics shows exactly which rows the
+     * decoration inks instead of just a band total.
+     */
+    private fun PixelMap.rowProfile(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): String = (y0 until y1).joinToString(" ") { y -> "y=$y:${inkIn(x0, y, x1, y + 1)}" }
+
     // =========================================================================
     // Underline: ink below the baseline
     // =========================================================================
@@ -107,19 +120,17 @@ class TextDecorationRenderTest {
                 }
             }
 
-        val noDecoInk =
-            RenderTestSupport
-                .rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
-        val underlineInk =
-            RenderTestSupport
-                .rasterizeToPixels(underlineDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
+        val noDecoPx = RenderTestSupport.rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
+        val underlinePx = RenderTestSupport.rasterizeToPixels(underlineDoc, RenderTestSupport.WIDE_CANVAS)
+        val noDecoInk = noDecoPx.inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
+        val underlineInk = underlinePx.inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
 
         assertTrue(
             underlineInk > noDecoInk + 10,
             "underlined text must have significantly more ink below the baseline than undecorated text; " +
-                "undecorated=$noDecoInk underlined=$underlineInk in y=$belowBaselineY0..$belowBaselineY1",
+                "undecorated=$noDecoInk underlined=$underlineInk in y=$belowBaselineY0..$belowBaselineY1\n" +
+                "noDeco rows:     ${noDecoPx.rowProfile(x0, 36, x1, 59)}\n" +
+                "underlined rows: ${underlinePx.rowProfile(x0, 36, x1, 59)}",
         )
     }
 
@@ -307,7 +318,9 @@ class TextDecorationRenderTest {
             belowInk > noDecoBelowInk + 10,
             "combined underline+lineThrough must have significantly more ink below the baseline " +
                 "(underline band) than undecorated text; undecorated=$noDecoBelowInk " +
-                "combined=$belowInk in y=$underlineY0..$underlineY1",
+                "combined=$belowInk in y=$underlineY0..$underlineY1\n" +
+                "noDeco rows:   ${noDecoPx.rowProfile(x0, 36, x1, 59)}\n" +
+                "combined rows: ${px.rowProfile(x0, 36, x1, 59)}",
         )
         assertTrue(
             midInk > noDecoMidInk + 10,
