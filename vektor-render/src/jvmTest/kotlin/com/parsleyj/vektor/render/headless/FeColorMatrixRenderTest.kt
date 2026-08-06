@@ -23,20 +23,12 @@ import kotlin.test.assertTrue
  * [Build.document] DSL, [TestColors] palette, coarse channel-dominance
  * assertions.
  *
- * **Why these tests fail now:** the stub in [colorMatrixFor] returns identity
- * for `Saturate`, `HueRotate`, and `LuminanceToAlpha`; and the parser stub
- * ignores the `type`/`values` attrs, so even a correct projection never gets
- * the right input from a `parse()` round-trip. For these headless tests the
- * documents are built directly via [Build.document] (bypassing the parser),
- * so the failure is entirely in the projection stub returning identity instead
- * of the spec matrix.
+ * The documents are built directly via [Build.document] (bypassing the parser),
+ * so these tests pin the projection matrices in [colorMatrixFor] themselves.
  *
- * **Threshold guidance:** every threshold below is COARSE by design. The
- * stub returns identity (source colour untransformed), so the failure margin
- * is large — a wrong colour channel is dominant vs. the correct one. GREEN
- * implementors should MEASURE actual values during the green phase and may
- * tighten the asserts after measurement, but the tests will flip from RED to
- * GREEN without any threshold changes.
+ * **Threshold guidance:** every threshold below is COARSE by design — the
+ * margin between the correct colour channel being dominant and a wrong one is
+ * large, so the asserts do not need tightening.
  */
 class FeColorMatrixRenderTest {
     // ---- T1: channel-swap matrix R→G ------------------------------------
@@ -46,7 +38,6 @@ class FeColorMatrixRenderTest {
      * zeroes R_out: `[0,0,0,0,0, 1,0,0,0,0, 0,0,0,0,0, 0,0,0,1,0]`.
      *
      * Expected output: green-dominant (high G, low R, low B).
-     * Stub: identity → red-dominant → FAILS on the green-dominance assertion.
      */
     @Test
     fun `matrix channel swap turns a red fill green`() {
@@ -102,7 +93,6 @@ class FeColorMatrixRenderTest {
         // Centre of the rect (32,32) — expected GREEN dominant.
         val centre = px[32, 32]
 
-        // Stub leaves it red; the real impl must make it green.
         assertTrue(
             centre.green > 0.7f,
             "channel-swap: centre pixel must be green-dominant; got $centre",
@@ -122,8 +112,6 @@ class FeColorMatrixRenderTest {
      * [0.213, 0.715, 0.072], so every channel receives the same weighted sum of the
      * input — producing equal R', G', B' (grey). The spread across channels must
      * therefore be low (< 0.15).
-     *
-     * Stub: identity → G dominant, R and B low → FAILS on the channel-spread assertion.
      */
     @Test
     fun `saturate zero desaturates a fill toward grey`() {
@@ -163,8 +151,6 @@ class FeColorMatrixRenderTest {
             "saturate=0: centre pixel must be near-grey (R≈G≈B); " +
                 "got R=${centre.red} G=${centre.green} B=${centre.blue}, spread=${maxCh - minCh}",
         )
-        // Stub (identity) leaves it green-dominant: G≈1, R≈0, B≈0 → spread≈1 → FAILs.
-        // GREEN: spread will be ≈0.
     }
 
     // ---- T3: luminanceToAlpha drives fill toward transparency -----------
@@ -180,15 +166,13 @@ class FeColorMatrixRenderTest {
      * red bleed-through (from the background), confirming the fill went
      * partially transparent.
      *
-     * Stub (identity): A stays 1 (opaque) → no bleed-through → FAILS.
-     *
      * The background is composited by rasterizeToPixels as `Color.White`
      * by default. We set it to red via onIssue-safe override approach
      * (background parameter).
      *
      * For simplicity we render on a white background but assert on the
      * alpha channel of the output PixelMap which encodes the composited result:
-     * - With identity (stub), the dark-blue fill at centre is opaque dark blue:
+     * - With an identity matrix, the dark-blue fill at centre is opaque dark blue:
      *   red ≈ 0, green ≈ 0.
      * - With luminanceToAlpha, the R/G/B channels are zeroed to 0 and alpha
      *   becomes the luminance; the fill composites over the white background,
@@ -196,8 +180,6 @@ class FeColorMatrixRenderTest {
      *
      * For a DARK BLUE fill (R=0, G=0, B≈0.5): luminance = 0.2125×0 + 0.7154×0 + 0.0721×0.5
      *   ≈ 0.036 → very low alpha → composited pixel ≈ white (high R, G, B).
-     *
-     * Stub: keeps opaque dark blue (R≈0, G≈0, B≈0.5) at centre → R < 0.3 → FAILS.
      */
     @Test
     fun `luminanceToAlpha drives a fill toward transparency by luminance`() {
@@ -233,7 +215,6 @@ class FeColorMatrixRenderTest {
         // With luminanceToAlpha applied correctly (blue input → luminance≈0.072 →
         // alpha≈0.072 → mostly transparent over white background → centre is near-white):
         // R ≥ 0.85, G ≥ 0.85.
-        // Stub (identity): dark-blue fill → R≈0, G≈0 → FAILs on both.
         assertTrue(
             centre.red > 0.7f,
             "luminanceToAlpha: low-luminance fill must yield high red (background shows through); " +

@@ -28,12 +28,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * RED-phase specification for the eight detached "block twin" factories on
+ * Specification for the eight detached "block twin" factories on
  * [Build] — `Build.{g, defs, symbol, clipPath, text, linearGradient,
  * radialGradient, svg}` with a required trailing DSL block. Each builds a
  * DETACHED fragment: a fresh node, fully populated by its block, that is NOT
- * appended to any surrounding scope. These tests fail against the C2 `TODO`
- * stubs and pass once C3 lands the real bodies.
+ * appended to any surrounding scope.
  */
 class DetachedFragmentBuildersTest {
     private val red = Color.Resolved(1f, 0f, 0f, 1f)

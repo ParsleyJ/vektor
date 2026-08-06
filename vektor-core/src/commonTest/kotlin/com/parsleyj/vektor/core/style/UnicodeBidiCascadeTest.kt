@@ -19,28 +19,26 @@ import kotlin.test.assertNull
  * [Style.unicodeBidi] means "unset", defaulted to [UnicodeBidi.NORMAL] at
  * the resolved boundary ([ResolvedStyle.unicodeBidi]).
  *
- * **What is GREEN-at-scaffold vs RED:**
- * - The cascade already wires `unicodeBidi = own.unicodeBidi` (own-only).
- * - [ResolvedStyle.unicodeBidi] already defaults `null` → [UnicodeBidi.NORMAL].
+ * **Wiring:**
+ * - The cascade wires `unicodeBidi = own.unicodeBidi` (own-only).
+ * - [ResolvedStyle.unicodeBidi] defaults `null` → [UnicodeBidi.NORMAL].
  *
- * Therefore all three tests here are GREEN-at-scaffold (regression guards):
- * the structural plumbing is already in place. They confirm the non-inherited
- * contract and serve as regression guards that it remains correct after #190
- * GREEN-phase implementation.
+ * All three tests here confirm the non-inherited contract and serve as
+ * regression guards that it remains correct (#190).
  */
 class UnicodeBidiCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary default: unset unicodeBidi → NORMAL via ResolvedStyle.
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.unicodeBidi already returns
+    // ResolvedStyle.unicodeBidi returns
     //   style.unicodeBidi ?: SvgInitialValues.UNICODE_BIDI (UnicodeBidi.NORMAL).
     // Regression guard.
     // =========================================================================
 
     @Test
     fun `unset unicode-bidi resolves to NORMAL at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle defaults null → UnicodeBidi.NORMAL.
+        // ResolvedStyle defaults null → UnicodeBidi.NORMAL.
         val style = Style()
         assertEquals(
             UnicodeBidi.NORMAL,
@@ -52,13 +50,13 @@ class UnicodeBidiCascadeTest {
 
     // =========================================================================
     // NOT inherited: parent's value does NOT propagate to child without own value.
-    // GREEN-AT-SCAFFOLD: cascade wires unicodeBidi = own.unicodeBidi (own-only).
+    // The cascade wires unicodeBidi = own.unicodeBidi (own-only).
     // Regression guard — contrast with direction which DOES inherit.
     // =========================================================================
 
     @Test
     fun `unicode-bidi is NOT inherited so child resolves to null when only parent sets bidi-override`() {
-        // GREEN-AT-SCAFFOLD: own-only wiring already in place.
+        // Own-only wiring.
         // Parent <svg> sets unicodeBidi=BIDI_OVERRIDE; child <text> has Style() (no own value).
         // After cascade the child's style.unicodeBidi must be null (not BIDI_OVERRIDE).
         val doc =
@@ -78,13 +76,13 @@ class UnicodeBidiCascadeTest {
 
     // =========================================================================
     // Own value is preserved through cascade.
-    // GREEN-AT-SCAFFOLD: own-only wiring means the child's own value is kept.
+    // Own-only wiring means the child's own value is kept.
     // Regression guard.
     // =========================================================================
 
     @Test
     fun `own unicode-bidi BIDI_OVERRIDE is preserved through cascade`() {
-        // GREEN-AT-SCAFFOLD: unicodeBidi = own.unicodeBidi means the child's own value survives.
+        // unicodeBidi = own.unicodeBidi means the child's own value survives.
         // Child sets its own unicodeBidi=BIDI_OVERRIDE; parent has EMBED.
         // The child's own BIDI_OVERRIDE must survive the cascade unchanged.
         val doc =

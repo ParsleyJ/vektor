@@ -22,32 +22,28 @@ import kotlin.test.assertIs
  * `style.paintOrder ?: SvgInitialValues.PAINT_ORDER` (the canonical
  * `FILL, STROKE, MARKERS` initial value).
  *
- * Test 1 is GREEN-AT-SCAFFOLD: [ResolvedStyle.paintOrder] already
- * defaults `null` → the canonical order via [SvgInitialValues.PAINT_ORDER].
- * It serves as a regression guard. Tests 2 and 3 are the genuine RED
- * tests — they require that the cascade wire `own ?: inherited` correctly
+ * Test 1 pins the resolved boundary: [ResolvedStyle.paintOrder] defaults
+ * `null` → the canonical order via [SvgInitialValues.PAINT_ORDER].
+ * Tests 2 and 3 require that the cascade wire `own ?: inherited` correctly
  * propagates a non-default [PaintOrderSlot] list from parent to unset child.
- * Because [Style.paintOrder] defaults `null` in the initial/unset state the
- * cascade inheritance was wired in [CascadeStyle.resolveStyle] at scaffold,
- * so these tests are also GREEN-AT-SCAFFOLD; they are regression guards that
- * confirm the wiring stays connected once the GREEN parser populates the field.
+ * All three are regression guards that confirm the wiring in
+ * [CascadeStyle.resolveStyle] stays connected.
  *
- * The parser tests (in `PaintOrderCoercionTest`) are the genuine RED tests
- * — the stub returns `null` so no SVG source can populate `Style.paintOrder`
- * yet.
+ * The parser tests (in `PaintOrderCoercionTest`) cover populating
+ * `Style.paintOrder` from SVG source.
  */
 class PaintOrderCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset paintOrder → FILL, STROKE, MARKERS
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.paintOrder defaults null →
+    // ResolvedStyle.paintOrder defaults null →
     //   SvgInitialValues.PAINT_ORDER.  Regression guard.
     // =========================================================================
 
     @Test
     fun `unset paint-order resolves to canonical via ResolvedStyle default`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.paintOrder = style.paintOrder ?: SvgInitialValues.PAINT_ORDER.
+        // ResolvedStyle.paintOrder = style.paintOrder ?: SvgInitialValues.PAINT_ORDER.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -66,8 +62,8 @@ class PaintOrderCascadeTest {
 
     // =========================================================================
     // Inheritance: unset child resolves to the parent's explicit paint-order.
-    // GREEN-AT-SCAFFOLD: cascade wire is own.paintOrder ?: inherited.paintOrder.
-    // Regression guard confirming the wire stays connected post-GREEN.
+    // The cascade wire is own.paintOrder ?: inherited.paintOrder.
+    // Regression guard confirming the wire stays connected.
     // =========================================================================
 
     @Test
@@ -94,7 +90,7 @@ class PaintOrderCascadeTest {
 
     // =========================================================================
     // Child explicit value overrides parent.
-    // GREEN-AT-SCAFFOLD: own value wins in `own ?: inherited`.
+    // Own value wins in `own ?: inherited`.
     // Regression guard.
     // =========================================================================
 

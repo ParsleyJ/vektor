@@ -22,17 +22,14 @@ import kotlin.test.assertTrue
  * Projection / lowering contracts for `feFlood` (issue #202, FLT-5).
  *
  * Each test builds a document containing a [FilterPrimitive.Flood] via
- * [Build.document] (bypassing the parser stub entirely), projects it, and
+ * [Build.document] (bypassing the parser entirely), projects it, and
  * asserts on the resulting [RenderEffectSpec.Flood] and the wrapper
  * [Container.bounds].
  *
- * What's real vs. stubbed:
- * - `primitiveToSpec` for [FilterPrimitive.Flood] is REAL: it correctly folds
- *   `flood-opacity` into the color alpha. All three tests below are therefore
- *   FORWARD LOCKS that verify the projection path works and protect it from
- *   regression.
- * - `spreadPadding` for [RenderEffectSpec.Flood] is REAL: it returns (0, 0)
- *   because `feFlood` is a generator (no kernel spread). The bounds lock below
+ * - `primitiveToSpec` for [FilterPrimitive.Flood] folds `flood-opacity` into
+ *   the color alpha.
+ * - `spreadPadding` for [RenderEffectSpec.Flood] returns (0, 0) because
+ *   `feFlood` is a generator (no kernel spread). The bounds lock below
  *   guards this contract.
  *
  * Structure mirrors [FeMorphologyProjectionTest]: `Build.document { svg { filter rect } }`,
@@ -42,11 +39,11 @@ class FeFloodProjectionTest {
     // ---- T1: primitive → RenderEffectSpec carries the color (forward lock) ---
 
     /**
-     * `primitiveToSpec` for [FilterPrimitive.Flood] is REAL, so the wrapper
-     * Container must carry a [RenderEffectSpec.Flood] with the exact flood color.
+     * The wrapper Container must carry a [RenderEffectSpec.Flood] with the exact
+     * flood color.
      *
-     * FORWARD LOCK: passes at scaffold and guards that `primitiveToSpec` maps
-     * [FilterPrimitive.Flood] to [RenderEffectSpec.Flood] and threads the color.
+     * FORWARD LOCK: guards that `primitiveToSpec` maps [FilterPrimitive.Flood]
+     * to [RenderEffectSpec.Flood] and threads the color.
      */
     @Test
     fun `feFlood primitive projects to a Flood effect carrying the color`() {
@@ -79,8 +76,7 @@ class FeFloodProjectionTest {
      * storing it in `RenderEffectSpec.Flood.color` (mirroring DropShadow),
      * so renderers do NOT need to apply flood-opacity separately.
      *
-     * FORWARD LOCK: `primitiveToSpec` is REAL and performs this fold.
-     * Passes at scaffold and guards the opacity-fold contract.
+     * FORWARD LOCK: guards the opacity-fold contract.
      */
     @Test
     fun `feFlood folds flood-opacity into the color alpha`() {
@@ -98,7 +94,7 @@ class FeFloodProjectionTest {
         )
     }
 
-    // ---- T3: bounds outset to the default SVG filter region (RED) -------------
+    // ---- T3: bounds outset to the default SVG filter region -------------------
 
     /**
      * `feFlood` fills the *default SVG filter region*, which is the filtered
@@ -112,9 +108,7 @@ class FeFloodProjectionTest {
      *
      * Confirmed by the resvg reference: a 160×160 rect floods region (4,4,192,192).
      *
-     * RED: `outsetBounds` currently returns 0 for Flood → Container.bounds
-     * equals the un-outset child bounds. This test will PASS once the GREEN fix
-     * makes `outsetBounds` return a 10%-of-bbox outset for [RenderEffectSpec.Flood].
+     * `outsetBounds` returns a 10%-of-bbox outset for [RenderEffectSpec.Flood].
      */
     @Test
     fun `feFlood outsets bounds to the default filter region`() {

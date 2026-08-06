@@ -22,14 +22,13 @@ import kotlin.test.assertTrue
  * Projection / lowering contracts for `feMorphology` (issue #203, FLT-6).
  *
  * Each test builds a document containing a [FilterPrimitive.Morphology] via
- * [Build.document] (bypassing the parser stub), projects it, and asserts on
+ * [Build.document] (bypassing the parser), projects it, and asserts on
  * the resulting [RenderEffectSpec.Morphology] and the wrapper [Container.bounds].
  *
- * What's stubbed vs real:
- * - `primitiveToSpec` is REAL: correctly converts [FilterPrimitive.Morphology]
- *   to [RenderEffectSpec.Morphology] — so T1 (effect values) is a FORWARD LOCK.
- * - `spreadPadding` for [RenderEffectSpec.Morphology] is STUBBED to return (0, 0) —
- *   so T2/T3/T4 (bounds outset) FAIL until GREEN.
+ * - `primitiveToSpec` converts [FilterPrimitive.Morphology] to
+ *   [RenderEffectSpec.Morphology], threading operator and radii — T1.
+ * - `spreadPadding` for [RenderEffectSpec.Morphology] outsets the wrapper
+ *   bounds by the kernel radius on each axis — T2/T3/T4.
  *
  * Fixture idiom mirrors [FeOffsetProjectionTest]: `Build.document { svg { filter rect } }`,
  * then project via [BasicShapesProjectGeometry] and inspect the wrapper [Container].
@@ -38,11 +37,11 @@ class FeMorphologyProjectionTest {
     // ---- T1: primitive → RenderEffectSpec pass-through (forward lock) -------
 
     /**
-     * `primitiveToSpec` for [FilterPrimitive.Morphology] is already real, so the
-     * effect on the wrapper Container must carry `operator=Dilate`, `rx=12`, `ry=8`.
+     * The effect on the wrapper Container must carry `operator=Dilate`,
+     * `rx=12`, `ry=8`.
      *
-     * FORWARD LOCK: this passes against the current code and acts as a
-     * regression guard that operator and radii are threaded through projection.
+     * FORWARD LOCK: regression guard that operator and radii are threaded
+     * through projection.
      */
     @Test
     fun `feMorphology primitive projects to a Morphology effect carrying operator and radii`() {
@@ -64,15 +63,13 @@ class FeMorphologyProjectionTest {
         )
     }
 
-    // ---- T2: dilate outsets bounds by the kernel radius (RED) ---------------
+    // ---- T2: dilate outsets bounds by the kernel radius ---------------------
 
     /**
      * A rect 20 wide × 10 tall filtered by `feMorphology(Dilate, rx=12, ry=8)`.
      *
      * Dilate grows content by [rx] each side in X and [ry] each side in Y, so
      * the wrapper bounds must be outset: width += 2*12, height += 2*8.
-     *
-     * RED: stub `spreadPadding` returns (0, 0) → bounds unchanged → assertions fail.
      */
     @Test
     fun `feMorphology dilate outsets bounds by the kernel radius`() {
@@ -122,7 +119,7 @@ class FeMorphologyProjectionTest {
         )
     }
 
-    // ---- T3: erode also outsets bounds by the kernel radius (RED) ------------
+    // ---- T3: erode also outsets bounds by the kernel radius ------------------
 
     /**
      * A rect filtered by `feMorphology(Erode, rx=10, ry=10)`.
@@ -130,8 +127,6 @@ class FeMorphologyProjectionTest {
      * Erode shrinks content inward, but the content still bleeds into the
      * kernel region during the rasterization saveLayer, so the layer bounds
      * must still be outset by (rx, ry) on every side to avoid clipping.
-     *
-     * RED: stub returns (0, 0) → bounds unchanged → assertions fail.
      */
     @Test
     fun `feMorphology erode outsets bounds by the kernel radius`() {
@@ -178,14 +173,12 @@ class FeMorphologyProjectionTest {
         )
     }
 
-    // ---- T4: anisotropic radii outset each axis independently (RED) ----------
+    // ---- T4: anisotropic radii outset each axis independently ----------------
 
     /**
      * A rect filtered by `feMorphology(Dilate, rx=10, ry=2)`.
      *
      * Each axis must be outset by its own radius independently.
-     *
-     * RED: stub returns (0, 0) → both assertions fail.
      */
     @Test
     fun `feMorphology anisotropic radii outset each axis independently`() {
@@ -236,8 +229,8 @@ class FeMorphologyProjectionTest {
      * `feMorphology(Dilate, rx=0, ry=0)` — zero radius means no-op at render
      * (the disable-guard passes the source through), and no outset is needed.
      *
-     * FORWARD LOCK: stub already returns (0, 0) padding for Morphology, which
-     * happens to be the correct behaviour for the zero-radius case.
+     * FORWARD LOCK: zero radius yields (0, 0) padding for Morphology, so the
+     * bounds are left unchanged.
      */
     @Test
     fun `feMorphology with zero radius causes no bounds outset`() {

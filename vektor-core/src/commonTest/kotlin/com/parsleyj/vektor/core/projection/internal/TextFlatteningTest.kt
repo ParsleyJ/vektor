@@ -25,10 +25,6 @@ import kotlin.test.assertNull
  * pin the collaborator directly — feeding it raw `SvgTextRun`s + a root
  * [Style] — independently of the `BasicShapesProjectGeometry` dispatch
  * that the existing `TextModelTest` drives end-to-end.
- *
- * RED until issue #27 GREEN moves the `flattenRuns`/`foldRunStyle`/
- * `resolvedTextStyle`/`estimatedTextBounds` bodies out of
- * `ProjectGeometry.kt` (the stubs throw `NotImplementedError`).
  */
 class TextFlatteningTest {
     // ---- flatten: empty runs ---------------------------------------------------

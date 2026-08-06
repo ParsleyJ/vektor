@@ -19,25 +19,24 @@ import kotlin.test.assertIs
  * boundary [ResolvedStyle.fontStretch] returns `style.fontStretch ?: FontStretch.Normal`
  * (the CSS initial value via [SvgInitialValues.FONT_STRETCH]).
  *
- * All three cascade shapes are **GREEN-at-scaffold** because the wiring already
- * exists in [CascadeStyle] and [ResolvedStyle]. They serve as regression guards,
- * ensuring the plumbing stays connected once the GREEN parser populates the field.
+ * All three cascade shapes serve as regression guards over the wiring in
+ * [CascadeStyle] and [ResolvedStyle], ensuring the plumbing stays connected.
  *
- * The parser tests (in `FontStretchParseTest`) are the genuine RED tests —
- * the stubs return `null` so no SVG source can populate `Style.fontStretch` yet.
+ * The parser side — populating `Style.fontStretch` from SVG source — is
+ * covered by `FontStretchParseTest`.
  */
 class FontStretchCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary defaulting: unset fontStretch → FontStretch.Normal
-    // GREEN-AT-SCAFFOLD: ResolvedStyle already defaults null → FontStretch.Normal
+    // ResolvedStyle defaults null → FontStretch.Normal
     // via SvgInitialValues.FONT_STRETCH. Regression guard.
     // =========================================================================
 
     @Test
     fun `unset font-stretch resolves to Normal at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle.fontStretch = style.fontStretch ?: FontStretch.Normal.
+        // ResolvedStyle.fontStretch = style.fontStretch ?: FontStretch.Normal.
         val doc =
             Build.document {
                 svg(viewBox = null) {
@@ -55,14 +54,14 @@ class FontStretchCascadeTest {
 
     // =========================================================================
     // Own value passes through ResolvedStyle unchanged.
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.fontStretch = style.fontStretch ?: Normal.
-    // Confirms the resolved accessor reads whatever the parser eventually sets.
+    // ResolvedStyle.fontStretch = style.fontStretch ?: Normal.
+    // Confirms the resolved accessor reads whatever the parser sets.
     // =========================================================================
 
     @Test
     fun `text element with own font-stretch Condensed passes through ResolvedStyle`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle reads own value directly.
-        // Build a Style directly, bypassing the parser stub.
+        // ResolvedStyle reads own value directly.
+        // Build a Style directly, bypassing the parser.
         val style = Style(fontStretch = FontStretch.Condensed)
         assertIs<FontStretch.Condensed>(
             ResolvedStyle(style).fontStretch,
@@ -73,12 +72,11 @@ class FontStretchCascadeTest {
 
     // =========================================================================
     // Unset child inherits parent's value through the cascade.
-    // GREEN-AT-SCAFFOLD: cascade wire is own ?: inherited; confirmed in CascadeStyle.
+    // The cascade wire is own ?: inherited; see CascadeStyle.
     // =========================================================================
 
     @Test
     fun `unset text child inherits font-stretch ExtraCondensed from parent svg element`() {
-        // GREEN-AT-SCAFFOLD: fontStretch = own ?: inherited wire confirmed.
         val doc =
             Build.document {
                 svg(viewBox = null, style = Style(fontStretch = FontStretch.ExtraCondensed)) {

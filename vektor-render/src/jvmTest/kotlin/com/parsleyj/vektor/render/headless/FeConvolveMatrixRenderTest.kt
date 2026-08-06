@@ -23,20 +23,19 @@ import kotlin.test.assertTrue
  * Fixtures mirror [FeMorphologyRenderTest]: [Build.document] DSL,
  * [TestColors] palette, coarse pixel-presence assertions.
  *
- * **What's stubbed vs real:**
- * - `makeMatrixConvolution` (Skiko) is REAL — a built
+ * **What the tests exercise:**
+ * - `makeMatrixConvolution` (Skiko) — a built
  *   [com.parsleyj.vektor.core.projection.RenderEffectSpec.ConvolveMatrix] with
  *   `disabled=false` actually convolves the source.
- * - `spreadPadding` for ConvolveMatrix is REAL (returns (orderX, orderY)).
- * - The disable-guard (`disabled=true` → draw children unchanged) is REAL.
+ * - `spreadPadding` for ConvolveMatrix (returns (orderX, orderY)).
+ * - The in-error guard: `disabled=true` suppresses the element entirely.
  *
- * **Why all render tests are forward locks:** The parser is the only stub.
  * Tests built via [Build.document] with a valid [FilterPrimitive.ConvolveMatrix]
- * go through the real Skiko convolution path. These tests PASS at scaffold and
- * act as regression guards that `makeMatrixConvolution` is correctly wired.
+ * go through the real Skiko convolution path, so they act as regression guards
+ * that `makeMatrixConvolution` is correctly wired.
  *
  * **Forward locks:** T1 (identity kernel), T2 (box-blur softens edge).
- * **RED test:** T3 (in-error renders transparent, not pass-through — fails until GREEN fix).
+ * **T3:** in-error renders transparent, not pass-through.
  */
 class FeConvolveMatrixRenderTest {
     // ---- T1: identity kernel leaves the source unchanged (forward lock) ------
@@ -48,7 +47,7 @@ class FeConvolveMatrixRenderTest {
      * The identity kernel is a no-op: each output pixel equals the input pixel.
      * The rect centre (32, 32) must remain fully red.
      *
-     * FORWARD LOCK: identity convolution is the trivial case — passes at scaffold.
+     * FORWARD LOCK: identity convolution is the trivial case.
      */
     @Test
     fun `identity kernel leaves the source unchanged`() {
@@ -212,7 +211,7 @@ class FeConvolveMatrixRenderTest {
         )
     }
 
-    // ---- T3: in-error ConvolveMatrix renders the element transparent (RED test) --
+    // ---- T3: in-error ConvolveMatrix renders the element transparent -------------
 
     /**
      * Per the SVG spec and resvg conformance reference, a filter whose only
@@ -221,17 +220,12 @@ class FeConvolveMatrixRenderTest {
      *
      * Setup: a 32×32 red rect at (16,16) filtered by a ConvolveMatrix with
      * `inError=true` and an empty kernel (the empty kernel is what makes it
-     * in-error). The current production code uses a `drawChildren` pass-through
-     * for the `inError` guard instead of suppressing the element, so the shape
-     * region renders red rather than transparent.
+     * in-error).
      *
      * Discriminator: the white background has G≈1; the red fill has G≈0.
      * A pixel clearly inside the would-be rect at (32,32):
-     * - Pass-through (current, WRONG): centre is red → green ≈ 0  (test FAILS)
-     * - Transparent (correct, spec):  centre is white → green ≈ 1 (test PASSES)
-     *
-     * RED: fails against current production (pass-through leaves the fill colour
-     * in the shape region). Passes after the GREEN fix that suppresses the element.
+     * - Pass-through (WRONG): centre is red → green ≈ 0
+     * - Transparent (correct, spec):  centre is white → green ≈ 1
      */
     @Test
     fun `in-error convolve renders the element transparent`() {

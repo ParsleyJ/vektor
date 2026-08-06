@@ -19,36 +19,29 @@ import kotlin.test.assertIs
  * the cascade and [ResolvedStyle.direction] defaults `null` → [Direction.LTR]
  * at the resolved boundary.
  *
- * **What is GREEN-at-scaffold vs RED:**
- * - The cascade already wires `direction = own.direction ?: inherited.direction`
+ * **How it is wired:**
+ * - The cascade wires `direction = own.direction ?: inherited.direction`
  *   (see [InheritingCascadeStyle.resolveStyle]).
- * - [ResolvedStyle.direction] already defaults `null` → [Direction.LTR].
- *
- * Therefore:
- * - The boundary-default guard (unset → LTR) is GREEN-at-scaffold.
- * - The inheritance test (child of RTL parent resolves to RTL) is
- *   GREEN-at-scaffold because the cascade wiring is already in place.
- * - The child-override test (child LTR under RTL parent) is also
- *   GREEN-at-scaffold.
+ * - [ResolvedStyle.direction] defaults `null` → [Direction.LTR].
  *
  * All three tests serve as regression guards that confirm the inheritance
- * contract remains correct throughout implementation (#190 GREEN phase).
- * They also confirm that a direct `Style(direction = ...)` construction
- * reaches the cascade correctly, independently of the parser stub.
+ * contract remains correct. They also confirm that a direct
+ * `Style(direction = ...)` construction reaches the cascade correctly,
+ * independently of the parser.
  */
 class DirectionCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     // =========================================================================
     // Resolved-boundary default: unset direction → LTR via ResolvedStyle.
-    // GREEN-AT-SCAFFOLD: ResolvedStyle.direction already returns
+    // ResolvedStyle.direction returns
     //   style.direction ?: SvgInitialValues.DIRECTION (Direction.LTR).
     // Regression guard.
     // =========================================================================
 
     @Test
     fun `unset direction resolves to LTR at the resolved boundary`() {
-        // GREEN-AT-SCAFFOLD: ResolvedStyle defaults null → Direction.LTR.
+        // ResolvedStyle defaults null → Direction.LTR.
         val style = Style()
         assertEquals(
             Direction.LTR,
@@ -60,13 +53,12 @@ class DirectionCascadeTest {
 
     // =========================================================================
     // Inheritance: child of RTL parent inherits RTL.
-    // GREEN-AT-SCAFFOLD: cascade wires direction = own.direction ?: inherited.direction.
+    // The cascade wires direction = own.direction ?: inherited.direction.
     // Regression guard.
     // =========================================================================
 
     @Test
     fun `direction is inherited so child of rtl parent resolves to RTL`() {
-        // GREEN-AT-SCAFFOLD: cascade inheritance wire for direction is already in place.
         // Parent <svg> sets direction=RTL; child <text> has Style() (no own direction).
         // After cascade the child's style.direction must be Direction.RTL (inherited).
         val doc =
@@ -87,13 +79,13 @@ class DirectionCascadeTest {
 
     // =========================================================================
     // Child explicit value overrides inherited parent value.
-    // GREEN-AT-SCAFFOLD: own wins via the ?: chain in resolveStyle.
+    // Own wins via the ?: chain in resolveStyle.
     // Regression guard.
     // =========================================================================
 
     @Test
     fun `child direction LTR overrides inherited RTL from parent`() {
-        // GREEN-AT-SCAFFOLD: own.direction ?: inherited.direction → own value wins.
+        // own.direction ?: inherited.direction → own value wins.
         // Parent sets RTL; child explicitly sets LTR — the child should stay LTR.
         val doc =
             Build.document {

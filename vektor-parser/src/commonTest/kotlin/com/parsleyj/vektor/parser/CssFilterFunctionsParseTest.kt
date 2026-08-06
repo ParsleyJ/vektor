@@ -21,11 +21,6 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for CSS `filter` shorthand functions (FLT-8 #206).
  *
- * The stub in [parseCssFilterFunctions] always returns `null`, so every
- * desugar test here fails with `assertIs<FilterValue.Inline>` on a `null`
- * value until GREEN is implemented. The forward-lock test (`url(#id)`)
- * already passes against the current stub.
- *
  * Each test parses `<rect style="filter: <function>">` and asserts
  * `rect.style.filter` is `FilterValue.Inline` whose `primitives` match the
  * Filter Effects L1 §reference desugar contract. Helper functions are

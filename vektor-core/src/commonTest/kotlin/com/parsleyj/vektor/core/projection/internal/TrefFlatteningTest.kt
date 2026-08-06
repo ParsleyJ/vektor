@@ -18,28 +18,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Flattening RED tests for `<tref>` (TXT-13 #210).
+ * Flattening tests for `<tref>` (TXT-13 #210).
  *
  * All tests drive [TextFlattening.flatten] at the model level —
  * independently of the parser.  Docs are constructed via [Build] so that
  * [SvgDocument.elementsById] is fully populated with id'd target elements.
  * [SvgTextRun.Tref] instances are minted directly as model objects (no
  * parser involved).
- *
- * ## RED reason
- *
- * The [SvgTextRun.Tref] arm in [TextFlattening]'s internal `flattenRuns`
- * is a stub that unconditionally emits `Unit` (nothing).  Every test that
- * expects resolved content gets an empty list instead — clear RED failure.
- *
- * ## GREEN-at-scaffold guards (documented — do NOT flip RED)
- *
- * - [tref to a missing id resolves to no run without crashing] — stub emits
- *   nothing; both stub and impl must return an empty list and NOT throw.
- * - [tref self reference resolves to no run without crashing] — stub emits
- *   nothing; impl must NOT hang or throw on the cycle.
- * - [tref to a non text element resolves to no run] — stub emits nothing;
- *   impl must also return an empty list and NOT throw.
  */
 class TrefFlatteningTest {
     // -------------------------------------------------------------------------
@@ -51,7 +36,6 @@ class TrefFlatteningTest {
      * `<text id="t">Hello</text>` must produce one [ResolvedTextRun]
      * with content `"Hello"`.
      *
-     * RED: stub emits nothing → empty list → assertEquals fails.
      * @covers SVG11.10.6.01
      */
     @Test
@@ -71,8 +55,6 @@ class TrefFlatteningTest {
      * When the tref carries its own `fill=black` and the parent context is
      * `fill=red`, the resolved run's fill colour must be the tref's own black
      * (neither the parent red nor any style from the target element).
-     *
-     * RED: stub emits nothing.
      */
     @Test
     fun `tref uses its own folded style not the targets style`() {
@@ -113,8 +95,6 @@ class TrefFlatteningTest {
      * The id-map is built from the whole document; element order does NOT
      * affect resolution.  A `Tref` whose target `<text id="t">` appears
      * AFTER the tref's containing element in tree order must still resolve.
-     *
-     * RED: stub emits nothing.
      */
     @Test
     fun `tref forward reference resolves`() {
@@ -140,15 +120,12 @@ class TrefFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F4 — missing id → no run, no throw (GREEN-at-scaffold guard)
+    // F4 — missing id → no run, no throw
     // -------------------------------------------------------------------------
 
     /**
      * A `Tref` whose [SvgTextRun.Tref.href] refers to an id that does not
      * exist in the document must produce no run and must NOT throw.
-     *
-     * GREEN-at-scaffold: stub emits nothing → passes.
-     * After GREEN the impl must also return an empty list.
      */
     @Test
     fun `tref to a missing id resolves to no run without crashing`() {
@@ -159,16 +136,13 @@ class TrefFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F5 — self reference → no run, no crash (GREEN-at-scaffold guard)
+    // F5 — self reference → no run, no crash
     // -------------------------------------------------------------------------
 
     /**
      * A `<text id="t">` whose run list contains `Tref(href="t")` (pointing
      * back to itself) must NOT cause infinite recursion or a stack overflow.
      * The cycle must be detected and the tref must contribute no run.
-     *
-     * GREEN-at-scaffold: stub emits nothing — no loop occurs.
-     * After GREEN the impl must cycle-guard.
      *
      * Doc is built at model level so the `Tref` can live inside the id'd
      * `SvgText` without depending on the parser.
@@ -197,8 +171,6 @@ class TrefFlatteningTest {
      * `Tref(href="t1")` where `<text id="t1">` contains `Tref(href="t2")`,
      * and `<text id="t2">` contains `"Text"`.  The flatten must chain the
      * resolution and return `"Text"`.
-     *
-     * RED: stub emits nothing.
      */
     @Test
     fun `nested tref pulls through the chain`() {
@@ -230,9 +202,8 @@ class TrefFlatteningTest {
      * A `Tref` whose own [Style.display] is [Display.None] must be skipped
      * entirely — no resolved run is emitted — just like a `<tspan display="none">`.
      *
-     * RED: the [SvgTextRun.Tref] arm in [TextFlattening] is missing the
-     * `display:none` guard present in the Tspan arm, so the tref currently
-     * resolves and emits a run despite `display:none`.
+     * The [SvgTextRun.Tref] arm in [TextFlattening] applies the same
+     * `display:none` guard as the Tspan arm.
      */
     @Test
     fun `tref with display none emits no run`() {
@@ -243,16 +214,13 @@ class TrefFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F7 — target is a non-text element → no run (GREEN-at-scaffold guard)
+    // F7 — target is a non-text element → no run
     // -------------------------------------------------------------------------
 
     /**
      * SVG 1.1 §10.7.1: `<tref>` may only reference a text-content element.
      * If the referenced element is not a `<text>` (e.g. a `<rect>`), the
      * tref must produce no run and must NOT throw.
-     *
-     * GREEN-at-scaffold: stub emits nothing → passes.
-     * After GREEN the impl must also return an empty list.
      */
     @Test
     fun `tref to a non text element resolves to no run`() {

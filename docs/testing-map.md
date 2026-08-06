@@ -54,6 +54,30 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 | Compose layer (Vektor, slots, painter) | `vektor-compose` tests | compose tests only — pixel suites don't exercise composition |
 | New rendered feature | see the ADR-0013 decision tree in [`adding-a-feature.md`](adding-a-feature.md#c-prove-it-which-tests-adr-0013-decision-tree) | — |
 
+## RED scaffolds — pending tests, honestly labelled
+
+A **RED scaffold** is a test written ahead of its implementation: it states the
+contract and fails on purpose. `check` stays green *by construction*, so a
+scaffold is parked with `kotlin.test.Ignore` — the one `@Ignore` that compiles
+on every KMP target — carrying the issue that owns it:
+
+```kotlin
+@Ignore("RED: tracks #296")
+@Test
+fun `parseSvgAngle converts rad to degrees`() { … }
+```
+
+`grep -rn 'RED: tracks'` then lists every pending scaffold in the repo, and
+each hit names its issue. When GREEN lands, the *same* commit removes **both**
+the annotation and whatever header prose described the pending state — keeping
+the issue reference and the spec text, dropping only the status claim.
+
+A passing test whose KDoc still says it fails ("every test below fails until
+the GREEN impl is wired", "the accessor is a `TODO()` stub") is a defect in its
+own right: it tells the next reader the suite is red when it isn't. Treat stale
+"this is RED" prose exactly like a stale comment on live code — fix it in
+place.
+
 ## Practical notes
 
 - Compose UI tests in any `*.composition.*` package are **excluded from every

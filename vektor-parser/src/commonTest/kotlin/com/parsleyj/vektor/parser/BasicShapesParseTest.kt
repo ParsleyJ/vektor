@@ -107,7 +107,7 @@ class BasicShapesParseTest {
             )
         }
 
-    // Pin set B: the new canonical phrasing (RED until readFloatAttr folds into readAttr).
+    // Pin set B: the canonical readAttr phrasing.
     @Test
     fun `malformed float attr warning uses the canonical treating-as-unset phrasing`() =
         runTest {
@@ -122,7 +122,7 @@ class BasicShapesParseTest {
         }
 
     // Pin set C: inherit short-circuits to the caller default with no warning
-    // (RED until readFloatAttr folds into readAttr's inherit guard).
+    // via readAttr's inherit guard.
     @Test
     fun `circle cx inherit falls back to zero without warning`() =
         runTest {

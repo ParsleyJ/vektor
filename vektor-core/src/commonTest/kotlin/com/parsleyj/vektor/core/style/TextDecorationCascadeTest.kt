@@ -18,11 +18,10 @@ import kotlin.test.assertIs
  * Cascade and text-flattening tests for `text-decoration` (TXT-1).
  *
  * The production cascade ([InheritingCascadeStyle.resolveStyle]) and
- * [TextFlattening.foldRunStyle] already wire `textDecoration` via the
- * standard `own.textDecoration ?: inherited.textDecoration` pattern.
- * Those paths are **GREEN-at-scaffold** (marked below) because the
- * structural plumbing exists; they serve as regression guards confirming
- * the wiring is not accidentally removed.
+ * [TextFlattening.foldRunStyle] wire `textDecoration` via the standard
+ * `own.textDecoration ?: inherited.textDecoration` pattern. The tests
+ * covering those paths serve as regression guards confirming the wiring
+ * is not accidentally removed.
  *
  * **Resolved-boundary defaulting (the `visibility` precedent):**
  * `textDecoration` is deliberately NOT seeded in [Style.INITIAL] — a `null`
@@ -31,8 +30,8 @@ import kotlin.test.assertIs
  * boundary: [ResolvedStyle.textDecoration]. The test below pins that the
  * resolved view maps unset → [TextDecoration.NONE].
  *
- * Parser tests (RED there) drive all the "text-decoration parses
- * correctly and the full stack works end-to-end" cases.
+ * Parser tests drive all the "text-decoration parses correctly and the
+ * full stack works end-to-end" cases.
  */
 class TextDecorationCascadeTest {
     private val cascade = InheritingCascadeStyle()
@@ -65,13 +64,13 @@ class TextDecorationCascadeTest {
     }
 
     // =========================================================================
-    // GREEN-AT-SCAFFOLD: cascade wiring is already in resolveStyle
-    // These are regression guards — they must stay GREEN after the GREEN phase.
+    // Cascade wiring lives in resolveStyle
+    // These are regression guards — they must stay GREEN.
     // =========================================================================
 
     @Test
     fun `text-decoration inherits so a text child of a decorated parent resolves the decoration`() {
-        // GREEN-AT-SCAFFOLD: resolveStyle already has textDecoration = own ?: inherited.
+        // resolveStyle has textDecoration = own ?: inherited.
         // Confirms the cascade inheritance wire is intact.
         val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
         val doc =
@@ -91,7 +90,7 @@ class TextDecorationCascadeTest {
 
     @Test
     fun `text element explicit text-decoration wins over inherited parent decoration`() {
-        // GREEN-AT-SCAFFOLD: own value wins via the ?. chain.
+        // Own value wins via the ?. chain.
         val overline = TextDecoration(underline = false, overline = true, lineThrough = false)
         val lineThrough = TextDecoration(underline = false, overline = false, lineThrough = true)
         val doc =
@@ -111,12 +110,12 @@ class TextDecorationCascadeTest {
 
     // =========================================================================
     // TextFlattening.foldRunStyle — tspan decoration layering
-    // GREEN-AT-SCAFFOLD: foldRunStyle already has textDecoration = own ?: parent.
+    // foldRunStyle has textDecoration = own ?: parent.
     // =========================================================================
 
     @Test
     fun `tspan with line-through inside undecorated text yields lineThrough on the run`() {
-        // GREEN-AT-SCAFFOLD: foldRunStyle wire confirmed.
+        // Confirms the foldRunStyle wire.
         val lineThrough = TextDecoration(underline = false, overline = false, lineThrough = true)
         val runs =
             persistentListOf(
@@ -137,7 +136,7 @@ class TextDecorationCascadeTest {
 
     @Test
     fun `tspan with no decoration inside decorated text inherits the text element decoration`() {
-        // GREEN-AT-SCAFFOLD: foldRunStyle inheritance wire confirmed.
+        // Confirms the foldRunStyle inheritance wire.
         val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
         val parentStyle = Style(textDecoration = underline)
         val runs =
@@ -159,7 +158,7 @@ class TextDecorationCascadeTest {
 
     @Test
     fun `tspan explicit decoration overrides the parent text element decoration`() {
-        // GREEN-AT-SCAFFOLD: own wins.
+        // Own wins.
         val underline = TextDecoration(underline = true, overline = false, lineThrough = false)
         val lineThrough = TextDecoration(underline = false, overline = false, lineThrough = true)
         val parentStyle = Style(textDecoration = underline)
@@ -182,7 +181,7 @@ class TextDecorationCascadeTest {
 
     @Test
     fun `undecorated run in undecorated text resolves to NONE on the run`() {
-        // GREEN-AT-SCAFFOLD: resolvedTextStyle() defaults textDecoration to NONE via the
+        // resolvedTextStyle() defaults textDecoration to NONE via the
         // ResolvedTextStyle default parameter (textDecoration = TextDecoration.NONE).
         val runs = persistentListOf(SvgTextRun.Text("plain"))
         val out = TextFlattening.flatten(runs, Style.INITIAL, SvgDocument.placeholder(), NoopIssueSink)

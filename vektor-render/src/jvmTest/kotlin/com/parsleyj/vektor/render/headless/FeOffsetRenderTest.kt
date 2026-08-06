@@ -22,22 +22,22 @@ import kotlin.test.assertTrue
  * Fixtures mirror [FeColorMatrixRenderTest]: [Build.document] DSL,
  * [TestColors] palette, coarse pixel-presence assertions.
  *
- * **What's stubbed vs real:**
- * - `makeOffset` (Skiko) is REAL — a built [RenderEffectSpec.Offset] actually
+ * **What this class exercises:**
+ * - `makeOffset` (Skiko) — a built [RenderEffectSpec.Offset] actually
  *   shifts the rendered content.
- * - `spreadPadding` for `RenderEffectSpec.Offset` is STUBBED to (0, 0) —
- *   so the saveLayer rect is sized to the *original* (un-outset) bounds,
- *   clipping any shifted content that falls outside those bounds.
+ * - `spreadPadding` for `RenderEffectSpec.Offset` returns (abs(dx), abs(dy)),
+ *   so the saveLayer rect is outset symmetrically and shifted content falling
+ *   outside the original bounds is not clipped.
  *
- * **Why the clip test (T1) fails now:** the rect is shifted by dx=20 toward
+ * **Why the clip test (T1) is the crux:** the rect is shifted by dx=20 toward
  * the right edge of the original 10×10 bounds. With no outset the saveLayer
- * clips anything past x=10, so the shifted rect's far-right pixels land
- * outside the layer and are invisible (white background). Once GREEN supplies
- * the correct outset (abs(dx)=20 each side → wider layer), those pixels
- * survive and appear red.
+ * would clip anything past x=10, so the shifted rect's far-right pixels would
+ * land outside the layer and be invisible (white background). With the correct
+ * outset (abs(dx)=20 each side → wider layer), those pixels survive and appear
+ * red.
  *
- * **Forward locks:** T2 (zero offset) trivially passes; T3 (shift within
- * original bounds) may also pass at scaffold because the shifted content
+ * **Forward locks:** T2 (zero offset) holds trivially; T3 (shift within
+ * original bounds) holds even without an outset because the shifted content
  * stays inside the un-outset layer — labelled accordingly.
  */
 class FeOffsetRenderTest {
@@ -60,9 +60,9 @@ class FeOffsetRenderTest {
      * correct outset (abs(dx)=20 padded each side) the saveLayer extends
      * right to cover x=[60,64) and the shifted red rect is present at x=62.
      *
-     * RED: stub outset=(0,0) → saveLayer clips at original bounds → pixel
-     * (62,32) is white (red≈1.0 but green≈1.0, blue≈1.0 — i.e. NOT red-only).
-     * The assertion checks that green < 0.3 (i.e. the pixel is red, not white).
+     * The assertion checks that green < 0.3 (i.e. the pixel is red, not white):
+     * an outset of (0,0) would clip at the original bounds and leave (62,32)
+     * white (red≈1.0 but green≈1.0, blue≈1.0 — i.e. NOT red-only).
      */
     @Test
     fun `feOffset does not clip content shifted toward the bounds edge`() {
@@ -94,8 +94,8 @@ class FeOffsetRenderTest {
 
         // x=62 is 2 pixels inside the shifted rect left edge (original x=40..50, shifted to
         // x=60..70, clipped by canvas at 64). x=62 is within the 64-wide canvas (indices 0..63).
-        // Stub: saveLayer right edge is at original x≈50 → pixel at (62,32) is white.
-        // GREEN: layer extends right by abs(dx)=20 → (62,32) is red.
+        // A saveLayer right edge at the original x≈50 leaves (62,32) white;
+        // the layer extended right by abs(dx)=20 makes (62,32) red.
         val sample = px[62, 32]
         assertTrue(
             sample.red > 0.7f,
@@ -115,9 +115,9 @@ class FeOffsetRenderTest {
      * A red rect filtered by `feOffset(dx=0, dy=0)` must leave the rect in
      * place. The rect's original centre pixel must remain red.
      *
-     * FORWARD LOCK: zero offset with stub outset=(0,0) is correct; the rect
-     * stays inside the un-outset bounds, so rasterization works and the
-     * centre pixel is red. This passes at scaffold and acts as a regression guard.
+     * FORWARD LOCK: a zero offset needs no outset at all; the rect stays
+     * inside the original bounds, so rasterization works and the centre pixel
+     * is red. Acts as a regression guard.
      */
     @Test
     fun `feOffset with zero offset renders identically to no filter`() {
@@ -165,11 +165,11 @@ class FeOffsetRenderTest {
      * A 20×20 red rect at (5,5), shifted by `feOffset(dx=10, dy=10)`.
      * The shifted destination (15..35, 15..35) falls inside the original
      * un-outset bounds (5..25 → padded layer is ≥ 25 wide), so the shifted
-     * rect's centre at (25,25) should be red even with the stub.
+     * rect's centre at (25,25) is red regardless of the outset.
      *
-     * FORWARD LOCK: shifted centre remains within the un-outset saveLayer
-     * boundary, so this passes at scaffold. Acts as a regression guard that
-     * the offset is actually applied to the render (makeOffset is wired up).
+     * FORWARD LOCK: the shifted centre remains within the un-outset saveLayer
+     * boundary. Acts as a regression guard that the offset is actually applied
+     * to the render (makeOffset is wired up).
      */
     @Test
     fun `feOffset shifts a filled rect to the offset location`() {

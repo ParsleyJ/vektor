@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 
 /**
- * RED tests for [pathTightBounds] — the tight (curve-extrema) variant of path
+ * Tests for [pathTightBounds] — the tight (curve-extrema) variant of path
  * bounding-box computation introduced by issue #76.
  *
  * Each test specifies a result that differs from the covering-hull [pathBounds]
@@ -20,9 +20,7 @@ import kotlin.test.assertNotNull
  *  - An [PathCommand.ArcTo] contributes only the SWEPT ellipse extent, not the
  *    full rotated-ellipse box.
  *
- * These tests MUST FAIL until [pathTightBounds] is implemented (it currently
- * throws [NotImplementedError] via `TODO(...)`). [PathBoundsTest], which pins
- * the covering-hull [pathBounds] contract, is left untouched.
+ * [PathBoundsTest] pins the covering-hull [pathBounds] contract separately.
  *
  * Tolerance note: ε = 1e-3f throughout (trig + float arithmetic).
  */

@@ -158,9 +158,7 @@ class SvgNodeTest {
     // --- Issue #20: shared `Attributes.Style` / `Attributes.Transform` lenses ---
     // These specify the cross-cutting lenses that replace the 30 per-companion
     // Style/Transform declarations. Their set side routes through the
-    // `withStyle`/`withTransform` rewriters (currently TODO stubs), so every
-    // `.set(...)` here throws NotImplementedError until the GREEN phase lands —
-    // the expected RED-phase failure. Reads (`.get`) work today.
+    // `withStyle`/`withTransform` rewriters.
 
     @Test
     fun `Attributes Style lens reads and copy-writes preserving NodeId`() {

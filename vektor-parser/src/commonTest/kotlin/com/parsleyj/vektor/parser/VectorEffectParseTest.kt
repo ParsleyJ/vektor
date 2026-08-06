@@ -21,29 +21,23 @@ import kotlin.test.assertNull
 import kotlin.test.fail
 
 /**
- * RED tests for issue #226 — `vector-effect` presentation attribute and
+ * Tests for issue #226 — `vector-effect` presentation attribute and
  * `non-scaling-stroke` projection behavior.
  *
- * T4 (guard): the coercer [parseSvgVectorEffect] is already implemented,
- * so it passes at scaffold.
+ * T4 (guard): the coercer [parseSvgVectorEffect] maps the keywords.
  *
- * T5 RED: the `vector-effect` presentation attribute is wired, but this
- * test verifies the parse round-trip via the public `parse()` API; passes
- * once parse wiring is confirmed real (wiring is in place, so T5 may pass
- * at scaffold — included as a regression lock).
+ * T5: the `vector-effect` presentation attribute and its `style=""` form
+ * parse identically, verified through the public `parse()` API.
  *
- * T6 RED: `non-scaling-stroke` under `scale(4)` must halve the projected
- * `ResolvedStroke.width` from 2 to 0.5 (authored 2 ÷ scale 4). The scaffold
- * does not consult `vectorEffect` in projection → `stroke.width` is still 2
- * → the assertion `width == 0.5` fails.
+ * T6: `non-scaling-stroke` under `scale(4)` must halve the projected
+ * `ResolvedStroke.width` from 2 to 0.5 (authored 2 ÷ scale 4).
  *
- * T7 (control/guard): `vector-effect="none"` keeps width=2 under scale(4).
- * This passes once the T6 implementation path exists and the scale-division
- * is gated on `NonScalingStroke`. Include as a regression lock alongside T6.
+ * T7 (control/guard): `vector-effect="none"` keeps width=2 under scale(4) —
+ * the scale-division is gated on `NonScalingStroke`.
  */
 class VectorEffectParseTest {
     // -------------------------------------------------------------------------
-    // T4 — coercer guard (GREEN at scaffold — coercer is already real)
+    // T4 — coercer guard
     // -------------------------------------------------------------------------
 
     /**
@@ -51,8 +45,7 @@ class VectorEffectParseTest {
      * This test calls the internal coercer indirectly through a parse round-trip
      * so it stays on the public-API surface and exercises the registration wiring.
      *
-     * GREEN AT SCAFFOLD: the coercer is fully implemented — included as a
-     * regression lock to catch any future renaming of the keywords.
+     * A regression lock that catches any future renaming of the keywords.
      */
     @Test
     fun `vector-effect non-scaling-stroke parses to NonScalingStroke on a rect`() =
@@ -109,16 +102,13 @@ class VectorEffectParseTest {
         }
 
     // -------------------------------------------------------------------------
-    // T5 — style="" round-trip (wiring check — likely GREEN at scaffold)
+    // T5 — style="" round-trip (wiring check)
     // -------------------------------------------------------------------------
 
     /**
      * `style="vector-effect:non-scaling-stroke"` must produce the same parsed value
      * as the presentation-attribute form. This exercises the CSS-style-property path
-     * in [StyleAttributeReader] and is expected to pass at scaffold because the
-     * wiring is already in place.
-     *
-     * GREEN AT SCAFFOLD: included as a regression lock.
+     * in [StyleAttributeReader]; included as a regression lock.
      */
     @Test
     fun `vector-effect in style attribute is parsed identically to presentation attribute`() =
@@ -159,8 +149,6 @@ class VectorEffectParseTest {
      *
      * When the renderer later applies `scale(4)` via the CTM the stroke renders
      * at 0.5 × 4 = 2 px — the authored device size.
-     *
-     * RED at scaffold: [resolveStroke] ignores [VectorEffect] and returns `width=2`.
      */
     @Test
     fun `non-scaling-stroke under scale 4 projects stroke width divided by scale`() =
@@ -192,9 +180,9 @@ class VectorEffectParseTest {
      * unchanged. This guards the scale-division from applying when the author did NOT
      * request non-scaling behavior.
      *
-     * This test is a control for T6: it is expected to pass once T6's path exists and
-     * the scale-division is gated on [VectorEffect.NonScalingStroke]. Included here so
-     * both directions are visible in the same suite.
+     * This test is the control for T6: the scale-division is gated on
+     * [VectorEffect.NonScalingStroke]. Included here so both directions are visible
+     * in the same suite.
      */
     @Test
     fun `vector-effect none under scale 4 keeps authored stroke width unchanged`() =

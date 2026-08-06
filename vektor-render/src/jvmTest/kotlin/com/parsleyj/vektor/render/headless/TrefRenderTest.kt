@@ -20,17 +20,6 @@ import kotlin.test.assertTrue
  * cross-platform font coverage, narrow enough to distinguish a zero-ink
  * failure.
  *
- * ## RED reason
- *
- * At scaffold:
- *  - The parser does not recognise `<tref>` (falls through to the
- *    unknown-element skip) → the `<text>` element has no runs.
- *  - [TextFlattening] Tref arm is a stub that emits nothing → even if a
- *    `Tref` run were produced, it would resolve to nothing.
- *
- * Both failures cause `inkIn(probe) == 0`, which makes the `> 0` and
- * `> threshold` assertions fail.
- *
  * ## Threshold guidance for the GREEN implementor
  *
  * `minInlineInk / 2` is the comparability floor — the tref variant
@@ -49,9 +38,6 @@ class TrefRenderTest {
      * `<text x=20 y=40><tref xlink:href="#t"/></text>` where `<text id="t">`
      * holds the string `"Text"` must produce measurable ink in the probe
      * region.
-     *
-     * RED: tref is not parsed → no runs → no glyphs → `inkIn(probe) == 0`
-     * → the `> 0` assertion fails.
      *
      * Probe region (comments show the intent):
      *   x0=18, y0=20  — just left and above where "T" starts
@@ -83,7 +69,7 @@ class TrefRenderTest {
                 )
             }.bitmap.toPixelMap()
 
-        // Primary RED gate: at least one dark pixel in the probe region.
+        // Primary gate: at least one dark pixel in the probe region.
         val trefInk = px.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)
         assertTrue(
             trefInk > 0,
@@ -98,9 +84,6 @@ class TrefRenderTest {
     /**
      * Rendering `"Text"` via `<tref xlink:href="#t"/>` must produce comparable
      * ink to rendering the same string inline as `<text>Text</text>`.
-     *
-     * RED: tref renders nothing → `trefInk == 0` while `inlineInk > 0` →
-     * the `trefInk >= inlineInk / 2` comparison fails.
      *
      * FLAG FOR GREEN: the `/2` floor is deliberately generous.  After GREEN,
      * confirm `inlineInk` empirically and tighten to `/3` only if the actual

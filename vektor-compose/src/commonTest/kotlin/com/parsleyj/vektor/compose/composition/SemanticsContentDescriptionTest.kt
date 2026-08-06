@@ -23,24 +23,12 @@ import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 
 /**
- * Issue #68 — semantics / `contentDescription` wiring on the `Vektor` composable (RED phase).
+ * Issue #68 — semantics / `contentDescription` wiring on the `Vektor` composable.
  *
  * These tests are in package `*.composition.*` and are therefore excluded from
  * the default `jvmTest` / `check` run (see `convention.kmp-library.gradle.kts`
  * filter). They compile as part of the default `compileTestKotlinJvm` task but
  * are only executed when `-Pcomposition` is supplied (CI, with an X framebuffer).
- *
- * ## Stub state → why tests are RED
- * `Vektor` accepts `contentDescription` but the param is UNUSED: the stub
- * does not attach any `Modifier.semantics { contentDescription = … }` to the
- * outer `Box`. Consequently every node has NO contentDescription semantics at
- * the current commit, so:
- *   - tests 1–3 (assertContentDescriptionEquals) fail because the node has no
- *     contentDescription at all.
- *   - test 4 (asserting `contentDescription = ""` disables semantics) is
- *     GREEN-at-stub (no semantics exist already) — intentionally noted below.
- *   - test 5 (no title + no param → no contentDescription) is GREEN-at-stub
- *     for the same reason — intentionally noted below.
  *
  * ## Mount safety
  * Static-mount, single `waitForIdle()`, NO post-mount state mutation —
@@ -81,7 +69,6 @@ class SemanticsContentDescriptionTest {
 
     // -------------------------------------------------------------------------
     // T1 — default mode derives contentDescription from root <title>
-    // RED: stub attaches no semantics, so assertContentDescriptionEquals fails.
     // -------------------------------------------------------------------------
 
     @Test
@@ -102,7 +89,6 @@ class SemanticsContentDescriptionTest {
 
     // -------------------------------------------------------------------------
     // T2 — default mode combines title + desc: "$title. $description"
-    // RED: stub attaches no semantics.
     // -------------------------------------------------------------------------
 
     @Test
@@ -124,7 +110,6 @@ class SemanticsContentDescriptionTest {
 
     // -------------------------------------------------------------------------
     // T3 — explicit contentDescription overrides the document's title
-    // RED: stub attaches no semantics.
     // -------------------------------------------------------------------------
 
     @Test
@@ -147,11 +132,9 @@ class SemanticsContentDescriptionTest {
     // -------------------------------------------------------------------------
     // T4 — empty string disables semantics (ruling C: decorative opt-out)
     //
-    // GREEN-AT-STUB: the stub already attaches NO semantics, so
-    // keyNotDefined passes today. This test is a correctness net — it must
-    // STAY GREEN after the GREEN implementation to confirm the empty-string
-    // disable path does not accidentally introduce an empty-string semantics
-    // entry rather than suppressing the node entirely.
+    // A correctness net: the empty-string disable path must suppress the
+    // node's semantics entirely rather than introducing an empty-string
+    // semantics entry.
     //
     // The key-absence matcher is: SemanticsMatcher.keyNotDefined(
     //   SemanticsProperties.ContentDescription)
@@ -177,10 +160,8 @@ class SemanticsContentDescriptionTest {
     // -------------------------------------------------------------------------
     // T5 — no title + no contentDescription param → node has no contentDescription
     //
-    // GREEN-AT-STUB: same reasoning as T4 — the stub attaches nothing, so
-    // key-absence passes today. This becomes a correctness net after GREEN:
-    // the impl must not invent semantics when neither source nor override is
-    // supplied.
+    // Same correctness net as T4: the impl must not invent semantics when
+    // neither source nor override is supplied.
     // -------------------------------------------------------------------------
 
     @Test
@@ -201,7 +182,6 @@ class SemanticsContentDescriptionTest {
 
     // -------------------------------------------------------------------------
     // T6 (optional) — string overload forwards contentDescription
-    // RED: stub attaches no semantics, so assertContentDescriptionEquals fails.
     //
     // Uses a minimal inline SVG that contains a <title> element; the derived
     // description should equal "X" in default mode.  Because the string

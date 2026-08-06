@@ -110,10 +110,8 @@ class IncrementalProjectionTest {
     // -------------------------------------------------------------------------
     // (3c) Differential correctness — AC-4
     //
-    // These tests PASS at scaffold because the pass-through cache and the
-    // zero-capacity cache both always call `compute`, so both return the
-    // same tree. They are the master guard: they must keep passing after
-    // the GREEN implementation.
+    // Projecting WITH the cache must return the same tree as projecting with
+    // the zero-capacity (no-memo) cache. These are the master guard.
     // -------------------------------------------------------------------------
 
     @Test
@@ -230,9 +228,6 @@ class IncrementalProjectionTest {
      * Expected miss count on the second pass after a single-leaf mutation:
      * root + g-group + changed leaf = 3 spine nodes. Unchanged siblings (W-1
      * of them) must be cache hits.
-     *
-     * FLAG FOR GREEN: verify this constant is 3 by running the test and
-     * reading the actual miss count once the memo is implemented.
      */
     private val expectedMissesAfterSingleLeafMutation = 3
 
@@ -325,9 +320,6 @@ class IncrementalProjectionTest {
     // + the leaf-under-test-for-reuse). After warm-up, capture the sibling's
     // projected Renderable. Mutate the OTHER sibling. Re-project. Assert the
     // unchanged sibling's Renderable is the same instance (===).
-    //
-    // FAILS at scaffold because the pass-through cache always calls `compute`,
-    // which always produces new instances.
     // -------------------------------------------------------------------------
 
     @Test
@@ -446,8 +438,6 @@ class IncrementalProjectionTest {
     // the gradient gets a new NodeId → its identity changes → defsEpoch bumps.
     // The referencing rect's subtree ref is untouched. A correct implementation
     // re-projects the rect; a broken one (constant defsEpoch=0) returns stale.
-    //
-    // FAILS at scaffold because `computeDefsEpoch` always returns 0.
     // -------------------------------------------------------------------------
 
     @Test
@@ -567,8 +557,6 @@ class IncrementalProjectionTest {
      * Expected miss count for a flat (depth=1) single-leaf mutation:
      * root SvgSvg (always entered) + the changed leaf = 2.
      * All other N-1 leaves are unchanged siblings → cache hits.
-     *
-     * FLAG FOR GREEN: confirm this is 2 after implementing the memo.
      */
     private val expectedMissesForFlatMutation = 2
 

@@ -24,10 +24,9 @@ import kotlin.test.assertNull
  * markerEnd   = own.markerEnd   ?: inherited.markerEnd,
  * ```
  *
- * Because the wire exists at scaffold time, both C1 and C2 are
- * **GREEN-at-scaffold** — they serve as regression guards confirming the
- * inheritance path is not accidentally removed. The parser tests (RED in
- * `MarkerStyleParseTest`) exercise the full end-to-end stack.
+ * Both C1 and C2 serve as regression guards confirming the inheritance path
+ * is not accidentally removed. The parser tests in `MarkerStyleParseTest`
+ * exercise the full end-to-end stack.
  *
  * The `marker-*` fields are NOT seeded in [Style.INITIAL] (they propagate
  * as `null` until a node explicitly sets them), consistent with the
@@ -38,8 +37,7 @@ class MarkerStyleCascadeTest {
 
     // =========================================================================
     // C1 — marker-start on a <g> parent is inherited by an unsetting child
-    // GREEN-AT-SCAFFOLD: cascade wire `own ?: inherited` already in place.
-    // Regression guard.
+    // Cascade wire `own ?: inherited`. Regression guard.
     // =========================================================================
 
     @Test
@@ -80,8 +78,7 @@ class MarkerStyleCascadeTest {
 
     // =========================================================================
     // C2 — child's own marker-start overrides the inherited value
-    // GREEN-AT-SCAFFOLD: own value wins via `own ?: inherited`.
-    // Regression guard.
+    // Own value wins via `own ?: inherited`. Regression guard.
     // =========================================================================
 
     @Test

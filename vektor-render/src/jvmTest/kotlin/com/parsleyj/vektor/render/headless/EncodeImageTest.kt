@@ -20,17 +20,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * RED-phase tests for the pluggable encoder seam introduced in issue #79.
+ * Tests for the pluggable encoder seam introduced in issue #79.
  *
  * Tests assert on magic-byte headers and byte-stream properties only —
  * WEBP and JPEG are never decoded (Java ImageIO lacks a default WEBP reader).
  * PNG keeps its SSIM round-trip in [RasterizeToPngTest] (regression guard).
- *
- * All six tests fail at the scaffold stage because [com.parsleyj.vektor.encode]
- * delegates to `encodeImage(skiko)` whose body is a `TODO(...)` stub.
- * The quality-validation test ([encode rejects quality above 100]) fails
- * at the `require` in [com.parsleyj.vektor.encode] before reaching the stub,
- * but that `require` is already implemented — see note in the test.
  */
 class EncodeImageTest {
     // ------------------------------------------------------------------
@@ -137,8 +131,8 @@ class EncodeImageTest {
     // ------------------------------------------------------------------
     // AC6: lower JPEG quality → smaller byte count than high quality
     // Note: Uses a 96×96 fixture to ensure JPEG size responds to quality.
-    // FLAG FOR GREEN: if the gap is not reliable at 96×96, bump the fixture
-    // to 128×128 or add additional colored rect elements.
+    // If the gap is not reliable at 96×96, bump the fixture to 128×128 or
+    // add additional colored rect elements.
     // ------------------------------------------------------------------
 
     @Test
@@ -157,9 +151,8 @@ class EncodeImageTest {
 
     // ------------------------------------------------------------------
     // Quality validation: require(quality in 0..100) must fire
-    // Note: The `require` is already wired in ImageBitmap.encode() on the
-    // scaffold, so this test exercises that guard. It should throw
-    // IllegalArgumentException before the encodeImage TODO stub is reached.
+    // The `require` is wired in ImageBitmap.encode(), so this test exercises
+    // that guard: it throws IllegalArgumentException before any encoding runs.
     // ------------------------------------------------------------------
 
     @Test
@@ -222,8 +215,8 @@ private fun rasterizeSmallDoc(): ImageBitmap =
 /**
  * Larger 96×96 fixture for the quality/size assertion: a green circle on
  * white at a size where JPEG compression ratio varies noticeably with quality.
- * FLAG FOR GREEN: bump to 128×128 or enrich the document (e.g. add a red rect)
- * if a monotonic size gap is not reliably observed at 96×96.
+ * Bump to 128×128 or enrich the document (e.g. add a red rect) if a monotonic
+ * size gap is not reliably observed at 96×96.
  */
 private fun rasterizeLargerDoc(): ImageBitmap =
     runBlocking {

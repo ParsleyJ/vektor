@@ -68,10 +68,10 @@ class ImageRenderingProjectionTest {
         // The projected ImageLike.imageRendering must be Smooth (not null;
         // ImageLike carries a non-null field).
         //
-        // NOTE: this test is GREEN-AT-SCAFFOLD because ImageLike defaults its
-        // imageRendering parameter to ImageRendering.Smooth and projectImage
-        // already passes no value there.  It is kept as a non-regression pin:
-        // any implementation that drops the default would flip it RED again.
+        // NOTE: ImageLike defaults its imageRendering parameter to
+        // ImageRendering.Smooth and projectImage passes no value there.
+        // This is a non-regression pin: any implementation that drops the
+        // default would flip it RED again.
         val doc =
             Build.document {
                 svg(viewBox = null) {

@@ -22,8 +22,8 @@ import kotlin.test.assertTrue
  * **Strategy — vertical DIRECTION, not magnitude.**
  * We assert WHICH ROW the ink appears on (centroid or topmost inked row),
  * not the exact pixel offset. This survives font-metric variation across
- * Skiko versions while still failing at stub (no shift applied → row
- * identical for shifted and unshifted renders).
+ * Skiko versions while still discriminating: an implementation that applied
+ * no shift would produce the same row for shifted and unshifted renders.
  *
  * The probe: [topInkedRow] in a vertical strip centred on the glyph
  * (rows covering the full glyph band, x restricted to the first glyph).
@@ -34,10 +34,6 @@ import kotlin.test.assertTrue
  * - `sub`/negative shift → topInkedRow of shifted render is LARGER.
  * - Horizontal advance is unchanged: inkedExtent in x across the full
  *   line is the same between shifted and unshifted renders.
- *
- * **RED at stub:** TextFlattening returns baselineShift=0f for every run;
- * PenAccumulator.place does not apply the shift. Both shifted and unshifted
- * renders produce identical bitmaps, so direction assertions fail.
  */
 class BaselineShiftRenderTest {
     /**
@@ -97,9 +93,6 @@ class BaselineShiftRenderTest {
         // Both texts: single "O" at x=10, y=50, fontSize=24.
         // Unshifted: O sits on the baseline row band.
         // Shifted (super): O is raised — its topmost ink row is smaller.
-        //
-        // At stub (no shift): both renders are identical → topRows equal →
-        // assertion "superTop < baseTop" fails.
         val canvas = RenderTestSupport.WIDE_CANVAS
         val glyphX0 = 8
         val glyphX1 = 40
@@ -201,7 +194,6 @@ class BaselineShiftRenderTest {
 
     @Test
     fun `sub baseline-shift moves ink below the baseline compared to unshifted`() {
-        // At stub (no shift): renders identical → tops equal → assertion fails.
         val glyphX0 = 8
         val glyphX1 = 40
         val scanY0 = 10
@@ -254,8 +246,6 @@ class BaselineShiftRenderTest {
         // Single super: tspan(super) { "O" } → shift = +S.
         // Double super: tspan(super) { tspan(super) { "O" } } → shift = +S +S = +2S.
         // The doubly-nested glyph must have a smaller topInkedRow (higher on canvas).
-        //
-        // At stub: both renders are unshifted → tops equal → assertion fails.
         val glyphX0 = 8
         val glyphX1 = 40
         val scanY0 = 5
@@ -313,13 +303,8 @@ class BaselineShiftRenderTest {
         // how far the pen advances horizontally (no horizontal displacement).
         // We compare the inked x-extent of a multi-glyph run with and without shift.
         //
-        // At stub: both renders are identical → extents equal → this test PASSES at stub
-        // (it is a regression LOCK confirming x-invariance, not a RED test).
-        // It is included here as documentation of the contract; it turns into a
-        // genuine regression guard once the GREEN implementation is in place.
-        //
-        // NOTE: This test is GREEN-AT-STUB (both renders are unshifted at scaffold).
-        // It is labeled here for clarity; it will remain GREEN after GREEN phase too.
+        // It is a regression LOCK confirming x-invariance, not a RED test: it is
+        // included here as documentation of the contract.
         val y0 = 5
         val y1 = 95
         val x0 = 5

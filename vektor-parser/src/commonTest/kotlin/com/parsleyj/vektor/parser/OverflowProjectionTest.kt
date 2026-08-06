@@ -20,10 +20,6 @@ import kotlin.test.fail
  * The [InliningExpandUses] gate (ExpandUses.kt ~line 250) is:
  * `if (box != null && target.style.overflow != Overflow.VISIBLE)` → synthesize clip.
  *
- * When [parseSvgOverflow] is a stub returning `null`, a `<symbol overflow="visible">`
- * arrives at the gate with `style.overflow == null` → `null != VISIBLE` is true →
- * the clip IS synthesized. The "no-clip" assertion therefore FAILS for the right reason.
- *
  * **Structure after expansion + projection:**
  * `<svg>` → `<symbol>` (definitional, skipped in rendering) + `<use>` →
  * expanded `<g>` wrapper (with or without a synthetic clipPath).
@@ -38,9 +34,6 @@ class OverflowProjectionTest {
      * gate `target.style.overflow != Overflow.VISIBLE` is false → no viewport clip →
      * the projected wrapper Container has `clip == null`.
      *
-     * **RED at scaffold:** [parseSvgOverflow] returns null → `style.overflow == null`
-     * → `null != VISIBLE` → clip IS synthesized → `useWrapper.clip != null` →
-     * the `assertNull` fails for the right reason.
      * @covers SVG11.14.3.05
      */
     @Test
@@ -69,7 +62,6 @@ class OverflowProjectionTest {
                         ?: fail("the <use> expansion must project to a Container; got ${child::class.simpleName}")
                 }
             // overflow:visible → gate is false → no clipPath synthesized → clip == null.
-            // At scaffold (parseSvgOverflow returns null): clip IS synthesized → clip != null → FAILS.
             assertNull(
                 useWrapper.clip,
                 "overflow:visible must suppress the symbol viewport clip; " +
@@ -84,8 +76,6 @@ class OverflowProjectionTest {
      * Parse a `<symbol>` with NO overflow attribute (omitted → null → HIDDEN by default).
      * The viewport clip MUST be synthesized.
      *
-     * GREEN-AT-SCAFFOLD: null != VISIBLE → clip IS synthesized → `useWrapper.clip != null`.
-     * Regression guard — must stay GREEN after implementation.
      * @covers SVG11.14.3.02
      */
     @Test
@@ -112,7 +102,6 @@ class OverflowProjectionTest {
                         ?: fail("the <use> expansion must project to a Container; got ${child::class.simpleName}")
                 }
             // null overflow → null != VISIBLE → clip IS synthesized → clip != null.
-            // GREEN-AT-SCAFFOLD: regression guard.
             assertNotNull(
                 useWrapper.clip,
                 "symbol without overflow must synthesize the viewport clip (SVG UA default=HIDDEN); " +

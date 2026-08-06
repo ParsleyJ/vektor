@@ -41,7 +41,7 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
 import com.parsleyj.vektor.core.paint.Color as VektorColor
 
 /**
- * RED-phase pins for the `#47` `PreparedSvg` seam. The seam bundles the
+ * Pins for the `#47` `PreparedSvg` seam. The seam bundles the
  * document-stable prepare prefix (`loadAssets` + `renderTree`) and exposes a
  * caller-driven `draw`/`canvasTree` so the Compose `Vektor` adapter (and, in a
  * follow-up, the headless `rasterize`) name ONE type instead of the four
@@ -49,11 +49,7 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  *
  * These tests live in `:vektor-render`'s `jvmTest` so the `internal`-ctor
  * [PreparedSvg] and the suspend [prepareSvg] / synchronous [prepareSvgUnloaded]
- * factories are visible without any Compose runtime. They specify the intended
- * GREEN behaviour while [prepareSvg] / [prepareSvgUnloaded] return an empty-tree
- * placeholder and [PreparedSvg.draw] / [PreparedSvg.canvasTree] are `TODO` /
- * empty stubs — so each assertion fails on missing behaviour, not on
- * compilation.
+ * factories are visible without any Compose runtime.
  */
 class PreparedSvgTest {
     // ---- fixtures -----------------------------------------------------------

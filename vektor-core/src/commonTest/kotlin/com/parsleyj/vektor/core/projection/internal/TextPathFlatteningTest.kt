@@ -22,43 +22,24 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Projection / flattening RED tests for `<textPath>` (TXT-8 #73).
+ * Projection / flattening tests for `<textPath>` (TXT-8 #73).
  *
  * All tests drive [TextFlattening.flatten] at the model level — no parser
  * involved. Docs are constructed via [Build] so that [SvgDocument.elementsById]
  * is fully populated with id'd target elements. [SvgTextRun.TextPath] instances
  * are minted directly as model objects.
- *
- * ## RED reason for on-path tests
- *
- * The [SvgTextRun.TextPath] arm in [TextFlattening]'s internal [flattenRuns]
- * is a TODO placeholder: it recurses the child runs onto the STRAIGHT baseline
- * without resolving the path, so every emitted [ResolvedTextRun] has
- * `textPath == null`. Tests that assert `textPath != null` fail RED with a
- * `AssertionError` ("expected non-null but was null").
- *
- * ## GREEN-at-scaffold guards (documented — do NOT flip RED)
- *
- * - [pathById returns the SvgPath for a known id] — pathById is already real.
- * - [pathById returns null for an unknown id] — pathById is already real.
- * - [pathById returns null for a non-path id] — pathById is already real.
- * - [textPath child content is extracted by extractTextContent] — the
- *   extractTextContent arm for TextPath already recurses the child runs.
- * - [textPath with missing href emits runs with textPath null] — the placeholder
- *   arm recurses children; missing-ref → textPath null is the same result as the
- *   final impl must produce, so this passes under both stub and impl.
  */
 class TextPathFlatteningTest {
     // -------------------------------------------------------------------------
-    // D1 — pathById: known path id → SvgPath (GREEN-at-scaffold guard)
+    // D1 — pathById: known path id → SvgPath
     // -------------------------------------------------------------------------
 
     /**
      * A document containing `<path id="p" d="..."/>` must answer
      * `pathById("p")` with that [SvgPath] — NOT null.
      *
-     * GREEN-at-scaffold: [SvgDocument.pathById] is already fully implemented.
-     * This test locks its behaviour and ensures we can use it in F1/F2.
+     * This test locks [SvgDocument.pathById]'s behaviour and ensures we can
+     * use it in F1/F2.
      */
     @Test
     fun `pathById returns the SvgPath for a known id`() {
@@ -68,13 +49,11 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // D2 — pathById: unknown id → null (GREEN-at-scaffold guard)
+    // D2 — pathById: unknown id → null
     // -------------------------------------------------------------------------
 
     /**
      * `pathById("missing")` must return `null` without throwing.
-     *
-     * GREEN-at-scaffold: pathById is already real.
      */
     @Test
     fun `pathById returns null for an unknown id`() {
@@ -83,14 +62,12 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // D3 — pathById: non-path element → null (GREEN-at-scaffold guard)
+    // D3 — pathById: non-path element → null
     // -------------------------------------------------------------------------
 
     /**
      * `pathById("r")` where `"r"` refers to a `<rect>` must return `null`
      * — only `<path>` elements are valid textPath targets.
-     *
-     * GREEN-at-scaffold: pathById is already real.
      */
     @Test
     fun `pathById returns null for a non-path id`() {
@@ -105,7 +82,7 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F1 — flattenRuns resolves path: textPath != null (RED)
+    // F1 — flattenRuns resolves path: textPath != null
     // -------------------------------------------------------------------------
 
     /**
@@ -114,9 +91,6 @@ class TextPathFlatteningTest {
      * [textPath][com.parsleyj.vektor.core.projection.ResolvedTextRun.textPath]
      * is non-null and whose
      * [TextPathPlacement.path] matches the referenced path's [PathData].
-     *
-     * RED: the placeholder arm passes `textPath == null` for every emitted run.
-     * `assertNotNull(run.textPath, ...)` fails.
      */
     @Test
     fun `flattenRuns resolves the href to a TextPathPlacement`() {
@@ -144,15 +118,12 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F2 — startOffset carried into TextPathPlacement (RED)
+    // F2 — startOffset carried into TextPathPlacement
     // -------------------------------------------------------------------------
 
     /**
      * The [SvgTextRun.TextPath.startOffset] carried by the model run must
      * survive into [TextPathPlacement.startOffset] unchanged.
-     *
-     * RED: textPath is null at scaffold, so `placement.startOffset` cannot be
-     * accessed at all.
      */
     @Test
     fun `flattenRuns carries startOffset into TextPathPlacement`() {
@@ -168,15 +139,13 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F3 — percentage startOffset is carried (RED)
+    // F3 — percentage startOffset is carried
     // -------------------------------------------------------------------------
 
     /**
      * A `startOffset` with unit [LengthUnit.PERCENT] must also be carried
      * through to [TextPathPlacement.startOffset] without conversion — `%`
      * resolves against the path's total length at layout time, not here.
-     *
-     * RED: textPath is null at scaffold.
      */
     @Test
     fun `flattenRuns carries PERCENT startOffset into TextPathPlacement`() {
@@ -193,14 +162,12 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F4 — pathTransform is the referenced path's own transform (RED)
+    // F4 — pathTransform is the referenced path's own transform
     // -------------------------------------------------------------------------
 
     /**
      * When the referenced `<path>` carries a non-identity `transform`,
      * that transform must be captured in [TextPathPlacement.pathTransform].
-     *
-     * RED: textPath is null at scaffold.
      */
     @Test
     fun `flattenRuns captures the referenced paths transform in pathTransform`() {
@@ -224,7 +191,6 @@ class TextPathFlatteningTest {
 
     // -------------------------------------------------------------------------
     // F5 — resolution failure: missing href → runs with textPath null
-    //         (GREEN-at-scaffold guard)
     // -------------------------------------------------------------------------
 
     /**
@@ -233,10 +199,6 @@ class TextPathFlatteningTest {
      * not silently dropped — but each run's
      * [textPath][com.parsleyj.vektor.core.projection.ResolvedTextRun.textPath]
      * must be `null` (plain-baseline fallback).
-     *
-     * GREEN-at-scaffold: the placeholder arm already recurses children onto the
-     * straight baseline with textPath == null.  The impl must match this
-     * behaviour for missing references.
      */
     @Test
     fun `textPath with missing href emits runs with textPath null`() {
@@ -253,15 +215,13 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F6 — multiple child runs all carry the placement (RED)
+    // F6 — multiple child runs all carry the placement
     // -------------------------------------------------------------------------
 
     /**
      * When a [SvgTextRun.TextPath] contains multiple child runs (e.g. a
      * [SvgTextRun.Text] and a [SvgTextRun.Tspan] with more text), EVERY
      * resolved run must carry the same non-null [TextPathPlacement].
-     *
-     * RED: textPath == null in placeholder.
      */
     @Test
     fun `all child runs of a textPath carry the same TextPathPlacement`() {
@@ -296,7 +256,7 @@ class TextPathFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // E1 — extractTextContent includes textPath child text (GREEN-at-scaffold guard)
+    // E1 — extractTextContent includes textPath child text
     // -------------------------------------------------------------------------
 
     /**
@@ -304,8 +264,8 @@ class TextPathFlatteningTest {
      * must include the character data nested inside a [SvgTextRun.TextPath]
      * when extracting plain text from a `<text>`.
      *
-     * GREEN-at-scaffold: `extractTextContent`'s TextPath arm already recurses
-     * the child runs. This is a characterisation lock.
+     * `extractTextContent`'s TextPath arm recurses the child runs. This is a
+     * characterisation lock.
      */
     @Test
     fun `textPath child content is extracted by extractTextContent via tref`() {

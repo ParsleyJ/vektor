@@ -398,9 +398,8 @@ class SlotDispatchTest {
     //    re-projection COUNT assertion would be RED on both (a broken test).
     //    #13 instead pins the user-visible invariant a stable matcher keeps:
     //    the slot stays present and singular across resizes.
-    //  • #14 is RED-now → GREEN-after-fix: today the null-content branch is
-    //    swallowed (`?.let`), so no issue is delivered; the fix reports a
-    //    Warning.
+    //  • #14 pins the fix itself: the null-content branch reports a Warning
+    //    instead of being silently swallowed (`?.let`).
     // ───────────────────────────────────────────────────────────────────
 
     // 12 — CHARACTERIZATION (issue #46, Desync 1): a behaviour-changing
@@ -462,12 +461,10 @@ class SlotDispatchTest {
             onNodeWithTag("slot").assertExists()
         }
 
-    // 14 — RED-now → GREEN-after-fix (issue #46, Desync 2): a resolver whose
-    // `matches` accepts a node but whose `content` returns null for it (a
-    // matcher/content-factory disagreement) reaches the swallow path. The
-    // fix surfaces a Warning to `onIssue` instead of silently rendering
-    // nothing. RED today: `accumulateSlots`'s `?.let` drops the null branch,
-    // so no issue is delivered and `issues` stays empty.
+    // 14 — issue #46, Desync 2: a resolver whose `matches` accepts a node
+    // but whose `content` returns null for it (a matcher/content-factory
+    // disagreement) reaches the swallow path. The fix surfaces a Warning to
+    // `onIssue` instead of silently rendering nothing.
     @Test
     fun matched_but_null_content_emits_a_warning() =
         runComposeUiTest {
@@ -516,12 +513,10 @@ class SlotDispatchTest {
     // positive. The two tests below pin both halves.
     // ───────────────────────────────────────────────────────────────────
 
-    // 15 — RED-now → GREEN-after-fix (issue #48): a slot whose ancestor
-    // chain applies a non-trivial skew is still PLACED (graphicsLayer
-    // cannot shear, so the placement is unsheared and the slot exists), and
-    // the dropped skew is surfaced as a Warning SvgIssue via onIssue. RED
-    // today: the placement decompose's `skewX` is read by no one, so the
-    // skew is silently dropped and `issues` carries no skew warning.
+    // 15 — issue #48: a slot whose ancestor chain applies a non-trivial
+    // skew is still PLACED (graphicsLayer cannot shear, so the placement is
+    // unsheared and the slot exists), and the dropped skew is surfaced as a
+    // Warning SvgIssue via onIssue.
     @Test
     fun slot_under_skew_emits_a_warning() =
         runComposeUiTest {

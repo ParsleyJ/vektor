@@ -28,18 +28,6 @@ import kotlin.test.assertNull
  *
  * Tests drive [ClipProjection.resolveDeprecatedClip] directly (unit level) and
  * the full [BasicShapesProjectGeometry] pipeline (integration level).
- *
- * Pass-at-scaffold notes:
- * - [clip auto produces no clip] — PASSES at scaffold (stub returns null,
- *   which is the correct behaviour for Auto).
- * - [clip null produces no clip] — PASSES at scaffold (stub returns null for null clip).
- * - [clip on a rect shape is ignored] — PASSES at scaffold (stub returns null;
- *   retained as a guard that a future naive implementation doesn't break).
- *
- * RED tests (stub returns null for all Rect inputs):
- * - [rect clip synthesises the correct rect region]
- * - [all auto edges resolve to full reference-box rect]
- * - [image with rect clip projects to ImageLike carrying the clip definition]
  */
 class ClipPropertyProjectionTest {
     /** Reference bounds for unit-level tests: origin (8,8), size 64×64. */
@@ -59,8 +47,8 @@ class ClipPropertyProjectionTest {
      * - left offset 10 → x_left = 8 + 10 = 18
      * → sharpRectPath(x=18, y=18, w=44, h=44)
      *
-     * RED: stub always returns null; a correct implementation returns a
-     * single-child [ClipDefinition] whose path matches the expected sharp rect.
+     * Resolution yields a single-child [ClipDefinition] whose path matches the
+     * expected sharp rect.
      */
     @Test
     fun `rect clip synthesises the correct rect region`() {
@@ -87,8 +75,6 @@ class ClipPropertyProjectionTest {
      * `rect(auto,auto,auto,auto)` on `Rect(8,8,64,64)`:
      * auto top → y=8, auto right → x_right=72, auto bottom → y_bottom=72, auto left → x=8
      * → sharpRectPath(8, 8, 64, 64)
-     *
-     * RED: stub returns null.
      */
     @Test
     fun `all auto edges resolve to full reference-box rect`() {
@@ -115,7 +101,6 @@ class ClipPropertyProjectionTest {
     /**
      * `ClipValue.Auto` (the `auto`/`none` keyword) produces no clip.
      *
-     * PASSES at scaffold (stub returns null, which is the correct behaviour for Auto).
      * Retained as a non-regression pin.
      */
     @Test
@@ -127,7 +112,6 @@ class ClipPropertyProjectionTest {
     /**
      * A null `clip` (none/unset) produces no clip.
      *
-     * PASSES at scaffold (stub returns null).
      * Retained as a non-regression pin.
      */
     @Test
@@ -146,9 +130,6 @@ class ClipPropertyProjectionTest {
      *
      * The image is 64×64 at (8,8); `clip="rect(10,10,10,10)"` produces
      * `sharpRectPath(18,18,44,44)` via [ClipProjection.resolveDeprecatedClip].
-     *
-     * RED: `projectImage` does not yet call [ClipProjection.resolveDeprecatedClip];
-     * it only resolves `style.clipPath`. Until wired, `imageLike.clip` is null.
      */
     @Test
     fun `image with rect clip projects to ImageLike carrying the clip definition`() {
@@ -191,8 +172,6 @@ class ClipPropertyProjectionTest {
      *
      * The bug: `clipPathDefinition.copy(intersect = deprecatedClip)` overwrites (2),
      * silently dropping the `#cp2` link. The fix appends via [appendIntersect].
-     *
-     * RED: overwrite code drops the `#cp2` link, so depth is 2 not 3.
      */
     @Test
     fun `chained clipPath intersect is preserved when deprecated rect clip is also present`() {
@@ -247,8 +226,8 @@ class ClipPropertyProjectionTest {
      * A `<rect>` projects to a [PathLike]; its [PathLike.clip] must remain null
      * regardless of the `Style.clip` value.
      *
-     * PASSES at scaffold (stub returns null; retained as a guard that a future
-     * naive implementation does not apply rect-clip to non-image elements).
+     * Retained as a guard that a future naive implementation does not apply
+     * rect-clip to non-image elements.
      */
     @Test
     fun `clip on a rect shape is ignored`() {

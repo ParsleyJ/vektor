@@ -14,15 +14,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * RED tests for [SvgDocument.intrinsicBounds] — the tight document content
+ * Tests for [SvgDocument.intrinsicBounds] — the tight document content
  * bounds in user (viewBox) space introduced by issue #76.
  *
  * Contract: returns the union of every projected, stroke-aware node box
  * mapped through its CTM. An empty document (nothing projects to content)
  * returns `Rect(0, 0, 0, 0)`.
- *
- * All tests MUST FAIL until [SvgDocument.intrinsicBounds] is implemented (it
- * currently throws [NotImplementedError] via `TODO(...)`).
  */
 class SvgDocumentBoundsTest {
     // ---- empty document → zero rect ---------------------------------------------
@@ -82,9 +79,9 @@ class SvgDocumentBoundsTest {
      *   ⟹  Rect(8, 18, 34, 44).
      *
      * Rectangle corners are 90°; miter ratio = √2 ≈ 1.41 ≤ miterLimit 4, so
-     * the miter IS kept.  However the plan explicitly pins only the hw envelope
+     * the miter IS kept.  However this test explicitly pins only the hw envelope
      * (`Rect(8,18,34,44)`) to avoid over-pinning the miter-spike geometry of
-     * rectangular corners in the RED phase.  GREEN may tighten or adjust.
+     * rectangular corners.
      *
      * This assertion is at the envelope — the bounds must be at LEAST this wide.
      * We assert with ≤ for each edge (the real box may be larger due to corner

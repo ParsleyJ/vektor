@@ -18,12 +18,11 @@ import kotlin.test.assertTrue
  * mentioning the attribute name. These pass before the funneling change.
  *
  * Pin set B (canonical phrasing): the warning tail unifies to the
- * `readAttr` phrasing `… ; treating as unset`. RED until the inline
- * `readViewBoxAttr` block is replaced by `readAttr` (current tail is
- * `; dropped`).
+ * `readAttr` phrasing `… ; treating as unset`, replacing the older
+ * `; dropped` tail of the inline `readViewBoxAttr` block.
  *
  * Pin set C (`inherit` no-warn): `viewBox="inherit"` unsets the field
- * with NO warning. RED until the read short-circuits on `inherit` via
+ * with NO warning, because the read short-circuits on `inherit` via
  * `readAttr`.
  */
 class ViewBoxParseTest {

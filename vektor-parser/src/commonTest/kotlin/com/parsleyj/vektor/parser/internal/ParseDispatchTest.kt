@@ -21,12 +21,6 @@ import kotlin.test.fail
  * exist solely so a future table edit that silently drops/renames an
  * element, or a fallthrough path that diverges from the old `else` arm,
  * breaks the build.
- *
- * RED note: the table-shape tests ([elementHandlers covers...],
- * [elementHandlersList has no duplicate names]) pass immediately because
- * the scaffold already declares the populated table. The behavioural tests
- * drive a [ParseContext] (whose helpers are `TODO()` stubs) and therefore
- * fail until the GREEN phase moves the bodies over.
  */
 class ParseDispatchTest {
     @Test

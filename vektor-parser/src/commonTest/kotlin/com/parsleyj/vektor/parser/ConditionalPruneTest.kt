@@ -36,7 +36,6 @@ class ConditionalPruneTest {
      * T13: A bare `<rect systemLanguage="ru-RU">` (config "en") is pruned.
      * A sibling `<rect systemLanguage="en-US">` is kept.
      *
-     * RED: prune is inert → both siblings survive → assertEquals(1, …) fails.
      * @covers SVG11.5.8.06
      */
     @Test
@@ -146,8 +145,8 @@ class ConditionalPruneTest {
      * renderTree() the use must be inlined (no raw SvgUse should be in the projected tree
      * — its expansion products appear as geometry nodes).
      *
-     * RED for the prune part: both children survive at scaffold → count != 1.
-     * The renderTree smoke (second assertion block) may pass independently of prune.
+     * The renderTree smoke (second assertion block) exercises expansion
+     * independently of the prune assertion.
      */
     @Test
     fun `switch surviving use child is expanded and inlined after renderTree`() =
@@ -209,8 +208,8 @@ class ConditionalPruneTest {
      * by this feature (text-run conditional processing is deferred). Asserting it
      * SURVIVES makes the deferral explicit.
      *
-     * GREEN-AT-SCAFFOLD: tspan runs are NOT SvgNode descendants (they live inside
-     * SvgText.runs), so the node-level prune cannot touch them regardless.
+     * tspan runs are NOT SvgNode descendants (they live inside SvgText.runs), so
+     * the node-level prune cannot touch them regardless.
      * This is a regression guard for the deferral contract.
      */
     @Test

@@ -13,14 +13,6 @@ import kotlin.test.assertIs
 /**
  * Parser coverage for `<feMorphology>` (issue #203, FLT-6).
  *
- * The stub in `parseFeMorphology` always returns
- * `Morphology(Erode, radiusX=0f, radiusY=0f)` regardless of authored
- * attributes, so every test that asserts on a non-zero radius or on
- * `operator=Dilate` fails until GREEN is implemented.
- *
- * "Forward lock" tests (marked in comments) exercise paths that the stub
- * already handles correctly — they PASS now and act as regression guards.
- *
  * Structure mirrors [FeOffsetParseTest]: `parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Morphology] values.
  */
@@ -41,8 +33,6 @@ class FeMorphologyParseTest {
 
     /**
      * `<feMorphology radius="5"/>` — a single value must set both rx and ry to 5.
-     *
-     * RED: stub returns (0, 0) so asserting 5f/5f fails.
      */
     @Test
     fun `feMorphology with one radius sets rx and ry equal`() =
@@ -59,8 +49,6 @@ class FeMorphologyParseTest {
 
     /**
      * `<feMorphology radius="10 1"/>` — two values must set rx=10, ry=1.
-     *
-     * RED: stub returns (0, 0) so asserting 10f/1f fails.
      */
     @Test
     fun `feMorphology with two radii sets rx and ry independently`() =
@@ -73,12 +61,11 @@ class FeMorphologyParseTest {
             assertCloseTo(1f, m.radiusY, message = "radiusY must be 1 for radius=\"10 1\"")
         }
 
-    // ---- operator default erode (forward lock) --------------------------------
+    // ---- operator default erode -----------------------------------------------
 
     /**
      * `<feMorphology/>` with no `operator` attribute must default to [MorphologyOperator.Erode].
      *
-     * FORWARD LOCK: stub already returns Erode.
      * @covers SVG11.15.20.01
      */
     @Test
@@ -95,8 +82,6 @@ class FeMorphologyParseTest {
 
     /**
      * `<feMorphology operator="dilate"/>` must parse to [MorphologyOperator.Dilate].
-     *
-     * RED: stub always returns Erode, so asserting Dilate fails.
      */
     @Test
     fun `feMorphology parses operator dilate`() =
@@ -108,13 +93,11 @@ class FeMorphologyParseTest {
             assertIs<MorphologyOperator.Dilate>(m.operator)
         }
 
-    // ---- unknown operator → erode (forward lock) ----------------------------
+    // ---- unknown operator → erode -------------------------------------------
 
     /**
      * An unknown `operator` keyword must degrade to [MorphologyOperator.Erode]
      * (SVG §15.21 lacuna).
-     *
-     * FORWARD LOCK: stub already returns Erode, which happens to be correct here.
      */
     @Test
     fun `feMorphology unknown operator falls back to erode`() =
@@ -126,13 +109,11 @@ class FeMorphologyParseTest {
             assertIs<MorphologyOperator.Erode>(m.operator)
         }
 
-    // ---- absent radius → 0 (forward lock) -----------------------------------
+    // ---- absent radius → 0 --------------------------------------------------
 
     /**
      * `<feMorphology/>` with no `radius` attribute must default to (0, 0) per
      * SVG §15.21 lacuna.
-     *
-     * FORWARD LOCK: stub already returns (0, 0).
      */
     @Test
     fun `feMorphology absent radius defaults to zero`() =
@@ -145,13 +126,11 @@ class FeMorphologyParseTest {
             assertCloseTo(0f, m.radiusY, message = "absent radius must default to radiusY=0")
         }
 
-    // ---- empty radius string → 0 (forward lock) -----------------------------
+    // ---- empty radius string → 0 --------------------------------------------
 
     /**
      * `<feMorphology radius=""/>` — an empty string is unparseable and must
      * default to (0, 0).
-     *
-     * FORWARD LOCK: stub returns (0, 0) regardless, which is correct here.
      */
     @Test
     fun `feMorphology empty radius string defaults to zero`() =
@@ -170,8 +149,6 @@ class FeMorphologyParseTest {
      * `<feMorphology radius="-5"/>` — the parser must preserve the raw negative
      * value (-5, -5). The disable-guard (rx ≤ 0 || ry ≤ 0 → pass-through) lives
      * in the renderer, not in the parser.
-     *
-     * RED: stub returns (0, 0), so asserting −5f/−5f fails.
      */
     @Test
     fun `feMorphology negative radius is preserved`() =
@@ -184,19 +161,15 @@ class FeMorphologyParseTest {
             assertCloseTo(-5f, m.radiusY, message = "negative radius must be preserved as radiusY=-5")
         }
 
-    // ---- too many radius values → disable (0, 0) (forward lock at stub) -----
+    // ---- too many radius values → disable (0, 0) ----------------------------
 
     /**
      * `<feMorphology radius="10 20 30"/>` — three values are too many; SVG §15.21
      * says only one or two numbers are valid. Per the plan the parser disables the
-     * primitive by returning (0, 0), which matches the stub value.
-     *
-     * FORWARD LOCK: stub already returns (0, 0). The intended GREEN behaviour is
-     * also (0, 0) for a 3-value radius, so this test acts as a GREEN regression
-     * guard once the real parser is in place.
+     * primitive by returning (0, 0).
      *
      * NOTE: if resvg turns out to accept the first two values rather than disabling,
-     * this assertion should be revisited during GREEN and the test renamed/updated.
+     * this assertion should be revisited and the test renamed/updated.
      */
     @Test
     fun `feMorphology with too many radius values disables`() =

@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.fail
 
 /**
- * RED-phase specification for `computeOverlay` (issue #72).
+ * Specification for `computeOverlay` (issue #72).
  *
  * Fixture shape:
  *   canvasTree = [ Container(ctm=translate(10,20), children=[
@@ -166,8 +166,6 @@ class ComputeOverlayTest {
      * (15,25,20,10) — NOT at (5,5,20,10) (ignoring the ancestor) and NOT at
      * (10,20,20,10) (ignoring the node's own ctm). This proves ancestor-CTM
      * accumulation is implemented correctly.
-     *
-     * RED: stub returns emptyList().
      */
     @Test
     fun `bounds=true emits an OverlayItem for every node with rect at composed canvas position`() {
@@ -223,8 +221,6 @@ class ComputeOverlayTest {
      * - geometry/container nodes get `label == nodeId.raw.toString()` (ruling 1).
      * - the SlotMarker gets `label == marker.node.id` when the source node
      *   carries a non-null SVG id (also ruling 1).
-     *
-     * RED: stub returns emptyList().
      */
     @Test
     fun `bounds=true and ids=true sets label from nodeId raw for shapes and from node id for SlotMarker`() {
@@ -270,8 +266,6 @@ class ComputeOverlayTest {
      * - the [SlotMarker] emits exactly one [OverlayItem] with
      *   `kind == OverlayKind.SlotRegion` and `rect == marker.bounds`.
      * - non-slot nodes emit nothing (bounds flag is off).
-     *
-     * RED: stub returns emptyList().
      */
     @Test
     fun `slots=true emits exactly one SlotRegion item for the SlotMarker and nothing for shapes`() {
@@ -314,8 +308,6 @@ class ComputeOverlayTest {
      *
      * For the fixture: 1 container + 2 children + 1 slot = 4 items total.
      * The container is NOT double-counted; the slot is NOT double-counted.
-     *
-     * RED: stub returns emptyList().
      */
     @Test
     fun `bounds=true recurses into Container and does not double-emit any node`() {

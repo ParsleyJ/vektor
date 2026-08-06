@@ -9,11 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * RED-phase specification for [planAndroidEffect].
- *
- * The stub always returns `OffscreenFallback(0f, 0f, null)`, so every test
- * here fails for the right reason: the decision logic and radii mapping are
- * absent.  GREEN must:
+ * Specification for [planAndroidEffect], which must:
  *   - branch on `hardwareAccelerated && apiLevel >= 31` → [AndroidEffectPlan.RenderNode]
  *   - map [RenderEffectSpec.Blur.radius] straight-through as (σ, σ) on both paths
  *   - map [RenderEffectSpec.DropShadow] to (σ, σ) + [ShadowGeometry](dx, dy, color)
@@ -102,7 +98,7 @@ class AndroidEffectPlanTest {
     // T3 — Blur radii are σ straight-through on the RenderNode path
     //
     // Blur(radius=r) → blurRadiusX == r and blurRadiusY == r.
-    // The scaffold TODO says "radii (σ,σ)" — no multiplication factor.
+    // The radii are carried as (σ,σ) — no multiplication factor.
     // -------------------------------------------------------------------------
 
     @Test

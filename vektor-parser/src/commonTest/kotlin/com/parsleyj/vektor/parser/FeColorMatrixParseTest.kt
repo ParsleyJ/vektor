@@ -13,14 +13,6 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feColorMatrix>` (issue #197, FLT-2).
  *
- * The stub in [parseFeColorMatrix] always returns identity `type="matrix"`
- * regardless of the `type` and `values` attributes, so every test that
- * asserts on the *parsed type variant* fails until GREEN is implemented.
- *
- * "Forward lock" tests (marked in comments) exercise the identity fall-back
- * path that the stub already handles correctly — they will PASS against the
- * current code and act as regression guards.
- *
  * Structure mirrors [FilterParseTest]: `parse(svg)` → assert `result.doc`
  * shape + the parsed [ColorMatrixType] variant.
  */
@@ -70,8 +62,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix type matrix with too few values falls back to identity`() =
         runTest {
-            // Only 10 values — fewer than the required 20. FORWARD LOCK: stub already
-            // returns identity, so this passes now and guards the fall-back behavior.
+            // Only 10 values — fewer than the required 20; guards the fall-back behavior.
             val result =
                 parse(
                     """<svg><filter id="f">
@@ -91,7 +82,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix type matrix with too many values falls back to identity`() =
         runTest {
-            // 21 values — more than the required 20. FORWARD LOCK: same as above.
+            // 21 values — more than the required 20; same fall-back as above.
             val extras = "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0  99"
             val result =
                 parse(
@@ -112,7 +103,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix type matrix without values falls back to identity`() =
         runTest {
-            // No `values` attribute at all with type=matrix. FORWARD LOCK.
+            // No `values` attribute at all with type=matrix.
             val result =
                 parse("""<svg><filter id="f"><feColorMatrix type="matrix"/></filter></svg>""")
             val filter =
@@ -154,8 +145,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix type saturate without coefficient defaults to one`() =
         runTest {
-            // No `values` attribute → default saturate=1 (identity). RED: stub returns
-            // Matrix, not Saturate, so assertIs<ColorMatrixType.Saturate> fails.
+            // No `values` attribute → default saturate=1 (identity).
             val result =
                 parse("""<svg><filter id="f"><feColorMatrix type="saturate"/></filter></svg>""")
             val filter =
@@ -200,8 +190,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix type hueRotate without angle defaults to zero`() =
         runTest {
-            // No `values` attribute → default degrees=0 (identity hue). RED: stub
-            // returns Matrix, not HueRotate.
+            // No `values` attribute → default degrees=0 (identity hue).
             val result =
                 parse("""<svg><filter id="f"><feColorMatrix type="hueRotate"/></filter></svg>""")
             val filter =
@@ -247,9 +236,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix without type attribute defaults to matrix`() =
         runTest {
-            // No `type` attribute → SVG spec defaults to `matrix`. The stub already
-            // returns identity Matrix, so this PASSES as a forward lock; it becomes a
-            // meaningful regression guard once GREEN parses the `values` attribute.
+            // No `type` attribute → SVG spec defaults to `matrix`.
             val values20 = "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
             val result =
                 parse(
@@ -272,8 +259,7 @@ class FeColorMatrixParseTest {
     @Test
     fun `feColorMatrix with invalid type falls back to identity matrix`() =
         runTest {
-            // Unknown `type` string → fall back to identity `type=matrix`. FORWARD LOCK:
-            // the stub already returns identity Matrix, so this passes now.
+            // Unknown `type` string → fall back to identity `type=matrix`.
             val result =
                 parse(
                     """<svg><filter id="f">

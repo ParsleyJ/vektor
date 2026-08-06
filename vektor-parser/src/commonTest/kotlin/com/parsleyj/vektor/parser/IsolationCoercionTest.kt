@@ -15,10 +15,7 @@ import kotlin.test.assertNull
  * - Case-insensitivity.
  * - Rejection of blank / `inherit` / garbage → null.
  *
- * **Why tests fail at scaffold:**
- * [parseSvgIsolation] is stubbed to return `null` unconditionally, so every
- * test asserting a non-null [Isolation] value fails with "expected X but
- * got null". End-to-end CSS-only gating is in [MixBlendModeCoercionTest].
+ * End-to-end CSS-only gating is in [MixBlendModeCoercionTest].
  */
 class IsolationCoercionTest {
     // =========================================================================

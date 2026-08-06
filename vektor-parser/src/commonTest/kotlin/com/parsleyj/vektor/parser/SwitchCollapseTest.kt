@@ -102,7 +102,6 @@ class SwitchCollapseTest {
      * T7 simple-case: First child has failing `requiredExtensions`, second is a plain
      * rect. After prune, only the second (fallback) child must survive.
      *
-     * RED: prune is inert → both children survive → assertEquals(1, …) fails.
      * @covers SVG11.5.8.02
      */
     @Test
@@ -138,8 +137,6 @@ class SwitchCollapseTest {
     /**
      * T8: First child has `requiredFeatures` set to the supported Structure URI →
      * it IS selected; second child is dropped.
-     *
-     * RED: prune is inert → both children survive → assertEquals(1, …) fails.
      */
     @Test
     fun `switch selects first child when requiredFeatures is supported`() =
@@ -173,8 +170,6 @@ class SwitchCollapseTest {
     /**
      * T9: First child has `systemLanguage="is"` (fails vs. config "en").
      * Second child is plain fallback → second is selected.
-     *
-     * RED: prune is inert and evaluator returns true → first child survives → count is 2.
      */
     @Test
     fun `switch selects fallback when first child systemLanguage does not match`() =
@@ -207,8 +202,6 @@ class SwitchCollapseTest {
 
     /**
      * T10: No child passes → switch group is dropped entirely (no children remain).
-     *
-     * RED: evaluator always returns true → at least one child "passes" → count > 0.
      */
     @Test
     fun `switch drops all children when none match`() =
@@ -246,8 +239,6 @@ class SwitchCollapseTest {
      * T11: `display:none` on the FIRST child (no conditional attrs). The switch
      * must still SELECT the first child (prune evaluates ONLY conditional attrs,
      * not display). Display pruning happens later in projection.
-     *
-     * RED: prune is inert → both children survive → assertEquals(1, …) fails.
      *
      * Additionally asserts that the surviving single child has `display == NONE`,
      * proving the switch kept the display:none child (not the second).
@@ -294,8 +285,6 @@ class SwitchCollapseTest {
     /**
      * T12 with-attributes: surviving child inherits the switch group's `fill=green`
      * and `scale(2)` transform (via the SvgG wrapper); only the matching child remains.
-     *
-     * RED: prune is inert → both children survive → assertEquals(1, …) fails on count.
      */
     @Test
     fun `switch survivor is the sole child and group carries switch fill and transform`() =

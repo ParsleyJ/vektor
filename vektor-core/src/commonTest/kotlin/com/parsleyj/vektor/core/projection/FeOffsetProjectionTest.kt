@@ -20,14 +20,13 @@ import kotlin.test.assertTrue
  * Projection / lowering contracts for `feOffset` (issue #199, FLT-4).
  *
  * Each test builds a document containing a [FilterPrimitive.Offset] via
- * [Build.document] (bypassing the parser stub), projects it, and asserts
+ * [Build.document] (bypassing the parser), projects it, and asserts
  * on the resulting [RenderEffectSpec.Offset] and the wrapper [Container.bounds].
  *
- * What's stubbed vs real:
- * - `primitiveToSpec` is REAL: correctly converts `FilterPrimitive.Offset(dx, dy)`
- *   to `RenderEffectSpec.Offset(dx, dy)` — so T1 (effect values) is a FORWARD LOCK.
- * - `spreadPadding` for `RenderEffectSpec.Offset` is STUBBED to return (0, 0) —
- *   so T2/T3 (bounds outset) FAIL until GREEN.
+ * - `primitiveToSpec` converts `FilterPrimitive.Offset(dx, dy)` to
+ *   `RenderEffectSpec.Offset(dx, dy)` — T1 (effect values).
+ * - `spreadPadding` for `RenderEffectSpec.Offset` outsets the wrapper bounds
+ *   by `abs(dx)`/`abs(dy)` on each side — T2/T3 (bounds outset).
  *
  * Fixture idiom mirrors [FeColorMatrixProjectionTest]: `Build.document { svg { filter rect } }`,
  * then project via [BasicShapesProjectGeometry] and inspect the wrapper [Container].
@@ -38,11 +37,10 @@ class FeOffsetProjectionTest {
     // ---- T1: primitive → RenderEffectSpec pass-through (forward lock) -------
 
     /**
-     * `primitiveToSpec` for [FilterPrimitive.Offset] is already real, so the
-     * effect on the wrapper Container must carry `dx=20, dy=40`.
+     * The effect on the wrapper Container must carry `dx=20, dy=40`.
      *
-     * FORWARD LOCK: this passes against the current code and acts as a
-     * regression guard that the values are threaded correctly through projection.
+     * FORWARD LOCK: regression guard that the values are threaded correctly
+     * through projection.
      */
     @Test
     fun `feOffset primitive projects to an Offset effect carrying dx and dy`() {
@@ -60,7 +58,7 @@ class FeOffsetProjectionTest {
         )
     }
 
-    // ---- T2: positive offset expands bounds symmetrically (RED) -------------
+    // ---- T2: positive offset expands bounds symmetrically -------------------
 
     /**
      * A rect 20 wide × 10 tall filtered by `feOffset(dx=30, dy=40)`.
@@ -68,8 +66,6 @@ class FeOffsetProjectionTest {
      * The shifted content bleeds `abs(dx)=30` past each X edge and `abs(dy)=40`
      * past each Y edge, so the wrapper bounds must grow by 2×30 in width and
      * 2×40 in height.
-     *
-     * RED: stub `spreadPadding` returns (0, 0) → bounds unchanged → assertions fail.
      */
     @Test
     fun `feOffset filtered leaf outsets bounds by the offset`() {
@@ -114,13 +110,11 @@ class FeOffsetProjectionTest {
         )
     }
 
-    // ---- T3: negative offset still expands bounds symmetrically (RED) ------
+    // ---- T3: negative offset still expands bounds symmetrically ------------
 
     /**
      * `feOffset(dx=-30, dy=0)`: a negative dx must still outset by `abs(dx)=30`
      * in both X directions so the shifted content on the negative side isn't clipped.
-     *
-     * RED: stub returns (0, 0) → bounds unchanged → width assertion fails.
      */
     @Test
     fun `feOffset with negative offset still expands bounds symmetrically`() {
@@ -167,8 +161,8 @@ class FeOffsetProjectionTest {
     /**
      * `feOffset(dx=0, dy=0)`: no shift → no outset → bounds equal the rect.
      *
-     * FORWARD LOCK: stub already returns (0, 0) padding for Offset, which
-     * happens to be the correct behaviour for the zero case.
+     * FORWARD LOCK: zero offset yields (0, 0) padding for Offset, so the
+     * bounds are left unchanged.
      */
     @Test
     fun `feOffset with zero offset does not outset bounds`() {

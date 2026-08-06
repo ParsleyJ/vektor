@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 import kotlin.test.Test
 
 /**
- * RED tests for [ShapeGeometry.strokeBounds] — the miter-aware stroke outset
+ * Tests for [ShapeGeometry.strokeBounds] — the miter-aware stroke outset
  * introduced by issue #76.
  *
  * The fixture is a 90° miter chevron: MoveTo(0,10) → LineTo(10,0) → LineTo(20,10).
@@ -30,9 +30,6 @@ import kotlin.test.Test
  *  2. miterLimit 1.0 (below √2) ⟹ join is beveled ⟹ top y = −1.0 (naive hw).
  *  3. lineJoin = Round ⟹ top y = −1.0 (round never exceeds hw).
  *  4. lineJoin = Bevel ⟹ top y = −1.0.
- *
- * All tests MUST FAIL until ShapeGeometry.strokeBounds is implemented (it
- * currently throws [NotImplementedError] via `TODO(...)`).
  *
  * Numbers are plan-verified (issue-76 plan §3 AC-b):
  *  √2 ≈ 1.41421 — the expected miter spike distance.
@@ -66,7 +63,6 @@ class StrokeBoundsTest {
      * The tip is at distance hw·m = √2 above the apex (y=0), giving top y ≈ −√2.
      *
      * The naive outset gives y = −1.0; the miter-aware result must be ≈ −1.41421.
-     * This test is the primary RED discriminator for AC-b.
      */
     @Test
     fun `strokeBounds miter join within limit - top edge at miter tip y = -sqrt2`() {

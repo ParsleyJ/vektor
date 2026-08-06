@@ -10,18 +10,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `word-spacing` coercion (TXT-5).
+ * Parser tests for `word-spacing` coercion (TXT-5, issue #192).
  *
  * Covers:
  * - Pure coercion via [parseSvgWordSpacing] (unit level).
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * RED until issue #192 GREEN implements the real [parseSvgWordSpacing].
- * The stub always returns `null`, so every test that asserts a non-null
- * value will fail for the right reason ("received null instead of expected
- * value"). The two end-to-end tests will fail because the parsed
- * `SvgText.style.wordSpacing` stays `null` instead of `10f`.
  */
 class WordSpacingParseTest {
     // =========================================================================

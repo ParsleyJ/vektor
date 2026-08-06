@@ -13,24 +13,12 @@ import kotlin.test.assertTrue
  * Pixel evidence for CSS `filter` shorthand function rendering (FLT-8 #206).
  *
  * All documents are SVG markup strings fed through [rasterizeSvg] so the test
- * exercises the full parse→project→render pipeline. The stub in
- * [parseCssFilterFunctions] returns `null` for any inline filter-function list,
- * meaning the filter property is unset after parse. A rect with a CSS filter
- * function will render as an unfiltered rect.
- *
- * **Why tests are RED:** because the stub leaves the filter unset:
- * - `grayscale filter desaturates a coloured fill` — green fill stays green
- *   (no desaturation), so the channel-spread assertion fails.
- * - `blur filter softens a hard edge` — red fill stays sharp, so the pixel
- *   just outside the edge is pure white (green channel = 1.0 > threshold 0.9).
- * - `invert filter flips a dark fill toward light` — blue fill stays blue,
- *   so red channel stays near 0 instead of near 1.
- * - `drop-shadow filter renders an offset copy` — no shadow ink placed, so the
- *   pixel in the expected shadow core is white instead of dark.
+ * exercises the full parse→project→render pipeline: [parseCssFilterFunctions]
+ * turns an inline filter-function list into the element's filter property.
  *
  * The 64×64 canvas, white background, and coarse thresholds mirror
- * [FilterRenderTest] / [FeColorMatrixRenderTest]. Thresholds are wide
- * enough to flip from RED to GREEN without adjustment once GREEN lands.
+ * [FilterRenderTest] / [FeColorMatrixRenderTest]. The thresholds are wide
+ * enough to tolerate rasterizer differences.
  */
 class CssFilterFunctionRenderTest {
     // ---- grayscale desaturates a green fill ---------------------------------
@@ -42,9 +30,6 @@ class CssFilterFunctionRenderTest {
      * After correct desaturation the luma weight of pure mid-green is:
      *   0.2126×0 + 0.7152×0.502 + 0.0722×0 ≈ 0.359 → R≈G≈B≈0.359 (grey).
      * The channel spread (max - min) must be very small (< 0.1).
-     *
-     * **RED now:** stub → filter unset → green rect stays green →
-     * G≈0.502, R≈0, B≈0 → spread ≈ 0.502 > 0.1 → FAILS.
      */
     @Test
     fun `grayscale filter desaturates a coloured fill`() {
@@ -72,9 +57,6 @@ class CssFilterFunctionRenderTest {
      *
      * The right edge is at x=48. A pixel 2px outside (x=50) is pure white
      * without a filter. With blur, red bleeds outside, dropping green/blue below 1.
-     *
-     * **RED now:** stub → filter unset → no blur → px[50,32] is pure white
-     * (green=1.0 ≥ 0.9) → FAILS on green < 0.9.
      */
     @Test
     fun `blur filter softens a hard edge`() {
@@ -105,8 +87,6 @@ class CssFilterFunctionRenderTest {
      *
      * invert(1) = Table([1, 0]) for R/G/B → pure blue input (R=0, G=0, B=1)
      * maps to yellow output (R=1, G=1, B=0).
-     *
-     * **RED now:** stub → filter unset → blue stays blue → R≈0 → FAILS on red > 0.7.
      */
     @Test
     fun `invert filter flips a dark fill toward light`() {
@@ -137,9 +117,6 @@ class CssFilterFunctionRenderTest {
      *
      * Shadow offset +(8,8) → shadow core [20,40]×[20,40]. px[36,36] is inside
      * the shadow core but outside the source rect [12,32]×[12,32] → pure shadow.
-     *
-     * **RED now:** stub → filter unset → no shadow → px[36,36] is white →
-     * luminance ≈ 1 → FAILS on luminance < 0.5.
      */
     @Test
     fun `drop-shadow filter renders an offset copy`() {

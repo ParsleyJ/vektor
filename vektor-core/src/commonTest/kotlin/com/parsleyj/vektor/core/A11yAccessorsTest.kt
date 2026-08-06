@@ -14,11 +14,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Issue #68 — core a11y accessor tests (RED phase).
+ * Issue #68 — core a11y accessor tests.
  *
  * Specifies `SvgDocument.title`, `SvgDocument.description`, and
- * `SvgDocument.metadata` extension vals — all of which currently stub-return
- * `null`. Every test below therefore fails until the GREEN impl is wired.
+ * `SvgDocument.metadata` extension vals.
  *
  * Fixtures are built with `Build.document { svg { ... } }`. The DSL
  * `ContainerScope` methods `title(text)`, `desc(text)`, `metadata(rawXml)`,

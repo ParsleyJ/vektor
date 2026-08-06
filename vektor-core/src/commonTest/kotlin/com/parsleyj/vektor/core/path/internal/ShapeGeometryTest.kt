@@ -16,9 +16,6 @@ import kotlin.test.assertNull
  * bounds outset. These pin the collaborator independently of the
  * `BasicShapesProjectGeometry` dispatch that the existing
  * `ShapeProjectionTest` drives end-to-end.
- *
- * RED until issue #27 GREEN moves the bodies out of `ProjectGeometry.kt`
- * (the stubs throw `NotImplementedError`).
  */
 class ShapeGeometryTest {
     private val k = ShapeGeometry.KAPPA

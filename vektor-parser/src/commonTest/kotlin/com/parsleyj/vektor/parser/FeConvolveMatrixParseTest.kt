@@ -15,17 +15,6 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feConvolveMatrix>` (issue #204, FLT-7).
  *
- * The stub in `parseFeConvolveMatrix` ALWAYS returns
- * `ConvolveMatrix(orderX=3, orderY=3, kernel=[], divisor=1f, bias=0f,
- * targetX=1, targetY=1, edgeMode=Duplicate, preserveAlpha=false, inError=true)`
- * regardless of authored attributes.
- *
- * As a result:
- * - Every **valid-parse** test (those that assert field values AND `!inError`)
- *   FAILs against the stub because the stub always sets `inError=true`.
- * - **In-error** tests (those that only assert `inError==true`) PASS at scaffold
- *   and act as **forward locks** that the GREEN impl must preserve.
- *
  * Structure mirrors [FeMorphologyParseTest]: `parse(svg)` → `parseSingleConvolve`
  * helper → assert [FilterPrimitive.ConvolveMatrix] fields.
  */
@@ -43,7 +32,7 @@ class FeConvolveMatrixParseTest {
     }
 
     // =========================================================================
-    // Valid-parse tests — all RED (stub always sets inError=true)
+    // Valid-parse tests
     // =========================================================================
 
     // ---- order ---------------------------------------------------------------
@@ -51,8 +40,6 @@ class FeConvolveMatrixParseTest {
     /**
      * `order="2"` — a single value must set both orderX and orderY to 2.
      * A 2×2 kernel (4 values) is valid, so the primitive must not be in-error.
-     *
-     * RED: stub returns inError=true regardless of attributes → assertFalse(inError) fails.
      */
     @Test
     fun `order with one value sets both axes`() =
@@ -71,8 +58,6 @@ class FeConvolveMatrixParseTest {
     /**
      * `order="4 2"` — two values set orderX=4 and orderY=2 independently.
      * A 4×2 kernel (8 values) is valid.
-     *
-     * RED: stub returns inError=true → assertFalse(inError) fails.
      */
     @Test
     fun `order with two values sets axes independently`() =
@@ -92,7 +77,6 @@ class FeConvolveMatrixParseTest {
      * When `order` is absent the SVG spec §15.18 lacuna is `3`, so both
      * orderX and orderY default to 3. A 9-value kernelMatrix is required.
      *
-     * RED: stub returns inError=true → assertFalse(inError) fails.
      * @covers SVG11.15.13.01
      */
     @Test
@@ -114,8 +98,6 @@ class FeConvolveMatrixParseTest {
     /**
      * `kernelMatrix` values must be stored row-major in the kernel list, exactly
      * as authored. A 3×3 identity kernel (centre cell=1, rest 0) stores 9 floats.
-     *
-     * RED: stub always returns an empty kernel list → list.size != 9 fails.
      */
     @Test
     fun `kernelMatrix is parsed row-major into the kernel list`() =
@@ -138,8 +120,6 @@ class FeConvolveMatrixParseTest {
     /**
      * When `divisor` is absent, SVG §15.18 says to use the sum of the kernel
      * coefficients. A kernel of `1 1 0 0` sums to 2, so divisor must be 2.
-     *
-     * RED: stub always returns divisor=1f → assertCloseTo(2f, divisor) fails.
      */
     @Test
     fun `divisor defaults to the kernel sum when absent`() =
@@ -157,9 +137,6 @@ class FeConvolveMatrixParseTest {
     /**
      * When `divisor` is absent AND the kernel sum is zero, §15.18 says divisor
      * defaults to 1 (to avoid division by zero).
-     *
-     * RED: stub always returns inError=true → assertFalse(inError) fails; also
-     * divisor assertion on the zero-sum kernel path.
      */
     @Test
     fun `divisor defaults to one when the kernel sum is zero`() =
@@ -181,7 +158,6 @@ class FeConvolveMatrixParseTest {
      * `bias` defaults to 0. When an explicit negative value is authored it must
      * be stored as-is.
      *
-     * RED: stub always returns inError=true → assertFalse(inError) fails.
      * @covers SVG11.15.13.04
      */
     @Test
@@ -214,9 +190,6 @@ class FeConvolveMatrixParseTest {
      * When `targetX`/`targetY` are absent, SVG §15.18 says each defaults to
      * `floor(order/2)`. For a 3×3 kernel that is `floor(3/2)=1`.
      *
-     * RED: stub always returns inError=true → assertFalse(inError) fails.
-     * (stub happens to return targetX=1,targetY=1 which is the correct default,
-     * but since inError=true the overall assertFalse gate fails.)
      * @covers SVG11.15.13.05
      */
     @Test
@@ -237,8 +210,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * `edgeMode="duplicate"` → [ConvolveEdgeMode.Duplicate] (also the SVG default).
-     *
-     * RED: stub always returns inError=true → assertFalse(inError) fails.
      */
     @Test
     fun `edgeMode duplicate maps to Duplicate`() =
@@ -255,8 +226,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * `edgeMode="wrap"` → [ConvolveEdgeMode.Wrap].
-     *
-     * RED: stub always returns inError=true → assertFalse(inError) fails.
      */
     @Test
     fun `edgeMode wrap maps to Wrap`() =
@@ -273,8 +242,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * `edgeMode="none"` → [ConvolveEdgeMode.None].
-     *
-     * RED: stub always returns inError=true → assertFalse(inError) fails.
      */
     @Test
     fun `edgeMode none maps to None`() =
@@ -293,8 +260,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * `preserveAlpha="true"` must be parsed to `true`; absent defaults to `false`.
-     *
-     * RED: stub always returns inError=true → assertFalse(inError) fails.
      */
     @Test
     fun `preserveAlpha true is parsed`() =
@@ -318,14 +283,13 @@ class FeConvolveMatrixParseTest {
         }
 
     // =========================================================================
-    // In-error tests — FORWARD LOCKS (stub always sets inError=true, correct here)
+    // In-error tests
     // =========================================================================
 
     /**
      * An explicit `divisor="0"` is forbidden by SVG §15.18 and must mark the
      * primitive in-error.
      *
-     * FORWARD LOCK: stub returns inError=true, which is the correct behavior here.
      * @covers SVG11.15.13.03
      */
     @Test
@@ -342,8 +306,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * `order="0"` is invalid per SVG §15.18 (order must be a positive integer).
-     *
-     * FORWARD LOCK: stub returns inError=true.
      */
     @Test
     fun `order of zero is in error`() =
@@ -359,8 +321,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * A negative `order` is invalid per SVG §15.18.
-     *
-     * FORWARD LOCK: stub returns inError=true.
      */
     @Test
     fun `negative order is in error`() =
@@ -378,11 +338,6 @@ class FeConvolveMatrixParseTest {
      * An `order` attribute with three (or more) whitespace-separated tokens is
      * malformed: SVG `<number-optional-number>` allows at most two values.
      * The primitive must be in-error.
-     *
-     * RED: current production code ignores the third token and treats the value as
-     * `order="3 3"`, yielding a valid 3×3 kernel with the nine supplied values →
-     * returns inError=false. The assertion `assertTrue(inError)` therefore FAILS
-     * now and will PASS once GREEN rejects extra tokens.
      */
     @Test
     fun `order with three tokens is in error`() =
@@ -399,8 +354,6 @@ class FeConvolveMatrixParseTest {
     /**
      * A `kernelMatrix` with fewer values than `orderX × orderY` is in-error.
      *
-     * FORWARD LOCK: stub returns inError=true (stub kernel is empty, which is
-     * also too few values — this will still be inError on GREEN).
      * @covers SVG11.15.13.02
      */
     @Test
@@ -418,8 +371,6 @@ class FeConvolveMatrixParseTest {
 
     /**
      * A `kernelMatrix` with more values than `orderX × orderY` is in-error.
-     *
-     * FORWARD LOCK: stub returns inError=true.
      */
     @Test
     fun `kernel with too many values is in error`() =
@@ -437,8 +388,6 @@ class FeConvolveMatrixParseTest {
     /**
      * An empty `kernelMatrix` string is treated as zero values, which is always
      * fewer than the required `orderX × orderY`; the primitive is in-error.
-     *
-     * FORWARD LOCK: stub returns inError=true.
      */
     @Test
     fun `empty kernelMatrix is in error`() =
@@ -455,8 +404,6 @@ class FeConvolveMatrixParseTest {
     /**
      * An absent `kernelMatrix` attribute means no kernel values are provided;
      * the primitive is always in-error (there is no valid implicit kernel).
-     *
-     * FORWARD LOCK: stub returns inError=true.
      */
     @Test
     fun `absent kernelMatrix is in error`() =
@@ -473,8 +420,6 @@ class FeConvolveMatrixParseTest {
     /**
      * A `targetX` value of `>= orderX` is out of range (must be in `[0, orderX-1]`);
      * SVG §15.18 says this makes the primitive in-error.
-     *
-     * FORWARD LOCK: stub returns inError=true.
      */
     @Test
     fun `target out of range is in error`() =
@@ -493,11 +438,6 @@ class FeConvolveMatrixParseTest {
      * An unknown `edgeMode` keyword (not `duplicate`, `wrap`, or `none`) must
      * fall back to [ConvolveEdgeMode.Duplicate] per SVG §15.18. The primitive
      * is NOT in-error — the edgeMode just degrades gracefully.
-     *
-     * This test asserts Duplicate + !inError (a valid kernel is supplied), so it
-     * is a RED test: the stub returns inError=true → assertFalse(inError) fails.
-     *
-     * RED: stub inError=true → assertFalse(inError) fails.
      */
     @Test
     fun `unknown edgeMode falls back to duplicate`() =

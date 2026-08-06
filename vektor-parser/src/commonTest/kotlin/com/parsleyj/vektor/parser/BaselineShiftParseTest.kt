@@ -11,19 +11,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `baseline-shift` coercion (TXT-4).
+ * Parser tests for `baseline-shift` coercion (TXT-4, issue #191).
  *
  * Covers:
  * - Pure coercion via [parseSvgBaselineShift] (unit level).
  * - End-to-end round-trip through [parse] for the presentation attribute
  *   and `style=""` override, mirroring [LetterSpacingParseTest].
- *
- * RED until issue #191 GREEN implements the real [parseSvgBaselineShift].
- * The stub always returns `null`, so every test that asserts a non-null
- * value fails for the right reason ("received null instead of expected
- * value"). The two end-to-end tests fail because the parsed
- * `SvgText.style.baselineShift` stays `null` instead of the expected
- * [BaselineShift.Super].
  *
  * `"inherit"` → null is a known limitation: `baseline-shift` is NOT
  * inherited, so explicit-inherit on a non-inherited property is treated

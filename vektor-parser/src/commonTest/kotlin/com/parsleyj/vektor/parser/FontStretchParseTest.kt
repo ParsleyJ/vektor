@@ -11,18 +11,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `font-stretch` coercion (TXT-6).
+ * Parser tests for `font-stretch` coercion (TXT-6, issue #193).
  *
  * Covers:
  * - Pure coercion via [parseSvgFontStretch] (unit level).
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * RED until issue #193 GREEN implements the real [parseSvgFontStretch].
- * The stub always returns `null`, so every test that asserts a non-null
- * value will fail for the right reason ("received null instead of expected
- * value"). The end-to-end tests will fail because the parsed
- * `SvgText.style.fontStretch` stays `null` instead of the expected value.
  */
 class FontStretchParseTest {
     // =========================================================================

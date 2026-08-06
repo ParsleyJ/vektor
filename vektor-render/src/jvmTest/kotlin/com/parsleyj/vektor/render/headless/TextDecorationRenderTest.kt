@@ -36,14 +36,12 @@ import kotlin.test.assertTrue
  * (ink > small positive value), not tight; the GREEN implementor should tune
  * them if a platform produces narrower stripes.
  *
- * RED today: [toComposeTextStyle] (private in TextLayout.kt) does not yet
- * map [TextDecoration] to a Compose [androidx.compose.ui.text.style.TextDecoration],
- * so no decoration pixels are painted. The three core tests must FAIL by
- * finding zero ink in the decoration-line probe regions.
+ * [toComposeTextStyle] (private in TextLayout.kt) maps [TextDecoration] to a
+ * Compose [androidx.compose.ui.text.style.TextDecoration] for underline and
+ * line-through — that is what puts decoration pixels in the probe regions.
  *
- * The overline test uses the manual [drawOverline] stub path in the renderer.
- * The stub currently does nothing, so the overline assertion also fails for
- * the right reason.
+ * The overline test instead exercises the renderer's manual `drawOverline`
+ * path, since Compose has no built-in overline decoration.
  */
 class TextDecorationRenderTest {
     /** Count pixels in [x0..x1) × [y0..y1) darker than 0.5 luma. */
@@ -193,8 +191,7 @@ class TextDecorationRenderTest {
         //
         // Note: the overline stripe is drawn by the manual drawOverline() path
         // in the renderer (NOT by Compose TextDecoration.LineThrough/Underline),
-        // since Compose has no built-in overline. The drawOverline() stub
-        // currently does nothing, so this test FAILS for the right reason.
+        // since Compose has no built-in overline.
         val aboveGlyphY0 = 8
         val aboveGlyphY1 = 14
         val x0 = 8

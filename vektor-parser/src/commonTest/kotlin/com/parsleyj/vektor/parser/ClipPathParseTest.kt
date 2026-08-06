@@ -65,7 +65,7 @@ class ClipPathParseTest {
             assertTrue(bad.issues.any { it.severity == Severity.Warning && "clipPathUnits" in it.message })
         }
 
-    // ---- Pin set B: the new canonical phrasing (RED until funneled through readAttr) ----
+    // ---- Pin set B: the canonical readAttr phrasing ----
 
     @Test
     fun `invalid clipPathUnits warning uses the canonical treating-as-unset phrasing`() =

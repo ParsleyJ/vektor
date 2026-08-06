@@ -27,9 +27,8 @@ class ConditionalEvaluatorTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Null cp → always passes.
-     * GREEN-AT-SCAFFOLD: evaluateConditional(null, …) returns true,
-     * and the spec says null means all-absent → pass. This is a regression guard.
+     * Null cp → always passes: the spec says null means all-absent → pass.
+     * This is a regression guard.
      */
     @Test
     fun `evaluateConditional - null cp always passes`() {
@@ -40,8 +39,7 @@ class ConditionalEvaluatorTest {
     }
 
     /**
-     * All-null fields (all three attrs absent) → passes.
-     * GREEN-AT-SCAFFOLD: the stub returns true and the spec agrees — all absent = pass.
+     * All-null fields (all three attrs absent) → passes — all absent = pass.
      * @covers SVG11.5.8.01
      */
     @Test
@@ -60,7 +58,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * requiredExtensions present with one URI → MUST return false.
-     * RED: evaluateConditional always returns true at scaffold; this asserts false.
      */
     @Test
     fun `evaluateConditional - non-empty requiredExtensions fails`() {
@@ -79,7 +76,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * requiredExtensions absent → passes.
-     * GREEN-AT-SCAFFOLD: stub returns true; spec agrees.
      */
     @Test
     fun `evaluateConditional - absent requiredExtensions passes`() {
@@ -97,7 +93,7 @@ class ConditionalEvaluatorTest {
 
     /**
      * requiredFeatures with a known supported URI → passes.
-     * GREEN-AT-SCAFFOLD: stub returns true; this is a regression guard once GREEN.
+     * Regression guard.
      */
     @Test
     fun `evaluateConditional - supported requiredFeatures passes`() {
@@ -116,7 +112,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * requiredFeatures with an unknown URI → MUST return false.
-     * RED: stub returns true.
      * @covers SVG11.5.8.03
      */
     @Test
@@ -136,7 +131,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * requiredFeatures absent → passes.
-     * GREEN-AT-SCAFFOLD: stub returns true.
      */
     @Test
     fun `evaluateConditional - absent requiredFeatures passes`() {
@@ -154,7 +148,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * systemLanguage ["is"] against config ["en"] → MUST return false.
-     * RED: stub returns true.
      */
     @Test
     fun `evaluateConditional - systemLanguage is against en config fails`() {
@@ -173,10 +166,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * systemLanguage ["en"] against config ["en"] → passes.
-     * RED: stub returns true regardless; once GREEN this is a forward-lock.
-     *
-     * NOTE: At scaffold this is GREEN-AT-SCAFFOLD (stub returns true).
-     * It becomes load-bearing after GREEN distinguishes pass/fail.
      */
     @Test
     fun `evaluateConditional - systemLanguage en against en config passes`() {
@@ -194,9 +183,8 @@ class ConditionalEvaluatorTest {
 
     /**
      * systemLanguage ["en-US"] against config ["en"] → passes (BCP-47 primary-subtag match).
-     * RED: the GREEN evaluator must implement prefix matching; stub returns true.
+     * The evaluator must implement prefix matching.
      *
-     * NOTE: At scaffold this is trivially GREEN (stub returns true).
      * Combined with the failing cases, this forms the complete truth table.
      * @covers SVG11.5.8.05
      */
@@ -216,7 +204,7 @@ class ConditionalEvaluatorTest {
 
     /**
      * systemLanguage ["en-GB"] against config ["en"] → passes.
-     * GREEN-AT-SCAFFOLD (stub true). Prefix match guard.
+     * Prefix match guard.
      */
     @Test
     fun `evaluateConditional - systemLanguage en-GB against en config passes`() {
@@ -234,7 +222,7 @@ class ConditionalEvaluatorTest {
 
     /**
      * systemLanguage ["ru", "en"] against config ["en"] → passes (any match suffices).
-     * GREEN-AT-SCAFFOLD (stub true). Any-match guard.
+     * Any-match guard.
      */
     @Test
     fun `evaluateConditional - systemLanguage ru en against en config passes`() {
@@ -252,7 +240,6 @@ class ConditionalEvaluatorTest {
 
     /**
      * systemLanguage ["ru-RU"] against config ["en"] → MUST return false.
-     * RED: stub returns true.
      */
     @Test
     fun `evaluateConditional - systemLanguage ru-RU against en config fails`() {

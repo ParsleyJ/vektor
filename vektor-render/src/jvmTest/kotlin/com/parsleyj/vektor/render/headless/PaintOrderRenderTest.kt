@@ -33,12 +33,11 @@ import kotlin.test.assertTrue
  *   extends to y=16 which includes y=18).
  *   Final pixel at (32, 18): BLUE-dominant.
  *
- * At scaffold, [drawShape] is hardcoded fill-then-stroke regardless of
- * [Style.paintOrder]. Both orderings therefore render identically (fill first,
- * stroke over), so BOTH probes at (32, 18) are red.  The `stroke fill` test
- * asserts BLUE-dominant at (32, 18) — this FAILS at scaffold for the right
- * reason (still red). The `fill stroke` test asserts RED-dominant — this
- * PASSES at scaffold (regression guard).
+ * A [drawShape] that hardcoded fill-then-stroke regardless of [Style.paintOrder]
+ * would render both orderings identically (fill first, stroke over), leaving BOTH
+ * probes at (32, 18) red.  The `stroke fill` test — which asserts BLUE-dominant at
+ * (32, 18) — is therefore the discriminating one; the `fill stroke` test asserts
+ * RED-dominant and is the regression guard.
  */
 class PaintOrderRenderTest {
     /**
@@ -46,8 +45,8 @@ class PaintOrderRenderTest {
      * painted OVER fill, so the inner stroke band at the probe is stroke-coloured
      * (red).
      *
-     * PASSES at scaffold (hardcoded fill-then-stroke matches this ordering).
-     * Regression guard: must remain green after the GREEN implementation.
+     * Regression guard: the canonical ordering must keep this probe
+     * stroke-coloured.
      *
      * Probe pixel: (32, 18) — inner top stroke band, 2 px below the rect's top edge.
      */
@@ -98,8 +97,9 @@ class PaintOrderRenderTest {
      * `paint-order: stroke fill` — fill is painted OVER stroke, so the INNER side
      * of the stroke band (within the fill rect) is fill-coloured (blue).
      *
-     * FAILS at scaffold: [drawShape] is hardcoded fill-then-stroke, so the probe
-     * remains red instead of blue. This is the discriminating RED test.
+     * This is the discriminating test: a [drawShape] that ignored
+     * [Style.paintOrder] and always painted fill-then-stroke would leave the
+     * probe red instead of blue.
      *
      * Probe pixel: (32, 18) — inner top stroke band (2 px inside the top rect edge).
      * With stroke-first / fill-second, the fill rect (y=16..48) covers this probe,
@@ -135,7 +135,6 @@ class PaintOrderRenderTest {
 
         // Probe at (32, 18): inner top stroke band, inside the fill region.
         // With stroke-then-fill, the fill is painted last → blue covers the probe.
-        // At scaffold (hardcoded fill-then-stroke), this probe is still RED — test FAILS.
         val probe = pixels[32, 18]
         assertTrue(
             probe.blue > 0.75f,

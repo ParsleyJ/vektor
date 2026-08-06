@@ -49,22 +49,22 @@ import kotlin.test.assertTrue
  *
  * ## Test structure
  *
- * T1 (guard, GREEN-at-scaffold): directly-constructed default-overflow symbol → probe is WHITE
+ * T1 (guard): directly-constructed default-overflow symbol → probe is WHITE
  *   (clip IS synthesized; null != VISIBLE → red rect is clipped away at the boundary).
  *
- * T2 (guard, GREEN-at-scaffold): directly-constructed `overflow=VISIBLE` symbol → probe is RED
- *   (clip IS suppressed; the construction bypasses the parser stub so VISIBLE is set directly
+ * T2 (guard): directly-constructed `overflow=VISIBLE` symbol → probe is RED
+ *   (clip IS suppressed; the construction bypasses the parser so VISIBLE is set directly
  *   in Style and the gate fires correctly).
  *
- * T3 (RED at scaffold): PARSED `overflow="visible"` attribute → probe should be RED but IS
- *   WHITE at scaffold because [parseSvgOverflow] returns null → style.overflow stays null →
- *   clip IS synthesized → red rect is clipped → probe reads WHITE.
+ * T3: PARSED `overflow="visible"` attribute → probe is RED, proving [parseSvgOverflow]
+ *   maps `"visible"` to [Overflow.VISIBLE] → style.overflow is VISIBLE → no clip is
+ *   synthesized → the red rect bleeds through.
  */
 class SymbolOverflowRenderTest {
     // =========================================================================
     // T1: default overflow (no overflow set) — symbol clips its viewport
-    // GREEN-AT-SCAFFOLD: null != VISIBLE → clip IS synthesized → bleed is clipped.
-    // Regression guard — must stay GREEN.
+    // null != VISIBLE → clip IS synthesized → bleed is clipped.
+    // Regression guard.
     // =========================================================================
 
     /**
@@ -72,8 +72,8 @@ class SymbolOverflowRenderTest {
      * boundary. The probe pixel at canvas (32, 32) — inside the bleed region but
      * outside the 10×10 viewport — reads WHITE (background).
      *
-     * GREEN-AT-SCAFFOLD: `style.overflow == null` → `null != VISIBLE` → clip IS
-     * synthesized → probe is white. Regression guard.
+     * `style.overflow == null` → `null != VISIBLE` → clip IS synthesized →
+     * probe is white. Regression guard.
      *
      * Probe: (32, 32) — 2 px past the right/bottom edge of the symbol's viewport
      * (viewport right edge = 30, bottom edge = 30).
@@ -123,7 +123,7 @@ class SymbolOverflowRenderTest {
 
     // =========================================================================
     // T2: directly-constructed overflow=VISIBLE — symbol does NOT clip its viewport
-    // GREEN-AT-SCAFFOLD: VISIBLE is set directly in Style (bypasses parser stub).
+    // VISIBLE is set directly in Style (bypasses the parser).
     //   VISIBLE == VISIBLE → gate is false → clip is NOT synthesized → bleed shows.
     // Regression guard for the gate + direct-construction path.
     // =========================================================================
@@ -133,10 +133,10 @@ class SymbolOverflowRenderTest {
      * constructed — no parser involved) does NOT clip its oversized child. The probe
      * pixel at canvas (32, 32) — inside the bleed region — reads RED.
      *
-     * GREEN-AT-SCAFFOLD: `style.overflow == Overflow.VISIBLE` → the gate
+     * `style.overflow == Overflow.VISIBLE` → the gate
      * (`null != VISIBLE` for direct construction: `Overflow.VISIBLE != VISIBLE` is false)
      * means no clip is synthesized → red rect bleeds through → probe is RED.
-     * Regression guard — must stay GREEN after implementation.
+     * Regression guard.
      *
      * Probe: (32, 32) — same pixel as T1, now RED because the clip is absent.
      */
@@ -164,7 +164,7 @@ class SymbolOverflowRenderTest {
         val pixels = RenderTestSupport.rasterizeToPixels(doc)
 
         // Probe (32, 32): overflow:visible → no clip → red rect bleeds through → RED.
-        // GREEN-AT-SCAFFOLD: gate reads Style(overflow=VISIBLE) directly → no clip.
+        // The gate reads Style(overflow=VISIBLE) directly → no clip.
         val probe = pixels[32, 32]
         assertTrue(
             probe.red > 0.9f,
@@ -184,8 +184,8 @@ class SymbolOverflowRenderTest {
     }
 
     // =========================================================================
-    // T3: PARSED overflow="visible" — parse-driven RED test
-    // RED at scaffold: parseSvgOverflow returns null → overflow stays null → clip fires →
+    // T3: PARSED overflow="visible" — parse-driven probe
+    // A parseSvgOverflow returning null would leave overflow null → clip fires →
     //   probe reads WHITE instead of RED.
     // =========================================================================
 
@@ -195,19 +195,18 @@ class SymbolOverflowRenderTest {
      * maps `"visible"` to [Overflow.VISIBLE], the gate is false → no clip → the
      * oversized red rect bleeds through → probe reads RED.
      *
-     * **RED at scaffold:** [parseSvgOverflow] is stubbed to return `null` →
-     * `style.overflow == null` → `null != VISIBLE` → clip IS synthesized → the
-     * red bleed is clipped → probe at (32, 32) reads WHITE instead of RED.
-     * The `probe.red > 0.9f` assertion fails.
+     * Were [parseSvgOverflow] to return `null` instead, `style.overflow` would stay
+     * null → `null != VISIBLE` → clip IS synthesized → the red bleed is clipped →
+     * probe at (32, 32) would read WHITE instead of RED.
      *
      * ## Geometry
      * Same as T1/T2: canvas (32, 32) is in the bleed region (symbol space (12, 12)).
-     * With correct parse: RED. At scaffold (null overflow): WHITE.
+     * With correct parse: RED. With a null overflow: WHITE.
      */
     @Test
     fun `symbol parsed with overflow visible attribute lets the child paint beyond the viewport`() {
-        // Use rasterizeSvg(xml) — the parse-driven path — so the stub parseSvgOverflow
-        // is exercised. Directly building the doc (as in T2) would bypass the stub.
+        // Use rasterizeSvg(xml) — the parse-driven path — so parseSvgOverflow is
+        // exercised. Directly building the doc (as in T2) would bypass the parser.
         val result =
             runBlocking {
                 rasterizeSvg(
@@ -227,11 +226,11 @@ class SymbolOverflowRenderTest {
 
         // Probe (32, 32): in the red rect's bleed region, outside the 10×10 viewport.
         // overflow:visible (correctly parsed) → no clip → RED fill → low green, low blue.
-        // At scaffold (null overflow → clip fires → white background) → green=1.0, blue=1.0.
+        // A null overflow (clip fires → white background) would give green=1.0, blue=1.0.
         //
         // Discriminating channel: green.
         //   RED fill:  green ≈ 0    (< 0.1) → assertion passes.
-        //   WHITE:     green = 1.0  (> 0.9) → assertion FAILS (at scaffold).
+        //   WHITE:     green = 1.0  (> 0.9) → assertion FAILS.
         val probe = pixels[32, 32]
         assertTrue(
             probe.green < 0.1f,

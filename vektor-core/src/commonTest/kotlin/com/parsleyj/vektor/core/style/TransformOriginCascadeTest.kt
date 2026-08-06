@@ -17,18 +17,14 @@ import kotlin.test.assertNull
  * only (no projection involved). Both tests pass through [InheritingCascadeStyle]
  * to confirm the "own value only" semantics, mirroring [DisplayNoneCascadeTest].
  *
- * Both tests are RED when run against the current scaffolding because the
- * cascade row (`transformOrigin = own.transformOrigin`) already forwards
- * own-only — however the parser stub returns `null` for every raw value, so
- * the only way to set `transformOrigin` on a node is via the in-memory
- * [Style] constructor. The non-inherited test exercises the correct cascade
- * rule (parent's field must NOT reach child) so it is GREEN at scaffold;
- * the `unset resolves to null` test is also GREEN at scaffold because the
+ * The cascade row (`transformOrigin = own.transformOrigin`) forwards own-only.
+ * The non-inherited test sets the parent's `transformOrigin` via the in-memory
+ * [Style] constructor and exercises the correct cascade rule (parent's field
+ * must NOT reach child); the `unset resolves to null` test pins that the
  * initial value is null by design.
  *
- * The tests are therefore **regression-safety locks**: they will stay GREEN
- * through GREEN-phase implementation and alert immediately if someone
- * accidentally marks `transformOrigin` as an inherited property.
+ * The tests are therefore **regression-safety locks**: they alert immediately
+ * if someone accidentally marks `transformOrigin` as an inherited property.
  */
 class TransformOriginCascadeTest {
     private val cascade = InheritingCascadeStyle()

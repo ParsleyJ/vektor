@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * RED-phase pins for issue #30: `Renderable.localBounds` collapses the
+ * Pins for issue #30: `Renderable.localBounds` collapses the
  * 3-way node-local bbox duplication onto the sealed contract.
  *
  * Each per-variant test pins the rect `localBounds` must return:
@@ -33,13 +33,10 @@ import kotlin.test.assertEquals
  * test pins that `localBounds` is reachable through a `Renderable`-typed
  * reference (the contract member, not a per-subtype cast).
  *
- * Characterization note: against the issue-30 scaffold these pass
- * immediately — the contract member and delegating getters already
- * exist (the `TextLike.localBounds` default is a placeholder GREEN
- * replaces by threading the real estimate). They lock the byte-for-byte
- * rect contract so the GREEN single-computation refactor cannot drift
- * the returned values. The text-estimate *value* and the 3-site collapse
- * are pinned separately by the existing projection bounds tests.
+ * Characterization note: these lock the byte-for-byte rect contract so
+ * the single-computation refactor cannot drift the returned values. The
+ * text-estimate *value* and the 3-site collapse are pinned separately by
+ * the existing projection bounds tests.
  */
 class RenderableBoundsTest {
     private val unitBox = Rect(0f, 0f, 1f, 1f)

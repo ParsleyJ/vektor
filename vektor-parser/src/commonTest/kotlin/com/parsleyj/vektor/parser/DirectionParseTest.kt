@@ -19,13 +19,6 @@ import kotlin.test.assertNull
  * - Rejection of blank / `inherit` / garbage → null.
  * - End-to-end round-trip through [parse] for presentation attribute
  *   and `style=""` override.
- *
- * **Why tests fail at scaffold:**
- * [parseSvgDirection] is stubbed to return `null` unconditionally, so every
- * test that asserts a non-null [Direction] value fails with
- * "expected X but got null". The end-to-end tests will also fail because
- * the parsed `SvgText.style.direction` stays `null` instead of the expected
- * [Direction] value.
  */
 class DirectionParseTest {
     // =========================================================================

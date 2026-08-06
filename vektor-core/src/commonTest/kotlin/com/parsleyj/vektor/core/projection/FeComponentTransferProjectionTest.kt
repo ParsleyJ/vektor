@@ -27,10 +27,6 @@ import kotlin.test.assertTrue
  * non-Identity channel and asserts key entries of the resulting 256-entry LUT
  * produced by `lutFor`.
  *
- * **Why tests fail now:** the stub in `lutFor` returns [identityLut] (the
- * ramp `table[i] == i`) for every non-Identity arm, so every test that asserts
- * on a non-ramp output fails until GREEN.
- *
  * Fixture idiom mirrors [FeColorMatrixProjectionTest]: [Build.document] →
  * project via [BasicShapesProjectGeometry] → unwrap [RenderEffectSpec.ComponentTransfer].
  */
@@ -38,8 +34,8 @@ class FeComponentTransferProjectionTest {
     // ---- T1: Identity lowers to ramp (FORWARD LOCK) -------------------------
 
     /**
-     * FORWARD LOCK — the stub already returns [identityLut] for Identity.
-     * Passes against current code; acts as a regression guard.
+     * FORWARD LOCK — Identity lowers to [identityLut]; acts as a regression
+     * guard.
      */
     @Test
     fun `identity lowers to a ramp LUT`() {
@@ -153,7 +149,7 @@ class FeComponentTransferProjectionTest {
 
     /**
      * n=0 entries: SVG spec says n<2 table is identity.
-     * FORWARD LOCK — stub returns identityLut, so this passes now.
+     * FORWARD LOCK — lowers to identityLut.
      * @covers SVG11.15.11.03
      */
     @Test
@@ -186,8 +182,8 @@ class FeComponentTransferProjectionTest {
      * [FilterPrimitive.ComponentTransfer] is a per-pixel op: no geometric spread.
      * The [Container.bounds] for a filtered element must equal the unfiltered bounds.
      *
-     * FORWARD LOCK — the outset-bounds code path already returns Pair(0,0) for
-     * ComponentTransfer. Passes now; acts as a regression guard.
+     * FORWARD LOCK — the outset-bounds code path returns Pair(0,0) for
+     * ComponentTransfer; acts as a regression guard.
      */
     @Test
     fun `componentTransfer produces zero spread padding`() {

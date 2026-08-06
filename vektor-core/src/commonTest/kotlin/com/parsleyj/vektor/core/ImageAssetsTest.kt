@@ -97,11 +97,9 @@ class ImageAssetsTest {
     @Test
     fun `base64 detected even with an intervening parameter`() =
         runTest {
-            // ;charset before ;base64 must NOT defeat base64 detection.
-            // Today meta.endsWith(";base64") is false for this URI so the payload
-            // is percent-decoded into garbage instead of base64-decoded. This test
-            // specifies the correct fix: any token in the parameter list equal to
-            // "base64" should trigger base64 decoding.
+            // ;charset before ;base64 must NOT defeat base64 detection: any
+            // token in the parameter list equal to "base64" triggers base64
+            // decoding.
             val bytes =
                 DataUriAssetResolver()
                     .resolve("data:image/png;charset=x;base64,$pngBase64")
@@ -363,24 +361,15 @@ class ImageAssetsTest {
 
     // ---- tile <image> asset loading (STR-7 / #187) ---------------------------------
     //
-    // Risk probe: can loadAssets reach a tile SvgImage?
-    //
-    // TODAY: doc.walk() never descends into SvgPattern.tile (the SvgPattern arm
-    // produces Unit without recursing).  The pending list therefore never receives
-    // the tile image's NodeId.  setAttrInternal would throw IllegalArgumentException
-    // ("node not found") even if the NodeId were collected, because parentOf/
-    // childIndexOf are also only populated from the container tree.
-    //
-    // The tests below assert the DESIRED post-STR-7 outcome (tile image is Resolved)
-    // so they RED-fail.  The GREEN implementor must make doc.walk() recurse into
-    // SvgPattern.tile AND make setAttrInternal (or a new tile-update helper) able
-    // to reach tile nodes by NodeId.
+    // The tests below pin that loadAssets reaches a tile SvgImage: doc.walk()
+    // recurses into SvgPattern.tile, and tile nodes are reachable by NodeId for
+    // the in-place attribute update.
 
     @Test
     fun `loadAssets resolves an image inside a pattern tile`() =
         runTest {
-            // Arrange: pattern tile = [image(href=pngDataUri)]; the image is off the
-            // container tree so the current loadAssets walk never finds it.
+            // Arrange: pattern tile = [image(href=pngDataUri)]; the image sits off
+            // the container tree, reachable only by descending into the tile.
             val tileImage =
                 Build.image(
                     href = ImageRef.Unresolved(pngDataUri),
@@ -415,8 +404,6 @@ class ImageAssetsTest {
                     .single()
             val outImage = assertIs<SvgImage>(outPat.tile.single())
 
-            // FAILS at current code: loadAssets never walks into SvgPattern.tile, so
-            // the tile image stays Unresolved and decoder.calls == 0.
             assertIs<ImageRef.Resolved>(
                 outImage.href,
                 "tile <image> must be Resolved after loadAssets; was ${outImage.href::class.simpleName}",
@@ -469,7 +456,6 @@ class ImageAssetsTest {
             val outG = assertIs<SvgG>(outPat.tile.single())
             val outImage = assertIs<SvgImage>(outG.children.single())
 
-            // FAILS at current code: loadAssets never descends into tile containers.
             assertIs<ImageRef.Resolved>(
                 outImage.href,
                 "tile <image> nested in <g> must be Resolved; was ${outImage.href::class.simpleName}",

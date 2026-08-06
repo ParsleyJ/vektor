@@ -21,7 +21,7 @@ import kotlin.test.fail
  * `id`/`maskUnits`/`maskContentUnits`/region/`mask-type`, and the
  * `mask` presentation property on both attribute and `style=""` surfaces.
  *
- * All tests in this class are RED until GREEN #167 implements:
+ * Covers (issue #167):
  * - region attribute parsing (`x`/`y`/`width`/`height` → `Length?`)
  * - `mask-type` attribute + `style="mask-type:..."` wiring
  * - `mask` property (attribute + style declaration surface)
@@ -54,7 +54,7 @@ class MaskParseTest {
             assertEquals("m", mask.id)
             assertEquals(MaskUnits.USER_SPACE_ON_USE, mask.maskUnits)
             assertEquals(MaskContentUnits.OBJECT_BOUNDING_BOX, mask.maskContentUnits)
-            // Region Lengths must be non-null once parsed — stub leaves them null.
+            // Region Lengths must be non-null once parsed.
             assertNotNull(mask.x, "x must be parsed")
             assertNotNull(mask.y, "y must be parsed")
             assertNotNull(mask.width, "width must be parsed")
@@ -164,8 +164,8 @@ class MaskParseTest {
     // ---- T5: document mask index ------------------------------------------------
     // maskById is internal to vektor-core; we exercise it indirectly through
     // getElementById — the typed-access surface that the parser's own document
-    // walk uses.  The GREEN phase wires maskById; these tests confirm the
-    // document tree shape that makes it viable.
+    // walk uses.  These tests confirm the document tree shape that makes
+    // maskById viable.
 
     @Test
     fun `getElementById returns the SvgMask node for a mask id`() =

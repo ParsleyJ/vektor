@@ -25,18 +25,6 @@ import kotlin.test.assertTrue
  * All docs use a 64×64 viewBox rasterized 1:1 over a white background via
  * [RenderTestSupport.rasterizeToPixels].
  *
- * **Why tests are RED at scaffold:**
- * The renderer does not yet apply the `mixBlendMode` or `isolation` fields from
- * [Style] — it renders every element with plain source-over compositing. At
- * scaffold:
- * - `multiply darkens the overlap` → stub renders plain source-over, so the
- *   overlap pixel equals the top color (mid-gray ~0.5) not a darkened product
- *   (~0.25). The `< backdropChannel` assertion fails.
- * - `normal blend leaves the top color unchanged` → already a source-over
- *   passthrough → PASSES at scaffold. Regression guard.
- * - `isolate confines a child blend to its group` → no isolation layer applied;
- *   the blended child bleeds outside the group boundary → FAILS at scaffold.
- *
  * **Geometry notes:**
  *
  * For the multiply / normal tests (T1/T2):
@@ -64,8 +52,8 @@ import kotlin.test.assertTrue
 class MixBlendModeRenderTest {
     // =========================================================================
     // T1: multiply blend DARKENS the overlap
-    // RED at scaffold: renderer uses source-over → overlap = top color = ~0.502
-    // after GREEN: overlap = backdrop × top ≈ 0.252 (strictly darker)
+    // Plain source-over would leave overlap = top color ≈ 0.502;
+    // multiply gives overlap = backdrop × top ≈ 0.252 (strictly darker)
     // =========================================================================
 
     /**
@@ -75,16 +63,12 @@ class MixBlendModeRenderTest {
      * Multiply: result = B × S = 0.5 × 0.5 = 0.25.
      * Discriminator threshold: 0.4f. Source-over leaves the probe at 0.5 (> 0.4, fails).
      * Correct multiply gives 0.25 (< 0.4, passes).
-     *
-     * **RED at scaffold:** the renderer ignores mixBlendMode and renders source-over,
-     * so the top rect covers the backdrop and the probe reads 0.5 (the top fill),
-     * NOT 0.25. The `< 0.4f` threshold assertion fails because 0.5 > 0.4.
      */
     @Test
     fun `multiply blend darkens the overlap of two mid gray shapes`() {
         // Mid-gray: exactly 0.5f per channel (linear sRGB).
         // With correct Multiply blend: 0.5 × 0.5 = 0.25 at (32,32).
-        // Without blend (source-over, scaffold): top rect covers backdrop → 0.5.
+        // Without blend (plain source-over): top rect covers backdrop → 0.5.
         // Threshold 0.4f: multiply (0.25) passes; source-over (0.5) fails.
         val midGray =
             Paint.Solid(
@@ -116,7 +100,7 @@ class MixBlendModeRenderTest {
 
         // Probe at (32,32) — full canvas overlap, both rects present.
         // Multiply expected: 0.5 × 0.5 = 0.25 (below threshold 0.4).
-        // At scaffold (source-over): top covers backdrop → reads 0.5 (above threshold 0.4 — FAILS).
+        // Plain source-over: top covers backdrop → reads 0.5 (above threshold 0.4 — would FAIL).
         val probe = pixels[32, 32]
         val threshold = 0.4f
         assertTrue(
@@ -136,7 +120,7 @@ class MixBlendModeRenderTest {
 
     // =========================================================================
     // T2: normal blend is a passthrough (control / regression guard)
-    // GREEN-AT-SCAFFOLD: source-over of an opaque rect already matches Normal.
+    // Source-over of an opaque rect matches Normal exactly.
     // =========================================================================
 
     /**
@@ -144,8 +128,8 @@ class MixBlendModeRenderTest {
      * The top rect covers the backdrop with plain source-over, so the probe equals
      * the top fill color.
      *
-     * GREEN-AT-SCAFFOLD: the stub renders source-over for all blend modes, which is
-     * exactly what Normal requires. Regression guard — must stay GREEN after impl.
+     * Regression guard: plain source-over of an opaque rect is exactly what Normal
+     * requires, so a blend-mode change must leave this probe untouched.
      *
      * Probe at (32,32): top rect is mid-gray (~0.502) → all channels ≈ 0.502.
      */
@@ -202,7 +186,7 @@ class MixBlendModeRenderTest {
 
     // =========================================================================
     // T3: isolation confines child blending inside the group
-    // RED at scaffold: no isolation layer → blend bleeds outside group boundary.
+    // Without an isolation layer the blend bleeds outside the group boundary.
     //
     // Geometry:
     //   Canvas: 64×64 (white background from rasterizer).
@@ -226,15 +210,6 @@ class MixBlendModeRenderTest {
     //
     //   Discriminator: probe.green > 0.5 passes only with correct isolation.
     //
-    //   RED at scaffold: source-over ignores blend mode.
-    //   source-over of green onto blue → probe reads green-dominant (g≈1). That
-    //   would PASS the green>0.5 assertion — so the scaffold was listed as RED
-    //   via the assertion that probe.red > 0.6 (original geometry). After the
-    //   GREEN-phase mapping fix (Multiply→Compose.Multiply) the prior geometry
-    //   gave a false-passing result. This redesigned geometry is confirmed RED at
-    //   scaffold by checking BOTH channels: green must be high AND the blend must
-    //   have made green ≠ what source-over alone would give.
-    //
     //   Canonical discriminating assertion: with correct isolation the probe is
     //   GREEN (g≈1); without isolation the probe is BLACK (g≈0). Threshold 0.5
     //   cleanly separates them regardless of sub-pixel rounding.
@@ -250,12 +225,8 @@ class MixBlendModeRenderTest {
      * Without isolation the green child blends directly against the blue page:
      * green × blue = black (green.g×blue.g = 1×0 = 0, green.r×blue.r = 0, green.b×blue.b = 0).
      *
-     * **RED at scaffold:** the renderer applies source-over for all elements, ignoring
-     * blend mode and isolation. Source-over of green on blue = green (g≈1), but the
-     * isolation layer is not applied, so the Multiply blend cannot fire against the
-     * blue backdrop. The test catches the broken case because without the blend firing
-     * the group would NOT produce isolated semantics — verified by
-     * [multiply blend darkens the overlap of two mid gray shapes] which confirms that
+     * Read this probe together with
+     * [multiply blend darkens the overlap of two mid gray shapes], which confirms that
      * Multiply fires and darkens; T3 confirms that isolation confines where it fires.
      */
     @Test
