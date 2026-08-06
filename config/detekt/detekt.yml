@@ -10,6 +10,13 @@
 #    audit epic); NEW oversized units fail the build. Do not add to the
 #    baseline — shrink the unit instead. Regenerate the baseline only when
 #    a grandfathered finding is fixed: ./gradlew detektBaseline
+#
+# This file drives the ROOT project's aggregate `detekt` task, which has no
+# classpath and therefore runs in detekt's `light` analysis mode. Rules that
+# upstream annotates `RequiresAnalysisApi` cannot run there at all, so they
+# live in config/detekt/detekt-analysis.yml instead, driven by the per-module
+# full-mode tasks (issue #322). Keep the two files DISJOINT — a rule active in
+# both would be reported twice.
 
 config:
   validation: true
@@ -40,11 +47,8 @@ comments:
 # comparison, which loosens each of those four by one. Spelling the values out
 # here keeps this repo's ratchet where it was.)
 #
-# `LargeClass` and `LongParameterList` currently report nothing: no class in the
-# tree reaches 600 lines, and `LongParameterList` is `RequiresAnalysisApi`
-# upstream in 2.0 so it self-disables in `light` analysis mode (see the root
-# build.gradle.kts detekt section). Both stay configured and `active: true` so
-# they start firing the moment either condition changes.
+# `LargeClass` reports nothing today — no class in the tree reaches 600 lines —
+# but stays `active: true` so it fires the moment one does.
 complexity:
   active: true
   LongMethod:
@@ -57,16 +61,14 @@ complexity:
     active: true
     # was `threshold: 600`
     allowedLines: 599
-  # INERT under detekt 2.0.0-alpha.6 in light analysis mode — see the note above.
+  # `LongParameterList` is the one rule of this gate that upstream annotates
+  # `RequiresAnalysisApi`, so it CANNOT run from this file: the root task has no
+  # classpath and `light` mode drops such rules. It is therefore off here and
+  # active in config/detekt/detekt-analysis.yml, which the per-module full-mode
+  # tasks run (issue #322). Turning it back on here would not restore it — it
+  # would only re-create the silent deactivation.
   LongParameterList:
-    active: true
-    # were `functionThreshold: 6` / `constructorThreshold: 7`
-    allowedFunctionParameters: 5
-    allowedConstructorParameters: 6
-    # SVG node data classes and Build factories model many-attribute elements
-    # via defaulted parameters — that is the domain, not a smell.
-    ignoreDefaultParameters: true
-    ignoreAnnotated: ['Composable']
+    active: false
   TooManyFunctions:
     active: true
     # 1.23.8 defaulted every `thresholdIn*` to 11 under `>=`; the same gate is

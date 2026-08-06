@@ -8,6 +8,10 @@ dependencies {
     // to keep KGP/AGP versions single-sourced.
     implementation(libs.plugins.kotlinMultiplatform.toDep())
     implementation(libs.plugins.androidMultiplatformLibrary.toDep())
+    // detekt's Analysis-API gate is a per-module concern (it needs each
+    // module's own compilation classpath), so the convention plugin applies
+    // `dev.detekt` and the marker artifact has to be on this classpath too.
+    implementation(libs.plugins.detekt.toDep())
 }
 
 // Helper to turn a catalog plugin reference into its marker artifact
