@@ -1,7 +1,13 @@
 // The DSL functions below ARE documented, but detekt 1.23.8's bundled Kotlin
 // compiler predates context parameters (`context(scope: PathScope)`) and cannot
 // associate the preceding KDoc across that line — so it false-positives on
-// UndocumentedPublicFunction here. Suppress until detekt supports Kotlin 2.4+.
+// UndocumentedPublicFunction here. Re-verified against the live gate in #307:
+// with the suppression lifted detekt flags all six command functions, every one
+// of which is documented.
+//
+// CAVEAT: the suppression is file-wide, so the KDoc gate cannot see this file at
+// all — KDoc here is enforced by review, not by the build. Drop the suppression
+// once detekt ships a Kotlin 2.2+ parser and let the gate take over.
 @file:Suppress("UndocumentedPublicFunction")
 
 package com.parsleyj.vektor.build

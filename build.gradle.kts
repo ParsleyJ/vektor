@@ -1,5 +1,8 @@
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
+import org.gradle.api.file.FileTreeElement
+import org.gradle.api.specs.Spec
+import java.io.File
 
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
@@ -89,12 +92,35 @@ detekt {
     baseline = file("config/detekt/baseline.xml")
 }
 
+// Detekt must never analyse Gradle build OUTPUT (generated + compiled sources).
+// The obvious spelling of that — `exclude("**/build/**")` — was wrong: Ant-style
+// patterns on a `SourceTask` are matched against paths RELATIVE to each source
+// root, so the glob also matched
+// `…/src/commonMain/kotlin/com/parsleyj/vektor/build/`, the package directory of
+// the vektor-build DSL. Those six files therefore never reached the gate at all
+// (issue #307). The exclusion is anchored on the absolute build-output
+// directories instead, so it cannot alias a source package named `build`.
+// The prefixes are captured in a local so the Spec closes over plain strings
+// only (a capture of the script/Project would break the configuration cache).
+val gradleBuildOutputFilter: Spec<FileTreeElement> =
+    run {
+        val buildOutputPrefixes: Set<String> =
+            allprojects.mapTo(mutableSetOf()) {
+                it.layout.buildDirectory
+                    .get()
+                    .asFile.absolutePath + File.separator
+            }
+        Spec { element ->
+            buildOutputPrefixes.any { prefix -> element.file.absolutePath.startsWith(prefix) }
+        }
+    }
+
 tasks.withType<DetektCreateBaselineTask>().configureEach {
-    exclude("**/build/**")
+    exclude(gradleBuildOutputFilter)
 }
 
 tasks.withType<Detekt>().configureEach {
-    exclude("**/build/**")
+    exclude(gradleBuildOutputFilter)
     reports {
         html.required.set(true)
         xml.required.set(false)
