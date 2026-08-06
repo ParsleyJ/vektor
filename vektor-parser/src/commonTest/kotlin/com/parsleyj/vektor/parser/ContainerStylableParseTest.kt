@@ -142,11 +142,14 @@ class ContainerStylableParseTest {
         runTest {
             // parseRect emits warnIfNegative(width), warnIfNegative(height) BEFORE
             // the transform read, so the order is [width, height, transform].
+            // The negative-size messages quote the AUTHORED text (`-1`), not the
+            // parsed Float: Float.toString is target-dependent (JVM `-1.0` vs
+            // Kotlin/JS `-1`), so echoing the number made this pin JVM-only (#316).
             val result = parse("""<svg><rect width="-1" height="-1" transform="oops("/></svg>""")
             val warnings = result.issues.filter { it.severity == Severity.Warning }
             assertEquals(3, warnings.size, "expected exactly three warnings; got ${result.issues}")
-            assertEquals("""negative width="-1.0"; element will not render""", warnings[0].message)
-            assertEquals("""negative height="-1.0"; element will not render""", warnings[1].message)
+            assertEquals("""negative width="-1"; element will not render""", warnings[0].message)
+            assertEquals("""negative height="-1"; element will not render""", warnings[1].message)
             assertEquals(
                 """could not parse transform="oops("; ignoring the attribute""",
                 warnings[2].message,
