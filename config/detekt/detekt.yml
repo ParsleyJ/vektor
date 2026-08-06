@@ -31,29 +31,56 @@ comments:
     active: true
     searchProtectedProperty: false
 
+# detekt 2.0 replaced every `threshold`-style key with an `allowed…` key AND
+# flipped the comparison from `value >= threshold` to `value > allowed`. The
+# numbers below are therefore the old thresholds MINUS ONE, which reproduces the
+# 1.23.8 gate exactly. (Upstream's own 2.0 defaults are NOT a faithful
+# translation of the 1.x defaults for every rule — LongMethod/LargeClass/
+# NestedBlockDepth/TooManyFunctions kept the old number under the new, looser
+# comparison, which loosens each of those four by one. Spelling the values out
+# here keeps this repo's ratchet where it was.)
+#
+# `LargeClass` and `LongParameterList` currently report nothing: no class in the
+# tree reaches 600 lines, and `LongParameterList` is `RequiresAnalysisApi`
+# upstream in 2.0 so it self-disables in `light` analysis mode (see the root
+# build.gradle.kts detekt section). Both stay configured and `active: true` so
+# they start firing the moment either condition changes.
 complexity:
   active: true
   LongMethod:
     active: true
-    threshold: 60
+    # was `threshold: 60`
+    allowedLines: 59
     # Composables legitimately grow long (layout trees are code).
     ignoreAnnotated: ['Composable']
   LargeClass:
     active: true
-    threshold: 600
+    # was `threshold: 600`
+    allowedLines: 599
+  # INERT under detekt 2.0.0-alpha.6 in light analysis mode — see the note above.
   LongParameterList:
     active: true
-    functionThreshold: 6
-    constructorThreshold: 7
+    # were `functionThreshold: 6` / `constructorThreshold: 7`
+    allowedFunctionParameters: 5
+    allowedConstructorParameters: 6
     # SVG node data classes and Build factories model many-attribute elements
     # via defaulted parameters — that is the domain, not a smell.
     ignoreDefaultParameters: true
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
     active: true
+    # 1.23.8 defaulted every `thresholdIn*` to 11 under `>=`; the same gate is
+    # `> 10` in 2.0. Spelled out because 2.0's default (11) is one looser.
+    allowedFunctionsPerFile: 10
+    allowedFunctionsPerClass: 10
+    allowedFunctionsPerInterface: 10
+    allowedFunctionsPerObject: 10
+    allowedFunctionsPerEnum: 10
   CyclomaticComplexMethod:
     active: true
-    threshold: 15
+    # was `threshold: 15`
+    allowedComplexity: 14
   NestedBlockDepth:
     active: true
-    threshold: 4
+    # was `threshold: 4`
+    allowedDepth: 3

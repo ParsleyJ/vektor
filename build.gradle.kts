@@ -1,5 +1,5 @@
-import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.DetektCreateBaselineTask
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.specs.Spec
 import java.io.File
@@ -70,6 +70,26 @@ spotless {
 // only one is vektor-test-support (internal test-only tooling; rationale in
 // its build.gradle.kts). The provider resolves when the Detekt task snapshots
 // its sources, i.e. after all subprojects are evaluated.
+//
+// detekt is pinned to a 2.0.0 ALPHA (issue #320). 1.23.8 is the last stable
+// release and its bundled Kotlin compiler predates context parameters, so it
+// false-positived UndocumentedPublicFunction on every `context(...)` function
+// in vektor-build — which forced four file-wide suppressions and left that
+// whole DSL surface outside the gate. 2.0.0-alpha.6 is built against Kotlin
+// 2.4.10 and parses them correctly, so the suppressions are gone and the KDoc
+// gate covers the DSL for real. Upstream warns of further breaking changes
+// before 2.0.0 stable; detekt is a build-only quality gate here, never a
+// shipped dependency. Changelog: https://detekt.dev/changelog-2.0.0
+//
+// KNOWN GAP under 2.0: `LongParameterList` is annotated `RequiresAnalysisApi`
+// upstream, so it does NOT run in detekt's `light` analysis mode — the mode
+// used whenever the Detekt task has no `classpath`, which is our case (there is
+// no coherent single classpath for an aggregate of six modules' commonMain plus
+// platform source sets). The rule self-disables quietly; set `debug.set(true)`
+// below to surface "The rule 'LongParameterList' requires type resolution but
+// it was run without it." Its 34 grandfathered baseline entries were therefore
+// dropped rather than re-keyed. Restoring it needs per-module detekt tasks with
+// real compilation classpaths, which is a separate piece of work.
 val kdocGateExcludedModules = setOf("vektor-test-support")
 val kdocGateMainSourceDirs =
     provider {
@@ -121,12 +141,13 @@ tasks.withType<DetektCreateBaselineTask>().configureEach {
 
 tasks.withType<Detekt>().configureEach {
     exclude(gradleBuildOutputFilter)
+    // detekt 2.0 renamed the report set: `xml` → `checkstyle`, `md` → `markdown`,
+    // and dropped `txt` entirely. HTML stays the only one we emit.
     reports {
         html.required.set(true)
-        xml.required.set(false)
-        txt.required.set(false)
+        checkstyle.required.set(false)
         sarif.required.set(false)
-        md.required.set(false)
+        markdown.required.set(false)
     }
 }
 
