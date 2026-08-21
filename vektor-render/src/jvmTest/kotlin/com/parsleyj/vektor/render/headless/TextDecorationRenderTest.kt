@@ -23,13 +23,15 @@ import kotlin.test.assertTrue
  * The probe strategy targets narrow horizontal bands where the spec says
  * the decoration line sits, not where glyph ink normally lands:
  *
- * - Underline: pixels STRICTLY BELOW the baseline (y > 40). Without
+ * - Underline: pixels AT OR BELOW the baseline (y >= 40). Without
  *   decoration there are only descender pixels here; with underline there
- *   must be a solid horizontal stripe. The band is deliberately DEEP
- *   (y=41..55): underline offset and thickness are font metrics, and the
- *   Linux default font places the stripe outside the original y=42..47
- *   probe (the nightly's first green run is the evidence) — the fixtures
- *   have no descenders, so depth costs nothing.
+ *   must be a solid horizontal stripe. The band starts ON the baseline row
+ *   and is deliberately DEEP (y=40..55): underline offset and thickness
+ *   are font metrics, and the Linux default font paints a 1-px stripe
+ *   exactly on y=40 (per-row ink profile from the #324 validation runs:
+ *   y=39:16 y=40:67 y=41..:0), which a strictly-below band can never see.
+ *   The fixtures have no descenders, so depth costs nothing, and the
+ *   relative threshold absorbs any glyph anti-alias spill into y=40.
  * - Line-through: pixels at mid-glyph-height (y ≈ 24–35). Without
  *   decoration the strip is sparse glyph ink; with line-through there must
  *   be a solid stripe.
@@ -85,11 +87,12 @@ class TextDecorationRenderTest {
     @Test
     fun `underlined text has ink below the baseline that is absent without decoration`() {
         // Reference: same text with NO decoration must have zero (or near-zero)
-        // solid ink strictly below the baseline ("Mmm" at size 24 has no
+        // solid ink at or below the baseline ("Mmm" at size 24 has no
         // descenders). Then with underline=true that band must have ink. The
-        // band spans y=41..55 because the underline's offset below the
-        // baseline is a font metric that varies per platform.
-        val belowBaselineY0 = 41
+        // band spans y=40..55 because the underline's offset below the
+        // baseline is a font metric that varies per platform — on Linux it
+        // is zero, so the stripe sits on the baseline row itself.
+        val belowBaselineY0 = 40
         val belowBaselineY1 = 55
         val x0 = 8
         val x1 = 100
@@ -272,9 +275,9 @@ class TextDecorationRenderTest {
         // BOTH probe bands. Both assertions compare against the same text
         // undecorated — like the single-decoration tests — so antialiasing
         // spill just below the baseline can neither fake nor mask a stripe.
-        // The underline band spans y=41..55 for the same platform-metric
+        // The underline band spans y=40..55 for the same platform-metric
         // reason as the underline test.
-        val underlineY0 = 41
+        val underlineY0 = 40
         val underlineY1 = 55
         val lineThroughY0 = 28
         val lineThroughY1 = 36
