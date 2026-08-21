@@ -225,20 +225,17 @@ internal fun parseG(ctx: ParseContext): SvgG =
  * [SvgG] so presentation attributes cascade to children and `transform` applies,
  * but no clip is established and no new node type is introduced.
  *
- * `href`/`xlink:href` is consumed and discarded: VeKTor's model does not yet
- * surface link activation, so the hyperlink target is not retained. This is a
- * known limitation (#237), not a property of the renderer — VeKTor draws
- * into an interactive Compose tree and could expose activation later. Unlike
+ * `href`/`xlink:href` is read and retained on the produced [SvgG.href]
+ * (issue #237) so downstream projection/activation can surface it. Unlike
  * [parseUse] and [parseImage], a missing href is NOT an error and no issue is
  * recorded; the element is always well-formed.
  */
 internal fun parseAnchor(ctx: ParseContext): SvgG {
-    // Consume href silently — <a> is a supported element; no issue is recorded
-    // for a present or absent href (contrast with <use>/<image> which warn on
-    // a MISSING href).
-    ctx.readHrefAttr()
+    // <a> is a supported element; no issue is recorded for a present or
+    // absent href (contrast with <use>/<image> which warn on a MISSING href).
+    val href = ctx.readHrefAttr()
     return ctx.parseContainer("a") { children, common ->
-        Build.g(children, common.style, common.transform, common.id)
+        Build.g(children, common.style, common.transform, common.id, href)
     }
 }
 

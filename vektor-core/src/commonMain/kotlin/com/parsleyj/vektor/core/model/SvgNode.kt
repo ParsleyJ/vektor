@@ -144,6 +144,14 @@ public data class SvgSvg internal constructor(
  * composes onto every descendant during rendering (the projection
  * keeps CTMs node-local — the renderer nests them).
  *
+ * [href] carries a `<a>` hyperlink's target when this [SvgG] models a
+ * container anchor (issue #237): `<a>` parses as a transparent [SvgG]
+ * (issue #178) rather than a dedicated node, so the hyperlink target
+ * rides as an optional field instead of a new sealed variant. `null`
+ * for an ordinary `<g>` (and, until the parser is updated — issue #237
+ * — for `<a>` too: [href] is a model-side carrier that nothing
+ * currently populates from parsed markup).
+ *
  * The primary constructor is `internal`; consumers mint instances via
  * [Build.g] or the `g { ... }` DSL block so [nodeId] is always freshly
  * allocated.
@@ -155,7 +163,19 @@ public data class SvgG internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-) : SvgContainer
+    /** The `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
+    val href: String? = null,
+) : SvgContainer {
+    /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
+    public companion object {
+        /** The `<a>` hyperlink target this group carries, or `null` for an ordinary `<g>`. */
+        public val Href: Attribute<SvgG, String?> =
+            attribute(
+                get = { it.href },
+                set = { node, value -> node.copy(href = value) },
+            )
+    }
+}
 
 /**
  * Coordinate-system choice for `<clipPath>` child geometry

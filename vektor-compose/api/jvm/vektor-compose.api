@@ -40,6 +40,22 @@ public final class com/parsleyj/vektor/compose/FlashConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/parsleyj/vektor/compose/LinkActivation {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/Affine;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun copy (Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/Affine;)Lcom/parsleyj/vektor/compose/LinkActivation;
+	public static synthetic fun copy$default (Lcom/parsleyj/vektor/compose/LinkActivation;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/Affine;ILjava/lang/Object;)Lcom/parsleyj/vektor/compose/LinkActivation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun getCtm ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun getHref ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/parsleyj/vektor/compose/OverlayItem {
 	public static final field $stable I
 	public fun <init> (Lcom/parsleyj/vektor/core/geometry/Rect;Ljava/lang/String;Lcom/parsleyj/vektor/compose/OverlayKind;)V
@@ -108,7 +124,7 @@ public final class com/parsleyj/vektor/compose/SvgPainterKt {
 }
 
 public final class com/parsleyj/vektor/compose/VektorKt {
-	public static final fun Vektor (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/SlotResolver;Lcom/parsleyj/vektor/compose/DebugOverlay;Landroidx/compose/runtime/Composer;II)V
-	public static final fun Vektor (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/SlotResolver;Lcom/parsleyj/vektor/compose/DebugOverlay;Landroidx/compose/runtime/Composer;III)V
+	public static final fun Vektor (Lcom/parsleyj/vektor/core/model/SvgDocument;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/SlotResolver;Lcom/parsleyj/vektor/compose/DebugOverlay;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Vektor (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/compose/SlotResolver;Lcom/parsleyj/vektor/compose/DebugOverlay;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
 }
 

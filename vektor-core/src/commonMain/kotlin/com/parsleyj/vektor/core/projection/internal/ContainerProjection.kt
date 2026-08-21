@@ -84,9 +84,28 @@ internal object ContainerProjection {
                 },
             viewportRect = svgViewBox,
             mask = layers.mask,
+            href = node.href,
         )
     }
 }
+
+/**
+ * The `<a>` hyperlink target carried by [node] (issue #237), or `null` for
+ * every [SvgContainer] variant except [SvgG] — only `<a>` (which parses as a
+ * transparent [SvgG]) can carry one.
+ */
+private val SvgContainer.href: String?
+    get() =
+        when (this) {
+            is SvgG -> href
+            is SvgSvg,
+            is SvgClipPath,
+            is SvgMask,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgMarker,
+            -> null
+        }
 
 /**
  * A container's resolved compositing layers: the bounds the [Container]

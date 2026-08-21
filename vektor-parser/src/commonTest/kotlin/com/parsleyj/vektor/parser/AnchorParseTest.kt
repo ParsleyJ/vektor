@@ -21,8 +21,8 @@ import kotlin.test.assertTrue
  *
  * Container `<a>` must parse identically to `<g>`: it yields an [SvgG]
  * carrying the element's `transform` and presentation attributes. A present
- * or absent `href`/`xlink:href` records no issue; the target is dropped
- * because surfacing link activation is a tracked limitation (#237).
+ * or absent `href`/`xlink:href` records no issue (href retention itself is
+ * pinned by [AnchorHrefRetentionTest], issue #237).
  *
  * Inline `<a>` inside `<text>`/`<tspan>` must parse as a transparent
  * [SvgTextRun.Tspan] with no pen controls (x/y/dx/dy all default),
@@ -71,11 +71,10 @@ class AnchorParseTest {
         }
 
     @Test
-    fun `a with href is parsed and the href is dropped`() =
+    fun `a with href parses without recording any issue`() =
         runTest {
             val result =
                 parse("""<svg><a href="https://example.com"><rect width="1" height="1"/></a></svg>""")
-            // The child node must survive — href silently dropped.
             val a =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -87,7 +86,7 @@ class AnchorParseTest {
                 result.issues.filter { "href" in it.message.lowercase() }
             assertTrue(
                 hrefIssues.isEmpty(),
-                "href on <a> must be silently dropped — no issue recorded; got: $hrefIssues",
+                "a present href on <a> must record no issue; got: $hrefIssues",
             )
         }
 
@@ -109,7 +108,7 @@ class AnchorParseTest {
                 result.issues.filter { "href" in it.message.lowercase() }
             assertTrue(
                 hrefIssues.isEmpty(),
-                "xlink:href on <a> must be silently dropped — no issue recorded; got: $hrefIssues",
+                "an xlink:href on <a> must record no issue; got: $hrefIssues",
             )
         }
 

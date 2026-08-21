@@ -78,16 +78,7 @@ internal fun SlotBox(
                 content(info)
             }
         },
-        modifier =
-            Modifier.graphicsLayer {
-                transformOrigin = TransformOrigin(0f, 0f)
-                translationX = placement.translationX
-                translationY = placement.translationY
-                scaleX = placement.scaleX
-                scaleY = placement.scaleY
-                rotationZ = placement.rotationDegrees
-                clip = true
-            },
+        modifier = Modifier.placedAt(placement, clip = true),
     ) { measurables, _ ->
         val childConstraints = Constraints.fixed(placement.widthPx, placement.heightPx)
         val placeables = measurables.map { it.measure(childConstraints) }
@@ -96,6 +87,30 @@ internal fun SlotBox(
         }
     }
 }
+
+/**
+ * The [graphicsLayer] that positions a [SlotBox] / [LinkOverlayBox]'s
+ * [Layout] node at [placement] — translate/scale/rotate decomposed from the
+ * absolute CTM, pivoting at the top-left ([TransformOrigin] `(0f, 0f)`) so
+ * the node's local origin (the [placement]'s bounds top-left) lands exactly
+ * where [slotPlacement] computed it. [clip] is `true` for a [SlotBox] (its
+ * content must not paint outside the source node's bounds) and `false` for
+ * a [LinkOverlayBox] (which paints nothing itself, so there is nothing to
+ * clip).
+ */
+internal fun Modifier.placedAt(
+    placement: SlotPlacement,
+    clip: Boolean,
+): Modifier =
+    this.graphicsLayer {
+        transformOrigin = TransformOrigin(0f, 0f)
+        translationX = placement.translationX
+        translationY = placement.translationY
+        scaleX = placement.scaleX
+        scaleY = placement.scaleY
+        rotationZ = placement.rotationDegrees
+        this.clip = clip
+    }
 
 /**
  * A [ViewConfiguration] that delegates everything to [delegate] except

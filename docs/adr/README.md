@@ -59,6 +59,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   and the shared recursion-guard policy
 - [0021](0021-feconvolvematrix-bias-premultiplied-wontfix.md) — **wontfix**:
   `feConvolveMatrix` non-zero `bias` under premultiplied alpha
+- [0024](0024-a-hyperlink-href-retention-and-link-activation.md) — `<a>`
+  hyperlink: `href` retention and Compose link activation
 
 ## Testing & oracles
 

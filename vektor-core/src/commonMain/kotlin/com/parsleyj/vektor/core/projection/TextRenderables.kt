@@ -154,6 +154,19 @@ public data class ResolvedTextRun(
      * set on runs emitted by the flattener's per-character mode.
      */
     val lengthGroup: Int? = null,
+    /**
+     * The inline `<a>` hyperlink target this run's source
+     * [com.parsleyj.vektor.core.model.SvgTextRun.Tspan.href] carries
+     * (issue #237), or `null` for a run that is not (or does not yet
+     * retain) an inline anchor target. The Compose adapter's
+     * link-activation collector (`collectLinks` in `vektor-compose`)
+     * reads this field; the activation REGION for a linked run is the
+     * enclosing [TextLike.localBounds] (core cannot measure glyphs —
+     * R5 — so per-run/per-glyph precision is not resolved here; see
+     * `collectLinks`'s KDoc for the known coarse-granularity
+     * limitation).
+     */
+    val href: String? = null,
 )
 
 /**

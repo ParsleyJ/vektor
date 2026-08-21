@@ -257,7 +257,9 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgG = SvgG(NodeId.mint(), children, style, transform, id)
+        /** The `<a>` hyperlink target this group carries (issue #237), or `null`. */
+        href: String? = null,
+    ): SvgG = SvgG(NodeId.mint(), children, style, transform, id, href)
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
