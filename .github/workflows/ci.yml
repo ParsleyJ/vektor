@@ -23,10 +23,9 @@ name: CI
 # evicts caches not ACCESSED for 7 days. A quiet week of freshness-skips
 # used to leave the next real run fully cold, so on quiet nights the job
 # still restores the cache (read-only, ~1–2 runner-minutes) and skips
-# only the gate itself. If the cache is empty anyway (first run, or after
-# a long outage), warm it in stages with scoped dispatches ON MAIN — e.g.
-# `tasks=jvmTest`, then `tasks=testDebugUnitTest`, then the full gate —
-# each completed stage saves what it built for the next.
+# only the gate itself. An empty cache (first run, or after a long
+# outage) now only costs time: a fully cold gate fits in ~34 min on this
+# runner (run 32483411900), and the first gate run on main saves it.
 on:
   schedule:
     # 03:17 UTC — an off-peak, non-zero minute; GitHub delays and sometimes
