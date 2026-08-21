@@ -11,6 +11,14 @@ on:
     # drops runs scheduled exactly on the hour.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      tasks:
+        description: >-
+          Gradle task line to run INSTEAD of the full gate, e.g.
+          ":vektor-render:jvmTest --tests *TextDecorationRenderTest".
+          Empty runs the nightly line.
+        required: false
+        default: ''
 
 # Cancel superseded runs on the same ref.
 concurrency:
@@ -81,6 +89,7 @@ jobs:
       # browser suites stay in; :vektor-parser:jsBrowserTest is green since
       # #319.
       - name: ./gradlew check
+        if: inputs.tasks == ''
         run: >-
           xvfb-run -a ./gradlew check -Pcomposition
           -x :vektor-compose:jsBrowserTest
@@ -88,6 +97,17 @@ jobs:
           -x :vektor-samples:jsBrowserTest
           -x :vektor-samples:wasmJsBrowserTest
           --no-daemon --stacktrace
+
+      # Scoped dispatch: run just the task line given as input (a hot
+      # change, or one red suite) instead of the full gate. `set -f` keeps
+      # the shell from glob-expanding a `--tests *Foo` pattern.
+      - name: ./gradlew (scoped dispatch)
+        if: inputs.tasks != ''
+        env:
+          GRADLE_TASKS: ${{ inputs.tasks }}
+        run: |
+          set -f
+          xvfb-run -a ./gradlew $GRADLE_TASKS --no-daemon --stacktrace
 
       # The console log truncates assertion messages to one line; the JUnit
       # XMLs carry the full failure text (probe values, coordinates), which
