@@ -9,9 +9,10 @@ name: CI
 #
 # Runner budget: the `ubuntu-latest` runner this repo gets is 2 vCPU /
 # 8 GB RAM / 14 GB SSD (the "Runner facts" step prints the live numbers).
-# gradle.properties sizes the JVM heaps for developer machines — 4 GB
-# Gradle daemon + 3 GB Kotlin daemon + the Kotlin/Native compiler's 3 GB
-# default — which exceeds the runner's RAM outright. The first cold full
+# gradle.properties sizes the JVM heaps for developer machines — a 4 GB
+# Gradle daemon (which also hosts the Kotlin/Native compiler) plus a 3 GB
+# Kotlin daemon — 7 GB of permitted heap before test JVMs, Chrome/Karma
+# for the browser suites, Node and the OS itself. The first cold full
 # run (#324 validation, 2026-08-21) was killed at 60 min with "the hosted
 # runner lost communication with the server", which is how a starved
 # runner dies: no step result, no log, no artifact. The job therefore
@@ -120,10 +121,11 @@ jobs:
 
       # Heaps sized for the runner, not the developer machine (Gradle User
       # Home properties override the project's gradle.properties). The
-      # Kotlin compiler runs inside the Gradle daemon — one JVM fewer —
-      # and the Kotlin/Native compiler keeps its own process but loses its
-      # 3 GB default. A compile that genuinely needs more now fails with a
-      # visible OutOfMemoryError instead of taking the runner down.
+      # Kotlin JVM/JS/wasm compiler runs inside the Gradle daemon instead
+      # of its own 3 GB daemon — one JVM fewer — joining the Kotlin/Native
+      # compiler, which already lives there by default. A compile that
+      # genuinely needs more now fails with a visible OutOfMemoryError
+      # instead of taking the runner down.
       - name: CI-sized JVM heaps
         if: steps.probe.outputs.gate == 'true'
         run: |
@@ -131,7 +133,6 @@ jobs:
           cat >> ~/.gradle/gradle.properties <<'EOF'
           org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
           kotlin.compiler.execution.strategy=in-process
-          kotlin.native.jvmArgs=-Xmx1536m
           EOF
 
       # The resvg acceptance suite is a git submodule consumed by
