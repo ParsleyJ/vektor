@@ -125,13 +125,16 @@ jobs:
       # of its own 3 GB daemon — one JVM fewer — joining the Kotlin/Native
       # compiler, which already lives there by default. A compile that
       # genuinely needs more now fails with a visible OutOfMemoryError
-      # instead of taking the runner down.
+      # instead of taking the runner down — which is how the metaspace
+      # cap was sized: 512m died in :vektor-core:compileKotlinWasmJs with
+      # "OutOfMemoryError: Metaspace" once four compiler backends shared
+      # the daemon (run 32482547193); the heap itself never overflowed.
       - name: CI-sized JVM heaps
         if: steps.probe.outputs.gate == 'true'
         run: |
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
           kotlin.compiler.execution.strategy=in-process
           EOF
 
