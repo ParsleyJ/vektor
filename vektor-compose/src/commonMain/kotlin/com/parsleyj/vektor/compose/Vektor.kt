@@ -134,6 +134,19 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
  *   content. `null` (the default) leaves the draw paths untouched — zero
  *   overhead. See [DebugOverlay] / [computeOverlay].
+ * @param onLinkActivate receiver for `<a>` hyperlink activation (issue
+ *   #237): a container `<a>` region or an inline `<a>` inside `<text>`
+ *   invokes this with its [LinkActivation] when a host taps/clicks inside
+ *   the region. `null` (the default) is the inert fast path — no
+ *   link-collection or overlay work is attempted, matching every
+ *   pre-#237 call site. Opting in lays one invisible click-catcher
+ *   ([LinkOverlayBox]) per resolved region on top of the canvas —
+ *   mirroring [SlotBox]'s placement but never replacing the canvas-drawn
+ *   content, so an anchor's children/glyphs keep painting underneath.
+ *   An inline `<a>` inside `<text>` hit-tests against the WHOLE
+ *   enclosing `<text>` element's bounds, not just the linked run's
+ *   glyphs — see [LinkActivation]'s KDoc for why (core cannot measure
+ *   glyphs yet).
  */
 @Composable
 public fun Vektor(
@@ -146,6 +159,7 @@ public fun Vektor(
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
+    onLinkActivate: ((LinkActivation) -> Unit)? = null,
 ) {
     val eff: String? =
         when {
@@ -206,6 +220,20 @@ public fun Vektor(
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
     val hasSlots = remember(prepared) { prepared.tree.anySlot() }
+    // Link activation (issue #237): the tree scan (anyLink) runs regardless
+    // of onLinkActivate — it's O(tree) and needed to decide whether the
+    // overlay path is worth entering at all — but the overlay itself, and
+    // therefore all per-region allocation (collectLinks), is gated on
+    // onLinkActivate != null so every pre-#237 call site (null callback)
+    // pays nothing beyond this one boolean scan.
+    val hasLinks = remember(prepared) { prepared.tree.anyLink() }
+    val dispatchLinks = onLinkActivate != null && hasLinks
+    // Same freshness contract as liveOnIssue above: a swapped onLinkActivate
+    // mid-composition is picked up by the NEXT tap without re-keying the
+    // pointerInput block (which is keyed on `link`, not on this lambda).
+    val currentOnLinkActivate by rememberUpdatedState(onLinkActivate)
+    val liveOnLinkActivate: (LinkActivation) -> Unit =
+        remember { { link -> currentOnLinkActivate?.invoke(link) } }
 
     // Flash state — only allocated when debug?.flash != null.
     // When flash is null these three remembers evaluate to null/emptyMap/0 but
@@ -234,17 +262,24 @@ public fun Vektor(
         }
     }
 
+    // needsOverlay: whether the BoxWithConstraints branch below (fit computed
+    // outside the draw lambda) is required at all — either slots need to be
+    // placed, or link regions need to be laid out for dispatch. Both are
+    // false on every pre-#237, pre-slot call site, so that document keeps
+    // the fast Canvas-only path unconditionally.
+    val needsOverlay = hasSlots || dispatchLinks
+
     // The caller modifier ALWAYS attaches to this outer Box, so the
     // layout/measurement contract is identical whether or not the document
-    // has slots (issue #49). The inner content shape still forks on
-    // hasSlots, but that fork is below the modifier-attachment node and no
-    // longer caller-observable. A plain Box does not subcompose on resize,
-    // so it adds no recomposition to either path.
+    // needs the overlay path (issue #49). The inner content shape still
+    // forks on needsOverlay, but that fork is below the modifier-attachment
+    // node and no longer caller-observable. A plain Box does not subcompose
+    // on resize, so it adds no recomposition to either path.
     Box(modifier.then(if (eff == null) Modifier else Modifier.semantics { this.contentDescription = eff })) {
-        if (!hasSlots) {
-            // Fast path (no slots): one fill-the-Box Canvas, fit recomputed
-            // in the draw lambda from DrawScope.size so a resize repaints
-            // without recomposing.
+        if (!needsOverlay) {
+            // Fast path (no slots, no link dispatch): one fill-the-Box
+            // Canvas, fit recomputed in the draw lambda from
+            // DrawScope.size so a resize repaints without recomposing.
             Canvas(Modifier.fillMaxSize()) {
                 val fit =
                     composeContentFit(
@@ -303,8 +338,9 @@ public fun Vektor(
             }
         } else {
             // Overlay path: the canvas draws the non-slot renderables and each
-            // slot is laid over it in a keyed SlotBox. Fit is computed from the
-            // pixel constraints (a resize recomposes — slots must relayout).
+            // slot/link region is laid over it in a keyed SlotBox /
+            // LinkOverlayBox. Fit is computed from the pixel constraints (a
+            // resize recomposes — slots and link regions must relayout).
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val fit =
                     composeContentFit(
@@ -328,6 +364,18 @@ public fun Vektor(
                 for (slot in remember(canvasTree, slotResolver) { canvasTree.collectSlots(slotResolver, liveOnIssue) }) {
                     key(slot.nodeId) {
                         SlotBox(slot.info, slot.content)
+                    }
+                }
+                // Link activation (issue #237): one invisible click-catcher per
+                // resolved region, laid over the SAME canvasTree the Canvas above
+                // just drew (never pruned — see LinkOverlayBox's KDoc). Gated on
+                // dispatchLinks so a document with slots but no anchors (or a
+                // null onLinkActivate) allocates nothing here.
+                if (dispatchLinks) {
+                    for (link in remember(canvasTree) { canvasTree.collectLinks() }) {
+                        key(link) {
+                            LinkOverlayBox(link, liveOnLinkActivate)
+                        }
                     }
                 }
                 if (debug != null) {
@@ -420,6 +468,8 @@ public fun Vektor(
  *   [Vektor] document overload.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
  *   [Vektor] document overload, see there.
+ * @param onLinkActivate receiver for `<a>` hyperlink activation (issue
+ *   #237); forwarded to the [Vektor] document overload, see there.
  * @see Vektor
  */
 @Composable
@@ -435,6 +485,7 @@ public fun Vektor(
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
+    onLinkActivate: ((LinkActivation) -> Unit)? = null,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
     // Memoize parse on the string AND the parse-shaping params. parse is
@@ -466,6 +517,7 @@ public fun Vektor(
                 onIssue = currentOnIssue,
                 slotResolver = slotResolver,
                 debug = debug,
+                onLinkActivate = onLinkActivate,
             )
         }
     }

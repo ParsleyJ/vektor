@@ -92,6 +92,7 @@ internal object TextFlattening {
                 onIssue,
                 it,
                 pathPlacement = null,
+                href = null,
             )
         }
 
@@ -281,11 +282,12 @@ internal object TextFlattening {
         groups: MutableList<TextLengthGroup> = mutableListOf(),
         currentGroup: Int? = null,
         viewportRef: Float = 0f,
+        href: String? = null,
     ) {
         for (run in runs) {
             when (run) {
                 is SvgTextRun.Text -> {
-                    emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement, currentGroup)
+                    emitCharacters(run.content, parentStyle, stack, accumulatedShift, out, pathPlacement, currentGroup, href)
                 }
 
                 is SvgTextRun.Tspan -> {
@@ -319,6 +321,7 @@ internal object TextFlattening {
                         groups,
                         childGroup,
                         viewportRef,
+                        run.href ?: href,
                     )
                     stack.removeAt(stack.lastIndex)
                 }
@@ -347,7 +350,7 @@ internal object TextFlattening {
                             dy = if (run.dy != 0f) listOf(run.dy) else emptyList(),
                             rotate = emptyList(),
                         )
-                    emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement, currentGroup)
+                    emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement, currentGroup, href)
                     stack.removeAt(stack.lastIndex)
                 }
 
@@ -368,6 +371,7 @@ internal object TextFlattening {
                         groups,
                         currentGroup,
                         viewportRef,
+                        href,
                     )
                 }
             }
@@ -401,6 +405,7 @@ internal object TextFlattening {
         out: MutableList<ResolvedTextRun>,
         pathPlacement: TextPathPlacement?,
         currentGroup: Int? = null,
+        href: String? = null,
     ) {
         if (content.isEmpty()) return
         val runStyle = resolvedTextStyle(style)
@@ -432,6 +437,7 @@ internal object TextFlattening {
                     textPath = pathPlacement,
                     rotate = rotVal,
                     lengthGroup = currentGroup,
+                    href = href,
                 )
             for (ctx in stack) ctx.consumed++
         }
@@ -471,6 +477,7 @@ internal object TextFlattening {
         out: MutableList<ResolvedTextRun>,
         resolving: Set<String> = emptySet(),
         pathPlacement: TextPathPlacement? = null,
+        href: String? = null,
     ) {
         for (run in runs) {
             when (run) {
@@ -486,6 +493,7 @@ internal object TextFlattening {
                             baselineShift = accumulatedShift,
                             style = resolvedTextStyle(parentStyle),
                             textPath = pathPlacement,
+                            href = href,
                         )
                     carry.x = null
                     carry.y = null
@@ -516,6 +524,7 @@ internal object TextFlattening {
                         out,
                         resolving,
                         pathPlacement,
+                        run.href ?: href,
                     )
                 }
 
@@ -549,6 +558,7 @@ internal object TextFlattening {
                             baselineShift = accumulatedShift,
                             style = resolvedTextStyle(trefStyle),
                             textPath = pathPlacement,
+                            href = href,
                         )
                     carry.x = null
                     carry.y = null
@@ -570,6 +580,7 @@ internal object TextFlattening {
                         out,
                         resolving,
                         resolvedPlacement,
+                        href,
                     )
                 }
             }

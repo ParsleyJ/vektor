@@ -211,6 +211,20 @@ public data class Container(
      * coverage layer is required.
      */
     val mask: MaskSpec? = null,
+    /**
+     * The `<a>` hyperlink target this group's source [SvgG] carries
+     * (issue #237, [com.parsleyj.vektor.core.model.SvgG.href]), or
+     * `null` for a container that is not (or does not yet retain) an
+     * anchor target. The Compose adapter's link-activation collector
+     * (`collectLinks` in `vektor-compose`) reads this field to overlay
+     * a clickable region at [bounds]; a non-anchor `<g>`/`<svg>` always
+     * carries `null` here.
+     *
+     * Defaulted, so [withCtm] and `copy` preserve it without a signature
+     * change. `href == null` is the common case — no link overlay is
+     * required.
+     */
+    val href: String? = null,
 ) : Renderable {
     /** The union of mapped child bounds ([bounds]). */
     override val localBounds: Rect get() = bounds

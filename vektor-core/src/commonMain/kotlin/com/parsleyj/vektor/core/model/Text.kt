@@ -38,6 +38,14 @@ public sealed interface SvgTextRun {
      * every pre-#201 consumer behave unchanged; the full lists engage the
      * flattener's per-character mode only when a list has ≥ 2 entries or
      * [rotate] is non-empty.
+     *
+     * [href] carries an inline `<a>` hyperlink's target when this [Tspan]
+     * models an inline anchor (issue #237): inline `<a>` parses as a
+     * transparent, pen-control-free [Tspan] (see
+     * `parseInlineAnchor`) rather than a dedicated run type, so the
+     * hyperlink target rides as an optional field instead of a new
+     * [SvgTextRun] variant. `null` for an ordinary `<tspan>`, or for an
+     * inline `<a>` with no `href`/`xlink:href` attribute.
      */
     public data class Tspan(
         val x: Float? = null,
@@ -67,6 +75,8 @@ public sealed interface SvgTextRun {
         val textLength: Length? = null,
         /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */
         val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
+        /** The inline `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
+        val href: String? = null,
     ) : SvgTextRun
 
     /**

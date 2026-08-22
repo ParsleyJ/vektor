@@ -172,6 +172,25 @@ Two paths: **custom resvg fixtures** (`test-resources/custom-fixtures/`,
 cover; **unit-test-only** for features resvg lacks entirely. The full
 suite-by-suite map is `docs/testing-map.md`.
 
+### `<a>` hyperlink activation (STR-9, #237, ADR-0024)
+
+`href`/`xlink:href` rides as a nullable field on the existing transparent
+carriers instead of a new node type: `SvgG.href` for a container `<a>`
+(#178's transparent `SvgG`) and `Tspan.href` for an inline `<a>` inside
+`<text>`. It threads through projection onto `Container.href` /
+`ResolvedTextRun.href` (an inline anchor's href is inherited by every nested
+tspan/text run under it, nearest enclosing anchor wins). The Compose surface
+is `Vektor(..., onLinkActivate: ((LinkActivation) -> Unit)? = null)`; the pure
+`collectLinks()` walk (mirroring `collectSlots`'s absolute-CTM threading, but
+never pruning a linked container's children) resolves every activatable
+region, and one invisible click-catcher (`LinkOverlayBox`, placed the same
+way `SlotBox` places a slot) is laid over each region to dispatch a tap/click
+to `onLinkActivate` — without replacing the canvas-drawn content the way a
+slot does. Text hit-testing is coarse by construction — an inline anchor's
+region is the whole enclosing `<text>` element's bounds, not the linked run's
+glyph extent (core cannot measure glyphs, R5); per-run/per-glyph precision
+remains a tracked follow-up. Full decision and scope boundary: **ADR-0024**.
+
 ### Requirement-level conformance traceability (ADR-0023)
 
 Complementing the pixel oracles, **SVG 1.1 (Second Edition)** is catalogued as

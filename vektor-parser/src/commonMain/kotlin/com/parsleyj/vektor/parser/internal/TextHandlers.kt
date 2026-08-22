@@ -228,10 +228,13 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
  *
  * Gotcha: without this arm, [parseTextRuns]'s unknown-element skip would
  * silently drop all text content nested inside an inline `<a>`.
+ *
+ * `href`/`xlink:href` is read and retained on the produced
+ * [SvgTextRun.Tspan.href] (issue #237); fully supported, no issue recorded
+ * for a present or absent href.
  */
 private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
-    // Silently consume href — fully supported, no issue recorded.
-    ctx.readHrefAttr()
+    val href = ctx.readHrefAttr()
     val style = ctx.readStyleAttrs()
     val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "a")
     return SvgTextRun.Tspan(
@@ -241,6 +244,7 @@ private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
         dy = 0f,
         runs = runs.toPersistentList(),
         style = style,
+        href = href,
     )
 }
 

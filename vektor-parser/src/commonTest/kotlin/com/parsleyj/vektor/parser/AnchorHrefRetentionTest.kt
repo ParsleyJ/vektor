@@ -1,0 +1,102 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTextRun
+import com.parsleyj.vektor.parse
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+/**
+ * RED — issue #237: `<a>` must retain its hyperlink target through
+ * parse → model instead of discarding it (the #178 behaviour
+ * [AnchorParseTest] still pins: no issue is recorded either way).
+ *
+ * [SvgG.href] and [SvgTextRun.Tspan.href] are the model-side carriers
+ * (see their KDoc); this class specifies that the parser populates them.
+ * It currently fails because `parseAnchor`/`parseInlineAnchor`
+ * (`ContainerHandlers.kt` / `TextHandlers.kt`) still call
+ * `ctx.readHrefAttr()` only to discard the result — the GREEN phase must
+ * thread the read value into `Build.g(..., href = ...)` and
+ * `SvgTextRun.Tspan(..., href = ...)`.
+ *
+ * @covers SVG11.17.2.02
+ */
+class AnchorHrefRetentionTest {
+    // ========================================================
+    // Container <a> — href retention
+    // ========================================================
+
+    @Test
+    fun `container a retains its href attribute on the SvgG`() =
+        runTest {
+            val result =
+                parse("""<svg><a href="https://example.com/target"><rect width="1" height="1"/></a></svg>""")
+            val a = assertIs<SvgG>(result.doc.root.children.single())
+            assertEquals(
+                "https://example.com/target",
+                a.href,
+                "the <a>'s href attribute must be retained on the produced SvgG (issue #237)",
+            )
+        }
+
+    @Test
+    fun `container a retains its xlink href attribute on the SvgG`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
+                        """<a xlink:href="https://example.com/legacy"><circle r="5"/></a></svg>""",
+                )
+            val a = assertIs<SvgG>(result.doc.root.children.single())
+            assertEquals(
+                "https://example.com/legacy",
+                a.href,
+                "the <a>'s xlink:href attribute must be retained on the produced SvgG (issue #237)",
+            )
+        }
+
+    @Test
+    fun `container a without href leaves the SvgG href null and well-formed`() =
+        runTest {
+            val result = parse("""<svg><a><rect width="1" height="1"/></a></svg>""")
+            val a = assertIs<SvgG>(result.doc.root.children.single())
+            assertNull(a.href, "an <a> with no href attribute must project to a null href, not a placeholder")
+            assertEquals(1, a.children.size, "the anchor's child must still be retained")
+        }
+
+    // ========================================================
+    // Inline <a> inside <text> — href retention
+    // ========================================================
+
+    @Test
+    fun `inline a retains its href attribute on the Tspan`() =
+        runTest {
+            val result =
+                parse("""<svg><text x="0" y="0"><a href="https://example.com/inline">Text</a></text></svg>""")
+            val text = assertIs<SvgText>(result.doc.root.children.single())
+            val tspan = assertIs<SvgTextRun.Tspan>(text.runs.single())
+            assertEquals(
+                "https://example.com/inline",
+                tspan.href,
+                "an inline <a>'s href must be retained on the produced Tspan (issue #237)",
+            )
+        }
+
+    @Test
+    fun `inline a without href leaves the Tspan href null and well-formed`() =
+        runTest {
+            val result = parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
+            val text = assertIs<SvgText>(result.doc.root.children.single())
+            val tspan = assertIs<SvgTextRun.Tspan>(text.runs.single())
+            assertNull(tspan.href, "an inline <a> with no href attribute must project to a null href")
+            assertEquals(
+                "Text",
+                assertIs<SvgTextRun.Text>(tspan.runs.single()).content,
+                "the inline anchor's text content must still be retained",
+            )
+        }
+}

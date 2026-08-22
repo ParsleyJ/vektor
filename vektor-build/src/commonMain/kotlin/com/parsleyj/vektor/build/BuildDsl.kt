@@ -209,11 +209,13 @@ public fun g(
     transform: Affine = Affine.identity(),
     style: Style = Style(),
     id: String? = null,
+    /** The `<a>` hyperlink target this group carries (issue #237), or `null`. */
+    href: String? = null,
     block: context(ContainerScope) () -> Unit = {},
 ): SvgG {
     val inner = ContainerScope()
     with(inner) { block() }
-    return Build.g(inner.children.toPersistentList(), style, transform, id).also(scope.children::add)
+    return Build.g(inner.children.toPersistentList(), style, transform, id, href).also(scope.children::add)
 }
 
 /**
