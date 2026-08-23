@@ -1,0 +1,223 @@
+package com.parsleyj.vektor.core.style
+
+import com.parsleyj.vektor.core.geometry.Length
+import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.model.MaskType
+import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.Paint
+import kotlinx.collections.immutable.persistentListOf
+
+/**
+ * Shared test fixture for the presentation-property descriptor-table
+ * tests: one non-initial, mutually-distinguishable value per [Style] field,
+ * defined once and exposed two ways — as a fully-populated [style] and as
+ * [valuesByCssName] keyed by CSS name for table-driven row lookups.
+ *
+ * Every value here is deliberately DIFFERENT from that field's SVG initial
+ * value (see [SvgInitialValues] / the doc comments on [Style]'s
+ * properties), so a silent reset-to-null, a wrong-inherit, or a
+ * missing/duplicated table row is detectable field-by-field instead of
+ * being masked by a coincidental match with the initial value.
+ *
+ * `internal` (module-visible across packages, not just this file's
+ * package) so both the `core.style` table/cascade tests and the
+ * `core.projection` fold test can share one definition — see the
+ * no-local-functions/DRY house rule.
+ */
+internal object PresentationPropertyFixtures {
+    val fill: Paint = Paint.Solid(Color.Resolved(0.10f, 0.20f, 0.30f, 1f))
+    val stroke: Paint = Paint.Solid(Color.Resolved(0.40f, 0.50f, 0.60f, 1f))
+    val strokeWidth: Float = 7f
+    val strokeLineCap: StrokeLineCap = StrokeLineCap.Round
+    val strokeLineJoin: StrokeLineJoin = StrokeLineJoin.Round
+    val strokeMiterLimit: Float = 9f
+    val strokeDashArray = persistentListOf(3f, 1f)
+    val strokeDashOffset: Float = 5f
+    val fillOpacity: Float = 0.6f
+    val strokeOpacity: Float = 0.7f
+    val opacity: Float = 0.8f
+    val fillRule: FillRule = FillRule.EvenOdd
+    val color: Color = Color.Resolved(0.15f, 0.25f, 0.35f, 1f)
+    val clipPath: ClipPathValue = ClipPathValue.Ref("clipA")
+    val clip: ClipValue =
+        ClipValue.Rect(
+            top = ClipEdge.Offset(Length(1f, LengthUnit.PX)),
+            right = ClipEdge.Auto,
+            bottom = ClipEdge.Offset(Length(2f, LengthUnit.PX)),
+            left = ClipEdge.Auto,
+        )
+    val clipRule: FillRule = FillRule.EvenOdd
+    val filter: FilterValue = FilterValue.Ref("filterA")
+    val mask: MaskValue = MaskValue.Ref("maskA")
+    val maskType: MaskType = MaskType.ALPHA
+    val fontFamily: String = "Consolas"
+    val fontSize: Float = 42f
+    val fontWeight: Int = 700
+    val fontStyle: FontStyle = FontStyle.ITALIC
+    val fontStretch: FontStretch = FontStretch.Condensed
+    val fontVariant: FontVariant = FontVariant.SMALL_CAPS
+    val fontKerning: FontKerning = FontKerning.NONE
+    val textAnchor: TextAnchor = TextAnchor.END
+    val textDecoration: TextDecoration = TextDecoration(underline = true, overline = false, lineThrough = true)
+    val letterSpacing: Float = 3f
+    val wordSpacing: Float = 4f
+    val baselineShift: BaselineShift = BaselineShift.Sub
+    val mixBlendMode: BlendMode = BlendMode.Multiply
+    val isolation: Isolation = Isolation.ISOLATE
+    val overflow: Overflow = Overflow.VISIBLE
+    val display: Display = Display.None
+    val visibility: Visibility = Visibility.Hidden
+    val paintOrder = persistentListOf(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE)
+    val markerStart: String = "mStart"
+    val markerMid: String = "mMid"
+    val markerEnd: String = "mEnd"
+    val imageRendering: ImageRendering = ImageRendering.Pixelated
+    val shapeRendering: ShapeRendering = ShapeRendering.CrispEdges
+    val transformOrigin: TransformOrigin =
+        TransformOrigin(x = OriginComponent.Percent(0.25f), y = OriginComponent.Percent(0.75f))
+    val direction: Direction = Direction.RTL
+    val writingMode: WritingMode = WritingMode.VERTICAL_RL
+    val dominantBaseline: DominantBaseline = DominantBaseline.HANGING
+    val alignmentBaseline: AlignmentBaseline = AlignmentBaseline.MIDDLE
+    val unicodeBidi: UnicodeBidi = UnicodeBidi.BIDI_OVERRIDE
+    val vectorEffect: VectorEffect = VectorEffect.NonScalingStroke
+    val viewportFill: Paint = Paint.Solid(Color.Resolved(0.9f, 0.8f, 0.7f, 1f))
+    val viewportFillOpacity: Float = 0.33f
+
+    /** A [Style] with every one of the 51 fields set to its fixture value above. */
+    val style: Style =
+        Style(
+            fill = fill,
+            stroke = stroke,
+            strokeWidth = strokeWidth,
+            strokeLineCap = strokeLineCap,
+            strokeLineJoin = strokeLineJoin,
+            strokeMiterLimit = strokeMiterLimit,
+            strokeDashArray = strokeDashArray,
+            strokeDashOffset = strokeDashOffset,
+            fillOpacity = fillOpacity,
+            strokeOpacity = strokeOpacity,
+            opacity = opacity,
+            fillRule = fillRule,
+            color = color,
+            clipPath = clipPath,
+            clip = clip,
+            clipRule = clipRule,
+            filter = filter,
+            mask = mask,
+            maskType = maskType,
+            fontFamily = fontFamily,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            fontStyle = fontStyle,
+            fontStretch = fontStretch,
+            fontVariant = fontVariant,
+            fontKerning = fontKerning,
+            textAnchor = textAnchor,
+            textDecoration = textDecoration,
+            letterSpacing = letterSpacing,
+            wordSpacing = wordSpacing,
+            baselineShift = baselineShift,
+            mixBlendMode = mixBlendMode,
+            isolation = isolation,
+            overflow = overflow,
+            display = display,
+            visibility = visibility,
+            paintOrder = paintOrder,
+            markerStart = markerStart,
+            markerMid = markerMid,
+            markerEnd = markerEnd,
+            imageRendering = imageRendering,
+            shapeRendering = shapeRendering,
+            transformOrigin = transformOrigin,
+            direction = direction,
+            writingMode = writingMode,
+            dominantBaseline = dominantBaseline,
+            alignmentBaseline = alignmentBaseline,
+            unicodeBidi = unicodeBidi,
+            vectorEffect = vectorEffect,
+            viewportFill = viewportFill,
+            viewportFillOpacity = viewportFillOpacity,
+        )
+
+    /**
+     * The same 51 values as [style], keyed by CSS name — for table-driven
+     * tests that look a value up by [StyleProp.cssName] rather than by
+     * field name.
+     */
+    val valuesByCssName: Map<String, Any?> =
+        mapOf(
+            "fill" to fill,
+            "stroke" to stroke,
+            "stroke-width" to strokeWidth,
+            "stroke-linecap" to strokeLineCap,
+            "stroke-linejoin" to strokeLineJoin,
+            "stroke-miterlimit" to strokeMiterLimit,
+            "stroke-dasharray" to strokeDashArray,
+            "stroke-dashoffset" to strokeDashOffset,
+            "fill-opacity" to fillOpacity,
+            "stroke-opacity" to strokeOpacity,
+            "opacity" to opacity,
+            "fill-rule" to fillRule,
+            "color" to color,
+            "clip-path" to clipPath,
+            "clip" to clip,
+            "clip-rule" to clipRule,
+            "filter" to filter,
+            "mask" to mask,
+            "mask-type" to maskType,
+            "font-family" to fontFamily,
+            "font-size" to fontSize,
+            "font-weight" to fontWeight,
+            "font-style" to fontStyle,
+            "font-stretch" to fontStretch,
+            "font-variant" to fontVariant,
+            "font-kerning" to fontKerning,
+            "text-anchor" to textAnchor,
+            "text-decoration" to textDecoration,
+            "letter-spacing" to letterSpacing,
+            "word-spacing" to wordSpacing,
+            "baseline-shift" to baselineShift,
+            "mix-blend-mode" to mixBlendMode,
+            "isolation" to isolation,
+            "overflow" to overflow,
+            "display" to display,
+            "visibility" to visibility,
+            "paint-order" to paintOrder,
+            "marker-start" to markerStart,
+            "marker-mid" to markerMid,
+            "marker-end" to markerEnd,
+            "image-rendering" to imageRendering,
+            "shape-rendering" to shapeRendering,
+            "transform-origin" to transformOrigin,
+            "direction" to direction,
+            "writing-mode" to writingMode,
+            "dominant-baseline" to dominantBaseline,
+            "alignment-baseline" to alignmentBaseline,
+            "unicode-bidi" to unicodeBidi,
+            "vector-effect" to vectorEffect,
+            "viewport-fill" to viewportFill,
+            "viewport-fill-opacity" to viewportFillOpacity,
+        )
+
+    /**
+     * Writes [value] into [acc] through [row]'s type-erased [StyleProp.writeInto].
+     *
+     * `writeInto` uses its type parameter contravariantly (a function
+     * parameter), so a `StyleProp<*>` star-projects it to
+     * `(StyleAccumulator, Nothing?) -> Unit` — safe for `null` only. The
+     * unchecked cast is required to drive it generically from a
+     * `List<StyleProp<*>>`; it is sound here because [value] always comes
+     * from [valuesByCssName], which was built against the same fields the
+     * production row list describes.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun writeRowValue(
+        row: StyleProp<*>,
+        acc: StyleAccumulator,
+        value: Any?,
+    ) {
+        val write = row.writeInto as (StyleAccumulator, Any?) -> Unit
+        write(acc, value)
+    }
+}

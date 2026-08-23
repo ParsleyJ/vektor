@@ -4837,6 +4837,8 @@ final object com.parsleyj.vektor.core.model/Attributes { // com.parsleyj.vektor.
         final fun <get-Transform>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgNode, com.parsleyj.vektor.core.geometry/Affine> // com.parsleyj.vektor.core.model/Attributes.Transform.<get-Transform>|<get-Transform>(){}[0]
 }
 
+final val com.parsleyj.vektor.core.style/presentationPropertyNames // com.parsleyj.vektor.core.style/presentationPropertyNames|@com.parsleyj.vektor.core.style.Style.Companion{}presentationPropertyNames[0]
+    final fun (com.parsleyj.vektor.core.style/Style.Companion).<get-presentationPropertyNames>(): kotlin.collections/Set<kotlin/String> // com.parsleyj.vektor.core.style/presentationPropertyNames.<get-presentationPropertyNames>|<get-presentationPropertyNames>@com.parsleyj.vektor.core.style.Style.Companion(){}[0]
 final val com.parsleyj.vektor.core/NoopIssueSink // com.parsleyj.vektor.core/NoopIssueSink|{}NoopIssueSink[0]
     final fun <get-NoopIssueSink>(): com.parsleyj.vektor.core/IssueSink // com.parsleyj.vektor.core/NoopIssueSink.<get-NoopIssueSink>|<get-NoopIssueSink>(){}[0]
 final val com.parsleyj.vektor.core/description // com.parsleyj.vektor.core/description|@com.parsleyj.vektor.core.model.SvgDocument{}description[0]
