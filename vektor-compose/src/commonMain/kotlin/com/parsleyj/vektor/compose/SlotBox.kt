@@ -22,6 +22,8 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.anyNode
+import com.parsleyj.vektor.core.projection.walk
 import kotlin.math.PI
 import kotlin.math.roundToInt
 
@@ -177,12 +179,11 @@ internal class PlacedSlot(
 
 /** True when this canvas tree holds any [SlotMarker] at any depth. */
 internal fun List<Renderable>.anySlot(): Boolean =
-    any { node ->
+    anyNode { node ->
         when (node) {
             is SlotMarker -> true
 
-            is Container -> node.children.anySlot()
-
+            is Container,
             is PathLike,
             is ImageLike,
             is TextLike,
@@ -210,19 +211,7 @@ internal fun List<Renderable>.collectSlots(
     onIssue: (SvgIssue) -> Unit,
 ): List<PlacedSlot> {
     val out = ArrayList<PlacedSlot>()
-    accumulateSlots(this, Affine.identity(), resolver, onIssue, out)
-    return out
-}
-
-private fun accumulateSlots(
-    tree: List<Renderable>,
-    parent: Affine,
-    resolver: SlotResolver,
-    onIssue: (SvgIssue) -> Unit,
-    out: MutableList<PlacedSlot>,
-) {
-    for (node in tree) {
-        val abs = parent * node.ctm
+    walk(Affine.identity()) { node, abs ->
         when (node) {
             is SlotMarker -> {
                 // Single resolution point: call content once per matched
@@ -261,16 +250,12 @@ private fun accumulateSlots(
                 }
             }
 
-            is Container -> {
-                accumulateSlots(node.children, abs, resolver, onIssue, out)
-            }
-
+            is Container,
             is PathLike,
             is ImageLike,
             is TextLike,
-            -> {
-                Unit
-            }
+            -> Unit
         }
     }
+    return out
 }

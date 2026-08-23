@@ -80,7 +80,6 @@
     <ID>NestedBlockDepth:GradientPatternHandlers.kt:private fun parseGradientStops: List&lt;SvgStop&gt;</ID>
     <ID>NestedBlockDepth:PathBounds.kt:internal fun pathTightBounds: Rect?</ID>
     <ID>NestedBlockDepth:PathTranslator.kt:PathTranslator$private fun build: Path</ID>
-    <ID>NestedBlockDepth:SlotBox.kt:private fun accumulateSlots</ID>
     <ID>NestedBlockDepth:TextHandlers.kt:private fun parseTextRuns: List&lt;SvgTextRun&gt;</ID>
     <ID>NestedBlockDepth:XmlPull.kt:XmlPull$fun next: XmlEvent</ID>
     <ID>NestedBlockDepth:XmlPull.kt:XmlPull$private fun readAttributes</ID>

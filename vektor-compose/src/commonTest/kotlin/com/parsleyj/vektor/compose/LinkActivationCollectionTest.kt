@@ -27,11 +27,10 @@ import kotlin.test.assertTrue
  * region — the same role [collectSlots] plays for slot dispatch, minus the
  * subtree replacement (a link's children keep drawing normally).
  *
- * `collectLinks` is currently an unimplemented stub (`TODO()`); every test
- * here fails with that `NotImplementedError` today. GREEN must walk
- * [Container]/[TextLike] (mirroring [accumulateSlots]'s absolute-CTM
- * threading) and produce one [LinkActivation] per [Container.href] and
- * one per distinct [ResolvedTextRun.href] within a [TextLike].
+ * `collectLinks` walks the projected tree via the shared `walk` seam
+ * (mirroring [collectSlots]'s absolute-CTM threading) and produces one
+ * [LinkActivation] per [Container.href] and one per distinct
+ * [ResolvedTextRun.href] within a [TextLike].
  */
 class LinkActivationCollectionTest {
     private fun leafPath(bounds: Rect): PathLike =

@@ -2968,6 +2968,10 @@ public abstract interface class com/parsleyj/vektor/core/projection/Renderable {
 }
 
 public final class com/parsleyj/vektor/core/projection/RenderableKt {
+	public static final fun anyNode (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Z
+	public static final fun forEachNode (Ljava/util/List;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun forEachNode$default (Ljava/util/List;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun walk (Ljava/util/List;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlin/jvm/functions/Function2;)V
 	public static final fun withCtm (Lcom/parsleyj/vektor/core/projection/Renderable;Lcom/parsleyj/vektor/core/geometry/Affine;)Lcom/parsleyj/vektor/core/projection/Renderable;
 }
 

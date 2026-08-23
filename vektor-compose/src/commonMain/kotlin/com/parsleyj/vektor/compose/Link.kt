@@ -15,6 +15,8 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.anyNode
+import com.parsleyj.vektor.core.projection.walk
 
 // Link activation (issue #237): the Compose activation hook for `<a>`
 // hyperlinks. Modeled after the SlotResolver/SlotBox precedent
@@ -70,7 +72,23 @@ public data class LinkActivation(
  */
 internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
     val out = ArrayList<LinkActivation>()
-    accumulateLinks(this, Affine.identity(), out)
+    walk(Affine.identity()) { node, abs ->
+        when (node) {
+            is Container ->
+                node.href?.let { out += LinkActivation(it, node.bounds, abs) } ?: Unit
+
+            is TextLike -> {
+                node.runs.mapNotNull { it.href }.distinct().forEach { href ->
+                    out += LinkActivation(href, node.localBounds, abs)
+                }
+            }
+
+            is PathLike,
+            is ImageLike,
+            is SlotMarker,
+            -> Unit
+        }
+    }
     return out
 }
 
@@ -83,9 +101,9 @@ internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
  * the slot overlay.
  */
 internal fun List<Renderable>.anyLink(): Boolean =
-    any { node ->
+    anyNode { node ->
         when (node) {
-            is Container -> node.href != null || node.children.anyLink()
+            is Container -> node.href != null
 
             is TextLike -> node.runs.any { it.href != null }
 
@@ -95,35 +113,6 @@ internal fun List<Renderable>.anyLink(): Boolean =
             -> false
         }
     }
-
-private fun accumulateLinks(
-    tree: List<Renderable>,
-    parent: Affine,
-    out: MutableList<LinkActivation>,
-) {
-    for (node in tree) {
-        val abs = parent * node.ctm
-        when (node) {
-            is Container -> {
-                node.href?.let { out += LinkActivation(it, node.bounds, abs) }
-                accumulateLinks(node.children, abs, out)
-            }
-
-            is TextLike -> {
-                node.runs.mapNotNull { it.href }.distinct().forEach { href ->
-                    out += LinkActivation(href, node.localBounds, abs)
-                }
-            }
-
-            is PathLike,
-            is ImageLike,
-            is SlotMarker,
-            -> {
-                Unit
-            }
-        }
-    }
-}
 
 /**
  * Lay an invisible click-catcher over the canvas at [link]'s region and
