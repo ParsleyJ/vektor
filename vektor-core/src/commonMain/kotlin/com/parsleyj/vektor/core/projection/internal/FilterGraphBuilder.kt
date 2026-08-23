@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
+import com.parsleyj.vektor.core.projection.ProjectionScope
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -30,7 +31,7 @@ internal fun buildGraph(
     primitives: ImmutableList<FilterPrimitive>,
     onIssue: IssueSink,
     ctx: UnitsContext,
-    fragments: FragmentLowering?,
+    scope: ProjectionScope,
     linearRgb: Boolean,
 ): FilterGraphSpec? {
     if (primitives.isEmpty()) return null
@@ -96,7 +97,7 @@ internal fun buildGraph(
         effective[index] = subregion
         nodes +=
             FilterNodeSpec(
-                op = primitiveToSpec(primitive, ctx, onIssue, fragments),
+                op = primitiveToSpec(primitive, ctx, onIssue, scope),
                 inputs = inputs,
                 subregion = subregion,
             )

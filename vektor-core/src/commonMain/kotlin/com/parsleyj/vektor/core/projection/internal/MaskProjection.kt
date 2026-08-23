@@ -9,41 +9,25 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MaskUnits
-import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgMask
-import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.withTransform
 import com.parsleyj.vektor.core.projection.MaskSpec
+import com.parsleyj.vektor.core.projection.ProjectionMode
+import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.MaskValue
 import kotlinx.collections.immutable.toPersistentList
-
-/**
- * Dependency-injection seam that lowers one `<mask>` child [node] (with
- * the current cycle-guard [visited] set) into a [Renderable], breaking
- * the recursion between [MaskProjection] and the main projection
- * dispatcher without a hard dependency between them.
- *
- * Mask children are projected with filters enabled — they contribute
- * full pixel coverage, not only silhouette geometry. Distinct from
- * [ClipChildLowering], which projects clip children with
- * silhouette-only mode (`ProjectionMode.ClipSilhouette`).
- */
-internal fun interface MaskChildLowering {
-    operator fun invoke(
-        node: SvgNode,
-        visited: Set<String>,
-    ): Renderable?
-}
 
 /**
  * Resolves a `mask` reference to a [MaskResolution], computing the
  * region rect and content CTM relative to the masked element's bounding
  * box. Stateless; called once per masked node during projection.
  *
- * The projection dispatcher passes the injected [MaskChildLowering]
- * callback into every [resolve] call, so this object never depends
- * directly on the dispatcher. Mirrors [ClipProjection].
+ * Mask children are projected with filters enabled — through
+ * [ProjectionScope.lower] in [ProjectionMode.Rendered] — they contribute
+ * full pixel coverage, not only silhouette geometry. Distinct from
+ * [ClipProjection], which projects clip children with silhouette-only mode
+ * ([ProjectionMode.ClipSilhouette]).
  */
 internal object MaskProjection {
     /**
@@ -118,11 +102,9 @@ internal object MaskProjection {
      *   Defaults to the CSS `medium` 16 for callers with no font context.
      */
     fun resolve(
-        doc: SvgDocument,
+        scope: ProjectionScope,
         mask: MaskValue?,
         targetBounds: Rect,
-        visited: Set<String>,
-        lower: MaskChildLowering,
         fontSize: Float = 16f,
     ): MaskResolution {
         val refId =
@@ -130,12 +112,13 @@ internal object MaskProjection {
                 null, MaskValue.None -> return MaskResolution.None
                 is MaskValue.Ref -> mask.id
             }
+        val visited = scope.visited
         if (refId in visited) return MaskResolution.None
-        val maskNode = doc.maskById(refId) ?: return MaskResolution.None
+        val maskNode = scope.doc.maskById(refId) ?: return MaskResolution.None
         val nextVisited = visited + refId
         val region = computeRegion(maskNode, targetBounds, fontSize)
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
-        val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, lower)
+        val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope)
         if (renderables.isEmpty()) return MaskResolution.Hidden
         val maskType = maskNode.style.maskType ?: MaskType.LUMINANCE
         val spec = MaskSpec(content = renderables.toPersistentList(), region = region, maskType = maskType)
@@ -257,7 +240,8 @@ internal object MaskProjection {
         }
 
     /**
-     * Project each child of [maskNode] through [lower], with [contentCtm]
+     * Project each child of [maskNode] through [scope]'s
+     * [ProjectionScope.lower] in [ProjectionMode.Rendered], with [contentCtm]
      * pre-multiplied into the child's node-local transform. Children that
      * project to `null` (definitional, degenerate, invisible) are dropped.
      */
@@ -265,9 +249,9 @@ internal object MaskProjection {
         maskNode: SvgMask,
         nextVisited: Set<String>,
         contentCtm: Affine,
-        lower: MaskChildLowering,
+        scope: ProjectionScope,
     ): List<Renderable> =
         maskNode.children.mapNotNull { child ->
-            lower(child.withTransform(contentCtm * child.transform), nextVisited)
+            scope.lower(child.withTransform(contentCtm * child.transform), nextVisited, ProjectionMode.Rendered)
         }
 }

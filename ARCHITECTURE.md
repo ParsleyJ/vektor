@@ -127,11 +127,16 @@ per-concern lowering was split out (#267) into stateless collaborators that take
 a `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
 bundle, `projection/ProjectionScope.kt`):
 `internal/ShapeProjection.kt` (the seven shape leaves),
-`internal/ImageProjection.kt`, `internal/TextProjection.kt`,
-`internal/ContainerProjection.kt`, `internal/EffectWrapping.kt` (the
-clip/filter/mask/marker wrap tail) and `internal/TransformPivot.kt`, with the
-memo-key/cull machinery in `projection/DefsEpoch.kt` and
-`projection/ViewportCulling.kt`. Together they:
+`internal/ImageProjection.kt`, the file-level `projectText` in
+`ProjectGeometry.kt`, `internal/ContainerProjection.kt`,
+`internal/EffectWrapping.kt` (the clip/filter/mask/marker wrap tail) and
+`internal/TransformPivot.kt`, with the memo-key/cull machinery in
+`projection/DefsEpoch.kt` and `projection/ViewportCulling.kt`. Every
+collaborator that needs to re-enter the walk (clip-path children, mask
+children, `feImage` fragments, `<marker>` bodies) does so through the single
+seam `ProjectionScope.lower` (arch-review-2/projection-scope-seam) rather than
+holding a reference to the projector — see its KDoc for the
+Rendered-vs-ClipSilhouette rule. Together they:
 
 - resolve CTMs and the style cascade to concrete values,
 - expand `<use>` (`ExpandUses.kt`) and synthesize `<marker>` instances

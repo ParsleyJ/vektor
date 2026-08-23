@@ -18,9 +18,12 @@ referencing document.
 
 ## Decision 1 — fragments lower at projection through the existing `visited` set
 
-`FilterProjection.resolve` accepts an optional `FragmentLowering` callback;
-the projection walk supplies one (`ProjectionScope.fragments()`, in
-`projection/ProjectionScope.kt`) that:
+`FilterProjection.resolve` reaches a fragment reference through
+`FilterProjection.resolveFragment` (relocated onto the shared
+[`ProjectionScope.lower`](../../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectionScope.kt)
+seam by arch-review-2/projection-scope-seam; formerly a
+`FragmentLowering` callback supplied via `ProjectionScope.fragments()`),
+which:
 
 1. refuses any id already in the projection's ambient `visited` set (the
    same set that guards `<use>` and `clip-path` cycles) — reporting one

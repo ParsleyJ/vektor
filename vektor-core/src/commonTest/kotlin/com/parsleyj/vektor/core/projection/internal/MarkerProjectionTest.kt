@@ -450,7 +450,7 @@ class MarkerProjectionTest {
                 onIssue = sink.asIssueSink(),
             )
 
-        val clipBox = tagged.single().third.let(::assertNotNull)
+        val clipBox = tagged.single().clipBox.let(::assertNotNull)
         assertEquals(3f, clipBox.x, absoluteTolerance = 0.001f, message = "clip x must be the viewBox min-x (content space)")
         assertEquals(6f, clipBox.y, absoluteTolerance = 0.001f, message = "clip y must be the viewBox min-y (content space)")
         assertEquals(14f, clipBox.width, absoluteTolerance = 0.001f, message = "clip width must be the viewBox width (content space)")
@@ -475,7 +475,7 @@ class MarkerProjectionTest {
                 onIssue = sink.asIssueSink(),
             )
 
-        val clipBox = tagged.single().third.let(::assertNotNull)
+        val clipBox = tagged.single().clipBox.let(::assertNotNull)
         assertEquals(Rect(0f, 0f, 3f, 3f), clipBox, "no-viewBox marker clip must be the untransformed viewport box")
     }
 

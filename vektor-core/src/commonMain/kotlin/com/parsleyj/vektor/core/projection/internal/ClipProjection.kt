@@ -27,7 +27,8 @@ import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.ProjectionMode
+import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.BasicShape
@@ -44,26 +45,10 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.sqrt
 
 /**
- * The injected back-edge that breaks the projector↔clip recursion: lowers a
- * single clipPath child [node] (with the current cycle-guard [visited] set)
- * into a [Renderable] using the dispatcher's normal `project` walk, without
- * `ClipProjection` depending on `BasicShapesProjectGeometry`.
- *
- * The dispatcher passes `ClipChildLowering { n, v -> project(n, v) }` into
- * every [ClipProjection.resolve] call.
- */
-internal fun interface ClipChildLowering {
-    operator fun invoke(
-        node: SvgNode,
-        visited: Set<String>,
-    ): Renderable?
-}
-
-/**
  * `clip-path` reference resolution. A stateless collaborator of
  * `BasicShapesProjectGeometry` (the projection-stage contract owner) that
- * depends only on the [SvgDocument] and the injected [ClipChildLowering] —
- * never on the class or the slot gate.
+ * re-enters the walk only through [ProjectionScope.lower] — never on the
+ * class or the slot gate.
  */
 internal object ClipProjection {
     /** Outcome of resolving an element's `clip-path` reference. */
@@ -108,14 +93,30 @@ internal object ClipProjection {
      * repeating edge (the [visited] set still guarantees termination).
      */
     fun resolve(
-        doc: SvgDocument,
+        scope: ProjectionScope,
+        clipPath: ClipPathValue?,
+        targetBounds: Rect,
+        strokeWidth: Float = 0f,
+        fontSize: Float = 16f,
+    ): ClipResolution = resolveWithVisited(scope, clipPath, targetBounds, scope.visited, strokeWidth, fontSize)
+
+    /**
+     * The actual recursive resolver, threading an explicit [visited] set
+     * rather than re-reading [ProjectionScope.visited] on every call: the
+     * `ownIntersect` self-recursion below extends [visited] with the ref id
+     * BEFORE recursing, and re-reading `scope.visited` there would silently
+     * drop that extension, regressing the clipPath-on-clipPath cycle guard
+     * (arch-review-2, projection-scope-seam, gotcha #6).
+     */
+    private fun resolveWithVisited(
+        scope: ProjectionScope,
         clipPath: ClipPathValue?,
         targetBounds: Rect,
         visited: Set<String>,
-        lower: ClipChildLowering,
         strokeWidth: Float = 0f,
         fontSize: Float = 16f,
     ): ClipResolution {
+        val doc = scope.doc
         val refId =
             when (clipPath) {
                 null -> {
@@ -157,7 +158,7 @@ internal object ClipProjection {
         val baseCtm = clipNode.transform * unitsCtm
         val children = mutableListOf<ClipChild>()
         for (child in clipNode.children) {
-            when (val lowered = lower(child, nextVisited)) {
+            when (val lowered = scope.lower(child, nextVisited, ProjectionMode.ClipSilhouette)) {
                 is PathLike -> {
                     children +=
                         ClipChild(
@@ -196,7 +197,7 @@ internal object ClipProjection {
         }
         if (children.isEmpty()) return ClipResolution.Hidden
         val ownIntersect =
-            when (val r = resolve(doc, clipNode.style.clipPath, targetBounds, nextVisited, lower, fontSize = fontSize)) {
+            when (val r = resolveWithVisited(scope, clipNode.style.clipPath, targetBounds, nextVisited, fontSize = fontSize)) {
                 ClipResolution.None -> null
                 is ClipResolution.Clipped -> r.definition
                 ClipResolution.Hidden -> return ClipResolution.Hidden

@@ -121,8 +121,9 @@ declare `viewBox`.
   logic. Pivot resolution is wholly contained in
   `projection/internal/TransformPivot.kt` — `pivotedCtm` is called at every leaf
   and container assembly site (`ShapeProjection.pathLike`,
-  `ContainerProjection.container`, `TextProjection.text`,
-  `ImageProjection.image`).
+  `ContainerProjection.container`, `projectText` (formerly
+  `TextProjection.text`, folded into `ProjectGeometry.kt` by
+  arch-review-2/projection-scope-seam), `ImageProjection.image`).
 - **Known limitation — `transform-origin` on reference elements (deferred):**
   `transform-origin` on `<clipPath>` (pivoting `clipPathUnits`),
   `<linearGradient>` / `<radialGradient>` (pivoting `gradientTransform`),

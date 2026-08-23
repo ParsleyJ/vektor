@@ -27,7 +27,7 @@ import kotlinx.collections.immutable.toPersistentList
  * TOP of it — `filter`, `mask`, and `marker-*`.
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`. Where
- * [ShapeProjection] / [ImageProjection] / [TextProjection] answer "what shape
+ * [ShapeProjection] / [ImageProjection] / the `<text>` lowering answer "what shape
  * is this element", this object answers "what is wrapped around it", and the
  * order it does so in IS the SVG compositing stack — see [wrap].
  *
@@ -35,9 +35,8 @@ import kotlinx.collections.immutable.toPersistentList
  * (mask children, `feImage` fragments, marker bodies), never through the
  * projector directly.
  *
- * **Gotcha:** all three wraps are no-ops in [ProjectionMode.ClipSilhouette].
- * Per SVG spec, `<clipPath>` children contribute only silhouette geometry, so
- * filter, mask and markers have no effect on them.
+ * **Gotcha:** all three wraps are no-ops in [ProjectionMode.ClipSilhouette] —
+ * see [ProjectionScope.lower] for the rule.
  */
 internal object EffectWrapping {
     /**
@@ -48,14 +47,10 @@ internal object EffectWrapping {
      * mask( filter( raw ) )
      * ```
      *
-     * Both wraps are no-ops in [ProjectionMode.ClipSilhouette] (clip-path
-     * children bypass both filter and mask — they contribute only
-     * silhouette geometry), or when [raw] is `null` (degenerate / culled
-     * shape). Consolidates the repeated nesting across every leaf arm.
-     *
-     * **Gotcha:** [ProjectionMode.ClipSilhouette] also suppresses the mask wrap,
-     * so `<clipPath>` children are never masked. This matches SVG spec §14:
-     * only rendered content participates in masking.
+     * Both wraps are no-ops in [ProjectionMode.ClipSilhouette] (see
+     * [ProjectionScope.lower] for the rule), or when [raw] is `null`
+     * (degenerate / culled shape). Consolidates the repeated nesting across
+     * every leaf arm.
      */
     fun wrap(
         style: Style,
@@ -86,9 +81,8 @@ internal object EffectWrapping {
      * shape child).
      *
      * @param mode in [ProjectionMode.ClipSilhouette], marker expansion is skipped and
-     *   [shapeRenderable] is returned unchanged. Per SVG spec, `<clipPath>` children
-     *   contribute only their silhouette geometry — markers (like filter and mask) have
-     *   no effect. Mirrors the silhouette guard in [wrapWithMask].
+     *   [shapeRenderable] is returned unchanged — see [ProjectionScope.lower] for the
+     *   rule. Mirrors the silhouette guard in [wrapWithMask].
      */
     fun withMarkers(
         shapeRenderable: Renderable?,
@@ -137,8 +131,8 @@ internal object EffectWrapping {
      *
      * Returns `null` when:
      * - [child] is `null` (degenerate or culled leaf),
-     * - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip-path
-     *   child; `<clipPath>` children skip masking per SVG spec §14), or
+     * - [mode] is [ProjectionMode.ClipSilhouette] — see [ProjectionScope.lower]
+     *   for the rule, or
      * - the mask resolves to [MaskProjection.MaskResolution.Hidden] (empty
      *   `<mask>` → fully-transparent coverage → element renders nothing).
      *
@@ -169,11 +163,9 @@ internal object EffectWrapping {
             when (
                 val mask =
                     MaskProjection.resolve(
-                        scope.doc,
+                        scope,
                         style.mask,
                         childBounds,
-                        scope.visited,
-                        scope.maskChildren(),
                         fontSize = style.resolved().fontSize,
                     )
             ) {
@@ -197,7 +189,8 @@ internal object EffectWrapping {
      * effect when the source [style] references a filter that resolves
      * successfully. Returns [child] unchanged when:
      *   - [child] is null (degenerate leaf),
-     *   - [mode] is [ProjectionMode.ClipSilhouette] (caller is projecting a clip child),
+     *   - [mode] is [ProjectionMode.ClipSilhouette] — see [ProjectionScope.lower]
+     *     for the rule,
      *   - `style.filter` is null (no filter reference), or
      *   - the filter reference cannot be resolved (an issue is already
      *     reported inside [FilterProjection.resolve]).
@@ -226,12 +219,9 @@ internal object EffectWrapping {
         val childBounds = child.localBounds
         val effect =
             FilterProjection.resolve(
-                scope.doc,
+                scope,
                 style.filter,
-                scope.onIssue,
                 subjectBounds = childBounds,
-                viewport = scope.rootViewBox,
-                fragments = scope.fragments(),
             ) ?: return child
         val wrappedChild = child.withCtm(Affine.identity())
         val groupOpacity: Float
@@ -266,7 +256,7 @@ internal object EffectWrapping {
      * WITHOUT touching [MarkerProjection], so un-markered shapes project
      * byte-identically to the pre-#185 path. When a ref is present, synthesis
      * delegates to [MarkerProjection.expandTagged], whose synthesised `<g>` nodes
-     * are each re-projected through [ProjectionScope.lowerGuarded] back into
+     * are each re-projected through [ProjectionScope.lower] back into
      * [Renderable]s.
      */
     private fun expandMarkers(
@@ -297,8 +287,10 @@ internal object EffectWrapping {
         // Apply the overflow clip directly rather than via a document-lookup
         // clip-path reference, since projection-time synthetic nodes are not
         // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).
-        return syntheticNodes.mapNotNull { (g, markerId, clipBox) ->
-            val renderable = scope.lowerGuarded(g, markerId)
+        return syntheticNodes.mapNotNull { instance ->
+            val renderable =
+                scope.lower(instance.node, scope.visited + instance.markerId, ProjectionMode.Rendered)
+            val clipBox = instance.clipBox
             if (clipBox != null && renderable is Container) {
                 val clipChild =
                     ClipChild(

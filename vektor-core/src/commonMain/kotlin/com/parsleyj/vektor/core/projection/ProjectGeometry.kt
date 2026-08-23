@@ -4,6 +4,7 @@ import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgClipPath
@@ -45,13 +46,13 @@ import com.parsleyj.vektor.core.projection.internal.MarkerProjection
 import com.parsleyj.vektor.core.projection.internal.MaskProjection
 import com.parsleyj.vektor.core.projection.internal.ShapeProjection
 import com.parsleyj.vektor.core.projection.internal.TextFlattening
-import com.parsleyj.vektor.core.projection.internal.TextProjection
 import com.parsleyj.vektor.core.projection.internal.pivotedCtm
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
 import com.parsleyj.vektor.core.style.resolved
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Pipeline stage 3: lower the (post-cascade, post-expand) [SvgDocument]
@@ -95,8 +96,8 @@ internal fun interface ProjectGeometry {
  *
  * Everything else is a stateless collaborator reached through a
  * [ProjectionScope] (ADR-0001 §3): geometry → [ShapeProjection],
- * `<image>`/`<text>` → [ImageProjection] / [TextProjection], container
- * assembly → [ContainerProjection], post-effects → [EffectWrapping], pivot
+ * `<image>` → [ImageProjection], `<text>` → the file-level [projectText],
+ * container assembly → [ContainerProjection], post-effects → [EffectWrapping], pivot
  * math → [pivotedCtm], paint → [PaintProjection] (`core.paint.internal`),
  * clip/mask/filter/marker reference resolution → [ClipProjection] /
  * [MaskProjection] / [FilterProjection] / [MarkerProjection], text flattening
@@ -137,10 +138,10 @@ internal class BasicShapesProjectGeometry(
      * The recursion back-edge handed to every [ProjectionScope] this projector
      * builds. Allocated once per projector (a Koin `single`), never per node.
      *
-     * The two modes are two different entries, not two flavours of one:
-     * [ProjectionMode.Rendered] re-enters at [project] (memo + cull gate +
-     * slot gate), [ProjectionMode.ClipSilhouette] re-enters at [projectNode],
-     * deliberately bypassing all three.
+     * The two modes are two different entries, not two flavours of one — see
+     * [ProjectionScope.lower] for the rule: [ProjectionMode.Rendered] re-enters
+     * at [project], [ProjectionMode.ClipSilhouette] re-enters at [projectNode],
+     * deliberately bypassing [project]'s memo/cull/slot gates.
      */
     private val lowering =
         NodeLowering { node, ctx, parentCtm, visited, mode ->
@@ -293,10 +294,9 @@ internal class BasicShapesProjectGeometry(
     }
 
     /**
-     * @param mode [ProjectionMode.ClipSilhouette] skips the filter, mask,
-     *   and marker wraps for leaf shapes. Pass it when projecting a
-     *   `<clipPath>` child: the SVG spec says those have no effect on
-     *   clip-path children; they contribute only their silhouette geometry.
+     * @param mode see [ProjectionScope.lower] for the Rendered-vs-ClipSilhouette
+     *   rule; pass [ProjectionMode.ClipSilhouette] when projecting a `<clipPath>`
+     *   child.
      */
     private fun projectNode(
         node: SvgNode,
@@ -422,7 +422,7 @@ internal class BasicShapesProjectGeometry(
             }
 
             is SvgText -> {
-                EffectWrapping.wrap(node.style, TextProjection.text(node, scope), scope, mode)
+                EffectWrapping.wrap(node.style, projectText(node, scope), scope, mode)
             }
 
             // A11y nodes never render — parse-only, reachable via walk().
@@ -485,3 +485,66 @@ private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
         // projectNode is the non-slot dispatch; it can never produce one.
         is SlotMarker -> error("projectNode produced a SlotMarker for ${underlying.nodeId}")
     }
+
+/**
+ * Geometry lowering for `<text>` into a [TextLike] (#267, folded from the
+ * former `TextProjection` object, arch-review-2 projection-scope-seam).
+ *
+ * The tspan-tree flattening itself lives in [TextFlattening]; this function
+ * is the thin layer that turns the flattened runs plus the element's clip
+ * into the [TextLike] the renderer consumes.
+ *
+ * Bounds are the construction-time, glyph-less estimate — core cannot measure
+ * glyphs (R5) — which is why `<text>` cannot go through [ShapeProjection]'s
+ * `pathLike` assembler and why the viewport cull declines to cull it.
+ *
+ * Project a `<text>` to a [TextLike]: the tspan tree flattens to ordered
+ * `ResolvedTextRun`s (via [TextFlattening.flatten]), each carrying the pen
+ * controls of its tspan chain (absolute x/y reset, accumulated dx/dy applied
+ * to the chain's FIRST text run) and a fully-folded style (tspan layers
+ * replace unset fields over the element's cascaded style). Text with no
+ * non-empty content projects to nothing, as does text whose `clip-path`
+ * resolves to Hidden.
+ *
+ * The fold is behaviour-preserving: output is byte-identical to the former
+ * `TextProjection.text` for every existing text fixture.
+ *
+ * A file-level `private fun` (not a local fun) per house rules.
+ */
+private fun projectText(
+    node: SvgText,
+    scope: ProjectionScope,
+): TextLike? {
+    val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue)
+    val runs = flattened.runs
+    if (runs.isEmpty()) return null
+    val resolved = node.style.resolved()
+    val anchor = Point(node.x, node.y)
+    val estimate = TextFlattening.estimatedBounds(anchor, runs)
+    val clipDefinition =
+        when (
+            val clip =
+                ClipProjection.resolve(
+                    scope,
+                    node.style.clipPath,
+                    estimate,
+                    fontSize = resolved.fontSize,
+                )
+        ) {
+            ClipProjection.ClipResolution.Hidden -> return null
+            ClipProjection.ClipResolution.None -> null
+            is ClipProjection.ClipResolution.Clipped -> clip.definition
+        }
+    return TextLike(
+        nodeId = node.nodeId,
+        ctm = pivotedCtm(node.style, node.transform, scope.rootViewBox),
+        anchor = anchor,
+        runs = runs.toPersistentList(),
+        textAnchor = resolved.textAnchor,
+        writingMode = resolved.writingMode,
+        localBounds = estimate,
+        opacity = resolved.opacity,
+        clip = clipDefinition,
+        lengthGroups = flattened.lengthGroups.toPersistentList(),
+    )
+}

@@ -150,22 +150,17 @@ private fun resolveLayers(
 ): ContainerLayers? {
     val effect =
         FilterProjection.resolve(
-            scope.doc,
+            scope,
             node.style.filter,
-            scope.onIssue,
             subjectBounds = childBounds,
-            viewport = scope.rootViewBox,
-            fragments = scope.fragments(),
         )
     val clipDefinition =
         when (
             val clip =
                 ClipProjection.resolve(
-                    scope.doc,
+                    scope,
                     node.style.clipPath,
                     childBounds,
-                    scope.visited,
-                    scope.clipChildren(),
                     fontSize = fontSize,
                 )
         ) {
@@ -177,11 +172,9 @@ private fun resolveLayers(
         when (
             val mask =
                 MaskProjection.resolve(
-                    scope.doc,
+                    scope,
                     node.style.mask,
                     childBounds,
-                    scope.visited,
-                    scope.maskChildren(),
                     fontSize = fontSize,
                 )
         ) {
