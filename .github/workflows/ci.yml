@@ -4,13 +4,42 @@ name: CI
 # consumption then scales with the calendar (~31 runs/month) instead of
 # the merge rate, and the full local gate stays the pre-merge bar.
 # `workflow_dispatch` allows on-demand runs (e.g. validating the workflow
-# itself, or checking a hot change).
+# itself, or checking a hot change); its optional `tasks` input runs one
+# Gradle task line instead of the full gate.
+#
+# Runner budget: the `ubuntu-latest` runner this repo gets is 2 vCPU /
+# 8 GB RAM / 14 GB SSD (the "Runner facts" step prints the live numbers).
+# gradle.properties sizes the JVM heaps for developer machines — a 4 GB
+# Gradle daemon (which also hosts the Kotlin/Native compiler) plus a 3 GB
+# Kotlin daemon — 7 GB of permitted heap before test JVMs, Chrome/Karma
+# for the browser suites, Node and the OS itself. The first cold full
+# run (#324 validation, 2026-08-21) was killed at 60 min with "the hosted
+# runner lost communication with the server", which is how a starved
+# runner dies: no step result, no log, no artifact. The job therefore
+# caps the heaps for CI, frees disk up front, and runs the gate as two
+# steps so a lost runner still records which half it died in.
+#
+# Cache warmth: only runs on main write the Gradle cache, and GitHub
+# evicts caches not ACCESSED for 7 days. A quiet week of freshness-skips
+# used to leave the next real run fully cold, so on quiet nights the job
+# still restores the cache (read-only, ~1–2 runner-minutes) and skips
+# only the gate itself. An empty cache (first run, or after a long
+# outage) now only costs time: a fully cold gate fits in ~34 min on this
+# runner (run 32483411900), and the first gate run on main saves it.
 on:
   schedule:
     # 03:17 UTC — an off-peak, non-zero minute; GitHub delays and sometimes
     # drops runs scheduled exactly on the hour.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      tasks:
+        description: >-
+          Gradle task line to run INSTEAD of the full gate, e.g.
+          ":vektor-render:jvmTest --tests *TextDecorationRenderTest".
+          Empty runs the nightly line.
+        required: false
+        default: ''
 
 # Cancel superseded runs on the same ref.
 concurrency:
@@ -18,61 +47,118 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Skip the expensive gate on nights when main didn't move: a shallow
-  # checkout + one date probe costs ~1 runner-minute vs ~40 for a full run.
-  # The 25 h window (not 24) absorbs GitHub's scheduling jitter so a run
-  # delayed one night can't open a coverage gap the next.
-  freshness:
+  check:
+    # Linux host: iOS test binaries can't link or run here, so test
+    # EXECUTION covers the JVM, JS, wasmJs and Android targets plus the
+    # root-level quality gates (spotless, the detekt gates, and `apiCheck`
+    # against the committed public-ABI dumps). Apple-target sources still
+    # COMPILE to klibs on this host — the run catches Kotlin/Native-only
+    # compile errors (e.g. its stricter identifier rules; see the #324
+    # validation-run fix) and builds the Apple klib-ABI dumps for apiCheck
+    # — but iOS tests only run on macOS / on-device. Regenerate the dumps
+    # with `./gradlew apiDump` on macOS so every target is covered.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      fresh: ${{ steps.probe.outputs.fresh }}
+    # Backstop so a hung target can't burn runner time for hours (the one
+    # historical hang, fixed in #288, is analysed in #286).
+    timeout-minutes: 90
     steps:
+      # Shallow, no submodules: the freshness probe only needs HEAD's date,
+      # and quiet nights never need more than this.
       - uses: actions/checkout@v4
+
+      # Skip the expensive gate on nights when main didn't move. The 25 h
+      # window (not 24) absorbs GitHub's scheduling jitter so a run delayed
+      # one night can't open a coverage gap the next. A manual dispatch is
+      # an explicit ask — it always runs.
       - id: probe
+        name: Freshness probe
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "gate=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           head_epoch=$(git log -1 --format=%ct)
           cutoff_epoch=$(date -d '25 hours ago' +%s)
           if [ "$head_epoch" -gt "$cutoff_epoch" ]; then
-            echo "fresh=true" >> "$GITHUB_OUTPUT"
+            echo "gate=true" >> "$GITHUB_OUTPUT"
           else
-            echo "fresh=false" >> "$GITHUB_OUTPUT"
+            echo "gate=false" >> "$GITHUB_OUTPUT"
           fi
 
-  check:
-    needs: freshness
-    # A manual dispatch is an explicit ask — it bypasses the freshness skip.
-    if: github.event_name == 'workflow_dispatch' || needs.freshness.outputs.fresh == 'true'
-    # Linux host: the Kotlin Multiplatform plugin only registers the Apple
-    # (iOS) targets on a macOS host, so `check` here covers the JVM, JS,
-    # wasmJs and Android targets plus the root-level quality gates
-    # (spotless, the detekt KDoc gate, and `apiCheck` against the committed
-    # public-ABI dumps). iOS is validated on macOS / on-device — and so is the
-    # iOS slice of the klib ABI: binary-compatibility-validator strips the
-    # host-unsupported targets out of `<module>/api/*.klib.api` before
-    # comparing, so a Linux run gates the js/wasmJs surface only. Regenerate
-    # the dumps with `./gradlew apiDump` on macOS so every target is covered.
-    runs-on: ubuntu-latest
-    # Backstop so a hung target can't burn runner time for hours; the full
-    # gate comfortably fits (see the killed-run analysis in #286 for the
-    # one historical hang, fixed in #288).
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
+      # Restore the Gradle User Home cache on EVERY night: the access is
+      # what keeps the entries alive across quiet weeks. Writes stay
+      # limited to gate runs on main — the action's own default scope,
+      # spelled out here because the quiet-night path must never save.
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          # The resvg acceptance suite is a git submodule consumed by
-          # :vektor-render:jvmTest.
-          submodules: recursive
+          cache-read-only: ${{ steps.probe.outputs.gate != 'true' || github.ref != 'refs/heads/main' }}
+
+      - name: Runner facts
+        if: steps.probe.outputs.gate == 'true'
+        run: |
+          echo "cpus=$(nproc)"
+          free -m
+          df -h /
+
+      # 14 GB of SSD against a cold footprint of roughly 12 GB (dependency
+      # caches, the Kotlin/Native toolchain, build outputs for every
+      # target): drop preinstalled toolchains the gate never uses. The
+      # Android SDK stays.
+      - name: Free disk space
+        if: steps.probe.outputs.gate == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
 
       - uses: actions/setup-java@v4
+        if: steps.probe.outputs.gate == 'true'
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v4
+      # Heaps sized for the runner, not the developer machine (Gradle User
+      # Home properties override the project's gradle.properties). The
+      # Kotlin JVM/JS/wasm compiler runs inside the Gradle daemon instead
+      # of its own 3 GB daemon — one JVM fewer — joining the Kotlin/Native
+      # compiler, which already lives there by default. A compile that
+      # genuinely needs more now fails with a visible OutOfMemoryError
+      # instead of taking the runner down — which is how the metaspace
+      # cap was sized: 512m died in :vektor-core:compileKotlinWasmJs with
+      # "OutOfMemoryError: Metaspace" once four compiler backends shared
+      # the daemon (run 32482547193); the heap itself never overflowed.
+      - name: CI-sized JVM heaps
+        if: steps.probe.outputs.gate == 'true'
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+
+      # The resvg acceptance suite is a git submodule consumed by
+      # :vektor-render:jvmTest.
+      - name: Check out the resvg acceptance suite (submodule)
+        if: steps.probe.outputs.gate == 'true'
+        run: git submodule update --init --recursive
 
       - name: Install xvfb (Compose Desktop UI tests need a framebuffer)
+        if: steps.probe.outputs.gate == 'true'
         run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      # The gate runs as two steps so that a runner lost mid-way still
+      # records which half it died in: step results survive a lost runner,
+      # logs and artifacts do not. Step 1 is the library modules; step 2
+      # is the full `check`, which finds step 1's work up to date. Both
+      # pass -Pcomposition so the property doesn't invalidate step 1.
+      - name: ./gradlew check (library modules)
+        if: steps.probe.outputs.gate == 'true' && inputs.tasks == ''
+        run: >-
+          xvfb-run -a ./gradlew -Pcomposition
+          :vektor-core:check :vektor-build:check :vektor-parser:check
+          :vektor-render:check :vektor-test-support:check :vektor-conformance:check
+          --no-daemon --stacktrace
 
       # The four excluded suites are exactly the Compose-UI-in-a-headless-
       # browser family, which fails wholesale until the Skiko wasm runtime
@@ -81,6 +167,7 @@ jobs:
       # browser suites stay in; :vektor-parser:jsBrowserTest is green since
       # #319.
       - name: ./gradlew check
+        if: steps.probe.outputs.gate == 'true' && inputs.tasks == ''
         run: >-
           xvfb-run -a ./gradlew check -Pcomposition
           -x :vektor-compose:jsBrowserTest
@@ -88,3 +175,32 @@ jobs:
           -x :vektor-samples:jsBrowserTest
           -x :vektor-samples:wasmJsBrowserTest
           --no-daemon --stacktrace
+
+      # Scoped dispatch: run just the task line given as input (a hot
+      # change, or one red suite) instead of the full gate. `set -f` keeps
+      # the shell from glob-expanding a `--tests *Foo` pattern.
+      - name: ./gradlew (scoped dispatch)
+        if: inputs.tasks != ''
+        env:
+          GRADLE_TASKS: ${{ inputs.tasks }}
+        run: |
+          set -f
+          xvfb-run -a ./gradlew $GRADLE_TASKS --no-daemon --stacktrace
+
+      - name: Runner facts after the gate
+        if: always() && steps.probe.outputs.gate == 'true'
+        run: |
+          free -m
+          df -h /
+
+      # The console log truncates assertion messages to one line; the JUnit
+      # XMLs carry the full failure text (probe values, coordinates), which
+      # is the difference between diagnosing a red nightly from the artifact
+      # and guessing.
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/build/test-results/**/TEST-*.xml'
+          retention-days: 7
