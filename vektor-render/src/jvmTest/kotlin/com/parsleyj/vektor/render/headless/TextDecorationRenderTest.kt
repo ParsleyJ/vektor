@@ -23,9 +23,15 @@ import kotlin.test.assertTrue
  * The probe strategy targets narrow horizontal bands where the spec says
  * the decoration line sits, not where glyph ink normally lands:
  *
- * - Underline: pixels STRICTLY BELOW the baseline (y > 40). Without
+ * - Underline: pixels AT OR BELOW the baseline (y >= 40). Without
  *   decoration there are only descender pixels here; with underline there
- *   must be a solid horizontal stripe.
+ *   must be a solid horizontal stripe. The band starts ON the baseline row
+ *   and is deliberately DEEP (y=40..55): underline offset and thickness
+ *   are font metrics, and the Linux default font paints a 1-px stripe
+ *   exactly on y=40 (per-row ink profile from the #324 validation runs:
+ *   y=39:16 y=40:67 y=41..:0), which a strictly-below band can never see.
+ *   The fixtures have no descenders, so depth costs nothing, and the
+ *   relative threshold absorbs any glyph anti-alias spill into y=40.
  * - Line-through: pixels at mid-glyph-height (y ≈ 24–35). Without
  *   decoration the strip is sparse glyph ink; with line-through there must
  *   be a solid stripe.
@@ -61,6 +67,19 @@ class TextDecorationRenderTest {
         return count
     }
 
+    /**
+     * Per-row ink counts in [x0..x1) for y in [y0..y1), formatted
+     * `y=NN:count …` — embedded in failure messages so a red run on a
+     * platform with different font metrics shows exactly which rows the
+     * decoration inks instead of just a band total.
+     */
+    private fun PixelMap.rowProfile(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): String = (y0 until y1).joinToString(" ") { y -> "y=$y:${inkIn(x0, y, x1, y + 1)}" }
+
     // =========================================================================
     // Underline: ink below the baseline
     // =========================================================================
@@ -68,10 +87,13 @@ class TextDecorationRenderTest {
     @Test
     fun `underlined text has ink below the baseline that is absent without decoration`() {
         // Reference: same text with NO decoration must have zero (or near-zero)
-        // solid ink strictly below y=42 (below typical descender endpoints for
-        // "Mmm" at size 24). Then with underline=true that band must have ink.
-        val belowBaselineY0 = 42
-        val belowBaselineY1 = 47
+        // solid ink at or below the baseline ("Mmm" at size 24 has no
+        // descenders). Then with underline=true that band must have ink. The
+        // band spans y=40..55 because the underline's offset below the
+        // baseline is a font metric that varies per platform — on Linux it
+        // is zero, so the stripe sits on the baseline row itself.
+        val belowBaselineY0 = 40
+        val belowBaselineY1 = 55
         val x0 = 8
         val x1 = 100
 
@@ -101,19 +123,17 @@ class TextDecorationRenderTest {
                 }
             }
 
-        val noDecoInk =
-            RenderTestSupport
-                .rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
-        val underlineInk =
-            RenderTestSupport
-                .rasterizeToPixels(underlineDoc, RenderTestSupport.WIDE_CANVAS)
-                .inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
+        val noDecoPx = RenderTestSupport.rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
+        val underlinePx = RenderTestSupport.rasterizeToPixels(underlineDoc, RenderTestSupport.WIDE_CANVAS)
+        val noDecoInk = noDecoPx.inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
+        val underlineInk = underlinePx.inkIn(x0, belowBaselineY0, x1, belowBaselineY1)
 
         assertTrue(
             underlineInk > noDecoInk + 10,
             "underlined text must have significantly more ink below the baseline than undecorated text; " +
-                "undecorated=$noDecoInk underlined=$underlineInk in y=$belowBaselineY0..$belowBaselineY1",
+                "undecorated=$noDecoInk underlined=$underlineInk in y=$belowBaselineY0..$belowBaselineY1\n" +
+                "noDeco rows:     ${noDecoPx.rowProfile(x0, 36, x1, 59)}\n" +
+                "underlined rows: ${underlinePx.rowProfile(x0, 36, x1, 59)}",
         )
     }
 
@@ -252,14 +272,24 @@ class TextDecorationRenderTest {
     @Test
     fun `underline and line-through together paint both stripes`() {
         // A run with both underline=true and lineThrough=true must show ink in
-        // BOTH probe bands.
-        val underlineY0 = 42
-        val underlineY1 = 47
+        // BOTH probe bands. Both assertions compare against the same text
+        // undecorated — like the single-decoration tests — so antialiasing
+        // spill just below the baseline can neither fake nor mask a stripe.
+        // The underline band spans y=40..55 for the same platform-metric
+        // reason as the underline test.
+        val underlineY0 = 40
+        val underlineY1 = 55
         val lineThroughY0 = 28
         val lineThroughY1 = 36
         val x0 = 8
         val x1 = 120
 
+        val noDecoDoc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                    text(x = 10f, y = 40f, style = Style(fontSize = 24f)) { +"MMMM" }
+                }
+            }
         val combinedDoc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
@@ -280,19 +310,26 @@ class TextDecorationRenderTest {
                 }
             }
 
+        val noDecoPx = RenderTestSupport.rasterizeToPixels(noDecoDoc, RenderTestSupport.WIDE_CANVAS)
         val px = RenderTestSupport.rasterizeToPixels(combinedDoc, RenderTestSupport.WIDE_CANVAS)
+        val noDecoBelowInk = noDecoPx.inkIn(x0, underlineY0, x1, underlineY1)
+        val noDecoMidInk = noDecoPx.inkIn(x0, lineThroughY0, x1, lineThroughY1)
         val belowInk = px.inkIn(x0, underlineY0, x1, underlineY1)
         val midInk = px.inkIn(x0, lineThroughY0, x1, lineThroughY1)
 
         assertTrue(
-            belowInk > 10,
-            "combined underline+lineThrough must have ink below the baseline (underline band); " +
-                "got $belowInk in y=$underlineY0..$underlineY1",
+            belowInk > noDecoBelowInk + 10,
+            "combined underline+lineThrough must have significantly more ink below the baseline " +
+                "(underline band) than undecorated text; undecorated=$noDecoBelowInk " +
+                "combined=$belowInk in y=$underlineY0..$underlineY1\n" +
+                "noDeco rows:   ${noDecoPx.rowProfile(x0, 36, x1, 59)}\n" +
+                "combined rows: ${px.rowProfile(x0, 36, x1, 59)}",
         )
         assertTrue(
-            midInk > 10,
-            "combined underline+lineThrough must have ink at mid-glyph (line-through band); " +
-                "got $midInk in y=$lineThroughY0..$lineThroughY1",
+            midInk > noDecoMidInk + 10,
+            "combined underline+lineThrough must have significantly more ink at mid-glyph " +
+                "(line-through band) than undecorated text; undecorated=$noDecoMidInk " +
+                "combined=$midInk in y=$lineThroughY0..$lineThroughY1",
         )
     }
 }
