@@ -35,7 +35,11 @@ class AnchorHrefRetentionTest {
         runTest {
             val result =
                 parse("""<svg><a href="https://example.com/target"><rect width="1" height="1"/></a></svg>""")
-            val a = assertIs<SvgG>(result.doc.root.children.single())
+            val a =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertEquals(
                 "https://example.com/target",
                 a.href,
@@ -51,7 +55,11 @@ class AnchorHrefRetentionTest {
                     """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
                         """<a xlink:href="https://example.com/legacy"><circle r="5"/></a></svg>""",
                 )
-            val a = assertIs<SvgG>(result.doc.root.children.single())
+            val a =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertEquals(
                 "https://example.com/legacy",
                 a.href,
@@ -63,7 +71,11 @@ class AnchorHrefRetentionTest {
     fun `container a without href leaves the SvgG href null and well-formed`() =
         runTest {
             val result = parse("""<svg><a><rect width="1" height="1"/></a></svg>""")
-            val a = assertIs<SvgG>(result.doc.root.children.single())
+            val a =
+                assertIs<SvgG>(
+                    result.doc.root.children
+                        .single(),
+                )
             assertNull(a.href, "an <a> with no href attribute must project to a null href, not a placeholder")
             assertEquals(1, a.children.size, "the anchor's child must still be retained")
         }
@@ -77,7 +89,11 @@ class AnchorHrefRetentionTest {
         runTest {
             val result =
                 parse("""<svg><text x="0" y="0"><a href="https://example.com/inline">Text</a></text></svg>""")
-            val text = assertIs<SvgText>(result.doc.root.children.single())
+            val text =
+                assertIs<SvgText>(
+                    result.doc.root.children
+                        .single(),
+                )
             val tspan = assertIs<SvgTextRun.Tspan>(text.runs.single())
             assertEquals(
                 "https://example.com/inline",
@@ -90,7 +106,11 @@ class AnchorHrefRetentionTest {
     fun `inline a without href leaves the Tspan href null and well-formed`() =
         runTest {
             val result = parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
-            val text = assertIs<SvgText>(result.doc.root.children.single())
+            val text =
+                assertIs<SvgText>(
+                    result.doc.root.children
+                        .single(),
+                )
             val tspan = assertIs<SvgTextRun.Tspan>(text.runs.single())
             assertNull(tspan.href, "an inline <a> with no href attribute must project to a null href")
             assertEquals(
