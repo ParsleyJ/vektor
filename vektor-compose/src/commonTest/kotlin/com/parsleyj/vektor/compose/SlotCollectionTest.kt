@@ -5,12 +5,15 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
+import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,5 +147,31 @@ class SlotCollectionTest {
 
         assertEquals(1, placed.size)
         assertTrue(issues.isEmpty(), "a placement with no skew component must report no issues")
+    }
+
+    // ---- ADR-0025: a data-matching slot reports the edited data, not a stale marker ----
+
+    @Test
+    fun `collectSlots reports the node data after a data edit that changes the matched value`() {
+        val slotResolver =
+            SlotResolver(
+                keys = Unit,
+                matches = { node -> node.data["slot"] != null },
+                content = { { _ -> } },
+            )
+        val tagged =
+            Build.document(
+                Build.svg(
+                    viewBox = null,
+                    children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 5f, height = 5f, id = "hero")),
+                ),
+            ).set("hero", Attributes.data("slot"), "a")
+
+        val first = tagged.renderTree(isSlot = slotResolver.matches).collectSlots(slotResolver) { }
+        assertEquals(mapOf("slot" to "a"), first.single().info.node.data)
+
+        val edited = tagged.set("hero", Attributes.data("slot"), "b")
+        val second = edited.renderTree(isSlot = slotResolver.matches).collectSlots(slotResolver) { }
+        assertEquals(mapOf("slot" to "b"), second.single().info.node.data, "the slot must see the edited data, not the cached marker")
     }
 }
