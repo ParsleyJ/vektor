@@ -63,13 +63,16 @@ kotlin {
 
     jvm()
 
+    // executable() bundles the Skiko runtime for Compose UI tests (CMP-4906).
     js {
         browser()
+        binaries.executable()
     }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
+        binaries.executable()
     }
 
     androidLibrary {
