@@ -988,20 +988,32 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
 /**
  * Return a copy of [this] node carrying [data] in place of its own. The
  * cross-cutting `data` rewriter, the same shape as [withTransform], backing
- * [Attributes.Data] and [Attributes.data]. The exhaustive `when` flags every
- * newly-added node subtype at compile time.
+ * [Attributes.Data] and [Attributes.data].
+ *
+ * The 26 subtypes are split across the two sealed sub-hierarchies
+ * ([SvgGraphic], [SvgContainer]) and the rest, so each exhaustive `when`
+ * stays under the detekt complexity limit. None has an `else`, so a new
+ * subtype still breaks the build at every site.
  */
 internal fun SvgNode.withData(data: ImmutableMap<String, String>): SvgNode =
     when (this) {
-        is SvgSvg -> copy(data = data)
-        is SvgG -> copy(data = data)
-        is SvgDefs -> copy(data = data)
-        is SvgSymbol -> copy(data = data)
-        is SvgClipPath -> copy(data = data)
-        is SvgMask -> copy(data = data)
-        is SvgMarker -> copy(data = data)
-        is SvgFilter -> copy(data = data)
+        is SvgGraphic -> withGraphicData(data)
+        is SvgContainer -> withContainerData(data)
         is SvgUse -> copy(data = data)
+        is SvgFilter -> copy(data = data)
+        is SvgTitle -> copy(data = data)
+        is SvgDesc -> copy(data = data)
+        is SvgMetadata -> copy(data = data)
+        is SvgLinearGradient -> copy(data = data)
+        is SvgRadialGradient -> copy(data = data)
+        is SvgPattern -> copy(data = data)
+        is SvgSolidColor -> copy(data = data)
+        is SvgView -> copy(data = data)
+    }
+
+/** [withData] for the drawable leaves: one branch per [SvgGraphic] subtype. */
+private fun SvgGraphic.withGraphicData(data: ImmutableMap<String, String>): SvgNode =
+    when (this) {
         is SvgCircle -> copy(data = data)
         is SvgRect -> copy(data = data)
         is SvgEllipse -> copy(data = data)
@@ -1011,14 +1023,18 @@ internal fun SvgNode.withData(data: ImmutableMap<String, String>): SvgNode =
         is SvgPath -> copy(data = data)
         is SvgImage -> copy(data = data)
         is SvgText -> copy(data = data)
-        is SvgTitle -> copy(data = data)
-        is SvgDesc -> copy(data = data)
-        is SvgMetadata -> copy(data = data)
-        is SvgLinearGradient -> copy(data = data)
-        is SvgRadialGradient -> copy(data = data)
-        is SvgPattern -> copy(data = data)
-        is SvgSolidColor -> copy(data = data)
-        is SvgView -> copy(data = data)
+    }
+
+/** [withData] for the container nodes: one branch per [SvgContainer] subtype. */
+private fun SvgContainer.withContainerData(data: ImmutableMap<String, String>): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(data = data)
+        is SvgG -> copy(data = data)
+        is SvgDefs -> copy(data = data)
+        is SvgSymbol -> copy(data = data)
+        is SvgClipPath -> copy(data = data)
+        is SvgMask -> copy(data = data)
+        is SvgMarker -> copy(data = data)
     }
 
 /**

@@ -113,8 +113,7 @@ private class DefsEpochAccumulator {
  * it must not invalidate every cache entry. Data on the definition's
  * descendants still counts, because those nodes are projected.
  */
-private fun defHash(node: SvgNode): Int =
-    if (node.data.isEmpty()) node.hashCode() else node.withData(persistentMapOf()).hashCode()
+private fun defHash(node: SvgNode): Int = if (node.data.isEmpty()) node.hashCode() else node.withData(persistentMapOf()).hashCode()
 
 /** Multiplier for [combineDefHashes]' polynomial rolling hash. */
 private const val DEFS_HASH_PRIME: Int = 31

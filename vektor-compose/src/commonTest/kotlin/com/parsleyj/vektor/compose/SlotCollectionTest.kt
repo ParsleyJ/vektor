@@ -160,18 +160,30 @@ class SlotCollectionTest {
                 content = { { _ -> } },
             )
         val tagged =
-            Build.document(
-                Build.svg(
-                    viewBox = null,
-                    children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 5f, height = 5f, id = "hero")),
-                ),
-            ).set("hero", Attributes.data("slot"), "a")
+            Build
+                .document(
+                    Build.svg(
+                        viewBox = null,
+                        children = persistentListOf(Build.rect(x = 0f, y = 0f, width = 5f, height = 5f, id = "hero")),
+                    ),
+                ).set("hero", Attributes.data("slot"), "a")
 
         val first = tagged.renderTree(isSlot = slotResolver.matches).collectSlots(slotResolver) { }
-        assertEquals(mapOf("slot" to "a"), first.single().info.node.data)
+        assertEquals(
+            mapOf("slot" to "a"),
+            first
+                .single()
+                .info.node.data,
+        )
 
         val edited = tagged.set("hero", Attributes.data("slot"), "b")
         val second = edited.renderTree(isSlot = slotResolver.matches).collectSlots(slotResolver) { }
-        assertEquals(mapOf("slot" to "b"), second.single().info.node.data, "the slot must see the edited data, not the cached marker")
+        assertEquals(
+            mapOf("slot" to "b"),
+            second
+                .single()
+                .info.node.data,
+            "the slot must see the edited data, not the cached marker",
+        )
     }
 }
