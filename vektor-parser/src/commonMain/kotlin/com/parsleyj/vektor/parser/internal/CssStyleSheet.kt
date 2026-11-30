@@ -406,7 +406,11 @@ private class SelectorScanner(
         } else {
             // [attr=value] — exact match.
             val attr = body.substring(0, eqIdx).trim()
-            val value = body.substring(eqIdx + 1).trim()
+            // Surrounding matching quotes are syntax, not part of the value.
+            val rawValue = body.substring(eqIdx + 1).trim()
+            val quote = rawValue.firstOrNull()
+            val quoted = rawValue.length >= 2 && (quote == '"' || quote == '\'') && rawValue.last() == quote
+            val value = if (quoted) rawValue.substring(1, rawValue.length - 1) else rawValue
             if (attr.isEmpty()) null else AttributeSelector(attr = attr, op = AttrOp.Equals, value = value)
         }
     }
