@@ -1,6 +1,6 @@
 # ADR-0025 — `data-*` attribute map on every node
 
-- Status: Proposed (2026-11-30)
+- Status: Accepted (2026-11-30)
 - Deciders: ParsleyJ
 
 ## Context
