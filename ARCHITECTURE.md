@@ -165,7 +165,7 @@ left.
 
 Every call site that walks this tree (slot/link collection, the debug
 overlay, mask-content-aware effect scanning, …) shares one traversal seam —
-`walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt` (#299/#324)
+`walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt` (#331)
 — instead of hand-rolling the recursion per site.
 
 `projection/ToCanvas.kt` applies the viewport fit (`viewBox` ×

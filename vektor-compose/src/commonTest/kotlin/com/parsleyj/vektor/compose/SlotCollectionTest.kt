@@ -20,13 +20,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * GREEN-at-scaffold (issue #arch-review-3) — [collectSlots] is the
- * existing, already-working pure walker over the projected tree; it is
- * NOT part of this iteration's `walk`/`anyNode`/`forEachNode` migration
- * yet. These tests mirror [LinkActivationCollectionTest] (the twin
- * `collectLinks` walker) and describe [collectSlots]'s current
- * behavior so a later GREEN migration onto the shared traversal seam
- * cannot silently change it.
+ * [collectSlots] is the pure walker over the projected tree that places every
+ * matched [SlotMarker]; since #331 it runs on the shared `walk` seam, like the
+ * twin `collectLinks` walker in [LinkActivationCollectionTest]. These tests pin
+ * its current behavior — absolute-CTM placement, the single content-resolution
+ * point (with a Warning when `matches`/`content` disagree), dropped-skew
+ * reporting, and the ADR-0025 guarantee that a data-matching slot sees the
+ * edited data, not a stale cached marker.
  */
 class SlotCollectionTest {
     private fun slotSourceNode(id: String): SvgNode = Build.circle(cx = 1f, cy = 1f, r = 1f, id = id)

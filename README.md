@@ -81,6 +81,32 @@ Each node type exposes typed attribute lenses (`SvgCircle.R`, `SvgRect.X`,
 `SvgRect.Width`, …). There is also `doc.get(id, attr)`, `doc.append(...)`,
 `doc.remove(...)`, and `doc.replace(...)` — all pure functions.
 
+## Data attributes — template metadata on every node
+
+Every parsed node keeps its `data-*` attributes as `SvgNode.data` (`<tspan>`, `<stop>` and filter primitives are not nodes, so theirs are dropped): an immutable
+map keyed **without** the `data-` prefix and case-preserved (`data-page="2"`
+becomes `data["page"] == "2"`). Read it directly on a node, or through the
+same lens API as every other attribute — `doc.get(id, attr)` /
+`doc.set(id, attr, value)` — with `Attributes.data(name)` for one entry
+(`set(..., null)` removes it) and `Attributes.Data` for the whole map:
+
+```kotlin
+import com.parsleyj.vektor.core.model.Attributes
+import com.parsleyj.vektor.get
+import com.parsleyj.vektor.set
+
+val page: String? = doc.get("photo-main", Attributes.data("page"))   // "1" or null
+val next = doc.set("color-bg", Attributes.data("theme"), "light")    // swap one value, no re-parse
+```
+
+Templates usually tag their editable parts by id convention (`photo-…`,
+`text-…`, `color-…`) and carry the metadata in `data-*`; swap a value with
+`set()` and hand the new document back to `Vektor(next)`. A working end-to-end
+example — parse, read the data map, swap text/colour/photo via `set()`,
+rasterize — is `TemplateSmokeTest` in `vektor-render` jvmTest. CSS `[data-x]`
+selectors are resolved at parse time, so a post-parse data edit does not
+restyle.
+
 ## Slot dispatch — put a native composable at an SVG node's place
 
 Match any node and return a `@Composable`; VeKTor positions, transforms, and clips
@@ -151,6 +177,39 @@ Animation recipes:
 
 - [Animated dash reveal — self-drawing path via `strokeDashOffset`](docs/recipes/animated-dash-reveal.md)
 
+## Fonts — app-supplied font families
+
+Text renders in a named `font-family` only if the app supplies that family.
+Pass a `FontResolver` to `Vektor()` / `rememberSvgPainter`, or to the headless
+`rasterize` / `rasterizeToPng` (the parameter sits right after
+`assetResolver`). `fontResolverOf(mapOf("Brand Sans" to family))` covers the
+common case — a map from family name to a Compose `FontFamily`, matched
+trimmed and case-insensitively:
+
+```kotlin
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.platform.Font
+import com.parsleyj.vektor.fontResolverOf
+import com.parsleyj.vektor.rasterizeToPng
+import java.nio.file.Files
+
+// Headless JVM/Skiko: load bundled font bytes once, one identity per file.
+val brand = FontFamily(Font(identity = "BrandSans.ttf", data = Files.readAllBytes(path)))
+val png: ByteArray = rasterizeToPng(doc, size, fontResolver = fontResolverOf(mapOf("Brand Sans" to brand)))
+```
+
+At draw time the declared `font-family` list is walked **in order**, each entry
+tried against the resolver first and then, for a generic keyword (`serif`,
+`sans-serif`, `monospace`, `cursive` — an app can even pin `sans-serif` to a
+bundled face), against the matching Compose generic. The first hit wins, so a
+generic ends the walk; if nothing matches the platform default is used. When a
+named family does not resolve and the run ends up on a generic or the default
+face, VeKTor reports one prepare-time `Warning` per declaration through
+`onIssue`. Without a `fontResolver` the behaviour is unchanged: only the first
+family entry is considered. Use blocking fonts only (bytes, files, resources)
+— downloadable/web fonts are not awaited. There is no system-font lookup by
+name and no `@font-face` support.
+
 ## SVG feature support
 
 **Supported:**
@@ -160,11 +219,13 @@ Animation recipes:
 | Shapes | `<rect>` (incl. `rx`/`ry`), `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`, `<path>` (all commands incl. elliptical arcs) |
 | Grouping & transforms | `<g>`, `transform=` (`matrix`/`translate`/`scale`/`rotate`/`skewX`/`skewY`) |
 | Styling | presentation attributes + per-element `style="…"`, the inheritance cascade, `currentColor` |
+| Data attributes | `data-*` retained as `SvgNode.data` on every element that parses to a node (not `<tspan>`, `<stop>` or filter primitives); read/edit via `doc.get` / `doc.set` with `Attributes.data(...)` |
 | Paint | solid colors (`#hex`, `rgb()/rgba()`, `hsl()/hsla()`, named), fill & stroke, `fill-opacity`/`stroke-opacity`/`opacity`, `fill-rule` |
 | Gradients | `<linearGradient>`, `<radialGradient>` (incl. `spreadMethod`, `gradientUnits`, `href` inheritance) |
 | Clipping | `<clipPath>` |
 | References | `<use>` (expansion, incl. `<symbol>`/`<defs>`) |
 | Text | `<text>` + `<tspan>` (pen controls, `text-anchor`) |
+| Fonts | app-supplied families via `FontResolver` (`fontResolverOf`) on `Vektor()` / `rememberSvgPainter` / `rasterize*` — in-order `font-family` list matching, prepare-time warning on an unresolved named family |
 | Images | `<image>` (`data:` built-in; bring your own resolver for the rest) |
 | Viewport | `viewBox`, `preserveAspectRatio` (all align × meet/slice) |
 | Accessibility | `<title>`, `<desc>`, `<metadata>` (parsed, kept in the tree, not rendered) |
@@ -180,7 +241,9 @@ Animation recipes:
 
 **Not currently supported** (parsed-but-ignored or dropped per `UnknownPolicy`):
 SMIL animation (`<animate>`, …), `<script>`, `<foreignObject>` (use slots instead),
-variable fonts, ICC color profiles, `<cursor>`, external stylesheet files,
+variable fonts, system-font lookup by family name and `@font-face` / web
+(downloadable) fonts — supply a `FontResolver` for named families instead —
+ICC color profiles, `<cursor>`, external stylesheet files,
 filter primitives outside the set above (dropped at parse time with an Info
 issue), and `<a>` link *activation* (the element itself parses — only the
 interaction is deferred).
