@@ -48,11 +48,11 @@ way `baseline-shift` accumulates downward — nearest enclosing anchor wins).
 
 The Compose surface is `onLinkActivate: ((LinkActivation) -> Unit)? = null` on
 `Vektor()`, modeled directly on the `SlotResolver`/`collectSlots` precedent: a
-pure, non-Compose `collectLinks()` walks the projected canvas tree (threading
-the absolute CTM the same way `accumulateSlots` does) and resolves every
-activatable `<a>` region into a `LinkActivation(href, bounds, ctm)`. A `null`
-callback (every pre-#237 call site) is the untouched fast path — no walk, no
-allocation.
+pure, non-Compose `collectLinks()` walks the projected canvas tree via the
+shared `walk` seam (`Renderable.kt`, #299/#324), threading the absolute CTM
+the same way `collectSlots` does, and resolves every activatable `<a>` region
+into a `LinkActivation(href, bounds, ctm)`. A `null` callback (every pre-#237
+call site) is the untouched fast path — no walk, no allocation.
 
 A per-anchor `Modifier.clickable` was rejected: VeKTor's render tree has no
 Compose node per SVG element to attach a modifier to (the canvas draws the
@@ -75,10 +75,10 @@ stays on the untouched fast path (no overlay, no per-region allocation).
 ### 3 — One `collectLinks()` walk serves both container and inline anchors
 
 `collectLinks()` handles `Container.href` and `ResolvedTextRun.href` in the
-same recursive walk, rather than two separate collectors: a `Container` with
-a non-null `href` contributes one `LinkActivation` at its own bounds, and a
+same walk, rather than two separate collectors: a `Container` with a
+non-null `href` contributes one `LinkActivation` at its own bounds, and a
 `TextLike` contributes one `LinkActivation` per **distinct** href among its
-flattened runs. Unlike `accumulateSlots`, the walk **always** recurses into a
+flattened runs. Unlike `collectSlots`, the walk **always** recurses into a
 `Container`'s children regardless of whether the container itself is an
 anchor — a slot prunes its subtree at projection time, but an anchor's
 content must keep drawing and may itself contain further nested anchors.

@@ -60,3 +60,125 @@ public fun Renderable.withCtm(ctm: Affine): Renderable =
         is TextLike -> copy(ctm = ctm)
         is SlotMarker -> copy(ctm = ctm)
     }
+
+/**
+ * Depth-first, document-order traversal of this list and every descendant
+ * reachable through [Container.children], invoking [visit] once per node
+ * with its ABSOLUTE transform.
+ *
+ * Visits a [Container] before its children (parent-before-children order).
+ * `abs` is threaded top-down as `parentCtm * node.ctm`; [parentCtm] is the
+ * seed for the roots of this list (identity for an untransformed root list,
+ * or an already-composed ancestor CTM for a nested call). Descends into
+ * [Container.children] only — [Container.mask]'s content is never visited
+ * (see [forEachNode] for the opt-in that does).
+ *
+ * Use this over [forEachNode] whenever a visitor needs absolute placement
+ * (bounds mapped into canvas/ancestor space); use [forEachNode] instead
+ * when only node identity/content matters and no CTM composition is
+ * needed.
+ *
+ * **Gotcha:** allocates one [Affine] (the `abs` composition) per visited
+ * node. This `when` is one of three definition sites — alongside
+ * [anyNode] and [forEachNode] — that exhaustively enumerate every
+ * [Renderable] variant; a sixth variant added to the sealed hierarchy
+ * breaks all three at compile time rather than silently skipping it here.
+ */
+public fun List<Renderable>.walk(
+    parentCtm: Affine,
+    visit: (node: Renderable, abs: Affine) -> Unit,
+) {
+    for (node in this) {
+        val abs = parentCtm * node.ctm
+        visit(node, abs)
+        when (node) {
+            is Container -> node.children.walk(abs, visit)
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> Unit
+        }
+    }
+}
+
+/**
+ * Depth-first search over this list and every descendant reachable through
+ * [Container.children]: returns `true` as soon as [predicate] matches a
+ * node, `false` if none does.
+ *
+ * CTM-free (no transform is composed or threaded) and short-circuits on the
+ * first match — descendants of a matched node, and siblings after it, are
+ * never visited. Descends into [Container.children] only; never into
+ * [Container.mask]'s content.
+ *
+ * Named `anyNode` rather than `any` so it does not shadow `Iterable.any`
+ * when called on a `List<Renderable>` receiver.
+ *
+ * **Gotcha:** allocates nothing per node, but this `when` is one of three
+ * definition sites — alongside [walk] and [forEachNode] — that exhaustively
+ * enumerate every [Renderable] variant; a sixth variant added to the sealed
+ * hierarchy breaks all three at compile time rather than silently skipping
+ * it here.
+ */
+public fun List<Renderable>.anyNode(predicate: (node: Renderable) -> Boolean): Boolean {
+    for (node in this) {
+        if (predicate(node)) return true
+        val found =
+            when (node) {
+                is Container -> node.children.anyNode(predicate)
+
+                is PathLike,
+                is ImageLike,
+                is TextLike,
+                is SlotMarker,
+                -> false
+            }
+        if (found) return true
+    }
+    return false
+}
+
+/**
+ * Full depth-first, document-order traversal of this list and every
+ * descendant, invoking [action] once per node.
+ *
+ * CTM-free (no transform is composed or threaded — use [walk] when a
+ * visitor needs absolute placement). Always descends into
+ * [Container.children]; additionally descends into a [Container]'s
+ * [Container.mask]`.content` only when [descendMaskContent] is `true`
+ * (default `false`, matching [walk]'s never-descend-mask default). Visits
+ * every node regardless of [action]'s outcome — there is no short-circuit
+ * (use [anyNode] for that).
+ *
+ * **Gotcha:** allocates nothing per node, but this `when` is one of three
+ * definition sites — alongside [walk] and [anyNode] — that exhaustively
+ * enumerate every [Renderable] variant; a sixth variant added to the
+ * sealed hierarchy breaks all three at compile time rather than silently
+ * skipping it here.
+ */
+public fun List<Renderable>.forEachNode(
+    descendMaskContent: Boolean = false,
+    action: (node: Renderable) -> Unit,
+) {
+    for (node in this) {
+        action(node)
+        when (node) {
+            is Container -> {
+                node.children.forEachNode(descendMaskContent, action)
+                if (descendMaskContent) {
+                    node.mask?.content?.forEachNode(descendMaskContent, action)
+                }
+            }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> {
+                Unit
+            }
+        }
+    }
+}

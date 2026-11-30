@@ -15,6 +15,8 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.anyNode
+import com.parsleyj.vektor.core.projection.walk
 
 // Link activation (issue #237): the Compose activation hook for `<a>`
 // hyperlinks. Modeled after the SlotResolver/SlotBox precedent
@@ -70,43 +72,10 @@ public data class LinkActivation(
  */
 internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
     val out = ArrayList<LinkActivation>()
-    accumulateLinks(this, Affine.identity(), out)
-    return out
-}
-
-/**
- * True when this canvas-space tree holds any activatable `<a>` region — a
- * [Container] with a non-null [Container.href], or a [TextLike] with at
- * least one linked run. Lets [Vektor] gate the link-overlay path (issue
- * #237) on a cheap boolean without allocating [collectLinks]' full list
- * when a document has no anchors at all, mirroring [anySlot]'s role for
- * the slot overlay.
- */
-internal fun List<Renderable>.anyLink(): Boolean =
-    any { node ->
-        when (node) {
-            is Container -> node.href != null || node.children.anyLink()
-
-            is TextLike -> node.runs.any { it.href != null }
-
-            is PathLike,
-            is ImageLike,
-            is SlotMarker,
-            -> false
-        }
-    }
-
-private fun accumulateLinks(
-    tree: List<Renderable>,
-    parent: Affine,
-    out: MutableList<LinkActivation>,
-) {
-    for (node in tree) {
-        val abs = parent * node.ctm
+    walk(Affine.identity()) { node, abs ->
         when (node) {
             is Container -> {
-                node.href?.let { out += LinkActivation(it, node.bounds, abs) }
-                accumulateLinks(node.children, abs, out)
+                node.href?.let { out += LinkActivation(it, node.bounds, abs) } ?: Unit
             }
 
             is TextLike -> {
@@ -123,7 +92,30 @@ private fun accumulateLinks(
             }
         }
     }
+    return out
 }
+
+/**
+ * True when this canvas-space tree holds any activatable `<a>` region — a
+ * [Container] with a non-null [Container.href], or a [TextLike] with at
+ * least one linked run. Lets [Vektor] gate the link-overlay path (issue
+ * #237) on a cheap boolean without allocating [collectLinks]' full list
+ * when a document has no anchors at all, mirroring [anySlot]'s role for
+ * the slot overlay.
+ */
+internal fun List<Renderable>.anyLink(): Boolean =
+    anyNode { node ->
+        when (node) {
+            is Container -> node.href != null
+
+            is TextLike -> node.runs.any { it.href != null }
+
+            is PathLike,
+            is ImageLike,
+            is SlotMarker,
+            -> false
+        }
+    }
 
 /**
  * Lay an invisible click-catcher over the canvas at [link]'s region and

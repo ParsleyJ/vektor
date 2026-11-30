@@ -163,6 +163,11 @@ effect specs (`RenderEffectSpec`, `FilterGraphSpec`) in `FilterSpec.kt`. This is
 the resolved "render command" form: no ids, no inheritance, no document lookups
 left.
 
+Every call site that walks this tree (slot/link collection, the debug
+overlay, mask-content-aware effect scanning, …) shares one traversal seam —
+`walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt` (#299/#324)
+— instead of hand-rolling the recursion per site.
+
 `projection/ToCanvas.kt` applies the viewport fit (`viewBox` ×
 `preserveAspectRatio`) as one affine. Projection results are cached
 (`ProjectionCache.kt` in core; `DocumentProjectionCache.kt` / `PreparedSvg.kt`

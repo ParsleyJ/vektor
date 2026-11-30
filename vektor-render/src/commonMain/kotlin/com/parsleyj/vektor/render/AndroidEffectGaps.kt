@@ -8,6 +8,7 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.forEachNode
 
 // Android filter-degradation knowledge (issue #294), platform-neutral and
 // PURE like its sibling AndroidEffectPlan.kt: which primitives of a lowered
@@ -77,22 +78,11 @@ internal fun collectAndroidDroppedFilterPrimitives(
     apiLevel: Int,
 ): List<String> {
     val dropped = LinkedHashSet<String>()
-    collectFromNodes(tree, apiLevel, dropped)
-    return dropped.toList()
-}
-
-/** Recursive accumulator arm of [collectAndroidDroppedFilterPrimitives]. */
-private fun collectFromNodes(
-    nodes: List<Renderable>,
-    apiLevel: Int,
-    into: MutableSet<String>,
-) {
-    for (node in nodes) {
+    tree.forEachNode(descendMaskContent = true) { node ->
         when (node) {
             is Container -> {
-                node.effect?.let { into += androidDroppedFilterPrimitives(it, apiLevel) }
-                collectFromNodes(node.children, apiLevel, into)
-                node.mask?.let { collectFromNodes(it.content, apiLevel, into) }
+                node.effect?.let { dropped += androidDroppedFilterPrimitives(it, apiLevel) }
+                Unit
             }
 
             // Leaves carry no filter graph of their own — a filtered leaf is
@@ -106,6 +96,7 @@ private fun collectFromNodes(
             }
         }
     }
+    return dropped.toList()
 }
 
 /**

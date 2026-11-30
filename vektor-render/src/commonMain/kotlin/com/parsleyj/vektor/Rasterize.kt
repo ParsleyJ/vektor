@@ -38,6 +38,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.render.DefaultImageDecoder
@@ -187,12 +188,11 @@ public suspend fun rasterize(
 // drawing, in the very case (measurer == null) where drawTextNode returns
 // at its guard and so the draw pass cannot itself report that it saw text.
 private fun List<Renderable>.containsText(): Boolean =
-    any { node ->
+    anyNode { node ->
         when (node) {
             is TextLike -> true
 
-            is Container -> node.children.containsText()
-
+            is Container,
             is PathLike,
             is ImageLike,
             // Slots never carry text to the headless path — rasterize

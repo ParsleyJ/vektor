@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.walk
 
 private val NodeBoundsColor = Color(0xCCE91E63.toInt())
 private val SlotRegionStrokeColor = Color(0xFF00BCD4.toInt())
@@ -137,18 +138,7 @@ public fun computeOverlay(
     overlay: DebugOverlay,
 ): List<OverlayItem> {
     val out = ArrayList<OverlayItem>()
-    accumulateOverlay(canvasTree, Affine.identity(), overlay, out)
-    return out
-}
-
-private fun accumulateOverlay(
-    tree: List<Renderable>,
-    parent: Affine,
-    overlay: DebugOverlay,
-    out: MutableList<OverlayItem>,
-) {
-    for (node in tree) {
-        val abs = parent * node.ctm
+    canvasTree.walk(Affine.identity()) { node, abs ->
         when (node) {
             is Container -> {
                 if (overlay.bounds) {
@@ -159,7 +149,6 @@ private fun accumulateOverlay(
                             kind = OverlayKind.NodeBounds,
                         )
                 }
-                accumulateOverlay(node.children, abs, overlay, out)
             }
 
             is SlotMarker -> {
@@ -188,38 +177,7 @@ private fun accumulateOverlay(
             }
         }
     }
-}
-
-private fun accumulateSnapshot(
-    tree: List<Renderable>,
-    parent: Affine,
-    out: MutableMap<NodeId, Rect>,
-) {
-    for (node in tree) {
-        val abs = parent * node.ctm
-        when (node) {
-            is Container -> {
-                out[node.nodeId] = abs.apply(node.localBounds)
-                accumulateSnapshot(node.children, abs, out)
-            }
-
-            is PathLike -> {
-                out[node.nodeId] = abs.apply(node.localBounds)
-            }
-
-            is ImageLike -> {
-                out[node.nodeId] = abs.apply(node.localBounds)
-            }
-
-            is TextLike -> {
-                out[node.nodeId] = abs.apply(node.localBounds)
-            }
-
-            is SlotMarker -> {
-                out[node.nodeId] = abs.apply(node.localBounds)
-            }
-        }
-    }
+    return out
 }
 
 /**
@@ -301,7 +259,7 @@ private fun drawOverlayLabel(
  */
 public fun overlaySnapshot(canvasTree: List<Renderable>): Map<NodeId, Rect> {
     val out = mutableMapOf<NodeId, Rect>()
-    accumulateSnapshot(canvasTree, Affine.identity(), out)
+    canvasTree.walk(Affine.identity()) { node, abs -> out[node.nodeId] = abs.apply(node.localBounds) }
     return out
 }
 
