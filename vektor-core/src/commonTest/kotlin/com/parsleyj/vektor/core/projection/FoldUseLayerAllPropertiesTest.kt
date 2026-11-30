@@ -101,7 +101,7 @@ class FoldUseLayerAllPropertiesTest {
     }
 
     @Test
-    fun `fill=context-fill defers to the use's fill, not its stroke`() {
+    fun `fill=context-fill defers to the use's fill rather than its stroke`() {
         val target = Style(fill = Paint.ContextFill)
         val use =
             Style(
@@ -113,7 +113,7 @@ class FoldUseLayerAllPropertiesTest {
     }
 
     @Test
-    fun `stroke=context-stroke defers to the use's stroke, not its fill`() {
+    fun `stroke=context-stroke defers to the use's stroke rather than its fill`() {
         val target = Style(stroke = Paint.ContextStroke)
         val use =
             Style(
@@ -125,7 +125,7 @@ class FoldUseLayerAllPropertiesTest {
     }
 
     @Test
-    fun `target and use opacities multiply, not replace`() {
+    fun `target opacity is multiplied by use opacity`() {
         val target = Style(opacity = 0.4f)
         val use = Style(opacity = 0.5f)
         val result = target.foldUseLayer(use)

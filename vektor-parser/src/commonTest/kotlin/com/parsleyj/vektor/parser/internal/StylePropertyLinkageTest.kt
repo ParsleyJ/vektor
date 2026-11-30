@@ -64,7 +64,7 @@ class StylePropertyLinkageTest {
     }
 
     @Test
-    fun `the marker shorthand itself still resolves - it is exempt, not missing`() {
+    fun `the marker shorthand still resolves despite its exemption from the core table`() {
         assertNotNull(
             reader.lookupStyleHandler("marker"),
             "the marker shorthand handler must still be registered on the parser side",
