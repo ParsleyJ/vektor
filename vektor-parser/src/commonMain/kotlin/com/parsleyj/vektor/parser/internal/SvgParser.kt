@@ -109,7 +109,11 @@ internal class SvgParser(
             )
             return finalize(SvgDocument.placeholder())
         }
-        val root = parseSvg(ctx)
+        // The root's data-* must be read while its START is current, i.e. before parseSvg.
+        val rootData = ctx.readDataAttributes()
+        val parsedRoot = parseSvg(ctx)
+        if (rootData.isNotEmpty()) ctx.dataAttrs[parsedRoot.nodeId] = rootData
+        val root = applyDataAttributes(ctx, parsedRoot)
         val styled = if (ctx.css == CssPolicy.None) root else applyCssCascade(ctx, root)
         // Conditional processing (issue #176): prune <switch> groups and
         // failing conditional elements AFTER the CSS cascade, BEFORE the document
