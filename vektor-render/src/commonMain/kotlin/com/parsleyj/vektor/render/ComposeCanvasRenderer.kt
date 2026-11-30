@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
@@ -65,18 +66,21 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver?,
     ) {
         val paths = PathTranslator()
         // ambientScale starts at 1f: the root fit is already composed into
         // each root Renderable's own ctm by `toCanvas` (see ToCanvas.kt), so
         // drawNode's node.ctm handling picks it up without a separate seed.
-        for (node in tree) drawNode(scope, node, textMeasurer, paths, ambientScale = 1f)
+        for (node in tree) drawNode(scope, node, textMeasurer, fontResolver, paths, ambientScale = 1f)
     }
 
+    @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
     private fun drawNode(
         scope: DrawScope,
         node: Renderable,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver?,
         paths: PathTranslator,
         ambientScale: Float,
         srgbGradients: Boolean = false,
@@ -84,11 +88,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         when (node) {
             is PathLike -> drawPath(scope, node, paths, ambientScale, srgbGradients)
 
-            is Container -> drawContainer(scope, node, textMeasurer, paths, ambientScale, srgbGradients)
+            is Container -> drawContainer(scope, node, textMeasurer, fontResolver, paths, ambientScale, srgbGradients)
 
             is ImageLike -> drawImage(scope, node, paths)
 
-            is TextLike -> drawTextNode(scope, node, textMeasurer, paths)
+            is TextLike -> drawTextNode(scope, node, textMeasurer, fontResolver, paths)
 
             // A slot is drawn by the Compose adapter's overlay, not the
             // canvas walk; the headless path draws nothing for it.
@@ -188,10 +192,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * Anyone re-ordering these wrappers is changing the SVG compositing
      * order — update this block and ADR-0014 together with the code.
      */
+    @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
     private fun drawContainer(
         scope: DrawScope,
         container: Container,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver?,
         paths: PathTranslator,
         ambientScale: Float,
         srgbGradients: Boolean = false,
@@ -205,6 +211,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     mask = container.mask,
                     paths = paths,
                     textMeasurer = textMeasurer,
+                    fontResolver = fontResolver,
                     ambientScale = childScale,
                     drawMasked = {
                         withGroupLayer(
@@ -213,7 +220,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.effect,
                             container.blendMode,
                             container.isolated,
-                            drawNodes = { nodes -> for (n in nodes) drawNode(this, n, textMeasurer, paths, childScale) },
+                            drawNodes = { nodes -> for (n in nodes) drawNode(this, n, textMeasurer, fontResolver, paths, childScale) },
                         ) {
                             // Viewport background fill (issue #227): draw a filled rect
                             // covering the viewport before any content, when the root
@@ -224,7 +231,17 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             if (vFill != null && vRect != null) {
                                 drawViewportBackground(vFill, vRect)
                             }
-                            for (child in container.children) drawNode(this, child, textMeasurer, paths, childScale, srgbGradients)
+                            for (child in container.children) {
+                                drawNode(
+                                    this,
+                                    child,
+                                    textMeasurer,
+                                    fontResolver,
+                                    paths,
+                                    childScale,
+                                    srgbGradients,
+                                )
+                            }
                         }
                     },
                 )
@@ -241,10 +258,12 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * `null` [mask] short-circuits to a plain [drawMasked] call (the fast path
      * for the overwhelming majority of elements).
      */
+    @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
     private inline fun DrawScope.withMask(
         mask: MaskSpec?,
         paths: PathTranslator,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver?,
         ambientScale: Float,
         crossinline drawMasked: DrawScope.() -> Unit,
     ) {
@@ -265,7 +284,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             maskType = mask.maskType,
             drawMaskContent = {
                 for (maskChild in maskContent) {
-                    drawNode(this, maskChild, textMeasurer, paths, ambientScale, srgbGradients = srgbMaskGradients)
+                    drawNode(this, maskChild, textMeasurer, fontResolver, paths, ambientScale, srgbGradients = srgbMaskGradients)
                 }
             },
             drawMaskedContent = { drawMasked() },

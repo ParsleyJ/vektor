@@ -1,6 +1,6 @@
 # ADR-0026 — `FontResolver`: app-supplied fonts by `font-family` name
 
-- Status: Proposed (2026-11-30)
+- Status: Accepted (2026-11-30)
 - Deciders: ParsleyJ
 
 ## Context
@@ -125,7 +125,7 @@ instances. There is no registry and no global state: this is the
 ### 2 — The parser keeps the whole `font-family` list
 
 `parseSvgFontFamily` returns the declared value **trimmed, otherwise as
-written** (`"'Londrina Solid', sans-serif"`), or `null` when it is blank.
+written** (`"'Londrina Solid', sans-serif"`), or `null` when every entry is empty after removing quotes and trimming.
 `Style.fontFamily` and `ResolvedTextStyle.fontFamily` keep the type
 `String?`. Only their meaning widens, from "first family" to "the declared
 family list". The KDoc says so.
@@ -138,7 +138,7 @@ family list". The KDoc says so.
   List<String>`. The split is quote-aware: a comma inside `"…"` or `'…'` does
   not split. Matching outer quotes are stripped. Unquoted entries are trimmed
   and their whitespace runs collapse to one space (CSS: an unquoted family is
-  a sequence of identifiers). Empty entries are dropped.
+  a sequence of identifiers). Leading and trailing whitespace inside quoted names is trimmed before the resolver sees them; internal spacing is preserved. Empty entries are dropped.
 - A generic keyword is recognised case-insensitively, whether quoted or not.
   CSS treats a quoted `"serif"` as a family name, and the ADR accepts that
   deviation (no real template quotes a generic).

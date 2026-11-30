@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
@@ -39,6 +40,7 @@ import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.prepareSvg
 import com.parsleyj.vektor.render.prepareSvgUnloaded
+import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
  * The shared stable instance backing every composable `assetResolver` default.
@@ -115,6 +117,7 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   Pass a remembered/stable instance: the resolver keys the prepared memo,
  *   so an instance created inline in composition re-projects the document on
  *   every recomposition.
+ * @param fontResolver supplies blocking fonts by name. Pass a stable instance to avoid repeating diagnostics.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
@@ -156,6 +159,7 @@ public fun Vektor(
     alignment: Alignment = Alignment.Center,
     contentDescription: String? = null,
     assetResolver: AssetResolver = DefaultAssetResolver,
+    fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
     slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
@@ -199,6 +203,11 @@ public fun Vektor(
     // a stable wrapper that re-reads the state at EMISSION time.
     val currentOnIssue by rememberUpdatedState(onIssue)
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
+    if (fontResolver != null) {
+        LaunchedEffect(document, fontResolver) {
+            reportUnresolvedFonts(prepareSvgUnloaded(document, isSlot).tree, fontResolver, liveOnIssue)
+        }
+    }
     // One seam: load + project, async. Seeded with the synchronous projection
     // of the UNLOADED document so frame 0 draws the document immediately
     // (unresolved images reserve their bounds), then prepareSvg swaps in the
@@ -289,7 +298,7 @@ public fun Vektor(
                         alignment = alignment,
                         layoutDirection = layoutDirection,
                     )
-                prepared.draw(this, fit, textMeasurer)
+                prepared.draw(this, fit, textMeasurer, fontResolver)
             }
             if (debug != null) {
                 if (debug.flash != null) {
@@ -352,7 +361,7 @@ public fun Vektor(
                     )
                 val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
                 Canvas(Modifier.fillMaxSize()) {
-                    prepared.drawCanvasTree(this, canvasTree, textMeasurer)
+                    prepared.drawCanvasTree(this, canvasTree, textMeasurer, fontResolver)
                 }
                 // collectSlots resolves each slot's content once during the walk
                 // (carried on PlacedSlot), so the overlay loop only places it. The
@@ -458,6 +467,7 @@ public fun Vektor(
  *   to the document overload.
  * @param assetResolver maps `<image>` hrefs to encoded bytes; see [Vektor] document
  *   overload.
+ * @param fontResolver supplies blocking fonts by name. Pass a stable instance to avoid repeating diagnostics.
  * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
  *   rather than producing a partial document.
  * @param unknown policy for elements outside the supported SVG subset
@@ -480,6 +490,7 @@ public fun Vektor(
     alignment: Alignment = Alignment.Center,
     contentDescription: String? = null,
     assetResolver: AssetResolver = DefaultAssetResolver,
+    fontResolver: FontResolver? = null,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
@@ -514,6 +525,7 @@ public fun Vektor(
                 alignment = alignment,
                 contentDescription = contentDescription,
                 assetResolver = assetResolver,
+                fontResolver = fontResolver,
                 onIssue = currentOnIssue,
                 slotResolver = slotResolver,
                 debug = debug,

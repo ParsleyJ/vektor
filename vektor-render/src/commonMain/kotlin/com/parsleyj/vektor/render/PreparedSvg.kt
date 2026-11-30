@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Affine
@@ -44,26 +45,30 @@ public class PreparedSvg internal constructor(
     /**
      * Map the viewBox-space [tree] into canvas space via [fit] and draw it into
      * [scope] — the fast path (no slots): one `toCanvas` allocation per call.
+     * [fontResolver] supplies fonts by family name during layout.
      */
     public fun draw(
         scope: DrawScope,
         fit: Affine,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver? = null,
     ) {
-        SvgRenderer.draw(scope, tree.toCanvas(fit), textMeasurer)
+        SvgRenderer.draw(scope, tree.toCanvas(fit), textMeasurer, fontResolver)
     }
 
     /**
      * Draw an already-fitted [canvasTree] (from [canvasTree]) — the overlay
      * path, which fits the tree once for the slot walk and draws that same
      * instance here rather than re-fitting.
+     * [fontResolver] supplies fonts by family name during layout.
      */
     public fun drawCanvasTree(
         scope: DrawScope,
         canvasTree: List<Renderable>,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver? = null,
     ) {
-        SvgRenderer.draw(scope, canvasTree, textMeasurer)
+        SvgRenderer.draw(scope, canvasTree, textMeasurer, fontResolver)
     }
 
     /**

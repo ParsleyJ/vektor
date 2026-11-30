@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
@@ -77,6 +78,7 @@ internal data class TextLayout(
 internal fun layoutText(
     node: TextLike,
     measurer: TextMeasurer,
+    fontResolver: FontResolver? = null,
 ): TextLayout {
     val measured =
         node.runs.map { run ->
@@ -84,7 +86,7 @@ internal fun layoutText(
                 run,
                 measurer.measure(
                     text = run.style.toComposeAnnotatedString(run.content),
-                    style = run.style.toComposeTextStyle(),
+                    style = run.style.toComposeTextStyle(fontResolver),
                     softWrap = false,
                     density = MEASURE_DENSITY,
                     layoutDirection = directionToLayout(run.style.direction),

@@ -210,7 +210,7 @@ CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
 
-### Font resolution (ADR-0026, Proposed)
+### Font resolution (ADR-0026)
 
 `Style.fontFamily` holds the declared `font-family` list as written. An app
 supplies fonts through a `FontResolver` (`resolve(family, weight, style):

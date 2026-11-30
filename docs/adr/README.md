@@ -64,7 +64,7 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 - [0024](0024-a-hyperlink-href-retention-and-link-activation.md) — `<a>`
   hyperlink: `href` retention and Compose link activation
 - [0026](0026-font-resolver.md) — `FontResolver`: app-supplied fonts by
-  `font-family` name, generic fallback, miss warning (Proposed)
+  `font-family` name, generic fallback, miss warning
 
 ## Testing & oracles
 

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.rasterize
@@ -53,14 +54,15 @@ internal object RenderTestSupport {
      * per-file `pixels(doc)` copies. [onIssue] forwards rasterize diagnostics
      * (used by the `<image>` tests that assert on warnings).
      */
-    fun rasterizeToPixels(
+    internal fun rasterizeToPixels(
         doc: SvgDocument,
         size: IntSize = DEFAULT_CANVAS,
         background: Color = Color.White,
+        fontResolver: FontResolver? = null,
         onIssue: (SvgIssue) -> Unit = {},
     ): PixelMap =
         runBlocking {
-            rasterize(doc, size, background = background, onIssue = onIssue)
+            rasterize(doc, size, background = background, fontResolver = fontResolver, onIssue = onIssue)
         }.bitmap.toPixelMap()
 
     /**
@@ -79,4 +81,21 @@ internal object RenderTestSupport {
             message ?: "expected $actual within $eps of $expected",
         )
     }
+}
+
+/** Count pixels darker than 0.5 luma inside a half-open pixel rectangle. */
+internal fun PixelMap.inkIn(
+    x0: Int,
+    y0: Int,
+    x1: Int,
+    y1: Int,
+): Int {
+    var count = 0
+    for (y in y0 until y1) {
+        for (x in x0 until x1) {
+            val c = this[x, y]
+            if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) count++
+        }
+    }
+    return count
 }

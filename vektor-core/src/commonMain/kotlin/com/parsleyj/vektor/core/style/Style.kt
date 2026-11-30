@@ -288,7 +288,7 @@ public data class Style(
      */
     val maskType: MaskType? = null,
     /**
-     * Font family name (`font-family`). Inherited. Initial: `null` BY
+     * Declared `font-family` list as written; resolved at draw time (ADR-0026). Inherited. Initial: `null` BY
      * DESIGN (the user agent's default face) — the second exception to
      * the all-non-null INITIAL convention, like [clipPath]: there is no
      * portable non-null encoding of "whatever the platform default is".

@@ -50,6 +50,7 @@ import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.internal.encodeImage
 import com.parsleyj.vektor.render.platformTextMeasurer
 import com.parsleyj.vektor.render.reportDroppedEffectPrimitives
+import com.parsleyj.vektor.render.reportUnresolvedFonts
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
@@ -91,6 +92,7 @@ private val SLOT_NONE: (SvgNode) -> Boolean = { false }
  *   rendering (via [loadAssets] + [DefaultImageDecoder]). The default
  *   handles `data:` URIs only; [chain] a custom resolver in front or
  *   behind for files/network.
+ * @param fontResolver supplies blocking fonts by name. Without one only the first family is considered.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved
  *   references, undecodable images, …). Defaults to dropping them. Still fires
  *   live as each issue is emitted; the same issues are also collected into the
@@ -107,6 +109,7 @@ public suspend fun rasterize(
     padding: PaddingValues = PaddingValues(0.dp),
     viewId: String? = null,
     assetResolver: AssetResolver = DataUriAssetResolver(),
+    fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
     imageDecoder: ImageDecoder? = null,
 ): RasterizeResult {
@@ -171,6 +174,7 @@ public suspend fun rasterize(
             ),
         )
     }
+    if (fontResolver != null && measurer != null) reportUnresolvedFonts(tree, fontResolver, collector::report)
     val fit = headlessContentFit(document, geo, density, resolveViewById(document, viewId))
     CanvasDrawScope().draw(
         density = density,
@@ -178,7 +182,7 @@ public suspend fun rasterize(
         canvas = canvas,
         size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
     ) {
-        SvgRenderer.draw(this, tree.toCanvas(fit), measurer)
+        SvgRenderer.draw(this, tree.toCanvas(fit), measurer, fontResolver)
     }
     return RasterizeResult(bitmap, collector.issues)
 }
@@ -420,6 +424,8 @@ public fun ImageBitmap.encode(
  * pass plus one encode per call. [quality] (0..100, default 100) applies
  * to the lossy formats (WEBP, JPEG) and is ignored for PNG.
  *
+ * @param fontResolver supplies blocking fonts by name. Without one only the first family is considered.
+ *
  * @throws IllegalArgumentException if [quality] is outside `0..100`.
  */
 public suspend fun rasterizeTo(
@@ -431,6 +437,7 @@ public suspend fun rasterizeTo(
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
+    fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
 ): ByteArray =
     rasterize(
@@ -440,6 +447,7 @@ public suspend fun rasterizeTo(
         background = background,
         padding = padding,
         assetResolver = assetResolver,
+        fontResolver = fontResolver,
         onIssue = onIssue,
     ).bitmap.encode(format, quality)
 
@@ -454,6 +462,8 @@ public suspend fun rasterizeTo(
  * that want bytes instead of an `ImageBitmap`. Equivalent to
  * `rasterize(...).encode(ImageFormat.PNG)` and pays one render-pipeline
  * pass plus one PNG encode per call.
+ *
+ * @param fontResolver supplies blocking fonts by name. Without one only the first family is considered.
  */
 public suspend fun rasterizeToPng(
     document: SvgDocument,
@@ -462,6 +472,7 @@ public suspend fun rasterizeToPng(
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
+    fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
 ): ByteArray =
     rasterize(
@@ -471,5 +482,6 @@ public suspend fun rasterizeToPng(
         background = background,
         padding = padding,
         assetResolver = assetResolver,
+        fontResolver = fontResolver,
         onIssue = onIssue,
     ).bitmap.encode(ImageFormat.PNG)
