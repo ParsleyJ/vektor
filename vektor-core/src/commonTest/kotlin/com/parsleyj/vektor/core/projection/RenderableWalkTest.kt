@@ -147,7 +147,7 @@ class RenderableWalkTest {
     // ---- T2: absolute ctm composition across nested containers, roots seed from parentCtm ----
 
     @Test
-    fun `walk composes absolute ctm across nested containers, seeding roots from the given parentCtm`() {
+    fun `walk composes absolute ctm across nested containers starting from the given parentCtm`() {
         val leaf = leafPath(ctm = Affine.translate(1f, 1f))
         val inner = container(ctm = Affine.translate(2f, 3f), children = persistentListOf(leaf))
         val outer = container(ctm = Affine.translate(100f, 0f), children = persistentListOf(inner))
@@ -225,7 +225,7 @@ class RenderableWalkTest {
     }
 
     @Test
-    fun `anyNode returns false when no node in an all-leaf tree matches, having tested every node`() {
+    fun `anyNode tests every node in an all-leaf tree and returns false when none match`() {
         val root: List<Renderable> = listOf(leafPath(), leafImage(), leafText(), leafSlot())
         val tested = mutableListOf<Renderable>()
 
