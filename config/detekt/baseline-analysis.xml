@@ -10,7 +10,7 @@
     <ID>LongParameterList:GradientPatternHandlers.kt:GradientCommonAttrs</ID>
     <ID>LongParameterList:GradientResolution.kt:GradientResolveContext</ID>
     <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$fun expand: List&lt;SvgNode&gt;</ID>
-    <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
+    <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
     <ID>LongParameterList:PaintProjection.kt:PaintProjection$fun resolvePaint: ResolvedPaint</ID>
     <ID>LongParameterList:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun arcTo</ID>

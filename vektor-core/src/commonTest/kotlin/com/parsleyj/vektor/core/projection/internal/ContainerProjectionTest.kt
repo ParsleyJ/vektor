@@ -63,7 +63,7 @@ class ContainerProjectionTest {
     }
 
     @Test
-    fun `container opacity, blend mode and isolation carry from the resolved style`() {
+    fun `container inherits opacity and blend mode and isolation from the resolved style`() {
         val style =
             Style(
                 opacity = 0.4f,
@@ -83,7 +83,7 @@ class ContainerProjectionTest {
     }
 
     @Test
-    fun `only the root svg container carries a non-null viewportRect, matching its own viewBox`() {
+    fun `only the root svg container carries a non-null viewportRect matching its own viewBox`() {
         val viewBox = Rect(0f, 0f, 200f, 100f)
         val svgNode = Build.svg(viewBox = viewBox, children = persistentListOf())
         val docForSvg = Build.document(svgNode)
