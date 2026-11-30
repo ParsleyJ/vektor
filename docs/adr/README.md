@@ -63,6 +63,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   `feConvolveMatrix` non-zero `bias` under premultiplied alpha
 - [0024](0024-a-hyperlink-href-retention-and-link-activation.md) — `<a>`
   hyperlink: `href` retention and Compose link activation
+- [0026](0026-font-resolver.md) — `FontResolver`: app-supplied fonts by
+  `font-family` name, generic fallback, miss warning (Proposed)
 
 ## Testing & oracles
 

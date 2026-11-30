@@ -210,6 +210,18 @@ CSS `[data-x]` selectors still match the raw attributes at parse time, so a
 post-parse data edit does not restyle. A `<use>` clone takes the use's data.
 The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
 
+### Font resolution (ADR-0026, Proposed)
+
+`Style.fontFamily` holds the declared `font-family` list as written. An app
+supplies fonts through a `FontResolver` (`resolve(family, weight, style):
+FontFamily?`, or `fontResolverOf(map)`) passed to `Vektor()`,
+`rememberSvgPainter` and the `rasterize*` family. At draw time the list is
+walked in order: a resolver hit wins, a generic keyword maps to the Compose
+generic, and anything else falls through to `FontFamily.Default`. A run whose
+named families all miss raises one prepare-time `Warning`. With no resolver
+the behaviour is the old one: first entry only, generics, and no issues.
+Headless Android still draws no text. Full decision: **ADR-0026**.
+
 ### Requirement-level conformance traceability (ADR-0023)
 
 Complementing the pixel oracles, **SVG 1.1 (Second Edition)** is catalogued as
