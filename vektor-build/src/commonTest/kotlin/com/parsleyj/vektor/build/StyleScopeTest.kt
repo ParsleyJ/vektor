@@ -7,10 +7,12 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.VectorEffect
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,6 +140,21 @@ class StyleScopeTest {
     @Test
     fun `textAnchor sets its field`() {
         assertEquals(TextAnchor.MIDDLE, style { textAnchor(TextAnchor.MIDDLE) }.textAnchor)
+    }
+
+    // AC6 (presentation-property descriptor table): paintOrder and vectorEffect
+    // gain DSL setters.
+    @Test
+    fun `paintOrder collects its vararg into an immutable list`() {
+        assertEquals(
+            persistentListOf(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE),
+            style { paintOrder(PaintOrderSlot.MARKERS, PaintOrderSlot.FILL, PaintOrderSlot.STROKE) }.paintOrder,
+        )
+    }
+
+    @Test
+    fun `vectorEffect sets its field`() {
+        assertEquals(VectorEffect.NonScalingStroke, style { vectorEffect(VectorEffect.NonScalingStroke) }.vectorEffect)
     }
 
     @Test

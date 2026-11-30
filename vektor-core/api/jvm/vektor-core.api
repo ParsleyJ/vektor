@@ -3885,6 +3885,10 @@ public final class com/parsleyj/vektor/core/style/Style$Companion {
 	public final fun getINITIAL ()Lcom/parsleyj/vektor/core/style/Style;
 }
 
+public final class com/parsleyj/vektor/core/style/StylePropsKt {
+	public static final fun getPresentationPropertyNames (Lcom/parsleyj/vektor/core/style/Style$Companion;)Ljava/util/Set;
+}
+
 public final class com/parsleyj/vektor/core/style/TextAnchor : java/lang/Enum {
 	public static final field END Lcom/parsleyj/vektor/core/style/TextAnchor;
 	public static final field MIDDLE Lcom/parsleyj/vektor/core/style/TextAnchor;

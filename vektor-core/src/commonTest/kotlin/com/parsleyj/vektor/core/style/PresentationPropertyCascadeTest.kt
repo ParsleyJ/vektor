@@ -1,0 +1,221 @@
+package com.parsleyj.vektor.core.style
+
+import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgStylable
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.testsupport.svgDoc
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.fail
+
+/**
+ * AC2/AC3 — the table drives both the cascade merge's inherit-vs-own-only
+ * split and [Style.INITIAL]'s seeded rows. Every table-driven assertion
+ * here is gated behind an explicit `assertEquals(51, ...)` /
+ * `assertEquals(21, ...)` row-count check, so an empty or partial table
+ * would fail loudly rather than passing vacuously by iterating zero rows.
+ *
+ * The six named tests at the bottom close a coverage gap that predates the
+ * table (no prior test touched these fields).
+ */
+class PresentationPropertyCascadeTest {
+    private val cascade = InheritingCascadeStyle()
+
+    private companion object {
+        /**
+         * CSS names of the 5 rows whose cascade-MERGE behaviour is a
+         * bespoke special case rather than the generic inherit-or-initial
+         * rule that [`every row - an unset child resolves per the row's
+         * own inherited flag`] asserts.
+         *
+         * Per the iteration spec's enumerated cascade specials: `color`
+         * (resolved first — currentColor), `fill`/`stroke`
+         * (replacement-inherit + rewriteCurrentColor), `opacity`
+         * (concretized `?: 1f` — neither inherits nor defers to the
+         * resolved boundary; pinned by
+         * `CascadeStyleTest."child with unset opacity resolves to 1
+         * regardless of parent"`, which this table-driven test must not
+         * contradict), and `viewport-fill` (rewriteCurrentColor). See
+         * [presentationProps]'s own KDoc and [InheritingCascadeStyle] for
+         * the bespoke merge logic.
+         *
+         * `viewport-fill` is still covered — by the named
+         * `viewportFill is NOT inherited - unset child resolves to null`
+         * test below — so exempting it here does not drop coverage.
+         */
+        val MERGE_SPECIAL_CSS_NAMES: Set<String> =
+            setOf("color", "fill", "stroke", "opacity", "viewport-fill")
+    }
+
+    /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
+
+    // ---- AC2: every row, table-driven -----------------------------------------
+
+    @Test
+    fun `every row - an unset child resolves per the row's own inherited flag`() {
+        assertEquals(51, presentationProps.size, "table must be populated with all 51 rows before this test is meaningful")
+
+        val genericRows = presentationProps.filter { it.cssName !in MERGE_SPECIAL_CSS_NAMES }
+        assertEquals(
+            46,
+            genericRows.size,
+            "5 rows (${MERGE_SPECIAL_CSS_NAMES.sorted()}) are documented cascade-merge specials " +
+                "and are exempt from the generic inherit-or-initial rule asserted here",
+        )
+
+        for (row in genericRows) {
+            val value =
+                PresentationPropertyFixtures.valuesByCssName[row.cssName]
+                    ?: error("no fixture value registered for row '${row.cssName}'")
+
+            val parentAcc = StyleAccumulator()
+            PresentationPropertyFixtures.writeRowValue(row, parentAcc, value)
+            val parentStyle = parentAcc.toStyle()
+
+            val doc =
+                svgDoc(style = parentStyle) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+                }
+            val out = cascade(doc, NoopIssueSink)
+            val childStyle = stylable(out.root.children.single()).style
+            val resolvedOwn = row.get(childStyle)
+
+            if (row.inherited) {
+                assertEquals(
+                    value,
+                    resolvedOwn,
+                    "row '${row.cssName}' is inherited: an unset child must pick up the parent's value",
+                )
+            } else {
+                assertEquals(
+                    null,
+                    resolvedOwn,
+                    "row '${row.cssName}' is NOT inherited: an unset child must stay unset, not pull the parent's value",
+                )
+            }
+        }
+    }
+
+    // ---- AC3: Style.INITIAL is exactly the table's seeded rows -----------------
+
+    @Test
+    fun `Style INITIAL equals exactly the table's seeded-row reconstruction`() {
+        assertEquals(51, presentationProps.size, "table must be populated before this reconstruction is meaningful")
+
+        val acc = StyleAccumulator()
+        for (row in presentationProps) {
+            if (row.seededInInitial) {
+                PresentationPropertyFixtures.writeRowValue(row, acc, row.initial)
+            }
+        }
+
+        assertEquals(
+            Style.INITIAL,
+            acc.toStyle(),
+            "Style.INITIAL must equal exactly the table's seeded-row reconstruction (same 21 fields, same values)",
+        )
+    }
+
+    @Test
+    fun `exactly 21 rows are seeded into INITIAL`() {
+        assertEquals(51, presentationProps.size, "table must be populated before this count is meaningful")
+        assertEquals(
+            21,
+            presentationProps.count { it.seededInInitial },
+            "Style.INITIAL currently seeds 21 of the 51 fields (ADR-0008); the table's flags must match that exactly",
+        )
+    }
+
+    // ---- AC2: named coverage for the six previously-untested fields ------------
+
+    @Test
+    fun `writingMode is inherited - unset child picks up the parent's value`() {
+        val doc =
+            svgDoc(style = Style(writingMode = WritingMode.VERTICAL_RL)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(WritingMode.VERTICAL_RL, child.style.resolved().writingMode)
+    }
+
+    @Test
+    fun `dominantBaseline is inherited - unset child picks up the parent's value`() {
+        val doc =
+            svgDoc(style = Style(dominantBaseline = DominantBaseline.HANGING)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(DominantBaseline.HANGING, child.style.resolved().dominantBaseline)
+    }
+
+    @Test
+    fun `alignmentBaseline is NOT inherited - unset child resolves to the initial`() {
+        val doc =
+            svgDoc(style = Style(alignmentBaseline = AlignmentBaseline.MIDDLE)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(AlignmentBaseline.BASELINE, child.style.resolved().alignmentBaseline)
+    }
+
+    @Test
+    fun `vectorEffect is NOT inherited - unset child resolves to the initial`() {
+        val doc =
+            svgDoc(style = Style(vectorEffect = VectorEffect.NonScalingStroke)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(VectorEffect.None, child.style.resolved().vectorEffect)
+    }
+
+    @Test
+    fun `viewportFill is NOT inherited - unset child resolves to null`() {
+        val doc =
+            svgDoc(style = Style(viewportFill = PresentationPropertyFixtures.viewportFill)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(null, child.style.resolved().viewportFill)
+    }
+
+    @Test
+    fun `viewportFillOpacity is NOT inherited - unset child resolves to 1`() {
+        val doc =
+            svgDoc(style = Style(viewportFillOpacity = 0.4f)) {
+                circle(cx = 0f, cy = 0f, r = 1f, style = Style())
+            }
+        val out = cascade(doc, NoopIssueSink)
+        val child = stylable(out.root.children.single())
+        assertEquals(1f, child.style.resolved().viewportFillOpacity)
+    }
+}

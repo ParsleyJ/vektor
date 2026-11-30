@@ -682,69 +682,38 @@ public data class Style(
          * for fields that are still `null` on a node after the cascade
          * (e.g. in stage-isolation tests that skip [CascadeStyle]).
          */
-        public val INITIAL: Style =
-            Style(
-                fill = SvgInitialValues.FILL,
-                stroke = SvgInitialValues.STROKE,
-                strokeWidth = SvgInitialValues.STROKE_WIDTH,
-                strokeLineCap = SvgInitialValues.STROKE_LINE_CAP,
-                strokeLineJoin = SvgInitialValues.STROKE_LINE_JOIN,
-                strokeMiterLimit = SvgInitialValues.STROKE_MITER_LIMIT,
-                strokeDashArray = SvgInitialValues.STROKE_DASH_ARRAY,
-                strokeDashOffset = SvgInitialValues.STROKE_DASH_OFFSET,
-                fillOpacity = SvgInitialValues.FILL_OPACITY,
-                strokeOpacity = SvgInitialValues.STROKE_OPACITY,
-                opacity = SvgInitialValues.OPACITY,
-                fillRule = SvgInitialValues.FILL_RULE,
-                color = SvgInitialValues.COLOR,
-                // clipPath stays null BY DESIGN: null IS the concrete initial
-                // value ("none") — one exception to the all-non-null
-                // convention, because "no clip" has no non-null encoding.
-                // fontFamily is the second (UA default face); filter is the
-                // third (null = "no filter", which has no non-null encoding).
-                clipRule = SvgInitialValues.CLIP_RULE,
-                fontSize = SvgInitialValues.FONT_SIZE,
-                fontWeight = SvgInitialValues.FONT_WEIGHT,
-                fontStyle = SvgInitialValues.FONT_STYLE,
-                textAnchor = SvgInitialValues.TEXT_ANCHOR,
-                // text-decoration is inherited but NOT seeded in INITIAL (the
-                // visibility precedent): null propagates through the cascade so unset
-                // nodes preserve CoW identity. ResolvedStyle.textDecoration defaults
-                // null → NONE at the resolved boundary, so rendering is correct.
-                // letter-spacing IS seeded here (the fontSize precedent, NOT the
-                // text-decoration null-propagation one): it has a clean non-null 0f
-                // initial, so the cascade root carries it directly.
-                letterSpacing = SvgInitialValues.LETTER_SPACING,
-                // word-spacing IS seeded here (the fontSize/letter-spacing precedent):
-                // it has a clean non-null 0f initial, so the cascade root carries it
-                // directly.
-                wordSpacing = SvgInitialValues.WORD_SPACING,
-                // baseline-shift is NOT inherited and NOT seeded here (the
-                // transform-origin precedent): own-value-only travels through the
-                // cascade, null = unset. ResolvedStyle.baselineShift defaults
-                // null → BaselineShift.Baseline at the resolved boundary.
-                display = SvgInitialValues.DISPLAY,
-                // visibility is inherited but NOT seeded in INITIAL: null propagates
-                // through ?:, so only explicit Hidden/Visible values travel through the
-                // cascade.  ResolvedStyle.visibility still defaults null to Visible at
-                // projection time, so the initial rendering behaviour is correct.
-                // Not seeding here preserves CoW identity for nodes whose fullStyle
-                // omits visibility (the most common case — no rebuild for "unset" nodes).
-                // paint-order is inherited but NOT seeded in INITIAL either (the
-                // visibility/text-decoration null-propagation precedent, chosen for this
-                // list value to avoid CoW fixture churn): null propagates through ?:, so
-                // only explicit orderings travel through the cascade. ResolvedStyle.paintOrder
-                // defaults null → SvgInitialValues.PAINT_ORDER (FILL, STROKE, MARKERS) at the
-                // resolved boundary, so the initial paint sequence is correct.
-                // direction is inherited but NOT seeded in INITIAL (the
-                // visibility/text-decoration null-propagation precedent): null propagates
-                // through the cascade so unset nodes preserve CoW identity.
-                // ResolvedStyle.direction defaults null → Direction.LTR at the resolved boundary.
-                // unicode-bidi is NOT inherited and NOT seeded here (the baseline-shift
-                // precedent): own-value-only travels through the cascade, null = unset.
-                // ResolvedStyle.unicodeBidi defaults null → UnicodeBidi.NORMAL at the resolved boundary.
-            )
+        public val INITIAL: Style = buildInitialStyle()
     }
+}
+
+/**
+ * Builds [Style.INITIAL] by writing each seeded row's [StyleProp.initial]
+ * into a fresh [StyleAccumulator] and materialising it once — the single
+ * table-driven source for the 21 fields ADR-0008 marks
+ * [StyleProp.seededInInitial]; every other field stays `null`, matching
+ * the pre-table [Style.INITIAL] literal value-for-value.
+ */
+private fun buildInitialStyle(): Style {
+    val acc = StyleAccumulator()
+    for (row in presentationProps) {
+        if (row.seededInInitial) {
+            writeInitialRow(row, acc)
+        }
+    }
+    return acc.toStyle()
+}
+
+/**
+ * Writes one seeded row's [StyleProp.initial] into [acc]. A file-level
+ * helper (not inlined into [buildInitialStyle]'s loop body) so the
+ * per-row type parameter `T` of [StyleProp] stays scoped to a single
+ * call, per the no-local-functions house rule.
+ */
+private fun <T> writeInitialRow(
+    row: StyleProp<T>,
+    acc: StyleAccumulator,
+) {
+    row.writeInto(acc, row.initial)
 }
 
 /**

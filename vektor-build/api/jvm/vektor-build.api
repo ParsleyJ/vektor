@@ -187,6 +187,7 @@ public final class com/parsleyj/vektor/build/StyleBuildKt {
 	public static final fun fontStyle (Lcom/parsleyj/vektor/build/StyleScope;Lcom/parsleyj/vektor/core/style/FontStyle;)V
 	public static final fun fontWeight (Lcom/parsleyj/vektor/build/StyleScope;I)V
 	public static final fun opacity (Lcom/parsleyj/vektor/build/StyleScope;F)V
+	public static final fun paintOrder (Lcom/parsleyj/vektor/build/StyleScope;[Lcom/parsleyj/vektor/core/style/PaintOrderSlot;)V
 	public static final fun stroke (Lcom/parsleyj/vektor/build/StyleScope;Lcom/parsleyj/vektor/core/paint/Color;)V
 	public static final fun stroke (Lcom/parsleyj/vektor/build/StyleScope;Lcom/parsleyj/vektor/core/paint/Paint;)V
 	public static final fun strokeDashArray (Lcom/parsleyj/vektor/build/StyleScope;[F)V
@@ -198,6 +199,7 @@ public final class com/parsleyj/vektor/build/StyleBuildKt {
 	public static final fun strokeWidth (Lcom/parsleyj/vektor/build/StyleScope;F)V
 	public static final fun style (Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/core/style/Style;
 	public static final fun textAnchor (Lcom/parsleyj/vektor/build/StyleScope;Lcom/parsleyj/vektor/core/style/TextAnchor;)V
+	public static final fun vectorEffect (Lcom/parsleyj/vektor/build/StyleScope;Lcom/parsleyj/vektor/core/style/VectorEffect;)V
 }
 
 public final class com/parsleyj/vektor/build/StyleScope {

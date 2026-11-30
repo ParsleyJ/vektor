@@ -69,6 +69,26 @@ internal fun interface CascadeStyle {
     ): SvgDocument
 }
 
+/**
+ * Merges one generic (non-special) row of the cascade: replacement
+ * inheritance when [row] inherits (own wins, else the parent's resolved
+ * value propagates), own-value-only otherwise (`null` stays `null` —
+ * unset, defaulted later at the [ResolvedStyle] boundary). A file-level
+ * helper (not inlined into [InheritingCascadeStyle.resolveStyle]'s loop
+ * body) so the per-row type parameter `T` of [StyleProp] stays scoped to
+ * a single call, per the no-local-functions house rule.
+ */
+private fun <T> mergeGenericRow(
+    row: StyleProp<T>,
+    own: Style,
+    inherited: Style,
+    acc: StyleAccumulator,
+) {
+    val ownValue = row.get(own)
+    val merged = if (row.inherited) ownValue ?: row.get(inherited) else ownValue
+    row.writeInto(acc, merged)
+}
+
 /** Pass-through stub; resolves nothing. Retained for stage-isolation tests. */
 internal class IdentityCascadeStyle : CascadeStyle {
     override fun invoke(
@@ -369,106 +389,41 @@ internal class InheritingCascadeStyle : CascadeStyle {
         own: Style,
         inherited: Style,
     ): Style {
+        val acc = StyleAccumulator()
+
+        // Generic rows: replacement inheritance (own wins, else the parent's
+        // resolved value) when the row inherits; own-value-only (null = unset,
+        // defaulted at the ResolvedStyle boundary) otherwise. The five special
+        // rows below (fill, stroke, opacity, color, viewport-fill) are skipped
+        // here and resolved explicitly — see the class doc for why.
+        for (row in presentationProps) {
+            when (row.cssName) {
+                "fill", "stroke", "opacity", "color", "viewport-fill" -> Unit
+                else -> mergeGenericRow(row, own, inherited, acc)
+            }
+        }
+
         // Resolve color first (needed to rewrite CurrentColor in fill/stroke).
         val resolvedColor: Color? = own.color ?: inherited.color
+        acc.color = resolvedColor
 
         // Opacity is group-compositing alpha: own value only, concretized.
-        val concreteOpacity = own.opacity ?: 1f
+        acc.opacity = own.opacity ?: 1f
 
         // Resolve fill: replacement inherit, then rewrite CurrentColor sentinels.
         val rawFill = own.fill ?: inherited.fill
-        val resolvedFill = rawFill?.let { rewriteCurrentColor(it, resolvedColor) }
+        acc.fill = rawFill?.let { rewriteCurrentColor(it, resolvedColor) }
 
         // Resolve stroke: replacement inherit, then rewrite CurrentColor sentinels.
         val rawStroke = own.stroke ?: inherited.stroke
-        val resolvedStroke = rawStroke?.let { rewriteCurrentColor(it, resolvedColor) }
+        acc.stroke = rawStroke?.let { rewriteCurrentColor(it, resolvedColor) }
 
-        return Style(
-            fill = resolvedFill,
-            stroke = resolvedStroke,
-            strokeWidth = own.strokeWidth ?: inherited.strokeWidth,
-            strokeLineCap = own.strokeLineCap ?: inherited.strokeLineCap,
-            strokeLineJoin = own.strokeLineJoin ?: inherited.strokeLineJoin,
-            strokeMiterLimit = own.strokeMiterLimit ?: inherited.strokeMiterLimit,
-            strokeDashArray = own.strokeDashArray ?: inherited.strokeDashArray,
-            strokeDashOffset = own.strokeDashOffset ?: inherited.strokeDashOffset,
-            fillOpacity = own.fillOpacity ?: inherited.fillOpacity,
-            strokeOpacity = own.strokeOpacity ?: inherited.strokeOpacity,
-            opacity = concreteOpacity,
-            fillRule = own.fillRule ?: inherited.fillRule,
-            color = resolvedColor,
-            // clip-path is NOT inherited: own value only (null = none).
-            clipPath = own.clipPath,
-            // clip (deprecated rect clip) is NOT inherited: own value only (null = none).
-            clip = own.clip,
-            // filter is NOT inherited: own value only (null = none).
-            filter = own.filter,
-            // mask is NOT inherited: own value only (null = unset, None = explicit none).
-            mask = own.mask,
-            // mask-type is NOT inherited: own value only (null = luminance via initial).
-            maskType = own.maskType,
-            clipRule = own.clipRule ?: inherited.clipRule,
-            fontFamily = own.fontFamily ?: inherited.fontFamily,
-            fontSize = own.fontSize ?: inherited.fontSize,
-            fontWeight = own.fontWeight ?: inherited.fontWeight,
-            fontStyle = own.fontStyle ?: inherited.fontStyle,
-            // font-stretch IS inherited: own wins, else parent's resolved value propagates.
-            fontStretch = own.fontStretch ?: inherited.fontStretch,
-            // font-variant IS inherited: own wins, else parent's resolved value propagates.
-            fontVariant = own.fontVariant ?: inherited.fontVariant,
-            // font-kerning IS inherited: own wins, else parent's resolved value propagates.
-            fontKerning = own.fontKerning ?: inherited.fontKerning,
-            textAnchor = own.textAnchor ?: inherited.textAnchor,
-            // text-decoration IS inherited: own wins, else parent's resolved value propagates.
-            textDecoration = own.textDecoration ?: inherited.textDecoration,
-            // letter-spacing IS inherited: own wins, else parent's resolved value propagates.
-            letterSpacing = own.letterSpacing ?: inherited.letterSpacing,
-            // word-spacing IS inherited: own wins, else parent's resolved value propagates.
-            wordSpacing = own.wordSpacing ?: inherited.wordSpacing,
-            // baseline-shift is NOT inherited: own value only (null = Baseline via initial).
-            baselineShift = own.baselineShift,
-            // mix-blend-mode is NOT inherited: own value only (null = Normal via initial).
-            mixBlendMode = own.mixBlendMode,
-            // isolation is NOT inherited: own value only (null = AUTO via initial).
-            isolation = own.isolation,
-            // overflow is NOT inherited: own value only (null = HIDDEN via initial).
-            overflow = own.overflow,
-            // display is NOT inherited: own value only (null = Inline via initial).
-            display = own.display,
-            // visibility IS inherited: own wins, else parent's resolved value propagates.
-            visibility = own.visibility ?: inherited.visibility,
-            // paint-order IS inherited: own wins, else parent's resolved value propagates.
-            paintOrder = own.paintOrder ?: inherited.paintOrder,
-            // marker-start/mid/end ARE inherited (#185): own wins, else parent's resolved
-            // value propagates (replacement inheritance, like paint-order).
-            markerStart = own.markerStart ?: inherited.markerStart,
-            markerMid = own.markerMid ?: inherited.markerMid,
-            markerEnd = own.markerEnd ?: inherited.markerEnd,
-            // image-rendering IS inherited: own wins, else parent's resolved value propagates.
-            imageRendering = own.imageRendering ?: inherited.imageRendering,
-            // shape-rendering IS inherited: own wins, else parent's resolved value propagates.
-            shapeRendering = own.shapeRendering ?: inherited.shapeRendering,
-            // transform-origin is NOT inherited: own value only (null = 0 0 via initial).
-            transformOrigin = own.transformOrigin,
-            // direction IS inherited: own wins, else parent's resolved value propagates.
-            direction = own.direction ?: inherited.direction,
-            // writing-mode IS inherited (issue #205).
-            writingMode = own.writingMode ?: inherited.writingMode,
-            // dominant-baseline IS inherited (issue #195).
-            dominantBaseline = own.dominantBaseline ?: inherited.dominantBaseline,
-            // alignment-baseline is NOT inherited: own value only.
-            alignmentBaseline = own.alignmentBaseline,
-            // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
-            unicodeBidi = own.unicodeBidi,
-            // vector-effect is NOT inherited: own value only (null = None via initial).
-            vectorEffect = own.vectorEffect,
-            // viewport-fill is NOT inherited: own value only (null = none).
-            // Rewrite Paint.CurrentColor here, mirroring the fill/stroke path, so
-            // resolveViewportFill never sees the CurrentColor sentinel.
-            viewportFill = own.viewportFill?.let { rewriteCurrentColor(it, resolvedColor) },
-            // viewport-fill-opacity is NOT inherited: own value only (null = 1 via initial).
-            viewportFillOpacity = own.viewportFillOpacity,
-        )
+        // viewport-fill is NOT inherited: own value only (null = none).
+        // Rewrite Paint.CurrentColor here, mirroring the fill/stroke path, so
+        // resolveViewportFill never sees the CurrentColor sentinel.
+        acc.viewportFill = own.viewportFill?.let { rewriteCurrentColor(it, resolvedColor) }
+
+        return acc.toStyle()
     }
 
     /**

@@ -81,6 +81,14 @@ The cascade resolves **at parse time**: winning declarations merge into each
 node's resolved `Style` / `transform` / geometry; no selectors survive into
 `SvgDocument`. External CSS (`@import`, `<?xml-stylesheet?>`) is out of scope.
 
+### Presentation-property descriptor table (`vektor-core/.../style/StyleProps.kt`)
+
+One row per `Style` field (css name, inherited flag, `Style.INITIAL` seeding,
+initial value, get-lens, accumulator writer) is the single source of truth
+that the cascade merge, `Style.INITIAL`, and the `<use>` fold all iterate;
+a handful of properties keep bespoke merge/fold rules as documented specials.
+Deep detail lives in the code KDoc, not here.
+
 ### Conditional processing (STR-2, ADR-0012)
 
 `<switch>` and `requiredFeatures` / `requiredExtensions` / `systemLanguage`
