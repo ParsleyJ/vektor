@@ -9,7 +9,10 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
 
 /**
  * The sealed root of the in-memory SVG node hierarchy.
@@ -35,6 +38,17 @@ public sealed interface SvgNode {
 
     /** The node-local affine transform applied before the parent's CTM. */
     public val transform: Affine
+
+    /**
+     * The `data-*` attributes written on this element, keyed without the
+     * `data-` prefix and case-preserved (`data-slotHint` is `"slotHint"`).
+     * Values are the raw attribute strings, untrimmed. Empty when the
+     * element has none.
+     *
+     * CSS `[data-x]` selectors were already applied at parse time (ADR-0011),
+     * so editing this map does not restyle the node.
+     */
+    public val data: ImmutableMap<String, String>
 }
 
 /**
@@ -111,6 +125,7 @@ public data class SvgSvg internal constructor(
     val width: Length? = null,
     /** Authored root `height`, or `null`. */
     val height: Length? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -165,6 +180,7 @@ public data class SvgG internal constructor(
     override val id: String? = null,
     /** The `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
     val href: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -214,6 +230,7 @@ public data class SvgClipPath internal constructor(
     val clipPathUnits: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -355,6 +372,7 @@ public data class SvgMask internal constructor(
     val height: Length? = null,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer {
     /**
      * Typed [Attribute] lenses over this node's fields, used by the
@@ -402,6 +420,7 @@ public data class SvgDefs internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer
 
 /**
@@ -431,6 +450,7 @@ public data class SvgUse internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgStylable {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -481,6 +501,7 @@ public data class SvgSymbol internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -605,6 +626,7 @@ public data class SvgMarker internal constructor(
     val preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -713,6 +735,7 @@ public data class SvgFilter internal constructor(
      * limitation (ADR-0018).
      */
     val colorInterpolationLinear: Boolean = true,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -773,6 +796,7 @@ public data class SvgCircle internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -822,6 +846,7 @@ public data class SvgImage internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -961,6 +986,42 @@ internal fun SvgNode.withTransform(transform: Affine): SvgNode =
     }
 
 /**
+ * Return a copy of [this] node carrying [data] in place of its own. The
+ * cross-cutting `data` rewriter, the same shape as [withTransform], backing
+ * [Attributes.Data] and [Attributes.data]. The exhaustive `when` flags every
+ * newly-added node subtype at compile time.
+ */
+internal fun SvgNode.withData(data: ImmutableMap<String, String>): SvgNode =
+    when (this) {
+        is SvgSvg -> copy(data = data)
+        is SvgG -> copy(data = data)
+        is SvgDefs -> copy(data = data)
+        is SvgSymbol -> copy(data = data)
+        is SvgClipPath -> copy(data = data)
+        is SvgMask -> copy(data = data)
+        is SvgMarker -> copy(data = data)
+        is SvgFilter -> copy(data = data)
+        is SvgUse -> copy(data = data)
+        is SvgCircle -> copy(data = data)
+        is SvgRect -> copy(data = data)
+        is SvgEllipse -> copy(data = data)
+        is SvgLine -> copy(data = data)
+        is SvgPolygon -> copy(data = data)
+        is SvgPolyline -> copy(data = data)
+        is SvgPath -> copy(data = data)
+        is SvgImage -> copy(data = data)
+        is SvgText -> copy(data = data)
+        is SvgTitle -> copy(data = data)
+        is SvgDesc -> copy(data = data)
+        is SvgMetadata -> copy(data = data)
+        is SvgLinearGradient -> copy(data = data)
+        is SvgRadialGradient -> copy(data = data)
+        is SvgPattern -> copy(data = data)
+        is SvgSolidColor -> copy(data = data)
+        is SvgView -> copy(data = data)
+    }
+
+/**
  * The cross-cutting [Attribute] lenses — `style` and `transform` —
  * that apply across the node hierarchy rather than to one shape, so
  * they live here once instead of being re-minted on every companion.
@@ -998,4 +1059,50 @@ public object Attributes {
             get = { it.transform },
             set = { node, value -> node.withTransform(value) },
         )
+
+    /**
+     * The whole `data-*` map of any node, keyed without the `data-` prefix.
+     * Replaces the map as one value. A post-parse edit does not restyle the
+     * node: CSS `[data-x]` rules were applied at parse time (ADR-0011).
+     */
+    public val Data: Attribute<SvgNode, ImmutableMap<String, String>> =
+        attribute(
+            get = { it.data },
+            set = { node, value -> node.withData(value) },
+        )
+
+    /**
+     * One `data-<name>` entry of any node. [name] is the suffix only, so
+     * `data("page")` addresses `data-page`. `get` returns the value, or `null`
+     * when absent. `set(null)` removes the entry; setting the value already
+     * present, or removing an absent key, returns the same node instance.
+     *
+     * A post-parse edit does not restyle the node: CSS `[data-x]` rules were
+     * applied at parse time (ADR-0011).
+     *
+     * @throws IllegalArgumentException when [name] is empty.
+     */
+    public fun data(name: String): Attribute<SvgNode, String?> {
+        require(name.isNotEmpty()) { "data attribute name must not be empty" }
+        return attribute(
+            get = { it.data[name] },
+            set = { node, value -> withDataEntry(node, name, value) },
+        )
+    }
+}
+
+/**
+ * Return [node] with the `data-*` entry [name] set to [value], or removed
+ * when [value] is `null`. Returns [node] itself when the entry already holds
+ * [value] (or is absent and [value] is `null`), so a no-op edit mints nothing.
+ */
+private fun withDataEntry(
+    node: SvgNode,
+    name: String,
+    value: String?,
+): SvgNode {
+    if (node.data[name] == value) return node
+    val old = node.data.toPersistentMap()
+    val updated = if (value == null) old.remove(name) else old.put(name, value)
+    return node.withData(updated)
 }

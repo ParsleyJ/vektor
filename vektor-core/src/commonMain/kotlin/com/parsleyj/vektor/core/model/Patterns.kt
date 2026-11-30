@@ -4,7 +4,9 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -93,6 +95,7 @@ public data class SvgPattern internal constructor(
     val patternTransform: Affine? = null,
     val href: String? = null,
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
     /** Typed attribute lenses for rewriting an [SvgPattern] through the document API. */
     public companion object {

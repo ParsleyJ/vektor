@@ -6,7 +6,9 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * One piece of a `<text>` element's content: either literal character
@@ -175,6 +177,7 @@ public data class SvgText internal constructor(
     val textLength: Length? = null,
     /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */
     val lengthAdjust: LengthAdjust = LengthAdjust.SPACING,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {

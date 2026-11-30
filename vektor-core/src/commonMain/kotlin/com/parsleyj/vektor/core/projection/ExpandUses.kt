@@ -304,6 +304,7 @@ internal class InliningExpandUses : ExpandUses {
                         style = use.style.copy(clipPath = ClipPathValue.Ref(clipId)),
                         transform = outerTransform,
                         id = use.id,
+                        data = use.data,
                     )
                 } else {
                     useWrapper(use, outerTransform, listOf(inner))
@@ -392,6 +393,7 @@ internal class InliningExpandUses : ExpandUses {
             style = use.style,
             transform = outerTransform,
             id = use.id,
+            data = use.data,
         )
 
     /**
@@ -410,6 +412,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -419,6 +422,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -428,6 +432,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -437,6 +442,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -446,6 +452,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -455,6 +462,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -464,6 +472,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -473,6 +482,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )
@@ -482,6 +492,7 @@ internal class InliningExpandUses : ExpandUses {
                 target.copy(
                     nodeId = use.nodeId,
                     id = use.id,
+                    data = use.data,
                     transform = outerTransform * target.transform,
                     style = target.style.foldUseLayer(use.style),
                 )

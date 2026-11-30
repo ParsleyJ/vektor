@@ -3,6 +3,8 @@ package com.parsleyj.vektor.core.model
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * The SVG 1.1 `<view>` element (issue #224): a DEFINITIONAL node
@@ -30,4 +32,5 @@ public data class SvgView internal constructor(
     /** The named viewport's `preserveAspectRatio` fit policy. */
     val preserveAspectRatio: PreserveAspectRatio,
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode

@@ -1,6 +1,8 @@
 package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.geometry.Affine
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * A `<title>` accessibility node. Parsed and kept in the document
@@ -20,6 +22,7 @@ public data class SvgTitle internal constructor(
     val text: String,
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -45,6 +48,7 @@ public data class SvgDesc internal constructor(
     val text: String,
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
@@ -69,6 +73,7 @@ public data class SvgMetadata internal constructor(
     val rawXml: String,
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
