@@ -25,8 +25,8 @@ Today no named family can ever be honoured:
   is "not currently supported".
 - The July demo stash ("TEMP demo: Photosi cover viewer") patched the `else`
   branch with a global `TempFontRegistry.families[name]` map. That is the idea
-  this ADR replaces: a global mutable registry, no fallback, no diagnostics,
-  and nothing on the headless path.
+  this ADR replaces: a global mutable registry keyed on the lowercased first
+  name, with no fallback and no diagnostics.
 
 Text is laid out at **draw time** through a Compose `TextMeasurer` on every
 target: `rememberTextMeasurer()` on the Compose path, and the shared
@@ -149,7 +149,7 @@ For a run with `fontFamily = raw`:
 
 ```
 names = parseFontFamilyList(raw)            // raw == null -> FontFamily.Default
-if resolver == null:                        // LEGACY, pixel-identical to today
+if resolver == null:                        // LEGACY, as today (one exception, below)
     return genericFamily(names.firstOrNull()) ?: FontFamily.Default
 for name in names:
     resolver.resolve(name, weight, style)?.let { return it }   // hit
@@ -158,7 +158,7 @@ for name in names:
 return FontFamily.Default
 ```
 
-`genericFamily(name)` (lowercased):
+`genericFamily(name)` (on `name.trim().lowercase()`):
 
 | name | result |
 |---|---|
@@ -175,29 +175,51 @@ return FontFamily.Default
   already rendered as `Default` through the old `else` branch, so the two new
   table rows change no pixels. Walking the list without a resolver would
   move pixels on existing documents (`"Arial, serif"` would go from `Default`
-  to `Serif`) and the parity floors with them, so it is left as an open
-  question rather than slipped in here.
+  to `Serif`) and the parity floors with them, so it is not done here (see
+  Rulings, Q1).
+- **One exception to pixel identity.** Today a value whose first entry is
+  empty (`", serif"`) parses to `null`, so the element inherits its parent's
+  family. With the declared list kept, the same value is non-null and the
+  legacy path resolves its first non-empty entry (`serif`). That is the
+  author's stated fallback, so the change is accepted. A padded quoted
+  generic (`' serif '`) would also change unless trimmed, which is why
+  `genericFamily` trims before it lowercases.
 - The walk is the CSS font-matching order, reduced to whole families: the
   first entry that yields a family wins, and a generic always yields one.
   Per-glyph fallback inside the chosen family belongs to the platform text
   stack. That includes CMP 1.12's automatic fallback, which is orthogonal to
   this ADR.
 
-The walk returns `internal class FontMatch(val family: FontFamily, val
-missed: List<String>)`. `missed` holds the names consulted before the stop
-that were neither resolved nor generic. Draw uses `family`, and §4 uses
-`missed`.
+The walk returns:
+
+```kotlin
+internal class FontMatch(
+    val family: FontFamily,
+    val missed: List<String>,     // named entries consulted that the resolver did not resolve
+    val stoppedOnNamed: Boolean,  // true iff the walk stopped on a non-generic entry the resolver resolved
+)
+```
+
+`stoppedOnNamed` is false when the walk stopped on a generic keyword (whether
+the resolver or `genericFamily` supplied it) or ran out of entries. The
+legacy branch returns `missed = emptyList()`, `stoppedOnNamed = false`. Draw
+uses `family`, and §4 uses `missed` and `stoppedOnNamed`.
 
 ### 4 — A miss is a prepare-time `Warning`, once per declaration
 
-The rule: a run warns **iff its walk consulted at least one named
-(non-generic) family and the resolver resolved none of the consulted
-entries**. In other words, the text renders in a generic or default face even
-though the author asked for a named one.
+The rule: a run warns **iff `missed` is non-empty and `stoppedOnNamed` is
+false**, that is, the walk consulted at least one named family the resolver
+did not know and then stopped on a generic keyword or ran out of entries. Who
+supplied the final family does not matter: a resolver that pins `sans-serif`
+to a bundled face still leaves the author's named family unresolved. In other
+words, the text renders in a generic or default face even though the author
+asked for a named one.
 
 - `"Brand"` → miss → warns.
 - `"Brand, serif"` → falls to serif → warns. This is the case a template
   author must hear about.
+- `"Brand, sans-serif"` with the resolver pinning `sans-serif` → renders in
+  the pinned face, still warns.
 - `"LondrinaSolid-Black, Londrina Solid"`, where only the second resolves →
   no warning. Illustrator's PostScript-name-first lists would otherwise warn
   on every text element.
@@ -209,8 +231,8 @@ first-seen order:
 
 ```
 SvgIssue(Severity.Warning,
-  "font-family \"Brand, serif\" (weight 700, italic): no family resolved by the " +
-  "FontResolver (tried \"Brand\"); text uses a generic or the platform default face",
+  "font-family \"Brand, serif\" (weight 700, italic): no named family resolved by " +
+  "the FontResolver (tried \"Brand\"); text uses a generic or the platform default face",
   null)
 ```
 
@@ -232,14 +254,20 @@ public fun reportUnresolvedFonts(
 It walks `tree.forEachNode(descendMaskContent = true)`, filters `TextLike`,
 dedups by the key above, and calls the §3 walk per distinct key.
 
-- `rasterize` calls it once per call, right after `reportDroppedEffectPrimitives`
-  and outside the projection-cache miss branch (the same reasoning: a cached
+- `rasterize` calls it once per call, right after the no-measurer text
+  warning (which follows `reportDroppedEffectPrimitives`) and outside the projection-cache miss branch (the same reasoning: a cached
   tree owes the caller the same diagnosis), and only when `fontResolver !=
   null`. The issues land in `RasterizeResult.issues`.
 - `Vektor()` and `rememberSvgPainter` call it from `LaunchedEffect(document,
-  fontResolver)` with `prepared.tree` and `liveOnIssue`. It is keyed on the
-  document, not on `prepared`, so the unloaded→loaded swap does not
-  double-report. Text runs do not depend on asset loading.
+  fontResolver)` with `liveOnIssue`, on a tree projected **inside the
+  effect**: `prepareSvgUnloaded(document, isSlot).tree` (painter:
+  `prepareSvgUnloaded(document).tree`), with the default silent `onIssue` so
+  projection issues are not reported twice. It must not read the
+  `produceState` value: that state's `remember` has no keys, so right after a
+  document change it still holds the previous document's tree, and the new
+  document would never be reported. Text runs do not depend on asset loading,
+  so the unloaded tree has the same runs. Keying on the document, not on
+  `prepared`, also stops the unloaded→loaded swap from double-reporting.
 
 ### 5 — Plumbing: one defaulted parameter, threaded beside the measurer
 
@@ -276,8 +304,10 @@ assets.
 Pattern tiles keep `SvgRenderer.draw(this, pattern.tile, null)`: there is no
 text in tiles, as before. feImage fragments draw through the `drawNodes`
 closure, which captures the resolver like the measurer. Nested SVG
-`<image>`s, rasterized by `SvgAwareImageDecoder`, keep the default faces (see
-Consequences).
+`<image>`s keep the default faces: `SvgAwareImageDecoder` rasterizes them at
+asset-load time, inside the projection-cache miss branch, and the bitmap is
+baked into the cached tree. Giving them the resolver would put it into
+exactly what this section keeps it out of (see Rulings, Q3).
 
 ### 6 — Targets
 
@@ -330,9 +360,10 @@ type and KDoc, as `explicitApi()` strict and the detekt KDoc gate require:
 
 Changed signatures: those in the §5 table, all additive defaulted parameters
 except `TreeRenderer.draw`. That one is an abstract method of a public fun
-interface, so its arity changes. The only implementation is
-`ComposeCanvasRenderer` (plus one test lambda), and VeKTor is unpublished, so
-the break is accepted rather than adding an overload.
+interface, so its arity changes. `TreeRenderer` implementations are bound
+only through the internal `RenderKoin` container, so no external code can
+supply one; the arity change breaks no consumer. The only implementation is
+`ComposeCanvasRenderer` (plus one test lambda), so no overload is added.
 
 The dumps that change are `vektor-render/api/jvm/vektor-render.api`,
 `vektor-render/api/vektor-render.klib.api`,
@@ -364,16 +395,35 @@ back from anyway.
   `ComposeTextInterop.kt` does, inside the repo).
 - A template author learns about a missing brand font through `onIssue`,
   once per declaration, with no noise for PostScript-name-first lists.
-- Without a resolver, pixels and issues are exactly as before.
+- Without a resolver, pixels and issues are as before, except for values
+  whose first entry is empty (§3).
 - Headless Android still renders no text. This ADR does not change that.
 - Nested SVG `<image>` content (`SvgAwareImageDecoder`) still uses default
-  faces. Forwarding the resolver is a one-parameter follow-up.
+  faces. It is not a one-parameter follow-up: the nested document is
+  rasterized during asset loading and its bitmap is cached in the tree, so
+  forwarding fonts needs `fontResolver` in `prepareSvg` / `loadAssets`, in
+  `DocProjectionKey`, and in the `produceState` keys of `Vektor()` and
+  `rememberSvgPainter`. A resolver change would then re-load assets.
 - Text inside feImage fragments draws with the resolver but is not visited by
   `reportUnresolvedFonts` (fragment content is not in `Container.children`),
   so a miss there is silent.
 - The resvg suite's bundled OFL fonts (`test-resources/resvg-suite/fonts/`)
   can now be wired through a resolver in `ResvgSuiteTest`, which should raise
   text parity. That moves SSIM floors, so it is a separate step.
+
+## Rulings on open questions
+
+- **Q1 — walk the list without a resolver?** No. The no-resolver path keeps
+  the legacy first-entry behaviour. A follow-up issue walks the list to the
+  generics on that path, together with re-baselining the parity floors.
+- **Q2 — resvg suite fonts.** Wire them through a resolver in a separate PR
+  after this is implemented: `sans-serif` → NotoSans, `serif` → NotoSerif,
+  `monospace` → NotoMono, `cursive` → Yellowtail, `fantasy` →
+  SedgwickAveDisplay. Floors only move up.
+- **Q3 — nested SVG `<image>` text.** Deferred, at the real cost recorded in
+  Consequences (resolver in `prepareSvg` / `loadAssets`, `DocProjectionKey`
+  and the `produceState` keys).
+- **Q4 — severity of a miss.** `Warning`.
 
 ## Implementation checklist
 
@@ -400,12 +450,15 @@ sealed types, no local functions.
      collapses whitespace runs in unquoted entries to one space, and drops
      empty entries.
    - `internal fun genericFontFamily(name: String): FontFamily?`, the §3
-     table on `name.lowercase()`.
-   - `internal class FontMatch(val family: FontFamily, val missed:
-     List<String>)`.
+     table on `name.trim().lowercase()`.
+   - `FontMatch`, exactly as declared in §3 (`family`, `missed`,
+     `stoppedOnNamed`).
    - `internal fun matchFontFamily(raw: String?, weight: FontWeight, style:
      FontStyle, resolver: FontResolver?): FontMatch`. This is the §3
-     pseudocode exactly. The legacy branch returns `missed = emptyList()`.
+     pseudocode exactly. A resolver hit on a non-generic entry sets
+     `stoppedOnNamed = true`; a hit on a generic entry, a `genericFontFamily`
+     stop or running out of entries sets it false. The legacy branch returns
+     `missed = emptyList()`, `stoppedOnNamed = false`.
    - `public fun reportUnresolvedFonts(tree: List<Renderable>, fontResolver:
      FontResolver, onIssue: (SvgIssue) -> Unit)`, as in §4.
      - Collect the distinct keys `Triple(style.fontFamily, style.fontWeight,
@@ -413,16 +466,13 @@ sealed types, no local functions.
        `tree.forEachNode(descendMaskContent = true) { … }`, using an exhaustive
        `when` over `Renderable` with `is TextLike` → collect and every other
        variant → `Unit`. Use a `LinkedHashSet` to keep first-seen order.
-     - For each key, call `matchFontFamily`. When `missed` is non-empty and
-       the returned family did not come from the resolver, emit the §4
-       `Warning`. To know that, also add `val resolved: Boolean` to
-       `FontMatch`, true iff the family came from `resolver.resolve`.
+     - For each key, call `matchFontFamily`. When `missed.isNotEmpty() &&
+       !stoppedOnNamed`, emit the §4 `Warning`.
      - The message format is exactly as in §4: weight as the int, style as
        `normal`/`italic`.
-   - A private mapper from core `FontStyle` to Compose `FontStyle`: an
-     exhaustive `when`, reused from `ComposeTextInterop.kt` (hoist the
-     existing mapping into an `internal fun` there and call it from both
-     places).
+   - The core `FontStyle` → Compose `FontStyle` conversion uses an internal
+     mapper in `ComposeTextInterop.kt` (an exhaustive `when`), called from
+     both `toComposeTextStyle` and `reportUnresolvedFonts`.
 3. **Interop.** In `vektor-render/.../render/ComposeTextInterop.kt`, change it
    to `internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver:
    FontResolver? = null): TextStyle`. The `fontFamily =` argument becomes
@@ -463,7 +513,8 @@ sealed types, no local functions.
 8. **Rasterize.** In `Rasterize.kt`, add `fontResolver: FontResolver? = null`
    right after `assetResolver` in `rasterize`, `rasterizeTo` and
    `rasterizeToPng`, and forward it in the two wrappers.
-   - In `rasterize`, after `reportDroppedEffectPrimitives(tree, …)`, add `if
+   - In `rasterize`, after the no-measurer text warning block (`val measurer
+     = platformTextMeasurer()` and its `if`, about L163-174), add `if
      (fontResolver != null && measurer != null)
      reportUnresolvedFonts(tree, fontResolver, collector::report)`. The
      measurer condition is there because headless Android already warns that
@@ -483,9 +534,12 @@ sealed types, no local functions.
       `prepared.drawCanvasTree(this, canvasTree, textMeasurer, fontResolver)`
       (about L355).
     - It also adds `if (fontResolver != null) LaunchedEffect(document,
-      fontResolver) { reportUnresolvedFonts(prepared.tree, fontResolver,
-      liveOnIssue) }`. Read `prepared` inside the effect. The `if` around a
-      `LaunchedEffect` is fine: it is a call, not a local function.
+      fontResolver) { reportUnresolvedFonts(prepareSvgUnloaded(document,
+      isSlot).tree, fontResolver, liveOnIssue) }`. Do **not** read the
+      `produceState` value (`prepared`): its `remember` has no keys, so after
+      a document change it still holds the old tree (§4). `prepareSvgUnloaded`
+      keeps its default silent `onIssue`. The `if` around a `LaunchedEffect`
+      is fine: it is a call, not a local function.
     - Write `@param` KDoc covering stability and blocking fonts.
 11. **Painter.** In `vektor-compose/.../compose/SvgPainter.kt`:
     - add the `rememberSvgPainter(…, assetResolver, fontResolver:
@@ -493,7 +547,8 @@ sealed types, no local functions.
     - add `fontResolver` to the private `SvgPainter` constructor and its
       `remember(...)` keys;
     - pass it to `prepared.draw(this, fit, textMeasurer, fontResolver)`;
-    - add the same `LaunchedEffect` report as step 10.
+    - add the same `LaunchedEffect` report as step 10, on
+      `prepareSvgUnloaded(document).tree`.
 12. **Parser.** In `vektor-parser/.../internal/FontCoercion.kt`,
     `parseSvgFontFamily(raw)` becomes `raw.trim().takeIf { it.isNotEmpty()
     }`. Update its KDoc: the declared list as written, split at render time,
@@ -525,10 +580,12 @@ sealed types, no local functions.
       - `"Arial, serif"` → `FontFamily.Default`;
       - `"serif, Arial"` → `FontFamily.Serif`;
       - `null` → `FontFamily.Default`;
-      - `missed` is empty in all three.
+      - `missed` is empty in all three;
+      - `", serif"` → `FontFamily.Serif` and `"' serif '"` →
+        `FontFamily.Serif` (the §3 exception, and the trim).
     - The walk:
-      - resolver hit on the 2nd entry → that family, and the 1st is in
-        `missed`, but `resolved` is true;
+      - resolver hit on the 2nd (named) entry → that family, the 1st is in
+        `missed`, and `stoppedOnNamed` is true;
       - a generic stops the walk, so a later name is never passed to the
         resolver (check the recording);
       - the resolver is asked for `"serif"` before the generic mapping (its
@@ -536,7 +593,9 @@ sealed types, no local functions.
       - weight and style arrive as `FontWeight(700)` and `FontStyle.Italic`.
     - `reportUnresolvedFonts` emits a Warning for each of these:
       - `"Brand"` (miss);
-      - `"Brand, serif"` (miss).
+      - `"Brand, serif"` (miss);
+      - `"Brand, sans-serif"` with the resolver pinning `sans-serif`
+        (renders in the pinned face, still warns).
     - It emits nothing for each of these:
       - `"serif"`;
       - `"PSName, Brand"` with Brand resolvable.
@@ -593,6 +652,11 @@ sealed types, no local functions.
       held in `remember`. After `waitForIdle()` and a forced recomposition
       (toggle an unrelated `mutableStateOf` that the content reads), exactly
       one font Warning has been collected.
+    - `Vektor reports the new document after a swap`: hold the document in
+      a `mutableStateOf`, starting with `font-family="Missing1"`. After
+      `waitForIdle()`, swap in one with `font-family="Missing2"` and
+      `waitForIdle()` again. Exactly two font Warnings are collected, and the
+      second names `Missing2`.
     - `no resolver means no font issue`: the same document without
       `fontResolver` collects zero font warnings.
     - `rememberSvgPainter uses the resolver`: `Image(rememberSvgPainter(doc,
@@ -606,6 +670,7 @@ sealed types, no local functions.
     `vektor-parser/api` are unchanged, then run `./gradlew check`.
 20. **Docs.**
     - Flip this ADR's status to `Accepted (<date>)`.
-    - Add a CHANGELOG entry (plan step 12 may batch it).
-    - Note that the PhotoSì stash is superseded, but leave it alone: dropping
-      it is PJ's Q3.
+    - Drop "(Proposed)" from the 0026 line in `docs/adr/README.md` and from
+      the `### Font resolution (ADR-0026, Proposed)` heading in `CONTEXT.md`.
+    - Add a CHANGELOG entry.
+    - Do not touch any git stash.
