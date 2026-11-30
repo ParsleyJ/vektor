@@ -47,6 +47,9 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.core.style.StyleAccumulator
+import com.parsleyj.vektor.core.style.StyleProp
+import com.parsleyj.vektor.core.style.presentationProps
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -684,30 +687,43 @@ private fun substituteRunContextPaint(
  *   the clone then inherits the use element's computed value through its
  *   instantiation position).
  */
-internal fun Style.foldUseLayer(use: Style): Style =
-    Style(
-        fill = resolveContextPaint(fill, use.fill, use.stroke) ?: use.fill,
-        stroke = resolveContextPaint(stroke, use.fill, use.stroke) ?: use.stroke,
-        strokeWidth = strokeWidth ?: use.strokeWidth,
-        strokeLineCap = strokeLineCap ?: use.strokeLineCap,
-        strokeLineJoin = strokeLineJoin ?: use.strokeLineJoin,
-        strokeMiterLimit = strokeMiterLimit ?: use.strokeMiterLimit,
-        strokeDashArray = strokeDashArray ?: use.strokeDashArray,
-        strokeDashOffset = strokeDashOffset ?: use.strokeDashOffset,
-        fillOpacity = fillOpacity ?: use.fillOpacity,
-        strokeOpacity = strokeOpacity ?: use.strokeOpacity,
-        opacity =
-            when {
-                opacity == null -> use.opacity
-                use.opacity == null -> opacity
-                else -> opacity * use.opacity
-            },
-        fillRule = fillRule ?: use.fillRule,
-        color = color ?: use.color,
-        clipPath = clipPath ?: use.clipPath,
-        clipRule = clipRule ?: use.clipRule,
-        // display is NOT inherited; a display:none <use> suppresses the entire subtree
-        // unconditionally — the use's None beats the target's own non-null display.
-        // In all other cases the target's own value wins over the use's.
-        display = if (use.display == Display.None) Display.None else (display ?: use.display),
-    )
+internal fun Style.foldUseLayer(use: Style): Style {
+    val acc = StyleAccumulator()
+    for (row in presentationProps) {
+        when (row.cssName) {
+            // Specials: bespoke fold semantics, kept explicit (see the KDoc above).
+            "fill", "stroke", "opacity", "display" -> Unit
+
+            else -> foldGenericRow(row, this, use, acc)
+        }
+    }
+    acc.fill = resolveContextPaint(fill, use.fill, use.stroke) ?: use.fill
+    acc.stroke = resolveContextPaint(stroke, use.fill, use.stroke) ?: use.stroke
+    acc.opacity =
+        when {
+            opacity == null -> use.opacity
+            use.opacity == null -> opacity
+            else -> opacity * use.opacity
+        }
+    // display is NOT inherited; a display:none <use> suppresses the entire subtree
+    // unconditionally — the use's None beats the target's own non-null display.
+    // In all other cases the target's own value wins over the use's.
+    acc.display = if (use.display == Display.None) Display.None else (display ?: use.display)
+    return acc.toStyle()
+}
+
+/**
+ * Folds one generic (non-special) row: the target's own value wins;
+ * the use's value fills the gap. A file-level helper (not inlined into
+ * [foldUseLayer]'s loop body) so the per-row type parameter `T` of
+ * [StyleProp] stays scoped to a single call, per the no-local-functions
+ * house rule.
+ */
+private fun <T> foldGenericRow(
+    row: StyleProp<T>,
+    target: Style,
+    use: Style,
+    acc: StyleAccumulator,
+) {
+    row.writeInto(acc, row.get(target) ?: row.get(use))
+}

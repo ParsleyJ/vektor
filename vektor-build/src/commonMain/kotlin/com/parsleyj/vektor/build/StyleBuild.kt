@@ -6,10 +6,12 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FilterValue
 import com.parsleyj.vektor.core.style.FontStyle
+import com.parsleyj.vektor.core.style.PaintOrderSlot
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TextAnchor
+import com.parsleyj.vektor.core.style.VectorEffect
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -347,4 +349,25 @@ public fun fontStyle(value: FontStyle) {
 context(scope: StyleScope)
 public fun textAnchor(value: TextAnchor) {
     scope.current = scope.current.copy(textAnchor = value)
+}
+
+/**
+ * Sets `paint-order` from a vararg of [PaintOrderSlot]s — the sequence in
+ * which the shape's fill, stroke, and markers are painted — collecting them
+ * into an immutable persistent list. Last write wins; unset inherits,
+ * resolving to the canonical `FILL, STROKE, MARKERS` order.
+ */
+context(scope: StyleScope)
+public fun paintOrder(vararg slots: PaintOrderSlot) {
+    scope.current = scope.current.copy(paintOrder = slots.toList().toPersistentList())
+}
+
+/**
+ * Sets `vector-effect` — a coordinate effect that decouples part of the
+ * element's rendering from the current transform. Last write wins; unset
+ * resolves to [VectorEffect.None].
+ */
+context(scope: StyleScope)
+public fun vectorEffect(value: VectorEffect) {
+    scope.current = scope.current.copy(vectorEffect = value)
 }

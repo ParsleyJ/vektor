@@ -98,6 +98,7 @@ private val SvgContainer.href: String?
     get() =
         when (this) {
             is SvgG -> href
+
             is SvgSvg,
             is SvgClipPath,
             is SvgMask,
