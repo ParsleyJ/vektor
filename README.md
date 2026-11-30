@@ -228,6 +228,5 @@ If you used the earlier `com.parsleyj.vektor.poc` API, see
 
 ## License
 
-VeKTor is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE)
-for attributions. Contributions are welcome under the same license once the
-project is public — see [CONTRIBUTING.md](CONTRIBUTING.md).
+VeKTor is proprietary software; see [LICENSE](LICENSE). See [NOTICE](NOTICE)
+for attributions. Contributions are governed by [CONTRIBUTING.md](CONTRIBUTING.md).

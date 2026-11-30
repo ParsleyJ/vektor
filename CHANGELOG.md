@@ -9,6 +9,10 @@ All notable changes to VeKTor are documented here. The format follows
 The first release. The repository is currently **private and unpublished**; the
 git tag and any artifact publishing happen separately.
 
+### Changed
+
+- Licensed under a proprietary notice (`LICENSE`) instead of Apache-2.0.
+
 ### Added — core capabilities
 
 - **Compose rendering** — `@Composable Vektor(document, …)` draws an SVG on a

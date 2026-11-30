@@ -8,11 +8,10 @@ Thanks for your interest in VeKTor. This document covers the essentials.
 
 ## Licensing of contributions
 
-By submitting a contribution (a pull request, patch, or any code/documentation),
-you agree that your contribution is licensed under the project's
-[Apache License 2.0](LICENSE). Per section 5 of that license, contributions you
-intentionally submit for inclusion in the work are provided under its terms,
-without any additional conditions. No separate CLA is required.
+VeKTor is proprietary software ([LICENSE](LICENSE)). No licence to use, copy,
+modify or distribute it is granted by submitting a contribution (a pull request,
+patch, or any code/documentation); contributions are accepted only with the
+copyright holder's prior written permission, and become part of the proprietary work.
 
 ## Code style
 
