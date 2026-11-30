@@ -105,7 +105,9 @@ private fun greenCircleDoc(): SvgDocument =
 private val RUNTIME_SENTINELS =
     listOf(
         "androidx.compose.runtime.Composer",
-        "androidx.compose.runtime.snapshots.Snapshot",
+        // Snapshot is not a sentinel: Compose Multiplatform 1.12 text layout
+        // (SkiaParagraphIntrinsics.mutableStateOf) loads it for any document with
+        // text, so it may already be loaded by an earlier test in the shared JVM.
         "androidx.compose.runtime.Recomposer",
     )
 
