@@ -1,7 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -110,6 +112,20 @@ class DataAttributeRetentionTest {
                         """</switch></svg>""",
                 )
             assertEquals(mapOf("n" to "2"), dataById(result.doc, "b"))
+        }
+
+    @Test
+    fun `data keeps document order after parse and after a set and a remove`() =
+        runTest {
+            val result =
+                parse("""<svg><rect id="r" width="1" height="1" data-z="1" data-a="2" data-m="3" data-b="4"/></svg>""")
+            assertEquals(listOf("z", "a", "m", "b"), dataById(result.doc, "r").keys.toList())
+            val edited =
+                result.doc
+                    .set("r", Attributes.data("a"), null)
+                    .set("r", Attributes.data("q"), "5")
+                    .set("r", Attributes.data("z"), "9")
+            assertEquals(listOf("z", "m", "b", "q"), dataById(edited, "r").keys.toList())
         }
 
     @Test
