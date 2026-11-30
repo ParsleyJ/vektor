@@ -199,6 +199,17 @@ region is the whole enclosing `<text>` element's bounds, not the linked run's
 glyph extent (core cannot measure glyphs, R5); per-run/per-glyph precision
 remains a tracked follow-up. Full decision and scope boundary: **ADR-0024**.
 
+### `data-*` attribute map (ADR-0025)
+
+Every `SvgNode` carries `data: ImmutableMap<String, String>`. Its keys drop
+the `data-` prefix and keep their case (`data-page` becomes `"page"`), and the
+values are the raw strings. Reads and edits go through the existing lens API:
+`doc.get(id, Attributes.data("page"))`, and
+`doc.set(id, Attributes.data("page"), v)`, where `v = null` removes the entry.
+CSS `[data-x]` selectors still match the raw attributes at parse time, so a
+post-parse data edit does not restyle. A `<use>` clone takes the use's data.
+The defs epoch ignores a definition's own data. Full decision: **ADR-0025**.
+
 ### Requirement-level conformance traceability (ADR-0023)
 
 Complementing the pixel oracles, **SVG 1.1 (Second Edition)** is catalogued as
