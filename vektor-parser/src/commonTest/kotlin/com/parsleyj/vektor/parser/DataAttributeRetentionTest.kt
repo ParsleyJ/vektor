@@ -129,6 +129,17 @@ class DataAttributeRetentionTest {
         }
 
     @Test
+    fun `a data attribute inside a pattern tile does not fail the parse`() =
+        runTest {
+            val result =
+                parse(
+                    """<svg><pattern id="p" width="2" height="2">""" +
+                        """<rect width="1" height="1" data-pr="1"/></pattern></svg>""",
+                )
+            assertNotNull(result.doc.getElementById("p"))
+        }
+
+    @Test
     fun `a node without data-attributes shares the empty map`() =
         runTest {
             val result = parse("""<svg><rect id="r" width="1" height="1"/></svg>""")

@@ -34,6 +34,10 @@ internal fun ParseContext.readDataAttributes(): ImmutableMap<String, String> {
  * Write the captured `data-*` maps onto the freshly built [root], one
  * [Attributes.Data] set per recorded [NodeId]. Returns [root] unchanged when
  * nothing was recorded, so documents without `data-*` are not rebuilt.
+ *
+ * A recorded node that the document cannot address is skipped, not thrown on.
+ * [SvgPattern] tile children are not in the document's node index, so their
+ * `data-*` is dropped for now (ADR-0025 section 5).
  */
 internal fun applyDataAttributes(
     ctx: ParseContext,
@@ -42,7 +46,7 @@ internal fun applyDataAttributes(
     if (ctx.dataAttrs.isEmpty()) return root
     var doc = Build.document(root)
     for ((nodeId, map) in ctx.dataAttrs) {
-        doc = doc.set(nodeId, Attributes.Data, map)
+        if (doc.findById(nodeId) != null) doc = doc.set(nodeId, Attributes.Data, map)
     }
     return doc.root
 }
