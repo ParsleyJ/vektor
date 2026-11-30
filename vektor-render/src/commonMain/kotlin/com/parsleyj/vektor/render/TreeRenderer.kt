@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.projection.Renderable
 
 /**
@@ -16,7 +17,7 @@ import com.parsleyj.vektor.core.projection.Renderable
  */
 public fun interface TreeRenderer {
     /**
-     * Draw every element of [tree] into [scope]. [textMeasurer] lays
+     * Draw every element of [tree] into [scope] using [fontResolver] for named families. [textMeasurer] lays
      * out `TextLike` nodes; when `null`, text draws nothing (the
      * caller is responsible for surfacing the gap as an issue).
      */
@@ -24,5 +25,6 @@ public fun interface TreeRenderer {
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,
+        fontResolver: FontResolver?,
     )
 }

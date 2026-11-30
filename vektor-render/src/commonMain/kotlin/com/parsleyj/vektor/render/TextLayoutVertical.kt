@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
@@ -55,6 +56,7 @@ internal data class VerticalTextChunk(
 internal fun layoutVerticalText(
     node: TextLike,
     measurer: TextMeasurer,
+    fontResolver: FontResolver? = null,
 ): List<VerticalTextChunk> {
     val accumulator = VerticalPenAccumulator(node.anchor)
     for (run in node.runs) {
@@ -64,7 +66,7 @@ internal fun layoutVerticalText(
             val layout =
                 measurer.measure(
                     text = run.style.toComposeAnnotatedString(glyph),
-                    style = run.style.toComposeTextStyle(),
+                    style = run.style.toComposeTextStyle(fontResolver),
                     softWrap = false,
                     density = MEASURE_DENSITY,
                     layoutDirection = directionToLayout(run.style.direction),

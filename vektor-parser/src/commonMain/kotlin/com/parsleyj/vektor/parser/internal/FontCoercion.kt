@@ -10,20 +10,19 @@ import com.parsleyj.vektor.core.style.FontVariant
 // Font coercers (#269, split from AttributeCoercion.kt): the font-*
 // presentation attributes.
 
-/**
- * Parse `font-family`: the FIRST family of the comma-separated list,
- * quotes stripped. Falls back to `null` (the UA default face) when
- * the list is empty.
- */
+/** Keep the declared list as written for draw-time matching; an entirely empty list inherits (ADR-0026). */
 internal fun parseSvgFontFamily(raw: String): String? =
-    raw
-        .split(',')
-        .firstOrNull()
-        ?.trim()
-        ?.removeSurrounding("\"")
-        ?.removeSurrounding("'")
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
+    raw.trim().takeIf { list ->
+        // Only test emptiness here. A comma inside quotes leaves unmatched quotes in
+        // the fragments and therefore counts as content. The renderer splits the names.
+        list.splitToSequence(',').any {
+            it
+                .trim()
+                .removeSurrounding("\"")
+                .removeSurrounding("'")
+                .isNotBlank()
+        }
+    }
 
 /**
  * Parse `font-size` to USER UNITS. Absolute units convert exactly;

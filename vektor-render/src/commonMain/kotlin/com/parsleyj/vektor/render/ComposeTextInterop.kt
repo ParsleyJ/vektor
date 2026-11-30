@@ -4,11 +4,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.projection.ResolvedTextStyle
 import com.parsleyj.vektor.core.style.Direction
 import com.parsleyj.vektor.core.style.FontStyle
@@ -25,9 +25,7 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
 /**
  * Lower a run style to a Compose [TextStyle]. Font sizes are in SP
  * only nominally — measurement always passes `Density(1f)`, so one sp
- * IS one user unit. Family names map onto the CSS generic families;
- * any other name falls back to the platform default (by-name lookup
- * needs platform font APIs — not currently supported).
+ * IS one user unit. Family lists are matched at draw time (ADR-0026).
  *
  * `letterSpacing` is forwarded as `.sp` at the measure density (1 user
  * unit == 1 sp), so the spacing is absorbed into the whole-run advance
@@ -40,29 +38,26 @@ import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
  * bounding-box estimate; the `filter-bbox` fixture is skipped for this
  * reason (known limitation).
  */
-internal fun ResolvedTextStyle.toComposeTextStyle(): TextStyle =
-    TextStyle(
+internal fun ResolvedTextStyle.toComposeTextStyle(fontResolver: FontResolver? = null): TextStyle {
+    val weight = FontWeight(fontWeight)
+    val style = fontStyle.toComposeFontStyle()
+    return TextStyle(
         fontSize = fontSize.sp,
-        fontWeight = FontWeight(fontWeight),
-        fontStyle =
-            when (fontStyle) {
-                FontStyle.NORMAL -> ComposeFontStyle.Normal
-                FontStyle.ITALIC -> ComposeFontStyle.Italic
-            },
-        fontFamily =
-            when (fontFamily?.lowercase()) {
-                null -> FontFamily.Default
-                "serif" -> FontFamily.Serif
-                "sans-serif" -> FontFamily.SansSerif
-                "monospace" -> FontFamily.Monospace
-                "cursive" -> FontFamily.Cursive
-                else -> FontFamily.Default
-            },
+        fontWeight = weight,
+        fontStyle = style,
+        fontFamily = matchFontFamily(fontFamily, weight, style, fontResolver).family,
         textDecoration = toComposeTextDecoration(textDecoration),
         letterSpacing = letterSpacing.sp,
         // best-effort: CMP exposes no per-run bidi override
         textDirection = directionToTextDirection(direction),
     )
+}
+
+internal fun FontStyle.toComposeFontStyle(): ComposeFontStyle =
+    when (this) {
+        FontStyle.NORMAL -> ComposeFontStyle.Normal
+        FontStyle.ITALIC -> ComposeFontStyle.Italic
+    }
 
 /**
  * Build the [AnnotatedString] for a run, applying `word-spacing` as a

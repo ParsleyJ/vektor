@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Point
@@ -70,6 +71,7 @@ internal fun placeGlyphsOnPath(
     run: ResolvedTextRun,
     placement: TextPathPlacement,
     measurer: TextMeasurer,
+    fontResolver: FontResolver? = null,
 ): List<PathPlacedGlyph> {
     val total = placement.path.length()
     if (total <= 0f) return emptyList()
@@ -90,10 +92,11 @@ internal fun placeGlyphsOnPath(
         }
 
     // Measure the full run width to compute the text-anchor shift once.
+    val style = run.style.toComposeTextStyle(fontResolver)
     val fullLayout =
         measurer.measure(
             text = run.style.toComposeAnnotatedString(run.content),
-            style = run.style.toComposeTextStyle(),
+            style = style,
             softWrap = false,
             density = MEASURE_DENSITY,
             layoutDirection = directionToLayout(run.style.direction),
@@ -113,7 +116,7 @@ internal fun placeGlyphsOnPath(
         val glyphLayout =
             measurer.measure(
                 text = AnnotatedString(glyph),
-                style = run.style.toComposeTextStyle(),
+                style = style,
                 softWrap = false,
                 density = MEASURE_DENSITY,
                 layoutDirection = directionToLayout(run.style.direction),

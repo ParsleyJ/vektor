@@ -144,7 +144,7 @@ public value class ResolvedStyle(
     /** Resolved `viewport-fill-opacity` (initial: 1). */
     public val viewportFillOpacity: Float get() = style.viewportFillOpacity ?: SvgInitialValues.VIEWPORT_FILL_OPACITY
 
-    /** Nullable BY DESIGN (UA default face); passes [Style.fontFamily] through unchanged. */
+    /** Declared `font-family` list as written; resolved at draw time (ADR-0026). Null selects the UA default face. */
     public val fontFamily: String? get() = style.fontFamily
 
     /** Nullable BY DESIGN (no clip); passes [Style.clipPath] through unchanged. */

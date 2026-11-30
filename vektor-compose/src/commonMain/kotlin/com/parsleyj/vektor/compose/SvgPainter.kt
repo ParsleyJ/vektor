@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
@@ -21,6 +23,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.prepareSvg
 import com.parsleyj.vektor.render.prepareSvgUnloaded
+import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
  * Maps a document's viewBox extent to a Compose [Size]: returns the viewBox
@@ -42,6 +45,7 @@ private class SvgPainter(
     private val alignment: Alignment,
     private val layoutDirection: LayoutDirection,
     private val textMeasurer: TextMeasurer?,
+    private val fontResolver: FontResolver?,
 ) : Painter() {
     override val intrinsicSize: Size = intrinsicSizeOf(prepared.viewBox)
 
@@ -54,7 +58,7 @@ private class SvgPainter(
                 alignment = alignment,
                 layoutDirection = layoutDirection,
             )
-        prepared.draw(this, fit, textMeasurer)
+        prepared.draw(this, fit, textMeasurer, fontResolver)
     }
 }
 
@@ -101,6 +105,7 @@ private class SvgPainter(
  *   honoured for start/end-relative alignments.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
+ * @param fontResolver supplies blocking fonts by name. Pass a stable instance to avoid repeating diagnostics.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via
  *   [androidx.compose.runtime.rememberUpdatedState], so a callback swapped
@@ -112,6 +117,7 @@ public fun rememberSvgPainter(
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
     assetResolver: AssetResolver = DefaultAssetResolver,
+    fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
 ): Painter {
     val currentOnIssue by rememberUpdatedState(onIssue)
@@ -119,6 +125,11 @@ public fun rememberSvgPainter(
     // suspended across an onIssue swap still reports to the live callback
     // (issue #50 — same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
+    if (fontResolver != null) {
+        LaunchedEffect(document, fontResolver) {
+            reportUnresolvedFonts(prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
+        }
+    }
     val prepared by produceState(
         initialValue = prepareSvgUnloaded(document, onIssue = liveOnIssue),
         document,
@@ -128,7 +139,7 @@ public fun rememberSvgPainter(
     }
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
-    return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer) {
-        SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer)
+    return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
+        SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
     }
 }

@@ -142,23 +142,3 @@ class TrefRenderTest {
 
 /** 200×60 — matches [RenderTestSupport.WIDE_CANVAS]. */
 private val CANVAS = IntSize(200, 60)
-
-/**
- * Count pixels whose luminance is below 0.5 (dark = "ink") inside the
- * rectangle [x0, x1) × [y0, y1).  Mirrors [TextRenderTest.inkIn].
- */
-private fun androidx.compose.ui.graphics.PixelMap.inkIn(
-    x0: Int,
-    y0: Int,
-    x1: Int,
-    y1: Int,
-): Int {
-    var count = 0
-    for (y in y0 until y1) {
-        for (x in x0 until x1) {
-            val c = this[x, y]
-            if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) count++
-        }
-    }
-    return count
-}

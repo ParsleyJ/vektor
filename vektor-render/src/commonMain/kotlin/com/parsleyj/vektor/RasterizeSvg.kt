@@ -34,6 +34,7 @@ import com.parsleyj.vektor.parser.UnknownPolicy
  *   see [rasterize].
  * @param padding inset applied around the rendered content in dp; see [rasterize].
  * @param assetResolver maps `<image>` hrefs to encoded bytes; see [rasterize].
+ * @param fontResolver supplies blocking fonts by name; see [rasterize].
  * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
  *   (not caught here — propagates to the caller).
  * @param unknown policy for elements outside the supported SVG subset
@@ -51,6 +52,7 @@ public suspend fun rasterizeSvg(
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
+    fontResolver: FontResolver? = null,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
@@ -68,6 +70,7 @@ public suspend fun rasterizeSvg(
             background = background,
             padding = padding,
             assetResolver = assetResolver,
+            fontResolver = fontResolver,
             onIssue = onIssue,
         )
     // Parse issues prepend render issues (causal order).
@@ -96,6 +99,7 @@ public suspend fun rasterizeSvg(
  *   see [rasterize].
  * @param padding inset applied around the rendered content in dp; see [rasterize].
  * @param assetResolver maps `<image>` hrefs to encoded bytes; see [rasterize].
+ * @param fontResolver supplies blocking fonts by name; see [rasterize].
  * @param strict if `true`, throws [IllegalArgumentException] on the first parse error.
  * @param unknown policy for elements outside the supported SVG subset
  *   (default [UnknownPolicy.Drop]).
@@ -115,6 +119,7 @@ public suspend fun rasterizeSvgTo(
     background: Color = Color.Transparent,
     padding: PaddingValues = PaddingValues(0.dp),
     assetResolver: AssetResolver = DataUriAssetResolver(),
+    fontResolver: FontResolver? = null,
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
@@ -126,6 +131,7 @@ public suspend fun rasterizeSvgTo(
         background = background,
         padding = padding,
         assetResolver = assetResolver,
+        fontResolver = fontResolver,
         strict = strict,
         unknown = unknown,
         onIssue = onIssue,

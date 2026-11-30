@@ -174,6 +174,7 @@ public data class ResolvedTextRun(
  * (`null` = the platform default face) and [fill] (`null` = the run
  * is not painted — `fill="none"` or an unresolvable paint).
  *
+ * @property fontFamily declared `font-family` list as written; resolved at draw time (ADR-0026).
  * @property fontSize resolved font size in user units.
  * @property fontWeight resolved numeric font weight (100–900).
  * @property fontStyle resolved slant.

@@ -17,6 +17,20 @@ import kotlin.test.assertNull
  * per the SVG default.
  */
 class TextParseTest {
+    @Test
+    public fun `empty family lists inherit and nonempty declarations survive`() =
+        runTest {
+            for ((raw, declared) in listOf(
+                ", ," to null,
+                "'', '   ', &quot;&quot;" to null,
+                "', '" to "', '",
+                "'', serif" to "'', serif",
+            )) {
+                val doc = parse("""<svg font-family="monospace"><text font-family="$raw">Hi</text></svg>""").doc
+                assertEquals(declared, assertIs<SvgText>(doc.root.children.single()).style.fontFamily, raw)
+            }
+        }
+
     /** @covers SVG11.10.10.01, SVG11.10.10.02 */
     @Test
     fun `text parses position font properties and content`() =
@@ -33,7 +47,7 @@ class TextParseTest {
                 )
             assertEquals(10f, t.x)
             assertEquals(20f, t.y)
-            assertEquals("Arial", t.style.fontFamily, "first family, quotes stripped")
+            assertEquals("Arial, sans-serif", t.style.fontFamily, "declared list kept")
             assertEquals(24f, t.style.fontSize)
             assertEquals(700, t.style.fontWeight)
             assertEquals(FontStyle.ITALIC, t.style.fontStyle)

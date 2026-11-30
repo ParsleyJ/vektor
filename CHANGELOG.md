@@ -11,6 +11,10 @@ git tag and any artifact publishing happen separately.
 
 ### Added — core capabilities
 
+- **App-supplied fonts** — pass a `FontResolver` to Compose or headless rasterization
+  to match `font-family` entries in order. Unresolved named families that fall back
+  to a generic or default face produce a prepare-time warning.
+
 - **Compose rendering** — `@Composable Vektor(document, …)` draws an SVG on a
   Compose canvas across Android, Desktop, iOS, and Web (Wasm), with
   `contentScale` / `alignment` viewport fitting.

@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.TextPathPlacement
@@ -38,16 +39,17 @@ internal fun drawTextNode(
     scope: DrawScope,
     node: TextLike,
     textMeasurer: TextMeasurer?,
+    fontResolver: FontResolver?,
     paths: PathTranslator,
 ) {
     val measurer = textMeasurer ?: return
     // Vertical writing modes (issue #205) take a dedicated per-glyph
     // stacking path; the horizontal pen walk below is untouched.
     if (node.writingMode != WritingMode.HORIZONTAL_TB) {
-        drawVerticalTextNode(scope, node, measurer, paths)
+        drawVerticalTextNode(scope, node, measurer, fontResolver, paths)
         return
     }
-    val layout = layoutText(node, measurer)
+    val layout = layoutText(node, measurer, fontResolver)
     scope.applyCtm(node.ctm) {
         withClip(node.clip, paths) {
             for (chunk in layout.chunks) {
@@ -57,7 +59,7 @@ internal fun drawTextNode(
                     val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
                     val placement = placed.run.textPath
                     if (placement != null) {
-                        drawPathRun(placed.run, placement, runColor, measurer)
+                        drawPathRun(placed.run, placement, runColor, measurer, fontResolver)
                     } else {
                         val runStartX = placed.penX + chunk.anchorShift
                         val runEndX =
@@ -129,9 +131,10 @@ private fun drawVerticalTextNode(
     scope: DrawScope,
     node: TextLike,
     measurer: TextMeasurer,
+    fontResolver: FontResolver?,
     paths: PathTranslator,
 ) {
-    val chunks = layoutVerticalText(node, measurer)
+    val chunks = layoutVerticalText(node, measurer, fontResolver)
     scope.applyCtm(node.ctm) {
         withClip(node.clip, paths) {
             for (chunk in chunks) {
@@ -195,8 +198,9 @@ private fun DrawScope.drawPathRun(
     placement: TextPathPlacement,
     runColor: ComposeColor,
     measurer: TextMeasurer,
+    fontResolver: FontResolver?,
 ) {
-    val glyphs = placeGlyphsOnPath(run, placement, measurer)
+    val glyphs = placeGlyphsOnPath(run, placement, measurer, fontResolver)
     for (pg in glyphs) {
         val glyphAdv =
             pg.layout.size.width

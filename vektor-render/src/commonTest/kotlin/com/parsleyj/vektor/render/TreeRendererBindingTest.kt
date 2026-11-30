@@ -28,7 +28,7 @@ class TreeRendererBindingTest {
         var calls = 0
         var seenTree: List<Renderable>? = null
         val recording =
-            TreeRenderer { _, tree, _ ->
+            TreeRenderer { _, tree, _, _ ->
                 calls++
                 seenTree = tree
             }
