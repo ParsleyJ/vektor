@@ -49,7 +49,7 @@ way `baseline-shift` accumulates downward — nearest enclosing anchor wins).
 The Compose surface is `onLinkActivate: ((LinkActivation) -> Unit)? = null` on
 `Vektor()`, modeled directly on the `SlotResolver`/`collectSlots` precedent: a
 pure, non-Compose `collectLinks()` walks the projected canvas tree via the
-shared `walk` seam (`Renderable.kt`, #299/#324), threading the absolute CTM
+shared `walk` seam (`Renderable.kt`, #331), threading the absolute CTM
 the same way `collectSlots` does, and resolves every activatable `<a>` region
 into a `LinkActivation(href, bounds, ctm)`. A `null` callback (every pre-#237
 call site) is the untouched fast path — no walk, no allocation.

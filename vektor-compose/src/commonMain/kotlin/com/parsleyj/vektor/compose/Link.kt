@@ -75,7 +75,7 @@ internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
     walk(Affine.identity()) { node, abs ->
         when (node) {
             is Container -> {
-                node.href?.let { out += LinkActivation(it, node.bounds, abs) } ?: Unit
+                node.href?.let { out += LinkActivation(it, node.bounds, abs) }
             }
 
             is TextLike -> {

@@ -21,14 +21,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * RED — issue #arch-review-3: [List.walk], [List.anyNode] and
- * [List.forEachNode] are the new reusable traversal seam over the
- * projected [Renderable] tree, next to [withCtm]. The scaffold's
- * exhaustive `when` skeletons visit NOTHING (`walk`/`forEachNode`) and
- * always return `false` (`anyNode`); every test below fails against
- * that scaffold today and must pass once the seam threads visitation
- * and CTM composition through the five [Renderable] variants
- * (PathLike, Container, ImageLike, TextLike, SlotMarker).
+ * [List.walk], [List.anyNode] and [List.forEachNode] are the reusable
+ * traversal seam over the projected [Renderable] tree, next to [withCtm]
+ * (#331). These tests pin the seam's contract: depth-first document-order
+ * visitation with absolute-CTM composition across nested containers, no
+ * descent into mask content (only [List.forEachNode] can opt in), and short-circuiting
+ * [List.anyNode] — across the five [Renderable] variants (PathLike,
+ * Container, ImageLike, TextLike, SlotMarker).
  */
 class RenderableWalkTest {
     private val emptyPath = PathData(persistentListOf())
