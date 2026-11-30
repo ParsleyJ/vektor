@@ -31,6 +31,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   the data-driven paint sequence
 - [0010](0010-bidirectional-text-direction.md) — Bidirectional text:
   `direction` and `unicode-bidi`
+- [0025](0025-data-attribute-map.md) — `data-*` attribute map on every node:
+  prefix-free keys, `Attributes.data(name)` lens, data-blind defs epoch
 
 ## Parse
 
