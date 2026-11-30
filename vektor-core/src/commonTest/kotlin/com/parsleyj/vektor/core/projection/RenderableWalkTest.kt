@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * traversal seam over the projected [Renderable] tree, next to [withCtm]
  * (#331). These tests pin the seam's contract: depth-first document-order
  * visitation with absolute-CTM composition across nested containers, no
- * descent into mask content unless opted in, and short-circuiting
+ * descent into mask content (only [List.forEachNode] can opt in), and short-circuiting
  * [List.anyNode] — across the five [Renderable] variants (PathLike,
  * Container, ImageLike, TextLike, SlotMarker).
  */
