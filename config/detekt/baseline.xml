@@ -6,7 +6,7 @@
     <ID>CyclomaticComplexMethod:BasicShapeCoercion.kt:private fun parseBasicShapeInset: BasicShape.Inset?</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun cascadeNode: SvgNode</ID>
     <ID>CyclomaticComplexMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun resolveStyle: Style</ID>
-    <ID>CyclomaticComplexMethod:ClipProjection.kt:ClipProjection$fun resolve: ClipResolution</ID>
+    <ID>CyclomaticComplexMethod:ClipProjection.kt:ClipProjection$private fun resolveWithVisited: ClipResolution</ID>
     <ID>CyclomaticComplexMethod:ComposeCanvasRenderer.kt:private fun BlendMode.toComposeBlendMode: ComposeBlendMode</ID>
     <ID>CyclomaticComplexMethod:ContainerHandlers.kt:internal fun parseNestedSvg: List&lt;SvgNode&gt;</ID>
     <ID>CyclomaticComplexMethod:CssColorParser.kt:internal fun parseHex: Color.Resolved?</ID>
@@ -24,7 +24,7 @@
     <ID>CyclomaticComplexMethod:FontCoercion.kt:internal fun parseSvgFontStretch: FontStretch?</ID>
     <ID>CyclomaticComplexMethod:GeometryCoercion.kt:internal fun parseSvgPreserveAspectRatio: PreserveAspectRatio?</ID>
     <ID>CyclomaticComplexMethod:Images.kt:public suspend fun loadAssets: SvgDocument</ID>
-    <ID>CyclomaticComplexMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
     <ID>CyclomaticComplexMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:PathScanner$fun readNumber: Float?</ID>
     <ID>CyclomaticComplexMethod:PathDataParser.kt:internal fun parseSvgPathData: PathDataParse</ID>
@@ -49,7 +49,7 @@
     <ID>LongMethod:AndroidEffectPlan.kt:internal fun planAndroidEffect: AndroidEffectPlan</ID>
     <ID>LongMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun cascadeNode: SvgNode</ID>
     <ID>LongMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun resolveStyle: Style</ID>
-    <ID>LongMethod:ClipProjection.kt:ClipProjection$fun resolve: ClipResolution</ID>
+    <ID>LongMethod:ClipProjection.kt:ClipProjection$private fun resolveWithVisited: ClipResolution</ID>
     <ID>LongMethod:DemoDocument.kt:internal fun buildInitialDocument: InitialDocument</ID>
     <ID>LongMethod:ExpandUses.kt:InliningExpandUses$private fun expandUse: SvgNode?</ID>
     <ID>LongMethod:ExpandUses.kt:InliningExpandUses$private fun inlineShape: SvgGraphic</ID>
@@ -58,7 +58,7 @@
     <ID>LongMethod:FilterPrimitiveLowering.kt:internal fun primitiveToSpec: RenderEffectSpec</ID>
     <ID>LongMethod:GradientBrush.skiko.kt:&lt;no name provided&gt;$override fun createShader: Shader</ID>
     <ID>LongMethod:Images.kt:public suspend fun loadAssets: SvgDocument</ID>
-    <ID>LongMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;Triple&lt;SvgNode, String, Rect?&gt;&gt;</ID>
+    <ID>LongMethod:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
     <ID>LongMethod:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>LongMethod:PathBounds.kt:internal fun pathBounds: Rect?</ID>
     <ID>LongMethod:PathBounds.kt:internal fun pathTightBounds: Rect?</ID>

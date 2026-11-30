@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
 
 // Primitive lowering (#293, split from FilterProjection.kt): one
@@ -43,7 +44,7 @@ internal fun primitiveToSpec(
     primitive: FilterPrimitive,
     ctx: UnitsContext,
     onIssue: IssueSink,
-    fragments: FragmentLowering?,
+    scope: ProjectionScope,
 ): RenderEffectSpec {
     // primitiveUnits=objectBoundingBox (issue #235): length-valued
     // primitive attributes scale by the subject bbox — X lengths by its
@@ -207,7 +208,7 @@ internal fun primitiveToSpec(
         }
 
         is FilterPrimitive.Image -> {
-            imageToSpec(primitive, ctx, onIssue, fragments)
+            imageToSpec(primitive, ctx, onIssue, scope)
         }
     }
 }
@@ -221,8 +222,8 @@ private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(0
 
 /**
  * Resolve one `feImage` (issue #214) to its spec: a fragment reference
- * (`#id`) lowers the referenced element through [fragments] (recursion-
- * guarded by the caller — a cycle or unknown id returns `null`); any other
+ * (`#id`) lowers the referenced element through [resolveFragment] (recursion-
+ * guarded there — a cycle or unknown id returns `null`); any other
  * href expects the asset pass to have populated [FilterPrimitive.Image.image].
  * Unresolvable either way -> warn + [DISABLED_GENERATOR].
  */
@@ -230,11 +231,11 @@ private fun imageToSpec(
     primitive: FilterPrimitive.Image,
     ctx: UnitsContext,
     onIssue: IssueSink,
-    fragments: FragmentLowering?,
+    scope: ProjectionScope,
 ): RenderEffectSpec {
     val href = primitive.href
     if (href.startsWith("#")) {
-        val content = fragments?.lower(href.drop(1))
+        val content = resolveFragment(scope, href.drop(1))
         return if (content == null || content.isEmpty()) {
             onIssue.report(
                 SvgIssue(Severity.Warning, "feImage href '$href' does not reference a renderable element; primitive disabled", null),

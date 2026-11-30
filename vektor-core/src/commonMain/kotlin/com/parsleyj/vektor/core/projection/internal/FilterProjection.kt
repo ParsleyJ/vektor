@@ -1,6 +1,5 @@
 package com.parsleyj.vektor.core.projection.internal
 
-import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
@@ -10,20 +9,45 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.FilterInputSpec
 import com.parsleyj.vektor.core.projection.FilterNodeSpec
+import com.parsleyj.vektor.core.projection.ProjectionMode
+import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.FilterValue
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 
 /**
- * Lowers an `feImage` fragment reference (issue #214) to projected
- * renderables: given the target element id (no `#`), returns the projected
- * content, or `null` when the id is unknown, unrenderable, or would recurse
- * (the implementor carries the visited-set guard). Supplied by
- * `ProjectGeometry`, which owns the projection machinery.
+ * Lower an `feImage` fragment reference (issue #214) to projected
+ * renderables: looks [id] up in [scope]'s document, guards recursion through
+ * [ProjectionScope.visited] (a repeated id — self-recursive or
+ * mutually-recursive `feImage` chains — reports a Warning and returns
+ * `null`, disabling the primitive), and projects the referenced element
+ * through [ProjectionScope.lower] in its own user space.
+ *
+ * Relocated from the former `ProjectionScope` fragment-lowering adapter
+ * (arch-review-2, projection-scope-seam): the fragment lookup+cycle-guard is
+ * `feImage`-specific, so it belongs beside the rest of the filter machinery
+ * rather than on the shared scope.
+ *
+ * **Visibility note:** declared `internal` rather than file-private because
+ * [imageToSpec] (in `FilterPrimitiveLowering.kt`) is the actual call site —
+ * `scope` is threaded through `buildGraph` and `primitiveToSpec` down to it.
  */
-internal fun interface FragmentLowering {
-    /** Project the element with [id] to renderables, or `null`. */
-    fun lower(id: String): kotlinx.collections.immutable.ImmutableList<com.parsleyj.vektor.core.projection.Renderable>?
+internal fun resolveFragment(
+    scope: ProjectionScope,
+    id: String,
+): ImmutableList<Renderable>? {
+    if (id in scope.visited) {
+        scope.onIssue.report(
+            SvgIssue(Severity.Warning, "feImage href '#$id' is recursive; primitive disabled", null),
+        )
+        return null
+    }
+    val target = scope.doc.elementsById[id] ?: return null
+    val lowered = scope.lower(target, scope.visited + id, ProjectionMode.Rendered) ?: return null
+    return persistentListOf(lowered)
 }
 
 /**
@@ -85,14 +109,14 @@ internal object FilterProjection {
      *   which get their own Warning text.
      */
     fun resolve(
-        doc: SvgDocument,
+        scope: ProjectionScope,
         filter: FilterValue?,
-        onIssue: IssueSink,
         subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
-        viewport: Rect? = null,
-        fragments: FragmentLowering? = null,
-    ): FilterGraphSpec? =
-        when (filter) {
+    ): FilterGraphSpec? {
+        val doc = scope.doc
+        val onIssue = scope.onIssue
+        val viewport = scope.rootViewBox
+        return when (filter) {
             null -> {
                 null
             }
@@ -118,7 +142,7 @@ internal object FilterProjection {
                             primitiveUnits = svgFilter.primitiveUnits,
                             region = resolveFilterRegion(svgFilter, subjectBounds, viewport),
                         ),
-                        fragments,
+                        scope,
                         linearRgb = svgFilter.colorInterpolationLinear,
                     )
                 }
@@ -136,13 +160,14 @@ internal object FilterProjection {
                         primitiveUnits = FilterUnits.USER_SPACE_ON_USE,
                         region = null,
                     ),
-                    fragments,
+                    scope,
                     // CSS filter functions are defined in sRGB (Filter Effects
                     // L1 §2): color-interpolation-filters does not apply.
                     linearRgb = false,
                 )
             }
         }
+    }
 
     /**
      * Expand [bounds] by the graph's aggregated spread so parent layers and the

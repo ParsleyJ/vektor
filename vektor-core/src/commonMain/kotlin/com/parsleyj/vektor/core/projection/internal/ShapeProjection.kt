@@ -32,15 +32,15 @@ import kotlin.math.abs
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`: everything it
  * needs about the walk arrives in the [ProjectionScope], and the only way it
- * re-enters the walk is `ClipProjection` through
- * [ProjectionScope.clipChildren]. It never sees the projection memo, the slot
+ * re-enters the walk is via [ClipProjection.resolve], which itself re-enters
+ * through [ProjectionScope.lower]. It never sees the projection memo, the slot
  * gate, or the effect wraps.
  *
  * Every shape funnels through the private [pathLike] assembler, which is where
  * paint resolution, the element-opacity rule and the stroke outset live —
  * `<image>` and `<text>` do NOT (they derive bounds differently and have their
- * own clip handling), which is why they live in [ImageProjection] and
- * [TextProjection] instead.
+ * own clip handling), which is why they live in [ImageProjection] and the
+ * file-level `projectText` in `ProjectGeometry.kt` instead.
  *
  * Geometry guards live here, not in the parser: the spec treats negative/zero
  * dimensions as "error, element not rendered", and the mutation API can
@@ -239,11 +239,9 @@ internal object ShapeProjection {
             when (
                 val clip =
                     ClipProjection.resolve(
-                        scope.doc,
+                        scope,
                         style.clipPath,
                         bounds,
-                        scope.visited,
-                        scope.clipChildren(),
                         strokeWidth = effectiveStrokeWidth(style),
                         fontSize = resolved.fontSize,
                     )

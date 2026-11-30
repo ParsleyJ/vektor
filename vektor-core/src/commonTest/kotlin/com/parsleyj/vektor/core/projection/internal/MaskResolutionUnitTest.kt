@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.MaskSpec
+import com.parsleyj.vektor.core.projection.NodeLowering
 import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.internal.MaskProjection.MaskResolution
 import com.parsleyj.vektor.core.style.FillRule
@@ -28,9 +29,16 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Unit contracts for [MaskProjection.resolve], driven directly with
- * an injected [MaskChildLowering] stub — no full projection stage
+ * Unit contracts for [MaskProjection.resolve], migrated to the scope-taking
+ * overload (arch-review-2): driven directly with a test-built
+ * [com.parsleyj.vektor.core.projection.ProjectionScope] whose injected
+ * `NodeLowering` stubs the mask-child re-entry — no full projection stage
  * required. Mirrors [ClipResolutionUnitTest].
+ *
+ * Every stub built with [renderedLowering] additionally asserts it is only
+ * ever invoked in [com.parsleyj.vektor.core.projection.ProjectionMode.Rendered]
+ * — mask children are projected through the FULL entry, per the mode
+ * contract stated once on [com.parsleyj.vektor.core.projection.ProjectionScope.lower].
  *
  * Tests cover the [MaskResolution.Masked] and [MaskResolution.Hidden]
  * outcomes of the full resolve path (#167).
@@ -42,12 +50,8 @@ class MaskResolutionUnitTest {
     // The masked element's geometry bounding box used across all tests.
     private val targetBounds = Rect(x = 10f, y = 20f, width = 40f, height = 60f)
 
-    /** A lowering that fails the test if it is ever invoked. */
-    private val neverLowered =
-        MaskChildLowering { _, _ -> fail("lowering must not be called for this resolution") }
-
     /** A lowering that always returns the canonical stub renderable. */
-    private val alwaysLower = MaskChildLowering { _, _ -> stubPathLike() }
+    private val alwaysLower = renderedLowering { _, _ -> stubPathLike() }
 
     // ---- T5: objectBoundingBox default region -----------------------------------
 
@@ -85,14 +89,13 @@ class MaskResolutionUnitTest {
                 w = Length(2f, LengthUnit.EM),
                 h = Length(3f, LengthUnit.EM),
             )
+        val scope = projectionTestScope(doc, lower = alwaysLower)
         val spec =
             extractMasked(
                 MaskProjection.resolve(
-                    doc = doc,
+                    scope = scope,
                     mask = MaskValue.Ref("m"),
                     targetBounds = targetBounds,
-                    visited = emptySet(),
-                    lower = alwaysLower,
                     fontSize = 32f,
                 ),
             )
@@ -131,7 +134,7 @@ class MaskResolutionUnitTest {
         // the lowering callback is invoked.
         val capturedTransforms = mutableListOf<Affine>()
         val capturingLower =
-            MaskChildLowering { node, _ ->
+            renderedLowering { node, _ ->
                 capturedTransforms += node.transform
                 stubPathLike()
             }
@@ -197,13 +200,12 @@ class MaskResolutionUnitTest {
     fun `a refId already in the visited set resolves to None without invoking the lowering`() {
         // Simulate a cycle: "m" is already in visited (a prior ancestor resolved it).
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
+        val scope = projectionTestScope(doc, visited = setOf("m"))
         val resolution =
             MaskProjection.resolve(
-                doc = doc,
+                scope = scope,
                 mask = MaskValue.Ref("m"),
                 targetBounds = targetBounds,
-                visited = setOf("m"),
-                lower = neverLowered,
             )
         assertEquals(MaskResolution.None, resolution, "cycle in visited must short-circuit to None")
     }
@@ -213,17 +215,16 @@ class MaskResolutionUnitTest {
         // After resolving ref "m", visited must contain "m" when the child is lowered.
         val seenVisited = mutableListOf<Set<String>>()
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        MaskProjection.resolve(
-            doc = doc,
-            mask = MaskValue.Ref("m"),
-            targetBounds = targetBounds,
-            visited = emptySet(),
-            lower =
-                MaskChildLowering { _, visited ->
-                    seenVisited += visited
-                    stubPathLike()
-                },
-        )
+        val scope =
+            projectionTestScope(
+                doc,
+                lower =
+                    renderedLowering { _, visited ->
+                        seenVisited += visited
+                        stubPathLike()
+                    },
+            )
+        MaskProjection.resolve(scope = scope, mask = MaskValue.Ref("m"), targetBounds = targetBounds)
         assertEquals(1, seenVisited.size, "the single mask child must be lowered exactly once")
         assertTrue("m" in seenVisited.single(), "\"m\" must be in visited when children are lowered")
     }
@@ -236,13 +237,12 @@ class MaskResolutionUnitTest {
         // renders nothing (fully-transparent coverage).
         val mask = Build.mask(children = persistentListOf(), id = "m")
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
+        val scope = projectionTestScope(doc)
         val resolution =
             MaskProjection.resolve(
-                doc = doc,
+                scope = scope,
                 mask = MaskValue.Ref("m"),
                 targetBounds = targetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
             )
         assertEquals(MaskResolution.Hidden, resolution, "empty mask must resolve to Hidden")
     }
@@ -250,7 +250,7 @@ class MaskResolutionUnitTest {
     @Test
     fun `a mask whose only child lowers to null resolves to Hidden`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
-        val droppingLower = MaskChildLowering { _, _ -> null }
+        val droppingLower = renderedLowering { _, _ -> null }
         val resolution = resolve(doc, MaskValue.Ref("m"), droppingLower)
         assertEquals(MaskResolution.Hidden, resolution, "all-null lowering must resolve to Hidden")
     }
@@ -260,13 +260,12 @@ class MaskResolutionUnitTest {
     @Test
     fun `a null mask resolves to None without invoking the lowering`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
+        val scope = projectionTestScope(doc)
         val resolution =
             MaskProjection.resolve(
-                doc = doc,
+                scope = scope,
                 mask = null,
                 targetBounds = targetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
             )
         assertEquals(MaskResolution.None, resolution)
     }
@@ -274,13 +273,12 @@ class MaskResolutionUnitTest {
     @Test
     fun `an explicit MaskValue None resolves to None without invoking the lowering`() {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
+        val scope = projectionTestScope(doc)
         val resolution =
             MaskProjection.resolve(
-                doc = doc,
+                scope = scope,
                 mask = MaskValue.None,
                 targetBounds = targetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
             )
         assertEquals(MaskResolution.None, resolution)
     }
@@ -297,15 +295,11 @@ class MaskResolutionUnitTest {
     private fun resolve(
         doc: SvgDocument,
         mask: MaskValue,
-        lower: MaskChildLowering,
-    ): MaskResolution =
-        MaskProjection.resolve(
-            doc = doc,
-            mask = mask,
-            targetBounds = targetBounds,
-            visited = emptySet(),
-            lower = lower,
-        )
+        lower: NodeLowering,
+    ): MaskResolution {
+        val scope = projectionTestScope(doc, lower = lower)
+        return MaskProjection.resolve(scope = scope, mask = mask, targetBounds = targetBounds)
+    }
 }
 
 // ---- file-level private helpers (no local funs) --------------------------------

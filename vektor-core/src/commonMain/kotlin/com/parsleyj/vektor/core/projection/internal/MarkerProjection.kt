@@ -56,6 +56,28 @@ import kotlin.math.PI
  */
 internal object MarkerProjection {
     /**
+     * One synthesised marker `<g>` instance produced by [expandTagged] (target
+     * shape, arch-review-2 — replaces the anonymous `Triple<SvgNode, String, Rect?>`).
+     *
+     * @property node the synthetic `<g>` with the marker content as children (no
+     *   `SvgClipPath` embedded — the overflow clip is conveyed via [clipBox]).
+     * @property markerId the id of the `<marker>` element that produced this node.
+     *   The caller MUST project [node] with `visited + markerId` so that
+     *   self-referencing marker content is caught by the cycle guard on the next
+     *   expansion call (#185 recursive markers).
+     * @property clipBox the marker's viewport clip rectangle in the synthetic
+     *   node's CONTENT space, or `null` when the marker's `overflow` is `visible`
+     *   (no clip). Without a `viewBox` the content space IS the viewport space, so
+     *   the box is `[0, 0, markerWidth, markerHeight]`; with a `viewBox` the box is
+     *   pre-mapped through the inverse of the viewBox fit (issue #232).
+     */
+    internal data class MarkerInstance(
+        val node: SvgNode,
+        val markerId: String,
+        val clipBox: Rect?,
+    )
+
+    /**
      * Synthesise the marker symbol instances for one marker-bearing shape whose
      * flattened command vertices are derived from [shapePath] and whose resolved
      * presentation style is [resolvedStyle]. Returns one synthesised group node
@@ -112,33 +134,19 @@ internal object MarkerProjection {
         viewport: Rect,
         visited: Set<String>,
         onIssue: IssueSink,
-    ): List<SvgNode> = expandTagged(doc, shapePath, resolvedStyle, viewport, visited, onIssue).map { it.first }
+    ): List<SvgNode> = expandTagged(doc, shapePath, resolvedStyle, viewport, visited, onIssue).map { it.node }
 
     /**
-     * Like [expand] but returns each synthetic `<g>` as a [Triple] of
-     * `(node, markerId, clipBox?)`:
-     *
-     * - **node**: the synthetic `<g>` with the marker content as children (no
-     *   `SvgClipPath` embedded — the overflow clip is conveyed via [clipBox]).
-     * - **markerId**: the id of the `<marker>` element that produced this node.
-     *   The caller MUST project the node with `visited + markerId` in the
-     *   visited set so that self-referencing marker content is caught by the
-     *   cycle guard on the next expansion call (#185 recursive markers).
-     * - **clipBox**: the marker's viewport clip rectangle expressed in the
-     *   synthetic node's CONTENT space (the space the marker children draw in),
-     *   or `null` when the marker's `overflow` is `visible` (no clip). Without a
-     *   `viewBox` the content space IS the viewport space, so the box is
-     *   `[0, 0, markerWidth, markerHeight]`; with a `viewBox` the viewport box is
-     *   pre-mapped through the inverse of the viewBox fit (issue #232 — the box
-     *   must not be pushed through `fitAffine` a second time by the container's
-     *   CTM). The caller applies this as a
-     *   [com.parsleyj.vektor.core.projection.ClipDefinition] on the projected
-     *   [com.parsleyj.vektor.core.projection.Container] renderable, bypassing the
-     *   document-lookup path that cannot see projection-time synthetic nodes.
+     * Like [expand] but returns each synthetic `<g>` as a [MarkerInstance] —
+     * see its property docs for the `node`/`markerId`/`clipBox` contract.
      *
      * [expand] delegates here and strips the extra metadata for callers that
      * only need the node list (e.g., unit tests); [ProjectGeometry] uses this
-     * overload to thread the correct visited set and apply the overflow clip.
+     * overload to thread the correct visited set and apply the overflow clip
+     * (the caller applies [MarkerInstance.clipBox] as a
+     * [com.parsleyj.vektor.core.projection.ClipDefinition] on the projected
+     * [com.parsleyj.vektor.core.projection.Container] renderable, bypassing the
+     * document-lookup path that cannot see projection-time synthetic nodes).
      */
     internal fun expandTagged(
         doc: SvgDocument,
@@ -147,11 +155,11 @@ internal object MarkerProjection {
         viewport: Rect,
         visited: Set<String>,
         onIssue: IssueSink,
-    ): List<Triple<SvgNode, String, Rect?>> {
+    ): List<MarkerInstance> {
         val vertices = shapePath.markerVertices()
         if (vertices.isEmpty()) return emptyList()
 
-        val result = mutableListOf<Triple<SvgNode, String, Rect?>>()
+        val result = mutableListOf<MarkerInstance>()
 
         // Build the list of (placement, markerId) pairs that have a non-null id.
         val placements = buildMarkerPlacementPairs(resolvedStyle)
@@ -293,7 +301,7 @@ internal object MarkerProjection {
                         style = Style(),
                         transform = outerCtm,
                     )
-                result.add(Triple(instance, markerId, clipBox))
+                result.add(MarkerInstance(instance, markerId, clipBox))
             }
         }
 

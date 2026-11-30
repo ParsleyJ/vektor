@@ -13,8 +13,6 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.internal.ClipChildLowering
-import com.parsleyj.vektor.core.projection.internal.ClipProjection
 import com.parsleyj.vektor.core.projection.internal.ClipProjection.ClipResolution
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
@@ -27,41 +25,49 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Unit contracts for [ClipProjection.resolve] (issue #27 split) driven
- * directly with an INJECTED [ClipChildLowering] stub — no document walk
+ * Unit contracts for [ClipProjection.resolve] (issue #27 split; migrated to
+ * the scope-taking overload for the arch-review-2 seam), driven directly with
+ * a test-built [com.parsleyj.vektor.core.projection.ProjectionScope] whose
+ * injected `NodeLowering` stubs the clip-child re-entry — no document walk
  * stood up. This complements the existing `ClipResolutionTest`, which
  * exercises the same logic through the full
  * `BasicShapesProjectGeometry()` stage; here we isolate the degenerate
  * outcomes (None / Hidden) and the `Clipped` child harvest so the
  * collaborator is independently testable per the issue's criterion.
+ *
+ * Every stub built with [clipSilhouetteLowering] additionally asserts it is
+ * only ever invoked in [com.parsleyj.vektor.core.projection.ProjectionMode.ClipSilhouette]
+ * — the mode contract stated once on
+ * [com.parsleyj.vektor.core.projection.ProjectionScope.lower].
  */
 class ClipResolutionUnitTest {
     private val bounds = Rect(0f, 0f, 10f, 10f)
-
-    /** A `ClipChildLowering` that fails the test if it is ever invoked. */
-    private val neverLowered =
-        ClipChildLowering { _, _ -> fail("lowering must not be called for this resolution") }
 
     // ---- None: the lenient corners ---------------------------------------------
 
     @Test
     fun `a null refId resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val r = ClipProjection.resolve(doc, clipPath = null, bounds, visited = emptySet(), lower = neverLowered)
+        // No clip-path form means the lowering seam is never consulted, so the
+        // default fail-on-invoke stub from projectionTestScope is sufficient.
+        val scope = projectionTestScope(doc)
+        val r = ClipProjection.resolve(scope, clipPath = null, targetBounds = bounds)
         assertEquals(ClipResolution.None, r)
     }
 
     @Test
     fun `a cyclic refId already in visited resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("c"), bounds, visited = setOf("c"), lower = neverLowered)
+        val scope = projectionTestScope(doc, visited = setOf("c"))
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         assertEquals(ClipResolution.None, r, "a reference cycle is leniently ignored, not Hidden")
     }
 
     @Test
     fun `a missing refId resolves to None`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("absent"), bounds, visited = emptySet(), lower = neverLowered)
+        val scope = projectionTestScope(doc)
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("absent"), targetBounds = bounds)
         assertEquals(ClipResolution.None, r)
     }
 
@@ -74,7 +80,8 @@ class ClipResolutionUnitTest {
                     rect(x = 0f, y = 0f, width = 1f, height = 1f, id = "notClip")
                 }
             }
-        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("notClip"), bounds, visited = emptySet(), lower = neverLowered)
+        val scope = projectionTestScope(doc)
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("notClip"), targetBounds = bounds)
         assertEquals(ClipResolution.None, r)
     }
 
@@ -83,15 +90,16 @@ class ClipResolutionUnitTest {
     @Test
     fun `an empty clipPath resolves to Hidden`() {
         val doc = docWithClip(id = "c") { /* no children */ }
-        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("c"), bounds, visited = emptySet(), lower = neverLowered)
+        val scope = projectionTestScope(doc)
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         assertEquals(ClipResolution.Hidden, r, "an empty clip region renders nothing")
     }
 
     @Test
     fun `a clipPath whose only child lowers to nothing resolves to Hidden`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
-        val droppingLower = ClipChildLowering { _, _ -> null }
-        val r = ClipProjection.resolve(doc, clipPath = ClipPathValue.Ref("c"), bounds, visited = emptySet(), lower = droppingLower)
+        val scope = projectionTestScope(doc, lower = clipSilhouetteLowering { _, _ -> null })
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         assertEquals(ClipResolution.Hidden, r)
     }
 
@@ -101,14 +109,8 @@ class ClipResolutionUnitTest {
     fun `a clipPath child lowered to a PathLike resolves to Clipped carrying its geometry`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
         val lowered = stubPathLike(square(2f))
-        val r =
-            ClipProjection.resolve(
-                doc,
-                clipPath = ClipPathValue.Ref("c"),
-                bounds,
-                visited = emptySet(),
-                lower = ClipChildLowering { _, _ -> lowered },
-            )
+        val scope = projectionTestScope(doc, lower = clipSilhouetteLowering { _, _ -> lowered })
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         val def =
             when (r) {
                 ClipResolution.None -> fail("expected Clipped, got None")
@@ -129,14 +131,8 @@ class ClipResolutionUnitTest {
             docWithClip(id = "c") {
                 circle(cx = 5f, cy = 5f, r = 5f, style = Style(clipRule = FillRule.EvenOdd))
             }
-        val r =
-            ClipProjection.resolve(
-                doc,
-                clipPath = ClipPathValue.Ref("c"),
-                bounds,
-                visited = emptySet(),
-                lower = ClipChildLowering { _, _ -> stubPathLike(square(2f)) },
-            )
+        val scope = projectionTestScope(doc, lower = clipSilhouetteLowering { _, _ -> stubPathLike(square(2f)) })
+        val r = ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         val def =
             when (r) {
                 ClipResolution.None -> fail("expected Clipped, got None")
@@ -150,17 +146,16 @@ class ClipResolutionUnitTest {
     fun `the lowering is invoked with visited extended by the resolved refId`() {
         val doc = docWithClip(id = "c") { circle(cx = 5f, cy = 5f, r = 5f) }
         val seenVisited = mutableListOf<Set<String>>()
-        ClipProjection.resolve(
-            doc,
-            clipPath = ClipPathValue.Ref("c"),
-            bounds,
-            visited = emptySet(),
-            lower =
-                ClipChildLowering { _, visited ->
-                    seenVisited += visited
-                    stubPathLike(square(2f))
-                },
-        )
+        val scope =
+            projectionTestScope(
+                doc,
+                lower =
+                    clipSilhouetteLowering { _, visited ->
+                        seenVisited += visited
+                        stubPathLike(square(2f))
+                    },
+            )
+        ClipProjection.resolve(scope, clipPath = ClipPathValue.Ref("c"), targetBounds = bounds)
         assertEquals(1, seenVisited.size, "the single clip child is lowered exactly once")
         assertTrue("c" in seenVisited.single(), "refId is added to visited before lowering children (cycle guard)")
     }

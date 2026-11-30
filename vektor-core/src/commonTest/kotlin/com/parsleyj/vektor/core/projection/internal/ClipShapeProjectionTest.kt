@@ -9,7 +9,6 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
-import com.parsleyj.vektor.core.projection.ClipChild
 import com.parsleyj.vektor.core.projection.ClipDefinition
 import com.parsleyj.vektor.core.style.BasicShape
 import com.parsleyj.vektor.core.style.ClipPathValue
@@ -20,16 +19,15 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.fail
 
 /**
  * Unit contracts for [ClipProjection.resolve] when [ClipPathValue.Shape] is
- * passed (MSK-2 #168). The `lower` collaborator uses the `neverLowered` stub
- * from the sibling [ClipResolutionUnitTest] idiom — shapes synthesise their
- * clip region directly from geometry, so the lowering back-edge must NEVER be
- * called.
+ * passed (MSK-2 #168), migrated to the scope-taking overload (arch-review-2).
+ * Basic-shape clips synthesise their clip region directly from geometry, so
+ * the test-built scope's lowering back-edge must NEVER be called — the
+ * default fail-on-invoke [projectionTestScope] stub is exactly that guard.
  *
  * [ClipProjection.resolve] accepts a `strokeWidth: Float = 0f` parameter for
  * stroke-box outset, and derives the view-box from the document root's `viewBox`.
@@ -42,26 +40,15 @@ class ClipShapeProjectionTest {
     private val targetBounds = Rect(20f, 20f, 160f, 160f)
 
     /**
-     * A [ClipChildLowering] that fails the test if ever invoked — shapes
-     * synthesise clip geometry without a lowering pass over SVG children.
-     */
-    private val neverLowered =
-        ClipChildLowering { _, _ -> fail("lowering must not be called for a basic-shape clip") }
-
-    /**
      * Resolve a [ClipPathValue.Shape] via the current [ClipProjection.resolve]
-     * entry point. Passes an empty [SvgDocument] (no `<clipPath>` elements
-     * needed) and an empty visited set.
+     * entry point. Builds a scope over an empty [SvgDocument] (no `<clipPath>`
+     * elements needed) whose lowering fails the test if ever invoked — shapes
+     * synthesise clip geometry without a lowering pass over SVG children.
      */
     private fun resolveShape(shape: ClipPathValue.Shape): ClipProjection.ClipResolution {
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        return ClipProjection.resolve(
-            doc,
-            clipPath = shape,
-            targetBounds = targetBounds,
-            visited = emptySet(),
-            lower = neverLowered,
-        )
+        val scope = projectionTestScope(doc)
+        return ClipProjection.resolve(scope, clipPath = shape, targetBounds = targetBounds)
     }
 
     /**
@@ -168,13 +155,12 @@ class ClipShapeProjectionTest {
                 referenceBox = GeometryBox.StrokeBox,
             )
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
+        val scope = projectionTestScope(doc)
         val result =
             ClipProjection.resolve(
-                doc,
+                scope,
                 clipPath = circle,
                 targetBounds = targetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
                 strokeWidth = strokeWidth,
             )
         val def = result.requireClipped()
@@ -324,14 +310,8 @@ class ClipShapeProjectionTest {
                 referenceBox = GeometryBox.ViewBox,
             )
         val doc = Build.document { svg(viewBox = viewportRect) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val result =
-            ClipProjection.resolve(
-                doc,
-                clipPath = circle,
-                targetBounds = targetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
-            )
+        val scope = projectionTestScope(doc)
+        val result = ClipProjection.resolve(scope, clipPath = circle, targetBounds = targetBounds)
         val def = result.requireClipped()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 100f, ry = 100f)
         assertEquals(
@@ -369,13 +349,12 @@ class ClipShapeProjectionTest {
                 referenceBox = GeometryBox.StrokeBox,
             )
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
+        val scope = projectionTestScope(doc)
         val result =
             ClipProjection.resolve(
-                doc,
+                scope,
                 clipPath = circle,
                 targetBounds = fixtureTargetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
                 strokeWidth = strokeWidth,
             )
         val def = result.requireClipped()
@@ -410,14 +389,8 @@ class ClipShapeProjectionTest {
                 referenceBox = GeometryBox.ViewBox,
             )
         val doc = Build.document { svg(viewBox = viewportRect) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val result =
-            ClipProjection.resolve(
-                doc,
-                clipPath = circle,
-                targetBounds = fixtureTargetBounds,
-                visited = emptySet(),
-                lower = neverLowered,
-            )
+        val scope = projectionTestScope(doc)
+        val result = ClipProjection.resolve(scope, clipPath = circle, targetBounds = fixtureTargetBounds)
         val def = result.requireClipped()
         val child = def.children.single()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 100f, ry = 100f)

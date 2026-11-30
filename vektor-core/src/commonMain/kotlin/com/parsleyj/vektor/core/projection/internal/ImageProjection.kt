@@ -46,11 +46,9 @@ internal object ImageProjection {
             when (
                 val clip =
                     ClipProjection.resolve(
-                        scope.doc,
+                        scope,
                         node.style.clipPath,
                         dst,
-                        scope.visited,
-                        scope.clipChildren(),
                         fontSize = resolved.fontSize,
                     )
             ) {

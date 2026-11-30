@@ -6,6 +6,7 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.projection.internal.FilterProjection
+import com.parsleyj.vektor.core.projection.internal.projectionTestScope
 import com.parsleyj.vektor.core.style.FilterValue
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -17,14 +18,18 @@ import kotlin.test.assertTrue
 
 /**
  * Unit contracts for the filter-graph name resolution in
- * [FilterProjection.resolve] (issue #196, FLT-1): `in`/`result` wiring,
- * Filter Effects §9.4 defaults, unknown-name fallback, the ADR-0017
- * transparent-black inputs, and the aggregated [FilterProjection.outsetBounds].
+ * [FilterProjection.resolve] (issue #196, FLT-1; migrated to the scope-taking
+ * overload for the arch-review-2 seam): `in`/`result` wiring, Filter Effects
+ * §9.4 defaults, unknown-name fallback, the ADR-0017 transparent-black
+ * inputs, and the aggregated [FilterProjection.outsetBounds].
  *
- * All tests drive [FilterProjection.resolve] directly with a
+ * All tests drive [FilterProjection.resolve] with a test-built
+ * [com.parsleyj.vektor.core.projection.ProjectionScope] over a
  * [FilterValue.Inline] (no document lookup involved) — the Ref arm shares the
  * same [buildGraph] lowering, covered by the projection tests that parse a
- * `<filter>` element.
+ * `<filter>` element. None of these scenarios reference `feImage`, so the
+ * default fail-on-invoke `NodeLowering` stub from `projectionTestScope` is
+ * safe throughout — the fragment-lowering seam is never consulted.
  */
 class FilterGraphResolutionTest {
     /** Collects every issue reported to it. */
@@ -37,18 +42,20 @@ class FilterGraphResolutionTest {
     private fun resolve(
         vararg primitives: FilterPrimitive,
         onIssue: IssueSink = NoopIssueSink,
-    ): FilterGraphSpec =
-        FilterProjection
+    ): FilterGraphSpec {
+        val scope = projectionTestScope(emptyDoc(), onIssue = onIssue)
+        return FilterProjection
             .resolve(
-                doc = emptyDoc(),
+                scope = scope,
                 filter = FilterValue.Inline(persistentListOf(*primitives)),
-                onIssue = onIssue,
             ).let(::assertNotNull)
+    }
 
     @Test
     fun `empty inline primitive list resolves to null`() {
+        val scope = projectionTestScope(emptyDoc())
         assertNull(
-            FilterProjection.resolve(emptyDoc(), FilterValue.Inline(persistentListOf()), NoopIssueSink),
+            FilterProjection.resolve(scope, FilterValue.Inline(persistentListOf())),
             "an empty primitive list must resolve to no graph at all",
         )
     }
@@ -258,13 +265,13 @@ class FilterGraphResolutionTest {
                 com.parsleyj.vektor.Build
                     .svg(viewBox = null, children = persistentListOf(filter)),
             )
+        val scope = projectionTestScope(doc)
         val graph =
             FilterProjection
                 .resolve(
-                    doc,
+                    scope,
                     com.parsleyj.vektor.core.style.FilterValue
                         .Ref("f"),
-                    NoopIssueSink,
                     subjectBounds = Rect(10f, 20f, 100f, 50f),
                 ).let(::assertNotNull)
         val region = graph.region.let(::assertNotNull)
@@ -288,13 +295,13 @@ class FilterGraphResolutionTest {
                 com.parsleyj.vektor.Build
                     .svg(viewBox = null, children = persistentListOf(filter)),
             )
+        val scope = projectionTestScope(doc)
         val graph =
             FilterProjection
                 .resolve(
-                    doc,
+                    scope,
                     com.parsleyj.vektor.core.style.FilterValue
                         .Ref("f"),
-                    NoopIssueSink,
                     subjectBounds = Rect(0f, 0f, 200f, 100f),
                 ).let(::assertNotNull)
         val offset = assertIs<RenderEffectSpec.Offset>(graph.nodes.single().op)
@@ -345,13 +352,13 @@ class FilterGraphResolutionTest {
                 com.parsleyj.vektor.Build
                     .svg(viewBox = null, children = persistentListOf(filter)),
             )
+        val scope = projectionTestScope(doc)
         val graph =
             FilterProjection
                 .resolve(
-                    doc,
+                    scope,
                     com.parsleyj.vektor.core.style.FilterValue
                         .Ref("f"),
-                    NoopIssueSink,
                     subjectBounds = Rect(0f, 0f, 100f, 100f),
                 ).let(::assertNotNull)
         assertEquals(Rect(50f, 50f, 10f, 10f), graph.nodes[0].subregion, "authored subregion resolves")
