@@ -84,12 +84,16 @@ public fun Renderable.withCtm(ctm: Affine): Renderable =
  * [Renderable] variant; a sixth variant added to the sealed hierarchy
  * breaks all three at compile time rather than silently skipping it here.
  */
-public fun List<Renderable>.walk(parentCtm: Affine, visit: (node: Renderable, abs: Affine) -> Unit) {
+public fun List<Renderable>.walk(
+    parentCtm: Affine,
+    visit: (node: Renderable, abs: Affine) -> Unit,
+) {
     for (node in this) {
         val abs = parentCtm * node.ctm
         visit(node, abs)
         when (node) {
             is Container -> node.children.walk(abs, visit)
+
             is PathLike,
             is ImageLike,
             is TextLike,
@@ -121,14 +125,16 @@ public fun List<Renderable>.walk(parentCtm: Affine, visit: (node: Renderable, ab
 public fun List<Renderable>.anyNode(predicate: (node: Renderable) -> Boolean): Boolean {
     for (node in this) {
         if (predicate(node)) return true
-        val found = when (node) {
-            is Container -> node.children.anyNode(predicate)
-            is PathLike,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> false
-        }
+        val found =
+            when (node) {
+                is Container -> node.children.anyNode(predicate)
+
+                is PathLike,
+                is ImageLike,
+                is TextLike,
+                is SlotMarker,
+                -> false
+            }
         if (found) return true
     }
     return false
@@ -152,7 +158,10 @@ public fun List<Renderable>.anyNode(predicate: (node: Renderable) -> Boolean): B
  * sealed hierarchy breaks all three at compile time rather than silently
  * skipping it here.
  */
-public fun List<Renderable>.forEachNode(descendMaskContent: Boolean = false, action: (node: Renderable) -> Unit) {
+public fun List<Renderable>.forEachNode(
+    descendMaskContent: Boolean = false,
+    action: (node: Renderable) -> Unit,
+) {
     for (node in this) {
         action(node)
         when (node) {
@@ -162,11 +171,14 @@ public fun List<Renderable>.forEachNode(descendMaskContent: Boolean = false, act
                     node.mask?.content?.forEachNode(descendMaskContent, action)
                 }
             }
+
             is PathLike,
             is ImageLike,
             is TextLike,
             is SlotMarker,
-            -> Unit
+            -> {
+                Unit
+            }
         }
     }
 }

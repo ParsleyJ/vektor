@@ -74,8 +74,9 @@ internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
     val out = ArrayList<LinkActivation>()
     walk(Affine.identity()) { node, abs ->
         when (node) {
-            is Container ->
+            is Container -> {
                 node.href?.let { out += LinkActivation(it, node.bounds, abs) } ?: Unit
+            }
 
             is TextLike -> {
                 node.runs.mapNotNull { it.href }.distinct().forEach { href ->
@@ -86,7 +87,9 @@ internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
             is PathLike,
             is ImageLike,
             is SlotMarker,
-            -> Unit
+            -> {
+                Unit
+            }
         }
     }
     return out

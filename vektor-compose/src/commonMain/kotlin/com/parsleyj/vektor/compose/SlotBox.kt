@@ -254,7 +254,9 @@ internal fun List<Renderable>.collectSlots(
             is PathLike,
             is ImageLike,
             is TextLike,
-            -> Unit
+            -> {
+                Unit
+            }
         }
     }
     return out
