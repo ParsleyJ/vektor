@@ -6,6 +6,8 @@ import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * A `<rect>` shape at ([x], [y]) with size [width]×[height] and
@@ -30,6 +32,7 @@ public data class SvgRect internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     public companion object {
@@ -96,6 +99,7 @@ public data class SvgEllipse internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     public companion object {
@@ -148,6 +152,7 @@ public data class SvgLine internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     public companion object {
@@ -195,6 +200,7 @@ public data class SvgPolygon internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     public companion object {
@@ -223,6 +229,7 @@ public data class SvgPolyline internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     public companion object {
@@ -256,6 +263,7 @@ public data class SvgPath internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGraphic {
     /** Typed [Attribute] lenses over this shape's fields, used by the mutation API. */
     public companion object {

@@ -345,6 +345,8 @@ public abstract class com/parsleyj/vektor/core/model/Attribute {
 
 public final class com/parsleyj/vektor/core/model/Attributes {
 	public static final field INSTANCE Lcom/parsleyj/vektor/core/model/Attributes;
+	public final fun data (Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/Attribute;
+	public final fun getData ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getStyle ()Lcom/parsleyj/vektor/core/model/Attribute;
 	public final fun getTransform ()Lcom/parsleyj/vektor/core/model/Attribute;
 }
@@ -1126,7 +1128,7 @@ public final class com/parsleyj/vektor/core/model/SpreadMethod : java/lang/Enum 
 
 public final class com/parsleyj/vektor/core/model/SvgCircle : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgCircle$Companion;
-	public synthetic fun <init> (JFFFLcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFFFLcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()F
 	public final fun component3 ()F
@@ -1134,9 +1136,11 @@ public final class com/parsleyj/vektor/core/model/SvgCircle : com/parsleyj/vekto
 	public final fun component5 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component6 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCx ()F
 	public final fun getCy ()F
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getR ()F
@@ -1154,16 +1158,18 @@ public final class com/parsleyj/vektor/core/model/SvgCircle$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgClipPath : com/parsleyj/vektor/core/model/SvgContainer {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgClipPath$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/ClipPathUnits;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/ClipPathUnits;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/model/ClipPathUnits;
 	public final fun component5 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component6 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component7 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun getClipPathUnits ()Lcom/parsleyj/vektor/core/model/ClipPathUnits;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public fun getStyle ()Lcom/parsleyj/vektor/core/style/Style;
@@ -1181,14 +1187,16 @@ public abstract interface class com/parsleyj/vektor/core/model/SvgContainer : co
 }
 
 public final class com/parsleyj/vektor/core/model/SvgDefs : com/parsleyj/vektor/core/model/SvgContainer {
-	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public fun getStyle ()Lcom/parsleyj/vektor/core/style/Style;
@@ -1199,12 +1207,14 @@ public final class com/parsleyj/vektor/core/model/SvgDefs : com/parsleyj/vektor/
 
 public final class com/parsleyj/vektor/core/model/SvgDesc : com/parsleyj/vektor/core/model/SvgNode {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgDesc$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getText ()Ljava/lang/String;
@@ -1231,7 +1241,7 @@ public final class com/parsleyj/vektor/core/model/SvgDocument$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgEllipse : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgEllipse$Companion;
-	public synthetic fun <init> (JFFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()F
 	public final fun component3 ()F
@@ -1240,9 +1250,11 @@ public final class com/parsleyj/vektor/core/model/SvgEllipse : com/parsleyj/vekt
 	public final fun component6 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component7 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCx ()F
 	public final fun getCy ()F
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getRx ()Ljava/lang/Float;
@@ -1262,10 +1274,11 @@ public final class com/parsleyj/vektor/core/model/SvgEllipse$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgFilter : com/parsleyj/vektor/core/model/SvgNode {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgFilter$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/FilterUnits;Lcom/parsleyj/vektor/core/model/FilterUnits;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/FilterUnits;Lcom/parsleyj/vektor/core/model/FilterUnits;ZLkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/model/FilterUnits;
 	public final fun component11 ()Z
+	public final fun component12 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
@@ -1276,6 +1289,7 @@ public final class com/parsleyj/vektor/core/model/SvgFilter : com/parsleyj/vekto
 	public final fun component9 ()Lcom/parsleyj/vektor/core/model/FilterUnits;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColorInterpolationLinear ()Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getFilterUnits ()Lcom/parsleyj/vektor/core/model/FilterUnits;
 	public final fun getHeight ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun getId ()Ljava/lang/String;
@@ -1296,15 +1310,17 @@ public final class com/parsleyj/vektor/core/model/SvgFilter$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgG : com/parsleyj/vektor/core/model/SvgContainer {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgG$Companion;
-	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHref ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
@@ -1332,9 +1348,10 @@ public abstract interface class com/parsleyj/vektor/core/model/SvgGraphic : com/
 
 public final class com/parsleyj/vektor/core/model/SvgImage : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgImage$Companion;
-	public synthetic fun <init> (JLcom/parsleyj/vektor/core/ImageRef;FFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/core/ImageRef;FFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/ImageRef;
 	public final fun component3 ()F
 	public final fun component4 ()F
@@ -1344,6 +1361,7 @@ public final class com/parsleyj/vektor/core/model/SvgImage : com/parsleyj/vektor
 	public final fun component8 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component9 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHeight ()Ljava/lang/Float;
 	public final fun getHref ()Lcom/parsleyj/vektor/core/ImageRef;
 	public fun getId ()Ljava/lang/String;
@@ -1366,7 +1384,7 @@ public final class com/parsleyj/vektor/core/model/SvgImage$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgLine : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgLine$Companion;
-	public synthetic fun <init> (JFFFFLcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFFFFLcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()F
 	public final fun component3 ()F
@@ -1375,7 +1393,9 @@ public final class com/parsleyj/vektor/core/model/SvgLine : com/parsleyj/vektor/
 	public final fun component6 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component7 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public fun getStyle ()Lcom/parsleyj/vektor/core/style/Style;
@@ -1396,12 +1416,13 @@ public final class com/parsleyj/vektor/core/model/SvgLine$Companion {
 }
 
 public final class com/parsleyj/vektor/core/model/SvgLinearGradient : com/parsleyj/vektor/core/model/SvgGradient {
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component13 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component14 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1412,6 +1433,7 @@ public final class com/parsleyj/vektor/core/model/SvgLinearGradient : com/parsle
 	public final fun component9 ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getColor ()Lcom/parsleyj/vektor/core/paint/Color;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getGradientTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public fun getGradientUnits ()Lcom/parsleyj/vektor/core/model/GradientUnits;
 	public fun getHref ()Ljava/lang/String;
@@ -1430,12 +1452,13 @@ public final class com/parsleyj/vektor/core/model/SvgLinearGradient : com/parsle
 
 public final class com/parsleyj/vektor/core/model/SvgMarker : com/parsleyj/vektor/core/model/SvgContainer {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgMarker$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/MarkerUnits;Lcom/parsleyj/vektor/core/model/MarkerOrient;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/MarkerUnits;Lcom/parsleyj/vektor/core/model/MarkerOrient;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun component11 ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component13 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component14 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1446,6 +1469,7 @@ public final class com/parsleyj/vektor/core/model/SvgMarker : com/parsleyj/vekto
 	public final fun component9 ()Lcom/parsleyj/vektor/core/model/MarkerOrient;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public final fun getMarkerHeight ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getMarkerUnits ()Lcom/parsleyj/vektor/core/model/MarkerUnits;
@@ -1474,10 +1498,11 @@ public final class com/parsleyj/vektor/core/model/SvgMarker$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgMask : com/parsleyj/vektor/core/model/SvgContainer {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgMask$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/MaskUnits;Lcom/parsleyj/vektor/core/model/MaskContentUnits;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/MaskUnits;Lcom/parsleyj/vektor/core/model/MaskContentUnits;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component11 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component12 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/model/MaskUnits;
@@ -1488,6 +1513,7 @@ public final class com/parsleyj/vektor/core/model/SvgMask : com/parsleyj/vektor/
 	public final fun component9 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHeight ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun getId ()Ljava/lang/String;
 	public final fun getMaskContentUnits ()Lcom/parsleyj/vektor/core/model/MaskContentUnits;
@@ -1509,12 +1535,14 @@ public final class com/parsleyj/vektor/core/model/SvgMask$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgMetadata : com/parsleyj/vektor/core/model/SvgNode {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgMetadata$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getRawXml ()Ljava/lang/String;
@@ -1528,6 +1556,7 @@ public final class com/parsleyj/vektor/core/model/SvgMetadata$Companion {
 }
 
 public abstract interface class com/parsleyj/vektor/core/model/SvgNode {
+	public abstract fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public abstract fun getId ()Ljava/lang/String;
 	public abstract fun getNodeId-zilLpl4 ()J
 	public abstract fun getTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
@@ -1535,14 +1564,16 @@ public abstract interface class com/parsleyj/vektor/core/model/SvgNode {
 
 public final class com/parsleyj/vektor/core/model/SvgPath : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgPath$Companion;
-	public synthetic fun <init> (JLcom/parsleyj/vektor/core/path/PathData;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/core/path/PathData;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Lcom/parsleyj/vektor/core/path/PathData;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getD ()Lcom/parsleyj/vektor/core/path/PathData;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public fun getStyle ()Lcom/parsleyj/vektor/core/style/Style;
@@ -1557,11 +1588,12 @@ public final class com/parsleyj/vektor/core/model/SvgPath$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vektor/core/model/SvgNode {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgPattern$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/PatternUnits;Lcom/parsleyj/vektor/core/model/PatternContentUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/PatternUnits;Lcom/parsleyj/vektor/core/model/PatternContentUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component11 ()Ljava/lang/String;
 	public final fun component12 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component13 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1571,6 +1603,7 @@ public final class com/parsleyj/vektor/core/model/SvgPattern : com/parsleyj/vekt
 	public final fun component8 ()Lcom/parsleyj/vektor/core/model/PatternUnits;
 	public final fun component9 ()Lcom/parsleyj/vektor/core/model/PatternContentUnits;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHeight ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getHref ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
@@ -1592,13 +1625,15 @@ public final class com/parsleyj/vektor/core/model/SvgPattern$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgPolygon : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgPolygon$Companion;
-	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getPoints ()Lkotlinx/collections/immutable/ImmutableList;
@@ -1614,13 +1649,15 @@ public final class com/parsleyj/vektor/core/model/SvgPolygon$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgPolyline : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgPolyline$Companion;
-	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getPoints ()Lkotlinx/collections/immutable/ImmutableList;
@@ -1635,7 +1672,7 @@ public final class com/parsleyj/vektor/core/model/SvgPolyline$Companion {
 }
 
 public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsleyj/vektor/core/model/SvgGradient {
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/model/GradientUnits;Lcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/model/SpreadMethod;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/paint/Color;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component11 ()Lcom/parsleyj/vektor/core/model/SpreadMethod;
@@ -1643,6 +1680,7 @@ public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsle
 	public final fun component13 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component14 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component15 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component16 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1655,6 +1693,7 @@ public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsle
 	public fun getColor ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun getCx ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getCy ()Lcom/parsleyj/vektor/core/geometry/Length;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getFr ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getFx ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun getFy ()Lcom/parsleyj/vektor/core/geometry/Length;
@@ -1673,9 +1712,10 @@ public final class com/parsleyj/vektor/core/model/SvgRadialGradient : com/parsle
 
 public final class com/parsleyj/vektor/core/model/SvgRect : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgRect$Companion;
-	public synthetic fun <init> (JFFFFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFFFFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()F
 	public final fun component3 ()F
 	public final fun component4 ()F
@@ -1685,6 +1725,7 @@ public final class com/parsleyj/vektor/core/model/SvgRect : com/parsleyj/vektor/
 	public final fun component8 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component9 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHeight ()F
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
@@ -1709,13 +1750,15 @@ public final class com/parsleyj/vektor/core/model/SvgRect$Companion {
 }
 
 public final class com/parsleyj/vektor/core/model/SvgSolidColor : com/parsleyj/vektor/core/model/SvgNode {
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/paint/Color;FLcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/paint/Color;
 	public final fun component4 ()F
 	public final fun component5 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getSolidColor ()Lcom/parsleyj/vektor/core/paint/Color;
@@ -1747,8 +1790,9 @@ public abstract interface class com/parsleyj/vektor/core/model/SvgStylable : com
 
 public final class com/parsleyj/vektor/core/model/SvgSvg : com/parsleyj/vektor/core/model/SvgContainer {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgSvg$Companion;
-	public synthetic fun <init> (JLcom/parsleyj/vektor/core/geometry/Rect;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLcom/parsleyj/vektor/core/geometry/Rect;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/geometry/Length;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
+	public final fun component10 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun component3 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
@@ -1759,6 +1803,7 @@ public final class com/parsleyj/vektor/core/model/SvgSvg : com/parsleyj/vektor/c
 	public final fun component9 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHeight ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
@@ -1778,7 +1823,7 @@ public final class com/parsleyj/vektor/core/model/SvgSvg$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgSymbol : com/parsleyj/vektor/core/model/SvgContainer {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgSymbol$Companion;
-	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Rect;
@@ -1786,8 +1831,10 @@ public final class com/parsleyj/vektor/core/model/SvgSymbol : com/parsleyj/vekto
 	public final fun component5 ()Lcom/parsleyj/vektor/core/style/Style;
 	public final fun component6 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getChildren ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getPreserveAspectRatio ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
@@ -1804,13 +1851,14 @@ public final class com/parsleyj/vektor/core/model/SvgSymbol$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgText : com/parsleyj/vektor/core/model/SvgGraphic {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgText$Companion;
-	public synthetic fun <init> (JFFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFFLkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/geometry/Length;Lcom/parsleyj/vektor/core/style/LengthAdjust;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component10 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component11 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component12 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component13 ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public final fun component14 ()Lcom/parsleyj/vektor/core/style/LengthAdjust;
+	public final fun component15 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()F
 	public final fun component3 ()F
 	public final fun component4 ()Lkotlinx/collections/immutable/ImmutableList;
@@ -1820,6 +1868,7 @@ public final class com/parsleyj/vektor/core/model/SvgText : com/parsleyj/vektor/
 	public final fun component8 ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun component9 ()Lkotlinx/collections/immutable/ImmutableList;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getDxList ()Lkotlinx/collections/immutable/ImmutableList;
 	public final fun getDyList ()Lkotlinx/collections/immutable/ImmutableList;
 	public fun getId ()Ljava/lang/String;
@@ -1939,12 +1988,14 @@ public final class com/parsleyj/vektor/core/model/SvgTextRun$Tspan : com/parsley
 
 public final class com/parsleyj/vektor/core/model/SvgTitle : com/parsleyj/vektor/core/model/SvgNode {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgTitle$Companion;
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getText ()Ljava/lang/String;
@@ -1959,8 +2010,9 @@ public final class com/parsleyj/vektor/core/model/SvgTitle$Companion {
 
 public final class com/parsleyj/vektor/core/model/SvgUse : com/parsleyj/vektor/core/model/SvgStylable {
 	public static final field Companion Lcom/parsleyj/vektor/core/model/SvgUse$Companion;
-	public synthetic fun <init> (JLjava/lang/String;FFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;FFLjava/lang/Float;Ljava/lang/Float;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
+	public final fun component10 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()F
 	public final fun component4 ()F
@@ -1970,6 +2022,7 @@ public final class com/parsleyj/vektor/core/model/SvgUse : com/parsleyj/vektor/c
 	public final fun component8 ()Lcom/parsleyj/vektor/core/geometry/Affine;
 	public final fun component9 ()Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public final fun getHeight ()Ljava/lang/Float;
 	public final fun getHref ()Ljava/lang/String;
 	public fun getId ()Ljava/lang/String;
@@ -1990,13 +2043,15 @@ public final class com/parsleyj/vektor/core/model/SvgUse$Companion {
 }
 
 public final class com/parsleyj/vektor/core/model/SvgView : com/parsleyj/vektor/core/model/SvgNode {
-	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/geometry/Affine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/geometry/Affine;Lkotlinx/collections/immutable/ImmutableMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-zilLpl4 ()J
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;
 	public final fun component5 ()Lcom/parsleyj/vektor/core/geometry/Affine;
+	public final fun component6 ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getData ()Lkotlinx/collections/immutable/ImmutableMap;
 	public fun getId ()Ljava/lang/String;
 	public fun getNodeId-zilLpl4 ()J
 	public final fun getPreserveAspectRatio ()Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;

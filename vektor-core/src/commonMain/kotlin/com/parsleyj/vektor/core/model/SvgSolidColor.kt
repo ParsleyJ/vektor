@@ -2,6 +2,8 @@ package com.parsleyj.vektor.core.model
 
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.paint.Color
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * The SVG Tiny 1.2 `<solidColor>` element (issue #225): a
@@ -34,4 +36,5 @@ public data class SvgSolidColor internal constructor(
     /** The `solid-opacity` alpha multiplier (0..1) applied to [solidColor]. */
     val solidOpacity: Float,
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgNode

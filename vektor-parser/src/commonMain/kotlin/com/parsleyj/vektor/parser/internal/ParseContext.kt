@@ -14,6 +14,7 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.parser.CssPolicy
 import com.parsleyj.vektor.parser.UnknownPolicy
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -301,6 +302,14 @@ internal class ParseContext(
      * `applyConditionalProcessing` after the CSS cascade.
      */
     val conditionalAttrs: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
+
+    /**
+     * Per-node `data-*` maps (ADR-0025), keyed by [NodeId], captured while each
+     * element's START event is current. Sparse: only elements that carry at
+     * least one `data-*` attribute are recorded. Applied to the built root by
+     * `applyDataAttributes` before the CSS cascade.
+     */
+    val dataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
 
     /**
      * The [NodeId]s of transparent groups that were lowered from a `<switch>`
@@ -819,7 +828,10 @@ internal class ParseContext(
     fun parseStartTag(): List<SvgNode> {
         if (pull.name == "style") return handleStyle(this)
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
-        return handler.handle(this, handler.name)
+        val data = readDataAttributes()
+        val nodes = handler.handle(this, handler.name)
+        if (data.isNotEmpty()) nodes.forEach { dataAttrs[it.nodeId] = data }
+        return nodes
     }
 }
 

@@ -4,7 +4,9 @@ import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.paint.Color
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 
 /**
  * Coordinate-system choice for gradient geometry (`gradientUnits`).
@@ -131,6 +133,7 @@ public data class SvgLinearGradient internal constructor(
     override val stops: ImmutableList<SvgStop> = persistentListOf(),
     override val color: Color? = null,
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGradient
 
 /**
@@ -174,4 +177,5 @@ public data class SvgRadialGradient internal constructor(
     override val stops: ImmutableList<SvgStop> = persistentListOf(),
     override val color: Color? = null,
     override val transform: Affine = Affine.identity(),
+    override val data: ImmutableMap<String, String> = persistentMapOf(),
 ) : SvgGradient

@@ -20,6 +20,8 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.model.withData
+import kotlinx.collections.immutable.persistentMapOf
 
 // The defs-epoch axis of the projection memo (#267, split from
 // ProjectGeometry.kt): the one place that decides which document nodes are
@@ -81,7 +83,7 @@ private class DefsEpochAccumulator {
             is SvgFilter,
             is SvgSolidColor,
             is SvgMarker,
-            -> combined = combineDefHashes(combined, node.hashCode())
+            -> combined = combineDefHashes(combined, defHash(node))
 
             // Non-definition nodes: their identity does not affect the epoch.
             // <view> (#224) is definitional but NOT a paint/clip/filter definition:
@@ -103,6 +105,17 @@ private class DefsEpochAccumulator {
 
     /** Return the combined epoch for all visited definition nodes. */
     fun result(): Int = combined
+}
+
+/**
+ * The hash a definition contributes to the epoch. A definition's own `data-*`
+ * map is excluded: it never reaches projection output (ADR-0025 §3), so editing
+ * it must not invalidate every cache entry. Data on the definition's
+ * descendants still counts, because those nodes are projected.
+ */
+private fun defHash(node: SvgNode): Int {
+    val ownDataStripped = if (node.data.isEmpty()) node else node.withData(persistentMapOf())
+    return ownDataStripped.hashCode()
 }
 
 /** Multiplier for [combineDefHashes]' polynomial rolling hash. */

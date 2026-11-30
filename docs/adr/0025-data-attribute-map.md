@@ -1,6 +1,6 @@
 # ADR-0025 — `data-*` attribute map on every node
 
-- Status: Proposed (2026-11-30)
+- Status: Accepted (2026-11-30)
 - Deciders: ParsleyJ
 
 ## Context
@@ -184,6 +184,9 @@ What the cache sees:
   output (§3). Data on a definition's *descendants* (pattern, marker or mask
   content) still counts, because those nodes are projected, and a slot
   predicate may read them.
+  *Note:* the parser does not yet write `data-*` onto `<pattern>` tile children,
+  since the tile is outside the document's node index, so the parser drops it
+  (no parse failure). Restore it when the tile can be rewritten.
 - **`DocumentProjectionCache`** (render) is keyed by document reference, so it
   is unchanged: every edit already mints a new document.
 - **The `elementsById` index** is unaffected, because data is not an id.
