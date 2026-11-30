@@ -27,6 +27,7 @@ public final class com/parsleyj/vektor/compose/DebugOverlayKt {
 
 public final class com/parsleyj/vektor/compose/FlashConfig {
 	public static final field $stable I
+	public fun <init> ()V
 	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J

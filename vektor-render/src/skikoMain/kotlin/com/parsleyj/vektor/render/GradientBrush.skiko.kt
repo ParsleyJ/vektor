@@ -7,9 +7,11 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SpreadMethod
+import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.ResolvedPaint
+import org.jetbrains.skia.Color4f
 import org.jetbrains.skia.FilterTileMode
-import org.jetbrains.skia.GradientStyle
+import org.jetbrains.skia.Gradient
 import org.jetbrains.skia.Matrix33
 
 /**
@@ -33,25 +35,23 @@ internal actual fun gradientBrush(
             // srgbInterpolation (issue #229): luminance-mask content uses the
             // plain unpremul sRGB ramp the resvg mask oracle expects.
             val stops = if (srgbInterpolation) gradient.srgbUnpremulStops() else gradient.linearLightStops()
-            val colors = IntArray(stops.size) { stops[it].color.toArgb() }
-            val positions = FloatArray(stops.size) { stops[it].offset }
-            val style =
-                GradientStyle(
+            val skiaGradient =
+                skiaGradient(
+                    colors = Array(stops.size) { stops[it].color.toColor4f() },
+                    positions = FloatArray(stops.size) { stops[it].offset },
                     tileMode = gradient.spread.toSkiaTileMode(),
-                    isPremul = true,
-                    localMatrix = gradient.transform.toMatrix33(),
                 )
+            val localMatrix = gradient.transform.toMatrix33()
             val shader =
                 when (gradient) {
                     is ResolvedPaint.Linear -> {
                         org.jetbrains.skia.Shader.makeLinearGradient(
-                            x0 = gradient.from.x,
-                            y0 = gradient.from.y,
-                            x1 = gradient.to.x,
-                            y1 = gradient.to.y,
-                            colors = colors,
-                            positions = positions,
-                            style = style,
+                            gradient.from.x,
+                            gradient.from.y,
+                            gradient.to.x,
+                            gradient.to.y,
+                            skiaGradient,
+                            localMatrix,
                         )
                     }
 
@@ -61,12 +61,11 @@ internal actual fun gradientBrush(
                                 when (gradient.focalRadius) {
                                     0f -> {
                                         org.jetbrains.skia.Shader.makeRadialGradient(
-                                            x = gradient.center.x,
-                                            y = gradient.center.y,
-                                            r = gradient.radius,
-                                            colors = colors,
-                                            positions = positions,
-                                            style = style,
+                                            gradient.center.x,
+                                            gradient.center.y,
+                                            gradient.radius,
+                                            skiaGradient,
+                                            localMatrix,
                                         )
                                     }
 
@@ -74,15 +73,14 @@ internal actual fun gradientBrush(
                                     // concentric two-point conical.
                                     else -> {
                                         org.jetbrains.skia.Shader.makeTwoPointConicalGradient(
-                                            x0 = gradient.center.x,
-                                            y0 = gradient.center.y,
-                                            r0 = gradient.focalRadius,
-                                            x1 = gradient.center.x,
-                                            y1 = gradient.center.y,
-                                            r1 = gradient.radius,
-                                            colors = colors,
-                                            positions = positions,
-                                            style = style,
+                                            gradient.center.x,
+                                            gradient.center.y,
+                                            gradient.focalRadius,
+                                            gradient.center.x,
+                                            gradient.center.y,
+                                            gradient.radius,
+                                            skiaGradient,
+                                            localMatrix,
                                         )
                                     }
                                 }
@@ -90,15 +88,14 @@ internal actual fun gradientBrush(
 
                             else -> {
                                 org.jetbrains.skia.Shader.makeTwoPointConicalGradient(
-                                    x0 = focal.x,
-                                    y0 = focal.y,
-                                    r0 = gradient.focalRadius,
-                                    x1 = gradient.center.x,
-                                    y1 = gradient.center.y,
-                                    r1 = gradient.radius,
-                                    colors = colors,
-                                    positions = positions,
-                                    style = style,
+                                    focal.x,
+                                    focal.y,
+                                    gradient.focalRadius,
+                                    gradient.center.x,
+                                    gradient.center.y,
+                                    gradient.radius,
+                                    skiaGradient,
+                                    localMatrix,
                                 )
                             }
                         }
@@ -107,6 +104,26 @@ internal actual fun gradientBrush(
             return shader.asComposeShader()
         }
     }
+
+/**
+ * Skia 0.150 gradient: the ramp is interpolated in encoded sRGB, premultiplied,
+ * matching the previous `GradientStyle(isPremul = true)` behaviour.
+ */
+private fun skiaGradient(
+    colors: Array<Color4f>,
+    positions: FloatArray,
+    tileMode: FilterTileMode,
+): Gradient =
+    Gradient(
+        Gradient.Colors(colors, positions, tileMode, null),
+        Gradient.Interpolation(
+            Gradient.Interpolation.InPremul.YES,
+            Gradient.Interpolation.ColorSpace.SRGB,
+            Gradient.Interpolation.HueMethod.SHORTER,
+        ),
+    )
+
+private fun Color.Resolved.toColor4f(): Color4f = Color4f(r, g, b, a)
 
 private fun SpreadMethod.toSkiaTileMode(): FilterTileMode =
     when (this) {
