@@ -64,13 +64,14 @@ public final class com/parsleyj/vektor/render/PreparedSvg {
 	public static synthetic fun draw$default (Lcom/parsleyj/vektor/render/PreparedSvg;Landroidx/compose/ui/graphics/drawscope/DrawScope;Lcom/parsleyj/vektor/core/geometry/Affine;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
 	public final fun drawCanvasTree (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
 	public static synthetic fun drawCanvasTree$default (Lcom/parsleyj/vektor/render/PreparedSvg;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
+	public final fun getDependsOnFontResolver ()Z
 	public final fun getTree ()Ljava/util/List;
 	public final fun getViewBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 }
 
 public final class com/parsleyj/vektor/render/PreparedSvgKt {
-	public static final fun prepareSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun prepareSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/render/PreparedSvg;
 	public static synthetic fun prepareSvgUnloaded$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/parsleyj/vektor/render/PreparedSvg;
 }

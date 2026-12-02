@@ -41,6 +41,13 @@ public class PreparedSvg internal constructor(
     // never touches it. Unused on the compose path collapsed by #47; the
     // headless rasterize adoption that consumes it is a FOLLOW-UP.
     internal val resolved: SvgDocument,
+    /**
+     * True when loading rasterized at least one nested-SVG `<image>`, so the
+     * [tree] holds bitmaps drawn with the `fontResolver` given to
+     * [prepareSvg] (issue #342). Only then does a resolver change need a new
+     * [prepareSvg]; otherwise the resolver acts at draw time alone.
+     */
+    public val dependsOnFontResolver: Boolean = false,
 ) {
     /**
      * Map the viewBox-space [tree] into canvas space via [fit] and draw it into
@@ -89,6 +96,13 @@ public class PreparedSvg internal constructor(
  * Lenient: asset problems report through [onIssue] and never throw. `suspend`
  * because asset resolution is asynchronous.
  *
+ * [fontResolver] reaches only the SVG-in-image decoder (issue #342): text
+ * inside a nested-SVG `<image>` is rasterized at load time with it, and
+ * [PreparedSvg.dependsOnFontResolver] reports whether that happened. Text in
+ * [document] itself resolves fonts at draw time ([PreparedSvg.draw]). Font
+ * misses inside a nested SVG are not reported (the inner rasterize's issues
+ * are dropped, like its other issues).
+ *
  * Also the seam where the platform's silent filter degradation is surfaced
  * (issue #294): [reportDroppedEffectPrimitives] names any filter primitive the
  * backend will drop, once per projection instead of once per frame.
@@ -101,11 +115,13 @@ public suspend fun prepareSvg(
     resolver: AssetResolver,
     onIssue: (SvgIssue) -> Unit = {},
     isSlot: (SvgNode) -> Boolean = { false },
+    fontResolver: FontResolver? = null,
 ): PreparedSvg {
-    val loaded = loadAssets(document, resolver, SvgAwareImageDecoder(DefaultImageDecoder, resolver), onIssue)
+    val decoder = SvgAwareImageDecoder(DefaultImageDecoder, resolver, fontResolver = fontResolver)
+    val loaded = loadAssets(document, resolver, decoder, onIssue)
     val tree = loaded.renderTree(isSlot, onIssue = onIssue)
     reportDroppedEffectPrimitives(tree, onIssue)
-    return PreparedSvg(loaded.root.viewBox, tree, loaded)
+    return PreparedSvg(loaded.root.viewBox, tree, loaded, decoder.decodedSvg)
 }
 
 /**

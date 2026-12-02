@@ -53,7 +53,7 @@ import kotlinx.atomicfu.locks.synchronized
 internal class DocumentProjectionCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
 ) {
-    private val map: LinkedHashMap<DocProjectionKey, List<Renderable>> = LinkedHashMap()
+    private val map: LinkedHashMap<DocProjectionKey, CachedProjection> = LinkedHashMap()
     private val lock = SynchronizedObject()
     private var missCount: Int = 0
 
@@ -75,38 +75,49 @@ internal class DocumentProjectionCache(
      * increment [misses]. A miss (key absent) increments [misses]. When
      * [maxEntries] is 0, always returns `null` without incrementing [misses]
      * (the disabled path counts the miss in [put] instead).
+     *
+     * An entry stored with `dependsOnFonts = true` (its load rasterized a
+     * nested SVG, issue #342) hits only when [fontResolver] `equals` the
+     * resolver it was stored with; otherwise it is a miss. Other entries
+     * ignore [fontResolver], so a resolver change never re-loads them.
      */
-    fun get(key: DocProjectionKey): List<Renderable>? {
+    fun get(
+        key: DocProjectionKey,
+        fontResolver: Any? = null,
+    ): List<Renderable>? {
         if (maxEntries == 0) return null
         return synchronized(lock) {
-            val entry = touchEntry(key)
+            val entry = touchEntry(key)?.takeIf { !it.dependsOnFonts || it.fontResolver == fontResolver }
             if (entry == null) {
                 missCount++
             }
-            entry
+            entry?.tree
         }
     }
 
     /**
      * Store [tree] under [key], evicting the least-recently-used entry if the
      * cache is now over capacity. When [maxEntries] is 0, increments [misses]
-     * and stores nothing.
+     * and stores nothing. [dependsOnFonts] marks a tree holding nested-SVG
+     * bitmaps drawn with [fontResolver] (see [get]).
      */
     fun put(
         key: DocProjectionKey,
         tree: List<Renderable>,
+        dependsOnFonts: Boolean = false,
+        fontResolver: Any? = null,
     ) {
         if (maxEntries == 0) {
             synchronized(lock) { missCount++ }
             return
         }
         synchronized(lock) {
-            map[key] = tree
+            map[key] = CachedProjection(tree, dependsOnFonts, fontResolver)
             evictEldest()
         }
     }
 
-    private fun touchEntry(key: DocProjectionKey): List<Renderable>? {
+    private fun touchEntry(key: DocProjectionKey): CachedProjection? {
         val entry = map.remove(key) ?: return null
         map[key] = entry
         return entry
@@ -143,10 +154,21 @@ internal class DocumentProjectionCache(
  * @property viewport the viewport passed to the projection, or `null` for
  *   the no-culling path. Compared by VALUE — two equal [Rect] instances
  *   share one cache entry.
+ *
+ * The `FontResolver` is deliberately NOT a key axis: only trees whose load
+ * rasterized a nested SVG depend on it, which is known after loading, so
+ * [DocumentProjectionCache.get] checks it per entry instead (issue #342).
  */
 internal data class DocProjectionKey(
     val document: SvgDocument,
     val resolverToken: Any,
     val isSlotToken: Any,
     val viewport: Rect?,
+)
+
+/** One cache entry: the tree plus its font dependency (issue #342). */
+private class CachedProjection(
+    val tree: List<Renderable>,
+    val dependsOnFonts: Boolean,
+    val fontResolver: Any?,
 )

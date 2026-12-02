@@ -290,18 +290,52 @@ the §3 walk. The three layout entry points (`layoutText`,
 `layoutVerticalText`, `placeGlyphsOnPath`) take it as a trailing `= null`
 parameter, so the existing layout unit tests compile unchanged.
 
-The parameter does **not** enter `prepareSvg` / `prepareSvgUnloaded`, the
-projection, or any cache key. Fonts do not change the projection (§7), and
-keeping it out of `prepareSvg` means swapping the resolver never re-loads
-assets.
+The parameter does not enter `prepareSvgUnloaded` or the projection. It
+**does** enter `prepareSvg` (trailing `fontResolver: FontResolver? = null`),
+for one reason only: nested-SVG `<image>`s (#342, below). Text in the host
+document still resolves at draw time.
 
 Pattern tiles keep `SvgRenderer.draw(this, pattern.tile, null)`: there is no
 text in tiles, as before. feImage fragments draw through the `drawNodes`
-closure, which captures the resolver like the measurer. Nested SVG
-`<image>`s keep the default faces: `SvgAwareImageDecoder` rasterizes them at
-asset-load time, inside the projection-cache miss branch, and the bitmap is
-baked into the cached tree. Giving them the resolver would put it into
-exactly what this section keeps it out of (see Rulings, Q3).
+closure, which captures the resolver like the measurer.
+
+**Nested SVG `<image>`s (#342, supersedes the original Q3 deferral).**
+`SvgAwareImageDecoder` rasterizes them at asset-load time, inside the
+projection-cache miss branch, and the bitmap is baked into the cached tree.
+The decoder now takes the resolver and forwards it to its inner `rasterize`
+and to the recursive decoder, so text at any nesting depth resolves fonts
+like the host's. The resolver matters to a loaded tree **only if the load
+actually rasterized a nested SVG**, so it is a load key only then:
+
+- **Rule.** The decoder sets a flag when it rasterizes an SVG payload.
+  `prepareSvg` exposes it as `PreparedSvg.dependsOnFontResolver` (public, so
+  `vektor-compose` can read it). It is decided after loading, from what was
+  decoded, not by pre-scanning hrefs: an external href may be a raster or an
+  SVG, and a pre-scan would have to guess.
+- **Headless.** `DocProjectionKey` does not change. Each cache entry records
+  whether it depends on fonts and, if so, the resolver it was loaded with.
+  `get(key, fontResolver)` hits a dependent entry only when the resolver
+  `equals` the stored one; other entries ignore the resolver. A caller-supplied
+  `imageDecoder` never marks an entry dependent.
+- **Compose.** `producePreparedSvg` (shared by `Vektor()` and
+  `rememberSvgPainter`) keys `produceState` on the document, asset resolver
+  and slot identity as before, plus `fontResolver` **only while the last load
+  reported `dependsOnFontResolver`**. When that key turns on right after the
+  first load, the producer sees that the inputs equal the last load's and
+  skips it, so there is no double load.
+- **Identity.** The resolver is compared with `equals`, like the other keys.
+  `fontResolverOf` and `FontResolver { … }` lambdas do not override it, so it
+  is reference identity: the same instance hits, a new one (even from an
+  equal map) misses.
+- **Cost and limits.** For a document with no nested SVG images, a resolver
+  change (even an unremembered resolver, new on every recomposition or call)
+  re-loads nothing and only re-runs the §4 diagnostics. For a document with
+  nested SVG images, a new resolver instance re-loads (re-fetches) **all**
+  its assets, raster ones included: skipping them would need a byte cache
+  below `loadAssets`, which does not exist. An unstable resolver on such a
+  document re-loads on every recomposition, so it must be stable (§7).
+- **Diagnostics.** Font misses inside a nested SVG are silent: the inner
+  `rasterize`'s issues are dropped, like all its other issues.
 
 ### 6 — Targets
 
@@ -322,11 +356,12 @@ exactly what this section keeps it out of (see Rulings, Q3).
   in composition and passes a `remember`ed resolver. For headless use it reads
   the bytes (`Res.readBytes`) and builds `Font(identity, bytes)`.
 
-### 7 — Caching: none added; the stable-instance contract does the work
+### 7 — Caching: no new cache; a font check on nested-SVG entries, and stable instances
 
 - **Projection.** It is untouched. `Renderable` carries the raw family string,
-  and core's text bounds do not read fonts, so `DocumentProjectionCache`, the
-  per-subtree memo and the defs epoch are unaffected, and no cache key changes.
+  and core's text bounds do not read fonts, so the per-subtree memo and the
+  defs epoch are unaffected. `DocumentProjectionCache` entries that hold
+  nested-SVG bitmaps also record their resolver (§5, #342).
 - **Typefaces and layouts.** Compose's `FontFamily.Resolver` caches loaded
   typefaces per `Font`, and the `TextMeasurer` caches layouts per
   `(text, TextStyle)`. Both hit as long as the resolver returns the same
@@ -339,9 +374,13 @@ exactly what this section keeps it out of (see Rulings, Q3).
   (Compose) or the `rasterize` call.
 - **Compose keys.** `rememberSvgPainter` adds `fontResolver` to the `remember`
   keys of its painter. `Vektor()`'s draw lambdas capture it, so a new
-  resolver redraws. Callers must pass a **stable** resolver (a `val` or a
-  `remember`). An unremembered lambda is a new key on every recomposition and
-  re-runs the §4 report. The KDoc says so.
+  resolver redraws. A new resolver also re-runs the §4 report
+  (`LaunchedEffect(document, fontResolver)`). It re-loads assets only when the
+  last load rasterized a nested-SVG `<image>` (§5): then the `produceState`
+  is keyed on it, and every asset is re-fetched. Callers should pass a
+  **stable** resolver (a `val` or a `remember`). An unremembered one costs a
+  diagnostics pass per recomposition, plus a full asset re-load per
+  recomposition on documents with nested SVG images. The KDoc says so.
 
 ### 8 — Public API and dumps
 
@@ -390,12 +429,16 @@ without a `FontResolver` named entries are skipped until a generic (#339).
 - Without a resolver, no issues are raised; since #339 a value whose first
   entries are unknown names renders in the first generic it lists (§3).
 - Headless Android still renders no text. This ADR does not change that.
-- Nested SVG `<image>` content (`SvgAwareImageDecoder`) still uses default
-  faces. It is not a one-parameter follow-up: the nested document is
-  rasterized during asset loading and its bitmap is cached in the tree, so
-  forwarding fonts needs `fontResolver` in `prepareSvg` / `loadAssets`, in
-  `DocProjectionKey`, and in the `produceState` keys of `Vektor()` and
-  `rememberSvgPainter`. A resolver change would then re-load assets.
+- Nested SVG `<image>` content (`SvgAwareImageDecoder`) resolves fonts
+  through the resolver at any depth (#342). The resolver re-loads assets only
+  for documents whose load rasterized a nested SVG (§5). Font misses inside
+  nested SVGs are silent.
+- `prepareSvg` gained a trailing `fontResolver` parameter after `isSlot`.
+  This is **not** source-compatible: a trailing lambda after `isSlot`
+  (`prepareSvg(doc, r, onIssue) { node -> … }`) now binds to `fontResolver`,
+  a fun interface. Its JVM signature also changed. Both are accepted because
+  nothing has been released. `PreparedSvg` gained the public
+  `dependsOnFontResolver` property.
 - Text inside feImage fragments draws with the resolver but is not visited by
   `reportUnresolvedFonts` (fragment content is not in `Container.children`),
   so a miss there is silent.
@@ -412,9 +455,11 @@ without a `FontResolver` named entries are skipped until a generic (#339).
   after this is implemented: `sans-serif` → NotoSans, `serif` → NotoSerif,
   `monospace` → NotoMono, `cursive` → Yellowtail, `fantasy` →
   SedgwickAveDisplay. Floors only move up.
-- **Q3 — nested SVG `<image>` text.** Deferred, at the real cost recorded in
-  Consequences (resolver in `prepareSvg` / `loadAssets`, `DocProjectionKey`
-  and the `produceState` keys).
+- **Q3 — nested SVG `<image>` text.** First deferred; done in #342 (§5).
+  The resolver enters `prepareSvg`; `DocProjectionKey` is unchanged. Only
+  for a document whose last load rasterized a nested SVG does a new resolver
+  miss the projection cache or re-key `produceState`, re-loading all its
+  assets.
 - **Q4 — severity of a miss.** `Warning`.
 
 ## Implementation checklist

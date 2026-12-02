@@ -15,7 +15,11 @@ git tag and any artifact publishing happen separately.
   to match `font-family` entries in order. Unresolved named families that fall back
   to a generic or default face produce a prepare-time warning. Without a resolver
   the list is walked past named families to the first generic keyword
-  (`"Arial, serif"` renders as `serif`).
+  (`"Arial, serif"` renders as `serif`). Text inside nested-SVG `<image>`s uses the
+  resolver too; for documents with such images a new resolver instance re-loads
+  their assets, so pass a stable one (#342). `prepareSvg` gained a trailing
+  `fontResolver` parameter (a trailing lambda after `isSlot` now binds to it). New public `PreparedSvg.dependsOnFontResolver` reports whether the load rasterized
+  a nested SVG, so the resolver affects the loaded tree.
 - **Data attribute map** — every node retains its `data-*` attributes (keys without
   the prefix, case-preserved) as `SvgNode.data`; read or swap one entry through
   `doc.get` / `doc.set` with `Attributes.data(name)` (null removes) or the whole map

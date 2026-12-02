@@ -13,16 +13,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.rememberSvgPainter
+import com.parsleyj.vektor.core.AssetResolver
+import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.fontResolverOf
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -95,6 +100,99 @@ internal class FontResolverCompositionTest {
             waitForIdle()
             assertTrue(rec.calls.size >= 2, "both prepare and draw consult the resolver")
         }
+
+    @Test
+    public fun `Vektor resolver change re-rasterizes nested svg images`() =
+        runComposeUiTest {
+            val first = RecordingResolver()
+            val second = RecordingResolver()
+            val fonts = mutableStateOf(first)
+            val doc = nestedImageDocument()
+            setContent { Vektor(doc, Modifier.size(60.dp), fontResolver = fonts.value) }
+            waitForIdle()
+            assertTrue(first.calls.any { it.first == "Nested" }, first.calls.toString())
+            fonts.value = second
+            waitForIdle()
+            assertTrue(second.calls.any { it.first == "Nested" }, second.calls.toString())
+        }
+
+    @Test
+    public fun `rememberSvgPainter resolver change re-rasterizes nested svg images`() =
+        runComposeUiTest {
+            val first = RecordingResolver()
+            val second = RecordingResolver()
+            val fonts = mutableStateOf(first)
+            val doc = nestedImageDocument()
+            setContent { Image(rememberSvgPainter(doc, fontResolver = fonts.value), null, Modifier.size(60.dp)) }
+            waitForIdle()
+            assertTrue(first.calls.any { it.first == "Nested" }, first.calls.toString())
+            fonts.value = second
+            waitForIdle()
+            assertTrue(second.calls.any { it.first == "Nested" }, second.calls.toString())
+        }
+
+    @Test
+    public fun `unstable resolver does not refetch raster images`() =
+        runComposeUiTest {
+            val assets = CountingAssetResolver()
+            val tick = mutableStateOf(0)
+            val doc =
+                Build.document {
+                    svg(viewBox = Rect(0f, 0f, 60f, 60f)) { image(href = RED_PNG, width = 60f, height = 60f) }
+                }
+            setContent {
+                Vektor(
+                    doc,
+                    Modifier.size((60 + tick.value % 2).dp),
+                    assetResolver = assets,
+                    fontResolver = fontResolverOf(emptyMap()),
+                )
+            }
+            waitForIdle()
+            repeat(5) {
+                tick.value++
+                waitForIdle()
+            }
+            assertEquals(1, assets.fetches, "a new resolver instance per recomposition must not re-fetch raster images")
+        }
+
+    @Test
+    public fun `stable resolver loads a nested svg document once`() =
+        runComposeUiTest {
+            val assets = CountingAssetResolver()
+            val doc = nestedImageDocument()
+            setContent { Vektor(doc, Modifier.size(60.dp), assetResolver = assets, fontResolver = remember { RecordingResolver() }) }
+            waitForIdle()
+            assertEquals(1, assets.fetches, "turning the font key on after the first load must not load again")
+        }
+
+    private class CountingAssetResolver : AssetResolver {
+        private val inner = DataUriAssetResolver()
+        internal var fetches = 0
+
+        public override suspend fun resolve(href: String): ByteArray? {
+            fetches++
+            return inner.resolve(href)
+        }
+    }
+
+    private companion object {
+        /** Solid-red 8×8 PNG. */
+        const val RED_PNG: String =
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
+    }
+
+    private fun nestedImageDocument(): SvgDocument {
+        val inner =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 60 60\">" +
+                "<text x=\"2\" y=\"25\" font-family=\"Nested\" font-size=\"20\">A</text></svg>"
+        val href = "data:image/svg+xml;base64," + Base64.encode(inner.encodeToByteArray())
+        return Build.document {
+            svg(viewBox = Rect(0f, 0f, 60f, 60f)) {
+                image(href = href, width = 60f, height = 60f)
+            }
+        }
+    }
 
     private fun document(family: String): SvgDocument =
         Build.document {

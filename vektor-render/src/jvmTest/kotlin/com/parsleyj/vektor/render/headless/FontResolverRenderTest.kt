@@ -20,6 +20,7 @@ import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Base64
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,6 +105,54 @@ internal class FontResolverRenderTest {
             val resolver = fontResolverOf(mapOf("Brand" to mono))
             assertFalse(rasterizeToPng(doc, WIDE_CANVAS, fontResolver = resolver).contentEquals(rasterizeToPng(doc, WIDE_CANVAS)))
         }
+
+    @Test
+    public fun `nested svg image text uses the resolver`() {
+        val asked = mutableListOf<String>()
+        val byName = fontResolverOf(mapOf("Brand Mono" to mono))
+        val recording = FontResolver { family, weight, style -> byName.resolve(family, weight, style).also { asked += family } }
+        val doc = nestedImageDocument()
+        val withFonts = runBlocking { rasterize(doc, WIDE_CANVAS, background = Color.White, fontResolver = recording) }
+        val without = runBlocking { rasterize(doc, WIDE_CANVAS, background = Color.White) }
+        assertTrue("Brand Mono" in asked, asked.toString())
+        assertFalse(withFonts.bitmap.toPixelMap().samePixels(without.bitmap.toPixelMap()))
+    }
+
+    @Test
+    public fun `two-level nested svg image text uses the resolver`() {
+        val asked = mutableListOf<String>()
+        val recording = FontResolver { family, _, _ -> null.also { asked += family } }
+        val deepest =
+            """<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+            <text x="2" y="24" font-family="Deep" font-size="20">A</text></svg>"""
+        val middle =
+            """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="60" height="60" viewBox="0 0 60 60">
+            <image width="60" height="60" xlink:href="${svgDataUri(deepest)}"/></svg>"""
+        val doc =
+            runBlocking {
+                parse(
+                    """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 60 60">
+                    <image width="60" height="60" xlink:href="${svgDataUri(middle)}"/></svg>""",
+                ).doc
+            }
+        runBlocking { rasterize(doc, WIDE_CANVAS, fontResolver = recording) }
+        assertTrue("Deep" in asked, asked.toString())
+    }
+
+    private fun svgDataUri(svg: String): String = "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(svg.encodeToByteArray())
+
+    private fun nestedImageDocument(): SvgDocument {
+        val inner =
+            """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60">
+            <text x="2" y="24" font-family="Brand Mono" font-size="20">iiiiiiiiii</text></svg>"""
+        val href = "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(inner.encodeToByteArray())
+        return runBlocking {
+            parse(
+                """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 60">
+                <image x="0" y="0" width="200" height="60" xlink:href="$href"/></svg>""",
+            ).doc
+        }
+    }
 
     private fun bundled(
         file: String,
