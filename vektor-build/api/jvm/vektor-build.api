@@ -76,6 +76,11 @@ public final class com/parsleyj/vektor/Build {
 	public static synthetic fun view$default (Lcom/parsleyj/vektor/Build;Ljava/lang/String;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;Lcom/parsleyj/vektor/core/geometry/Affine;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/SvgView;
 }
 
+public final class com/parsleyj/vektor/BuildViewportKt {
+	public static final fun viewportG (Lcom/parsleyj/vektor/Build;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/NestedSvgViewport;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;)Lcom/parsleyj/vektor/core/model/SvgG;
+	public static synthetic fun viewportG$default (Lcom/parsleyj/vektor/Build;Lkotlinx/collections/immutable/ImmutableList;Lcom/parsleyj/vektor/core/model/NestedSvgViewport;Lcom/parsleyj/vektor/core/style/Style;Lcom/parsleyj/vektor/core/geometry/Affine;Ljava/lang/String;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/model/SvgG;
+}
+
 public final class com/parsleyj/vektor/SvgEditsKt {
 	public static final fun append--D8HrKw (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/core/model/SvgNode;)Lcom/parsleyj/vektor/core/model/SvgDocument;
 	public static final fun get (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/Attribute;)Ljava/lang/Object;

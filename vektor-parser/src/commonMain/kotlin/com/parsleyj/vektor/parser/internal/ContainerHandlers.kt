@@ -9,6 +9,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.NestedSvgViewport
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgNode
@@ -17,6 +18,7 @@ import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -77,8 +79,7 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
                 originX = originX,
                 originY = originY,
                 fit = if (viewBox != null && viewport != null) viewBoxFit(viewBox, viewport, par) else Affine.identity(),
-                viewport = viewport,
-                clipViewport = sizeAuthored,
+                viewport = viewport?.let { NestedSvgViewport(it, viewBox, par, sizeAuthored) },
             )
         }
     childViewport?.let { ctx.popViewport() }
@@ -102,7 +103,7 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
  * `clip-path` on it would be wiped. The middle group is invisible to
  * the cascade.
  *
- * The clip is suppressed when [clipViewport] is false (no authored size,
+ * The clip is suppressed when the size was not authored (no authored size,
  * matching resvg) or `overflow:visible` (pre-cascade authored overflow,
  * same known limitation as the symbol path: CSS-delivered overflow is
  * not seen).
@@ -113,8 +114,7 @@ private fun buildNestedSvgWrapper(
     originX: Float,
     originY: Float,
     fit: Affine,
-    viewport: Size?,
-    clipViewport: Boolean,
+    viewport: NestedSvgViewport?,
 ): SvgG {
     val inner = Build.g(children, transform = fit)
     val outerTransform = common.transform * Affine.translate(originX, originY)
@@ -122,10 +122,16 @@ private fun buildNestedSvgWrapper(
     // §14.3.3; resvg structure/svg/nested-svg-with-overflow-auto agrees) —
     // only the unset default / hidden / scroll clip.
     val overflowClips = common.style.overflow != Overflow.VISIBLE && common.style.overflow != Overflow.AUTO
-    if (viewport == null || !clipViewport || !overflowClips) {
-        return Build.g(persistentListOf(inner), style = common.style, transform = outerTransform, id = common.id)
+    if (viewport == null || !viewport.sizeAuthored || !overflowClips) {
+        return Build.viewportG(
+            persistentListOf(inner),
+            style = common.style,
+            transform = outerTransform,
+            id = common.id,
+            viewport = viewport,
+        )
     }
-    val clipRect = Build.rect(x = 0f, y = 0f, width = viewport.width, height = viewport.height)
+    val clipRect = Build.rect(x = 0f, y = 0f, width = viewport.size.width, height = viewport.size.height)
     val clipId = "__vektor-nested-svg-viewport-${clipRect.nodeId}"
     val clipNode = Build.clipPath(children = persistentListOf(clipRect), id = clipId)
     val viewportG =
@@ -133,11 +139,12 @@ private fun buildNestedSvgWrapper(
             persistentListOf(clipNode, inner),
             style = Style(clipPath = ClipPathValue.Ref(clipId)),
         )
-    return Build.g(
+    return Build.viewportG(
         persistentListOf(viewportG),
         style = common.style,
         transform = outerTransform,
         id = common.id,
+        viewport = viewport,
     )
 }
 

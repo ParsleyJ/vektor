@@ -181,6 +181,12 @@ public data class SvgG internal constructor(
     /** The `<a>` hyperlink target (`href`, after `xlink:href` fallback), or `null`. */
     val href: String? = null,
     override val data: ImmutableMap<String, String> = persistentMapOf(),
+    /**
+     * The nested-`<svg>` geometry when this group is the outer group of a
+     * lowered nested `<svg>` with a resolvable size (ADR-0019, ADR-0028),
+     * else `null`.
+     */
+    val viewport: NestedSvgViewport? = null,
 ) : SvgContainer {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {

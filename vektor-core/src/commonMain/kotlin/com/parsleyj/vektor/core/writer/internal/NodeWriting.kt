@@ -263,7 +263,7 @@ private fun groupElement(
     g: SvgG,
     scope: WriteScope,
 ): XmlNode.Element =
-    element(
+    g.viewport?.let { nestedSvgElement(g, it, scope) } ?: element(
         if (g.href == null) "g" else "a",
         g,
         scope,
