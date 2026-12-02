@@ -4769,6 +4769,22 @@ final class com.parsleyj.vektor.core/SvgIssue { // com.parsleyj.vektor.core/SvgI
     final fun toString(): kotlin/String // com.parsleyj.vektor.core/SvgIssue.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core/SvgWriteResult { // com.parsleyj.vektor.core/SvgWriteResult|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue>) // com.parsleyj.vektor.core/SvgWriteResult.<init>|<init>(kotlin.String;kotlin.collections.List<com.parsleyj.vektor.core.SvgIssue>){}[0]
+
+    final val issues // com.parsleyj.vektor.core/SvgWriteResult.issues|{}issues[0]
+        final fun <get-issues>(): kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue> // com.parsleyj.vektor.core/SvgWriteResult.issues.<get-issues>|<get-issues>(){}[0]
+    final val svg // com.parsleyj.vektor.core/SvgWriteResult.svg|{}svg[0]
+        final fun <get-svg>(): kotlin/String // com.parsleyj.vektor.core/SvgWriteResult.svg.<get-svg>|<get-svg>(){}[0]
+
+    final fun component1(): kotlin/String // com.parsleyj.vektor.core/SvgWriteResult.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue> // com.parsleyj.vektor.core/SvgWriteResult.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<com.parsleyj.vektor.core/SvgIssue> = ...): com.parsleyj.vektor.core/SvgWriteResult // com.parsleyj.vektor.core/SvgWriteResult.copy|copy(kotlin.String;kotlin.collections.List<com.parsleyj.vektor.core.SvgIssue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core/SvgWriteResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core/SvgWriteResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core/SvgWriteResult.toString|toString(){}[0]
+}
+
 final value class com.parsleyj.vektor.core.geometry/Point { // com.parsleyj.vektor.core.geometry/Point|null[0]
     constructor <init>(kotlin/Long) // com.parsleyj.vektor.core.geometry/Point.<init>|<init>(kotlin.Long){}[0]
 
@@ -4951,4 +4967,5 @@ final fun com.parsleyj.vektor.core.geometry/viewBoxFit(com.parsleyj.vektor.core.
 final fun com.parsleyj.vektor.core.path/arcCenterParameterization(kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.path/PathCommand.ArcTo): com.parsleyj.vektor.core.path/ArcCenter? // com.parsleyj.vektor.core.path/arcCenterParameterization|arcCenterParameterization(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.path.PathCommand.ArcTo){}[0]
 final fun com.parsleyj.vektor.core.path/arcToCubics(kotlin/Float, kotlin/Float, com.parsleyj.vektor.core.path/PathCommand.ArcTo): kotlin.collections/List<com.parsleyj.vektor.core.path/PathCommand.CubicTo> // com.parsleyj.vektor.core.path/arcToCubics|arcToCubics(kotlin.Float;kotlin.Float;com.parsleyj.vektor.core.path.PathCommand.ArcTo){}[0]
 final fun com.parsleyj.vektor.core.path/orientAngleDegrees(com.parsleyj.vektor.core.path/MarkerVertex, com.parsleyj.vektor.core.path/MarkerPlacement, com.parsleyj.vektor.core.model/MarkerOrient): kotlin/Float // com.parsleyj.vektor.core.path/orientAngleDegrees|orientAngleDegrees(com.parsleyj.vektor.core.path.MarkerVertex;com.parsleyj.vektor.core.path.MarkerPlacement;com.parsleyj.vektor.core.model.MarkerOrient){}[0]
+final fun com.parsleyj.vektor.core/writeSvg(com.parsleyj.vektor.core.model/SvgDocument): com.parsleyj.vektor.core/SvgWriteResult // com.parsleyj.vektor.core/writeSvg|writeSvg(com.parsleyj.vektor.core.model.SvgDocument){}[0]
 final suspend fun com.parsleyj.vektor.core/loadAssets(com.parsleyj.vektor.core.model/SvgDocument, com.parsleyj.vektor.core/AssetResolver, com.parsleyj.vektor.core/ImageDecoder, kotlin/Function1<com.parsleyj.vektor.core/SvgIssue, kotlin/Unit> = ...): com.parsleyj.vektor.core.model/SvgDocument // com.parsleyj.vektor.core/loadAssets|loadAssets(com.parsleyj.vektor.core.model.SvgDocument;com.parsleyj.vektor.core.AssetResolver;com.parsleyj.vektor.core.ImageDecoder;kotlin.Function1<com.parsleyj.vektor.core.SvgIssue,kotlin.Unit>){}[0]

@@ -1,0 +1,273 @@
+package com.parsleyj.vektor.core.writer.internal
+
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgClipPath
+import com.parsleyj.vektor.core.model.SvgDefs
+import com.parsleyj.vektor.core.model.SvgDesc
+import com.parsleyj.vektor.core.model.SvgEllipse
+import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.model.SvgG
+import com.parsleyj.vektor.core.model.SvgImage
+import com.parsleyj.vektor.core.model.SvgLine
+import com.parsleyj.vektor.core.model.SvgLinearGradient
+import com.parsleyj.vektor.core.model.SvgMarker
+import com.parsleyj.vektor.core.model.SvgMask
+import com.parsleyj.vektor.core.model.SvgMetadata
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.model.SvgPath
+import com.parsleyj.vektor.core.model.SvgPattern
+import com.parsleyj.vektor.core.model.SvgPolygon
+import com.parsleyj.vektor.core.model.SvgPolyline
+import com.parsleyj.vektor.core.model.SvgRadialGradient
+import com.parsleyj.vektor.core.model.SvgRect
+import com.parsleyj.vektor.core.model.SvgSolidColor
+import com.parsleyj.vektor.core.model.SvgSvg
+import com.parsleyj.vektor.core.model.SvgSymbol
+import com.parsleyj.vektor.core.model.SvgText
+import com.parsleyj.vektor.core.model.SvgTitle
+import com.parsleyj.vektor.core.model.SvgUse
+import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.style.Style
+
+private const val SVG_NS = "http://www.w3.org/2000/svg"
+private const val XLINK_NS = "http://www.w3.org/1999/xlink"
+
+/** The root `<svg>`, with the namespace declarations (ADR-0027 §3). */
+internal fun rootElement(
+    root: SvgSvg,
+    scope: WriteScope,
+): XmlNode.Element {
+    val svg = svgElement(root, scope)
+    return svg.copy(attributes = listOf("xmlns" to SVG_NS, "xmlns:xlink" to XLINK_NS) + svg.attributes)
+}
+
+private fun svgElement(
+    svg: SvgSvg,
+    scope: WriteScope,
+): XmlNode.Element =
+    element(
+        "svg",
+        svg,
+        scope,
+        buildList {
+            attr("width", svg.width?.let(::length))
+            attr("height", svg.height?.let(::length))
+            attr("viewBox", svg.viewBox?.let(::viewBox))
+            attr("preserveAspectRatio", preserveAspectRatio(svg.preserveAspectRatio))
+        },
+        svg.style,
+        children(svg.children, scope),
+    )
+
+/** One model node as an element, or null when it is unsupported (reported, ADR-0027 §2). */
+internal fun writeNode(
+    node: SvgNode,
+    scope: WriteScope,
+): XmlNode.Element? =
+    when (node) {
+        is SvgSvg,
+        is SvgG,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgClipPath,
+        is SvgMask,
+        is SvgUse,
+        is SvgText,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        -> containerElement(node, scope)
+
+        is SvgCircle,
+        is SvgRect,
+        is SvgEllipse,
+        is SvgLine,
+        is SvgPolygon,
+        is SvgPolyline,
+        is SvgPath,
+        is SvgImage,
+        is SvgTitle,
+        is SvgDesc,
+        -> leafElement(node, scope)
+
+        is SvgMetadata,
+        is SvgMarker,
+        is SvgFilter,
+        is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
+        -> dropped(node, scope)
+    }
+
+private fun containerElement(
+    node: SvgNode,
+    scope: WriteScope,
+): XmlNode.Element =
+    when (node) {
+        is SvgSvg -> svgElement(node, scope)
+
+        is SvgG -> groupElement(node, scope)
+
+        is SvgDefs -> element("defs", node, scope, emptyList(), node.style, children(node.children, scope))
+
+        is SvgSymbol -> symbolElement(node, scope)
+
+        is SvgClipPath -> clipPathElement(node, scope)
+
+        is SvgMask -> maskElement(node, scope)
+
+        is SvgUse -> useElement(node, scope)
+
+        is SvgText -> textElement(node, scope)
+
+        is SvgLinearGradient -> linearGradientElement(node, scope)
+
+        is SvgRadialGradient -> radialGradientElement(node, scope)
+
+        is SvgCircle,
+        is SvgRect,
+        is SvgEllipse,
+        is SvgLine,
+        is SvgPolygon,
+        is SvgPolyline,
+        is SvgPath,
+        is SvgImage,
+        is SvgTitle,
+        is SvgDesc,
+        is SvgMetadata,
+        is SvgMarker,
+        is SvgFilter,
+        is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
+        -> error("not a container: ${node::class}")
+    }
+
+private fun leafElement(
+    node: SvgNode,
+    scope: WriteScope,
+): XmlNode.Element? =
+    when (node) {
+        is SvgCircle -> circleElement(node, scope)
+
+        is SvgRect -> rectElement(node, scope)
+
+        is SvgEllipse -> ellipseElement(node, scope)
+
+        is SvgLine -> lineElement(node, scope)
+
+        is SvgPolygon -> element("polygon", node, scope, listOf("points" to points(node.points)), node.style)
+
+        is SvgPolyline -> element("polyline", node, scope, listOf("points" to points(node.points)), node.style)
+
+        is SvgPath -> element("path", node, scope, listOf("d" to pathData(node.d)), node.style)
+
+        is SvgImage -> imageElement(node, scope)
+
+        is SvgTitle -> element("title", node, scope, emptyList(), null, listOf(XmlNode.Text(node.text)))
+
+        is SvgDesc -> element("desc", node, scope, emptyList(), null, listOf(XmlNode.Text(node.text)))
+
+        is SvgSvg,
+        is SvgG,
+        is SvgDefs,
+        is SvgSymbol,
+        is SvgClipPath,
+        is SvgMask,
+        is SvgUse,
+        is SvgText,
+        is SvgLinearGradient,
+        is SvgRadialGradient,
+        is SvgMetadata,
+        is SvgMarker,
+        is SvgFilter,
+        is SvgPattern,
+        is SvgSolidColor,
+        is SvgView,
+        -> error("not a leaf: ${node::class}")
+    }
+
+private fun dropped(
+    node: SvgNode,
+    scope: WriteScope,
+): XmlNode.Element? {
+    val name =
+        when (node) {
+            is SvgMetadata -> "metadata"
+
+            is SvgMarker -> "marker"
+
+            is SvgFilter -> "filter"
+
+            is SvgPattern -> "pattern"
+
+            is SvgSolidColor -> "solidColor"
+
+            is SvgView -> "view"
+
+            is SvgSvg,
+            is SvgG,
+            is SvgDefs,
+            is SvgSymbol,
+            is SvgClipPath,
+            is SvgMask,
+            is SvgUse,
+            is SvgText,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgCircle,
+            is SvgRect,
+            is SvgEllipse,
+            is SvgLine,
+            is SvgPolygon,
+            is SvgPolyline,
+            is SvgPath,
+            is SvgImage,
+            is SvgTitle,
+            is SvgDesc,
+            -> error("supported element: ${node::class}")
+        }
+    scope.unsupported(name, node.id, "is not supported; element dropped")
+    return null
+}
+
+internal fun children(
+    nodes: List<SvgNode>,
+    scope: WriteScope,
+): List<XmlNode> = nodes.mapNotNull { writeNode(it, scope) }
+
+/**
+ * Assemble an element in the ADR-0027 §4 attribute order: `id`, the
+ * element's own [attributes], `transform`, the [style] properties, then
+ * `data-*` in document order.
+ */
+internal fun element(
+    name: String,
+    node: SvgNode,
+    scope: WriteScope,
+    attributes: List<Pair<String, String>>,
+    style: Style?,
+    children: List<XmlNode> = emptyList(),
+): XmlNode.Element {
+    val all =
+        buildList {
+            attr("id", node.id)
+            addAll(attributes)
+            attr("transform", transform(node.transform))
+            style?.let { addAll(styleAttributes(it) { what -> scope.unsupported(name, node.id, what) }) }
+            node.data.forEach { (key, value) -> add("data-$key" to value) }
+        }
+    return XmlNode.Element(name, all, children)
+}
+
+private fun groupElement(
+    g: SvgG,
+    scope: WriteScope,
+): XmlNode.Element =
+    element(
+        if (g.href == null) "g" else "a",
+        g,
+        scope,
+        buildList { attr("xlink:href", g.href) },
+        g.style,
+        children(g.children, scope),
+    )

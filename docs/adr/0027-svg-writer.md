@@ -1,0 +1,191 @@
+# ADR-0027 — SVG writer: `SvgDocument` back to SVG text
+
+- Status: Accepted (2026-12-02)
+- Deciders: ParsleyJ
+
+## Context
+
+A design-editor SDK ships its templates as SVG. The app parses a template,
+edits it through `set()` and the `data-*` lenses (ADR-0025), and then has to
+save the result as SVG text again. Nothing in VeKTor turns an `SvgDocument`
+back into markup today (issue #336, milestone M2).
+
+The model is not a DOM. The parser resolves a lot at parse time: the CSS
+cascade (ADR-0011), conditional processing (ADR-0012), nested `<svg>`
+lowering (ADR-0019), and `<a>` as an `SvgG` with an `href` (ADR-0024). Unknown
+elements and attributes are dropped. So the writer cannot reproduce the
+source bytes. What it can promise is a *model* round trip: parse the output
+again and get an equal document.
+
+The design has to settle:
+
+1. The module and the entry point, and how problems are reported.
+2. The supported subset, and what happens to everything else.
+3. Number, colour and attribute formatting, and escaping.
+4. Element and attribute ordering.
+5. What "equal document" means in the tests.
+
+Out of scope: pretty-printing options, source-preserving output (comments,
+unknown attributes, the original `<style>` sheet), and an XML library.
+
+## Decision
+
+### 1 — `writeSvg(doc)` in `vektor-core`, issues in the result
+
+```kotlin
+// package com.parsleyj.vektor.core
+public fun writeSvg(doc: SvgDocument): SvgWriteResult
+
+public data class SvgWriteResult(
+    val svg: String,
+    val issues: List<SvgIssue>,
+)
+```
+
+It mirrors `parse(xml): ParseResult(doc, issues)`: same `SvgIssue` type, same
+"collect, never throw" contract. Every unsupported item is one
+`Severity.Warning` with `source = null` (the model has no source positions).
+The message names the element (and its `id` when it has one) and the dropped
+item, for example `writeSvg: <filter id="f"> is not supported; element
+dropped`.
+
+**Module: `vektor-core`.** The module DAG is core ← build ← parser, so core is
+the only home every model consumer can reach without new edges. It also lets
+the writer read core's `internal` presentation-property table
+(`presentationProps`): each row has the CSS name and a getter, so the writer
+reports *every* set `Style` field it cannot write, including fields added
+later, without a hand-kept list. `vektor-build` (the issue's first guess)
+cannot see that table, and `vektor-parser` would make writing depend on the
+parser for no reason. Round-trip tests live in `vektor-parser`'s test source
+set, which already depends on core. The DAG gains no edge.
+
+The implementation is `internal`, under `com.parsleyj.vektor.core.writer.internal`
+(ADR-0001's per-area `internal/` rule). It builds a small XML tree
+(element / text) and serialises it in one pass.
+
+### 2 — The supported subset
+
+**Elements written:** `svg` (root), `g` (and `a` when `SvgG.href` is set),
+`defs`, `symbol`, `use`, `clipPath`, `mask`, `rect`, `circle`, `ellipse`,
+`line`, `polyline`, `polygon`, `path`, `image` (unresolved `href` only),
+`text` with its runs (literal text, `tspan`, inline `a`, `tref`, `textPath`),
+`linearGradient` and `radialGradient` with their `stop`s, `title`, `desc`.
+
+Every model field of those elements is written, plus `id`, `transform` and
+`data-*`.
+
+**Presentation properties written:** `fill`, `stroke`, `stroke-width`,
+`stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`,
+`stroke-dashoffset`, `fill-opacity`, `stroke-opacity`, `opacity`,
+`fill-rule`, `color`, `clip-path` (the `url()` form), `clip-rule`, `mask`,
+`font-family`, `font-size`, `font-weight`, `font-style`, `text-anchor`,
+`display`, `visibility`, `marker-start`, `marker-mid`, `marker-end`,
+`image-rendering`, `shape-rendering`. Paints cover every `Paint` variant
+(`none`, `currentColor`, colours, `url(#id) fallback`, `context-fill`,
+`context-stroke`).
+
+**Reported and dropped:**
+
+- the elements `marker`, `filter` (and its primitives), `pattern`,
+  `solidColor`, `view` and `metadata`, with their subtree;
+- an `<image>` whose `href` is already `ImageRef.Resolved` (the decoded
+  asset has no markup form);
+- every other set `Style` field (filters, blend modes, `paint-order`,
+  text-layout properties such as `letter-spacing`, basic-shape `clip-path`,
+  `transform-origin`, …), named by its CSS property;
+- `marker-start`/`marker-mid`/`marker-end`, since `<marker>` is never
+  written and the reference would dangle;
+- a `url(#id)` reference whose id contains `)` or whitespace, which the
+  unquoted form cannot carry (the parser's synthetic nested-`<svg>`
+  viewport clips have such ids);
+- a `data-*` attribute whose key is not ASCII-only (letters, digits,
+  `.`, `_`, `-` after `data-`), and any attribute whose number is NaN or
+  infinite (both reachable through the edit API); characters outside the
+  XML 1.0 `Char` production, unpaired surrogates included, are replaced
+  by U+FFFD and reported. The output is always well-formed.
+
+Arc `xAxisRotation` is held in radians and written in degrees, choosing the
+float that the parser maps back to the same radians.
+
+Dropping is always reported, so nothing disappears silently (issue #336).
+The subset is what templates use today; widening it is additive: write the
+field and take its name off the reported set.
+
+### 3 — Formatting and escaping
+
+- **Numbers.** `Float.toString()`, minus a trailing `.0`. It is the shortest
+  form that reads back to the same `Float` on the JVM; on JS it is longer but
+  still exact. Exponent forms (`1.0E-5`) are valid SVG numbers.
+- **Lengths.** The number plus the unit suffix (`px`, `%`, `em`, …; none for
+  user units).
+- **Transforms.** Identity is omitted; anything else is `matrix(a b c d e f)`.
+  The model keeps only the composed `Affine`, so the authored list
+  (`translate(…) rotate(…)`) is not recoverable, and the matrix is exact.
+- **Colours.** `#rrggbb` when alpha is 1, `#rrggbbaa` otherwise, when every
+  channel is an exact 8-bit value (true for every hex, named and integer
+  `rgb()` colour the parser reads). Other channels fall back to
+  `rgba(r, g, b, a)` with float channels; that form can drift by one float
+  ulp on reading.
+- **Paths and points.** Absolute commands (`M L C Q A Z`), space-separated:
+  the model stores absolute coordinates only.
+- **Escaping.** Attribute values escape `& < > "`; text content escapes
+  `& < >`. Everything else is written as is (UTF-8 is the caller's concern).
+- **References.** `xlink:href="#id"` for `use`, `tref`, `textPath` and
+  gradient templates, raw `xlink:href` for `image` and `a`, with
+  `xmlns:xlink` declared on the root. SVG 1.1 readers need the `xlink:` form,
+  and VeKTor's parser reads both.
+- **Output.** No XML declaration, no indentation, one line. The root carries
+  `xmlns="http://www.w3.org/2000/svg"`.
+
+### 4 — Ordering
+
+- Elements: document order, exactly as in the model.
+- Attributes, per element: `id`; the element's own geometry fields in
+  constructor order; `transform`; presentation properties in `Style`
+  constructor order; then `data-*` in the map's iteration order, which is
+  document order (ADR-0025).
+
+Unchanged input gives byte-identical output, so diffs of saved templates stay
+small.
+
+### 5 — Round-trip equality
+
+Parsing mints fresh `NodeId`s, so two parses are never `==`. The tests
+compare roots with the `NodeId`s blanked: structural equality on everything
+else. The round trip runs over the resvg test suite in
+`vektor-render/test-resources`: every file the writer handles with no issue
+must parse back equal. Files that raise a writer issue are skipped, and the
+test asserts a floor on how many files did round-trip, so it cannot pass by
+skipping everything.
+
+### 6 — Public API and dumps
+
+New: `writeSvg` and `SvgWriteResult` in `vektor-core`. The
+`vektor-core/api/*` dumps change; no other module's do.
+
+### 7 — Conformance
+
+The writer produces SVG; the catalogued requirements are about reading and
+rendering it. No requirement changes status, and the tests carry no
+`@covers` tag.
+
+## Consequences
+
+- An edited template saves to SVG text, and loading it again gives the same
+  model for the supported subset.
+- Output is normalised, not source-preserving: CSS rules arrive as attributes,
+  transforms as matrices, relative path commands as absolute ones, `<switch>`
+  as its chosen branch. Comments and unknown markup are already gone at parse
+  time.
+- A template that uses filters, markers or patterns saves with warnings and
+  without those parts. The warnings say what to add to the writer next.
+
+## Known limitations
+
+- `<tspan>` `id` and `data-*` are dropped at parse time (the run model has
+  no field for them), so they cannot be written back.
+- A colour whose channels are not exact bytes is written as `rgba(...)`
+  floats and may read back one ulp off.
+- The parser's synthetic nested-`<svg>` viewport clip ids embed a node id,
+  so they are not byte-identical across parses; references to them are
+  dropped as above.

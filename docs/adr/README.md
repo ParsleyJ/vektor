@@ -65,6 +65,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   hyperlink: `href` retention and Compose link activation
 - [0026](0026-font-resolver.md) — `FontResolver`: app-supplied fonts by
   `font-family` name, generic fallback, miss warning
+- [0027](0027-svg-writer.md) — SVG writer: `writeSvg(doc)` in `vektor-core`,
+  supported subset, unsupported content reported as issues
 
 ## Testing & oracles
 
