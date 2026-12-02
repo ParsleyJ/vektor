@@ -75,7 +75,7 @@ internal fun matchFontFamily(
     resolver: FontResolver?,
 ): FontMatch {
     val names = raw?.let(::parseFontFamilyList).orEmpty()
-    if (resolver == null) return FontMatch(names.firstOrNull()?.let(::genericFontFamily) ?: FontFamily.Default, emptyList(), false)
+    if (resolver == null) return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), false)
     val missed = mutableListOf<String>()
     for (name in names) {
         val supplied = resolver.resolve(name, weight, style)

@@ -92,7 +92,7 @@ private val SLOT_NONE: (SvgNode) -> Boolean = { false }
  *   rendering (via [loadAssets] + [DefaultImageDecoder]). The default
  *   handles `data:` URIs only; [chain] a custom resolver in front or
  *   behind for files/network.
- * @param fontResolver supplies blocking fonts by name. Without one only the first family is considered.
+ * @param fontResolver supplies blocking fonts by name. Without one, named families are skipped and the first generic keyword (or the default face) is used.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved
  *   references, undecodable images, …). Defaults to dropping them. Still fires
  *   live as each issue is emitted; the same issues are also collected into the
@@ -424,7 +424,7 @@ public fun ImageBitmap.encode(
  * pass plus one encode per call. [quality] (0..100, default 100) applies
  * to the lossy formats (WEBP, JPEG) and is ignored for PNG.
  *
- * @param fontResolver supplies blocking fonts by name. Without one only the first family is considered.
+ * @param fontResolver supplies blocking fonts by name. Without one, named families are skipped and the first generic keyword (or the default face) is used.
  *
  * @throws IllegalArgumentException if [quality] is outside `0..100`.
  */
@@ -463,7 +463,7 @@ public suspend fun rasterizeTo(
  * `rasterize(...).encode(ImageFormat.PNG)` and pays one render-pipeline
  * pass plus one PNG encode per call.
  *
- * @param fontResolver supplies blocking fonts by name. Without one only the first family is considered.
+ * @param fontResolver supplies blocking fonts by name. Without one, named families are skipped and the first generic keyword (or the default face) is used.
  */
 public suspend fun rasterizeToPng(
     document: SvgDocument,
