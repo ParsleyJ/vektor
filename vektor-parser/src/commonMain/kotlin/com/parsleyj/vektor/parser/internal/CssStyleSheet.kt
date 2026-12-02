@@ -308,7 +308,8 @@ private fun tokenizeSelectorTokens(selector: String): List<String> {
  * - `.class` → [ClassSelector]
  * - `#id` → [IdSelector]
  * - `[attr]` → [AttributeSelector] with [AttrOp.Exists]
- * - `[attr=value]` → [AttributeSelector] with [AttrOp.Equals]
+ * - `[attr=value]` → [AttributeSelector] with [AttrOp.Equals]; `~=`, `|=`,
+ *   `^=`, `$=` and `*=` map to the matching [AttrOp]
  * - `:pseudo` → [PseudoClassSelector]
  * - Combinations like `rect.a#b[x]:first-child` are parsed left-to-right.
  *
@@ -404,14 +405,16 @@ private class SelectorScanner(
             // [attr] — presence only.
             AttributeSelector(attr = body.trim(), op = AttrOp.Exists, value = null)
         } else {
-            // [attr=value] — exact match.
-            val attr = body.substring(0, eqIdx).trim()
+            // [attr=value], or [attr~=value] etc. when '=' follows an operator char.
+            val op = OPERATOR_CHARS[body.getOrNull(eqIdx - 1)] ?: AttrOp.Equals
+            val nameEnd = if (op == AttrOp.Equals) eqIdx else eqIdx - 1
+            val attr = body.substring(0, nameEnd).trim()
             // Surrounding matching quotes are syntax, not part of the value.
             val rawValue = body.substring(eqIdx + 1).trim()
             val quote = rawValue.firstOrNull()
             val quoted = rawValue.length >= 2 && (quote == '"' || quote == '\'') && rawValue.last() == quote
             val value = if (quoted) rawValue.substring(1, rawValue.length - 1) else rawValue
-            if (attr.isEmpty()) null else AttributeSelector(attr = attr, op = AttrOp.Equals, value = value)
+            if (attr.isEmpty()) null else AttributeSelector(attr = attr, op = op, value = value)
         }
     }
 
@@ -429,3 +432,13 @@ private class SelectorScanner(
         return input.substring(start, pos)
     }
 }
+
+/** The character before `=` that turns `[attr=value]` into another [AttrOp]. */
+private val OPERATOR_CHARS: Map<Char?, AttrOp> =
+    mapOf(
+        '~' to AttrOp.Includes,
+        '|' to AttrOp.DashMatch,
+        '^' to AttrOp.Prefix,
+        '$' to AttrOp.Suffix,
+        '*' to AttrOp.Substring,
+    )

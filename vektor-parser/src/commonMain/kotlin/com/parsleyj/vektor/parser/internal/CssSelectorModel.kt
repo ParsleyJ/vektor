@@ -37,9 +37,9 @@ internal data class IdSelector(
 /**
  * The comparison operator of an `[attr]` / `[attr=value]` attribute selector.
  *
- * Only presence ([Exists]) and exact-equality ([Equals]) are supported.
- * Richer matchers (`~=`, `|=`, `^=`, `$=`, `*=`) are not supported — a
- * compound selector containing such a matcher is dropped by the parser.
+ * Semantics follow CSS Selectors: the value comparison is case-sensitive,
+ * and [Includes], [Prefix], [Suffix] and [Substring] never match an empty
+ * value; [Includes] also never matches a value containing whitespace.
  */
 internal enum class AttrOp {
     /** `[attr]` — the attribute is present, with any value. */
@@ -47,6 +47,21 @@ internal enum class AttrOp {
 
     /** `[attr=value]` — the attribute is present and equals the given value. */
     Equals,
+
+    /** `[attr~=value]` — one of the attribute's whitespace-separated words equals the value. */
+    Includes,
+
+    /** `[attr|=value]` — the attribute equals the value or starts with the value followed by `-`. */
+    DashMatch,
+
+    /** `[attr^=value]` — the attribute starts with the value. */
+    Prefix,
+
+    /** `[attr$=value]` — the attribute ends with the value. */
+    Suffix,
+
+    /** `[attr*=value]` — the attribute contains the value. */
+    Substring,
 }
 
 /**
@@ -56,7 +71,7 @@ internal enum class AttrOp {
  * @property attr the attribute name to test (e.g. `data-role`).
  * @property op the comparison operator, or `null` for a malformed/unsupported
  *   matcher captured but not yet classified.
- * @property value the expected value for [AttrOp.Equals], or `null` for
+ * @property value the operand of a value-comparing [AttrOp], or `null` for
  *   [AttrOp.Exists].
  */
 internal data class AttributeSelector(
@@ -274,3 +289,25 @@ internal enum class MediaType {
     /** `@media all` (or no media type) — always applies. */
     All,
 }
+
+/** Whether an element attribute holding [attrValue] satisfies this selector's operator and value. */
+internal fun AttributeSelector.matchesValue(attrValue: String): Boolean =
+    when (op) {
+        AttrOp.Exists -> true
+        AttrOp.Equals -> attrValue == value
+        AttrOp.Includes -> includesWord(attrValue, value)
+        AttrOp.DashMatch -> value != null && (attrValue == value || attrValue.startsWith("$value-"))
+        AttrOp.Prefix -> !value.isNullOrEmpty() && attrValue.startsWith(value)
+        AttrOp.Suffix -> !value.isNullOrEmpty() && attrValue.endsWith(value)
+        AttrOp.Substring -> !value.isNullOrEmpty() && attrValue.contains(value)
+        null -> false
+    }
+
+/** `~=`: whether [word] is one of [attrValue]'s whitespace-separated words; an empty or spaced [word] never matches. */
+private fun includesWord(
+    attrValue: String,
+    word: String?,
+): Boolean =
+    !word.isNullOrEmpty() &&
+        word.none(Char::isWhitespace) &&
+        attrValue.split(' ', '\t', '\n', '\r', '\u000C').contains(word)
