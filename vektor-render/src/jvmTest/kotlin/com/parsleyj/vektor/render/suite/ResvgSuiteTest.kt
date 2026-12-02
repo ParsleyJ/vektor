@@ -39,7 +39,7 @@ class ResvgSuiteTest {
         val suiteRoot = RESVG_SUITE_ROOT
         val manifest = loadManifest(MANIFEST_PATH)
 
-        val result = runSuite(suiteRoot, manifest)
+        val result = runSuite(suiteRoot, manifest, fontResolver = resvgFontResolver)
 
         assertTrue(result.walked > 0, "expected to find resvg-suite fixtures; walked=${result.walked}")
         assertTrue(result.passed, "manifest is empty but harness reported failures: ${result.failures}")
@@ -77,7 +77,7 @@ class ResvgSuiteTest {
                 ),
             )
 
-        val result = runSuite(RESVG_SUITE_ROOT, impossiblyTightManifest)
+        val result = runSuite(RESVG_SUITE_ROOT, impossiblyTightManifest, fontResolver = resvgFontResolver)
 
         assertFalse(
             result.passed,

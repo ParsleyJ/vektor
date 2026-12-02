@@ -1425,7 +1425,7 @@
 "text/text/real-text-height.svg" = "skip"  # 93.56
 "text/text/rotate-with-multiple-values-underline-and-pattern.svg" = "skip"  # 93.16
 # Graduated by TXT-11 #201 (per-character coordinate lists): live 94.36.
-"text/text/x-and-y-with-multiple-values-and-tspan.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }
+"text/text/x-and-y-with-multiple-values-and-tspan.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.62
 "text/text/xml-lang=ja.svg" = "skip"  # 98.97
 "text/tspan/bidi-reordering.svg" = "skip"  # 98.07
 "text/tspan/mixed-xml-space-1.svg" = "skip"  # 95.77
@@ -1456,7 +1456,7 @@
 # Graduated (combine / inheritance / single-value coordinate cases):
 "text/text-decoration/outside-the-text-element.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.39
 "text/text-decoration/style-resolving-4.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.58 — no stroke (decoration font-size only), renders cleanly
-"text/text-decoration/with-textLength-on-a-single-character.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.21
+"text/text-decoration/with-textLength-on-a-single-character.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.60
 "text/text-decoration/all-types-inline-comma-separated.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.57
 "text/text-decoration/all-types-inline-no-spaces.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.57
 "text/text-decoration/line-through.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.88
@@ -1510,7 +1510,7 @@
 # Graduated in the [85,99) band — surprise: the planner expected these to
 # defer (% base / extreme-negative clamp), but the rendered divergence is
 # small enough to clear the live−2 floor:
-"text/letter-spacing/5percent.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.61 — surprise: letter-spacing % resolves against 16-unit base, not font-size, yet still clears
+"text/letter-spacing/5percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.15 — surprise: letter-spacing % resolves against 16-unit base, not font-size, yet still clears
 "text/letter-spacing/large-negative.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.97 — surprise: extreme negative spacing (fixture UB); resvg clamps differently, yet still clears
 #
 # Honest skip — trailing letter-spacing inflates the text bbox, so the
@@ -1561,21 +1561,21 @@
 #
 # Graduated ([85,99) → live−2). <length>/<percentage>/keyword cases plus
 # sub/super (the latter at the tuned 0.333f fraction):
-"text/baseline-shift/invalid-value.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.87 — invalid value ignored, renders at baseline
-"text/baseline-shift/baseline.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.87 — `baseline` keyword → 0 shift
-"text/baseline-shift/0.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.87 — length 0
-"text/baseline-shift/-10.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.82 — negative length
-"text/baseline-shift/-50percent.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.76 — negative percentage of font-size
-"text/baseline-shift/super.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.76 — super at 0.333f
-"text/baseline-shift/10.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.71 — positive length
+"text/baseline-shift/invalid-value.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.84 — invalid value ignored, renders at baseline
+"text/baseline-shift/baseline.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.84 — `baseline` keyword → 0 shift
+"text/baseline-shift/0.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.84 — length 0
+"text/baseline-shift/-10.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.78 — negative length
+"text/baseline-shift/-50percent.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 99.00 — negative percentage of font-size
+"text/baseline-shift/super.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.43 — super at 0.333f
+"text/baseline-shift/10.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.72 — positive length
 "text/baseline-shift/with-rotate.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.71 — shift combined with whole-run rotate
-"text/baseline-shift/2mm.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.70 — length with mm unit
-"text/baseline-shift/50percent.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.65 — positive percentage of font-size
+"text/baseline-shift/2mm.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.76 — length with mm unit
+"text/baseline-shift/50percent.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.96 — positive percentage of font-size
 "text/baseline-shift/sub.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.49 — sub at 0.333f
-"text/baseline-shift/inheritance-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.27 — super on <g> correctly ignored (not inheritable)
+"text/baseline-shift/inheritance-2.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 98.00 — super on <g> correctly ignored (not inheritable)
 "text/baseline-shift/nested-with-baseline-1.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.23 — 20%+baseline+20% accumulates, baseline doesn't reset
 "text/baseline-shift/nested-with-baseline-2.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.23 — 20%+20%+baseline accumulates
-"text/baseline-shift/nested-super.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.24 — two nested super at 0.333f
+"text/baseline-shift/nested-super.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 94.84 — two nested super at 0.333f
 "text/baseline-shift/nested-length.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.16 — two nested length=5 accumulate
 "text/baseline-shift/deeply-nested-super.svg" = { score = 92, text_heavy = true, per_target = { jvm = 92, android = 88, ios = 85, web = 80, desktop = 92 } }  # live 94.78 — five nested super at 0.333f
 "text/baseline-shift/inheritance-4.svg" = { score = 91, text_heavy = true, per_target = { jvm = 91, android = 88, ios = 85, web = 80, desktop = 91 } }  # live 93.67 — super on <text>, ignored on inner tspan (not inheritable)
@@ -1603,7 +1603,7 @@
 "text/textLength/40mm.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
 "text/textLength/75percent.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.35
 "text/textLength/arabic.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.98
-"text/textLength/arabic-with-lengthAdjust.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.91
+"text/textLength/arabic-with-lengthAdjust.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.11
 "text/textLength/inherit.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.12
 "text/textLength/negative.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.25 — invalid negative ignored
 "text/textLength/on-a-single-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
@@ -1847,16 +1847,16 @@
 # none-on-clipPath: live 100.00 → Tier-1 MARGIN 1 → floor 98.
 "painting/display/none-on-clipPath.svg" = 98
 
-# none-on-tspan-1: live jvm 92.50 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
-"painting/display/none-on-tspan-1.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+# none-on-tspan-1: live jvm 97.80 (resvg fonts, #341) → Tier-1 MARGIN 2 → jvm floor 95. Tier-2 text_heavy.
+"painting/display/none-on-tspan-1.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.80
 
 # none-on-tspan-2: live jvm 100.00 → Tier-2 text_heavy; jvm floor 90 (generous sentinel).
 "painting/display/none-on-tspan-2.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
 
-# none-on-tref: TXT-13 (#210) display:none guard added to Tref arm. Re-probed 2026-06-26: live jvm 92.49.
+# none-on-tref: TXT-13 (#210) display:none guard added to Tref arm. Re-probed 2026-12-02 with resvg fonts (#341): live jvm 97.79.
 # display:none on the second tref suppresses it; first tref renders "Text" in green — matches resvg.
-# [90,95) → live−2 → floor 90. Tier-2 text_heavy.
-"painting/display/none-on-tref.svg" = { score = 90, text_heavy = true, per_target = { jvm = 90, android = 88, ios = 85, web = 80, desktop = 90 } }
+# [95,99) → floor(live)−2 → floor 95. Tier-2 text_heavy.
+"painting/display/none-on-tref.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.79
 
 # ===========================================================================
 # painting/visibility — PAI-2 (visibility:hidden)
@@ -2926,12 +2926,12 @@
 "text/writing-mode/lr-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
 "text/writing-mode/rl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
 "text/writing-mode/rl-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.41
-"text/writing-mode/tb.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
-"text/writing-mode/tb-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
-"text/writing-mode/inheritance.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
+"text/writing-mode/tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.08
+"text/writing-mode/tb-rl.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.08
+"text/writing-mode/inheritance.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.08
 "text/writing-mode/vertical-rl.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
 "text/writing-mode/vertical-lr.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.90
-"text/writing-mode/japanese-with-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.37
+"text/writing-mode/japanese-with-tb.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 98.85
 "text/writing-mode/tb-with-dx-on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.47
 "text/writing-mode/tb-with-dx-on-second-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.30
 "text/writing-mode/on-tspan.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.28
@@ -2942,7 +2942,7 @@
 "text/writing-mode/tb-with-alignment.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.99
 "text/writing-mode/tb-with-rotate.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.08
 "text/writing-mode/tb-with-rotate-and-underline.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.10
-"text/writing-mode/tb-with-dy-on-second-tspan.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 95.50
+"text/writing-mode/tb-with-dy-on-second-tspan.svg" = { score = 93, text_heavy = true, per_target = { jvm = 93, android = 88, ios = 85, web = 80, desktop = 93 } }  # live 94.82
 
 # --- text/direction + unicode-bidi (TXT-3 #190) ---
 # Probe sweep 2026-06-26 (issue #92). direction="rtl" sets the Compose/Skia paragraph
@@ -2979,22 +2979,22 @@
 #   android/ios/web: conventional text-heavy leeway (88/85/80) but never above live floor.
 
 # link-to-text.svg: basic <tref xlink:href="#text"> → covers red reference. Live 96.31 → floor 94.
-"text/tref/link-to-text.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.31
+"text/tref/link-to-text.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.25
 
 # with-text.svg: tref inline with literal text children (children ignored). Live 99.51 → floor 98.
-"text/tref/with-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
+"text/tref/with-text.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.04
 
 # style-attributes.svg: fill override on tref itself (style from outer context wins). Live 96.31 → floor 94.
-"text/tref/style-attributes.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.31
+"text/tref/style-attributes.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.25
 
 # position-attributes.svg: x attribute on tref shifts the text run. Live 96.31 → floor 94.
-"text/tref/position-attributes.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.31
+"text/tref/position-attributes.svg" = { score = 96, text_heavy = true, per_target = { jvm = 96, android = 88, ios = 85, web = 80, desktop = 96 } }  # live 98.25
 
 # link-to-a-complex-text.svg: tref to <text> with nested tspans; only character data extracted. Live 96.58 → floor 94.
-"text/tref/link-to-a-complex-text.svg" = { score = 94, text_heavy = true, per_target = { jvm = 94, android = 88, ios = 85, web = 80, desktop = 94 } }  # live 96.58
+"text/tref/link-to-a-complex-text.svg" = { score = 95, text_heavy = true, per_target = { jvm = 95, android = 88, ios = 85, web = 80, desktop = 95 } }  # live 97.58
 
 # with-a-title-child.svg: <title> child of tref ignored (not character data). Live 99.51 → floor 98.
-"text/tref/with-a-title-child.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.51
+"text/tref/with-a-title-child.svg" = { score = 98, text_heavy = true, per_target = { jvm = 98, android = 88, ios = 85, web = 80, desktop = 98 } }  # live 99.04
 
 # link-to-a-non-SVG-element.svg: tref href → <not-a-text> (unknown element); not an SvgText →
 # renders empty, same as resvg. Just crosshair+frame. Live 99.60 → floor 98.
