@@ -172,11 +172,7 @@ private fun matchesAttribute(
     key: ElementMatchKey,
 ): Boolean {
     val attrValue = key.rawAttributes[selector.attr] ?: return false
-    return when (selector.op) {
-        AttrOp.Exists -> true
-        AttrOp.Equals -> attrValue == selector.value
-        null -> false
-    }
+    return selector.matchesValue(attrValue)
 }
 
 /**
