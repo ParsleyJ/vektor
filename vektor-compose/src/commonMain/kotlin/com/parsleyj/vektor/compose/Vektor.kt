@@ -117,7 +117,7 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   Pass a remembered/stable instance: the resolver keys the prepared memo,
  *   so an instance created inline in composition re-projects the document on
  *   every recomposition.
- * @param fontResolver supplies blocking fonts by name. Pass a stable instance to avoid repeating diagnostics.
+ * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
@@ -214,16 +214,9 @@ public fun Vektor(
     // loaded version when its asset load completes. Keyed on everything the
     // projection depends on — the document and asset resolver plus the slot
     // identity (slotResolver.keys, isSlot) — and nothing else, so a resize
-    // never re-projects.
-    val prepared by produceState(
-        initialValue = prepareSvgUnloaded(document, isSlot, liveOnIssue),
-        document,
-        assetResolver,
-        slotResolver.keys,
-        isSlot,
-    ) {
-        value = prepareSvg(document, assetResolver, liveOnIssue, isSlot)
-    }
+    // never re-projects. The font resolver joins the keys only when the last
+    // load rasterized a nested-SVG <image> (issue #342).
+    val prepared by producePreparedSvg(document, assetResolver, slotResolver.keys, isSlot, fontResolver, liveOnIssue)
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
@@ -467,7 +460,7 @@ public fun Vektor(
  *   to the document overload.
  * @param assetResolver maps `<image>` hrefs to encoded bytes; see [Vektor] document
  *   overload.
- * @param fontResolver supplies blocking fonts by name. Pass a stable instance to avoid repeating diagnostics.
+ * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
  *   rather than producing a partial document.
  * @param unknown policy for elements outside the supported SVG subset

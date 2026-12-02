@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
@@ -10,6 +11,7 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
+import kotlin.concurrent.Volatile
 import kotlin.math.ceil
 
 /**
@@ -29,6 +31,9 @@ import kotlin.math.ceil
  * deeper than [MAX_SVG_IMAGE_DEPTH]. The inner rasterize re-enters through
  * a new decoder carrying the grown set.
  *
+ * [fontResolver] is forwarded to the inner rasterize (issue #342), so text
+ * inside a nested SVG resolves fonts like the host document's text.
+ *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
  * available in this tier (documented limitation; the fixtures stay
  * explicit skips).
@@ -37,7 +42,16 @@ internal class SvgAwareImageDecoder(
     private val platform: ImageDecoder,
     private val resolver: AssetResolver,
     private val seen: Set<Int> = emptySet(),
+    private val fontResolver: FontResolver? = null,
 ) : ImageDecoder {
+    /**
+     * True once this decoder has rasterized an SVG payload: the loaded tree
+     * then holds bitmaps that depend on [fontResolver] (issue #342).
+     */
+    @Volatile
+    internal var decodedSvg: Boolean = false
+        private set
+
     override suspend fun decode(bytes: ByteArray): DecodedImage? {
         platform.decode(bytes)?.let { return it }
         val text = svgTextOrNull(bytes) ?: return null
@@ -71,8 +85,10 @@ internal class SvgAwareImageDecoder(
                     ceil(h * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
                 ),
                 assetResolver = resolver,
-                imageDecoder = SvgAwareImageDecoder(platform, resolver, seen + hash),
+                fontResolver = fontResolver,
+                imageDecoder = SvgAwareImageDecoder(platform, resolver, seen + hash, fontResolver),
             ).bitmap
+        decodedSvg = true
         return DecodedImage(ceil(w).toInt(), ceil(h).toInt(), BitmapKey(bitmap), hasIntrinsicSize = hasIntrinsic)
     }
 }

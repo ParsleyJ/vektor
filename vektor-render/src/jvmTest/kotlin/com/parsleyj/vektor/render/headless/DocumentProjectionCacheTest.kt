@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
@@ -333,6 +334,51 @@ class DocumentProjectionCacheTest {
                 "got $center",
         )
     }
+
+    // I6 — the FontResolver matters only to trees whose load rasterized a
+    // nested SVG (issue #342). Without one, any resolver instance hits.
+    @Test
+    fun `I6 a new font resolver hits when no nested svg image was rasterized`() {
+        val spyCache = DocumentProjectionCache()
+        val doc = simpleCircleDoc()
+        val resolver: AssetResolver = DataUriAssetResolver()
+
+        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            runBlocking {
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = FontResolver { _, _, _ -> null })
+                spyCache.resetMisses()
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = FontResolver { _, _, _ -> null })
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver)
+                assertEquals(0, spyCache.misses, "a document without nested svg images must ignore the font resolver")
+            }
+        }
+    }
+
+    // I7 — a tree holding nested-SVG bitmaps hits only with the same resolver.
+    @Test
+    fun `I7 nested svg image tree hits with the same font resolver and misses with a new one`() {
+        val spyCache = DocumentProjectionCache()
+        val doc = nestedSvgImageDoc()
+        val resolver: AssetResolver = DataUriAssetResolver()
+        val fontsA = FontResolver { _, _, _ -> null }
+        val fontsB = FontResolver { _, _, _ -> null }
+
+        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            runBlocking {
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
+                spyCache.resetMisses()
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
+                assertEquals(0, spyCache.misses, "same font resolver instance must hit")
+                // Misses also count the nested document's own inner rasterize,
+                // which shares this cache, so only "some miss" is asserted.
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsB)
+                assertTrue(spyCache.misses > 0, "a new font resolver instance must miss")
+                spyCache.resetMisses()
+                rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver)
+                assertTrue(spyCache.misses > 0, "dropping the font resolver must miss")
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -354,6 +400,25 @@ private fun simpleCircleDoc() =
                 cy = 32f,
                 r = 16f,
                 style = Style(fill = Paint.Solid(TestColors.GREEN)),
+            )
+        }
+    }
+
+/** A document whose only `<image>` is a nested SVG holding text. */
+private fun nestedSvgImageDoc() =
+    Build.document {
+        svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+            val inner =
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\">" +
+                    "<text x=\"2\" y=\"30\" font-size=\"20\">A</text></svg>"
+            image(
+                href =
+                    "data:image/svg+xml;base64," +
+                        java.util.Base64
+                            .getEncoder()
+                            .encodeToString(inner.encodeToByteArray()),
+                width = 64f,
+                height = 64f,
             )
         }
     }

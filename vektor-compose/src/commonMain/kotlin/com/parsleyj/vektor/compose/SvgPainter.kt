@@ -3,7 +3,6 @@ package com.parsleyj.vektor.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -20,8 +19,8 @@ import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.prepareSvg
 import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
@@ -105,7 +104,7 @@ private class SvgPainter(
  *   honoured for start/end-relative alignments.
  * @param assetResolver maps `<image>` hrefs to encoded bytes. The default
  *   handles `data:` URIs only; chain a custom resolver for files/network.
- * @param fontResolver supplies blocking fonts by name. Pass a stable instance to avoid repeating diagnostics.
+ * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
  * @param onIssue receiver for runtime [SvgIssue]s (unresolved references,
  *   undecodable images, …). Read live via
  *   [androidx.compose.runtime.rememberUpdatedState], so a callback swapped
@@ -130,16 +129,13 @@ public fun rememberSvgPainter(
             reportUnresolvedFonts(prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
         }
     }
-    val prepared by produceState(
-        initialValue = prepareSvgUnloaded(document, onIssue = liveOnIssue),
-        document,
-        assetResolver,
-    ) {
-        value = prepareSvg(document, assetResolver, liveOnIssue)
-    }
+    val prepared by producePreparedSvg(document, assetResolver, null, NO_SLOTS, fontResolver, liveOnIssue)
     val textMeasurer = rememberTextMeasurer()
     val layoutDirection = LocalLayoutDirection.current
     return remember(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver) {
         SvgPainter(prepared, contentScale, alignment, layoutDirection, textMeasurer, fontResolver)
     }
 }
+
+/** Stable no-slot predicate, so the painter's load key never changes on its account. */
+private val NO_SLOTS: (SvgNode) -> Boolean = { false }
