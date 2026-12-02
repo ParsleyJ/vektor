@@ -1,0 +1,152 @@
+package com.parsleyj.vektor.core.writer.internal
+
+import com.parsleyj.vektor.core.Severity
+import com.parsleyj.vektor.core.SvgIssue
+
+/** A node of the small XML tree the writer builds before serialising it. */
+internal sealed interface XmlNode {
+    /** An element with ordered [attributes] and [children]. */
+    data class Element(
+        val name: String,
+        val attributes: List<Pair<String, String>>,
+        val children: List<XmlNode> = emptyList(),
+    ) : XmlNode
+
+    /** Character data, escaped on output. */
+    data class Text(
+        val content: String,
+    ) : XmlNode
+}
+
+/** Collects the writer's issues (ADR-0027 §1). */
+internal class WriteScope {
+    val issues: MutableList<SvgIssue> = mutableListOf()
+
+    /** Report that [what] on [element] was left out of the output. */
+    fun unsupported(
+        element: String,
+        id: String?,
+        what: String,
+    ) {
+        val label = if (id == null) "<$element>" else "<$element id=\"$id\">"
+        issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
+    }
+}
+
+/**
+ * Serialise [root] to one line of well-formed markup. The last guard before
+ * output: an attribute whose name is not a valid XML name (a `data-*` key
+ * set through the edit API) or whose value holds a non-finite number is
+ * dropped, and characters outside the XML 1.0 `Char` production become
+ * U+FFFD; each is reported to [scope].
+ */
+internal fun serialize(
+    root: XmlNode,
+    scope: WriteScope,
+): String = StringBuilder().also { appendNode(it, root, root.name(), scope) }.toString()
+
+private fun appendNode(
+    sb: StringBuilder,
+    node: XmlNode,
+    parent: String,
+    scope: WriteScope,
+) {
+    when (node) {
+        is XmlNode.Text -> {
+            sb.append(escapeText(xmlChars(node.content, parent, "text", scope)))
+        }
+
+        is XmlNode.Element -> {
+            sb.append('<').append(node.name)
+            for ((name, value) in node.attributes) {
+                if (!writable(node.name, name, value, scope)) continue
+                sb
+                    .append(' ')
+                    .append(name)
+                    .append("=\"")
+                    .append(escapeAttribute(xmlChars(value, node.name, name, scope)))
+                    .append('"')
+            }
+            if (node.children.isEmpty()) {
+                sb.append("/>")
+            } else {
+                sb.append('>')
+                node.children.forEach { appendNode(sb, it, node.name, scope) }
+                sb.append("</").append(node.name).append('>')
+            }
+        }
+    }
+}
+
+/** `data-` keys are non-empty and ASCII-only: letters, digits, `.`, `_`, `-` (ADR-0027 §2). */
+private val DATA_KEY = Regex("[A-Za-z0-9._-]+")
+
+private fun writable(
+    element: String,
+    name: String,
+    value: String,
+    scope: WriteScope,
+): Boolean {
+    val problem =
+        when {
+            name.startsWith("data-") && !DATA_KEY.matches(name.removePrefix("data-")) -> "is not an ASCII XML name"
+            NON_FINITE_MARK in value -> "holds a non-finite number"
+            else -> null
+        }
+    problem?.let { scope.unsupported(element, null, "drops attribute '$name': it $it") }
+    return problem == null
+}
+
+private fun isXmlChar(c: Char): Boolean = c == '\t' || c == '\n' || c == '\r' || c in ' '..'\uD7FF' || c in '\uE000'..'\uFFFD'
+
+/**
+ * [s] with every character outside the XML 1.0 `Char` production replaced
+ * by U+FFFD (an unpaired surrogate included; a valid pair is kept),
+ * reported once per string.
+ */
+private fun xmlChars(
+    s: String,
+    element: String,
+    where: String,
+    scope: WriteScope,
+): String {
+    val out = StringBuilder(s.length)
+    var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        val pair = c.isHighSurrogate() && i + 1 < s.length && s[i + 1].isLowSurrogate()
+        when {
+            pair -> out.append(c).append(s[i + 1]).also { i++ }
+            isXmlChar(c) -> out.append(c)
+            else -> out.append('\uFFFD')
+        }
+        i++
+    }
+    val clean = out.toString()
+    if (clean != s) scope.unsupported(element, null, "replaces characters outside XML 1.0 in '$where' with U+FFFD")
+    return clean
+}
+
+private fun XmlNode.name(): String =
+    when (this) {
+        is XmlNode.Element -> name
+        is XmlNode.Text -> "text"
+    }
+
+internal fun escapeText(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+/** Escapes `"` too, and the whitespace an XML reader would otherwise normalise to a space. */
+internal fun escapeAttribute(s: String): String =
+    escapeText(s)
+        .replace("\"", "&quot;")
+        .replace("\n", "&#10;")
+        .replace("\r", "&#13;")
+        .replace("\t", "&#9;")
+
+/** Append `name="value"` unless [value] is null. */
+internal fun MutableList<Pair<String, String>>.attr(
+    name: String,
+    value: String?,
+) {
+    if (value != null) add(name to value)
+}
