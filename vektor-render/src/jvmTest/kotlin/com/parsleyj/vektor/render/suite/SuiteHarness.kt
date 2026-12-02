@@ -3,6 +3,7 @@ package com.parsleyj.vektor.render.suite
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
@@ -72,6 +73,7 @@ fun runSuite(
     suiteRoot: Path,
     manifest: Manifest,
     target: String = "jvm",
+    fontResolver: FontResolver? = null,
 ): SuiteResult {
     require(suiteRoot.exists() && suiteRoot.isDirectory()) {
         "suite root $suiteRoot does not exist or is not a directory; " +
@@ -95,7 +97,7 @@ fun runSuite(
     var asserted = 0
 
     for (svgPath in svgFiles) {
-        when (val outcome = evaluateFixture(svgPath, suiteRoot, manifest)) {
+        when (val outcome = evaluateFixture(svgPath, suiteRoot, manifest, fontResolver)) {
             FixtureOutcome.Skipped -> {}
 
             is FixtureOutcome.DimensionMismatch -> {
@@ -139,6 +141,7 @@ private fun evaluateFixture(
     svgPath: Path,
     suiteRoot: Path,
     manifest: Manifest,
+    fontResolver: FontResolver?,
 ): FixtureOutcome {
     val relPath = svgPath.relativeTo(suiteRoot).toString()
     val pngPath = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
@@ -162,6 +165,7 @@ private fun evaluateFixture(
                             runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
                         },
                     ),
+                fontResolver = fontResolver,
             ).bitmap
         }
     if (actual.width != expected.width || actual.height != expected.height) {
