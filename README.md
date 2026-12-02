@@ -205,10 +205,10 @@ bundled face), against the matching Compose generic. The first hit wins, so a
 generic ends the walk; if nothing matches the platform default is used. When a
 named family does not resolve and the run ends up on a generic or the default
 face, VeKTor reports one prepare-time `Warning` per declaration through
-`onIssue`. Without a `fontResolver` the behaviour is unchanged: only the first
-family entry is considered. Use blocking fonts only (bytes, files, resources)
-— downloadable/web fonts are not awaited. There is no system-font lookup by
-name and no `@font-face` support.
+`onIssue`. Without a `fontResolver` the list is still walked: named families
+are skipped until the first generic keyword, and no issues are reported. Use
+blocking fonts only (bytes, files, resources) — downloadable/web fonts are not
+awaited. There is no system-font lookup by name and no `@font-face` support.
 
 ## SVG feature support
 

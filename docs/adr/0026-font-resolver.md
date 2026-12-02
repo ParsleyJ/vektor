@@ -143,14 +143,14 @@ family list". The KDoc says so.
   CSS treats a quoted `"serif"` as a family name, and the ADR accepts that
   deviation (no real template quotes a generic).
 
-### 3 — Matching: resolver, then generic, per entry; no resolver = today
+### 3 — Matching: resolver, then generic, per entry; no resolver = generics only
 
 For a run with `fontFamily = raw`:
 
 ```
 names = parseFontFamilyList(raw)            // raw == null -> FontFamily.Default
-if resolver == null:                        // LEGACY, as today (one exception, below)
-    return genericFamily(names.firstOrNull()) ?: FontFamily.Default
+if resolver == null:                        // walk to the first generic (Q1, #339)
+    return names.firstNotNullOfOrNull(::genericFamily) ?: FontFamily.Default
 for name in names:
     resolver.resolve(name, weight, style)?.let { return it }   // hit
     genericFamily(name)?.let { return it }                     // a generic always matches
@@ -169,21 +169,15 @@ return FontFamily.Default
 | `fantasy`, `system-ui` | `FontFamily.Default` |
 | anything else | `null` |
 
-- **Default behaviour is unchanged when no resolver is given.** Only the first
-  entry counts, it maps through the four generics, and anything else is
-  `FontFamily.Default`. No new issue is emitted. `fantasy` and `system-ui`
-  already rendered as `Default` through the old `else` branch, so the two new
-  table rows change no pixels. Walking the list without a resolver would
-  move pixels on existing documents (`"Arial, serif"` would go from `Default`
-  to `Serif`) and the parity floors with them, so it is not done here (see
-  Rulings, Q1).
-- **One exception to pixel identity.** Today a value whose first entry is
-  empty (`", serif"`) parses to `null`, so the element inherits its parent's
-  family. With the declared list kept, the same value is non-null and the
-  legacy path resolves its first non-empty entry (`serif`). That is the
-  author's stated fallback, so the change is accepted. A padded quoted
-  generic (`' serif '`) would also change unless trimmed, which is why
-  `genericFamily` trims before it lowercases.
+- **Without a resolver the list is walked to the generics.** Named entries
+  are skipped (there is nothing to resolve them with) until the first entry
+  that `genericFamily` maps; with none, `FontFamily.Default`. No issue is
+  emitted. This was first ruled out (Q1) to keep pixels identical, and then
+  done in #339: `"Arial, serif"` moved from `Default` to `Serif`. `fantasy`
+  and `system-ui` map to `Default` and still stop the walk.
+- Empty entries are dropped, so `", serif"` is `serif`. A padded quoted
+  generic (`' serif '`) is recognised because `genericFamily` trims before it
+  lowercases.
 - The walk is the CSS font-matching order, reduced to whole families: the
   first entry that yields a family wins, and a generic always yields one.
   Per-glyph fallback inside the chosen family belongs to the platform text
@@ -202,7 +196,7 @@ internal class FontMatch(
 
 `stoppedOnNamed` is false when the walk stopped on a generic keyword (whether
 the resolver or `genericFamily` supplied it) or ran out of entries. The
-legacy branch returns `missed = emptyList()`, `stoppedOnNamed = false`. Draw
+no-resolver branch returns `missed = emptyList()`, `stoppedOnNamed = false`. Draw
 uses `family`, and §4 uses `missed` and `stoppedOnNamed`.
 
 ### 4 — A miss is a prepare-time `Warning`, once per declaration
@@ -380,10 +374,8 @@ the parser change is internal.
 `SVG11.10.10.01` ("a prioritized list of font family names and/or generic
 family names") is marked `implemented` while only the first entry was ever
 read. The list-walk test claims it with `@covers SVG11.10.10.01`. The
-requirement's `notes` record that the list is walked when a `FontResolver` is
-supplied, and that only the first entry counts without one (ADR-0026). The
-status stays `implemented`: without a resolver there is no named face to fall
-back from anyway.
+requirement's `notes` record that the list is walked in order, and that
+without a `FontResolver` named entries are skipped until a generic (#339).
 
 ## Consequences
 
@@ -395,8 +387,8 @@ back from anyway.
   `ComposeTextInterop.kt` does, inside the repo).
 - A template author learns about a missing brand font through `onIssue`,
   once per declaration, with no noise for PostScript-name-first lists.
-- Without a resolver, pixels and issues are as before, except for values
-  whose first entry is empty (§3).
+- Without a resolver, no issues are raised; since #339 a value whose first
+  entries are unknown names renders in the first generic it lists (§3).
 - Headless Android still renders no text. This ADR does not change that.
 - Nested SVG `<image>` content (`SvgAwareImageDecoder`) still uses default
   faces. It is not a one-parameter follow-up: the nested document is
@@ -413,9 +405,9 @@ back from anyway.
 
 ## Rulings on open questions
 
-- **Q1 — walk the list without a resolver?** No. The no-resolver path keeps
-  the legacy first-entry behaviour. A follow-up issue walks the list to the
-  generics on that path, together with re-baselining the parity floors.
+- **Q1 — walk the list without a resolver?** Initially no (legacy first-entry
+  behaviour kept). Done in #339: the no-resolver path walks the list to the
+  first generic.
 - **Q2 — resvg suite fonts.** Wire them through a resolver in a separate PR
   after this is implemented: `sans-serif` → NotoSans, `serif` → NotoSerif,
   `monospace` → NotoMono, `cursive` → Yellowtail, `fantasy` →
@@ -457,7 +449,7 @@ sealed types, no local functions.
      FontStyle, resolver: FontResolver?): FontMatch`. This is the §3
      pseudocode exactly. A resolver hit on a non-generic entry sets
      `stoppedOnNamed = true`; a hit on a generic entry, a `genericFontFamily`
-     stop or running out of entries sets it false. The legacy branch returns
+     stop or running out of entries sets it false. The no-resolver branch returns
      `missed = emptyList()`, `stoppedOnNamed = false`.
    - `public fun reportUnresolvedFonts(tree: List<Renderable>, fontResolver:
      FontResolver, onIssue: (SvgIssue) -> Unit)`, as in §4.
@@ -576,8 +568,8 @@ sealed types, no local functions.
       - `"\"A, B\", C"` gives `["A, B", "C"]`;
       - `"  Foo   Bar ,serif"` gives `["Foo Bar", "serif"]`;
       - `"A,,B"` gives `["A", "B"]`.
-    - The legacy path with no resolver:
-      - `"Arial, serif"` → `FontFamily.Default`;
+    - The no-resolver path (walk to generics since #339):
+      - `"Arial, serif"` → `FontFamily.Serif`;
       - `"serif, Arial"` → `FontFamily.Serif`;
       - `null` → `FontFamily.Default`;
       - `missed` is empty in all three;
@@ -634,9 +626,9 @@ sealed types, no local functions.
       `font-family="monospace"` with the same resolver.
     - `generic can be pinned`: `fontResolverOf(mapOf("sans-serif" to mono))`
       on `font-family="sans-serif"` passes the monospace-metric assertion.
-    - `no resolver is unchanged`: `font-family="Arial, serif"` without a
-      resolver gives pixels equal to `font-family="Arial"`, and the issues
-      contain no font warning.
+    - `no resolver walks past named entries to the generic` (since #339):
+      `font-family="Arial, serif"` without a resolver gives pixels equal to
+      `font-family="serif"`, and the issues contain no font warning.
     - `rasterizeToPng forwards the resolver`: bytes with "Brand" → mono are
       not equal to the bytes without a resolver.
 17. **Compose test.** Create
@@ -663,8 +655,9 @@ sealed types, no local functions.
       fontResolver = rec), null)`. After `waitForIdle()`, the recording is
       non-empty.
 18. **Conformance.** In `docs/conformance/svg11/ch10-text.toml`, set
-    `SVG11.10.10.01.notes` to "Prioritized list walked when a FontResolver is
-    supplied; first family only without one (ADR-0026)." Keep the status.
+    `SVG11.10.10.01.notes` to "Prioritized list walked in order; without a
+    FontResolver named entries are skipped until a generic (ADR-0026, Q1 via
+    #339)." Keep the status.
 19. **Dumps and gate.** Run `./gradlew apiDump`. Commit the four render and
     compose dumps listed in §8. Verify that `vektor-core/api` and
     `vektor-parser/api` are unchanged, then run `./gradlew check`.

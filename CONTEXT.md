@@ -219,7 +219,7 @@ FontFamily?`, or `fontResolverOf(map)`) passed to `Vektor()`,
 walked in order: a resolver hit wins, a generic keyword maps to the Compose
 generic, and anything else falls through to `FontFamily.Default`. A run whose
 named families all miss raises one prepare-time `Warning`. With no resolver
-the behaviour is the old one: first entry only, generics, and no issues.
+named entries are skipped until the first generic, and no issues are raised.
 Headless Android still draws no text. Full decision: **ADR-0026**.
 
 ### Requirement-level conformance traceability (ADR-0023)

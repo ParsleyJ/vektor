@@ -26,10 +26,17 @@ internal class FontMatchingTest {
     }
 
     @Test
-    internal fun `legacy matching uses only the first nonempty entry`() {
+    internal fun `without a resolver the walk skips named entries until a generic`() {
         for ((raw, family) in listOf(
-            "Arial, serif" to FontFamily.Default,
+            "Arial, serif" to FontFamily.Serif,
+            "Arial, 'Foo Bar', monospace, serif" to FontFamily.Monospace,
             "serif, Arial" to FontFamily.Serif,
+            "sans-serif, monospace" to FontFamily.SansSerif,
+            "Arial, SANS-SERIF" to FontFamily.SansSerif,
+            "Arial, 'cursive'" to FontFamily.Cursive,
+            "Arial, fantasy, serif" to FontFamily.Default,
+            "Arial, Helvetica" to FontFamily.Default,
+            "" to FontFamily.Default,
             null to FontFamily.Default,
             ", serif" to FontFamily.Serif,
             "' serif '" to FontFamily.Serif,

@@ -13,7 +13,9 @@ git tag and any artifact publishing happen separately.
 
 - **App-supplied fonts** — pass a `FontResolver` to Compose or headless rasterization
   to match `font-family` entries in order. Unresolved named families that fall back
-  to a generic or default face produce a prepare-time warning.
+  to a generic or default face produce a prepare-time warning. Without a resolver
+  the list is walked past named families to the first generic keyword
+  (`"Arial, serif"` renders as `serif`).
 - **Data attribute map** — every node retains its `data-*` attributes (keys without
   the prefix, case-preserved) as `SvgNode.data`; read or swap one entry through
   `doc.get` / `doc.set` with `Attributes.data(name)` (null removes) or the whole map

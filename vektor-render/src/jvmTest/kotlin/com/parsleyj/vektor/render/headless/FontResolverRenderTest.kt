@@ -91,9 +91,9 @@ internal class FontResolverRenderTest {
     }
 
     @Test
-    public fun `no resolver is unchanged`() {
+    public fun `no resolver walks past named entries to the generic`() {
         val issues = mutableListOf<SvgIssue>()
-        assertTrue(pixels("Arial, serif", null, issues::add).samePixels(pixels("Arial", null)))
+        assertTrue(pixels("Arial, serif", null, issues::add).samePixels(pixels("serif", null)))
         assertTrue(issues.isEmpty(), issues.toString())
     }
 
