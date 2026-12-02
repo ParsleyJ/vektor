@@ -96,8 +96,9 @@ Every model field of those elements is written, plus `id`, `transform` and
 - `marker-start`/`marker-mid`/`marker-end`, since `<marker>` is never
   written and the reference would dangle;
 - a `url(#id)` reference whose id contains `)` or whitespace, which the
-  unquoted form cannot carry (the parser's synthetic nested-`<svg>`
-  viewport clips have such ids);
+  unquoted form cannot carry;
+- a lowered nested `<svg>` whose subtree no longer has the parser's shape
+  (ADR-0028 §1); it is written as `<g>`, with a warning;
 - a `data-*` attribute whose key is not ASCII-only (letters, digits,
   `.`, `_`, `-` after `data-`), and any attribute whose number is NaN or
   infinite (both reachable through the edit API); characters outside the
@@ -186,6 +187,7 @@ rendering it. No requirement changes status, and the tests carry no
   no field for them), so they cannot be written back.
 - A colour whose channels are not exact bytes is written as `rgba(...)`
   floats and may read back one ulp off.
-- The parser's synthetic nested-`<svg>` viewport clip ids embed a node id,
-  so they are not byte-identical across parses; references to them are
-  dropped as above.
+- A lowered nested `<svg>` is written back as `<svg>` (ADR-0028 §1): its
+  synthetic viewport clip is not written, and the parser re-mints it on
+  re-parse. Those ids embed the clip rect's `NodeId`, so they are unique
+  per process and differ between parses.

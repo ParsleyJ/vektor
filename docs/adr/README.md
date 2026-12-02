@@ -67,6 +67,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   `font-family` name, generic fallback, miss warning
 - [0027](0027-svg-writer.md) — SVG writer: `writeSvg(doc)` in `vektor-core`,
   supported subset, unsupported content reported as issues
+- [0028](0028-svg-pages.md) — SVG pages: nested `<svg data-page>` lookup and
+  single-page rendering by re-rooting
 
 ## Testing & oracles
 

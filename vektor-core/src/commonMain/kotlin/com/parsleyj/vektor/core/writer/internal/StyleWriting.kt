@@ -35,6 +35,7 @@ private val WRITTEN_PROPERTIES =
         "visibility",
         "image-rendering",
         "shape-rendering",
+        "overflow",
     )
 
 /**
@@ -105,6 +106,7 @@ private fun MutableList<Pair<String, String>>.fontAndRest(style: Style) {
     attr("visibility", style.visibility?.name?.lowercase())
     attr("image-rendering", style.imageRendering?.name?.lowercase())
     attr("shape-rendering", style.shapeRendering?.let(::shapeRendering))
+    attr("overflow", style.overflow?.name?.lowercase())
 }
 
 private fun shapeRendering(s: ShapeRendering): String =

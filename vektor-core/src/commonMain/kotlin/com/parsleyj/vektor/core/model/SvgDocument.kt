@@ -675,7 +675,7 @@ private fun SvgNode.asContainerOrNull(): SvgContainer? =
  * the "can't happen" contract for the [remove]/[replace] entry points
  * and the [rebuildRoot] descent. [where] describes the call context.
  */
-private fun SvgNode.asContainerOrError(where: String): SvgContainer =
+internal fun SvgNode.asContainerOrError(where: String): SvgContainer =
     asContainerOrNull()
         ?: error("$where: expected a container, got ${this::class.simpleName}")
 

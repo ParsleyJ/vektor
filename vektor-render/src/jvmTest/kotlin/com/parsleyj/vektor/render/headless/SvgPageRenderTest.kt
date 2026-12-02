@@ -1,0 +1,103 @@
+package com.parsleyj.vektor.render.headless
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.append
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.page
+import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+
+/**
+ * Single-page rendering of a multi-page template (issue #337, ADR-0028): the
+ * page's viewport and viewBox become the canvas, other pages do not paint,
+ * a gradient defined outside the page still resolves, and inherited
+ * properties of the page's ancestors still apply.
+ */
+class SvgPageRenderTest {
+    // Both pages sit at the origin and "front" paints after "back", so a
+    // render of "back" that still painted "front" would come out green.
+    private val doc =
+        parseDoc(
+            """<svg viewBox="0 0 64 64">
+                <defs><linearGradient id="blue"><stop offset="0" stop-color="#0000ff"/></linearGradient></defs>
+                <svg data-page="back" id="page-back" width="32" height="32" viewBox="0 0 4 4">
+                    <rect width="2" height="4" fill="#ff0000"/>
+                    <rect x="2" width="2" height="4" fill="url(#blue)"/>
+                </svg>
+                <svg data-page="front" width="32" height="32"><rect width="32" height="32" fill="#00ff00"/></svg>
+            </svg>""",
+        )
+
+    @Test
+    fun `page looked up by id renders its own viewBox on its own canvas`() {
+        val px = RenderTestSupport.rasterizeToPixels(doc.page("page-back"), IntSize(32, 32))
+        assertRgb(Color.Red, px[4, 16])
+        assertRgb(Color.Blue, px[28, 16])
+    }
+
+    @Test
+    fun `page by index renders only that page even where another page overlaps`() {
+        val px = RenderTestSupport.rasterizeToPixels(doc.page(0), IntSize(32, 32))
+        assertRgb(Color.Red, px[4, 16])
+        assertRgb(Color.Blue, px[28, 16])
+    }
+
+    @Test
+    fun `fill inherited from an ancestor group applies to the page`() {
+        val themed =
+            parseDoc(
+                """<svg viewBox="0 0 10 10"><g fill="#ff0000" opacity="0">
+                    <svg data-page="a" width="10" height="10"><rect width="10" height="10"/></svg>
+                </g></svg>""",
+            )
+        assertRgb(Color.Red, RenderTestSupport.rasterizeToPixels(themed.page("a"), IntSize(10, 10))[5, 5])
+    }
+
+    @Test
+    fun `fill from a CSS class on an ancestor applies to the page`() {
+        val themed =
+            parseDoc(
+                """<svg viewBox="0 0 10 10"><style>.theme { fill: #0000ff }</style><g class="theme">
+                    <svg data-page="a" width="10" height="10"><rect width="10" height="10"/></svg>
+                </g></svg>""",
+            )
+        assertRgb(Color.Blue, RenderTestSupport.rasterizeToPixels(themed.page("a"), IntSize(10, 10))[5, 5])
+    }
+
+    @Test
+    fun `root inherited fill is kept and root opacity is dropped`() {
+        val themed =
+            parseDoc(
+                """<svg viewBox="0 0 10 10" fill="#ff0000" opacity="0">
+                    <svg data-page="a" width="10" height="10"><rect width="10" height="10"/></svg>
+                </svg>""",
+            )
+        assertRgb(Color.Red, RenderTestSupport.rasterizeToPixels(themed.page("a"), IntSize(10, 10))[5, 5])
+    }
+
+    @Test
+    fun `nested svg appended from another document clips by its own rect`() {
+        val a =
+            parseDoc("""<svg viewBox="0 0 40 40"><svg width="10" height="10"><rect width="40" height="40" fill="#ff0000"/></svg></svg>""")
+        val b =
+            parseDoc("""<svg viewBox="0 0 40 40"><svg width="20" height="20"><rect width="40" height="40" fill="#0000ff"/></svg></svg>""")
+        val merged = a.append(a.root.nodeId, b.root.children.single())
+        val px = RenderTestSupport.rasterizeToPixels(merged, IntSize(40, 40))
+        assertRgb(Color.Blue, px[15, 15])
+        assertRgb(Color.White, px[30, 30])
+    }
+}
+
+private fun parseDoc(svg: String): SvgDocument = runBlocking { parse(svg).doc }
+
+private fun assertRgb(
+    expected: Color,
+    actual: Color,
+) {
+    assertChannelClose(expected.red, actual.red)
+    assertChannelClose(expected.green, actual.green)
+    assertChannelClose(expected.blue, actual.blue)
+}

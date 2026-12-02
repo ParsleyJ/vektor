@@ -2856,6 +2856,28 @@ final class com.parsleyj.vektor.core.model/FilterSubregion { // com.parsleyj.vek
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/FilterSubregion.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core.model/NestedSvgViewport { // com.parsleyj.vektor.core.model/NestedSvgViewport|null[0]
+    constructor <init>(com.parsleyj.vektor.core.geometry/Size, com.parsleyj.vektor.core.geometry/Rect?, com.parsleyj.vektor.core.geometry/PreserveAspectRatio, kotlin/Boolean) // com.parsleyj.vektor.core.model/NestedSvgViewport.<init>|<init>(com.parsleyj.vektor.core.geometry.Size;com.parsleyj.vektor.core.geometry.Rect?;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;kotlin.Boolean){}[0]
+
+    final val preserveAspectRatio // com.parsleyj.vektor.core.model/NestedSvgViewport.preserveAspectRatio|{}preserveAspectRatio[0]
+        final fun <get-preserveAspectRatio>(): com.parsleyj.vektor.core.geometry/PreserveAspectRatio // com.parsleyj.vektor.core.model/NestedSvgViewport.preserveAspectRatio.<get-preserveAspectRatio>|<get-preserveAspectRatio>(){}[0]
+    final val size // com.parsleyj.vektor.core.model/NestedSvgViewport.size|{}size[0]
+        final fun <get-size>(): com.parsleyj.vektor.core.geometry/Size // com.parsleyj.vektor.core.model/NestedSvgViewport.size.<get-size>|<get-size>(){}[0]
+    final val sizeAuthored // com.parsleyj.vektor.core.model/NestedSvgViewport.sizeAuthored|{}sizeAuthored[0]
+        final fun <get-sizeAuthored>(): kotlin/Boolean // com.parsleyj.vektor.core.model/NestedSvgViewport.sizeAuthored.<get-sizeAuthored>|<get-sizeAuthored>(){}[0]
+    final val viewBox // com.parsleyj.vektor.core.model/NestedSvgViewport.viewBox|{}viewBox[0]
+        final fun <get-viewBox>(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.model/NestedSvgViewport.viewBox.<get-viewBox>|<get-viewBox>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.geometry/Size // com.parsleyj.vektor.core.model/NestedSvgViewport.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.geometry/Rect? // com.parsleyj.vektor.core.model/NestedSvgViewport.component2|component2(){}[0]
+    final fun component3(): com.parsleyj.vektor.core.geometry/PreserveAspectRatio // com.parsleyj.vektor.core.model/NestedSvgViewport.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // com.parsleyj.vektor.core.model/NestedSvgViewport.component4|component4(){}[0]
+    final fun copy(com.parsleyj.vektor.core.geometry/Size = ..., com.parsleyj.vektor.core.geometry/Rect? = ..., com.parsleyj.vektor.core.geometry/PreserveAspectRatio = ..., kotlin/Boolean = ...): com.parsleyj.vektor.core.model/NestedSvgViewport // com.parsleyj.vektor.core.model/NestedSvgViewport.copy|copy(com.parsleyj.vektor.core.geometry.Size;com.parsleyj.vektor.core.geometry.Rect?;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/NestedSvgViewport.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/NestedSvgViewport.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/NestedSvgViewport.toString|toString(){}[0]
+}
+
 final class com.parsleyj.vektor.core.model/SvgCircle : com.parsleyj.vektor.core.model/SvgGraphic { // com.parsleyj.vektor.core.model/SvgCircle|null[0]
     final val cx // com.parsleyj.vektor.core.model/SvgCircle.cx|{}cx[0]
         final fun <get-cx>(): kotlin/Float // com.parsleyj.vektor.core.model/SvgCircle.cx.<get-cx>|<get-cx>(){}[0]
@@ -3102,6 +3124,8 @@ final class com.parsleyj.vektor.core.model/SvgG : com.parsleyj.vektor.core.model
         final fun <get-style>(): com.parsleyj.vektor.core.style/Style // com.parsleyj.vektor.core.model/SvgG.style.<get-style>|<get-style>(){}[0]
     final val transform // com.parsleyj.vektor.core.model/SvgG.transform|{}transform[0]
         final fun <get-transform>(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.model/SvgG.transform.<get-transform>|<get-transform>(){}[0]
+    final val viewport // com.parsleyj.vektor.core.model/SvgG.viewport|{}viewport[0]
+        final fun <get-viewport>(): com.parsleyj.vektor.core.model/NestedSvgViewport? // com.parsleyj.vektor.core.model/SvgG.viewport.<get-viewport>|<get-viewport>(){}[0]
 
     final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.model/SvgG.component1|component1(){}[0]
     final fun component2(): kotlinx.collections.immutable/ImmutableList<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/SvgG.component2|component2(){}[0]
@@ -3110,6 +3134,7 @@ final class com.parsleyj.vektor.core.model/SvgG : com.parsleyj.vektor.core.model
     final fun component5(): kotlin/String? // com.parsleyj.vektor.core.model/SvgG.component5|component5(){}[0]
     final fun component6(): kotlin/String? // com.parsleyj.vektor.core.model/SvgG.component6|component6(){}[0]
     final fun component7(): kotlinx.collections.immutable/ImmutableMap<kotlin/String, kotlin/String> // com.parsleyj.vektor.core.model/SvgG.component7|component7(){}[0]
+    final fun component8(): com.parsleyj.vektor.core.model/NestedSvgViewport? // com.parsleyj.vektor.core.model/SvgG.component8|component8(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/SvgG.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/SvgG.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/SvgG.toString|toString(){}[0]
@@ -3404,6 +3429,25 @@ final class com.parsleyj.vektor.core.model/SvgMetadata : com.parsleyj.vektor.cor
         final val RawXml // com.parsleyj.vektor.core.model/SvgMetadata.Companion.RawXml|{}RawXml[0]
             final fun <get-RawXml>(): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgMetadata, kotlin/String> // com.parsleyj.vektor.core.model/SvgMetadata.Companion.RawXml.<get-RawXml>|<get-RawXml>(){}[0]
     }
+}
+
+final class com.parsleyj.vektor.core.model/SvgPage { // com.parsleyj.vektor.core.model/SvgPage|null[0]
+    final val id // com.parsleyj.vektor.core.model/SvgPage.id|{}id[0]
+        final fun <get-id>(): kotlin/String? // com.parsleyj.vektor.core.model/SvgPage.id.<get-id>|<get-id>(){}[0]
+    final val index // com.parsleyj.vektor.core.model/SvgPage.index|{}index[0]
+        final fun <get-index>(): kotlin/Int // com.parsleyj.vektor.core.model/SvgPage.index.<get-index>|<get-index>(){}[0]
+    final val name // com.parsleyj.vektor.core.model/SvgPage.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.parsleyj.vektor.core.model/SvgPage.name.<get-name>|<get-name>(){}[0]
+    final val node // com.parsleyj.vektor.core.model/SvgPage.node|{}node[0]
+        final fun <get-node>(): com.parsleyj.vektor.core.model/SvgG // com.parsleyj.vektor.core.model/SvgPage.node.<get-node>|<get-node>(){}[0]
+
+    final fun component1(): kotlin/Int // com.parsleyj.vektor.core.model/SvgPage.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.parsleyj.vektor.core.model/SvgPage.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.parsleyj.vektor.core.model/SvgPage.component3|component3(){}[0]
+    final fun component4(): com.parsleyj.vektor.core.model/SvgG // com.parsleyj.vektor.core.model/SvgPage.component4|component4(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.model/SvgPage.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.model/SvgPage.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.model/SvgPage.toString|toString(){}[0]
 }
 
 final class com.parsleyj.vektor.core.model/SvgPath : com.parsleyj.vektor.core.model/SvgGraphic { // com.parsleyj.vektor.core.model/SvgPath|null[0]
@@ -4937,6 +4981,8 @@ final object com.parsleyj.vektor.core.model/Attributes { // com.parsleyj.vektor.
     final fun data(kotlin/String): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgNode, kotlin/String?> // com.parsleyj.vektor.core.model/Attributes.data|data(kotlin.String){}[0]
 }
 
+final val com.parsleyj.vektor.core.model/pages // com.parsleyj.vektor.core.model/pages|@com.parsleyj.vektor.core.model.SvgDocument{}pages[0]
+    final fun (com.parsleyj.vektor.core.model/SvgDocument).<get-pages>(): kotlin.collections/List<com.parsleyj.vektor.core.model/SvgPage> // com.parsleyj.vektor.core.model/pages.<get-pages>|<get-pages>@com.parsleyj.vektor.core.model.SvgDocument(){}[0]
 final val com.parsleyj.vektor.core.style/presentationPropertyNames // com.parsleyj.vektor.core.style/presentationPropertyNames|@com.parsleyj.vektor.core.style.Style.Companion{}presentationPropertyNames[0]
     final fun (com.parsleyj.vektor.core.style/Style.Companion).<get-presentationPropertyNames>(): kotlin.collections/Set<kotlin/String> // com.parsleyj.vektor.core.style/presentationPropertyNames.<get-presentationPropertyNames>|<get-presentationPropertyNames>@com.parsleyj.vektor.core.style.Style.Companion(){}[0]
 final val com.parsleyj.vektor.core/NoopIssueSink // com.parsleyj.vektor.core/NoopIssueSink|{}NoopIssueSink[0]
@@ -4949,6 +4995,8 @@ final val com.parsleyj.vektor.core/title // com.parsleyj.vektor.core/title|@com.
     final fun (com.parsleyj.vektor.core.model/SvgDocument).<get-title>(): kotlin/String? // com.parsleyj.vektor.core/title.<get-title>|<get-title>@com.parsleyj.vektor.core.model.SvgDocument(){}[0]
 
 final fun (com.parsleyj.vektor.core.geometry/Length).com.parsleyj.vektor.core.geometry/resolve(com.parsleyj.vektor.core.geometry/LengthContext): kotlin/Float // com.parsleyj.vektor.core.geometry/resolve|resolve@com.parsleyj.vektor.core.geometry.Length(com.parsleyj.vektor.core.geometry.LengthContext){}[0]
+final fun (com.parsleyj.vektor.core.model/SvgDocument).com.parsleyj.vektor.core.model/page(kotlin/Int): com.parsleyj.vektor.core.model/SvgDocument // com.parsleyj.vektor.core.model/page|page@com.parsleyj.vektor.core.model.SvgDocument(kotlin.Int){}[0]
+final fun (com.parsleyj.vektor.core.model/SvgDocument).com.parsleyj.vektor.core.model/page(kotlin/String): com.parsleyj.vektor.core.model/SvgDocument // com.parsleyj.vektor.core.model/page|page@com.parsleyj.vektor.core.model.SvgDocument(kotlin.String){}[0]
 final fun (com.parsleyj.vektor.core.model/SvgDocument).com.parsleyj.vektor.core.projection/intrinsicBounds(): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core.projection/intrinsicBounds|intrinsicBounds@com.parsleyj.vektor.core.model.SvgDocument(){}[0]
 final fun (com.parsleyj.vektor.core.model/SvgDocument).com.parsleyj.vektor.core.projection/renderTree(kotlin/Function1<com.parsleyj.vektor.core.model/SvgNode, kotlin/Boolean> = ..., com.parsleyj.vektor.core.geometry/Rect? = ..., kotlin/Function1<com.parsleyj.vektor.core/SvgIssue, kotlin/Unit> = ...): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core.projection/renderTree|renderTree@com.parsleyj.vektor.core.model.SvgDocument(kotlin.Function1<com.parsleyj.vektor.core.model.SvgNode,kotlin.Boolean>;com.parsleyj.vektor.core.geometry.Rect?;kotlin.Function1<com.parsleyj.vektor.core.SvgIssue,kotlin.Unit>){}[0]
 final fun (com.parsleyj.vektor.core.path/PathData).com.parsleyj.vektor.core.path/frameAtLength(kotlin/Float): com.parsleyj.vektor.core.path/PathFrame // com.parsleyj.vektor.core.path/frameAtLength|frameAtLength@com.parsleyj.vektor.core.path.PathData(kotlin.Float){}[0]
