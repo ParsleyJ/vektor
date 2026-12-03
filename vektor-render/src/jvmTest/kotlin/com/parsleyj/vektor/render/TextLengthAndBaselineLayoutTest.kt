@@ -242,6 +242,44 @@ class TextLengthAndBaselineLayoutTest {
     }
 
     @Test
+    fun `dominant ideographic uses em box bottom rather than layout box bottom`() {
+        val fontSize = 24f
+        val node =
+            textNode(
+                run("Hxg", style = style(fontSize = fontSize, dominantBaseline = DominantBaseline.IDEOGRAPHIC)),
+                run("Hxg", style = style(fontSize = fontSize, dominantBaseline = DominantBaseline.TEXT_AFTER_EDGE)),
+            )
+        val runs = layoutText(node, measurer()).chunks.single().runs
+        val height =
+            runs[0]
+                .layout.size.height
+                .toFloat()
+        val descent = height - runs[0].layout.firstBaseline
+        assertClose(ANCHOR_Y - fontSize * descent / height, runs[0].penY)
+        assertClose(ANCHOR_Y - descent, runs[1].penY)
+        assertTrue(abs(runs[0].penY - runs[1].penY) > 0.01f)
+    }
+
+    @Test
+    fun `alignment ideographic uses em box bottom rather than layout box bottom`() {
+        val fontSize = 24f
+        val node =
+            textNode(
+                run("Hxg", style = style(fontSize = fontSize, alignmentBaseline = AlignmentBaseline.IDEOGRAPHIC)),
+                run("Hxg", style = style(fontSize = fontSize, alignmentBaseline = AlignmentBaseline.TEXT_AFTER_EDGE)),
+            )
+        val runs = layoutText(node, measurer()).chunks.single().runs
+        val height =
+            runs[0]
+                .layout.size.height
+                .toFloat()
+        val descent = height - runs[0].layout.firstBaseline
+        assertClose(ANCHOR_Y - fontSize * descent / height, runs[0].penY)
+        assertClose(ANCHOR_Y - descent, runs[1].penY)
+        assertTrue(abs(runs[0].penY - runs[1].penY) > 0.01f)
+    }
+
+    @Test
     fun `dominant-baseline middle offsets by a quarter of the font size`() {
         val fontSize = 24f
         val node = textNode(run("Hxg", style = style(fontSize = fontSize, dominantBaseline = DominantBaseline.MIDDLE)))

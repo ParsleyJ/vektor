@@ -329,7 +329,9 @@ private class PenAccumulator(
  * `hanging` ≈ 80% of ascent above alphabetic, `mathematical` ≈ 50% of
  * ascent, `middle` ≈ half the x-height with x-height ≈ half the font size,
  * `central` = the layout-box centre, the edge baselines = the layout-box
- * edges. Floors in `expected.toml` are pinned at what these achieve.
+ * edges. `ideographic` approximates the em-box bottom by normalizing the
+ * descent to the font size; a zero-height box gives zero offset. Floors in
+ * `expected.toml` are pinned at what these achieve.
  */
 private fun baselineOffsetFor(
     style: ResolvedTextStyle,
@@ -341,7 +343,8 @@ private fun baselineOffsetFor(
         AlignmentBaseline.BASELINE -> dominantBaselineOffset(style.dominantBaseline, style.fontSize, ascent, descent)
         AlignmentBaseline.ALPHABETIC -> 0f
         AlignmentBaseline.BEFORE_EDGE, AlignmentBaseline.TEXT_BEFORE_EDGE -> ascent
-        AlignmentBaseline.AFTER_EDGE, AlignmentBaseline.TEXT_AFTER_EDGE, AlignmentBaseline.IDEOGRAPHIC -> -descent
+        AlignmentBaseline.AFTER_EDGE, AlignmentBaseline.TEXT_AFTER_EDGE -> -descent
+        AlignmentBaseline.IDEOGRAPHIC -> ideographicOffset(style.fontSize, ascent, descent)
         AlignmentBaseline.MIDDLE -> style.fontSize * X_HEIGHT_FRACTION / 2f
         AlignmentBaseline.CENTRAL -> (ascent - descent) / 2f
         AlignmentBaseline.HANGING -> ascent * HANGING_ASCENT_FRACTION
@@ -364,7 +367,9 @@ private fun dominantBaselineOffset(
         DominantBaseline.RESET_SIZE,
         -> 0f
 
-        DominantBaseline.IDEOGRAPHIC, DominantBaseline.TEXT_AFTER_EDGE -> -descent
+        DominantBaseline.IDEOGRAPHIC -> ideographicOffset(fontSize, ascent, descent)
+
+        DominantBaseline.TEXT_AFTER_EDGE -> -descent
 
         DominantBaseline.HANGING -> ascent * HANGING_ASCENT_FRACTION
 
@@ -376,6 +381,13 @@ private fun dominantBaselineOffset(
 
         DominantBaseline.TEXT_BEFORE_EDGE -> ascent
     }
+
+/** Synthesize the em-box bottom from layout metrics when no BASE table is available. */
+private fun ideographicOffset(
+    fontSize: Float,
+    ascent: Float,
+    descent: Float,
+): Float = if (ascent + descent == 0f) 0f else -fontSize * descent / (ascent + descent)
 
 /** x-height ≈ half the font size (no font metrics table on Compose). */
 private const val X_HEIGHT_FRACTION = 0.5f
