@@ -9,6 +9,12 @@ All notable changes to VeKTor are documented here. The format follows
 The first release. The repository is currently **private and unpublished**; the
 git tag and any artifact publishing happen separately.
 
+### Fixed
+
+- Horizontal `ideographic` alignment and dominant baselines approximate the em-box
+  bottom using normalized layout ascent and descent, instead of the layout-box bottom
+  used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.
+
 ### Added — core capabilities
 
 - **App-supplied fonts** — pass a `FontResolver` to Compose or headless rasterization
