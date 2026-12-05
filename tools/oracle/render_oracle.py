@@ -108,7 +108,7 @@ def sandboxed_page(browser, fixture_uri):
       xml-stylesheet, @import). The fixture is always a temp copy, so relative
       refs never resolved to --svg-root siblings anyway; vendored corpora only
       carry such refs in non-loading <h:link rel="match|help"> metadata.
-    Chromium's own process sandbox stays on.
+    Chromium's process sandbox is enabled at launch (chromium_sandbox=True).
     """
     ctx = browser.new_context(
         java_script_enabled=False,
@@ -121,6 +121,17 @@ def sandboxed_page(browser, fixture_uri):
         lambda r: r.continue_() if r.request.url == fixture_uri else r.abort(),
     )
     return ctx.new_page()
+
+
+def inside_root(svg, png, root):
+    """True when neither file is a symlink and both resolve under `root`.
+
+    rglob/read_text/write_bytes follow symlinks, so a hostile corpus could
+    otherwise make us read or overwrite files outside --svg-root.
+    """
+    return not svg.is_symlink() and not png.is_symlink() and all(
+        f.resolve().is_relative_to(root) for f in (svg, png)
+    )
 
 
 def main(argv=None):
@@ -146,10 +157,15 @@ def main(argv=None):
         browser = p.chromium.launch(
             executable_path=args.chrome,
             args=LAUNCH_ARGS,
+            chromium_sandbox=True,  # Playwright defaults to --no-sandbox
         )
         page = sandboxed_page(browser, (tmp_dir / "fixture.svg").resolve().as_uri())
+        root = args.svg_root.resolve()
         for svg in svgs:
             png = svg.with_suffix(".png")
+            if not inside_root(svg, png, root):
+                print(f"  skip (symlink or outside root): {svg}")
+                continue
             if png.exists() and not args.overwrite:
                 skipped += 1
                 continue

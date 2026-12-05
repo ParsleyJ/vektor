@@ -2,9 +2,10 @@
 """Self-check: hostile SVGs rendered by render_oracle must have no effect.
 
 Each hostile fixture draws a green square plus one attack that would paint it
-red (script, onload, remote image/stylesheet, file:// image outside the root).
+red (script, onload, remote image/stylesheet, meta refresh, file:// image or
+iframe outside the root). A symlinked fixture/PNG must be skipped.
 The check fails if any render differs from the plain green square, or if the
-local HTTP listener sees any request.
+local listener accepts any TCP connection.
 
     python3 check_sandbox.py --chrome <path-to-chromium>
 """
@@ -19,6 +20,7 @@ from playwright.sync_api import sync_playwright
 
 import render_oracle as ro
 
+CHROME = ro.DEFAULT_CHROME
 RED_PNG = bytes.fromhex(  # 1x1 opaque red
     "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de"
     "0000000c4944415408d763f8cfc000000301010018dd8db00000000049454e44ae426082"
@@ -38,6 +40,8 @@ def hostile(base, secret):
         "remote-xml-stylesheet": f'<?xml-stylesheet type="text/css" href="{base}/red.css"?>{HEAD}>{GREEN}</svg>',
         "remote-css-import": f'{HEAD}><style>@import url("{base}/red.css");</style>{GREEN}</svg>',
         "file-image-outside-root": f'{HEAD}>{GREEN}<image xlink:href="{secret}" {COVER}/></svg>',
+        "meta-refresh": f'{HEAD}>{GREEN}<foreignObject width="64" height="64"><h:meta xmlns:h="http://www.w3.org/1999/xhtml" http-equiv="refresh" content="0;url={base}/go"/></foreignObject></svg>',
+        "file-iframe-outside-root": f'{HEAD}>{GREEN}<foreignObject width="64" height="64"><h:iframe xmlns:h="http://www.w3.org/1999/xhtml" src="{secret}" width="64" height="64" style="border:0"/></foreignObject></svg>',
     }
 
 
@@ -56,12 +60,48 @@ class Listener(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class CountingServer(http.server.ThreadingHTTPServer):
+    """Counts raw TCP accepts: a preconnect or aborted navigation may open a
+    socket without ever sending an HTTP request."""
+
+    accepts = 0
+
+    def get_request(self):
+        CountingServer.accepts += 1
+        return super().get_request()
+
+
+def check_symlinks(outside):
+    """render_oracle.main must not read or write through symlinks."""
+    victim = pathlib.Path(outside, "victim.png")
+    victim.write_bytes(b"keep")
+    target_svg = pathlib.Path(outside, "target.svg")
+    target_svg.write_text(f"{HEAD}>{GREEN}</svg>")
+    with tempfile.TemporaryDirectory() as root:
+        r = pathlib.Path(root)
+        (r / "link.svg").symlink_to(target_svg)  # svg symlink -> outside
+        (r / "victim.svg").write_text(f"{HEAD}>{GREEN}</svg>")
+        (r / "victim.png").symlink_to(victim)  # png symlink -> outside
+        (r / "plain.svg").write_text(f"{HEAD}>{GREEN}</svg>")
+        ro.main(["--svg-root", root, "--overwrite", "--chrome", CHROME])
+        bad = []
+        if victim.read_bytes() != b"keep":
+            bad.append("png symlink written through")
+        if (r / "link.png").exists() or pathlib.Path(outside, "target.png").exists():
+            bad.append("svg symlink rendered")
+        if not (r / "plain.png").exists():
+            bad.append("plain fixture not rendered")
+        return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", default=ro.DEFAULT_CHROME)
     args = ap.parse_args()
 
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Listener)
+    global CHROME
+    CHROME = args.chrome
+    srv = CountingServer(("127.0.0.1", 0), Listener)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
 
@@ -69,19 +109,28 @@ def main():
         secret = pathlib.Path(outside, "secret.png")
         secret.write_bytes(RED_PNG)
         tmp_dir = pathlib.Path(td)
-        browser = p.chromium.launch(executable_path=args.chrome, args=ro.LAUNCH_ARGS)
+        browser = p.chromium.launch(
+            executable_path=args.chrome, args=ro.LAUNCH_ARGS, chromium_sandbox=True
+        )
         page = ro.sandboxed_page(browser, (tmp_dir / "fixture.svg").resolve().as_uri())
-        expected = ro.render(page, f"{HEAD}>{GREEN}</svg>", 64, 64, tmp_dir)
+        # Expected = same SVG aimed at dead targets, so a blocked load (which may
+        # still draw e.g. an iframe error page) compares equal to a missing one.
+        dead = hostile("http://127.0.0.1:9", pathlib.Path(outside, "missing.png").as_uri())
         failed = []
         for name, svg in hostile(base, secret.resolve().as_uri()).items():
+            expected = ro.render(page, dead[name], 64, 64, tmp_dir)
             ok = ro.render(page, svg, 64, 64, tmp_dir) == expected
             print(f"  {'ok  ' if ok else 'FAIL'} {name}")
             if not ok:
                 failed.append(name)
         browser.close()
+    with tempfile.TemporaryDirectory() as outside:
+        sym = check_symlinks(outside)
+        print(f"  {'FAIL' if sym else 'ok  '} symlinks {sym or ''}")
+        failed += sym
     srv.shutdown()
-    if Listener.hits:
-        failed.append(f"listener saw requests: {Listener.hits}")
+    if Listener.hits or CountingServer.accepts:
+        failed.append(f"listener saw {CountingServer.accepts} connections, requests {Listener.hits}")
     if failed:
         sys.exit(f"sandbox check FAILED: {failed}")
     print("sandbox check passed")

@@ -26,14 +26,21 @@ Existing PNGs are skipped unless `--overwrite` is passed.
 Fixtures are treated as hostile: each page runs with JavaScript off, service
 workers blocked, the context offline, every request except the fixture itself
 aborted (this also covers `file://` subresources, so an SVG cannot read other
-local files), and in-browser DNS disabled via `--host-resolver-rules`.
-Chromium's process sandbox stays on. Fixtures render from a temp copy, so
+local files), and in-browser DNS disabled via `--host-resolver-rules` (stops
+navigations/preconnects that open sockets before request interception).
+Chromium's process sandbox is enabled explicitly (`chromium_sandbox=True`;
+Playwright otherwise passes `--no-sandbox`). There is no fallback: on Linux the
+sandbox can refuse to start as root or in containers without user namespaces,
+so run the oracle as a non-root user in such images rather than disabling it.
+Symlinked `.svg`/`.png` files, or any resolving outside `--svg-root`, are
+skipped so a hostile corpus cannot redirect reads or writes. Fixtures render from a temp copy, so
 relative references to `--svg-root` siblings never resolve (vendored corpora
 only carry such refs in non-loading `<h:link>` metadata).
 
 `check_sandbox.py` renders hostile SVGs (inline script, `onload`, remote
-image/stylesheet/`@import` against a local listener, `file://` image outside
-the root) and exits non-zero if any takes effect. Run it after touching the
+image/stylesheet/`@import`, `<meta>` refresh, `file://` image and iframe outside
+the root, symlinked fixture/PNG) and exits non-zero if any takes effect or the
+local listener accepts any TCP connection. Run it after touching the
 browser setup:
 
 ```sh

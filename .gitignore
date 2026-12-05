@@ -21,3 +21,6 @@ kotlin-js-store/
 
 # Claude Code agent state (per-machine)
 .claude/
+
+# Python bytecode
+__pycache__/
