@@ -39,8 +39,10 @@ only carry such refs in non-loading `<h:link>` metadata).
 
 `check_sandbox.py` renders hostile SVGs (inline script, `onload`, remote
 image/stylesheet/`@import`, `<meta>` refresh, `file://` image and iframe outside
-the root, symlinked fixture/PNG) and exits non-zero if any takes effect or the
-local listener accepts any TCP connection. Run it after touching the
+the root, symlinked or hardlinked PNG) and exits non-zero if any takes effect
+(script cases must match the plain green square, load cases the same SVG aimed
+at dead targets) or the local listener accepts any TCP connection. It does not
+detect a launch without the process sandbox; keep `chromium_sandbox=True`. Run it after touching the
 browser setup:
 
 ```sh

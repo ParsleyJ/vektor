@@ -3,9 +3,12 @@
 
 Each hostile fixture draws a green square plus one attack that would paint it
 red (script, onload, remote image/stylesheet, meta refresh, file:// image or
-iframe outside the root). A symlinked fixture/PNG must be skipped.
-The check fails if any render differs from the plain green square, or if the
-local listener accepts any TCP connection.
+iframe outside the root). Script cases must render as the plain green square;
+load cases must render as the same SVG aimed at dead targets (a blocked load
+may still draw e.g. an iframe frame). The check also fails if the local
+listener accepts any TCP connection, or if render_oracle reads/writes through
+a symlink or writes through a hardlinked PNG. It does not detect a launch
+without Chromium's process sandbox (chromium_sandbox).
 
     python3 check_sandbox.py --chrome <path-to-chromium>
 """
@@ -83,12 +86,25 @@ def check_symlinks(outside):
         (r / "victim.svg").write_text(f"{HEAD}>{GREEN}</svg>")
         (r / "victim.png").symlink_to(victim)  # png symlink -> outside
         (r / "plain.svg").write_text(f"{HEAD}>{GREEN}</svg>")
+        (r / "b.svg").write_text(f"{HEAD}>{GREEN}</svg>")
+        (r / "a.svg").write_text(f"{HEAD}>{GREEN}</svg>")
+        (r / "a.png").symlink_to(r / "b.svg")  # in-root png symlink
+        hard = pathlib.Path(outside, "hard.png")
+        hard.write_bytes(b"keep")
+        (r / "h.svg").write_text(f"{HEAD}>{GREEN}</svg>")
+        (r / "h.png").hardlink_to(hard)  # png hardlinked to outside file
         ro.main(["--svg-root", root, "--overwrite", "--chrome", CHROME])
         bad = []
         if victim.read_bytes() != b"keep":
             bad.append("png symlink written through")
         if (r / "link.png").exists() or pathlib.Path(outside, "target.png").exists():
             bad.append("svg symlink rendered")
+        if (r / "b.svg").read_text() != f"{HEAD}>{GREEN}</svg>":
+            bad.append("in-root png symlink written through")
+        if hard.read_bytes() != b"keep":
+            bad.append("hardlinked png written through")
+        if not (r / "h.png").exists():
+            bad.append("hardlinked-png fixture not rendered")
         if not (r / "plain.png").exists():
             bad.append("plain fixture not rendered")
         return bad
@@ -115,7 +131,12 @@ def main():
         page = ro.sandboxed_page(browser, (tmp_dir / "fixture.svg").resolve().as_uri())
         # Expected = same SVG aimed at dead targets, so a blocked load (which may
         # still draw e.g. an iframe error page) compares equal to a missing one.
-        dead = hostile("http://127.0.0.1:9", pathlib.Path(outside, "missing.png").as_uri())
+        plain = f"{HEAD}>{GREEN}</svg>"
+        dead = {
+            **hostile("http://127.0.0.1:9", pathlib.Path(outside, "missing.png").as_uri()),
+            "inline-script": plain,
+            "onload": plain,
+        }
         failed = []
         for name, svg in hostile(base, secret.resolve().as_uri()).items():
             expected = ro.render(page, dead[name], 64, 64, tmp_dir)

@@ -171,7 +171,9 @@ def main(argv=None):
                 continue
             text = svg.read_text()
             w, h = target_size(text, args.mode, args.min_size)
-            png.write_bytes(render(page, text, w, h, tmp_dir))
+            data = render(page, text, w, h, tmp_dir)
+            png.unlink(missing_ok=True)  # never write through a hardlink
+            png.write_bytes(data)
             written += 1
             print(f"  {svg.relative_to(args.svg_root)} -> {w}x{h}")
         browser.close()
