@@ -87,6 +87,53 @@ def render(page, svg_text, w, h, tmp_dir):
     )
 
 
+# Launch flags. `--host-resolver-rules` fails every hostname lookup inside the
+# browser, so DNS prefetch / preconnect hints cannot leak names even though
+# page.route never sees them (route only covers fetches, not resolver traffic).
+LAUNCH_ARGS = [
+    "--force-color-profile=srgb",
+    "--disable-lcd-text",
+    "--host-resolver-rules=MAP * ~NOTFOUND",
+]
+
+
+def sandboxed_page(browser, fixture_uri):
+    """A page that may load `fixture_uri` and nothing else (fixtures are untrusted).
+
+    - JavaScript off: no <script>, no on* handlers, hence no WebSocket/fetch.
+    - Service workers blocked; context offline.
+    - Every request except the fixture itself is aborted. Chromium routes
+      file:// subresources through the same interception, so this also stops
+      an SVG from reading other local files (<image href="file:///...">,
+      xml-stylesheet, @import). The fixture is always a temp copy, so relative
+      refs never resolved to --svg-root siblings anyway; vendored corpora only
+      carry such refs in non-loading <h:link rel="match|help"> metadata.
+    Chromium's process sandbox is enabled at launch (chromium_sandbox=True).
+    """
+    ctx = browser.new_context(
+        java_script_enabled=False,
+        service_workers="block",
+        offline=True,
+        device_scale_factor=1,
+    )
+    ctx.route(
+        "**/*",
+        lambda r: r.continue_() if r.request.url == fixture_uri else r.abort(),
+    )
+    return ctx.new_page()
+
+
+def inside_root(svg, png, root):
+    """True when neither file is a symlink and both resolve under `root`.
+
+    rglob/read_text/write_bytes follow symlinks, so a hostile corpus could
+    otherwise make us read or overwrite files outside --svg-root.
+    """
+    return not svg.is_symlink() and not png.is_symlink() and all(
+        f.resolve().is_relative_to(root) for f in (svg, png)
+    )
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--svg-root", required=True, type=pathlib.Path)
@@ -109,17 +156,24 @@ def main(argv=None):
         tmp_dir = pathlib.Path(td)
         browser = p.chromium.launch(
             executable_path=args.chrome,
-            args=["--force-color-profile=srgb", "--disable-lcd-text"],
+            args=LAUNCH_ARGS,
+            chromium_sandbox=True,  # Playwright defaults to --no-sandbox
         )
-        page = browser.new_page(device_scale_factor=1)
+        page = sandboxed_page(browser, (tmp_dir / "fixture.svg").resolve().as_uri())
+        root = args.svg_root.resolve()
         for svg in svgs:
             png = svg.with_suffix(".png")
+            if not inside_root(svg, png, root):
+                print(f"  skip (symlink or outside root): {svg}")
+                continue
             if png.exists() and not args.overwrite:
                 skipped += 1
                 continue
             text = svg.read_text()
             w, h = target_size(text, args.mode, args.min_size)
-            png.write_bytes(render(page, text, w, h, tmp_dir))
+            data = render(page, text, w, h, tmp_dir)
+            png.unlink(missing_ok=True)  # never write through a hardlink
+            png.write_bytes(data)
             written += 1
             print(f"  {svg.relative_to(args.svg_root)} -> {w}x{h}")
         browser.close()
