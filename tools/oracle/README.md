@@ -21,6 +21,25 @@ python3 render_oracle.py --svg-root <dir> --mode intrinsic --min-size 128  # W3C
 the SVG's own width/height, upscaled to at least `--min-size` on the short side.
 Existing PNGs are skipped unless `--overwrite` is passed.
 
+## Untrusted input
+
+Fixtures are treated as hostile: each page runs with JavaScript off, service
+workers blocked, the context offline, every request except the fixture itself
+aborted (this also covers `file://` subresources, so an SVG cannot read other
+local files), and in-browser DNS disabled via `--host-resolver-rules`.
+Chromium's process sandbox stays on. Fixtures render from a temp copy, so
+relative references to `--svg-root` siblings never resolve (vendored corpora
+only carry such refs in non-loading `<h:link>` metadata).
+
+`check_sandbox.py` renders hostile SVGs (inline script, `onload`, remote
+image/stylesheet/`@import` against a local listener, `file://` image outside
+the root) and exits non-zero if any takes effect. Run it after touching the
+browser setup:
+
+```sh
+python3 check_sandbox.py --chrome <chromium>   # default: the pinned build
+```
+
 ## Adding a corpus
 
 1. Vendor `.svg` files under `vektor-render/test-resources/corpus/<name>/`
