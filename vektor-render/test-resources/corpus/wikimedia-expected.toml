@@ -1,0 +1,31 @@
+# SSIM floors for the Wikimedia Commons corpus (CC0 / public domain; see NOTICE).
+# Oracle PNGs by tools/oracle/render_oracle.py --mode intrinsic --min-size 128 with
+# macOS chromium-1194, not the pinned Linux build (see ORACLE_PIN.md).
+#
+# MEASURED (issue #127): VeKTor-vs-Chromium SSIM, floors = floor(score) - MARGIN,
+# MARGIN 1 for score >= 99 else 2. A visibly-wrong fixture safely below 90 is
+# tagged "fail" (a sentinel that fires once it reaches 90): sam-loyd-s-trick-donkeys,
+# tracked in issue #358.
+
+[entries]
+"1870-missouri-gubernatorial-election-results-map-by-county-lib-rep-color.svg" = 98   # measured 99.26
+"1965-virginia-lieutenant-gubernatorial-election-results-map-by-county.svg" = 98      # measured 99.07
+"1974-georgia-s-6th-congressional-district-election-county-map.svg" = 96              # measured 98.91
+"cartesian-to-hexagonal-x-affine-transformation.svg" = 96                             # measured 98.40
+"centro-free-car-parking-large.svg" = 98                                              # measured 99.88
+"denmark-road-sign-eo-f21-1.svg" = 98                                                 # measured 99.90
+"double-arrow.svg" = 96                                                               # measured 98.04
+"drawing-square-in-perspective-2.svg" = 98                                            # measured 99.86
+"first-5-weierstrass-factors-on-the-unit-interval.svg" = 98                           # measured 99.41
+"graph-of-triangular-bipyramid.svg" = 98                                              # measured 99.95
+"hiv-viron.svg" = 96                                                                  # measured 98.79
+"japanese-scart-connector-pinout-color.svg" = 98                                      # measured 99.85
+"kuranda-range.svg" = 98                                                              # measured 99.91
+"mexcoloured.svg" = 98                                                                # measured 99.79
+"northern-dobruja-in-rumania.svg" = 98                                                # measured 99.52
+"oscilloscope.svg" = 98                                                               # measured 99.16
+"sam-loyd-s-trick-donkeys.svg" = "fail"                                               # measured 11.02 — visibly wrong, issue #358
+"transylvania-2.svg" = 98                                                             # measured 99.59
+"triangular-bipyramid-symmetric-net.svg" = 98                                         # measured 99.63
+"under-construction.svg" = 98                                                         # measured 99.41
+"white-paper-bag.svg" = 98                                                            # measured 99.57
