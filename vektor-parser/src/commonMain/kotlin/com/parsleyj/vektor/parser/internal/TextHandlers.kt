@@ -57,7 +57,7 @@ internal fun parseText(
             textLength = textLength,
             lengthAdjust = lengthAdjust,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 

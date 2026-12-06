@@ -31,7 +31,6 @@ internal fun parseUse(
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     if (rawHref == null) {
-        ctx.clearPendingConditional()
         ctx.recordIssue(
             Severity.Warning,
             "<use> without href; element dropped",
@@ -50,7 +49,7 @@ internal fun parseUse(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -77,7 +76,6 @@ internal fun parseImage(
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     if (rawHref == null) {
-        ctx.clearPendingConditional()
         ctx.recordIssue(
             Severity.Warning,
             "<image> without href; element dropped",
@@ -97,6 +95,6 @@ internal fun parseImage(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }

@@ -41,7 +41,7 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
             color = common.color,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
-    // (issue #176) — gradients skip recordMatchKeyFor, so record here.
+    // (issue #176) — gradients skip ParseContext.record, so record here.
     ctx.recordConditionalFor(node.nodeId, common.conditional)
     return node
 }
@@ -72,7 +72,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
             color = common.color,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
-    // (issue #176) — gradients skip recordMatchKeyFor, so record here.
+    // (issue #176) — gradients skip ParseContext.record, so record here.
     ctx.recordConditionalFor(node.nodeId, common.conditional)
     return node
 }
@@ -128,8 +128,8 @@ private class GradientCommonAttrs(
 /**
  * The attributes shared by both gradient elements. Unset stays null.
  *
- * Also captures the conditional-processing attrs into the context's pending
- * slot (issue #176) — gradients bypass [ParseContext.readCommonStylable]
+ * Also captures the conditional-processing attrs into the returned value
+ * (issue #176) — gradients bypass [ParseContext.readCommonStylable]
  * but the `on-linearGradient` fixture carries `systemLanguage`, so the read must
  * happen here while the START is current. The gradient handler commits the
  * captured value via [ParseContext.recordConditionalFor] once the node is built.
