@@ -12,7 +12,8 @@ import kotlinx.collections.immutable.ImmutableList
  * A row carries everything the shared cascade/`INITIAL`/`<use>`-fold
  * loops need to treat a `Style` field generically: its CSS name, a
  * get-lens onto the field, whether it inherits, its SVG initial value,
- * whether it is seeded into [Style.INITIAL], and a [writeInto] that
+ * whether it is seeded into [Style.INITIAL], the [resolvedDefault]
+ * [ResolvedStyle] falls back to when the field is null, and a [writeInto] that
  * writes a value into a mutable [StyleAccumulator] so those loops
  * allocate O(1) per node instead of chaining `copy()` calls.
  *
@@ -45,8 +46,11 @@ internal class StyleProp<T, out D : T?>(
     /**
      * The SVG initial value (from [SvgInitialValues]); `null` for the
      * null-is-initial fields (`clipPath`, `clip`, `filter`, `mask`,
-     * `maskType`, `fontFamily`, `transformOrigin`, `viewportFill`), whose
-     * "initial" has no non-null encoding.
+     * `fontFamily`, `markerStart`/`markerMid`/`markerEnd`,
+     * `transformOrigin`, `viewportFill`), whose "initial" has no non-null
+     * encoding, and for `maskType`, `writingMode`, `dominantBaseline` and
+     * `alignmentBaseline`, whose non-null initial lives only in
+     * [resolvedDefault].
      */
     val initial: T?,
     /**

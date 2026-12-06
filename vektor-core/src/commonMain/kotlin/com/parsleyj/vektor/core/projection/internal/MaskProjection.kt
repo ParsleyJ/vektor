@@ -7,7 +7,6 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.MaskContentUnits
-import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.withTransform
@@ -16,6 +15,7 @@ import com.parsleyj.vektor.core.projection.ProjectionMode
 import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.MaskValue
+import com.parsleyj.vektor.core.style.maskTypeProp
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -120,7 +120,7 @@ internal object MaskProjection {
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
         val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope)
         if (renderables.isEmpty()) return MaskResolution.Hidden
-        val maskType = maskNode.style.maskType ?: MaskType.LUMINANCE
+        val maskType = maskNode.style.maskType ?: maskTypeProp.resolvedDefault
         val spec = MaskSpec(content = renderables.toPersistentList(), region = region, maskType = maskType)
         return MaskResolution.Masked(spec)
     }

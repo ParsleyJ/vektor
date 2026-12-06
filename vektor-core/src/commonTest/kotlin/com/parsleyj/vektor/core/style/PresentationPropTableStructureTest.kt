@@ -6,7 +6,10 @@ import kotlin.test.assertEquals
 /**
  * AC4 — row/field bijection for [presentationProps]: the descriptor table
  * must have exactly one row per [Style] constructor parameter, no more and
- * no fewer, with unique CSS names.
+ * no fewer, with unique CSS names. Also pins the read-time defaults: every
+ * [ResolvedStyle] accessor on an all-null [Style] returns its row's
+ * [StyleProp.resolvedDefault], and every row with a non-null
+ * [StyleProp.initial] resolves to that same value.
  */
 class PresentationPropTableStructureTest {
     @Test
@@ -58,12 +61,12 @@ class PresentationPropTableStructureTest {
     }
 
     @Test
-    fun `seeded rows resolve to the same value they seed into INITIAL`() {
-        for (row in presentationProps.filter { it.seededInInitial }) {
+    fun `rows with an initial resolve to that same value`() {
+        for (row in presentationProps.filter { it.initial != null }) {
             assertEquals(
                 row.initial,
                 row.resolvedDefault,
-                "row '${row.cssName}' seeds one initial but resolves another default",
+                "row '${row.cssName}' declares one initial but resolves another default",
             )
         }
     }
