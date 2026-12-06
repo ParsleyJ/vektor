@@ -73,10 +73,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
-// One flat factory namespace by design (the DSL twins are generated from it);
-// splitting it would move public API. It crossed detekt LargeClass (600) when
-// the detached g gained `href` for parity with its DSL twin (issue #279).
-
 /**
  * The single public mint point for SVG model values.
  *
@@ -102,7 +98,6 @@ import kotlinx.collections.immutable.toPersistentList
  * from the `@DslTwin` factories here) has a detached `Build.*` twin that returns the constructed
  * node instead of appending it to a surrounding scope.
  */
-@Suppress("LargeClass")
 public object Build {
     /**
      * Mint a fresh [SvgCircle] with a new [NodeId].
@@ -224,19 +219,7 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgImage =
-        SvgImage(
-            NodeId.mint(),
-            href,
-            x,
-            y,
-            width,
-            height,
-            preserveAspectRatio,
-            style,
-            transform,
-            id,
-        )
+    ): SvgImage = SvgImage(NodeId.mint(), href, x, y, width, height, preserveAspectRatio, style, transform, id)
 
     /**
      * Mint a fresh [SvgText] with a new [NodeId] from already-built
@@ -372,7 +355,7 @@ public object Build {
      * `Style(filter = id)`. Typical usage: place the node inside a
      * `<defs>` block and reference its [id] from one or more element
      * styles. The imperative form — used by the parser and by test
-     * fixtures; DSL consumers use [ContainerScope.filter] instead.
+     * fixtures; DSL consumers use its generated `filter(...)` twin.
      *
      * @param id The SVG `id=` string by which elements reference this
      *   filter (`url(#id)`). `null` means the filter is unreachable by
@@ -675,7 +658,7 @@ public object Build {
      * the node — it is NOT appended to any surrounding scope. Use
      * the result as an [SvgDocument.append] or [SvgDocument.replace]
      * payload. For scope-appending use the
-     * `context(ContainerScope) fun g(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun g(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun g(
         transform: Affine = Affine.identity(),
@@ -695,7 +678,7 @@ public object Build {
      * the node — it is NOT appended to any surrounding scope. Use
      * the result as an [SvgDocument.append] or [SvgDocument.replace]
      * payload. For scope-appending use the
-     * `context(ContainerScope) fun defs(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun defs(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun defs(
         id: String? = null,
@@ -714,7 +697,7 @@ public object Build {
      * the node — it is NOT appended to any surrounding scope. Use
      * the result as an [SvgDocument.append] or [SvgDocument.replace]
      * payload. For scope-appending use the
-     * `context(ContainerScope) fun symbol(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun symbol(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun symbol(
         id: String? = null,
@@ -776,7 +759,7 @@ public object Build {
      * the node — it is NOT appended to any surrounding scope. Use
      * the result as an [SvgDocument.append] or [SvgDocument.replace]
      * payload. For scope-appending use the
-     * `context(ContainerScope) fun clipPath(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun clipPath(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun clipPath(
         id: String? = null,
@@ -796,7 +779,7 @@ public object Build {
      * it is NOT appended to any surrounding scope. Use the result as
      * an [SvgDocument.append] or [SvgDocument.replace] payload. For
      * scope-appending use the
-     * `context(ContainerScope) fun text(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun text(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun text(
         x: Float = 0f,
@@ -817,7 +800,7 @@ public object Build {
      * node — it is NOT appended to any surrounding scope. Use the result
      * as an [SvgDocument.append] or [SvgDocument.replace] payload. For
      * scope-appending use the
-     * `context(ContainerScope) fun linearGradient(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun linearGradient(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun linearGradient(
         id: String? = null,
@@ -855,7 +838,7 @@ public object Build {
      * node — it is NOT appended to any surrounding scope. Use the result
      * as an [SvgDocument.append] or [SvgDocument.replace] payload. For
      * scope-appending use the
-     * `context(ContainerScope) fun radialGradient(...)` builder in `BuildDsl.kt`.
+     * `context(ContainerScope) fun radialGradient(...)` builder generated from the `@DslTwin` factory.
      */
     @DslTwin public fun radialGradient(
         id: String? = null,

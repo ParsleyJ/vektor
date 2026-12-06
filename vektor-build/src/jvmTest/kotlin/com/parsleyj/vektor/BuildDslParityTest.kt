@@ -5,7 +5,6 @@ import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * Signature-parity guard for the build DSL (issue #279): every `context(ContainerScope)`
@@ -14,21 +13,51 @@ import kotlin.test.assertTrue
  */
 class BuildDslParityTest {
     @Test
+    fun `the twin set is exactly the DslTwin factories`() {
+        assertEquals(TWINS, builders().map { it.name }.toSortedSet())
+    }
+
+    @Test
     fun `every ContainerScope builder mirrors a Build factory`() {
         val factories = Build::class.java.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
-        val builders =
-            Class
-                .forName("com.parsleyj.vektor.build.BuildDslKt")
-                .declaredMethods
-                .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
-                .filter { it.parameterTypes.firstOrNull() == ContainerScope::class.java }
-                // image(String) is a convenience overload over the DSL image(ImageRef), not a twin.
-                .filterNot { it.name == "image" && it.parameterTypes[1] == String::class.java }
-        assertTrue(builders.size >= 20, "expected the generated twins, found ${builders.map { it.name }}")
-        val missing = builders.filter { b -> factories.none { f -> mirrors(b, f) } }
+        val missing = builders().filter { b -> factories.none { f -> mirrors(b, f) } }
         assertEquals(emptyList(), missing.map(::describe), "DSL builders with no matching Build factory")
     }
 }
+
+private val TWINS =
+    sortedSetOf(
+        "circle",
+        "rect",
+        "ellipse",
+        "line",
+        "polygon",
+        "polyline",
+        "path",
+        "image",
+        "text",
+        "use",
+        "filter",
+        "title",
+        "desc",
+        "metadata",
+        "g",
+        "defs",
+        "symbol",
+        "marker",
+        "clipPath",
+        "linearGradient",
+        "radialGradient",
+    )
+
+private fun builders(): List<Method> =
+    Class
+        .forName("com.parsleyj.vektor.build.BuildDslKt")
+        .declaredMethods
+        .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
+        .filter { it.parameterTypes.firstOrNull() == ContainerScope::class.java }
+        // image(String) is a convenience overload over the DSL image(ImageRef), not a twin.
+        .filterNot { it.name == "image" && it.parameterTypes[1] == String::class.java }
 
 private fun mirrors(
     builder: Method,

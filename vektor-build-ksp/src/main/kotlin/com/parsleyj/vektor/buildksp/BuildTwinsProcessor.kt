@@ -10,6 +10,7 @@ import com.google.devtools.ksp.processing.SymbolProcessorProvider
 import com.google.devtools.ksp.symbol.FileLocation
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
+import com.google.devtools.ksp.symbol.Location
 import com.google.devtools.ksp.symbol.NonExistLocation
 import java.io.File
 
@@ -49,7 +50,7 @@ internal class BuildTwinsProcessor(
                 .getSymbolsWithAnnotation(ANNOTATION)
                 .filterIsInstance<KSFunctionDeclaration>()
                 // Source order, so the generated file is byte-stable across runs.
-                .sortedWith(compareBy({ it.containingFile?.filePath }, { location(it).lineNumber }))
+                .sortedWith(compareBy({ it.containingFile?.filePath }, { location(it.location, it.simpleName.asString()).lineNumber }))
                 .toList()
         if (functions.isEmpty()) return emptyList()
         val sourceFiles = functions.mapNotNull { it.containingFile }.distinct()
@@ -80,11 +81,10 @@ internal class BuildTwinsProcessor(
 
     private fun twin(fn: KSFunctionDeclaration): String {
         val name = fn.simpleName.asString()
-        val lines = sourceLines(fn)
+        val names = fn.parameters.map { p -> requireNotNull(p.name?.asString()) { "unnamed parameter in Build.$name" } }
         val params =
-            fn.parameters.map { p ->
-                val pName = p.name?.asString() ?: error("unnamed parameter in Build.$name")
-                val decl = paramText(lines, pName) ?: error("Build.$name: parameter `$pName` must sit on its own line")
+            fn.parameters.zip(names) { p, pName ->
+                val decl = paramText(location(p.location, "Build.$name($pName)"), pName)
                 if (!p.hasDefault && pName == "block") "$pName: $decl = {}" else "$pName: $decl"
             }
         val ret =
@@ -93,7 +93,7 @@ internal class BuildTwinsProcessor(
                 ?.declaration
                 ?.simpleName
                 ?.asString() ?: error("Build.$name needs a return type")
-        val args = fn.parameters.joinToString(", ") { p -> p.name?.asString().let { "$it = $it" } }
+        val args = names.joinToString(", ") { "$it = $it" }
         logger.info("twin Build.$name")
         return buildString {
             append("/** Scope-appending twin of [Build.$name]: builds the node and appends it to this [ContainerScope]. */\n")
@@ -103,21 +103,26 @@ internal class BuildTwinsProcessor(
             append("): $ret = Build.$name($args).also(scope.children::add)\n")
         }
     }
-
-    private fun sourceLines(fn: KSFunctionDeclaration): List<String> =
-        location(fn).let { File(it.filePath).readLines().drop(it.lineNumber - 1) }
-
-    private fun paramText(
-        lines: List<String>,
-        name: String,
-    ): String? {
-        val regex = Regex("""^\s+$name: (.+),$""")
-        return lines.firstNotNullOfOrNull { regex.find(it)?.groupValues?.get(1) }
-    }
 }
 
-private fun location(fn: KSFunctionDeclaration): FileLocation =
-    when (val loc = fn.location) {
+/**
+ * The `Type = default` text of parameter [name], read from exactly the line KSP reports for it;
+ * fails rather than guess when that line is not `name: ...,` on its own.
+ */
+private fun paramText(
+    loc: FileLocation,
+    name: String,
+): String {
+    val line = File(loc.filePath).readLines().getOrNull(loc.lineNumber - 1).orEmpty()
+    return Regex("""^\s+$name: (.+),$""").find(line)?.groupValues?.get(1)
+        ?: error("${loc.filePath}:${loc.lineNumber}: parameter `$name` must sit alone on its own line, got `$line`")
+}
+
+private fun location(
+    loc: Location,
+    what: String,
+): FileLocation =
+    when (loc) {
         is FileLocation -> loc
-        is NonExistLocation -> error("Build.${fn.simpleName.asString()} has no source location")
+        is NonExistLocation -> error("$what has no source location")
     }
