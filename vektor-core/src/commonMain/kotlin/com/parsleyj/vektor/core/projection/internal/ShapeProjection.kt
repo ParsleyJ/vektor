@@ -32,7 +32,7 @@ import kotlin.math.abs
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`: everything it
  * needs about the walk arrives in the [ProjectionScope], and the only way it
- * re-enters the walk is via [ClipProjection.resolve], which itself re-enters
+ * re-enters the walk is via [ClipProjection.project], which itself re-enters
  * through [ProjectionScope.lower]. It never sees the projection memo, the slot
  * gate, or the effect wraps.
  *
@@ -238,7 +238,7 @@ internal object ShapeProjection {
         val clipDefinition =
             when (
                 val clip =
-                    ClipProjection.resolve(
+                    ClipProjection.project(
                         scope,
                         style.clipPath,
                         bounds,

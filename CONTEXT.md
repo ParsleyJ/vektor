@@ -74,6 +74,13 @@ KDoc gate covers it automatically: the gate derives its module list from the
 
 ## Feature semantics (glossary)
 
+### Pipeline stage verbs (ADR-0029)
+
+**Project** = a stage turning a node into a renderable (`*Projection.project`);
+**Resolve** = looking up a referenced resource (paint server, gradient,
+pattern). Expand, Cascade, Flatten and Lower are distinct verbs; Inline is an
+Expand strategy. Definitions in **ADR-0029**.
+
 ### CSS cascade (STR-1, ADR-0011)
 
 CSS is **on by default** (`CssPolicy.Inline`; opt out with `CssPolicy.None`).

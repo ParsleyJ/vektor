@@ -414,7 +414,7 @@ class ClipResolutionTest {
     /**
      * Integration regression for the stroke-box plumbing fix: verifies that the
      * FULL projection path ([BasicShapesProjectGeometry] → [ClipProjection]) threads
-     * the element's stroke width into [ClipProjection.resolve] so `StrokeBox`
+     * the element's stroke width into [ClipProjection.project] so `StrokeBox`
      * correctly outsets the reference box by half the stroke width.
      *
      * Scenario: `<rect x=20 y=20 width=160 height=160>` with `stroke-width=20` and

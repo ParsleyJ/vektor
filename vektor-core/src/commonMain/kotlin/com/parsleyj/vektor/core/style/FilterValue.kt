@@ -17,7 +17,7 @@ import kotlinx.collections.immutable.ImmutableList
  * non-null encoding of "no filter"; absence is carried by the nullable field rather
  * than a dedicated variant here — mirrors [ClipPathValue].
  *
- * **Known limitation — single-primitive render limit:** [FilterProjection.resolve] maps
+ * **Known limitation — single-primitive render limit:** [FilterProjection.project] maps
  * only the *first* primitive of [Inline.primitives] via `firstOrNull`. Multi-function
  * chains are parsed and stored in full, but only the first primitive renders until the
  * multi-primitive DAG compositor lands. See ADR-0007.
@@ -27,7 +27,7 @@ public sealed interface FilterValue {
      * The `url(#id)` form: apply the `<filter>` element identified by the bare
      * fragment [id].
      *
-     * At projection time [FilterProjection.resolve] looks [id] up in the document's
+     * At projection time [FilterProjection.project] looks [id] up in the document's
      * element index and maps the first supported primitive it finds. An unresolvable
      * reference renders the element unfiltered with a Warning.
      */

@@ -48,7 +48,7 @@ internal fun parseClipPath(ctx: ParseContext): SvgClipPath {
  *   common triple; they are placed here only because the START event window
  *   requires consuming all attributes before [ctx.parseContainer] advances
  *   the pull parser. `null` on any dimension is preserved as-is — the
- *   projection ([MaskProjection.resolve]) applies the SVG default
+ *   projection ([MaskProjection.project]) applies the SVG default
  *   `−10%..120%` outset in that case.
  * - `mask-type` flows through [ParseContext.readCommonStylable] via the
  *   shared `styleHandlers` table; no dedicated read is required here.

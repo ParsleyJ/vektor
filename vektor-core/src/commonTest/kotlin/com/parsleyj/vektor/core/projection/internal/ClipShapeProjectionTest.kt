@@ -23,13 +23,13 @@ import kotlin.test.assertNull
 import kotlin.test.fail
 
 /**
- * Unit contracts for [ClipProjection.resolve] when [ClipPathValue.Shape] is
+ * Unit contracts for [ClipProjection.project] when [ClipPathValue.Shape] is
  * passed (MSK-2 #168), migrated to the scope-taking overload (arch-review-2).
  * Basic-shape clips synthesise their clip region directly from geometry, so
  * the test-built scope's lowering back-edge must NEVER be called — the
  * default fail-on-invoke [projectionTestScope] stub is exactly that guard.
  *
- * [ClipProjection.resolve] accepts a `strokeWidth: Float = 0f` parameter for
+ * [ClipProjection.project] accepts a `strokeWidth: Float = 0f` parameter for
  * stroke-box outset, and derives the view-box from the document root's `viewBox`.
  */
 class ClipShapeProjectionTest {
@@ -40,7 +40,7 @@ class ClipShapeProjectionTest {
     private val targetBounds = Rect(20f, 20f, 160f, 160f)
 
     /**
-     * Resolve a [ClipPathValue.Shape] via the current [ClipProjection.resolve]
+     * Resolve a [ClipPathValue.Shape] via the current [ClipProjection.project]
      * entry point. Builds a scope over an empty [SvgDocument] (no `<clipPath>`
      * elements needed) whose lowering fails the test if ever invoked — shapes
      * synthesise clip geometry without a lowering pass over SVG children.
@@ -48,7 +48,7 @@ class ClipShapeProjectionTest {
     private fun resolveShape(shape: ClipPathValue.Shape): ClipProjection.ClipResolution {
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val scope = projectionTestScope(doc)
-        return ClipProjection.resolve(scope, clipPath = shape, targetBounds = targetBounds)
+        return ClipProjection.project(scope, clipPath = shape, targetBounds = targetBounds)
     }
 
     /**
@@ -157,7 +157,7 @@ class ClipShapeProjectionTest {
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val scope = projectionTestScope(doc)
         val result =
-            ClipProjection.resolve(
+            ClipProjection.project(
                 scope,
                 clipPath = circle,
                 targetBounds = targetBounds,
@@ -291,7 +291,7 @@ class ClipShapeProjectionTest {
     // ---- view-box resolution ------------------------------------------------
 
     /**
-     * `circle() view-box` on a 200×200 viewport: [ClipProjection.resolve]
+     * `circle() view-box` on a 200×200 viewport: [ClipProjection.project]
      * reads the viewport from the document root's [com.parsleyj.vektor.core.model.SvgSvg.viewBox].
      * closest-side from centre (100,100) in the 200×200 box = 100.
      * Expected: ellipsePath(100, 100, 100, 100).
@@ -311,7 +311,7 @@ class ClipShapeProjectionTest {
             )
         val doc = Build.document { svg(viewBox = viewportRect) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val scope = projectionTestScope(doc)
-        val result = ClipProjection.resolve(scope, clipPath = circle, targetBounds = targetBounds)
+        val result = ClipProjection.project(scope, clipPath = circle, targetBounds = targetBounds)
         val def = result.requireClipped()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 100f, ry = 100f)
         assertEquals(
@@ -351,7 +351,7 @@ class ClipShapeProjectionTest {
         val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val scope = projectionTestScope(doc)
         val result =
-            ClipProjection.resolve(
+            ClipProjection.project(
                 scope,
                 clipPath = circle,
                 targetBounds = fixtureTargetBounds,
@@ -390,7 +390,7 @@ class ClipShapeProjectionTest {
             )
         val doc = Build.document { svg(viewBox = viewportRect) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
         val scope = projectionTestScope(doc)
-        val result = ClipProjection.resolve(scope, clipPath = circle, targetBounds = fixtureTargetBounds)
+        val result = ClipProjection.project(scope, clipPath = circle, targetBounds = fixtureTargetBounds)
         val def = result.requireClipped()
         val child = def.children.single()
         val expected = ShapeGeometry.ellipsePath(cx = 100f, cy = 100f, rx = 100f, ry = 100f)

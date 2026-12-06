@@ -19,7 +19,7 @@ import kotlin.test.assertNotNull
 /**
  * Projection contracts for CSS `filter` shorthand functions (FLT-8 #206).
  *
- * [FilterProjection.resolve] lowers each primitive in
+ * [FilterProjection.project] lowers each primitive in
  * [FilterValue.Inline.primitives] through [primitiveToSpec]. These tests
  * confirm the PROJECTION end-to-end using directly-built
  * [FilterValue.Inline] documents, exercising that the layer correctly
@@ -41,7 +41,7 @@ class CssFilterFunctionsProjectionTest {
      * must project to a wrapping [Container] with a [RenderEffectSpec.ColorMatrix]
      * effect.
      *
-     * This is a forward regression lock: [FilterProjection.resolve] handles
+     * This is a forward regression lock: [FilterProjection.project] handles
      * [FilterValue.Inline] for Matrix-type, and must keep doing so.
      */
     @Test

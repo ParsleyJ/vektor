@@ -92,7 +92,7 @@ internal object ClipProjection {
      * resolves to [ClipResolution.None], and a reference CYCLE is ignored at the
      * repeating edge (the [visited] set still guarantees termination).
      */
-    fun resolve(
+    fun project(
         scope: ProjectionScope,
         clipPath: ClipPathValue?,
         targetBounds: Rect,
@@ -207,7 +207,7 @@ internal object ClipProjection {
 
     /**
      * Synthesise a [ClipResolution.Clipped] from a CSS `<basic-shape>` clip-path
-     * (the [ClipPathValue.Shape] arm of [resolve]).
+     * (the [ClipPathValue.Shape] arm of [project]).
      *
      * Resolution steps:
      * 1. Determine the reference box from [clipPathValue.referenceBox]:

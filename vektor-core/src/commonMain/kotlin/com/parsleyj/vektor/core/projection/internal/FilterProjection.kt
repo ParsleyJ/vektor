@@ -108,7 +108,7 @@ internal object FilterProjection {
      *   Effects L1; ADR-0017) and the unsupported `FillPaint`/`StrokePaint`,
      *   which get their own Warning text.
      */
-    fun resolve(
+    fun project(
         scope: ProjectionScope,
         filter: FilterValue?,
         subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),

@@ -98,7 +98,7 @@ The CSS filter-function grammar allows an ordered **list** of functions
 entire list into an `ImmutableList<FilterPrimitive>`, making the full function
 chain available in the model.
 
-However, `FilterProjection.resolve` maps only the **first** primitive via
+However, `FilterProjection.project` maps only the **first** primitive via
 `firstOrNull` — the same `firstOrNull` used for the `url(#id)` path. The
 multi-primitive DAG compositor (FLT-1, issue #196, chaining multiple
 `RenderEffectSpec`s in a pixel pipeline) is not yet implemented. Once

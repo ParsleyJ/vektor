@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Unit contracts for [MaskProjection.resolve], migrated to the scope-taking
+ * Unit contracts for [MaskProjection.project], migrated to the scope-taking
  * overload (arch-review-2): driven directly with a test-built
  * [com.parsleyj.vektor.core.projection.ProjectionScope] whose injected
  * `NodeLowering` stubs the mask-child re-entry — no full projection stage
@@ -92,7 +92,7 @@ class MaskResolutionUnitTest {
         val scope = projectionTestScope(doc, lower = alwaysLower)
         val spec =
             extractMasked(
-                MaskProjection.resolve(
+                MaskProjection.project(
                     scope = scope,
                     mask = MaskValue.Ref("m"),
                     targetBounds = targetBounds,
@@ -202,7 +202,7 @@ class MaskResolutionUnitTest {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
         val scope = projectionTestScope(doc, visited = setOf("m"))
         val resolution =
-            MaskProjection.resolve(
+            MaskProjection.project(
                 scope = scope,
                 mask = MaskValue.Ref("m"),
                 targetBounds = targetBounds,
@@ -224,7 +224,7 @@ class MaskResolutionUnitTest {
                         stubPathLike()
                     },
             )
-        MaskProjection.resolve(scope = scope, mask = MaskValue.Ref("m"), targetBounds = targetBounds)
+        MaskProjection.project(scope = scope, mask = MaskValue.Ref("m"), targetBounds = targetBounds)
         assertEquals(1, seenVisited.size, "the single mask child must be lowered exactly once")
         assertTrue("m" in seenVisited.single(), "\"m\" must be in visited when children are lowered")
     }
@@ -239,7 +239,7 @@ class MaskResolutionUnitTest {
         val doc = Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
         val scope = projectionTestScope(doc)
         val resolution =
-            MaskProjection.resolve(
+            MaskProjection.project(
                 scope = scope,
                 mask = MaskValue.Ref("m"),
                 targetBounds = targetBounds,
@@ -262,7 +262,7 @@ class MaskResolutionUnitTest {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
         val scope = projectionTestScope(doc)
         val resolution =
-            MaskProjection.resolve(
+            MaskProjection.project(
                 scope = scope,
                 mask = null,
                 targetBounds = targetBounds,
@@ -275,7 +275,7 @@ class MaskResolutionUnitTest {
         val doc = docWithMaskUnits(id = "m", maskUnits = MaskUnits.OBJECT_BOUNDING_BOX, withChild = true)
         val scope = projectionTestScope(doc)
         val resolution =
-            MaskProjection.resolve(
+            MaskProjection.project(
                 scope = scope,
                 mask = MaskValue.None,
                 targetBounds = targetBounds,
@@ -298,7 +298,7 @@ class MaskResolutionUnitTest {
         lower: NodeLowering,
     ): MaskResolution {
         val scope = projectionTestScope(doc, lower = lower)
-        return MaskProjection.resolve(scope = scope, mask = mask, targetBounds = targetBounds)
+        return MaskProjection.project(scope = scope, mask = mask, targetBounds = targetBounds)
     }
 }
 

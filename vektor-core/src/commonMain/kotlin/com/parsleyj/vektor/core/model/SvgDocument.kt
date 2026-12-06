@@ -112,7 +112,7 @@ public class SvgDocument internal constructor(
      * carries that SVG string id OR the id resolves to a non-mask node.
      *
      * The single typed resolution surface for `mask="url(#id)"` —
-     * [MaskProjection.resolve] calls this; callers branch on `null`
+     * [MaskProjection.project] calls this; callers branch on `null`
      * (missing or wrong-type id) without inspecting the node's runtime
      * type. O(1) after the first resolution (shares the lazy
      * [elementsById] index; the index caches for the document's lifetime).

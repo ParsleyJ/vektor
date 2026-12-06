@@ -317,10 +317,10 @@ internal class BasicShapesProjectGeometry(
             // reference resolution (clip-path, filter, href) and never
             // rendered directly. Must precede the generic SvgContainer arm
             // so the dispatcher never descends into their children.
-            // - SvgClipPath: resolved via ClipProjection.resolve (clip-path ref).
+            // - SvgClipPath: resolved via ClipProjection.project (clip-path ref).
             // - SvgDefs: a defs-only bucket; content reached only via href.
             // - SvgSymbol: rendered only when inlined by <use> expansion.
-            // - SvgFilter: resolved via FilterProjection.resolve (filter ref);
+            // - SvgFilter: resolved via FilterProjection.project (filter ref);
             //   the referencing element carries the post-effect on its Container.
             is SvgClipPath,
             is SvgMask,
@@ -524,7 +524,7 @@ private fun projectText(
     val clipDefinition =
         when (
             val clip =
-                ClipProjection.resolve(
+                ClipProjection.project(
                     scope,
                     node.style.clipPath,
                     estimate,

@@ -150,7 +150,7 @@ private fun resolveLayers(
     scope: ProjectionScope,
 ): ContainerLayers? {
     val effect =
-        FilterProjection.resolve(
+        FilterProjection.project(
             scope,
             node.style.filter,
             subjectBounds = childBounds,
@@ -158,7 +158,7 @@ private fun resolveLayers(
     val clipDefinition =
         when (
             val clip =
-                ClipProjection.resolve(
+                ClipProjection.project(
                     scope,
                     node.style.clipPath,
                     childBounds,
@@ -172,7 +172,7 @@ private fun resolveLayers(
     val maskSpec =
         when (
             val mask =
-                MaskProjection.resolve(
+                MaskProjection.project(
                     scope,
                     node.style.mask,
                     childBounds,
