@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 class BuildDslParityTest {
     @Test
     fun `the twin set is exactly the DslTwin factories`() {
-        assertEquals(TWINS, builders().map { it.name }.toSortedSet())
+        assertEquals(TWINS.sorted(), builders().map { it.name }.sorted())
     }
 
     @Test
@@ -26,7 +26,7 @@ class BuildDslParityTest {
 }
 
 private val TWINS =
-    sortedSetOf(
+    listOf(
         "circle",
         "rect",
         "ellipse",

@@ -41,6 +41,7 @@ internal class BuildTwinsProcessor(
     private val logger: KSPLogger,
 ) : SymbolProcessor {
     private var done = false
+    private val fileLines = HashMap<String, List<String>>()
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
         if (done) return emptyList()
@@ -84,7 +85,8 @@ internal class BuildTwinsProcessor(
         val names = fn.parameters.map { p -> requireNotNull(p.name?.asString()) { "unnamed parameter in Build.$name" } }
         val params =
             fn.parameters.zip(names) { p, pName ->
-                val decl = paramText(location(p.location, "Build.$name($pName)"), pName)
+                val loc = location(p.location, "Build.$name($pName)")
+                val decl = paramText(loc, pName, fileLines.getOrPut(loc.filePath) { File(loc.filePath).readLines() })
                 if (!p.hasDefault && pName == "block") "$pName: $decl = {}" else "$pName: $decl"
             }
         val ret =
@@ -112,8 +114,9 @@ internal class BuildTwinsProcessor(
 private fun paramText(
     loc: FileLocation,
     name: String,
+    lines: List<String>,
 ): String {
-    val line = File(loc.filePath).readLines().getOrNull(loc.lineNumber - 1).orEmpty()
+    val line = lines.getOrNull(loc.lineNumber - 1).orEmpty()
     return Regex("""^\s+$name: (.+),$""").find(line)?.groupValues?.get(1)
         ?: error("${loc.filePath}:${loc.lineNumber}: parameter `$name` must sit alone on its own line, got `$line`")
 }
