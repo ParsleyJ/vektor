@@ -38,7 +38,8 @@ internal enum class ViewportAxis {
 }
 
 /**
- * The id/style/transform triple shared by every stylable SVG element.
+ * The id/style/transform shared by every stylable SVG element, plus the
+ * CSS match info and conditional attrs captured alongside them.
  * Read together at the handler top via [ParseContext.readCommonStylable] —
  * the single place that names the load-bearing ordering invariant: these
  * attributes MUST be read while this element's START event is current,
@@ -150,8 +151,8 @@ internal class ParseContext(
      * a handler that drops its element simply never calls [record], and
      * nothing stale can leak onto a later sibling.
      *
-     * The conditional attrs are committed regardless of [css]; the match key
-     * only under a non-[CssPolicy.None] policy (it is only captured then).
+     * The conditional attrs are always committed; the match key only when
+     * captured (under [CssPolicy.Inline]).
      */
     fun record(
         nodeId: NodeId,
@@ -160,7 +161,6 @@ internal class ParseContext(
     ) {
         recordConditionalFor(nodeId, common.conditional)
         val info = common.matchInfo ?: return
-        if (css == CssPolicy.None) return
         matchKeys[nodeId] = buildMatchKey(tag, info)
     }
 
@@ -170,7 +170,7 @@ internal class ParseContext(
     // (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and of which
     // groups originate from a `<switch>`. Mirrors the CSS [matchKeys] pattern:
     // no new SvgNode field, no new sealed subtype, so no exhaustive `when` is
-    // touched. Populated by [readCommonStylable] (the funnel) and by
+    // touched. Populated by [record] (and the gradient path) and by
     // [parseSwitch]; consumed by `applyConditionalProcessing` after the cascade.
 
     /**

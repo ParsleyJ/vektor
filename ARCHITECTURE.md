@@ -99,7 +99,7 @@ Internals live in `com.parsleyj.vektor.parser.internal`:
 - Conditional processing (`<switch>`, `requiredFeatures`, `systemLanguage`) also
   prunes at parse time (ADR-0012).
 - `ParseContext.kt` — the parser's mutable state (viewport stack, issue list,
-  CSS rules, pending conditionals) threaded through every handler.
+  CSS rules, conditional attrs) threaded through every handler.
 
 The parser constructs nodes through `vektor-build`'s `Build` — that is why
 parser depends on build.
