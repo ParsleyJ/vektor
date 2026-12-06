@@ -28,7 +28,7 @@ class WikimediaCorpusSuiteTest {
     companion object {
         private val ROOT: Path = Path.of("test-resources/corpus/wikimedia")
         private val MANIFEST: Path = Path.of("test-resources/corpus/wikimedia-expected.toml")
-        private const val EXPECTED_COUNT = 20
+        private const val EXPECTED_COUNT = 21
 
         /** Floors in `wikimedia-expected.toml` are pinned from a measured build (issue #127). */
         private const val ENFORCE_FLOORS = true

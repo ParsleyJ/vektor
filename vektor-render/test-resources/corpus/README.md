@@ -24,14 +24,14 @@ Unlike the resvg suite, these PNGs are **committed** (not submodule-fetched), so
   `pservers`. Reftest `<metadata>` is visually inert and kept as-is. Fixtures whose
   oracle PNG is near-blank under luma×alpha (e.g. `r=0` renders-nothing tests,
   black-only inheritance tests) were excluded.
-- **wikimedia/** — 20 unmodified files selected via the MediaWiki API: licence
+- **wikimedia/** — 21 unmodified files selected via the MediaWiki API: licence
   CC0 or public domain only (extmetadata), ≤ 2 MB each; flags, coats of arms,
   seals, logos and trademark-like art excluded, as are files with `<script>`,
   `on*=` handlers, `foreignObject`, non-fragment `href`s, embedded images or text
   (fonts are not pinned). Per-file provenance in `NOTICE`. Fixtures whose oracle PNG
   is near-blank under luma×alpha (black-only line art), clipped by a missing size, or
-  over 5000 px wide were dropped after rendering, as was one file VeKTor renders
-  visibly wrong (sam-loyd-s-trick-donkeys, SSIM 11).
+  over 5000 px wide were dropped after rendering. `sam-loyd-s-trick-donkeys` renders
+  visibly wrong in VeKTor (SSIM 11) and is kept, tagged `"fail"` (issue #358).
 
-Floors are **advisory** until pinned against a real VeKTor build — see
-`tools/oracle/ORACLE_PIN.md` (§ Ratchet).
+Floors are pinned from a measured VeKTor build and enforced — see
+`tools/oracle/ORACLE_PIN.md` (§ Floors: pinned and enforced).

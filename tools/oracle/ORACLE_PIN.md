@@ -1,6 +1,6 @@
 # Chromium oracle pin
 
-The `corpus/` parity suites (charm-icons, WPT) score VeKTor against reference
+The `corpus/` parity suites (charm-icons, WPT, Wikimedia) score VeKTor against reference
 PNGs rasterized by **Chromium**, not resvg. This file pins the renderer so the
 committed PNGs stay reproducible.
 
@@ -36,6 +36,8 @@ build, because that build was not available on the rendering host. The flags,
 background and load path were the same. macOS Chromium renders fonts differently
 from Linux, so this corpus contains no text (files with `<text>`/`<tspan>` were
 excluded). `check_sandbox.py` passed against that build before rendering.
+Re-rendering these references with the pinned Linux build requires re-pinning the
+wikimedia floors.
 
 ## Fonts
 
@@ -55,6 +57,9 @@ python3 tools/oracle/render_oracle.py \
 # WPT: render at each test's intrinsic size (upscaled to >= 128 short side)
 python3 tools/oracle/render_oracle.py \
   --svg-root vektor-render/test-resources/corpus/wpt --mode intrinsic --min-size 128 --overwrite
+# Wikimedia: same intrinsic mode
+python3 tools/oracle/render_oracle.py \
+  --svg-root vektor-render/test-resources/corpus/wikimedia --mode intrinsic --min-size 128 --overwrite
 ```
 
 After bumping the Chromium build, regenerate and re-pin floors (the ratchet
@@ -63,7 +68,7 @@ below); a Skia bump may shift a fixture by an SSIM point or two.
 ## Floors: pinned and enforced
 
 Corpus floors are **pinned from a measured VeKTor-vs-Chromium build** and enforced
-(`ENFORCE_FLOORS = true` in both corpus tests); below-floor fixtures now fail the
+(`ENFORCE_FLOORS = true` in all three corpus tests: charm, wpt, wikimedia); below-floor fixtures now fail the
 build. Measured on macOS Skiko against the committed Chromium PNGs; the 1–2 point
 margins absorb cross-platform Skia AA drift (geometry/paint fixtures are stable).
 
@@ -84,7 +89,8 @@ margins absorb cross-platform Skia AA drift (geometry/paint fixtures are stable)
 1. Flip `ENFORCE_FLOORS = false` in the affected corpus test and run it on a host
    that builds `:vektor-render`; read the `[corpus:* ADVISORY]` table (also in the
    jvmTest result XML `<system-out>`) for real VeKTor-vs-Chromium scores.
-2. Edit `corpus/charm-expected.toml` / `corpus/wpt-expected.toml` to
+2. Edit `corpus/charm-expected.toml` / `corpus/wpt-expected.toml` /
+   `corpus/wikimedia-expected.toml` to
    `floor(liveScore) − MARGIN` (same policy as `RESVG_SUITE_PIN.md`); tag a
    visibly-wrong feature gap `"fail"` (only when its score is safely below 90 — the
    `"fail"` sentinel fires at ≥ 90).
