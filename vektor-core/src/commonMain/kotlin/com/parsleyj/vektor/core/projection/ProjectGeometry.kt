@@ -55,7 +55,7 @@ import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * Pipeline stage 3: lower the (post-cascade, post-expand) [SvgDocument]
+ * Pipeline stage 3: project the (post-cascade, post-expand) [SvgDocument]
  * into a tree of [Renderable]s ready for the on-screen [SvgRenderer]
  * or the off-screen rasterize path.
  *
