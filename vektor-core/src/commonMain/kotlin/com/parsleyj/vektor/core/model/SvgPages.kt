@@ -136,7 +136,7 @@ private fun inheritedOnly(style: Style): Style {
 }
 
 private fun <T> copyProp(
-    prop: StyleProp<T>,
+    prop: StyleProp<T, *>,
     from: Style,
     into: StyleAccumulator,
 ) = prop.writeInto(into, prop.get(from))
