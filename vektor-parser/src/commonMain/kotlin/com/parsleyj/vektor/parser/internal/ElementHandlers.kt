@@ -20,7 +20,7 @@ import com.parsleyj.vektor.core.model.SvgNode
  *
  * [handle] receives [name] as its second argument (#275): the table key
  * is the single spelling of the element name, and bodies that need it
- * (for `skipToMatchingEnd` / `recordMatchKeyFor`) take it as a parameter
+ * (for `skipToMatchingEnd` / `record`) take it as a parameter
  * instead of re-spelling a literal that could silently drift.
  */
 internal class ElementHandler(

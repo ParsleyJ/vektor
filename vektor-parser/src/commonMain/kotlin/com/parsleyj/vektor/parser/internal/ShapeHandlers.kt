@@ -24,7 +24,7 @@ internal fun parsePath(
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node = Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -38,7 +38,7 @@ internal fun parseCircle(
     val common = ctx.readCommonStylable()
     if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
     val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -68,7 +68,7 @@ internal fun parseRect(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -97,7 +97,7 @@ internal fun parseEllipse(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -121,7 +121,7 @@ internal fun parseLine(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -139,7 +139,7 @@ internal fun parsePolygon(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 
@@ -157,7 +157,7 @@ internal fun parsePolyline(
             transform = common.transform,
             id = common.id,
         )
-    ctx.recordMatchKeyFor(node.nodeId, name)
+    ctx.record(node.nodeId, name, common)
     return node
 }
 

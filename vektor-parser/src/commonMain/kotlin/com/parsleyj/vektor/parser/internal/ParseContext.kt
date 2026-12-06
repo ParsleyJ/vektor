@@ -38,7 +38,8 @@ internal enum class ViewportAxis {
 }
 
 /**
- * The id/style/transform triple shared by every stylable SVG element.
+ * The id/style/transform shared by every stylable SVG element, plus the
+ * CSS match info and conditional attrs captured alongside them.
  * Read together at the handler top via [ParseContext.readCommonStylable] —
  * the single place that names the load-bearing ordering invariant: these
  * attributes MUST be read while this element's START event is current,
@@ -49,19 +50,18 @@ internal data class StylableAttrs(
     val id: String?,
     val style: Style,
     val transform: Affine,
+    /** CSS match ingredients; `null` unless [CssPolicy.Inline]. */
+    val matchInfo: MatchInfo? = null,
+    /** Conditional-processing attrs; `null` when the element carries none. */
+    val conditional: ConditionalProcessing? = null,
 )
 
 /**
  * The CSS-cascade ingredients captured for a stylable element while its
- * START event is current.
- *
- * Carried from [ParseContext.readCommonStylable] to [ParseContext.recordMatchKeyFor]
- * (leaf elements) or [ParseContext.recordContainerMatchKey] (containers) as a
- * single-use snapshot. `internal` (not `private`) so container handlers can
- * take it via [ParseContext.takePendingMatchInfo] before recursing into children,
- * preventing child capture from overwriting the container's own entry.
+ * START event is current. Returned inside [StylableAttrs] by
+ * [ParseContext.readCommonStylable] and committed by [ParseContext.record].
  */
-internal class PendingMatchInfo(
+internal class MatchInfo(
     val svgId: String?,
     val classes: List<String>,
     val rawAttributes: Map<String, String>,
@@ -140,149 +140,27 @@ internal class ParseContext(
     }
 
     /**
-     * Pending [ElementMatchKey] ingredients captured by [readCommonStylable]
-     * while a stylable element's START event is current. Consumed by
-     * [recordMatchKeyFor] immediately after the element is built (so
-     * [NodeId] is known). Reset to `null` after each consume.
+     * Commit the CSS-cascade and conditional-processing ingredients that
+     * [readCommonStylable] captured into [common] for the element just built
+     * as [nodeId] with tag [tag].
      *
-     * Only populated when [css] is [CssPolicy.Inline].
-     */
-    private var pendingMatchInfo: PendingMatchInfo? = null
-
-    /**
-     * Pending [ConditionalProcessing] captured by [readCommonStylable] (and the
-     * gradient common-attr path) while the current element's START is current,
-     * committed to [conditionalAttrs] by [recordMatchKeyFor] /
-     * [recordContainerMatchKey] / [recordConditionalLeaf] once the [NodeId] is
-     * known. Reset after each commit. `null` when the element carried no
-     * conditional attribute.
+     * Lifecycle (issue #274): capture (in [readCommonStylable], while the
+     * element's START is current) -> build (the handler constructs the node,
+     * so its [NodeId] is known) -> record (this call). The captured values
+     * travel as the return value, so ParseContext keeps no per-element slot:
+     * a handler that drops its element simply never calls [record], and
+     * nothing stale can leak onto a later sibling.
      *
-     * Captured unconditionally (independent of [css], unlike [pendingMatchInfo])
-     * because conditional processing is always active, not CSS-gated.
+     * The conditional attrs are always committed; the match key only when
+     * captured (under [CssPolicy.Inline]).
      */
-    private var pendingConditional: ConditionalProcessing? = null
-
-    /**
-     * Record the match ingredients for the current element while its START
-     * event is still current. Called from [readCommonStylable] when CSS
-     * processing is active. Consumed by [recordMatchKeyFor].
-     */
-    private fun capturePendingMatchInfo(
-        svgId: String?,
-        classes: List<String>,
-        rawAttributes: Map<String, String>,
-        presentationStyle: Style,
-        inlineDeclarations: List<StyleDeclaration>,
-    ) {
-        pendingMatchInfo =
-            PendingMatchInfo(
-                svgId = svgId,
-                classes = classes,
-                rawAttributes = rawAttributes,
-                presentationStyle = presentationStyle,
-                inlineDeclarations = inlineDeclarations,
-            )
-    }
-
-    /**
-     * Associate the [pendingMatchInfo] captured by [readCommonStylable] with
-     * the built node's [nodeId] and [tag], writing into [matchKeys].
-     * No-op when [css] is [CssPolicy.None] or no pending info is available.
-     * Must be called immediately after the element is built (while [pendingMatchInfo]
-     * is still fresh for this element).
-     */
-    fun recordMatchKeyFor(
+    fun record(
         nodeId: NodeId,
         tag: String,
+        common: StylableAttrs,
     ) {
-        // Commit the conditional-processing attrs FIRST — they are captured
-        // independently of [css], so this must run before the css=None early
-        // return below, or a conditional attr on a leaf would be lost whenever
-        // CSS is off.
-        commitPendingConditional(nodeId)
-        val info = pendingMatchInfo ?: return
-        pendingMatchInfo = null
-        if (css == CssPolicy.None) return
-        matchKeys[nodeId] = buildMatchKey(tag, info)
-    }
-
-    /**
-     * Commit any [pendingConditional] captured for the current element to
-     * [conditionalAttrs] under [nodeId], clearing the slot. Shared by the leaf
-     * commit ([recordMatchKeyFor]) and the container commit
-     * ([recordContainerMatchKey]); no-op when nothing was captured.
-     */
-    private fun commitPendingConditional(nodeId: NodeId) {
-        val cp = pendingConditional
-        pendingConditional = null
-        recordConditionalFor(nodeId, cp)
-    }
-
-    /**
-     * Take the [pendingConditional] captured for the current container element,
-     * clearing the slot so children parsed subsequently use it for their own
-     * conditional attrs. Mirrors [takePendingMatchInfo]; the container handler
-     * commits the returned value via [recordContainerConditional] once its
-     * [NodeId] is known.
-     */
-    fun takePendingConditional(): ConditionalProcessing? {
-        val cp = pendingConditional
-        pendingConditional = null
-        return cp
-    }
-
-    /**
-     * Commit a previously-taken conditional value (from [takePendingConditional])
-     * to [conditionalAttrs] under [nodeId]. No-op when [cp] is `null`.
-     */
-    fun recordContainerConditional(
-        nodeId: NodeId,
-        cp: ConditionalProcessing?,
-    ) {
-        recordConditionalFor(nodeId, cp)
-    }
-
-    /**
-     * Discard any [pendingConditional] captured by [readCommonStylable] for the
-     * current element, without committing it. Call this on every early-return
-     * drop path (e.g. `<use>`/`<image>` with no href) so the slot is never left
-     * stale for a subsequent sibling to mis-attribute.
-     */
-    fun clearPendingConditional() {
-        pendingConditional = null
-    }
-
-    /**
-     * Take the [PendingMatchInfo] that [readCommonStylable] captured for the
-     * current element, clearing the slot so that children parsed subsequently
-     * can use the same slot for their own match info.
-     *
-     * Container handlers call this immediately after [readCommonStylable]
-     * (via [parseContainer]) so that children parsed inside
-     * [parseContainerChildren] do not overwrite the container's own pending
-     * info. The returned snapshot is then committed via
-     * [recordContainerMatchKey] once the container node's [NodeId] is known.
-     *
-     * Returns `null` when [css] is [CssPolicy.None] (no-op path).
-     */
-    fun takePendingMatchInfo(): PendingMatchInfo? {
-        val info = pendingMatchInfo ?: return null
-        pendingMatchInfo = null
-        return info
-    }
-
-    /**
-     * Write a previously-taken [PendingMatchInfo] (from [takePendingMatchInfo])
-     * into [matchKeys] for a container node that has just been built.
-     *
-     * No-op when [info] is `null` (css=None path) or [css] is [CssPolicy.None].
-     */
-    fun recordContainerMatchKey(
-        nodeId: NodeId,
-        tag: String,
-        info: PendingMatchInfo?,
-    ) {
-        if (info == null || css == CssPolicy.None) return
+        recordConditionalFor(nodeId, common.conditional)
+        val info = common.matchInfo ?: return
         matchKeys[nodeId] = buildMatchKey(tag, info)
     }
 
@@ -292,7 +170,7 @@ internal class ParseContext(
     // (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and of which
     // groups originate from a `<switch>`. Mirrors the CSS [matchKeys] pattern:
     // no new SvgNode field, no new sealed subtype, so no exhaustive `when` is
-    // touched. Populated by [readCommonStylable] (the funnel) and by
+    // touched. Populated by [record] (and the gradient path) and by
     // [parseSwitch]; consumed by `applyConditionalProcessing` after the cascade.
 
     /**
@@ -324,8 +202,7 @@ internal class ParseContext(
      * as [nodeId]. No-op when [cp] is `null` (the element carried none of the
      * three conditional attributes), so the map stays sparse.
      *
-     * Called from [readCommonStylable] (and the gradient common-attr path)
-     * at the same commit sites as [recordMatchKeyFor]/[recordContainerMatchKey].
+     * Called from [record] and from the gradient common-attr path.
      */
     fun recordConditionalFor(
         nodeId: NodeId,
@@ -561,27 +438,31 @@ internal class ParseContext(
      * transform — so the relative ordering of any warnings these reads
      * emit is unchanged.
      *
-     * Under [CssPolicy.Inline], also captures the split presentation /
-     * inline style and the `class` tokens into [pendingMatchInfo] so
-     * [recordMatchKeyFor] can record the [ElementMatchKey] once the
-     * element's [NodeId] is known (after the [Build] call).
+     * Also captures the conditional-processing attrs and, under
+     * [CssPolicy.Inline], the split presentation / inline style and the
+     * `class` tokens into the returned [StylableAttrs]; the handler hands it
+     * to [record] once the element's [NodeId] is known (after the [Build]
+     * call).
      */
     fun readCommonStylable(): StylableAttrs {
         val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
-        // Capture conditional-processing attrs into the pending slot (always
-        // active — not CSS-gated). Committed alongside the match-key by
-        // recordMatchKeyFor / recordContainerMatchKey once the NodeId is known.
-        pendingConditional = readConditionalAttrs()
-        if (css == CssPolicy.Inline) {
-            val classes = readClassAttr()
-            val rawAttributes = readRawAttributes()
-            val presentationStyle = styleReader.readPresentationOnly()
-            val inlineDeclarations = styleReader.readInlineDeclarations()
-            capturePendingMatchInfo(id, classes, rawAttributes, presentationStyle, inlineDeclarations)
-        }
-        return StylableAttrs(id = id, style = style, transform = transform)
+        // Conditional-processing attrs are always captured (not CSS-gated).
+        val conditional = readConditionalAttrs()
+        val matchInfo =
+            if (css == CssPolicy.Inline) {
+                MatchInfo(
+                    svgId = id,
+                    classes = readClassAttr(),
+                    rawAttributes = readRawAttributes(),
+                    presentationStyle = styleReader.readPresentationOnly(),
+                    inlineDeclarations = styleReader.readInlineDeclarations(),
+                )
+            } else {
+                null
+            }
+        return StylableAttrs(id, style, transform, matchInfo, conditional)
     }
 
     /** Read a length-valued presentation attribute [name]. */
@@ -734,19 +615,10 @@ internal class ParseContext(
         build: (children: PersistentList<SvgNode>, common: StylableAttrs) -> T,
     ): T {
         val common = readCommonStylable()
-        // Take the container's pending match info BEFORE parsing children.
-        // Children each capture their own pending info into the same single-slot
-        // field; without taking it here the slot is overwritten and the container
-        // itself would never get a matchKey entry, breaking child/descendant selectors.
-        val containerMatchInfo = takePendingMatchInfo()
-        // Likewise for the conditional-processing slot — take it before recursing
-        // so a child's conditional attrs do not overwrite the container's own.
-        val containerConditional = takePendingConditional()
         val children: List<SvgNode> =
             if (pull.selfClose) emptyList() else parseContainerChildren(name)
         val node = build(children.toPersistentList(), common)
-        recordContainerMatchKey(node.nodeId, name, containerMatchInfo)
-        recordContainerConditional(node.nodeId, containerConditional)
+        record(node.nodeId, name, common)
         return node
     }
 
@@ -836,14 +708,12 @@ internal class ParseContext(
 }
 
 /**
- * Build an [ElementMatchKey] from a [PendingMatchInfo] snapshot and the
- * element's [tag] name. Shared by [ParseContext.recordMatchKeyFor] and
- * [ParseContext.recordContainerMatchKey], which are the two commit sites
- * for pending match info.
+ * Build an [ElementMatchKey] from a [MatchInfo] snapshot and the
+ * element's [tag] name. Used by [ParseContext.record].
  */
 private fun buildMatchKey(
     tag: String,
-    info: PendingMatchInfo,
+    info: MatchInfo,
 ): ElementMatchKey =
     ElementMatchKey(
         tag = tag,

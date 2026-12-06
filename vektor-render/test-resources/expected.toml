@@ -3195,7 +3195,7 @@
 # ===========================================================================
 #
 # Fixtures where systemLanguage is on a plain <rect> (leaf nodes) work correctly
-# (live 100.00 each; outside-switch pruning fires via the leaf recordMatchKeyFor path).
+# (live 100.00 each; outside-switch pruning fires via the leaf ParseContext.record path).
 # Tier-1 floor: MARGIN 1 → floor 99.
 #
 # en-GB.svg:   systemLanguage="en-GB" on <rect>; matches "en" (BCP-47) → kept — live 100.00.
