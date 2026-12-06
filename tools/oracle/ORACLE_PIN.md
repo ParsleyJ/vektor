@@ -28,6 +28,15 @@ anti-aliasing divergence and force loose floors. See `docs/adr/0022`.
 The reference PNGs are **committed** next to their SVGs, so CI never runs a
 browser — determinism lives in this pin, not the CI environment.
 
+### Deviation: `wikimedia/`
+
+The `corpus/wikimedia/` references were rendered with the **macOS** build of
+`chromium-1194` (Playwright 1.56, `chrome-mac/Chromium.app`), not the pinned Linux
+build, because that build was not available on the rendering host. The flags,
+background and load path were the same. macOS Chromium renders fonts differently
+from Linux, so this corpus contains no text (files with `<text>`/`<tspan>` were
+excluded). `check_sandbox.py` passed against that build before rendering.
+
 ## Fonts
 
 Text fixtures depend on the font stack. This first slice is font-free
