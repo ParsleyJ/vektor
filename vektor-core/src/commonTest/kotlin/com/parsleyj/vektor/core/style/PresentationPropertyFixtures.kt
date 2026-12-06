@@ -204,16 +204,16 @@ internal object PresentationPropertyFixtures {
      * Writes [value] into [acc] through [row]'s type-erased [StyleProp.writeInto].
      *
      * `writeInto` uses its type parameter contravariantly (a function
-     * parameter), so a `StyleProp<*>` star-projects it to
+     * parameter), so a `StyleProp<*, *>` star-projects it to
      * `(StyleAccumulator, Nothing?) -> Unit` — safe for `null` only. The
      * unchecked cast is required to drive it generically from a
-     * `List<StyleProp<*>>`; it is sound here because [value] always comes
+     * `List<StyleProp<*, *>>`; it is sound here because [value] always comes
      * from [valuesByCssName], which was built against the same fields the
      * production row list describes.
      */
     @Suppress("UNCHECKED_CAST")
     fun writeRowValue(
-        row: StyleProp<*>,
+        row: StyleProp<*, *>,
         acc: StyleAccumulator,
         value: Any?,
     ) {

@@ -265,7 +265,7 @@ public data class Style(
      * style inheritance.
      *
      * Initial: `null` BY DESIGN — "no mask" (the unset state) has no
-     * non-null encoding (following the [clipPath] / [filter] precedent).
+     * non-null encoding (see [maskProp]).
      * [MaskValue.None] is DISTINCT from `null`: it actively suppresses a
      * value that would otherwise cascade in from a lower-specificity CSS
      * rule. **NOT seeded in [INITIAL].**
@@ -305,8 +305,8 @@ public data class Style(
      * [FontStretch.Normal].
      *
      * `null` means unset — the value propagates from the parent through the
-     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
-     * null-propagation precedent): the resolved boundary
+     * cascade. **NOT seeded in [INITIAL]** (see [fontStretchProp]; rationale on
+     * [StyleProp.seededInInitial]): the resolved boundary
      * ([ResolvedStyle.fontStretch]) defaults `null` → [FontStretch.Normal] via
      * [SvgInitialValues.FONT_STRETCH], so unset nodes preserve copy-on-write
      * identity.
@@ -323,8 +323,8 @@ public data class Style(
      * [FontVariant.NORMAL].
      *
      * `null` means unset — the value propagates from the parent through the
-     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
-     * null-propagation precedent): the resolved boundary
+     * cascade. **NOT seeded in [INITIAL]** (see [fontVariantProp]; rationale on
+     * [StyleProp.seededInInitial]): the resolved boundary
      * ([ResolvedStyle.fontVariant]) defaults `null` → [FontVariant.NORMAL] via
      * [SvgInitialValues.FONT_VARIANT], so unset nodes preserve copy-on-write
      * identity.
@@ -341,8 +341,8 @@ public data class Style(
      * [FontKerning.AUTO].
      *
      * `null` means unset — the value propagates from the parent through the
-     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
-     * null-propagation precedent): the resolved boundary
+     * cascade. **NOT seeded in [INITIAL]** (see [fontKerningProp]; rationale on
+     * [StyleProp.seededInInitial]): the resolved boundary
      * ([ResolvedStyle.fontKerning]) defaults `null` → [FontKerning.AUTO] via
      * [SvgInitialValues.FONT_KERNING], so unset nodes preserve copy-on-write
      * identity.
@@ -361,9 +361,8 @@ public data class Style(
      *
      * `null` means unset — the value propagates from the parent through the
      * cascade, preserving copy-on-write identity for nodes that never touch
-     * this property (the [Visibility] precedent: only explicit
-     * [Visibility.Hidden]/[Visibility.Visible] values travel through the cascade,
-     * and `text-decoration` follows the same pattern).
+     * this property (see [textDecorationProp]; rationale on
+     * [StyleProp.seededInInitial]).
      *
      * **NOT seeded in [INITIAL]** — unlike most inherited fields, this field
      * remains `null` in [INITIAL]. The resolved boundary ([ResolvedStyle]) defaults
@@ -383,8 +382,7 @@ public data class Style(
      * (tighten inter-character gaps). `null` means unset; the value propagates
      * from the parent through the cascade.
      *
-     * **Seeded in [INITIAL]** as `0f` — the [fontSize] precedent, NOT the
-     * [textDecoration]/[visibility] null-propagation pattern: letter-spacing has a
+     * **Seeded in [INITIAL]** as `0f` (see [letterSpacingProp]): letter-spacing has a
      * clean non-null `0f` initial, so the cascade root carries it directly rather
      * than relying on the resolved-boundary default.
      *
@@ -401,9 +399,7 @@ public data class Style(
      * (tighten the gaps at space characters). `null` means unset; the value
      * propagates from the parent through the cascade.
      *
-     * **Seeded in [INITIAL]** as `0f` — the [fontSize]/[letterSpacing]
-     * precedent, NOT the [textDecoration]/[visibility] null-propagation
-     * pattern: word-spacing has a clean non-null `0f` initial, so the cascade
+     * **Seeded in [INITIAL]** as `0f` (see [wordSpacingProp]): word-spacing has a clean non-null `0f` initial, so the cascade
      * root carries it directly rather than relying on the resolved-boundary
      * default.
      *
@@ -492,9 +488,8 @@ public data class Style(
      *
      * An ordered [ImmutableList] of [PaintOrderSlot] (a 3-permutation). `null`
      * means unset — the value propagates from the parent through the cascade.
-     * **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
-     * null-propagation precedent, chosen here for a list value to avoid
-     * copy-on-write fixture churn): the resolved boundary
+     * **NOT seeded in [INITIAL]** (see [paintOrderProp]; rationale on
+     * [StyleProp.seededInInitial]): the resolved boundary
      * ([ResolvedStyle.paintOrder]) defaults `null` → the canonical order via
      * [SvgInitialValues.PAINT_ORDER], so unset nodes preserve copy-on-write
      * identity.
@@ -514,7 +509,7 @@ public data class Style(
      * to descendants through the cascade like [paintOrder].
      *
      * `null` means unset — the value propagates from the parent. **NOT seeded in
-     * [INITIAL]** (the [paintOrder]/[visibility] null-propagation precedent): the
+     * [INITIAL]** (see [markerStartProp]; rationale on [StyleProp.seededInInitial]): the
      * SVG initial is `none`, which has no non-null encoding, so unset nodes
      * preserve copy-on-write identity. The resolved boundary
      * ([ResolvedStyle.markerStart]) passes it through nullable, like [clipPath].
@@ -571,8 +566,8 @@ public data class Style(
      * [Direction.LTR].
      *
      * `null` means unset — the value propagates from the parent through the
-     * cascade. **NOT seeded in [INITIAL]** (the [visibility]/[textDecoration]
-     * null-propagation precedent): the resolved boundary
+     * cascade. **NOT seeded in [INITIAL]** (see [directionProp]; rationale on
+     * [StyleProp.seededInInitial]): the resolved boundary
      * ([ResolvedStyle.direction]) defaults `null` → [Direction.LTR] via
      * [SvgInitialValues.DIRECTION], so unset nodes preserve copy-on-write
      * identity.
@@ -710,7 +705,7 @@ private fun buildInitialStyle(): Style {
  * call, per the no-local-functions house rule.
  */
 private fun <T> writeInitialRow(
-    row: StyleProp<T>,
+    row: StyleProp<T, *>,
     acc: StyleAccumulator,
 ) {
     row.writeInto(acc, row.initial)
@@ -836,6 +831,18 @@ internal object SvgInitialValues {
 
     /** Initial `direction`: [Direction.LTR] — left-to-right base writing direction. */
     val DIRECTION: Direction = Direction.LTR
+
+    /** Initial `writing-mode`: [WritingMode.HORIZONTAL_TB] (issue #205); read-time default only, not seeded. */
+    val WRITING_MODE: WritingMode = WritingMode.HORIZONTAL_TB
+
+    /** Initial `dominant-baseline`: [DominantBaseline.AUTO] (issue #195); read-time default only, not seeded. */
+    val DOMINANT_BASELINE: DominantBaseline = DominantBaseline.AUTO
+
+    /** Initial `alignment-baseline`: [AlignmentBaseline.BASELINE] (issue #195); read-time default only, not seeded. */
+    val ALIGNMENT_BASELINE: AlignmentBaseline = AlignmentBaseline.BASELINE
+
+    /** Initial `mask-type`: [MaskType.LUMINANCE]; read-time default only, not seeded. */
+    val MASK_TYPE: MaskType = MaskType.LUMINANCE
 
     /** Initial `unicode-bidi`: [UnicodeBidi.NORMAL] — default bidi participation. */
     val UNICODE_BIDI: UnicodeBidi = UnicodeBidi.NORMAL

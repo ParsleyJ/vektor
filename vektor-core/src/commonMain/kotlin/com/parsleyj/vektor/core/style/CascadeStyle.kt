@@ -79,7 +79,7 @@ internal fun interface CascadeStyle {
  * a single call, per the no-local-functions house rule.
  */
 private fun <T> mergeGenericRow(
-    row: StyleProp<T>,
+    row: StyleProp<T, *>,
     own: Style,
     inherited: Style,
     acc: StyleAccumulator,

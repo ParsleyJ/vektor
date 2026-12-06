@@ -9,8 +9,8 @@ import kotlin.jvm.JvmInline
 
 /**
  * A read-only view over a [Style] that exposes every presentation attribute as a
- * resolved, NON-null value: the underlying field when set, otherwise the SVG
- * initial value ([SvgInitialValues]).
+ * resolved, NON-null value: the underlying field when set, otherwise its
+ * table row's [StyleProp.resolvedDefault] (sourced from [SvgInitialValues]).
  *
  * This is the single defaulting point for projection. The projector cannot assume
  * the cascade ran (stage isolation), so it must default defensively; this view is
@@ -25,124 +25,124 @@ public value class ResolvedStyle(
     private val style: Style,
 ) {
     /** Resolved `fill` (initial: solid black). */
-    public val fill: Paint get() = style.fill ?: SvgInitialValues.FILL
+    public val fill: Paint get() = style.fill ?: fillProp.resolvedDefault
 
     /** Resolved `stroke` (initial: none). */
-    public val stroke: Paint get() = style.stroke ?: SvgInitialValues.STROKE
+    public val stroke: Paint get() = style.stroke ?: strokeProp.resolvedDefault
 
     /** Resolved `stroke-width` (initial: 1). */
-    public val strokeWidth: Float get() = style.strokeWidth ?: SvgInitialValues.STROKE_WIDTH
+    public val strokeWidth: Float get() = style.strokeWidth ?: strokeWidthProp.resolvedDefault
 
     /** Resolved `stroke-linecap` (initial: Butt). */
-    public val strokeLineCap: StrokeLineCap get() = style.strokeLineCap ?: SvgInitialValues.STROKE_LINE_CAP
+    public val strokeLineCap: StrokeLineCap get() = style.strokeLineCap ?: strokeLineCapProp.resolvedDefault
 
     /** Resolved `stroke-linejoin` (initial: Miter). */
-    public val strokeLineJoin: StrokeLineJoin get() = style.strokeLineJoin ?: SvgInitialValues.STROKE_LINE_JOIN
+    public val strokeLineJoin: StrokeLineJoin get() = style.strokeLineJoin ?: strokeLineJoinProp.resolvedDefault
 
     /** Resolved `stroke-miterlimit` (initial: 4). */
-    public val strokeMiterLimit: Float get() = style.strokeMiterLimit ?: SvgInitialValues.STROKE_MITER_LIMIT
+    public val strokeMiterLimit: Float get() = style.strokeMiterLimit ?: strokeMiterLimitProp.resolvedDefault
 
     /** Resolved `stroke-dasharray` (initial: empty). */
-    public val strokeDashArray: ImmutableList<Float> get() = style.strokeDashArray ?: SvgInitialValues.STROKE_DASH_ARRAY
+    public val strokeDashArray: ImmutableList<Float> get() = style.strokeDashArray ?: strokeDashArrayProp.resolvedDefault
 
     /** Resolved `stroke-dashoffset` (initial: 0). */
-    public val strokeDashOffset: Float get() = style.strokeDashOffset ?: SvgInitialValues.STROKE_DASH_OFFSET
+    public val strokeDashOffset: Float get() = style.strokeDashOffset ?: strokeDashOffsetProp.resolvedDefault
 
     /** Resolved `fill-opacity` (initial: 1). */
-    public val fillOpacity: Float get() = style.fillOpacity ?: SvgInitialValues.FILL_OPACITY
+    public val fillOpacity: Float get() = style.fillOpacity ?: fillOpacityProp.resolvedDefault
 
     /** Resolved `stroke-opacity` (initial: 1). */
-    public val strokeOpacity: Float get() = style.strokeOpacity ?: SvgInitialValues.STROKE_OPACITY
+    public val strokeOpacity: Float get() = style.strokeOpacity ?: strokeOpacityProp.resolvedDefault
 
     /** Resolved `opacity` (initial: 1). */
-    public val opacity: Float get() = style.opacity ?: SvgInitialValues.OPACITY
+    public val opacity: Float get() = style.opacity ?: opacityProp.resolvedDefault
 
     /** Resolved `fill-rule` (initial: NonZero). */
-    public val fillRule: FillRule get() = style.fillRule ?: SvgInitialValues.FILL_RULE
+    public val fillRule: FillRule get() = style.fillRule ?: fillRuleProp.resolvedDefault
 
     /** Resolved `color` (initial: black). */
-    public val color: Color get() = style.color ?: SvgInitialValues.COLOR
+    public val color: Color get() = style.color ?: colorProp.resolvedDefault
 
     /** Resolved `clip-rule` (initial: NonZero). */
-    public val clipRule: FillRule get() = style.clipRule ?: SvgInitialValues.CLIP_RULE
+    public val clipRule: FillRule get() = style.clipRule ?: clipRuleProp.resolvedDefault
 
     /** Resolved `font-size` (initial: 16). */
-    public val fontSize: Float get() = style.fontSize ?: SvgInitialValues.FONT_SIZE
+    public val fontSize: Float get() = style.fontSize ?: fontSizeProp.resolvedDefault
 
     /** Resolved `font-weight` (initial: 400). */
-    public val fontWeight: Int get() = style.fontWeight ?: SvgInitialValues.FONT_WEIGHT
+    public val fontWeight: Int get() = style.fontWeight ?: fontWeightProp.resolvedDefault
 
     /** Resolved `font-style` (initial: NORMAL). */
-    public val fontStyle: FontStyle get() = style.fontStyle ?: SvgInitialValues.FONT_STYLE
+    public val fontStyle: FontStyle get() = style.fontStyle ?: fontStyleProp.resolvedDefault
 
     /** Resolved `font-stretch` (initial: [FontStretch.Normal]). */
-    public val fontStretch: FontStretch get() = style.fontStretch ?: SvgInitialValues.FONT_STRETCH
+    public val fontStretch: FontStretch get() = style.fontStretch ?: fontStretchProp.resolvedDefault
 
     /** Resolved `font-variant` (initial: [FontVariant.NORMAL]). */
-    public val fontVariant: FontVariant get() = style.fontVariant ?: SvgInitialValues.FONT_VARIANT
+    public val fontVariant: FontVariant get() = style.fontVariant ?: fontVariantProp.resolvedDefault
 
     /** Resolved `font-kerning` (initial: [FontKerning.AUTO]). */
-    public val fontKerning: FontKerning get() = style.fontKerning ?: SvgInitialValues.FONT_KERNING
+    public val fontKerning: FontKerning get() = style.fontKerning ?: fontKerningProp.resolvedDefault
 
     /** Resolved `text-anchor` (initial: START). */
-    public val textAnchor: TextAnchor get() = style.textAnchor ?: SvgInitialValues.TEXT_ANCHOR
+    public val textAnchor: TextAnchor get() = style.textAnchor ?: textAnchorProp.resolvedDefault
 
     /** Resolved `text-decoration` (initial: NONE). */
-    public val textDecoration: TextDecoration get() = style.textDecoration ?: SvgInitialValues.TEXT_DECORATION
+    public val textDecoration: TextDecoration get() = style.textDecoration ?: textDecorationProp.resolvedDefault
 
     /** Resolved `letter-spacing` in user units (initial: `0f` — `normal`). */
-    public val letterSpacing: Float get() = style.letterSpacing ?: SvgInitialValues.LETTER_SPACING
+    public val letterSpacing: Float get() = style.letterSpacing ?: letterSpacingProp.resolvedDefault
 
     /** Resolved `word-spacing` in user units (initial: `0f` — `normal`). */
-    public val wordSpacing: Float get() = style.wordSpacing ?: SvgInitialValues.WORD_SPACING
+    public val wordSpacing: Float get() = style.wordSpacing ?: wordSpacingProp.resolvedDefault
 
     /** Resolved `baseline-shift` (initial: [BaselineShift.Baseline] — no shift). */
-    public val baselineShift: BaselineShift get() = style.baselineShift ?: SvgInitialValues.BASELINE_SHIFT
+    public val baselineShift: BaselineShift get() = style.baselineShift ?: baselineShiftProp.resolvedDefault
 
     /** Resolved `mix-blend-mode` (initial: [BlendMode.Normal] — no blending). */
-    public val mixBlendMode: BlendMode get() = style.mixBlendMode ?: SvgInitialValues.MIX_BLEND_MODE
+    public val mixBlendMode: BlendMode get() = style.mixBlendMode ?: mixBlendModeProp.resolvedDefault
 
     /** Resolved `isolation` (initial: [Isolation.AUTO]). */
-    public val isolation: Isolation get() = style.isolation ?: SvgInitialValues.ISOLATION
+    public val isolation: Isolation get() = style.isolation ?: isolationProp.resolvedDefault
 
     /** Resolved `overflow` (initial: [Overflow.HIDDEN] — the SVG UA viewport default; clips). */
-    public val overflow: Overflow get() = style.overflow ?: SvgInitialValues.OVERFLOW
+    public val overflow: Overflow get() = style.overflow ?: overflowProp.resolvedDefault
 
     /** Resolved `display` (initial: Inline). */
-    public val display: Display get() = style.display ?: SvgInitialValues.DISPLAY
+    public val display: Display get() = style.display ?: displayProp.resolvedDefault
 
     /** Resolved `visibility` (initial: Visible). */
-    public val visibility: Visibility get() = style.visibility ?: SvgInitialValues.VISIBILITY
+    public val visibility: Visibility get() = style.visibility ?: visibilityProp.resolvedDefault
 
     /** Resolved `paint-order` (initial: canonical `FILL, STROKE, MARKERS`). */
-    public val paintOrder: ImmutableList<PaintOrderSlot> get() = style.paintOrder ?: SvgInitialValues.PAINT_ORDER
+    public val paintOrder: ImmutableList<PaintOrderSlot> get() = style.paintOrder ?: paintOrderProp.resolvedDefault
 
     /** Resolved `image-rendering` (initial: Smooth). */
-    public val imageRendering: ImageRendering get() = style.imageRendering ?: SvgInitialValues.IMAGE_RENDERING
+    public val imageRendering: ImageRendering get() = style.imageRendering ?: imageRenderingProp.resolvedDefault
 
     /** Resolved `shape-rendering` (initial: GeometricPrecision). */
-    public val shapeRendering: ShapeRendering get() = style.shapeRendering ?: SvgInitialValues.SHAPE_RENDERING
+    public val shapeRendering: ShapeRendering get() = style.shapeRendering ?: shapeRenderingProp.resolvedDefault
 
     /** Resolved `direction` (initial: [Direction.LTR] — left-to-right). */
-    public val direction: Direction get() = style.direction ?: SvgInitialValues.DIRECTION
+    public val direction: Direction get() = style.direction ?: directionProp.resolvedDefault
 
     /** Resolved `writing-mode` (initial: [WritingMode.HORIZONTAL_TB], issue #205). */
-    public val writingMode: WritingMode get() = style.writingMode ?: WritingMode.HORIZONTAL_TB
+    public val writingMode: WritingMode get() = style.writingMode ?: writingModeProp.resolvedDefault
 
     /** Resolved `dominant-baseline` (initial: [DominantBaseline.AUTO], issue #195). */
-    public val dominantBaseline: DominantBaseline get() = style.dominantBaseline ?: DominantBaseline.AUTO
+    public val dominantBaseline: DominantBaseline get() = style.dominantBaseline ?: dominantBaselineProp.resolvedDefault
 
     /** Resolved `alignment-baseline` (initial: [AlignmentBaseline.BASELINE], issue #195). */
-    public val alignmentBaseline: AlignmentBaseline get() = style.alignmentBaseline ?: AlignmentBaseline.BASELINE
+    public val alignmentBaseline: AlignmentBaseline get() = style.alignmentBaseline ?: alignmentBaselineProp.resolvedDefault
 
     /** Resolved `unicode-bidi` (initial: [UnicodeBidi.NORMAL] — default bidi participation). */
-    public val unicodeBidi: UnicodeBidi get() = style.unicodeBidi ?: SvgInitialValues.UNICODE_BIDI
+    public val unicodeBidi: UnicodeBidi get() = style.unicodeBidi ?: unicodeBidiProp.resolvedDefault
 
     /** Resolved `vector-effect` (initial: [VectorEffect.None] — no effect). */
-    public val vectorEffect: VectorEffect get() = style.vectorEffect ?: SvgInitialValues.VECTOR_EFFECT
+    public val vectorEffect: VectorEffect get() = style.vectorEffect ?: vectorEffectProp.resolvedDefault
 
     /** Resolved `viewport-fill-opacity` (initial: 1). */
-    public val viewportFillOpacity: Float get() = style.viewportFillOpacity ?: SvgInitialValues.VIEWPORT_FILL_OPACITY
+    public val viewportFillOpacity: Float get() = style.viewportFillOpacity ?: viewportFillOpacityProp.resolvedDefault
 
     /** Declared `font-family` list as written; resolved at draw time (ADR-0026). Null selects the UA default face. */
     public val fontFamily: String? get() = style.fontFamily
@@ -166,7 +166,7 @@ public value class ResolvedStyle(
     public val mask: MaskValue? get() = style.mask
 
     /** Resolved `mask-type` (initial: [MaskType.LUMINANCE] — the SVG default). */
-    public val maskType: MaskType get() = style.maskType ?: MaskType.LUMINANCE
+    public val maskType: MaskType get() = style.maskType ?: maskTypeProp.resolvedDefault
 
     /** Nullable BY DESIGN (no clip); passes [Style.clip] (deprecated `clip="rect(...)"`) through unchanged. */
     public val clip: ClipValue? get() = style.clip

@@ -731,7 +731,7 @@ internal fun Style.foldUseLayer(use: Style): Style {
  * house rule.
  */
 private fun <T> foldGenericRow(
-    row: StyleProp<T>,
+    row: StyleProp<T, *>,
     target: Style,
     use: Style,
     acc: StyleAccumulator,
