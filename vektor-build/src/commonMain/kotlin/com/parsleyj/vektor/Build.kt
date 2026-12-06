@@ -1,7 +1,16 @@
+// Friend-path seam: this module calls `internal` vektor-core symbols (e.g. the
+// node constructors and `NodeId.mint`) because vektor-build/build.gradle.kts
+// passes vektor-core's outputs as friend modules to every compilation. Nothing
+// in the Kotlin sources declares this; see CONTEXT.md and that build file.
+//
+// The `@DslTwin` factories below are the source of truth for the scope-appending
+// DSL builders: :vektor-build-ksp generates their `context(ContainerScope)` twins
+// (BuildDslTwins.kt) from these parameter lists, one parameter per line.
 package com.parsleyj.vektor
 
 import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.DocumentScope
+import com.parsleyj.vektor.build.DslTwin
 import com.parsleyj.vektor.build.GradientScope
 import com.parsleyj.vektor.build.PathScope
 import com.parsleyj.vektor.build.TextScope
@@ -64,6 +73,10 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+// One flat factory namespace by design (the DSL twins are generated from it);
+// splitting it would move public API. It crossed detekt LargeClass (600) when
+// the detached g gained `href` for parity with its DSL twin (issue #279).
+
 /**
  * The single public mint point for SVG model values.
  *
@@ -85,10 +98,11 @@ import kotlinx.collections.immutable.toPersistentList
  * `style: Style = Style()` parameter — unset fields inherit through
  * the cascade or fall back to SVG initial values.
  *
- * Every block-taking DSL builder (`context(ContainerScope)` overload in
- * `BuildDsl.kt`) has a detached `Build.*` twin that returns the constructed
+ * Every block-taking DSL builder (`context(ContainerScope)` overload, generated
+ * from the `@DslTwin` factories here) has a detached `Build.*` twin that returns the constructed
  * node instead of appending it to a surrounding scope.
  */
+@Suppress("LargeClass")
 public object Build {
     /**
      * Mint a fresh [SvgCircle] with a new [NodeId].
@@ -96,7 +110,7 @@ public object Build {
      * The imperative form — also reachable as
      * `ContainerScope.circle(...)` inside a DSL block.
      */
-    public fun circle(
+    @DslTwin public fun circle(
         cx: Float,
         cy: Float,
         r: Float,
@@ -110,7 +124,7 @@ public object Build {
      * follow the SVG `auto` semantics (mirror the other; both null =
      * sharp corners).
      */
-    public fun rect(
+    @DslTwin public fun rect(
         x: Float,
         y: Float,
         width: Float,
@@ -126,7 +140,7 @@ public object Build {
      * Mint a fresh [SvgEllipse] with a new [NodeId]. A `null` radius means
      * `auto` (SVG2 §10.4): it mirrors the other axis at projection time.
      */
-    public fun ellipse(
+    @DslTwin public fun ellipse(
         cx: Float,
         cy: Float,
         rx: Float? = null,
@@ -137,7 +151,7 @@ public object Build {
     ): SvgEllipse = SvgEllipse(NodeId.mint(), cx, cy, rx, ry, style, transform, id)
 
     /** Mint a fresh [SvgLine] with a new [NodeId]. */
-    public fun line(
+    @DslTwin public fun line(
         x1: Float,
         y1: Float,
         x2: Float,
@@ -148,7 +162,7 @@ public object Build {
     ): SvgLine = SvgLine(NodeId.mint(), x1, y1, x2, y2, style, transform, id)
 
     /** Mint a fresh [SvgPolygon] with a new [NodeId]. */
-    public fun polygon(
+    @DslTwin public fun polygon(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -156,7 +170,7 @@ public object Build {
     ): SvgPolygon = SvgPolygon(NodeId.mint(), points, style, transform, id)
 
     /** Mint a fresh [SvgPolyline] with a new [NodeId]. */
-    public fun polyline(
+    @DslTwin public fun polyline(
         points: ImmutableList<Point>,
         style: Style = Style(),
         transform: Affine = Affine.identity(),
@@ -179,7 +193,7 @@ public object Build {
      * Mint a fresh [SvgPath] via the [PathScope] command DSL:
      * `Build.path { moveTo(0f, 0f); lineTo(10f, 0f); close() }`.
      */
-    public fun path(
+    @DslTwin public fun path(
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
@@ -200,7 +214,7 @@ public object Build {
      * as-authored reference; `null` [width]/[height] mean `auto`
      * (the resolved image's intrinsic size).
      */
-    public fun image(
+    @DslTwin public fun image(
         href: ImageRef,
         x: Float = 0f,
         y: Float = 0f,
@@ -367,7 +381,7 @@ public object Build {
      *   or [FilterPrimitive.DropShadow]). An empty list produces a
      *   no-op filter (no effect applied).
      */
-    public fun filter(
+    @DslTwin public fun filter(
         id: String? = null,
         primitives: ImmutableList<FilterPrimitive> = persistentListOf(),
         transform: Affine = Affine.identity(),
@@ -419,7 +433,7 @@ public object Build {
      * the authored `"#star"` form and the bare id; the model stores
      * the bare id.
      */
-    public fun use(
+    @DslTwin public fun use(
         href: String,
         x: Float = 0f,
         y: Float = 0f,
@@ -576,19 +590,19 @@ public object Build {
     ): SvgDefs = SvgDefs(NodeId.mint(), children, style, transform, id)
 
     /** Mint a fresh [SvgTitle] with a new [NodeId]. */
-    public fun title(
+    @DslTwin public fun title(
         text: String,
         id: String? = null,
     ): SvgTitle = SvgTitle(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgDesc] with a new [NodeId]. */
-    public fun desc(
+    @DslTwin public fun desc(
         text: String,
         id: String? = null,
     ): SvgDesc = SvgDesc(NodeId.mint(), text, id = id)
 
     /** Mint a fresh [SvgMetadata] with a new [NodeId]. */
-    public fun metadata(
+    @DslTwin public fun metadata(
         rawXml: String,
         id: String? = null,
     ): SvgMetadata = SvgMetadata(NodeId.mint(), rawXml, id = id)
@@ -663,15 +677,16 @@ public object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun g(...)` builder in `BuildDsl.kt`.
      */
-    public fun g(
+    @DslTwin public fun g(
         transform: Affine = Affine.identity(),
         style: Style = Style(),
         id: String? = null,
+        href: String? = null,
         block: context(ContainerScope) () -> Unit,
     ): SvgG {
         val inner = ContainerScope()
         with(inner) { block() }
-        return g(inner.children.toPersistentList(), style, transform, id)
+        return g(inner.children.toPersistentList(), style, transform, id, href)
     }
 
     /**
@@ -682,7 +697,7 @@ public object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun defs(...)` builder in `BuildDsl.kt`.
      */
-    public fun defs(
+    @DslTwin public fun defs(
         id: String? = null,
         transform: Affine = Affine.identity(),
         style: Style = Style(),
@@ -701,7 +716,7 @@ public object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun symbol(...)` builder in `BuildDsl.kt`.
      */
-    public fun symbol(
+    @DslTwin public fun symbol(
         id: String? = null,
         viewBox: Rect? = null,
         preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
@@ -723,7 +738,7 @@ public object Build {
      * For in-scope appending use the DSL-context `marker(...)` builder.
      * See [Build.marker] (the `ImmutableList` overload) for parameter semantics.
      */
-    public fun marker(
+    @DslTwin public fun marker(
         id: String? = null,
         refX: Length = Length(0f, LengthUnit.USER),
         refY: Length = Length(0f, LengthUnit.USER),
@@ -763,7 +778,7 @@ public object Build {
      * payload. For scope-appending use the
      * `context(ContainerScope) fun clipPath(...)` builder in `BuildDsl.kt`.
      */
-    public fun clipPath(
+    @DslTwin public fun clipPath(
         id: String? = null,
         units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
         transform: Affine = Affine.identity(),
@@ -783,7 +798,7 @@ public object Build {
      * scope-appending use the
      * `context(ContainerScope) fun text(...)` builder in `BuildDsl.kt`.
      */
-    public fun text(
+    @DslTwin public fun text(
         x: Float = 0f,
         y: Float = 0f,
         style: Style = Style(),
@@ -804,7 +819,7 @@ public object Build {
      * scope-appending use the
      * `context(ContainerScope) fun linearGradient(...)` builder in `BuildDsl.kt`.
      */
-    public fun linearGradient(
+    @DslTwin public fun linearGradient(
         id: String? = null,
         x1: Length? = null,
         y1: Length? = null,
@@ -842,7 +857,7 @@ public object Build {
      * scope-appending use the
      * `context(ContainerScope) fun radialGradient(...)` builder in `BuildDsl.kt`.
      */
-    public fun radialGradient(
+    @DslTwin public fun radialGradient(
         id: String? = null,
         cx: Length? = null,
         cy: Length? = null,
