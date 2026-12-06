@@ -93,7 +93,7 @@ between the two changes.
   inputs, lenient-error sentinels); the region/subregion cluster stays
   deferred to F3, and the xlink:href attribute-inheritance cluster is a
   separate, currently-unscheduled gap.
-- `FilterProjection.resolve` returns `FilterGraphSpec?`; `singleOp` unwraps
+- `FilterProjection.project` returns `FilterGraphSpec?`; `singleOp` unwraps
   the common one-node shape for fast paths and assertions.
 
 

@@ -18,7 +18,7 @@ referencing document.
 
 ## Decision 1 — fragments lower at projection through the existing `visited` set
 
-`FilterProjection.resolve` reaches a fragment reference through
+`FilterProjection.project` reaches a fragment reference through
 `FilterProjection.resolveFragment` (relocated onto the shared
 [`ProjectionScope.lower`](../../vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectionScope.kt)
 seam by arch-review-2/projection-scope-seam; formerly a

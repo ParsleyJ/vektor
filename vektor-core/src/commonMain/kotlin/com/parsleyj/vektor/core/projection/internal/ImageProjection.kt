@@ -45,7 +45,7 @@ internal object ImageProjection {
         val clipPathDefinition =
             when (
                 val clip =
-                    ClipProjection.resolve(
+                    ClipProjection.project(
                         scope,
                         node.style.clipPath,
                         dst,

@@ -257,7 +257,7 @@ public data class SvgClipPath internal constructor(
  * fractions of the masked element's geometry bounding box. When absent
  * on the `<mask>` element, all four region attrs default to the
  * `−10%..120%` outset regardless of which unit mode is in effect
- * (see [MaskProjection.resolve]).
+ * (see [MaskProjection.project]).
  */
 public enum class MaskUnits {
     /**

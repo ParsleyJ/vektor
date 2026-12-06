@@ -141,7 +141,7 @@ internal object EffectWrapping {
      * own transform). Bounds equal [child]'s local bounds — a mask does
      * not geometrically expand the content.
      *
-     * [ProjectionScope.visited] is threaded through [MaskProjection.resolve] so
+     * [ProjectionScope.visited] is threaded through [MaskProjection.project] so
      * a mask that is itself masked (nested reference) still respects the cycle
      * guard.
      *
@@ -162,7 +162,7 @@ internal object EffectWrapping {
         val maskSpec =
             when (
                 val mask =
-                    MaskProjection.resolve(
+                    MaskProjection.project(
                         scope,
                         style.mask,
                         childBounds,
@@ -193,7 +193,7 @@ internal object EffectWrapping {
      *     for the rule,
      *   - `style.filter` is null (no filter reference), or
      *   - the filter reference cannot be resolved (an issue is already
-     *     reported inside [FilterProjection.resolve]).
+     *     reported inside [FilterProjection.project]).
      *
      * The wrapper inherits [child]'s [Renderable.ctm] as the container CTM
      * and uses an identity transform for the child itself (the child already
@@ -218,7 +218,7 @@ internal object EffectWrapping {
         if (mode == ProjectionMode.ClipSilhouette) return child
         val childBounds = child.localBounds
         val effect =
-            FilterProjection.resolve(
+            FilterProjection.project(
                 scope,
                 style.filter,
                 subjectBounds = childBounds,

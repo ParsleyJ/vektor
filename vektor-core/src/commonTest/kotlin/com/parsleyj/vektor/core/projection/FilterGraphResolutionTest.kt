@@ -18,12 +18,12 @@ import kotlin.test.assertTrue
 
 /**
  * Unit contracts for the filter-graph name resolution in
- * [FilterProjection.resolve] (issue #196, FLT-1; migrated to the scope-taking
+ * [FilterProjection.project] (issue #196, FLT-1; migrated to the scope-taking
  * overload for the arch-review-2 seam): `in`/`result` wiring, Filter Effects
  * §9.4 defaults, unknown-name fallback, the ADR-0017 transparent-black
  * inputs, and the aggregated [FilterProjection.outsetBounds].
  *
- * All tests drive [FilterProjection.resolve] with a test-built
+ * All tests drive [FilterProjection.project] with a test-built
  * [com.parsleyj.vektor.core.projection.ProjectionScope] over a
  * [FilterValue.Inline] (no document lookup involved) — the Ref arm shares the
  * same [buildGraph] lowering, covered by the projection tests that parse a
@@ -45,7 +45,7 @@ class FilterGraphResolutionTest {
     ): FilterGraphSpec {
         val scope = projectionTestScope(emptyDoc(), onIssue = onIssue)
         return FilterProjection
-            .resolve(
+            .project(
                 scope = scope,
                 filter = FilterValue.Inline(persistentListOf(*primitives)),
             ).let(::assertNotNull)
@@ -55,7 +55,7 @@ class FilterGraphResolutionTest {
     fun `empty inline primitive list resolves to null`() {
         val scope = projectionTestScope(emptyDoc())
         assertNull(
-            FilterProjection.resolve(scope, FilterValue.Inline(persistentListOf())),
+            FilterProjection.project(scope, FilterValue.Inline(persistentListOf())),
             "an empty primitive list must resolve to no graph at all",
         )
     }
@@ -268,7 +268,7 @@ class FilterGraphResolutionTest {
         val scope = projectionTestScope(doc)
         val graph =
             FilterProjection
-                .resolve(
+                .project(
                     scope,
                     com.parsleyj.vektor.core.style.FilterValue
                         .Ref("f"),
@@ -298,7 +298,7 @@ class FilterGraphResolutionTest {
         val scope = projectionTestScope(doc)
         val graph =
             FilterProjection
-                .resolve(
+                .project(
                     scope,
                     com.parsleyj.vektor.core.style.FilterValue
                         .Ref("f"),
@@ -355,7 +355,7 @@ class FilterGraphResolutionTest {
         val scope = projectionTestScope(doc)
         val graph =
             FilterProjection
-                .resolve(
+                .project(
                     scope,
                     com.parsleyj.vektor.core.style.FilterValue
                         .Ref("f"),

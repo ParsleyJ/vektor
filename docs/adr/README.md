@@ -70,6 +70,11 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 - [0028](0028-svg-pages.md) — SVG pages: nested `<svg data-page>` lookup and
   single-page rendering by re-rooting
 
+## Vocabulary
+
+- [0029](0029-pipeline-stage-verbs.md) — Pipeline stage verbs: Projection
+  (stage) vs Resolution (resource lookup), plus Expand/Cascade/Flatten/Lower
+
 ## Testing & oracles
 
 - [0013](0013-custom-fixture-oracle.md) — Custom fixture oracle and

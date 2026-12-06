@@ -101,7 +101,7 @@ internal object MaskProjection {
      *   region lengths resolve against the real computed value (issue #234).
      *   Defaults to the CSS `medium` 16 for callers with no font context.
      */
-    fun resolve(
+    fun project(
         scope: ProjectionScope,
         mask: MaskValue?,
         targetBounds: Rect,
