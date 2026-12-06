@@ -1,0 +1,2072 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="2200.0002mm"
+   height="290mm"
+   viewBox="0 0 2000.0004 263.63636"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.3.2 (091e20e, 2023-11-25, custom)"
+   sodipodi:docname="Chain of triangular bipyramid graphs.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.16458509"
+     inkscape:cx="4751.3418"
+     inkscape:cy="-598.47464"
+     inkscape:window-width="1920"
+     inkscape:window-height="974"
+     inkscape:window-x="-11"
+     inkscape:window-y="-11"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1"
+       cy="16.514502"
+       cx="96.651146"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5"
+       cy="131.18962"
+       cx="37.50922"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 94.306041,21.061617 39.854325,126.64251"
+       id="path2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1"
+       inkscape:connection-end="#path1-5" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3"
+       cy="131.31891"
+       cx="158.09929"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 42.660712,131.19514 152.9478,131.31339"
+       id="path3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5"
+       inkscape:connection-end="#path1-5-3" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4"
+       cy="81.408028"
+       cx="97.28508"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0"
+       cy="108.54555"
+       cx="97.386475"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 155.68468,126.80766 99.065756,21.02575"
+       id="path11"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3"
+       inkscape:connection-end="#path1" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 96.701033,21.621278 0.53416,54.679974"
+       id="path12"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1"
+       inkscape:connection-end="#path1-4" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 97.304161,86.514991 0.06323,16.923589"
+       id="path13"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4"
+       inkscape:connection-end="#path1-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 42.322359,129.36941 92.573336,110.36576"
+       id="path14"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5"
+       inkscape:connection-end="#path1-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 153.2812,129.51165 102.20456,110.35281"
+       id="path15"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3"
+       inkscape:connection-end="#path1-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 154.13117,128.06223 101.2532,84.664705"
+       id="path16"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3"
+       inkscape:connection-end="#path1-4" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 41.453649,127.90468 93.340651,84.692965"
+       id="path17"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5"
+       inkscape:connection-end="#path1-4" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7"
+       cy="-246.09648"
+       cx="-219.6011"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6"
+       cy="-131.42137"
+       cx="-278.74301"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 221.94621,241.54937 54.4517,-105.58088"
+       id="path2-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7"
+       inkscape:connection-end="#path1-5-6" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9"
+       cy="-131.29208"
+       cx="-158.15295"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 273.59152,131.41585 163.30445,131.29761"
+       id="path3-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6"
+       inkscape:connection-end="#path1-5-3-9" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9"
+       cy="-181.20296"
+       cx="-218.96716"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5"
+       cy="-154.06544"
+       cx="-218.86575"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 160.56756,135.80333 56.61893,105.7819"
+       id="path11-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9"
+       inkscape:connection-end="#path1-7" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 219.55122,240.98971 -0.53417,-54.67998"
+       id="path12-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7"
+       inkscape:connection-end="#path1-4-9" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 218.94808,176.09599 -0.0632,-16.92358"
+       id="path13-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9"
+       inkscape:connection-end="#path1-0-5" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 273.92987,133.24158 -50.25098,19.00366"
+       id="path14-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6"
+       inkscape:connection-end="#path1-0-5" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 162.97104,133.09935 51.07663,19.15883"
+       id="path15-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9"
+       inkscape:connection-end="#path1-0-5" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 162.12107,134.54876 52.87797,43.39752"
+       id="path16-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9"
+       inkscape:connection-end="#path1-4-9" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 274.79858,134.70631 -51.88699,43.21171"
+       id="path17-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6"
+       inkscape:connection-end="#path1-4-9" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-48"
+       cy="16.819221"
+       cx="337.82968"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-159.67048"
+       inkscape:transform-center-y="-106.52388" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-7"
+       cy="131.49434"
+       cx="278.68777"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-100.52857"
+       inkscape:transform-center-y="8.1512382" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 335.48458,21.366337 281.03288,126.94722"
+       id="path2-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48"
+       inkscape:connection-end="#path1-5-7"
+       inkscape:transform-center-x="-130.09953"
+       inkscape:transform-center-y="-49.186321" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-6"
+       cy="131.62363"
+       cx="399.2778"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-221.1186"
+       inkscape:transform-center-y="8.280526" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 283.83927,131.49986 110.28704,0.11824"
+       id="path3-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7"
+       inkscape:connection-end="#path1-5-3-6"
+       inkscape:transform-center-x="-160.82359"
+       inkscape:transform-center-y="8.2158821" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-7"
+       cy="81.712753"
+       cx="338.46359"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-160.30439"
+       inkscape:transform-center-y="-41.630348" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-4"
+       cy="108.85027"
+       cx="338.56503"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-160.40583"
+       inkscape:transform-center-y="-14.492835" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 396.86319,127.11238 340.24429,21.33047"
+       id="path11-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6"
+       inkscape:connection-end="#path1-48"
+       inkscape:transform-center-x="-190.39454"
+       inkscape:transform-center-y="-49.121677" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 337.87957,21.925998 0.53414,54.679979"
+       id="path12-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48"
+       inkscape:connection-end="#path1-4-7"
+       inkscape:transform-center-x="-159.98744"
+       inkscape:transform-center-y="-74.077114" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 338.48268,86.819717 0.0633,16.923593"
+       id="path13-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-7"
+       inkscape:connection-end="#path1-0-4"
+       inkscape:transform-center-x="-160.35511"
+       inkscape:transform-center-y="-28.061592" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 283.50091,129.67413 50.25098,-19.00365"
+       id="path14-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7"
+       inkscape:connection-end="#path1-0-4"
+       inkscape:transform-center-x="-130.4672"
+       inkscape:transform-center-y="-3.1707986" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 394.45972,129.81636 -51.0766,-19.15882"
+       id="path15-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6"
+       inkscape:connection-end="#path1-0-4"
+       inkscape:transform-center-x="-190.76222"
+       inkscape:transform-center-y="-3.1061547" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 395.30968,128.36695 342.43171,84.96943"
+       id="path16-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6"
+       inkscape:connection-end="#path1-4-7"
+       inkscape:transform-center-x="-190.7115"
+       inkscape:transform-center-y="-16.674911" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 282.6322,128.2094 334.51916,84.997692"
+       id="path17-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7"
+       inkscape:connection-end="#path1-4-7"
+       inkscape:transform-center-x="-130.41648"
+       inkscape:transform-center-y="-16.739555" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-7"
+       cy="-246.40121"
+       cx="-460.77963"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-282.62043"
+       inkscape:transform-center-y="123.05811" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-1"
+       cy="-131.72609"
+       cx="-519.92157"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-341.7624"
+       inkscape:transform-center-y="8.3829887" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 463.12474,241.8541 517.57647,136.2732"
+       id="path2-1-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-7"
+       inkscape:connection-end="#path1-5-6-1"
+       inkscape:transform-center-x="-312.19142"
+       inkscape:transform-center-y="65.720552" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-6"
+       cy="-131.5968"
+       cx="-399.33151"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-221.17231"
+       inkscape:transform-center-y="8.253701" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 514.77008,131.72057 404.483,131.60232"
+       id="path3-6-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1"
+       inkscape:connection-end="#path1-5-3-9-6"
+       inkscape:transform-center-x="-281.46736"
+       inkscape:transform-center-y="8.3183449" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-2"
+       cy="-181.50768"
+       cx="-460.14572"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-281.98652"
+       inkscape:transform-center-y="58.164575" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-8"
+       cy="-154.37016"
+       cx="-460.04428"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-281.88508"
+       inkscape:transform-center-y="31.027062" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 401.74612,136.10805 56.6189,105.78192"
+       id="path11-3-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6"
+       inkscape:connection-end="#path1-7-7"
+       inkscape:transform-center-x="-251.89637"
+       inkscape:transform-center-y="65.655908" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 460.72975,241.29444 -0.53414,-54.67999"
+       id="path12-6-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-7"
+       inkscape:connection-end="#path1-4-9-2"
+       inkscape:transform-center-x="-282.30348"
+       inkscape:transform-center-y="90.611344" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 460.12663,176.40071 -0.0633,-16.92358"
+       id="path13-5-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-2"
+       inkscape:connection-end="#path1-0-5-8"
+       inkscape:transform-center-x="-281.9358"
+       inkscape:transform-center-y="44.595818" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 515.10843,133.5463 -50.25101,19.00366"
+       id="path14-8-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1"
+       inkscape:connection-end="#path1-0-5-8"
+       inkscape:transform-center-x="-311.82374"
+       inkscape:transform-center-y="19.705026" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 404.1496,133.40407 51.0766,19.15883"
+       id="path15-1-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6"
+       inkscape:connection-end="#path1-0-5-8"
+       inkscape:transform-center-x="-251.5287"
+       inkscape:transform-center-y="19.640382" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 403.29963,134.85348 456.1776,178.251"
+       id="path16-5-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6"
+       inkscape:connection-end="#path1-4-9-2"
+       inkscape:transform-center-x="-251.57942"
+       inkscape:transform-center-y="33.209138" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 515.97714,135.01103 -51.88699,43.21171"
+       id="path17-3-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1"
+       inkscape:connection-end="#path1-4-9-2"
+       inkscape:transform-center-x="-311.87446"
+       inkscape:transform-center-y="33.273782" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-2"
+       cy="16.947115"
+       cx="579.14923"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="173.28039"
+       inkscape:transform-center-y="-117.52683" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-69"
+       cy="131.62222"
+       cx="520.00726"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="232.42236"
+       inkscape:transform-center-y="-2.8517129" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 576.80412,21.494229 522.35237,127.07511"
+       id="path2-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-2"
+       inkscape:transform-center-x="202.85137"
+       inkscape:transform-center-y="-60.189274"
+       inkscape:connection-end="#path1-5-69" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-99"
+       cy="131.7515"
+       cx="640.59735"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="111.83227"
+       inkscape:transform-center-y="-2.7224329" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 525.15876,131.62775 110.2871,0.11822"
+       id="path3-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-end="#path1-5-3-99"
+       inkscape:transform-center-x="172.12727"
+       inkscape:transform-center-y="-2.7870751"
+       inkscape:connection-start="#path1-5-69" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-6"
+       cy="81.840645"
+       cx="579.78314"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="172.64648"
+       inkscape:transform-center-y="-52.633306" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-54"
+       cy="108.97816"
+       cx="579.88458"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="172.54504"
+       inkscape:transform-center-y="-25.495787" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 638.18274,127.24025 581.56384,21.458364"
+       id="path11-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-99"
+       inkscape:connection-end="#path1-2"
+       inkscape:transform-center-x="142.55637"
+       inkscape:transform-center-y="-60.124631" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 579.19912,22.053891 0.53414,54.679978"
+       id="path12-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-2"
+       inkscape:connection-end="#path1-4-6"
+       inkscape:transform-center-x="172.96342"
+       inkscape:transform-center-y="-85.080069" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 579.80223,86.947608 0.0633,16.923582"
+       id="path13-52"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-6"
+       inkscape:connection-end="#path1-0-54"
+       inkscape:transform-center-x="172.59592"
+       inkscape:transform-center-y="-39.064547" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 524.8204,129.80202 50.25104,-19.00366"
+       id="path14-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-end="#path1-0-54"
+       inkscape:transform-center-x="202.48372"
+       inkscape:transform-center-y="-14.17375"
+       inkscape:connection-start="#path1-5-69" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 635.77927,129.94423 -51.0766,-19.15881"
+       id="path15-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-99"
+       inkscape:connection-end="#path1-0-54"
+       inkscape:transform-center-x="142.18862"
+       inkscape:transform-center-y="-14.10911" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 636.62923,128.49482 583.75126,85.097321"
+       id="path16-58"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-99"
+       inkscape:connection-end="#path1-4-6"
+       inkscape:transform-center-x="142.23937"
+       inkscape:transform-center-y="-27.67787" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 523.95169,128.33729 575.83871,85.125581"
+       id="path17-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-end="#path1-4-6"
+       inkscape:transform-center-x="202.53442"
+       inkscape:transform-center-y="-27.74251"
+       inkscape:connection-start="#path1-5-69" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-0"
+       cy="-246.5291"
+       cx="-702.09918"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="50.330442"
+       inkscape:transform-center-y="112.05515" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-14"
+       cy="-131.85397"
+       cx="-761.24115"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-8.8115262"
+       inkscape:transform-center-y="-2.6199625" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 704.44429,241.98198 758.89604,136.40109"
+       id="path2-1-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-0"
+       inkscape:connection-end="#path1-5-6-14"
+       inkscape:transform-center-x="20.759471"
+       inkscape:transform-center-y="54.71759" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-2"
+       cy="-131.72469"
+       cx="-640.65106"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="111.77856"
+       inkscape:transform-center-y="-2.7492502" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 756.08966,131.84845 645.80255,131.73021"
+       id="path3-6-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-14"
+       inkscape:connection-end="#path1-5-3-9-2"
+       inkscape:transform-center-x="51.483472"
+       inkscape:transform-center-y="-2.6846101" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-1"
+       cy="-181.63557"
+       cx="-701.46527"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="50.964353"
+       inkscape:transform-center-y="47.161623" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-2"
+       cy="-154.49806"
+       cx="-701.36383"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="51.065793"
+       inkscape:transform-center-y="20.024111" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 643.06567,136.23593 56.6189,105.78192"
+       id="path11-3-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-2"
+       inkscape:connection-end="#path1-7-0"
+       inkscape:transform-center-x="81.054502"
+       inkscape:transform-center-y="54.652949" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 702.0493,241.42232 -0.53414,-54.67997"
+       id="path12-6-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-0"
+       inkscape:connection-end="#path1-4-9-1"
+       inkscape:transform-center-x="50.647372"
+       inkscape:transform-center-y="79.608385" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 701.44618,176.52861 -0.0633,-16.92358"
+       id="path13-5-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-1"
+       inkscape:connection-end="#path1-0-5-2"
+       inkscape:transform-center-x="51.014922"
+       inkscape:transform-center-y="33.592865" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 756.42801,133.67418 -50.25104,19.00367"
+       id="path14-8-18"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-14"
+       inkscape:connection-end="#path1-0-5-2"
+       inkscape:transform-center-x="21.127121"
+       inkscape:transform-center-y="8.70207" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 645.46915,133.53195 51.0766,19.15885"
+       id="path15-1-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-2"
+       inkscape:connection-end="#path1-0-5-2"
+       inkscape:transform-center-x="81.422222"
+       inkscape:transform-center-y="8.63743" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 644.61918,134.98136 52.87797,43.39754"
+       id="path16-5-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-2"
+       inkscape:connection-end="#path1-4-9-1"
+       inkscape:transform-center-x="81.371422"
+       inkscape:transform-center-y="22.20619" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 757.29672,135.13891 705.4097,178.35064"
+       id="path17-3-07"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-14"
+       inkscape:connection-end="#path1-4-9-1"
+       inkscape:transform-center-x="21.076421"
+       inkscape:transform-center-y="22.27083" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-48-3"
+       cy="17.251835"
+       cx="820.32782"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-67.898196"
+       inkscape:transform-center-y="-117.22211" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-7-1"
+       cy="131.92696"
+       cx="761.18585"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-8.7562283"
+       inkscape:transform-center-y="-2.5469873" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 817.98271,21.798949 763.53096,127.37984"
+       id="path2-5-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48-3"
+       inkscape:connection-end="#path1-5-7-1"
+       inkscape:transform-center-x="-38.327229"
+       inkscape:transform-center-y="-59.884549" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-6-0"
+       cy="132.05623"
+       cx="881.77594"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-129.34632"
+       inkscape:transform-center-y="-2.4177072" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 766.33734,131.93248 110.28711,0.11823"
+       id="path3-4-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-1"
+       inkscape:connection-end="#path1-5-3-6-0"
+       inkscape:transform-center-x="-69.051229"
+       inkscape:transform-center-y="-2.4823451" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-7-8"
+       cy="82.14537"
+       cx="820.96173"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-68.532107"
+       inkscape:transform-center-y="-52.328581" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-4-9"
+       cy="109.28289"
+       cx="821.06317"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-68.633548"
+       inkscape:transform-center-y="-25.191061" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 879.36133,127.54498 822.74243,21.763084"
+       id="path11-8-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-0"
+       inkscape:connection-end="#path1-48-3"
+       inkscape:transform-center-x="-98.622229"
+       inkscape:transform-center-y="-59.819911" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 820.37771,22.358611 0.53414,54.679983"
+       id="path12-9-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48-3"
+       inkscape:connection-end="#path1-4-7-8"
+       inkscape:transform-center-x="-68.215129"
+       inkscape:transform-center-y="-84.775346" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 820.98082,87.252334 0.0633,16.923596"
+       id="path13-0-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-7-8"
+       inkscape:connection-end="#path1-0-4-9"
+       inkscape:transform-center-x="-68.582679"
+       inkscape:transform-center-y="-38.759821" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 765.99899,130.10675 816.25003,111.1031"
+       id="path14-5-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-1"
+       inkscape:connection-end="#path1-0-4-9"
+       inkscape:transform-center-x="-38.694879"
+       inkscape:transform-center-y="-13.86902" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 876.95786,130.24897 -51.0766,-19.15882"
+       id="path15-0-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-0"
+       inkscape:connection-end="#path1-0-4-9"
+       inkscape:transform-center-x="-98.989979"
+       inkscape:transform-center-y="-13.804385" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 877.80782,128.79955 824.92985,85.402047"
+       id="path16-0-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-0"
+       inkscape:connection-end="#path1-4-7-8"
+       inkscape:transform-center-x="-98.939212"
+       inkscape:transform-center-y="-27.373144" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 765.13028,128.64202 817.0173,85.430307"
+       id="path17-8-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-1"
+       inkscape:connection-end="#path1-4-7-8"
+       inkscape:transform-center-x="-38.644179"
+       inkscape:transform-center-y="-27.437782" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-7-1"
+       cy="-246.83383"
+       cx="-943.27777"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-190.84815"
+       inkscape:transform-center-y="112.35988" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-1-7"
+       cy="-132.15871"
+       cx="-1002.4197"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-249.98999"
+       inkscape:transform-center-y="-2.3152368" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 945.62287,242.28672 54.45173,-105.5809"
+       id="path2-1-3-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-7-1"
+       inkscape:connection-end="#path1-5-6-1-7"
+       inkscape:transform-center-x="-220.41908"
+       inkscape:transform-center-y="55.02232" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-6-1"
+       cy="-132.0294"
+       cx="-881.82965"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-129.40003"
+       inkscape:transform-center-y="-2.4445322" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 997.26819,132.15318 886.98114,132.03493"
+       id="path3-6-2-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1-7"
+       inkscape:connection-end="#path1-5-3-9-6-1"
+       inkscape:transform-center-x="-189.69498"
+       inkscape:transform-center-y="-2.3798851" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-2-0"
+       cy="-181.94029"
+       cx="-942.64386"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-190.21424"
+       inkscape:transform-center-y="47.466341" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-8-7"
+       cy="-154.80278"
+       cx="-942.54242"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-190.1128"
+       inkscape:transform-center-y="20.328829" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 884.24426,136.54065 56.6189,105.78193"
+       id="path11-3-5-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6-1"
+       inkscape:connection-end="#path1-7-7-1"
+       inkscape:transform-center-x="-160.12413"
+       inkscape:transform-center-y="54.957675" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 943.22789,241.72706 -0.53414,-54.67999"
+       id="path12-6-7-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-7-1"
+       inkscape:connection-end="#path1-4-9-2-0"
+       inkscape:transform-center-x="-190.53118"
+       inkscape:transform-center-y="79.91311" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 942.62477,176.83333 -0.0633,-16.92359"
+       id="path13-5-2-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-2-0"
+       inkscape:connection-end="#path1-0-5-8-7"
+       inkscape:transform-center-x="-190.16368"
+       inkscape:transform-center-y="33.897585" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 997.60654,133.97891 -50.25098,19.00366"
+       id="path14-8-1-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1-7"
+       inkscape:connection-end="#path1-0-5-8-7"
+       inkscape:transform-center-x="-220.05143"
+       inkscape:transform-center-y="9.006795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 886.64773,133.83667 51.07661,19.15885"
+       id="path15-1-4-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6-1"
+       inkscape:connection-end="#path1-0-5-8-7"
+       inkscape:transform-center-x="-159.75638"
+       inkscape:transform-center-y="8.94215" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 885.79777,135.28608 52.87797,43.39753"
+       id="path16-5-5-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6-1"
+       inkscape:connection-end="#path1-4-9-2-0"
+       inkscape:transform-center-x="-159.80713"
+       inkscape:transform-center-y="22.5109" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 998.47525,135.44365 -51.88696,43.2117"
+       id="path17-3-0-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1-7"
+       inkscape:connection-end="#path1-4-9-2-0"
+       inkscape:transform-center-x="-220.10213"
+       inkscape:transform-center-y="22.57555" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-40"
+       cy="17.586292"
+       cx="1061.6658"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-4"
+       cy="132.26141"
+       cx="1002.524"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1059.3207,22.133409 1004.8691,127.7143"
+       id="path2-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-40"
+       inkscape:connection-end="#path1-5-4" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-3"
+       cy="132.3907"
+       cx="1123.1139"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1007.6755,132.26694 110.2869,0.11824"
+       id="path3-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-4"
+       inkscape:connection-end="#path1-5-3-3" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-4"
+       cy="82.47982"
+       cx="1062.2997"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-0"
+       cy="109.61735"
+       cx="1062.4011"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1120.6993,127.87945 1064.0804,22.097541"
+       id="path11-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-3"
+       inkscape:connection-end="#path1-40" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1061.7157,22.693068 0.5341,54.679976"
+       id="path12-64"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-40"
+       inkscape:connection-end="#path1-4-4" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1062.3188,87.586784 0.063,16.923596"
+       id="path13-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-4"
+       inkscape:connection-end="#path1-0-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1007.3371,130.4412 50.2509,-19.00364"
+       id="path14-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-4"
+       inkscape:connection-end="#path1-0-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1118.2958,130.58344 -51.0766,-19.15883"
+       id="path15-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-3"
+       inkscape:connection-end="#path1-0-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1119.1458,129.13402 -52.878,-43.397522"
+       id="path16-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-3"
+       inkscape:connection-end="#path1-4-4" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1006.4684,128.97647 51.8869,-43.211707"
+       id="path17-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-4"
+       inkscape:connection-end="#path1-4-4" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-5"
+       cy="-247.16827"
+       cx="-1184.6157"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-7"
+       cy="-132.49316"
+       cx="-1243.7577"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1186.9608,242.62116 54.4518,-105.58088"
+       id="path2-1-46"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-5"
+       inkscape:connection-end="#path1-5-6-7" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-5"
+       cy="-132.36388"
+       cx="-1123.1676"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1238.6062,132.48764 1128.3191,132.3694"
+       id="path3-6-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-7"
+       inkscape:connection-end="#path1-5-3-9-5" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-6"
+       cy="-182.27475"
+       cx="-1183.9818"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-0"
+       cy="-155.13724"
+       cx="-1183.8804"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1125.5822,136.87513 56.6189,105.7819"
+       id="path11-3-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-5"
+       inkscape:connection-end="#path1-7-5" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1184.5658,242.0615 -0.5341,-54.67997"
+       id="path12-6-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-5"
+       inkscape:connection-end="#path1-4-9-6" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1183.9627,177.16779 -0.063,-16.92359"
+       id="path13-5-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-6"
+       inkscape:connection-end="#path1-0-5-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1238.9446,134.31337 -50.2511,19.00366"
+       id="path14-8-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-7"
+       inkscape:connection-end="#path1-0-5-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1127.9857,134.17114 51.0766,19.15883"
+       id="path15-1-5"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-5"
+       inkscape:connection-end="#path1-0-5-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1127.1357,135.62055 52.878,43.39752"
+       id="path16-5-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-5"
+       inkscape:connection-end="#path1-4-9-6" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1239.8133,135.7781 -51.8871,43.21171"
+       id="path17-3-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-7"
+       inkscape:connection-end="#path1-4-9-6" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-48-34"
+       cy="17.891012"
+       cx="1302.8444"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-159.67048"
+       inkscape:transform-center-y="-106.52388" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-7-9"
+       cy="132.56613"
+       cx="1243.7024"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-100.52857"
+       inkscape:transform-center-y="8.1512382" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1300.4993,22.438126 1246.0475,128.01902"
+       id="path2-5-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48-34"
+       inkscape:connection-end="#path1-5-7-9"
+       inkscape:transform-center-x="-130.09953"
+       inkscape:transform-center-y="-49.186321" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-6-8"
+       cy="132.69542"
+       cx="1364.2925"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-221.1186"
+       inkscape:transform-center-y="8.280526" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1248.8539,132.57165 110.2871,0.11825"
+       id="path3-4-63"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-9"
+       inkscape:connection-end="#path1-5-3-6-8"
+       inkscape:transform-center-x="-160.82359"
+       inkscape:transform-center-y="8.2158821" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-7-6"
+       cy="82.784546"
+       cx="1303.4783"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-160.30439"
+       inkscape:transform-center-y="-41.630348" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-4-8"
+       cy="109.92207"
+       cx="1303.5797"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-160.40583"
+       inkscape:transform-center-y="-14.492835" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1361.8779,128.18417 1305.259,22.402261"
+       id="path11-8-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-8"
+       inkscape:connection-end="#path1-48-34"
+       inkscape:transform-center-x="-190.39454"
+       inkscape:transform-center-y="-49.121677" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1302.8942,22.997788 0.5342,54.679982"
+       id="path12-9-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48-34"
+       inkscape:connection-end="#path1-4-7-6"
+       inkscape:transform-center-x="-159.98744"
+       inkscape:transform-center-y="-74.077114" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1303.4974,87.891509 0.063,16.923601"
+       id="path13-0-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-7-6"
+       inkscape:connection-end="#path1-0-4-8"
+       inkscape:transform-center-x="-160.35511"
+       inkscape:transform-center-y="-28.061592" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1248.5155,130.74593 50.2511,-19.00365"
+       id="path14-5-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-9"
+       inkscape:connection-end="#path1-0-4-8"
+       inkscape:transform-center-x="-130.4672"
+       inkscape:transform-center-y="-3.1707986" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1359.4744,130.88816 -51.0766,-19.15882"
+       id="path15-0-64"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-8"
+       inkscape:connection-end="#path1-0-4-8"
+       inkscape:transform-center-x="-190.76222"
+       inkscape:transform-center-y="-3.1061547" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1360.3244,129.43874 -52.878,-43.397517"
+       id="path16-0-36"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-8"
+       inkscape:connection-end="#path1-4-7-6"
+       inkscape:transform-center-x="-190.7115"
+       inkscape:transform-center-y="-16.674911" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1247.6468,129.28119 51.887,-43.211707"
+       id="path17-8-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-9"
+       inkscape:connection-end="#path1-4-7-6"
+       inkscape:transform-center-x="-130.41648"
+       inkscape:transform-center-y="-16.739555" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-7-6"
+       cy="-247.47301"
+       cx="-1425.7943"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-282.62043"
+       inkscape:transform-center-y="123.05811" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-1-2"
+       cy="-132.79788"
+       cx="-1484.9363"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-341.7624"
+       inkscape:transform-center-y="8.3829887" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1428.1394,242.92589 1482.5912,137.345"
+       id="path2-1-3-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-7-6"
+       inkscape:connection-end="#path1-5-6-1-2"
+       inkscape:transform-center-x="-312.19142"
+       inkscape:transform-center-y="65.720552" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-6-5"
+       cy="-132.66859"
+       cx="-1364.3462"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-221.17231"
+       inkscape:transform-center-y="8.253701" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1479.7848,132.79236 -110.2871,-0.11824"
+       id="path3-6-2-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1-2"
+       inkscape:connection-end="#path1-5-3-9-6-5"
+       inkscape:transform-center-x="-281.46736"
+       inkscape:transform-center-y="8.3183449" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-2-8"
+       cy="-182.57947"
+       cx="-1425.1604"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-281.98652"
+       inkscape:transform-center-y="58.164575" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-8-1"
+       cy="-155.44196"
+       cx="-1425.059"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-281.88508"
+       inkscape:transform-center-y="31.027062" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1366.7608,137.17984 56.6189,105.78192"
+       id="path11-3-5-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6-5"
+       inkscape:connection-end="#path1-7-7-6"
+       inkscape:transform-center-x="-251.89637"
+       inkscape:transform-center-y="65.655908" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1425.7444,242.36623 -0.5341,-54.67999"
+       id="path12-6-7-2"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-7-6"
+       inkscape:connection-end="#path1-4-9-2-8"
+       inkscape:transform-center-x="-282.30348"
+       inkscape:transform-center-y="90.611344" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1425.1413,177.4725 -0.063,-16.92358"
+       id="path13-5-2-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-2-8"
+       inkscape:connection-end="#path1-0-5-8-1"
+       inkscape:transform-center-x="-281.9358"
+       inkscape:transform-center-y="44.595818" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1480.1231,134.61809 -50.251,19.00366"
+       id="path14-8-1-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1-2"
+       inkscape:connection-end="#path1-0-5-8-1"
+       inkscape:transform-center-x="-311.82374"
+       inkscape:transform-center-y="19.705026" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1369.1643,134.47586 51.0766,19.15883"
+       id="path15-1-4-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6-5"
+       inkscape:connection-end="#path1-0-5-8-1"
+       inkscape:transform-center-x="-251.5287"
+       inkscape:transform-center-y="19.640382" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1368.3143,135.92527 52.878,43.39752"
+       id="path16-5-5-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-6-5"
+       inkscape:connection-end="#path1-4-9-2-8"
+       inkscape:transform-center-x="-251.57942"
+       inkscape:transform-center-y="33.209138" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1480.9918,136.08282 -51.887,43.21171"
+       id="path17-3-0-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-1-2"
+       inkscape:connection-end="#path1-4-9-2-8"
+       inkscape:transform-center-x="-311.87446"
+       inkscape:transform-center-y="33.273782" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-9"
+       cy="17.990337"
+       cx="1544.1589"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-692"
+       cy="132.66545"
+       cx="1485.017"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1541.8138,22.537452 1487.3621,128.11834"
+       id="path2-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-9"
+       inkscape:connection-end="#path1-5-692" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-7"
+       cy="132.79474"
+       cx="1605.6071"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1490.1685,132.67097 110.2871,0.11825"
+       id="path3-72"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-692"
+       inkscape:connection-end="#path1-5-3-7" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-8"
+       cy="82.883865"
+       cx="1544.7928"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-8"
+       cy="110.0214"
+       cx="1544.8943"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1603.1924,128.28349 1546.5735,22.501586"
+       id="path11-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-7"
+       inkscape:connection-end="#path1-9" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1544.2088,23.097113 0.5342,54.679976"
+       id="path12-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-9"
+       inkscape:connection-end="#path1-4-8" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1544.8119,87.990829 0.063,16.923611"
+       id="path13-54"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-8"
+       inkscape:connection-end="#path1-0-8" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1489.8301,130.84525 50.251,-19.00364"
+       id="path14-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-692"
+       inkscape:connection-end="#path1-0-8" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1600.789,130.98748 -51.0766,-19.15882"
+       id="path15-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-7"
+       inkscape:connection-end="#path1-0-8" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1601.6389,129.53806 1548.761,86.140542"
+       id="path16-02"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-end="#path1-4-8"
+       inkscape:connection-start="#path1-5-3-7" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1488.9614,129.38051 51.887,-43.211708"
+       id="path17-87"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-692"
+       inkscape:connection-end="#path1-4-8" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-3"
+       cy="-247.57231"
+       cx="-1667.1089"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-4"
+       cy="-132.8972"
+       cx="-1726.2509"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1669.454,243.0252 54.4517,-105.58088"
+       id="path2-1-48"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-3"
+       inkscape:connection-end="#path1-5-6-4" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-53"
+       cy="-132.76791"
+       cx="-1605.6608"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1721.0994,132.89168 -110.2871,-0.11824"
+       id="path3-6-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-4"
+       inkscape:connection-end="#path1-5-3-9-53" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-4"
+       cy="-182.67879"
+       cx="-1666.475"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-1"
+       cy="-155.54128"
+       cx="-1666.3735"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1608.0754,137.27916 56.6189,105.7819"
+       id="path11-3-02"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-53"
+       inkscape:connection-end="#path1-7-3" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1667.059,242.46554 -0.5341,-54.67998"
+       id="path12-6-75"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-3"
+       inkscape:connection-end="#path1-4-9-4" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1666.4559,177.57182 -0.063,-16.92358"
+       id="path13-5-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-4"
+       inkscape:connection-end="#path1-0-5-1" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1721.4377,134.71741 -50.251,19.00366"
+       id="path14-8-81"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-4"
+       inkscape:connection-end="#path1-0-5-1" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1610.4789,134.57518 51.0766,19.15883"
+       id="path15-1-09"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-53"
+       inkscape:connection-end="#path1-0-5-1" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1609.6289,136.02459 52.878,43.39752"
+       id="path16-5-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-53"
+       inkscape:connection-end="#path1-4-9-4" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1722.3064,136.18214 -51.887,43.21171"
+       id="path17-3-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-4"
+       inkscape:connection-end="#path1-4-9-4" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-48-8"
+       cy="18.295055"
+       cx="1785.3375"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-159.67048"
+       inkscape:transform-center-y="-106.52388" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-7-7"
+       cy="132.97017"
+       cx="1726.1956"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-100.52857"
+       inkscape:transform-center-y="8.1512382" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1782.9924,22.84217 -54.4517,105.58088"
+       id="path2-5-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48-8"
+       inkscape:connection-end="#path1-5-7-7"
+       inkscape:transform-center-x="-130.09953"
+       inkscape:transform-center-y="-49.186321" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-6-6"
+       cy="133.09946"
+       cx="1846.7856"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-221.1186"
+       inkscape:transform-center-y="8.280526" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1731.347,132.97569 110.2872,0.11824"
+       id="path3-4-69"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-7"
+       inkscape:connection-end="#path1-5-3-6-6"
+       inkscape:transform-center-x="-160.82359"
+       inkscape:transform-center-y="8.2158821" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-7-9"
+       cy="83.188599"
+       cx="1785.9714"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-160.30439"
+       inkscape:transform-center-y="-41.630348" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-4-0"
+       cy="110.3261"
+       cx="1786.0729"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-160.40583"
+       inkscape:transform-center-y="-14.492835" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1844.371,128.58821 1787.7521,22.806304"
+       id="path11-8-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-6"
+       inkscape:connection-end="#path1-48-8"
+       inkscape:transform-center-x="-190.39454"
+       inkscape:transform-center-y="-49.121677" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1785.3874,23.401831 0.5342,54.679992"
+       id="path12-9-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-48-8"
+       inkscape:connection-end="#path1-4-7-9"
+       inkscape:transform-center-x="-159.98744"
+       inkscape:transform-center-y="-74.077114" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1785.9905,88.295562 0.063,16.923578"
+       id="path13-0-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-7-9"
+       inkscape:connection-end="#path1-0-4-0"
+       inkscape:transform-center-x="-160.35511"
+       inkscape:transform-center-y="-28.061592" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1731.0087,131.14996 50.251,-19.00365"
+       id="path14-5-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-7"
+       inkscape:connection-end="#path1-0-4-0"
+       inkscape:transform-center-x="-130.4672"
+       inkscape:transform-center-y="-3.1707986" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1841.9676,131.29219 1790.891,112.13337"
+       id="path15-0-0"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-6"
+       inkscape:connection-end="#path1-0-4-0"
+       inkscape:transform-center-x="-190.76222"
+       inkscape:transform-center-y="-3.1061547" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1842.8175,129.84278 1789.9396,86.445275"
+       id="path16-0-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-6-6"
+       inkscape:connection-end="#path1-4-7-9"
+       inkscape:transform-center-x="-190.7115"
+       inkscape:transform-center-y="-16.674911" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1730.14,129.68523 51.887,-43.211695"
+       id="path17-8-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-7-7"
+       inkscape:connection-end="#path1-4-7-9"
+       inkscape:transform-center-x="-130.41648"
+       inkscape:transform-center-y="-16.739555" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-6-4"
+       cy="-133.07263"
+       cx="-1846.8394"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)"
+       inkscape:transform-center-x="-221.17231"
+       inkscape:transform-center-y="8.253701" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-7-3"
+       cy="133.1317"
+       cx="1846.7354"
+       rx="5.1515265"
+       ry="5.1070795" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-7-3-9"
+       cy="-247.90929"
+       cx="-1908.2372"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-6-4-1"
+       cy="-133.23416"
+       cx="-1967.3792"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1910.5823,243.36217 1965.034,137.78128"
+       id="path2-1-48-6"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-3-9"
+       inkscape:connection-end="#path1-5-6-4-1" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-3-9-53-5"
+       cy="-133.10487"
+       cx="-1846.7891"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 1962.2277,133.22864 1851.9406,133.1104"
+       id="path3-6-6-7"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-4-1"
+       inkscape:connection-end="#path1-5-3-9-53-5" />
+    <ellipse
+       style="fill:#d96e84;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-4-9-4-2"
+       cy="-183.01575"
+       cx="-1907.6033"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <ellipse
+       style="fill:#dabf6d;stroke:#000000;stroke-width:0.259753"
+       id="path1-0-5-1-0"
+       cy="-155.87823"
+       cx="-1907.5018"
+       rx="5.1515265"
+       ry="5.1070795"
+       transform="scale(-1)" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1849.2037,137.61612 56.6189,105.78192"
+       id="path11-3-02-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-53-5"
+       inkscape:connection-end="#path1-7-3-9" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1908.1873,242.80251 -0.5341,-54.67999"
+       id="path12-6-75-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-7-3-9"
+       inkscape:connection-end="#path1-4-9-4-2" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1907.5842,177.90878 -0.063,-16.92358"
+       id="path13-5-6-1"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-4-9-4-2"
+       inkscape:connection-end="#path1-0-5-1-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1962.566,135.05437 -50.251,19.00366"
+       id="path14-8-81-8"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-4-1"
+       inkscape:connection-end="#path1-0-5-1-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1851.6071,134.91214 51.0766,19.15883"
+       id="path15-1-09-3"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-53-5"
+       inkscape:connection-end="#path1-0-5-1-0" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1850.7572,136.36155 52.878,43.39752"
+       id="path16-5-9-9"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-3-9-53-5"
+       inkscape:connection-end="#path1-4-9-4-2" />
+    <path
+       style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:0.259753px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 1963.4347,136.5191 -51.887,43.21171"
+       id="path17-3-4-4"
+       inkscape:connector-type="polyline"
+       inkscape:connector-curvature="0"
+       inkscape:connection-start="#path1-5-6-4-1"
+       inkscape:connection-end="#path1-4-9-4-2" />
+    <ellipse
+       style="fill:#6da9da;fill-opacity:1;stroke:#000000;stroke-width:0.259753"
+       id="path1-5-7-7-7"
+       cy="133.30713"
+       cx="1967.3239"
+       rx="5.1515265"
+       ry="5.1070795"
+       inkscape:transform-center-x="-100.52857"
+       inkscape:transform-center-y="8.1512382" />
+  </g>
+</svg>

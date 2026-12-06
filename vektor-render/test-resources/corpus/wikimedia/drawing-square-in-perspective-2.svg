@@ -1,0 +1,27 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" 
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="837px" height="330px" version="1.1"
+  xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <defs>
+  <path id="lash" d="M 0 0 A 6 6 0 0 0 -2 -10" fill="none" stroke="black" stroke-width="2" />
+  <g id="eye">
+   <path fill="none" stroke="black" d="M -4 -27 L -58 0 -4 27" stroke-width="8" />
+   <ellipse cx="-18" cy="0" rx="16" ry="20" fill="none" stroke="black" stroke-width="3" />
+   <ellipse cx="-6" cy="0" rx="6" ry="8" />
+   <use xlink:href="#lash" transform="translate(-6 -29)" />
+   <use xlink:href="#lash" transform="translate(-12 -26)" />
+   <use xlink:href="#lash" transform="translate(-18 -23)" />
+   <use xlink:href="#lash" transform="translate(-24 -20)" />
+  </g>
+ </defs>
+ <rect fill="#F44" x="529" y="27" width="278" height="278" />
+ <path d="M 297 97 L 529 27 M 297 226 L 529 305 M 355 116 L 807 27 M 355 216 L 807 305" fill="none" stroke="#0DA7FF" stroke-width="6" />
+ <g opacity=".7066">
+  <path d="M 285 90 V 240 L 393 318 V 12 z" fill="#FBC25F" />
+  <rect x="393" y="12" width="27" height="306" fill="#FEB12B" />
+ </g>
+ <path d="M 297 97 L 297 226 355 216 355 116 z" fill="none" stroke="#FF4107" stroke-width="6" />
+ <path d="M 297 97 L 84 163 297 226 M 355 116 L 84 163 355 216" fill="none" stroke="#0DA7FF" stroke-width="6" />
+ <use xlink:href="#eye" transform="translate(84 163)" />
+</svg>

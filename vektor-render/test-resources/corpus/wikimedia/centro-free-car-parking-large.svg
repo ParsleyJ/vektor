@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   version="1.0"
+   width="114"
+   height="114"
+   id="svg2">
+  <defs
+     id="defs5" />
+  <rect
+     width="106.06306"
+     height="106.06307"
+     rx="16"
+     ry="16"
+     x="3.9684689"
+     y="3.9684689"
+     style="opacity:1;fill:#2a17ed;fill-opacity:1;fill-rule:nonzero;stroke:#2a17ed;stroke-width:7.93693781;stroke-linecap:butt;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
+     id="rect1873" />
+  <path
+     d="M 29,23 L 29,42.75 L 29,47.25 L 29,92 L 52,92 L 52,67 L 67,67 C 79.188,67 88.999998,58.191498 89,47.25 L 89,42.75 C 89,31.8085 79.187998,23 67,23 L 52,23 L 51,23 L 29,23 z M 52,38 L 59,38 C 62.878,38 66,41.122 66,45 C 66,48.878 62.878,52 59,52 L 52,52 L 52,38 z "
+     style="opacity:1;fill:white;fill-opacity:1;fill-rule:nonzero;stroke:black;stroke-width:0;stroke-linecap:butt;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
+     id="rect2762" />
+</svg>

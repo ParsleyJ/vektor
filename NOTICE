@@ -16,7 +16,7 @@ Third-party test material (NOT distributed in published artifacts):
   artifacts. The resvg test suite is distributed under its own license —
   see that repository for details.
 
-  This repository also vendors two additional test-SVG corpora under
+  This repository also vendors additional test-SVG corpora under
   `vektor-render/test-resources/corpus/`, used only as rendering-oracle
   fixtures in `:vektor-render`'s test sources (never shipped in artifacts).
   Their reference PNGs are rasterized by Chromium (see tools/oracle/):
@@ -28,3 +28,105 @@ Third-party test material (NOT distributed in published artifacts):
     wpt/    — a curated slice of web-platform-tests
               (https://github.com/web-platform-tests/wpt), 3-Clause BSD License,
               Copyright web-platform-tests contributors.
+
+    wikimedia/ — files from Wikimedia Commons, Category:Valid SVG
+              (https://commons.wikimedia.org/wiki/Category:Valid_SVG), CC0 or
+              public domain only, vendored unmodified. Per-file provenance
+              (file page, author, licence, SHA-1 of the vendored bytes):
+
+      1870-missouri-gubernatorial-election-results-map-by-county-lib-rep-color.svg
+        https://commons.wikimedia.org/wiki/File:1870_Missouri_gubernatorial_election_results_map_by_county_(Lib_Rep_Color).svg
+        author: (not stated in Commons metadata; see file page); licence: CC0 1.0; sha1: 47a430fa4cf54fdda8d811912cf1f7d5083c08cb
+      1965-virginia-lieutenant-gubernatorial-election-results-map-by-county.svg
+        https://commons.wikimedia.org/wiki/File:1965_Virginia_lieutenant_gubernatorial_election_results_map_by_county.svg
+        author: (not stated in Commons metadata; see file page); licence: CC0 1.0; sha1: a5abe589ef948a967a0cddcb9bb18fc2e3d75c20
+      1974-georgia-s-6th-congressional-district-election-county-map.svg
+        https://commons.wikimedia.org/wiki/File:1974_Georgia%27s_6th_congressional_district_election_county_map.svg
+        author: (not stated in Commons metadata; see file page); licence: CC0 1.0; sha1: f64ec49ee34026f3043cf3e9c5cd1b92d027609a
+      anycast-bm.svg
+        https://commons.wikimedia.org/wiki/File:Anycast-BM.svg
+        author: Easyas12c~commonswiki; licence: Public domain; sha1: 0d0857de59d87533dcf272fa06d8b211640f3e28
+      cartesian-to-hexagonal-x-affine-transformation.svg
+        https://commons.wikimedia.org/wiki/File:Cartesian_to_hexagonal_x_affine_transformation.svg
+        author: Smcgruer (talk) (Uploads); licence: CC0 1.0; sha1: 2a06bbf9eeaa265e8d027bb74753bddccb73ed15
+      centripetal.svg
+        https://commons.wikimedia.org/wiki/File:Centripetal.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: 300743122d98581bcc039d5a227e017ef9350370
+      centro-free-car-parking-large.svg
+        https://commons.wikimedia.org/wiki/File:Centro_free_car_parking_large.svg
+        author: Urocyon; licence: Public domain; sha1: e69414218be2cbf15bc1cda0bd53c9474ce64134
+      chain-of-triangular-bipyramid-graph.svg
+        https://commons.wikimedia.org/wiki/File:Chain_of_triangular_bipyramid_graph.svg
+        author: Dedhert.Jr; licence: Public domain; sha1: 187dadbb170ccfe32a8509afa8136e8ee82c10bc
+      chiavette1.svg
+        https://commons.wikimedia.org/wiki/File:Chiavette1.svg
+        author: TotalFailure (talk) (Uploads); licence: CC0 1.0; sha1: 1e49106d63b1fef05e7d3ce131eb368adacd38a6
+      denmark-road-sign-eo-f21-1.svg
+        https://commons.wikimedia.org/wiki/File:Denmark_road_sign_EO_F21_1.svg
+        author: (not stated in Commons metadata; see file page); licence: CC0 1.0; sha1: 533efa1c9c7358c471e2a105c67ff866715dee90
+      double-arrow.svg
+        https://commons.wikimedia.org/wiki/File:Double-arrow.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: 30be410c54a6438ec3d3da5ad2945d6c46815a6a
+      drawing-square-in-perspective-2.svg
+        https://commons.wikimedia.org/wiki/File:Drawing_Square_in_Perspective_2.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: ab562e57b9ae59ccbe0ac63641478958c8aa5b2f
+      elongated-parallipsoid.svg
+        https://commons.wikimedia.org/wiki/File:Elongated_Parallipsoid.svg
+        author: Komputerwiz (talk); licence: Public domain; sha1: 9697e36c3e7d28ddafb1198125d97dc63992bc14
+      first-5-weierstrass-factors-on-the-unit-interval.svg
+        https://commons.wikimedia.org/wiki/File:First_5_Weierstrass_factors_on_the_unit_interval.svg
+        author: Boriaj; licence: CC0 1.0; sha1: a8c10833a9bf4f4a752add5919e8838f8294cc4a
+      generic-protected-shackle.svg
+        https://commons.wikimedia.org/wiki/File:Generic-protected-shackle.svg
+        author: ProgrammingGeek; licence: Public domain; sha1: f13d148ec21742873a963434620c3a79c7b98ca2
+      global-distribution-of-lantana-camara.svg
+        https://commons.wikimedia.org/wiki/File:Global_distribution_of_Lantana_camara.svg
+        author: (not stated in Commons metadata; see file page); licence: CC0 1.0; sha1: 32454aeabca12248d02049ae41e2166259c84865
+      graph-of-triangular-bipyramid.svg
+        https://commons.wikimedia.org/wiki/File:Graph_of_triangular_bipyramid.svg
+        author: Dedhert.Jr; licence: Public domain; sha1: 6a163bb9b7deebdcd46d58eecfc3f1985314c02c
+      hiv-viron.svg
+        https://commons.wikimedia.org/wiki/File:HIV_Viron.svg
+        author: US National Institute of Health (redrawn by en:User:Carl Henderson); licence: Public domain; sha1: 4d481374ed563d8845848e7547695315e423fabf
+      irrotational-vector-field.svg
+        https://commons.wikimedia.org/wiki/File:Irrotational_vector_field.svg
+        author: Jan Krieg; licence: CC0 1.0; sha1: cfa5127f05bbede41ed0521cd272de0a608a27fe
+      japanese-scart-connector-pinout-color.svg
+        https://commons.wikimedia.org/wiki/File:Japanese_SCART_Connector_Pinout_Color.svg
+        author: (not stated in Commons metadata; see file page); licence: CC0 1.0; sha1: bbd114eb5acbdc38971d5dd267d9922b46605e88
+      kuranda-range.svg
+        https://commons.wikimedia.org/wiki/File:Kuranda_range.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: 94373e6cb50eae84356d7c1bec999633b2a73591
+      mexcoloured.svg
+        https://commons.wikimedia.org/wiki/File:Mexcoloured.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: 9651a49aa46f893f76bc9b021fcc1494e5e82205
+      najand.svg
+        https://commons.wikimedia.org/wiki/File:Najand.svg
+        author: Najand; licence: Public domain; sha1: d52bbfc8a13bd742684b17ed4870a6688298c519
+      northern-dobruja-in-rumania.svg
+        https://commons.wikimedia.org/wiki/File:Northern_Dobruja_in_Rumania.svg
+        author: Andrein (talk) (Uploads); licence: Public domain; sha1: 218a26577603cf041fe7d8d71128e05eb413fb51
+      oscilloscope.svg
+        https://commons.wikimedia.org/wiki/File:Oscilloscope.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: ac673125ddce2f44fb1bdcacbca68a7178e8a832
+      pairwise-sorting-network-for-16-inputs.svg
+        https://commons.wikimedia.org/wiki/File:Pairwise_Sorting_Network_for_16_inputs.svg
+        author: Florian Forster; licence: Public domain; sha1: 23234136744f3a61368125173deaf35c94be8f7c
+      political-regions-of-sudan-2008.svg
+        https://commons.wikimedia.org/wiki/File:Political_Regions_of_Sudan_(2008).svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: d13f35adedb942824b9cc1a93135908074d138e0
+      sam-loyd-s-trick-donkeys.svg
+        https://commons.wikimedia.org/wiki/File:Sam_Loyd%27s_Trick_Donkeys.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: 871a3d49e031893632dd7eed96f415809fe91d89
+      transylvania-2.svg
+        https://commons.wikimedia.org/wiki/File:Transylvania_2.svg
+        author: (not stated in Commons metadata; see file page); licence: Public domain; sha1: 27ca657aaeeabda87b04b0e9a3652ebe30791bd5
+      triangular-bipyramid-symmetric-net.svg
+        https://commons.wikimedia.org/wiki/File:Triangular_bipyramid_(symmetric_net).svg
+        author: Dedhert.Jr; licence: Public domain; sha1: 6f15d4012e0bea5eea6c51edddc5a5b7dc1a88bb
+      under-construction.svg
+        https://commons.wikimedia.org/wiki/File:Under_construction.svg
+        author: lunchscale (talk); licence: Public domain; sha1: 2e1c4baeb33689de5ccf0e886ddafe933ca73444
+      white-paper-bag.svg
+        https://commons.wikimedia.org/wiki/File:White_paper_bag.svg
+        author: Marsupilami; licence: Public domain; sha1: f219a6356c1a9d48e41ddad07878c2b3cf83a97e

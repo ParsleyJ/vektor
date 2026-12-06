@@ -12,6 +12,7 @@ Unlike the resvg suite, these PNGs are **committed** (not submodule-fetched), so
 |---|---|---|---|---|
 | `charm/` | [charm-icons](https://github.com/jaynewey/charm-icons) | MIT | breadth — real-world line icons | `square:256` |
 | `wpt/` | [web-platform-tests](https://github.com/web-platform-tests/wpt) `/svg` | BSD-3 | diagnostic — one feature per file | intrinsic, ≥128 |
+| `wikimedia/` | [Commons Category:Valid SVG](https://commons.wikimedia.org/wiki/Category:Valid_SVG) | CC0 / public domain | breadth — real-world maps, diagrams, illustrations | not yet rendered |
 
 ## Provenance / modifications
 
@@ -23,6 +24,12 @@ Unlike the resvg suite, these PNGs are **committed** (not submodule-fetched), so
   `pservers`. Reftest `<metadata>` is visually inert and kept as-is. Fixtures whose
   oracle PNG is near-blank under luma×alpha (e.g. `r=0` renders-nothing tests,
   black-only inheritance tests) were excluded.
+- **wikimedia/** — 32 unmodified files selected via the MediaWiki API: licence
+  CC0 or public domain only (extmetadata), ≤ 2 MB each; flags, coats of arms,
+  seals, logos and trademark-like art excluded, as are files with `<script>`,
+  `on*=` handlers, `foreignObject`, non-fragment `href`s, embedded images or text
+  (fonts are not pinned). Per-file provenance in `NOTICE`. Reference PNGs and a
+  suite test are pending (the pinned Chromium build is Linux-only).
 
 Floors are **advisory** until pinned against a real VeKTor build — see
 `tools/oracle/ORACLE_PIN.md` (§ Ratchet).
