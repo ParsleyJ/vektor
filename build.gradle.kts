@@ -42,15 +42,20 @@ val ktlintOverrides =
         "ktlint_standard_filename" to "disabled",
     )
 
+// Exclude only Gradle output dirs at a module root (every module, incl. the
+// build-logic included build, sits one level below the root). `**/build/**`
+// also matched the source package `com.parsleyj.vektor.build` (#362).
+val gradleBuildOutputDirs = arrayOf("build/**", "*/build/**")
+
 spotless {
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**")
+        targetExclude(*gradleBuildOutputDirs)
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintOverrides)
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**")
+        targetExclude(*gradleBuildOutputDirs)
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintOverrides)
     }
 }
