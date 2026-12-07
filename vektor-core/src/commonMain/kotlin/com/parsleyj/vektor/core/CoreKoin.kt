@@ -33,8 +33,8 @@ internal val corePipelineModule: Module =
         // The per-subtree projection memo (issue #75): a process-lifetime
         // single so its cache survives across renderTree() calls on
         // different SvgDocument instances that share subtrees. Tests
-        // inject a counting/disabled cache through VektorPipeline's
-        // constructor instead.
+        // inject a counting/disabled cache through
+        // BasicShapesProjectGeometry(cache) instead.
         single { ProjectionCache() }
         single<ProjectGeometry> { BasicShapesProjectGeometry(get()) }
     }

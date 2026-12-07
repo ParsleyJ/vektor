@@ -7,16 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.prepareSvg
-import com.parsleyj.vektor.render.prepareSvgUnloaded
 
 /**
- * The inputs of the last completed [prepareSvg], so a relaunch caused only by
+ * The inputs of the last completed [VektorRasterizer.prepareSvg], so a relaunch caused only by
  * the font key turning on can skip a load that already used the same inputs.
  * The font resolver counts only while the last load depended on it.
  */
@@ -62,7 +61,7 @@ internal fun producePreparedSvg(
     val stamp: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
     val fontKey = if (stamp.value?.dependsOnFontResolver == true) fontResolver else null
     return produceState(
-        initialValue = prepareSvgUnloaded(document, isSlot, onIssue),
+        initialValue = VektorRasterizer.prepareSvgUnloaded(document, isSlot, onIssue),
         document,
         assetResolver,
         slotKeys,
@@ -70,7 +69,7 @@ internal fun producePreparedSvg(
         fontKey,
     ) {
         if (stamp.value?.sameInputs(document, assetResolver, slotKeys, isSlot, fontResolver) == true) return@produceState
-        val loaded = prepareSvg(document, assetResolver, onIssue, isSlot, fontResolver)
+        val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, isSlot, fontResolver)
         value = loaded
         stamp.value = LoadStamp(document, assetResolver, slotKeys, isSlot, fontResolver, loaded.dependsOnFontResolver)
     }

@@ -4,10 +4,10 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -41,11 +41,12 @@ class FeImageDebugProbe {
             val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
             val actual =
                 runBlocking {
-                    rasterize(
-                        VektorParser.parse(svg.readText()).doc,
-                        IntSize(expected.width, expected.height),
-                        assetResolver = DataUriAssetResolver().chain(siblingResolver(svg.parent)),
-                    ).bitmap
+                    VektorRasterizer
+                        .rasterize(
+                            VektorParser.parse(svg.readText()).doc,
+                            IntSize(expected.width, expected.height),
+                            assetResolver = DataUriAssetResolver().chain(siblingResolver(svg.parent)),
+                        ).bitmap
                 }
             val data =
                 Image

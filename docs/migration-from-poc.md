@@ -87,7 +87,7 @@ Vektor(doc, slotResolver = { node ->
 // POC
 val bitmap = rasterize(document, IntSize(256, 256))
 
-// now — same shape, plus a bytes-returning convenience and BYO asset resolver
-val bitmap = rasterize(doc, IntSize(256, 256))
-val pngBytes = rasterizeToPng(doc, IntSize(256, 256))
+// now — methods of VektorRasterizer, plus a bytes-returning convenience and BYO asset resolver
+val bitmap = VektorRasterizer.rasterize(doc, IntSize(256, 256))
+val pngBytes = VektorRasterizer.rasterizeToPng(doc, IntSize(256, 256))
 ```

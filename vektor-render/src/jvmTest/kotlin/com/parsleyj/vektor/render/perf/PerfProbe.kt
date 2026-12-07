@@ -8,10 +8,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.documentFit
-import com.parsleyj.vektor.rasterize
-import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.platformTextMeasurer
 import kotlinx.coroutines.runBlocking
 import kotlin.system.measureNanoTime
@@ -19,7 +18,7 @@ import kotlin.test.Test
 
 /**
  * Hand-authored micro-benchmark for the soft performance targets,
- * measuring `renderTree` / `toCanvas` / `SvgRenderer.draw` /
+ * measuring `renderTree` / `toCanvas` / `VektorRasterizer.draw` /
  * `rasterize` (256×256) on a synthetic 100-node document, plus an approximate
  * retained-heap figure.
  *
@@ -53,16 +52,17 @@ class PerfProbe {
 
         val renderTreeMs = timeMillis { VektorPipeline.renderTree(doc) }
         val toCanvasMs = timeMillis { VektorPipeline.toCanvas(tree, fit) }
-        // Isolate SvgRenderer.draw inside one persistent draw scope so the figure
+        // Isolate VektorRasterizer.draw inside one persistent draw scope so the figure
         // reflects per-frame draw cost, not per-iteration CanvasDrawScope setup.
         val drawMs = ArrayList<Double>(DRAW_ITERS)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, drawSize) {
-            repeat(DRAW_WARMUP) { SvgRenderer.draw(this, canvasTree, measurer) }
+            repeat(DRAW_WARMUP) { VektorRasterizer.draw(this, canvasTree, measurer) }
             repeat(DRAW_ITERS) {
-                drawMs.add(measureNanoTime { SvgRenderer.draw(this, canvasTree, measurer) } / 1_000_000.0)
+                drawMs.add(measureNanoTime { VektorRasterizer.draw(this, canvasTree, measurer) } / 1_000_000.0)
             }
         }
-        val rasterizeMs = timeMillis(iterations = 50, warmup = 10) { runBlocking { rasterize(doc, IntSize(RENDER_PX, RENDER_PX)) } }
+        val rasterizeMs =
+            timeMillis(iterations = 50, warmup = 10) { runBlocking { VektorRasterizer.rasterize(doc, IntSize(RENDER_PX, RENDER_PX)) } }
 
         printStat("renderTree", renderTreeMs)
         printStat("toCanvas", toCanvasMs)

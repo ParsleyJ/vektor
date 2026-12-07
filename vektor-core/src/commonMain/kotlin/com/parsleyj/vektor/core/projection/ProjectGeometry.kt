@@ -56,7 +56,7 @@ import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Pipeline stage 3: project the (post-cascade, post-expand) [SvgDocument]
- * into a tree of [Renderable]s ready for the on-screen [SvgRenderer]
+ * into a tree of [Renderable]s ready for the on-screen renderer
  * or the off-screen rasterize path.
  *
  * The [isSlot] predicate routes a matched node into a [SlotMarker]
@@ -70,7 +70,7 @@ import kotlinx.collections.immutable.toPersistentList
  * stage reports a Warning [SvgIssue] and renders nothing; an un-cascaded
  * document falls back to SVG *initial* values (via [ResolvedStyle]'s
  * defaulting) instead of inherited ones. The canonical stage order is
- * stated once at [VektorPipeline.renderTree].
+ * stated once at [com.parsleyj.vektor.core.VektorPipeline.renderTree].
  */
 internal fun interface ProjectGeometry {
     operator fun invoke(

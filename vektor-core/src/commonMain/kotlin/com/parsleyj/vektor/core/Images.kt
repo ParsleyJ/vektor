@@ -238,7 +238,7 @@ public data class DecodedImage(
  *   (structural-sharing contract).
  *
  * **Usage**
- * Projection does not call this. `rasterize(...)` and the `Vektor`
+ * Projection does not call this. `VektorRasterizer.rasterize(...)` and the `Vektor`
  * composable wrap it automatically; call it explicitly only when
  * driving the pipeline manually (before `renderTree`).
  *

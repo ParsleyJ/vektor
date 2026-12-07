@@ -9,12 +9,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.fontResolverOf
-import com.parsleyj.vektor.rasterize
-import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.headless.RenderTestSupport.WIDE_CANVAS
 import com.parsleyj.vektor.render.headless.RenderTestSupport.rasterizeToPixels
 import kotlinx.coroutines.runBlocking
@@ -79,7 +78,7 @@ internal class FontResolverRenderTest {
     public fun `miss warns once and falls back to the generic`() {
         val resolver = fontResolverOf(mapOf("Brand" to mono))
         val doc = document("Missing, monospace")
-        val result = runBlocking { rasterize(doc, WIDE_CANVAS, background = Color.White, fontResolver = resolver) }
+        val result = runBlocking { VektorRasterizer.rasterize(doc, WIDE_CANVAS, background = Color.White, fontResolver = resolver) }
         val warning = result.issues.single()
         assertEquals(Severity.Warning, warning.severity)
         assertTrue("Missing" in warning.message)
@@ -103,7 +102,14 @@ internal class FontResolverRenderTest {
         runBlocking {
             val doc = document("Brand")
             val resolver = fontResolverOf(mapOf("Brand" to mono))
-            assertFalse(rasterizeToPng(doc, WIDE_CANVAS, fontResolver = resolver).contentEquals(rasterizeToPng(doc, WIDE_CANVAS)))
+            assertFalse(
+                VektorRasterizer
+                    .rasterizeToPng(
+                        doc,
+                        WIDE_CANVAS,
+                        fontResolver = resolver,
+                    ).contentEquals(VektorRasterizer.rasterizeToPng(doc, WIDE_CANVAS)),
+            )
         }
 
     @Test
@@ -112,8 +118,8 @@ internal class FontResolverRenderTest {
         val byName = fontResolverOf(mapOf("Brand Mono" to mono))
         val recording = FontResolver { family, weight, style -> byName.resolve(family, weight, style).also { asked += family } }
         val doc = nestedImageDocument()
-        val withFonts = runBlocking { rasterize(doc, WIDE_CANVAS, background = Color.White, fontResolver = recording) }
-        val without = runBlocking { rasterize(doc, WIDE_CANVAS, background = Color.White) }
+        val withFonts = runBlocking { VektorRasterizer.rasterize(doc, WIDE_CANVAS, background = Color.White, fontResolver = recording) }
+        val without = runBlocking { VektorRasterizer.rasterize(doc, WIDE_CANVAS, background = Color.White) }
         assertTrue("Brand Mono" in asked, asked.toString())
         assertFalse(withFonts.bitmap.toPixelMap().samePixels(without.bitmap.toPixelMap()))
     }
@@ -136,7 +142,7 @@ internal class FontResolverRenderTest {
                     <image width="60" height="60" xlink:href="${svgDataUri(middle)}"/></svg>""",
                     ).doc
             }
-        runBlocking { rasterize(doc, WIDE_CANVAS, fontResolver = recording) }
+        runBlocking { VektorRasterizer.rasterize(doc, WIDE_CANVAS, fontResolver = recording) }
         assertTrue("Deep" in asked, asked.toString())
     }
 

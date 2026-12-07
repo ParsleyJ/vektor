@@ -2,7 +2,7 @@ package com.parsleyj.vektor
 
 /**
  * Output container for [encode] and the rasterize-to-bytes entries
- * ([rasterizeTo], [rasterizeToPng]).
+ * ([VektorRasterizer.rasterizeTo], [VektorRasterizer.rasterizeToPng]).
  *
  * - [PNG] is lossless; the `quality` parameter is ignored.
  * - [WEBP] and [JPEG] are lossy; `quality` (0..100, default 100) trades

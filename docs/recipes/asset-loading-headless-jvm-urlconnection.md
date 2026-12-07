@@ -1,7 +1,7 @@
 # Asset loading on headless JVM
 
 For server-side or build-time rasterize pipelines you depend on `:vektor-render`
-(no Compose runtime) and pass the resolver to `rasterize` / `rasterizeToPng`. The
+(no Compose runtime) and pass the resolver to `VektorRasterizer.rasterize` / `rasterizeToPng`. The
 implementation is the same JDK `java.net` approach as Desktop.
 
 ```kotlin
@@ -31,12 +31,12 @@ Usage — pass the resolver to the headless rasterize entry point:
 ```kotlin
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.rasterizeToPng
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
 
 suspend fun renderToPng(svgXml: String): ByteArray =
-    rasterizeToPng(
+    VektorRasterizer.rasterizeToPng(
         document = VektorParser.parse(svgXml).doc,
         size = IntSize(512, 512),
         assetResolver = DataUriAssetResolver().chain(HttpAssetResolver()),

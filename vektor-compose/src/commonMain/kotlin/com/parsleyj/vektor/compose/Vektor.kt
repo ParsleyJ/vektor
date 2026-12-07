@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
@@ -38,8 +39,6 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.title
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.render.prepareSvg
-import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
@@ -65,9 +64,9 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
 /**
  * Compose entry point — draw [document] into a [Canvas].
  *
- * `<image>` assets resolve asynchronously through the [prepareSvg] seam
+ * `<image>` assets resolve asynchronously through the [VektorRasterizer.prepareSvg] seam
  * (load + projection): the document renders immediately (seeded by
- * [prepareSvgUnloaded] so unresolved images reserve their bounds and
+ * [VektorRasterizer.prepareSvgUnloaded] so unresolved images reserve their bounds and
  * paint nothing), and a [produceState] keyed on [document] +
  * [assetResolver] + the slot inputs swaps in the loaded, prepared
  * document when its asset load completes. Documents without images
@@ -205,7 +204,7 @@ public fun Vektor(
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver) {
-            reportUnresolvedFonts(prepareSvgUnloaded(document, isSlot).tree, fontResolver, liveOnIssue)
+            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document, isSlot).tree, fontResolver, liveOnIssue)
         }
     }
     // One seam: load + project, async. Seeded with the synchronous projection

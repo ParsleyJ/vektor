@@ -15,17 +15,6 @@ public final class com/parsleyj/vektor/ImageFormat : java/lang/Enum {
 	public static fun values ()[Lcom/parsleyj/vektor/ImageFormat;
 }
 
-public final class com/parsleyj/vektor/RasterizeKt {
-	public static final fun encode (Landroidx/compose/ui/graphics/ImageBitmap;Lcom/parsleyj/vektor/ImageFormat;I)[B
-	public static synthetic fun encode$default (Landroidx/compose/ui/graphics/ImageBitmap;Lcom/parsleyj/vektor/ImageFormat;IILjava/lang/Object;)[B
-	public static final fun rasterize-hAxlKmo (Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rasterize-hAxlKmo$default (Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static final fun rasterizeTo-7Y_CsSY (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rasterizeTo-7Y_CsSY$default (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static final fun rasterizeToPng-thA4TPc (Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rasterizeToPng-thA4TPc$default (Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
 public final class com/parsleyj/vektor/RasterizeResult {
 	public static final field $stable I
 	public fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;Ljava/util/List;)V
@@ -40,11 +29,33 @@ public final class com/parsleyj/vektor/RasterizeResult {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/parsleyj/vektor/RasterizeSvgKt {
-	public static final fun rasterizeSvg-hAxlKmo (Ljava/lang/String;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rasterizeSvg-hAxlKmo$default (Ljava/lang/String;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static final fun rasterizeSvgTo-A07QQ4I (Ljava/lang/String;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rasterizeSvgTo-A07QQ4I$default (Ljava/lang/String;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+public class com/parsleyj/vektor/VektorRasterizer {
+	public static final field $stable I
+	public static final field Default Lcom/parsleyj/vektor/VektorRasterizer$Default;
+	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
+	public static synthetic fun draw$default (Lcom/parsleyj/vektor/VektorRasterizer;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
+	public final fun prepareSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/render/PreparedSvg;
+	public static synthetic fun prepareSvgUnloaded$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/parsleyj/vektor/render/PreparedSvg;
+	public final fun rasterize-hAxlKmo (Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterize-hAxlKmo$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Ljava/lang/String;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/ImageDecoder;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rasterizeSvg-hAxlKmo (Ljava/lang/String;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterizeSvg-hAxlKmo$default (Lcom/parsleyj/vektor/VektorRasterizer;Ljava/lang/String;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rasterizeSvgTo-A07QQ4I (Ljava/lang/String;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterizeSvgTo-A07QQ4I$default (Lcom/parsleyj/vektor/VektorRasterizer;Ljava/lang/String;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rasterizeTo-7Y_CsSY (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterizeTo-7Y_CsSY$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/ImageFormat;ILandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rasterizeToPng-thA4TPc (Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rasterizeToPng-thA4TPc$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;JLandroidx/compose/ui/unit/Density;JLandroidx/compose/foundation/layout/PaddingValues;Lcom/parsleyj/vektor/core/AssetResolver;Lcom/parsleyj/vektor/FontResolver;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/parsleyj/vektor/VektorRasterizer$Default : com/parsleyj/vektor/VektorRasterizer {
+}
+
+public final class com/parsleyj/vektor/VektorRasterizerKt {
+	public static final fun encode (Landroidx/compose/ui/graphics/ImageBitmap;Lcom/parsleyj/vektor/ImageFormat;I)[B
+	public static synthetic fun encode$default (Landroidx/compose/ui/graphics/ImageBitmap;Lcom/parsleyj/vektor/ImageFormat;IILjava/lang/Object;)[B
 }
 
 public final class com/parsleyj/vektor/render/DefaultImageDecoder : com/parsleyj/vektor/core/ImageDecoder {
@@ -67,20 +78,6 @@ public final class com/parsleyj/vektor/render/PreparedSvg {
 	public final fun getDependsOnFontResolver ()Z
 	public final fun getTree ()Ljava/util/List;
 	public final fun getViewBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
-}
-
-public final class com/parsleyj/vektor/render/PreparedSvgKt {
-	public static final fun prepareSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/render/PreparedSvg;
-	public static synthetic fun prepareSvgUnloaded$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/parsleyj/vektor/render/PreparedSvg;
-}
-
-public final class com/parsleyj/vektor/render/SvgRenderer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/parsleyj/vektor/render/SvgRenderer;
-	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
-	public static synthetic fun draw$default (Lcom/parsleyj/vektor/render/SvgRenderer;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
 }
 
 public abstract interface class com/parsleyj/vektor/render/TreeRenderer {

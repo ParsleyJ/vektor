@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.DataUriAssetResolver
@@ -47,7 +48,7 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  * cross-module pipeline stages.
  *
  * These tests live in `:vektor-render`'s `jvmTest` so the `internal`-ctor
- * [PreparedSvg] and the suspend [prepareSvg] / synchronous [prepareSvgUnloaded]
+ * [PreparedSvg] and the suspend [VektorRasterizer.prepareSvg] / synchronous [VektorRasterizer.prepareSvgUnloaded]
  * factories are visible without any Compose runtime.
  */
 class PreparedSvgTest {
@@ -75,7 +76,7 @@ class PreparedSvgTest {
     fun `prepareSvg produces the non-empty viewBox-space projection of the document`() {
         val doc = greenCircleDoc()
 
-        val prepared = runBlocking { prepareSvg(doc, DataUriAssetResolver()) }
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
 
         // The seam's tree must be the SAME viewBox-space projection the
         // hand-assembled `loadAssets → renderTree` chain produces today — the
@@ -96,7 +97,7 @@ class PreparedSvgTest {
     fun `prepareSvgUnloaded produces the synchronous projection of the unloaded document`() {
         val doc = greenCircleDoc()
 
-        val prepared = prepareSvgUnloaded(doc)
+        val prepared = VektorRasterizer.prepareSvgUnloaded(doc)
 
         // The synchronous seed must equal `renderTree` of the UNLOADED doc
         // (no loadAssets) — the immediate-render contract's frame-0 projection.
@@ -113,8 +114,8 @@ class PreparedSvgTest {
     fun `prepareSvg threads isSlot into projection so matched nodes become slot markers`() {
         val doc = greenCircleDoc(circleId = "x")
 
-        val withSlot = runBlocking { prepareSvg(doc, DataUriAssetResolver(), isSlot = { it.id == "x" }) }
-        val withoutSlot = runBlocking { prepareSvg(doc, DataUriAssetResolver()) }
+        val withSlot = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver(), isSlot = { it.id == "x" }) }
+        val withoutSlot = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
 
         assertTrue(
             withSlot.tree.hasSlotMarker(),
@@ -131,7 +132,7 @@ class PreparedSvgTest {
     @Test
     fun `draw maps the tree by fit and renders the shape into the canvas`() {
         val doc = greenCircleDoc()
-        val prepared = runBlocking { prepareSvg(doc, DataUriAssetResolver()) }
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
         val fit = identityFitFor(doc, width = 100, height = 100)
 
         val pixels =
@@ -156,7 +157,7 @@ class PreparedSvgTest {
     @Test
     fun `canvasTree applies fit and equals the tree's toCanvas projection`() {
         val doc = greenCircleDoc()
-        val prepared = runBlocking { prepareSvg(doc, DataUriAssetResolver()) }
+        val prepared = runBlocking { VektorRasterizer.prepareSvg(doc, DataUriAssetResolver()) }
         val fit = identityFitFor(doc, width = 100, height = 100)
 
         val canvasTree = prepared.canvasTree(fit)

@@ -3,7 +3,7 @@ package com.parsleyj.vektor.render.headless
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.rasterizeSvg
+import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -63,7 +63,7 @@ class MarkerPixelProofTest {
     fun `marker-start renders — pixel away from path is blue not white`() {
         val pixels =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     svgXml,
                     size = IntSize(200, 200),
                     background = Color.White,

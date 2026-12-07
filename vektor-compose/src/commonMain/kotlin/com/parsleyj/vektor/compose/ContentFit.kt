@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
  * the `Canvas` draw lambda; the cost is O(roots) affine math, so it is
  * deliberately not state-plumbed (resize triggers a redraw, not a
  * recomposition). The expensive projection is memoized upstream via
- * `remember(document) { renderTree() }`.
+ * `remember(document) { VektorPipeline.renderTree(document) }`.
  *
  * @param viewBox The `viewBox` rect of the `<svg>` root in user space, or `null`
  *   when the document declares none.

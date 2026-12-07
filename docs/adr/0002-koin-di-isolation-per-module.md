@@ -31,7 +31,7 @@ This ADR records it so it stops being re-derived (or mis-stated).
   containers are an implementation detail, not part of any module's surface.
 - ~~**Test substitution goes through `vektor-test-support`.**~~ Superseded by
   ADR-0030: tests construct the module class with Mokkery mocks.
-  `withModuleOverride` remains only until render migrates.
+  `withModuleOverride` was deleted once render migrated (#272 slice 3).
 
 ## Consequences
 

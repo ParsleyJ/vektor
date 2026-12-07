@@ -1,6 +1,7 @@
 # ADR-0030 — Module classes and constructor injection
 
-- Status: Accepted (2026-12-07)
+- Status: Accepted (2026-12-07); implemented in all three slices (parser,
+  core, render), `withModuleOverride` removed
 - Deciders: ParsleyJ
 - Updates: [ADR-0002](0002-koin-di-isolation-per-module.md) (resolution sites
   and test substitution)
@@ -36,7 +37,9 @@ Rulings by ParsleyJ (#272 grill, 2026-12-05/06):
 3. **One public class per module.**
    - parser: `parse`
    - core pipeline: `renderTree`, `toCanvas`
-   - renderer: `rasterize`, `rasterizeToPng`, `prepareSvg`
+   - renderer: `rasterize`, `rasterizeTo`, `rasterizeToPng`, `rasterizeSvg`,
+     `rasterizeSvgTo`, `prepareSvg`, `prepareSvgUnloaded`, and the former
+     `SvgRenderer.draw` (now `VektorRasterizer.draw`)
 
    The class names must not clash with the Compose function `Vektor()`.
 4. **Internal constructor plus a default instance.** Each class has an
@@ -81,6 +84,14 @@ be a constructor dependency of `VektorParser` itself. The module binds an
 internal `fun interface SvgParserFactory` instead, and `VektorParser` takes
 that factory by constructor. The per-call arguments are plain function
 arguments, not Koin parameters.
+
+In render (slice 3), the values that outlive a call carry the rasterizer
+that made them instead of resolving it again: `PreparedSvg` and the
+nested-SVG `SvgAwareImageDecoder` take the `VektorRasterizer` by internal
+constructor (so a nested `<image>` shares the outer call's projection cache),
+and `patternBrush` receives the calling `TreeRenderer` to draw its tile.
+`VektorRasterizer.Default` takes `VektorParser.Default` and
+`VektorPipeline.Default` through bindings in the render module.
 
 ## Mokkery probe (slice 1)
 

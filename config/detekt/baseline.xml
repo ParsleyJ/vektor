@@ -65,7 +65,7 @@
     <ID>LongMethod:PathDataParser.kt:internal fun parseSvgPathData: PathDataParse</ID>
     <ID>LongMethod:PatternResolution.kt:internal fun resolvePattern: ResolvedPaint</ID>
     <ID>LongMethod:ProjectGeometry.kt:BasicShapesProjectGeometry$private fun projectNode: Renderable?</ID>
-    <ID>LongMethod:Rasterize.kt:public suspend fun rasterize: RasterizeResult</ID>
+    <ID>LongMethod:VektorRasterizer.kt:VektorRasterizer$public suspend fun rasterize: RasterizeResult</ID>
     <ID>LongMethod:RenderWithEffect.skiko.kt:internal actual fun renderWithEffect</ID>
     <ID>LongMethod:RenderWithMask.android.kt:internal actual fun renderWithMask</ID>
     <ID>LongMethod:ShapeGeometry.kt:JoinWalker$fun advance</ID>

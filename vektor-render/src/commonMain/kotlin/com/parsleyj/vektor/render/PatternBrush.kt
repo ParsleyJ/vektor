@@ -28,8 +28,11 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
  * - **Skiko targets** (desktop/JVM, iOS, web): Skia `ImageShader` with
  *   `FilterTileMode.REPEAT` on both axes.
  * - **Android**: `BitmapShader` with `TileMode.REPEAT`.
+ *
+ * [tileRenderer] draws the tile content (the calling renderer itself).
  */
 internal expect fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     renderScale: Float,
+    tileRenderer: TreeRenderer,
 ): Brush

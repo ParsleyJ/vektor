@@ -5,6 +5,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.fontResolverOf
@@ -115,7 +116,7 @@ internal class FontMatchingTest {
     private suspend fun warnings(body: String): List<SvgIssue> {
         val doc = VektorParser.parse("""<svg viewBox="0 0 50 50">$body</svg>""").doc
         val resolver = fontResolverOf(mapOf("Known" to FontFamily.Monospace, "sans-serif" to FontFamily.Serif))
-        return buildList { reportUnresolvedFonts(prepareSvgUnloaded(doc).tree, resolver, ::add) }
+        return buildList { reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(doc).tree, resolver, ::add) }
     }
 
     private fun match(

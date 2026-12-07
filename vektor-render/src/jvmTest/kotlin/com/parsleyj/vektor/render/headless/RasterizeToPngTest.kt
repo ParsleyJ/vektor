@@ -6,14 +6,13 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterize
-import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.ssim.ssim
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
@@ -37,8 +36,8 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val (bitmap, pngBytes) =
             runBlocking {
-                val bmp = rasterize(doc, IntSize(100, 100), background = Color.White).bitmap
-                val bytes = rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
+                val bmp = VektorRasterizer.rasterize(doc, IntSize(100, 100), background = Color.White).bitmap
+                val bytes = VektorRasterizer.rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
                 bmp to bytes
             }
 
@@ -79,7 +78,7 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val pngBytes =
             runBlocking {
-                rasterizeToPng(doc, IntSize(100, 100), background = OPAQUE_BLUE)
+                VektorRasterizer.rasterizeToPng(doc, IntSize(100, 100), background = OPAQUE_BLUE)
             }
 
         val pixels = decodePng(pngBytes).toPixelMap()
@@ -104,7 +103,7 @@ class RasterizeToPngTest {
         val doc = greenCircleDocForPng()
         val pngBytes =
             runBlocking {
-                rasterizeToPng(doc, IntSize(200, 80), background = OPAQUE_BLUE)
+                VektorRasterizer.rasterizeToPng(doc, IntSize(200, 80), background = OPAQUE_BLUE)
             }
 
         val pixels = decodePng(pngBytes).toPixelMap()

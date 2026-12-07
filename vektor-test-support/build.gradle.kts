@@ -41,8 +41,6 @@ kotlin {
             // *main* configuration depends on test-support, so the main
             // graph stays core ← build ← test-support.
             api(projects.vektorBuild)
-            // Koin + Module parameters for the cross-module override helper.
-            implementation(libs.koin.core)
             // Helpers ARE assertions — `assertCloseTo`, `asPathLike`,
             // `IssueRecorder.assertNone` all call into kotlin.test, and
             // `nodeAs` is inline, so its body compiles at the call site.

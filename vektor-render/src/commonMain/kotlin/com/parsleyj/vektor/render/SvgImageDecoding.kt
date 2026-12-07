@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
-import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
@@ -10,7 +10,6 @@ import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.rasterize
 import kotlin.concurrent.Volatile
 import kotlin.math.ceil
 
@@ -39,6 +38,8 @@ import kotlin.math.ceil
  * explicit skips).
  */
 internal class SvgAwareImageDecoder(
+    // Parses and rasterizes the nested document; shares its projection cache.
+    private val rasterizer: VektorRasterizer,
     private val platform: ImageDecoder,
     private val resolver: AssetResolver,
     private val seen: Set<Int> = emptySet(),
@@ -59,7 +60,7 @@ internal class SvgAwareImageDecoder(
         if (hash in seen || seen.size >= MAX_SVG_IMAGE_DEPTH) return null
         val doc =
             try {
-                VektorParser.parse(text).doc
+                rasterizer.parser.parse(text).doc
             } catch (_: Exception) {
                 return null
             }
@@ -78,16 +79,17 @@ internal class SvgAwareImageDecoder(
                     ?.takeIf { it.unit != LengthUnit.PERCENT }
                     ?.resolve(ctxLen) != null
         val bitmap =
-            rasterize(
-                doc,
-                IntSize(
-                    ceil(w * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
-                    ceil(h * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
-                ),
-                assetResolver = resolver,
-                fontResolver = fontResolver,
-                imageDecoder = SvgAwareImageDecoder(platform, resolver, seen + hash, fontResolver),
-            ).bitmap
+            rasterizer
+                .rasterize(
+                    doc,
+                    IntSize(
+                        ceil(w * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
+                        ceil(h * scale).toInt().coerceIn(1, MAX_SVG_IMAGE_DIM),
+                    ),
+                    assetResolver = resolver,
+                    fontResolver = fontResolver,
+                    imageDecoder = SvgAwareImageDecoder(rasterizer, platform, resolver, seen + hash, fontResolver),
+                ).bitmap
         decodedSvg = true
         return DecodedImage(ceil(w).toInt(), ceil(h).toInt(), BitmapKey(bitmap), hasIntrinsicSize = hasIntrinsic)
     }

@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
@@ -17,8 +18,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterize
-import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
@@ -27,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Tests for the density + padding parameters of [rasterize].
+ * Tests for the density + padding parameters of [VektorRasterizer.rasterize].
  *
  * T1, T2, T4 and T5 pin the feature itself (pixel values, bitmap dimensions,
  * issue delivery); T3 is the regression pin that confirms `density=1` plus
@@ -237,7 +236,7 @@ class DensityPaddingRasterizeTest {
         val doc = greenCircleDoc()
         val pngBytes =
             runBlocking {
-                rasterizeToPng(
+                VektorRasterizer.rasterizeToPng(
                     document = doc,
                     size = IntSize(50, 50),
                     density = Density(2f),
@@ -353,7 +352,7 @@ private fun halfRectDoc(): SvgDocument =
  * Rasterize [doc] at [size] with an opaque white background and the given
  * [density] and [padding], forwarding [onIssue] for diagnostics.
  *
- * Calls [rasterize] directly (not [RenderTestSupport.rasterizeToPixels])
+ * Calls [VektorRasterizer.rasterize] directly (not [RenderTestSupport.rasterizeToPixels])
  * because the support helper does not expose the density/padding slots yet.
  */
 private fun rasterizeWithDensityPadding(
@@ -364,7 +363,7 @@ private fun rasterizeWithDensityPadding(
     onIssue: (SvgIssue) -> Unit = {},
 ): ImageBitmap =
     runBlocking {
-        rasterize(
+        VektorRasterizer.rasterize(
             document = doc,
             size = size,
             density = density,
@@ -384,7 +383,7 @@ private fun rasterizeWithBackground(
     background: Color,
 ): ImageBitmap =
     runBlocking {
-        rasterize(
+        VektorRasterizer.rasterize(
             document = doc,
             size = size,
             background = background,
