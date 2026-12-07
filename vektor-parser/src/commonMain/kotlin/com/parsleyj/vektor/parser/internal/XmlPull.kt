@@ -120,7 +120,11 @@ internal class XmlPull(
                             event = XmlEvent.TEXT
                             return event
                         }
-                        // <!DOCTYPE ... > or other declaration: skip.
+                        if (src.startsWith("<!DOCTYPE", pos)) {
+                            readDoctype()
+                            continue
+                        }
+                        // Other declaration: skip.
                         skipUntil(">")
                         continue
                     }
@@ -184,6 +188,34 @@ internal class XmlPull(
         pos = if (idx < 0) src.length else idx + needle.length
     }
 
+    /**
+     * Skips a `<!DOCTYPE ...>` declaration, recording the internal
+     * subset's general `<!ENTITY name "value">` declarations so later
+     * `&name;` references in attribute values and text expand (Illustrator
+     * exports put `style="&st0;"` on every shape, issue #358).
+     */
+    private fun readDoctype() {
+        val bracket = src.indexOf('[', pos)
+        val close = src.indexOf('>', pos)
+        if (bracket < 0 || close in 0 until bracket) {
+            skipUntil(">")
+            return
+        }
+        // ponytail: a "]>" inside an entity value ends the subset early; fine for real exports.
+        val subsetEnd = SUBSET_END.find(src, bracket)
+        val subset = src.substring(bracket + 1, subsetEnd?.range?.first ?: src.length)
+        for (m in ENTITY_DECL.findAll(subset)) {
+            val name = m.groupValues[1]
+            if (name in entities) continue // XML: the first declaration binds.
+            val value = decodeEntities(m.groupValues[3])
+            // Values are stored expanded; the cap stops nested declarations exhausting memory.
+            if (value.length <= MAX_ENTITY_LENGTH) entities[name] = value
+        }
+        pos = subsetEnd?.let { it.range.last + 1 } ?: src.length
+    }
+
+    private val entities = HashMap<String, String>()
+
     private fun skipSpaces() {
         while (pos < src.length && src[pos].isWhitespace()) pos++
     }
@@ -243,7 +275,7 @@ internal class XmlPull(
                     continue
                 }
                 val ent = s.substring(i + 1, semi)
-                val replacement = decodeOneEntity(ent)
+                val replacement = NAMED_ENTITIES[ent] ?: entities[ent] ?: decodeCharRef(ent)
                 if (replacement != null) {
                     out.append(replacement)
                     i = semi + 1
@@ -258,26 +290,25 @@ internal class XmlPull(
         }
         return out.toString()
     }
+}
 
-    private fun decodeOneEntity(ent: String): String? {
-        NAMED_ENTITIES[ent]?.let { return it }
-        if (!ent.startsWith("#")) return null
-        val codeStr = ent.substring(1)
-        val code =
-            if (codeStr.startsWith("x") || codeStr.startsWith("X")) {
-                codeStr.substring(1).toIntOrNull(16)
-            } else {
-                codeStr.toIntOrNull()
-            } ?: return null
-        if (code !in 0..0x10FFFF) return null
-        return buildString {
-            if (code <= 0xFFFF) {
-                append(code.toChar())
-            } else {
-                val n = code - 0x10000
-                append(((n shr 10) + 0xD800).toChar())
-                append(((n and 0x3FF) + 0xDC00).toChar())
-            }
+private fun decodeCharRef(ent: String): String? {
+    if (!ent.startsWith("#")) return null
+    val codeStr = ent.substring(1)
+    val code =
+        if (codeStr.startsWith("x") || codeStr.startsWith("X")) {
+            codeStr.substring(1).toIntOrNull(16)
+        } else {
+            codeStr.toIntOrNull()
+        } ?: return null
+    if (code !in 0..0x10FFFF) return null
+    return buildString {
+        if (code <= 0xFFFF) {
+            append(code.toChar())
+        } else {
+            val n = code - 0x10000
+            append(((n shr 10) + 0xD800).toChar())
+            append(((n and 0x3FF) + 0xDC00).toChar())
         }
     }
 }
@@ -294,3 +325,10 @@ private val NAMED_ENTITIES: Map<String, String> =
         "quot" to "\"",
         "apos" to "'",
     )
+
+/** A general entity declaration in a DOCTYPE internal subset (parameter entities don't match). */
+private val ENTITY_DECL = Regex("""<!ENTITY\s+([^\s%"']+)\s+(["'])([\s\S]*?)\2\s*>""")
+
+private val SUBSET_END = Regex("""\]\s*>""")
+
+private const val MAX_ENTITY_LENGTH = 65_536
