@@ -42,15 +42,22 @@ val ktlintOverrides =
         "ktlint_standard_filename" to "disabled",
     )
 
+// Spotless already skips each subproject's own build dir; these patterns cover
+// the root and build-logic/build. Never `**/build/**`: it also matched the
+// source package `com.parsleyj.vektor.build` (#362). Spotless walks the whole
+// root dir (ignoring .gitignore), so `.claude/**` keeps agent worktrees (and
+// their generated build outputs) out of a main-checkout spotlessApply.
+val gradleBuildOutputDirs = arrayOf("build/**", "*/build/**", ".claude/**")
+
 spotless {
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**")
+        targetExclude(*gradleBuildOutputDirs)
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintOverrides)
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**")
+        targetExclude(*gradleBuildOutputDirs)
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintOverrides)
     }
 }

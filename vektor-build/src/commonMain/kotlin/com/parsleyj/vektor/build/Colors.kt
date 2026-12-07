@@ -52,5 +52,4 @@ public fun hex(value: String): Color =
  * Throws [IllegalArgumentException] on unparseable input — use [Color.parse]
  * directly if you need a nullable result instead.
  */
-public fun color(css: String): Color =
-    requireNotNull(Color.parse(css)) { "not a valid CSS color: $css" }
+public fun color(css: String): Color = requireNotNull(Color.parse(css)) { "not a valid CSS color: $css" }

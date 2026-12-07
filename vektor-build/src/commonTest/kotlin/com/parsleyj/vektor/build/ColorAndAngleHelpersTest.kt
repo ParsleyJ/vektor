@@ -23,7 +23,10 @@ private fun assertResolvedEquals(
             assertEquals(expected.b, actual.b, CHANNEL_TOLERANCE)
             assertEquals(expected.a, actual.a, CHANNEL_TOLERANCE)
         }
-        is Color.CurrentColor -> fail("expected a resolved color but got CurrentColor")
+
+        is Color.CurrentColor -> {
+            fail("expected a resolved color but got CurrentColor")
+        }
     }
 }
 
