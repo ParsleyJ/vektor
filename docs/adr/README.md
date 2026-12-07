@@ -11,7 +11,9 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   file organization (public API at the package root, per-area `internal/`
   subpackages, file-size split signal)
 - [0002](0002-koin-di-isolation-per-module.md) — Koin DI isolation per module
-  (no shared global Koin; each module wires its own)
+  (no shared global Koin; each module wires its own); partly superseded by 0030
+- [0030](0030-module-classes-and-constructor-injection.md) — One public class
+  per module, constructor injection, Mokkery mocks in tests
 
 ## Build DSL
 

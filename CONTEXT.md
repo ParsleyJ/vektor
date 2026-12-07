@@ -19,7 +19,8 @@ entry points** at the short root `com.parsleyj.vektor.*`, **implementation** in
 `com.parsleyj.vektor.<module>.*`, and **private** code in
 `com.parsleyj.vektor.<module>.internal`. The full layout rule, the file-naming
 rule, and the rationale are recorded in **ADR-0001**; the per-module Koin DI
-isolation in **ADR-0002** (`docs/adr/`).
+isolation in **ADR-0002**, and the one-public-class-per-module shape with
+constructor injection in **ADR-0030** (`docs/adr/`).
 
 Visibility is **explicit** (issue #295): every library module compiles with
 `explicitApi()` in strict mode, so a main-source declaration must say `public`,
@@ -101,7 +102,7 @@ Deep detail lives in the code KDoc, not here.
 `<switch>` and `requiredFeatures` / `requiredExtensions` / `systemLanguage`
 resolve at parse time (after the cascade, before `Build.document`).
 Definitional elements are immune; a failing root `<svg>` yields an empty
-document. `systemLanguages` defaults to `["en"]`, overridable via `parse()`.
+document. `systemLanguages` defaults to `["en"]`, overridable via `VektorParser.parse()`.
 
 ### `<solidColor>` paint server (#225)
 
