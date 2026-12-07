@@ -1,6 +1,7 @@
 package com.parsleyj.vektor
 
 import com.parsleyj.vektor.build.ContainerScope
+import kotlinx.collections.immutable.ImmutableList
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import kotlin.test.Test
@@ -18,9 +19,22 @@ class BuildDslParityTest {
     }
 
     @Test
-    fun `every ContainerScope builder mirrors a Build factory`() {
+    fun `the detached set is exactly the DetachedBlock factories`() {
+        assertEquals(DETACHED.sorted(), detachedForms().map { it.name }.sorted())
+    }
+
+    @Test
+    fun `every detached form is its list factory with the list swapped for a block`() {
         val factories = Build::class.java.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
-        val missing = builders().filter { b -> factories.none { f -> mirrors(b, f) } }
+        val missing = detachedForms().filter { d -> factories.none { f -> detachedFrom(d, f) } }
+        assertEquals(emptyList(), missing.map(::describe), "detached forms with no matching list factory")
+    }
+
+    @Test
+    fun `every ContainerScope builder mirrors a Build factory or detached form`() {
+        val factories = Build::class.java.declaredMethods.filter { Modifier.isPublic(it.modifiers) }
+        // Both twins and detached forms carry one leading JVM parameter (scope / Build receiver).
+        val missing = builders().filter { b -> factories.none { f -> mirrors(b, f) } && detachedForms().none { d -> sameShape(b, d) } }
         assertEquals(emptyList(), missing.map(::describe), "DSL builders with no matching Build factory")
     }
 }
@@ -50,6 +64,32 @@ private val TWINS =
         "radialGradient",
     )
 
+private val DETACHED =
+    listOf("g", "defs", "symbol", "marker", "clipPath", "text", "linearGradient", "radialGradient", "svg")
+
+/** The generated `Build.name(..., block)` extensions (receiver first, block last). */
+private fun detachedForms(): List<Method> =
+    Class
+        .forName("com.parsleyj.vektor.BuildDetachedKt")
+        .declaredMethods
+        .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
+
+/** [detached] is [factory] minus one `ImmutableList` parameter, plus the `Build` receiver and a trailing block. */
+private fun detachedFrom(
+    detached: Method,
+    factory: Method,
+): Boolean {
+    val dParams = detached.parameterTypes.toList()
+    val fParams = factory.parameterTypes.toList()
+    return detached.name == factory.name &&
+        detached.returnType == factory.returnType &&
+        dParams.first() == Build::class.java &&
+        fParams.indices.any { listIndex ->
+            fParams[listIndex] == ImmutableList::class.java &&
+                dParams.drop(1).dropLast(1) == fParams.filterIndexed { i, _ -> i != listIndex }
+        }
+}
+
 private fun builders(): List<Method> =
     Class
         .forName("com.parsleyj.vektor.build.BuildDslKt")
@@ -66,5 +106,13 @@ private fun mirrors(
     builder.name == factory.name &&
         builder.returnType == factory.returnType &&
         builder.parameterTypes.drop(1) == factory.parameterTypes.toList()
+
+private fun sameShape(
+    builder: Method,
+    detached: Method,
+): Boolean =
+    builder.name == detached.name &&
+        builder.returnType == detached.returnType &&
+        builder.parameterTypes.drop(1) == detached.parameterTypes.drop(1)
 
 private fun describe(m: Method): String = "${m.name}(${m.parameterTypes.joinToString { it.simpleName }})"

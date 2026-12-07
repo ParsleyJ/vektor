@@ -496,7 +496,7 @@ public data class SvgUse internal constructor(
  * structure/symbol/with-transform fixture).
  *
  * The primary constructor is `internal`; mint via [Build.symbol] or
- * the `symbol(id) { ... }` DSL block.
+ * the `symbol(id = ...) { ... }` DSL block.
  */
 @ConsistentCopyVisibility
 public data class SvgSymbol internal constructor(

@@ -9,13 +9,16 @@ import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
 import com.google.devtools.ksp.processing.SymbolProcessorProvider
 import com.google.devtools.ksp.symbol.FileLocation
 import com.google.devtools.ksp.symbol.KSAnnotated
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.Location
 import com.google.devtools.ksp.symbol.NonExistLocation
 import java.io.File
 
-private const val ANNOTATION = "com.parsleyj.vektor.build.DslTwin"
+private const val TWIN = "com.parsleyj.vektor.build.DslTwin"
+private const val DETACHED = "com.parsleyj.vektor.build.DetachedBlock"
 private const val PACKAGE = "com.parsleyj.vektor.build"
+private const val BUILD_PACKAGE = "com.parsleyj.vektor"
 
 // Twins share the BuildDslKt JVM facade with the hand-written BuildDsl.kt, so moving them into
 // a generated file does not move their JVM ABI.
@@ -27,11 +30,22 @@ public class BuildTwinsProcessorProvider : SymbolProcessorProvider {
         BuildTwinsProcessor(environment.codeGenerator, environment.logger)
 }
 
+/** One generated function: its name, `name` to `Type = default` parameter texts, return type. */
+private class Signature(
+    val name: String,
+    val params: List<Pair<String, String>>,
+    val ret: String,
+)
+
 /**
- * Generates `BuildDslTwins.kt`: for every `Build.*` factory annotated with `@DslTwin`, a
- * `context(scope: ContainerScope)` twin with the identical parameter list (copied verbatim from
- * the source, defaults included) that calls the factory and appends the result to the scope.
- * A `block` parameter gains the `= {}` default the DSL form has always carried.
+ * Generates, from the hand-written factories in `Build.kt`:
+ * - `BuildDetached.kt`: for every list-overload factory annotated with `@DetachedBlock`, its
+ *   detached-block form `Build.name(..., block)` as an extension on `Build`: the factory's
+ *   parameters minus the collected list one, plus a trailing `block` run in a fresh scope whose
+ *   same-named list fills that parameter.
+ * - `BuildDslTwins.kt`: for every `@DslTwin` factory and every `@DetachedBlock(twin = true)`
+ *   detached form, a `context(scope: ContainerScope)` twin with the identical parameter list that
+ *   calls it and appends the result to the scope. A `block` parameter gains the `= {}` default.
  *
  * KSP exposes whether a parameter has a default but not the default expression, so parameter
  * text is read from the source file: one parameter per line, which ktlint already enforces.
@@ -46,48 +60,67 @@ internal class BuildTwinsProcessor(
     override fun process(resolver: Resolver): List<KSAnnotated> {
         if (done) return emptyList()
         done = true
-        val functions =
-            resolver
-                .getSymbolsWithAnnotation(ANNOTATION)
-                .filterIsInstance<KSFunctionDeclaration>()
-                // Source order, so the generated file is byte-stable across runs.
-                .sortedWith(compareBy({ it.containingFile?.filePath }, { location(it.location, it.simpleName.asString()).lineNumber }))
-                .toList()
-        if (functions.isEmpty()) return emptyList()
-        val sourceFiles = functions.mapNotNull { it.containingFile }.distinct()
-        val imports =
-            sourceFiles
-                .flatMap { File(it.filePath).readLines() }
-                .filter { it.startsWith("import ") }
-                .plus("import com.parsleyj.vektor.Build")
-                .filterNot { it.removePrefix("import ").substringBeforeLast('.') == PACKAGE }
-                .distinct()
-                .sorted()
-        val body = functions.joinToString("\n") { twin(it) }
+        val twinned = annotated(resolver, TWIN)
+        val detached = annotated(resolver, DETACHED)
+        if (twinned.isEmpty() && detached.isEmpty()) return emptyList()
+        val sources = (twinned + detached).mapNotNull { it.containingFile }.distinct()
+        val sourceImports = sources.flatMap { File(it.filePath).readLines() }.filter { it.startsWith("import ") }
+
+        val detachedForms = detached.map { it to detachedSignature(it) }
+        // Scopes are named only as annotation strings in Build.kt, which does not import them.
+        val scopeImports = detached.map { "import $PACKAGE.${argument(it, "scope")}" }
+        write(
+            sources,
+            BUILD_PACKAGE,
+            "BuildDetached",
+            "@file:kotlin.jvm.JvmName(\"BuildDetachedKt\")\n\n",
+            imports(sourceImports + scopeImports + "import kotlinx.collections.immutable.toPersistentList", BUILD_PACKAGE),
+            detachedForms.joinToString("\n") { (fn, sig) -> detachedForm(sig, argument(fn, "param")) },
+        )
+
+        val detachedTwins = detachedForms.filter { (fn, _) -> argument(fn, "twin") != "false" }.map { it.second }
+        val twinImports = sourceImports + "import com.parsleyj.vektor.Build" + detachedTwins.map { "import $BUILD_PACKAGE.${it.name}" }
+        write(
+            sources,
+            PACKAGE,
+            "BuildDslTwins",
+            JVM_FACADE,
+            imports(twinImports, PACKAGE),
+            (twinned.map(::signature) + detachedTwins).joinToString("\n") { twin(it) },
+        )
+        return emptyList()
+    }
+
+    private fun write(
+        sources: List<KSFile>,
+        pkg: String,
+        fileName: String,
+        header: String,
+        imports: List<String>,
+        body: String,
+    ) {
         val text =
             buildString {
-                append("// GENERATED by :vektor-build-ksp from the @DslTwin factories in Build.kt. Do not edit.\n")
-                append(JVM_FACADE)
-                append("package $PACKAGE\n\n")
+                append("// GENERATED by :vektor-build-ksp from the annotated factories in Build.kt. Do not edit.\n")
+                append(header)
+                append("package $pkg\n\n")
                 imports.forEach { append(it).append('\n') }
                 append('\n')
                 append(body)
             }
         codeGenerator
-            .createNewFile(Dependencies(false, *sourceFiles.toTypedArray()), PACKAGE, "BuildDslTwins")
+            .createNewFile(Dependencies(false, *sources.toTypedArray()), pkg, fileName)
             .bufferedWriter()
             .use { it.write(text) }
-        return emptyList()
     }
 
-    private fun twin(fn: KSFunctionDeclaration): String {
+    private fun signature(fn: KSFunctionDeclaration): Signature {
         val name = fn.simpleName.asString()
-        val names = fn.parameters.map { p -> requireNotNull(p.name?.asString()) { "unnamed parameter in Build.$name" } }
         val params =
-            fn.parameters.zip(names) { p, pName ->
+            fn.parameters.map { p ->
+                val pName = requireNotNull(p.name?.asString()) { "unnamed parameter in Build.$name" }
                 val loc = location(p.location, "Build.$name($pName)")
-                val decl = paramText(loc, pName, fileLines.getOrPut(loc.filePath) { File(loc.filePath).readLines() })
-                if (!p.hasDefault && pName == "block") "$pName: $decl = {}" else "$pName: $decl"
+                pName to paramText(loc, pName, fileLines.getOrPut(loc.filePath) { File(loc.filePath).readLines() })
             }
         val ret =
             fn.returnType
@@ -95,17 +128,91 @@ internal class BuildTwinsProcessor(
                 ?.declaration
                 ?.simpleName
                 ?.asString() ?: error("Build.$name needs a return type")
-        val args = names.joinToString(", ") { "$it = $it" }
-        logger.info("twin Build.$name")
+        return Signature(name, params, ret)
+    }
+
+    /** The factory's signature with the collected list parameter swapped for a trailing `block`. */
+    private fun detachedSignature(fn: KSFunctionDeclaration): Signature {
+        val sig = signature(fn)
+        val param = argument(fn, "param")
+        require(sig.params.any { it.first == param }) { "Build.${sig.name} has no parameter `$param` to collect into" }
+        val block = "block" to "context(${argument(fn, "scope")}) () -> Unit"
+        return Signature(sig.name, sig.params.filterNot { it.first == param } + block, sig.ret)
+    }
+
+    private fun detachedForm(
+        sig: Signature,
+        param: String,
+    ): String {
+        val scope =
+            sig.params
+                .last()
+                .second
+                .removePrefix("context(")
+                .substringBefore(')')
+        val args = sig.params.dropLast(1).joinToString("") { (n, _) -> "$n = $n, " } + "$param = inner.$param.toPersistentList()"
+        logger.info("detached Build.${sig.name}")
         return buildString {
-            append("/** Scope-appending twin of [Build.$name]: builds the node and appends it to this [ContainerScope]. */\n")
+            append("/**\n")
+            append(" * Detached-block form of [Build.${sig.name}]: runs [block] in a fresh [$scope] and passes the\n")
+            append(" * collected `$param`. The node is NOT appended to any surrounding scope: use it as an\n")
+            append(" * `SvgDocument.append` / `SvgDocument.replace` payload.\n")
+            append(" */\n")
+            append("public fun Build.${sig.name}(\n")
+            sig.params.forEach { (n, t) -> append("    $n: $t,\n") }
+            append("): ${sig.ret} {\n")
+            append("    val inner = $scope()\n")
+            append("    with(inner) { block() }\n")
+            append("    return ${sig.name}($args)\n")
+            append("}\n")
+        }
+    }
+
+    private fun twin(sig: Signature): String {
+        val args = sig.params.joinToString(", ") { "${it.first} = ${it.first}" }
+        logger.info("twin Build.${sig.name}")
+        return buildString {
+            append("/** Scope-appending twin of [Build.${sig.name}]: builds the node and appends it to this [ContainerScope]. */\n")
             append("context(scope: ContainerScope)\n")
-            append("public fun $name(\n")
-            params.forEach { append("    ").append(it).append(",\n") }
-            append("): $ret = Build.$name($args).also(scope.children::add)\n")
+            append("public fun ${sig.name}(\n")
+            sig.params.forEach { (n, t) -> append("    $n: $t").append(if (n == "block" && '=' !in t) " = {}" else "").append(",\n") }
+            append("): ${sig.ret} = Build.${sig.name}($args).also(scope.children::add)\n")
         }
     }
 }
+
+private fun annotated(
+    resolver: Resolver,
+    annotation: String,
+): List<KSFunctionDeclaration> =
+    resolver
+        .getSymbolsWithAnnotation(annotation)
+        .filterIsInstance<KSFunctionDeclaration>()
+        // Source order, so the generated files are byte-stable across runs.
+        .sortedWith(compareBy({ it.containingFile?.filePath }, { location(it.location, it.simpleName.asString()).lineNumber }))
+        .toList()
+
+/** Value of `@DetachedBlock`'s argument [name] on [fn], as source text (empty when absent). */
+private fun argument(
+    fn: KSFunctionDeclaration,
+    name: String,
+): String =
+    fn.annotations
+        .first { it.shortName.asString() == "DetachedBlock" }
+        .arguments
+        .firstOrNull { it.name?.asString() == name }
+        ?.value
+        ?.toString()
+        .orEmpty()
+
+private fun imports(
+    lines: List<String>,
+    ownPackage: String,
+): List<String> =
+    lines
+        .filterNot { it.removePrefix("import ").substringBeforeLast('.') == ownPackage }
+        .distinct()
+        .sorted()
 
 /**
  * The `Type = default` text of parameter [name], read from exactly the line KSP reports for it;
