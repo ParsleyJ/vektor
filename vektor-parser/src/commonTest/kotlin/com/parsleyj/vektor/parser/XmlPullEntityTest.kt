@@ -4,6 +4,8 @@ import com.parsleyj.vektor.parser.internal.XmlEvent
 import com.parsleyj.vektor.parser.internal.XmlPull
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Internal-subset general entities expand in attribute values and text
@@ -31,5 +33,47 @@ class XmlPullEntityTest {
         assertEquals("fill:#FFFFFF;stroke:red", p.attribute("style"))
         assertEquals(XmlEvent.TEXT, p.next())
         assertEquals("fill:#FFFFFF;&unknown;", p.text)
+    }
+
+    @Test
+    fun `external parameter and self-referencing entities stay literal`() {
+        val p =
+            XmlPull(
+                """<!DOCTYPE svg [<!ENTITY ext SYSTEM "x.ent"><!ENTITY % pe "a"><!ENTITY self "x&self;">""" +
+                    """<!ENTITY q "]>">]><svg a="&ext;" b="&pe;" c="&self;" d="&q;"/>""",
+            )
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals("&ext;", p.attribute("a"))
+        assertEquals("&pe;", p.attribute("b"))
+        assertEquals("x&self;", p.attribute("c"))
+        assertEquals("]>", p.attribute("d"))
+    }
+
+    @Test
+    fun `bracket in a quoted header literal or an unterminated subset skips as before`() {
+        val quoted = XmlPull("""<!DOCTYPE svg SYSTEM "a[b"><svg/>""")
+        assertEquals(XmlEvent.START, quoted.next())
+        assertEquals("svg", quoted.name)
+        val open = XmlPull("""<!DOCTYPE svg [<!ENTITY a "x"><svg c="&a;"/>""")
+        assertEquals(XmlEvent.START, open.next())
+        assertEquals("svg", open.name)
+        assertEquals("&a;", open.attribute("c"))
+    }
+
+    @Test
+    fun `repeated references to a large entity are bounded`() {
+        val big = "x".repeat(65_536)
+        val p = XmlPull("""<!DOCTYPE svg [<!ENTITY a "$big">]><svg s="${"&a;".repeat(100_000)}"/>""")
+        p.next()
+        assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
+    }
+
+    @Test
+    fun `nested declarations are bounded`() {
+        val decls =
+            (1..12).joinToString("") { n -> """<!ENTITY e$n "${"&e${n - 1};".repeat(10)}">""" }
+        val p = XmlPull("""<!DOCTYPE svg [<!ENTITY e0 "lol">$decls]><svg s="&e12;"/>""")
+        p.next()
+        assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
     }
 }

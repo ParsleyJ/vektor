@@ -1013,13 +1013,14 @@
 "structure/svg/not-UTF-8-encoding.svg" = 98
 # live 92.55: xmlns:x prefixed duplicates render; minor divergence.
 "structure/svg/mixed-namespaces.svg" = 90
-# live 94.63: partial ENTITY tolerance (content renders, entity dropped).
+# live 94.63: the markup-bearing entity expands as character data (elements are
+# not re-parsed from entity text), so only the frame renders.
 "structure/svg/elements-via-ENTITY-reference-2.svg" = 92
 "structure/svg/elements-via-ENTITY-reference-3.svg" = 92
 #
 # XML-robustness tail — explicitly OUT of #179's geometry scope (the
 # issue calls these out for a separate parser-infrastructure issue):
-"structure/svg/attribute-value-via-ENTITY-reference.svg" = "skip"  # 31.09 - XML ENTITY expansion not supported
+"structure/svg/attribute-value-via-ENTITY-reference.svg" = 99  # live 100.00 - internal-subset entity expansion (#358)
 "structure/svg/elements-via-ENTITY-reference-1.svg" = "skip"  # 31.09 - XML ENTITY expansion not supported
 "structure/svg/explicit-svg-namespace.svg" = "skip"  # 31.09 - namespace-prefixed <svg:*> elements not handled
 "structure/svg/xmlns-validation.svg" = "skip"  # 31.09 - xmlns URI validation not modeled

@@ -195,26 +195,30 @@ internal class XmlPull(
      * exports put `style="&st0;"` on every shape, issue #358).
      */
     private fun readDoctype() {
-        val bracket = src.indexOf('[', pos)
-        val close = src.indexOf('>', pos)
-        if (bracket < 0 || close in 0 until bracket) {
+        val bracket = findSubsetStart(src, pos + "<!DOCTYPE".length)
+        val subset = if (bracket < 0) null else scanSubset(src, bracket + 1)
+        if (subset == null) {
+            // No internal subset, or an unterminated one: skip as before.
             skipUntil(">")
             return
         }
-        // ponytail: a "]>" inside an entity value ends the subset early; fine for real exports.
-        val subsetEnd = SUBSET_END.find(src, bracket)
-        val subset = src.substring(bracket + 1, subsetEnd?.range?.first ?: src.length)
-        for (m in ENTITY_DECL.findAll(subset)) {
-            val name = m.groupValues[1]
-            if (name in entities) continue // XML: the first declaration binds.
-            val value = decodeEntities(m.groupValues[3])
-            // Values are stored expanded; the cap stops nested declarations exhausting memory.
-            if (value.length <= MAX_ENTITY_LENGTH) entities[name] = value
+        for ((name, raw) in subset.entities) {
+            // XML: the first declaration binds. Not yet bound while its own
+            // value decodes, so a self-reference stays literal.
+            if (name !in entities) entities[name] = decodeEntities(raw)
         }
-        pos = subsetEnd?.let { it.range.last + 1 } ?: src.length
+        pos = subset.end
     }
 
     private val entities = HashMap<String, String>()
+
+    /**
+     * Characters still allowed to come from declared-entity expansion,
+     * shared by declaration and use, so amplification (billion laughs, or
+     * one big entity referenced many times) stays bounded. Once spent,
+     * references are left literal.
+     */
+    private var expansionBudget: Int = EXPANSION_BUDGET
 
     private fun skipSpaces() {
         while (pos < src.length && src[pos].isWhitespace()) pos++
@@ -275,7 +279,9 @@ internal class XmlPull(
                     continue
                 }
                 val ent = s.substring(i + 1, semi)
-                val replacement = NAMED_ENTITIES[ent] ?: entities[ent] ?: decodeCharRef(ent)
+                val declared = entities[ent]?.takeIf { it.length <= expansionBudget }
+                if (declared != null) expansionBudget -= declared.length
+                val replacement = NAMED_ENTITIES[ent] ?: declared ?: decodeCharRef(ent)
                 if (replacement != null) {
                     out.append(replacement)
                     i = semi + 1
@@ -326,9 +332,128 @@ private val NAMED_ENTITIES: Map<String, String> =
         "apos" to "'",
     )
 
-/** A general entity declaration in a DOCTYPE internal subset (parameter entities don't match). */
-private val ENTITY_DECL = Regex("""<!ENTITY\s+([^\s%"']+)\s+(["'])([\s\S]*?)\2\s*>""")
+/** Upper bound on characters produced by declared-entity expansion per document. */
+private const val EXPANSION_BUDGET = 4_000_000
 
-private val SUBSET_END = Regex("""\]\s*>""")
+/** The internal general entities (name to raw literal value) of a DOCTYPE, and the offset just past it. */
+private class InternalSubset(
+    val entities: List<Pair<String, String>>,
+    val end: Int,
+)
 
-private const val MAX_ENTITY_LENGTH = 65_536
+/** A declaration token: a quoted literal (quotes stripped) or a bare word. */
+private class DeclToken(
+    val text: String,
+    val quoted: Boolean,
+)
+
+/** Index of the `[` opening the internal subset, scanning the DOCTYPE header from [from]; -1 if none. */
+private fun findSubsetStart(
+    src: String,
+    from: Int,
+): Int {
+    var i = from
+    while (i < src.length) {
+        when (src[i]) {
+            '"', '\'' -> {
+                val close = src.indexOf(src[i], i + 1)
+                if (close < 0) return -1
+                i = close
+            }
+
+            '[' -> {
+                return i
+            }
+
+            '>' -> {
+                return -1
+            }
+        }
+        i++
+    }
+    return -1
+}
+
+/**
+ * Linear scan of an internal subset starting at [from] (just past `[`) up
+ * to its closing `]>`. Returns `null` when the subset is unterminated.
+ */
+private fun scanSubset(
+    src: String,
+    from: Int,
+): InternalSubset? {
+    val found = ArrayList<Pair<String, String>>()
+    var i = from
+    while (i < src.length) {
+        when {
+            src[i] == ']' -> {
+                var j = i + 1
+                while (j < src.length && src[j].isWhitespace()) j++
+                if (j < src.length && src[j] == '>') return InternalSubset(found, j + 1)
+                i++
+            }
+
+            src.startsWith("<!--", i) -> {
+                val close = src.indexOf("-->", i + 4)
+                if (close < 0) return null
+                i = close + 3
+            }
+
+            src.startsWith("<!", i) || src.startsWith("<?", i) -> {
+                val tokens = ArrayList<DeclToken>()
+                i = scanDecl(src, i + 2, tokens)
+                if (i < 0) return null
+                entityOf(tokens)?.let(found::add)
+            }
+
+            else -> {
+                i++
+            }
+        }
+    }
+    return null
+}
+
+/** Tokenizes one markup declaration from [from] into [out]; returns the offset past its `>`, or -1. */
+private fun scanDecl(
+    src: String,
+    from: Int,
+    out: MutableList<DeclToken>,
+): Int {
+    var i = from
+    while (i < src.length) {
+        val c = src[i]
+        when {
+            c == '>' -> {
+                return i + 1
+            }
+
+            c == '"' || c == '\'' -> {
+                val close = src.indexOf(c, i + 1)
+                if (close < 0) return -1
+                out += DeclToken(src.substring(i + 1, close), quoted = true)
+                i = close + 1
+            }
+
+            c.isWhitespace() -> {
+                i++
+            }
+
+            else -> {
+                val start = i
+                while (i < src.length && !src[i].isWhitespace() && src[i] != '>' && src[i] != '"' && src[i] != '\'') i++
+                out += DeclToken(src.substring(start, i), quoted = false)
+            }
+        }
+    }
+    return -1
+}
+
+/** `ENTITY name "value"` as a pair; parameter (`%`) and external (`SYSTEM`/`PUBLIC`) entities give null. */
+private fun entityOf(tokens: List<DeclToken>): Pair<String, String>? {
+    if (tokens.size < 3 || tokens[0].quoted || tokens[0].text != "ENTITY") return null
+    val name = tokens[1]
+    val value = tokens[2]
+    if (name.quoted || name.text == "%" || !value.quoted) return null
+    return name.text to value.text
+}
