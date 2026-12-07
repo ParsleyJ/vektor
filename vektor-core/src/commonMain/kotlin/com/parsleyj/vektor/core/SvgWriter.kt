@@ -34,5 +34,5 @@ public data class SvgWriteResult(
 public fun writeSvg(doc: SvgDocument): SvgWriteResult {
     val scope = WriteScope()
     val svg = serialize(rootElement(doc.root, scope), scope)
-    return SvgWriteResult(svg, scope.issues.toList())
+    return SvgWriteResult(svg, scope.issuesSnapshot())
 }

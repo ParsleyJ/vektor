@@ -183,7 +183,7 @@ internal fun tupleSignatures(source: Source): List<Finding> =
             owner is KtDeclaration && isApi(owner) && (
                 owner is KtCallableDeclaration || owner is KtTypeAlias || owner is KtClassOrObject ||
                     owner is org.jetbrains.kotlin.psi.KtTypeParameter || owner is org.jetbrains.kotlin.psi.KtTypeConstraint
-            )
+            ) && !isPublishedPolygonPoints(type)
         }.mapNotNull { type ->
             val tuple =
                 type.collectDescendantsOfType<KtUserType>().any { userType ->
@@ -191,6 +191,15 @@ internal fun tupleSignatures(source: Source): List<Finding> =
                 }
             if (tuple) Finding(type, "tuple-in-signature") else null
         }
+
+// Replacing the vertex tuple would change the published constructor, property and data-class methods.
+private fun isPublishedPolygonPoints(type: KtTypeReference): Boolean {
+    val parameter = type.parent as? KtParameter ?: return false
+    val constructor = parameter.ownerFunction as? KtPrimaryConstructor ?: return false
+    return parameter.name == "points" && parameter.hasValOrVar() && type == parameter.typeReference &&
+        type.text == "ImmutableList<Pair<Length, Length>>" &&
+        constructor.getContainingClassOrObject().fqName?.asString() == "com.parsleyj.vektor.core.style.BasicShape.Polygon"
+}
 
 internal fun importedName(
     source: Source,

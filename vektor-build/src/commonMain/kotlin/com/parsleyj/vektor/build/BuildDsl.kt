@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.Style
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -70,7 +71,7 @@ public fun svg(
         SvgSvg(
             nodeId = NodeId.mint(),
             viewBox = viewBox,
-            children = inner.children.toPersistentList(),
+            children = inner.childrenSnapshot(),
             preserveAspectRatio = preserveAspectRatio,
             style = style,
             transform = transform,
@@ -89,7 +90,13 @@ public fun svg(
  */
 @VektorDsl
 public class ContainerScope internal constructor() {
-    internal val children: MutableList<SvgNode> = mutableListOf()
+    private val children: MutableList<SvgNode> = mutableListOf()
+
+    internal fun appendChild(child: SvgNode) {
+        children.add(child)
+    }
+
+    internal fun childrenSnapshot(): PersistentList<SvgNode> = children.toPersistentList()
 }
 
 /** Append a freshly minted [SvgImage] with an [ImageRef.Unresolved] href. */
@@ -123,13 +130,19 @@ public fun image(
  */
 @VektorDsl
 public class TextScope internal constructor() {
-    internal val runs: MutableList<SvgTextRun> = mutableListOf()
+    private val runs: MutableList<SvgTextRun> = mutableListOf()
+
+    internal fun appendRun(run: SvgTextRun) {
+        runs.add(run)
+    }
+
+    internal fun runsSnapshot(): PersistentList<SvgTextRun> = runs.toPersistentList()
 }
 
 /** Append literal character data to a [TextScope]. */
 context(scope: TextScope)
 public operator fun String.unaryPlus() {
-    scope.runs += SvgTextRun.Text(this)
+    scope.appendRun(SvgTextRun.Text(this))
 }
 
 /** Append a `<tspan>` run with its own pen controls and style layer. */
@@ -144,15 +157,16 @@ public fun tspan(
 ) {
     val inner = TextScope()
     with(inner) { block() }
-    scope.runs +=
+    scope.appendRun(
         SvgTextRun.Tspan(
             x = x,
             y = y,
             dx = dx,
             dy = dy,
-            runs = inner.runs.toPersistentList(),
+            runs = inner.runsSnapshot(),
             style = style,
-        )
+        ),
+    )
 }
 
 /**
@@ -163,7 +177,23 @@ public fun tspan(
  */
 @VektorDsl
 public class GradientScope internal constructor() {
-    internal val stops: MutableList<SvgStop> = mutableListOf()
+    private val stops: MutableList<SvgStop> = mutableListOf()
+
+    internal fun appendStop(
+        offset: Float,
+        color: Color,
+        opacity: Float,
+    ) {
+        val floor = stops.lastOrNull()?.offset ?: 0f
+        stops +=
+            SvgStop(
+                offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
+                stopColor = color,
+                stopOpacity = opacity,
+            )
+    }
+
+    internal fun stopsSnapshot(): PersistentList<SvgStop> = stops.toPersistentList()
 }
 
 /** Append one gradient stop to a [GradientScope]. */
@@ -173,11 +203,5 @@ public fun stop(
     color: Color,
     opacity: Float = 1f,
 ) {
-    val floor = scope.stops.lastOrNull()?.offset ?: 0f
-    scope.stops +=
-        SvgStop(
-            offset = offset.coerceIn(0f, 1f).coerceAtLeast(floor),
-            stopColor = color,
-            stopOpacity = opacity,
-        )
+    scope.appendStop(offset, color, opacity)
 }

@@ -107,7 +107,7 @@ internal fun parseHsl(
             1f
         }
     val rgb = hslToRgb(hue, sat, light)
-    return Color.Resolved(rgb.first, rgb.second, rgb.third, a)
+    return Color.Resolved(rgb.red, rgb.green, rgb.blue, a)
 }
 
 internal fun parseFunctionArgs(
@@ -169,11 +169,17 @@ internal fun parseHue(arg: String): Float? {
     return numStr.toFloatOrNull()
 }
 
-internal fun hslToRgb(
+private data class Rgb(
+    val red: Float,
+    val green: Float,
+    val blue: Float,
+)
+
+private fun hslToRgb(
     hueDeg: Float,
     sat: Float,
     light: Float,
-): Triple<Float, Float, Float> {
+): Rgb {
     val h = (((hueDeg % 360f) + 360f) % 360f) / 360f
     val q =
         if (light < 0.5f) {
@@ -185,7 +191,7 @@ internal fun hslToRgb(
     val r = hueToChannel(p, q, h + 1f / 3f)
     val g = hueToChannel(p, q, h)
     val b = hueToChannel(p, q, h - 1f / 3f)
-    return Triple(r, g, b)
+    return Rgb(red = r, green = g, blue = b)
 }
 
 internal fun hueToChannel(

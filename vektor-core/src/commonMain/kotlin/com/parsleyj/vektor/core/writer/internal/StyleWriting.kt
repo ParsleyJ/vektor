@@ -46,7 +46,7 @@ private val WRITTEN_PROPERTIES =
 internal fun styleAttributes(
     style: Style,
     report: (String) -> Unit,
-): List<Pair<String, String>> {
+): List<XmlAttribute> {
     presentationProps
         .filter { it.get(style) != null && it.cssName !in WRITTEN_PROPERTIES }
         .forEach {
@@ -87,7 +87,7 @@ private fun url(
     return null
 }
 
-private fun MutableList<Pair<String, String>>.strokeAndFill(
+private fun MutableList<XmlAttribute>.strokeAndFill(
     style: Style,
     report: (String) -> Unit,
 ) {
@@ -116,7 +116,7 @@ private fun MutableList<Pair<String, String>>.strokeAndFill(
 }
 
 // The enum names below lower-case to the CSS keyword the parser reads back.
-private fun MutableList<Pair<String, String>>.fontAndRest(style: Style) {
+private fun MutableList<XmlAttribute>.fontAndRest(style: Style) {
     attr("font-family", style.fontFamily)
     attr("font-size", style.fontSize?.let(::num))
     attr("font-weight", style.fontWeight?.toString())

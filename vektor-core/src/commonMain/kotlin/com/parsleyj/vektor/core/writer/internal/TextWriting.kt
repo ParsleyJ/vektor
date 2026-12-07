@@ -92,7 +92,7 @@ private fun run(
         is SvgTextRun.Tref -> {
             val attrs =
                 buildList {
-                    add("xlink:href" to "#${r.href}")
+                    attr("xlink:href", "#${r.href}")
                     attr("x", r.x?.let(::num))
                     attr("y", r.y?.let(::num))
                     attr(
@@ -124,7 +124,7 @@ private fun run(
         is SvgTextRun.TextPath -> {
             val attrs =
                 buildList {
-                    add("xlink:href" to "#${r.href}")
+                    attr("xlink:href", "#${r.href}")
                     attr(
                         "startOffset",
                         r.startOffset
@@ -196,7 +196,7 @@ private fun tspan(
 
 private fun runElement(
     name: String,
-    attributes: List<Pair<String, String>>,
+    attributes: List<XmlAttribute>,
     style: Style,
     children: List<XmlNode>,
     scope: WriteScope,

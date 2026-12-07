@@ -5,8 +5,11 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtCatchClause
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
+import org.jetbrains.kotlin.psi.KtTryExpression
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
+import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 private val broadCatchBoundaries: Set<String> =
     setOf(
@@ -25,13 +28,36 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
         val isBroad = importedName(source, type).substringAfterLast('.') in setOf("Exception", "Throwable")
         listOfNotNull(
             if (body != null && body.statements.isEmpty()) Finding(clause, "empty-catch", type) else null,
-            if (source.path !in broadCatchBoundaries && isBroad) {
+            if (isBroad && source.path !in broadCatchBoundaries && !isNestedSvgParseBoundary(source, clause, type)) {
                 Finding(clause, "broad-catch", type)
             } else {
                 null
             },
         )
     }
+
+private fun isNestedSvgParseBoundary(
+    source: Source,
+    clause: KtCatchClause,
+    type: String,
+): Boolean {
+    // The image-decoder contract maps nested parser failures to an unresolved image (null).
+    val path = "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/SvgImageDecoding.kt"
+    if (source.path != path || type != "Exception") {
+        return false
+    }
+    val function = clause.getStrictParentOfType<KtNamedFunction>() ?: return false
+    val attempt = clause.parent as? KtTryExpression ?: return false
+    return function.fqName?.asString() == "com.parsleyj.vektor.render.SvgAwareImageDecoder.decode" &&
+        function.valueParameters
+            .singleOrNull()
+            ?.typeReference
+            ?.text == "ByteArray" &&
+        attempt.tryBlock.statements
+            .singleOrNull()
+            ?.text == "rasterizer.parser.parse(text).doc" &&
+        (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "return null"
+}
 
 private val coroutineNames: Set<String> = setOf("GlobalScope", "runBlocking", "Dispatchers")
 

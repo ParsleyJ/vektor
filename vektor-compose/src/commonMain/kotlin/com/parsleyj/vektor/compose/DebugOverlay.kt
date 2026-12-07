@@ -315,6 +315,12 @@ public fun flashAlpha(
     fadeMillis: Long,
 ): Float = (1f - (now - start).toFloat() / (fadeMillis * 1_000_000f)).coerceIn(0f, 1f)
 
+/** A canvas-space flash highlight with its current fade multiplier. */
+internal data class FlashRect(
+    val rect: Rect,
+    val alpha: Float,
+)
+
 /**
  * Draws each flashed node's rect into [scope] as a FILLED highlight at its decaying
  * alpha.
@@ -326,14 +332,13 @@ public fun flashAlpha(
  */
 internal fun drawFlash(
     scope: DrawScope,
-    flashRects: List<Pair<Rect, Float>>,
+    flashRects: List<FlashRect>,
     color: Color,
 ) {
-    for (entry in flashRects) {
-        val rect = entry.first
-        val alpha = entry.second
+    for (flash in flashRects) {
+        val rect = flash.rect
         scope.drawRect(
-            color = color.copy(alpha = color.alpha * alpha),
+            color = color.copy(alpha = color.alpha * flash.alpha),
             topLeft = Offset(rect.x, rect.y),
             size = Size(rect.width, rect.height),
         )

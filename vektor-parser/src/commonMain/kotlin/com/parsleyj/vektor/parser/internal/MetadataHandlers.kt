@@ -106,7 +106,7 @@ internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
                 val startOrder = ctx.peekCssSourceOrder()
                 val rules = parseStyleSheet(text, startOrder)
                 ctx.advanceCssSourceOrder(rules.size)
-                ctx.cssRules.addAll(rules)
+                ctx.recordCssRules(rules)
                 emptyList()
             }
         }

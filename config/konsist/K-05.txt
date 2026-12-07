@@ -1,7 +1,0 @@
-vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/DebugOverlay.kt:drawFlash(DrawScope,List<Pair<Rect,Float>>,Color)/flashRects:tuple-in-signature@22bad80b05e950c9#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/paint/internal/CssColorParser.kt:hslToRgb(Float,Float,Float):tuple-in-signature@59fff9ef1cde4a38#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/BasicShape.kt:BasicShape/Polygon/Polygon/points:tuple-in-signature@524984fc75a3c6b6#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/NodeWriting.kt:element(String,SvgNode,WriteScope,List<Pair<String,String>>,Style?,List<XmlNode>)/attributes:tuple-in-signature@3d45cdcc4e4c2f43#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/StyleWriting.kt:styleAttributes(Style,(String)->Unit):tuple-in-signature@3d45cdcc4e4c2f43#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/Xml.kt:MutableList<Pair<String,String>>.attr(String,String?):tuple-in-signature@5bee35398ce7b475#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/Xml.kt:XmlNode/Element/Element/attributes:tuple-in-signature@3d45cdcc4e4c2f43#1

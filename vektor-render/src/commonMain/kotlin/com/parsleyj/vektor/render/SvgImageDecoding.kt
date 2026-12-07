@@ -12,6 +12,7 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.concurrent.Volatile
 import kotlin.math.ceil
+import kotlin.text.CharacterCodingException
 
 /**
  * An [ImageDecoder] that decodes SVG documents referenced by `<image>`
@@ -131,7 +132,7 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
     val text =
         try {
             bytes.decodeToString(throwOnInvalidSequence = true)
-        } catch (_: Exception) {
+        } catch (_: CharacterCodingException) {
             return null
         }
     val head = text.take(SVG_SNIFF_WINDOW)

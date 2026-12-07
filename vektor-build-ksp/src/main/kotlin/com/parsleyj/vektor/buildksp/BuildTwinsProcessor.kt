@@ -78,7 +78,7 @@ internal class BuildTwinsProcessor(
             BUILD_PACKAGE,
             "BuildDetached",
             "@file:kotlin.jvm.JvmName(\"BuildDetachedKt\")\n\n",
-            imports(sourceImports + scopeImports + "import kotlinx.collections.immutable.toPersistentList", BUILD_PACKAGE),
+            imports(sourceImports + scopeImports, BUILD_PACKAGE),
             detachedForms.joinToString("\n") { detachedForm(it.second, argument(it.first, "param")) },
         )
 
@@ -154,7 +154,7 @@ internal class BuildTwinsProcessor(
                 .second
                 .removePrefix("context(")
                 .substringBefore(')')
-        val args = sig.params.dropLast(1).joinToString("") { "${it.first} = ${it.first}, " } + "$param = inner.$param.toPersistentList()"
+        val args = sig.params.dropLast(1).joinToString("") { "${it.first} = ${it.first}, " } + "$param = inner.${param}Snapshot()"
         logger.info("detached Build.${sig.name}")
         return buildString {
             append("/**\n")
@@ -189,7 +189,7 @@ internal class BuildTwinsProcessor(
                         },
                     ).append(",\n")
             }
-            append("): ${sig.ret} = Build.${sig.name}($args).also(scope.children::add)\n")
+            append("): ${sig.ret} = Build.${sig.name}($args).also(scope::appendChild)\n")
         }
     }
 }

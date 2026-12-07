@@ -3,12 +3,18 @@ package com.parsleyj.vektor.core.writer.internal
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 
+/** A named attribute in the writer's ordered XML output. */
+internal data class XmlAttribute(
+    val name: String,
+    val value: String,
+)
+
 /** A node of the small XML tree the writer builds before serialising it. */
 internal sealed interface XmlNode {
     /** An element with ordered [attributes] and [children]. */
     public data class Element(
         val name: String,
-        val attributes: List<Pair<String, String>>,
+        val attributes: List<XmlAttribute>,
         val children: List<XmlNode> = emptyList(),
     ) : XmlNode
 
@@ -20,7 +26,9 @@ internal sealed interface XmlNode {
 
 /** Collects the writer's issues (ADR-0027 §1). */
 internal class WriteScope {
-    internal val issues: MutableList<SvgIssue> = mutableListOf()
+    private val issues: MutableList<SvgIssue> = mutableListOf()
+
+    internal fun issuesSnapshot(): List<SvgIssue> = issues.toList()
 
     /** Report that [what] on [element] was left out of the output. */
     internal fun unsupported(
@@ -64,8 +72,8 @@ private fun appendNode(
         is XmlNode.Element -> {
             sb.append('<').append(node.name)
             for (entry in node.attributes) {
-                val name = entry.first
-                val value = entry.second
+                val name = entry.name
+                val value = entry.value
                 if (!writable(node.name, name, value, scope)) {
                     continue
                 }
@@ -155,11 +163,11 @@ internal fun escapeAttribute(s: String): String =
         .replace("\t", "&#9;")
 
 /** Append `name="value"` unless [value] is null. */
-internal fun MutableList<Pair<String, String>>.attr(
+internal fun MutableList<XmlAttribute>.attr(
     name: String,
     value: String?,
 ) {
     if (value != null) {
-        add(name to value)
+        add(XmlAttribute(name, value))
     }
 }

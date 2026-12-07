@@ -38,7 +38,7 @@ internal fun rootElement(
     scope: WriteScope,
 ): XmlNode.Element {
     val svg = svgElement(root, scope)
-    return svg.copy(attributes = listOf("xmlns" to SVG_NS, "xmlns:xlink" to XLINK_NS) + svg.attributes)
+    return svg.copy(attributes = listOf(XmlAttribute("xmlns", SVG_NS), XmlAttribute("xmlns:xlink", XLINK_NS)) + svg.attributes)
 }
 
 private fun svgElement(
@@ -155,11 +155,11 @@ private fun leafElement(
 
         is SvgLine -> lineElement(node, scope)
 
-        is SvgPolygon -> element("polygon", node, scope, listOf("points" to points(node.points)), node.style)
+        is SvgPolygon -> element("polygon", node, scope, listOf(XmlAttribute("points", points(node.points))), node.style)
 
-        is SvgPolyline -> element("polyline", node, scope, listOf("points" to points(node.points)), node.style)
+        is SvgPolyline -> element("polyline", node, scope, listOf(XmlAttribute("points", points(node.points))), node.style)
 
-        is SvgPath -> element("path", node, scope, listOf("d" to pathData(node.d)), node.style)
+        is SvgPath -> element("path", node, scope, listOf(XmlAttribute("d", pathData(node.d))), node.style)
 
         is SvgImage -> imageElement(node, scope)
 
@@ -244,7 +244,7 @@ internal fun element(
     name: String,
     node: SvgNode,
     scope: WriteScope,
-    attributes: List<Pair<String, String>>,
+    attributes: List<XmlAttribute>,
     style: Style?,
     children: List<XmlNode> = emptyList(),
 ): XmlNode.Element {
@@ -254,7 +254,7 @@ internal fun element(
             addAll(attributes)
             attr("transform", transform(node.transform))
             style?.let { addAll(styleAttributes(it) { what -> scope.unsupported(name, node.id, what) }) }
-            node.data.forEach { add("data-${it.key}" to it.value) }
+            node.data.forEach { attr("data-${it.key}", it.value) }
         }
     return XmlNode.Element(name, all, children)
 }

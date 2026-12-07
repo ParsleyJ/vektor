@@ -343,7 +343,7 @@ public fun Vektor(
                                 if (a <= 0f) {
                                     null
                                 } else {
-                                    snap[id]?.let { it to a }
+                                    snap[id]?.let { FlashRect(rect = it, alpha = a) }
                                 }
                             }
                         drawFlash(this, flashRects, debug.flash.color)
@@ -430,7 +430,7 @@ public fun Vektor(
                                     if (a <= 0f) {
                                         null
                                     } else {
-                                        snap[id]?.let { it to a }
+                                        snap[id]?.let { FlashRect(rect = it, alpha = a) }
                                     }
                                 }
                             drawFlash(this, flashRects, debug.flash.color)
