@@ -3,12 +3,16 @@
 // passes vektor-core's outputs as friend modules to every compilation. Nothing
 // in the Kotlin sources declares this; see CONTEXT.md and that build file.
 //
-// The `@DslTwin` factories below are the source of truth for the scope-appending
-// DSL builders: :vektor-build-ksp generates their `context(ContainerScope)` twins
-// (BuildDslTwins.kt) from these parameter lists, one parameter per line.
+// The factories below are the source of truth for the generated builders, read
+// by :vektor-build-ksp from these parameter lists, one parameter per line:
+// - `@DetachedBlock` list overloads get their detached-block form
+//   `Build.name(..., block)` as an extension on `Build` (BuildDetached.kt);
+// - `@DslTwin` factories, and those detached forms unless `twin = false`, get
+//   their scope-appending `context(ContainerScope)` twins (BuildDslTwins.kt).
 package com.parsleyj.vektor
 
 import com.parsleyj.vektor.build.ContainerScope
+import com.parsleyj.vektor.build.DetachedBlock
 import com.parsleyj.vektor.build.DocumentScope
 import com.parsleyj.vektor.build.DslTwin
 import com.parsleyj.vektor.build.GradientScope
@@ -226,6 +230,7 @@ public object Build {
      * [runs] — the imperative form used by the parser. DSL consumers
      * use the `text(x, y) { +"content" }` block instead.
      */
+    @DetachedBlock(param = "runs", scope = "TextScope")
     public fun text(
         x: Float = 0f,
         y: Float = 0f,
@@ -249,6 +254,7 @@ public object Build {
      * The imperative form — used by the parser. DSL consumers use
      * `ContainerScope.g { ... }` instead.
      */
+    @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun g(
         children: ImmutableList<SvgNode>,
         style: Style = Style(),
@@ -262,6 +268,7 @@ public object Build {
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
+    @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun clipPath(
         children: ImmutableList<SvgNode>,
         id: String? = null,
@@ -317,6 +324,7 @@ public object Build {
      * stroke-width scaling (default) vs user space; [orient] selects rotation;
      * [viewBox]/[preserveAspectRatio] establish the content fit.
      */
+    @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun marker(
         children: ImmutableList<SvgNode>,
         id: String? = null,
@@ -431,6 +439,7 @@ public object Build {
      * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
+    @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun symbol(
         children: ImmutableList<SvgNode>,
         viewBox: Rect? = null,
@@ -466,6 +475,7 @@ public object Build {
      * defaults resolve them at projection). [href] accepts both
      * `"#base"` and the bare id.
      */
+    @DetachedBlock(param = "stops", scope = "GradientScope")
     public fun linearGradient(
         id: String? = null,
         x1: Length? = null,
@@ -495,6 +505,7 @@ public object Build {
         )
 
     /** Mint a fresh [SvgRadialGradient] — see [linearGradient] for the contract. */
+    @DetachedBlock(param = "stops", scope = "GradientScope")
     public fun radialGradient(
         id: String? = null,
         cx: Length? = null,
@@ -565,6 +576,7 @@ public object Build {
      * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
      * [children]. The imperative form — used by the parser.
      */
+    @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun defs(
         children: ImmutableList<SvgNode>,
         style: Style = Style(),
@@ -601,6 +613,7 @@ public object Build {
      * @param style Presentation attributes for the `<svg>` element.
      * @param transform Node-local affine applied before the canvas-fit transform.
      */
+    @DetachedBlock(param = "children", scope = "ContainerScope", twin = false)
     public fun svg(
         viewBox: Rect?,
         children: ImmutableList<SvgNode>,
@@ -650,248 +663,5 @@ public object Build {
                 "Build.document { ... } block must declare a root <svg>"
             }
         return SvgDocument.wrap(root)
-    }
-
-    /**
-     * Mint a fresh, detached [SvgG] by running [block] in a new
-     * [ContainerScope] and wrapping the collected children. Returns
-     * the node — it is NOT appended to any surrounding scope. Use
-     * the result as an [SvgDocument.append] or [SvgDocument.replace]
-     * payload. For scope-appending use the
-     * `context(ContainerScope) fun g(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun g(
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        id: String? = null,
-        href: String? = null,
-        block: context(ContainerScope) () -> Unit,
-    ): SvgG {
-        val inner = ContainerScope()
-        with(inner) { block() }
-        return g(inner.children.toPersistentList(), style, transform, id, href)
-    }
-
-    /**
-     * Mint a fresh, detached [SvgDefs] by running [block] in a new
-     * [ContainerScope] and wrapping the collected children. Returns
-     * the node — it is NOT appended to any surrounding scope. Use
-     * the result as an [SvgDocument.append] or [SvgDocument.replace]
-     * payload. For scope-appending use the
-     * `context(ContainerScope) fun defs(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun defs(
-        id: String? = null,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: context(ContainerScope) () -> Unit,
-    ): SvgDefs {
-        val inner = ContainerScope()
-        with(inner) { block() }
-        return defs(inner.children.toPersistentList(), style, transform, id)
-    }
-
-    /**
-     * Mint a fresh, detached [SvgSymbol] by running [block] in a new
-     * [ContainerScope] and wrapping the collected children. Returns
-     * the node — it is NOT appended to any surrounding scope. Use
-     * the result as an [SvgDocument.append] or [SvgDocument.replace]
-     * payload. For scope-appending use the
-     * `context(ContainerScope) fun symbol(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun symbol(
-        id: String? = null,
-        viewBox: Rect? = null,
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: context(ContainerScope) () -> Unit,
-    ): SvgSymbol {
-        val inner = ContainerScope()
-        with(inner) { block() }
-        return symbol(inner.children.toPersistentList(), viewBox, preserveAspectRatio, style, transform, id)
-    }
-
-    /**
-     * Mint a fresh, detached [SvgMarker] by running [block] in a new
-     * [ContainerScope] and wrapping the collected children.
-     *
-     * Returns the node detached — it is NOT appended to any surrounding scope.
-     * Use the result as an [SvgDocument.append] or [SvgDocument.replace] payload.
-     * For in-scope appending use the DSL-context `marker(...)` builder.
-     * See [Build.marker] (the `ImmutableList` overload) for parameter semantics.
-     */
-    @DslTwin public fun marker(
-        id: String? = null,
-        refX: Length = Length(0f, LengthUnit.USER),
-        refY: Length = Length(0f, LengthUnit.USER),
-        markerWidth: Length = Length(3f, LengthUnit.USER),
-        markerHeight: Length = Length(3f, LengthUnit.USER),
-        markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
-        orient: MarkerOrient = MarkerOrient.Angle(0f),
-        viewBox: Rect? = null,
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: context(ContainerScope) () -> Unit,
-    ): SvgMarker {
-        val inner = ContainerScope()
-        with(inner) { block() }
-        return marker(
-            children = inner.children.toPersistentList(),
-            id = id,
-            refX = refX,
-            refY = refY,
-            markerWidth = markerWidth,
-            markerHeight = markerHeight,
-            markerUnits = markerUnits,
-            orient = orient,
-            viewBox = viewBox,
-            preserveAspectRatio = preserveAspectRatio,
-            style = style,
-            transform = transform,
-        )
-    }
-
-    /**
-     * Mint a fresh, detached [SvgClipPath] by running [block] in a new
-     * [ContainerScope] and wrapping the collected children. Returns
-     * the node — it is NOT appended to any surrounding scope. Use
-     * the result as an [SvgDocument.append] or [SvgDocument.replace]
-     * payload. For scope-appending use the
-     * `context(ContainerScope) fun clipPath(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun clipPath(
-        id: String? = null,
-        units: ClipPathUnits = ClipPathUnits.USER_SPACE_ON_USE,
-        transform: Affine = Affine.identity(),
-        style: Style = Style(),
-        block: context(ContainerScope) () -> Unit,
-    ): SvgClipPath {
-        val inner = ContainerScope()
-        with(inner) { block() }
-        return clipPath(inner.children.toPersistentList(), id, units, style, transform)
-    }
-
-    /**
-     * Mint a fresh, detached [SvgText] by running [block] in a new
-     * [TextScope] and assembling the collected runs. Returns the node —
-     * it is NOT appended to any surrounding scope. Use the result as
-     * an [SvgDocument.append] or [SvgDocument.replace] payload. For
-     * scope-appending use the
-     * `context(ContainerScope) fun text(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun text(
-        x: Float = 0f,
-        y: Float = 0f,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        id: String? = null,
-        block: context(TextScope) () -> Unit,
-    ): SvgText {
-        val ts = TextScope()
-        with(ts) { block() }
-        return text(x, y, ts.runs.toPersistentList(), style, transform, id)
-    }
-
-    /**
-     * Mint a fresh, detached [SvgLinearGradient] by running [block] in a
-     * new [GradientScope] and assembling the collected stops. Returns the
-     * node — it is NOT appended to any surrounding scope. Use the result
-     * as an [SvgDocument.append] or [SvgDocument.replace] payload. For
-     * scope-appending use the
-     * `context(ContainerScope) fun linearGradient(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun linearGradient(
-        id: String? = null,
-        x1: Length? = null,
-        y1: Length? = null,
-        x2: Length? = null,
-        y2: Length? = null,
-        gradientUnits: GradientUnits? = null,
-        gradientTransform: Affine? = null,
-        spreadMethod: SpreadMethod? = null,
-        href: String? = null,
-        color: Color? = null,
-        block: context(GradientScope) () -> Unit,
-    ): SvgLinearGradient {
-        val gs = GradientScope()
-        with(gs) { block() }
-        return linearGradient(
-            id = id,
-            x1 = x1,
-            y1 = y1,
-            x2 = x2,
-            y2 = y2,
-            gradientUnits = gradientUnits,
-            gradientTransform = gradientTransform,
-            spreadMethod = spreadMethod,
-            href = href,
-            stops = gs.stops.toPersistentList(),
-            color = color,
-        )
-    }
-
-    /**
-     * Mint a fresh, detached [SvgRadialGradient] by running [block] in a
-     * new [GradientScope] and assembling the collected stops. Returns the
-     * node — it is NOT appended to any surrounding scope. Use the result
-     * as an [SvgDocument.append] or [SvgDocument.replace] payload. For
-     * scope-appending use the
-     * `context(ContainerScope) fun radialGradient(...)` builder generated from the `@DslTwin` factory.
-     */
-    @DslTwin public fun radialGradient(
-        id: String? = null,
-        cx: Length? = null,
-        cy: Length? = null,
-        r: Length? = null,
-        fx: Length? = null,
-        fy: Length? = null,
-        fr: Length? = null,
-        gradientUnits: GradientUnits? = null,
-        gradientTransform: Affine? = null,
-        spreadMethod: SpreadMethod? = null,
-        href: String? = null,
-        color: Color? = null,
-        block: context(GradientScope) () -> Unit,
-    ): SvgRadialGradient {
-        val gs = GradientScope()
-        with(gs) { block() }
-        return radialGradient(
-            id = id,
-            cx = cx,
-            cy = cy,
-            r = r,
-            fx = fx,
-            fy = fy,
-            fr = fr,
-            gradientUnits = gradientUnits,
-            gradientTransform = gradientTransform,
-            spreadMethod = spreadMethod,
-            href = href,
-            stops = gs.stops.toPersistentList(),
-            color = color,
-        )
-    }
-
-    /**
-     * Mint a fresh, detached [SvgSvg] by running [block] in a new
-     * [ContainerScope] and wrapping the collected children. Returns
-     * the node — it is NOT appended to any surrounding scope. Use
-     * the result as an [SvgDocument.append] or [SvgDocument.replace]
-     * payload. For scope-appending, declare the root inside
-     * `Build.document { svg(viewBox) { ... } }` instead.
-     */
-    public fun svg(
-        viewBox: Rect?,
-        style: Style = Style(),
-        transform: Affine = Affine.identity(),
-        preserveAspectRatio: PreserveAspectRatio = PreserveAspectRatio.DEFAULT,
-        id: String? = null,
-        block: context(ContainerScope) () -> Unit,
-    ): SvgSvg {
-        val inner = ContainerScope()
-        with(inner) { block() }
-        return svg(viewBox, inner.children.toPersistentList(), preserveAspectRatio, style, transform, id)
     }
 }
