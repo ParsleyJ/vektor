@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -9,7 +10,6 @@ import com.parsleyj.vektor.core.model.PatternUnits
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +37,7 @@ class PatternParseTest {
     fun `pattern parses id x y width height in user units`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><pattern id="p" x="5" y="10" width="20" height="15"/></svg>""",
                 )
             val pat =
@@ -58,7 +58,7 @@ class PatternParseTest {
     fun `pattern parses percentage lengths on width and height`() =
         runTest {
             val result =
-                parse("""<svg><pattern id="p" width="50%" height="25%"/></svg>""")
+                VektorParser.parse("""<svg><pattern id="p" width="50%" height="25%"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
                     result.doc.root.children
@@ -71,7 +71,7 @@ class PatternParseTest {
     @Test
     fun `unset pattern attrs stay null for href inheritance`() =
         runTest {
-            val result = parse("""<svg><pattern id="p"/></svg>""")
+            val result = VektorParser.parse("""<svg><pattern id="p"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
                     result.doc.root.children
@@ -91,7 +91,7 @@ class PatternParseTest {
     fun `patternUnits parses both keywords`() =
         runTest {
             val obb =
-                parse("""<svg><pattern id="p" patternUnits="objectBoundingBox"/></svg>""")
+                VektorParser.parse("""<svg><pattern id="p" patternUnits="objectBoundingBox"/></svg>""")
             assertEquals(
                 PatternUnits.OBJECT_BOUNDING_BOX,
                 assertIs<SvgPattern>(
@@ -102,7 +102,7 @@ class PatternParseTest {
             )
 
             val usr =
-                parse("""<svg><pattern id="p" patternUnits="userSpaceOnUse"/></svg>""")
+                VektorParser.parse("""<svg><pattern id="p" patternUnits="userSpaceOnUse"/></svg>""")
             assertEquals(
                 PatternUnits.USER_SPACE_ON_USE,
                 assertIs<SvgPattern>(
@@ -117,7 +117,7 @@ class PatternParseTest {
     fun `patternContentUnits parses both keywords`() =
         runTest {
             val obb =
-                parse("""<svg><pattern id="p" patternContentUnits="objectBoundingBox"/></svg>""")
+                VektorParser.parse("""<svg><pattern id="p" patternContentUnits="objectBoundingBox"/></svg>""")
             assertEquals(
                 PatternContentUnits.OBJECT_BOUNDING_BOX,
                 assertIs<SvgPattern>(
@@ -127,7 +127,7 @@ class PatternParseTest {
             )
 
             val usr =
-                parse("""<svg><pattern id="p" patternContentUnits="userSpaceOnUse"/></svg>""")
+                VektorParser.parse("""<svg><pattern id="p" patternContentUnits="userSpaceOnUse"/></svg>""")
             assertEquals(
                 PatternContentUnits.USER_SPACE_ON_USE,
                 assertIs<SvgPattern>(
@@ -140,7 +140,7 @@ class PatternParseTest {
     @Test
     fun `invalid patternUnits warns and stays null`() =
         runTest {
-            val result = parse("""<svg><pattern id="p" patternUnits="bogus"/></svg>""")
+            val result = VektorParser.parse("""<svg><pattern id="p" patternUnits="bogus"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
                     result.doc.root.children
@@ -156,7 +156,7 @@ class PatternParseTest {
     @Test
     fun `invalid patternContentUnits warns and stays null`() =
         runTest {
-            val result = parse("""<svg><pattern id="p" patternContentUnits="bad"/></svg>""")
+            val result = VektorParser.parse("""<svg><pattern id="p" patternContentUnits="bad"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
                     result.doc.root.children
@@ -173,7 +173,7 @@ class PatternParseTest {
     fun `patternTransform parses a translate`() =
         runTest {
             val result =
-                parse("""<svg><pattern id="p" patternTransform="translate(5 10)"/></svg>""")
+                VektorParser.parse("""<svg><pattern id="p" patternTransform="translate(5 10)"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
                     result.doc.root.children
@@ -191,7 +191,7 @@ class PatternParseTest {
     @Test
     fun `href strips the hash prefix and stays null when absent`() =
         runTest {
-            val withHash = parse("""<svg><pattern id="p" href="#base"/></svg>""")
+            val withHash = VektorParser.parse("""<svg><pattern id="p" href="#base"/></svg>""")
             assertEquals(
                 "base",
                 assertIs<SvgPattern>(
@@ -201,7 +201,7 @@ class PatternParseTest {
                 "href must have its '#' prefix stripped",
             )
 
-            val xlinkHref = parse("""<svg><pattern id="p" xlink:href="#tpl"/></svg>""")
+            val xlinkHref = VektorParser.parse("""<svg><pattern id="p" xlink:href="#tpl"/></svg>""")
             assertEquals(
                 "tpl",
                 assertIs<SvgPattern>(
@@ -211,7 +211,7 @@ class PatternParseTest {
                 "xlink:href must also be stripped of '#'",
             )
 
-            val noHref = parse("""<svg><pattern id="p"/></svg>""")
+            val noHref = VektorParser.parse("""<svg><pattern id="p"/></svg>""")
             assertNull(
                 assertIs<SvgPattern>(
                     noHref.doc.root.children
@@ -225,7 +225,7 @@ class PatternParseTest {
     fun `pattern retains tile children and their count is correct`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <pattern id="p" width="10" height="10">
                         <rect x="0" y="0" width="5" height="5"/>
@@ -247,7 +247,7 @@ class PatternParseTest {
     fun `pattern tile children carry their parsed geometry`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <pattern id="p" width="10" height="10">
                         <rect x="1" y="2" width="4" height="3"/>
@@ -269,7 +269,7 @@ class PatternParseTest {
     @Test
     fun `self-closing pattern has an empty tile`() =
         runTest {
-            val result = parse("""<svg><pattern id="p" width="10" height="10"/></svg>""")
+            val result = VektorParser.parse("""<svg><pattern id="p" width="10" height="10"/></svg>""")
             val pat =
                 assertIs<SvgPattern>(
                     result.doc.root.children
@@ -282,7 +282,7 @@ class PatternParseTest {
     fun `pattern inside defs is id-indexed and reachable`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><defs>
                     <pattern id="tiled" width="10" height="10">
                         <rect x="0" y="0" width="10" height="10"/>
@@ -299,7 +299,7 @@ class PatternParseTest {
     fun `pattern with all attrs in a single SVG roundtrips the full attr set`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <pattern id="full" x="2" y="3" width="40" height="30"
                              patternUnits="userSpaceOnUse"

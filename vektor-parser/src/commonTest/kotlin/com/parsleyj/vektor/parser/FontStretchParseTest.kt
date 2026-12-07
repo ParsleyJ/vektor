@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.FontStretch
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgFontStretch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -129,7 +129,7 @@ class FontStretchParseTest {
     fun `font-stretch presentation attribute extra-condensed on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" font-stretch="extra-condensed">Hi</text></svg>""",
                 )
             assertEquals(
@@ -153,7 +153,7 @@ class FontStretchParseTest {
     fun `font-stretch in style attribute condensed on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="font-stretch:condensed">Hi</text></svg>""",
                 )
             assertEquals(

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -9,7 +10,6 @@ import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,14 +23,14 @@ import kotlin.test.assertTrue
  * (MSK-2 #168). These tests pin the parse results of
  * [parseSvgBasicShapeClip].
  *
- * All tests drive through the full `parse(svg)` entry-point so they exercise
+ * All tests drive through the full `VektorParser.parse(svg)` entry-point so they exercise
  * the same `StyleAttributeReader.clipPathProp` + `parseSvgBasicShapeClip`
  * call-chain that production code uses. A `url(#id)` regression guard is
  * included to confirm the existing path stays green.
  */
 class BasicShapeClipParseTest {
     private suspend fun clipPathOf(svgBody: String): ClipPathValue? {
-        val result = parse("<svg>$svgBody</svg>")
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
         val rect =
             assertIs<SvgRect>(
                 result.doc.root.children
@@ -241,7 +241,7 @@ class BasicShapeClipParseTest {
     @Test
     fun `malformed circle args warn and leave clip-path unset`() =
         runTest {
-            val result = parse("""<svg><rect width="1" height="1" clip-path="circle(notavalue)"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="circle(notavalue)"/></svg>""")
             assertNull(
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -258,7 +258,7 @@ class BasicShapeClipParseTest {
     @Test
     fun `malformed polygon with no points warns and leaves clip-path unset`() =
         runTest {
-            val result = parse("""<svg><rect width="1" height="1" clip-path="polygon()"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="polygon()"/></svg>""")
             val rect =
                 assertIs<SvgRect>(
                     result.doc.root.children

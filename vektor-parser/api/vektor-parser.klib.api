@@ -44,5 +44,10 @@ final class com.parsleyj.vektor.parser/ParseResult { // com.parsleyj.vektor.pars
     final fun toString(): kotlin/String // com.parsleyj.vektor.parser/ParseResult.toString|toString(){}[0]
 }
 
+open class com.parsleyj.vektor/VektorParser { // com.parsleyj.vektor/VektorParser|null[0]
+    final suspend fun parse(kotlin/String, kotlin/Boolean = ..., com.parsleyj.vektor.parser/UnknownPolicy = ..., com.parsleyj.vektor.parser/CssPolicy = ..., kotlin.collections/List<kotlin/String> = ...): com.parsleyj.vektor.parser/ParseResult // com.parsleyj.vektor/VektorParser.parse|parse(kotlin.String;kotlin.Boolean;com.parsleyj.vektor.parser.UnknownPolicy;com.parsleyj.vektor.parser.CssPolicy;kotlin.collections.List<kotlin.String>){}[0]
+
+    final object Default : com.parsleyj.vektor/VektorParser // com.parsleyj.vektor/VektorParser.Default|null[0]
+}
+
 final fun (com.parsleyj.vektor.parser/ParseResult).com.parsleyj.vektor.parser/unsupportedFeatures(): kotlin.collections/Set<kotlin/String> // com.parsleyj.vektor.parser/unsupportedFeatures|unsupportedFeatures@com.parsleyj.vektor.parser.ParseResult(){}[0]
-final suspend fun com.parsleyj.vektor/parse(kotlin/String, kotlin/Boolean = ..., com.parsleyj.vektor.parser/UnknownPolicy = ..., com.parsleyj.vektor.parser/CssPolicy = ..., kotlin.collections/List<kotlin/String> = ...): com.parsleyj.vektor.parser/ParseResult // com.parsleyj.vektor/parse|parse(kotlin.String;kotlin.Boolean;com.parsleyj.vektor.parser.UnknownPolicy;com.parsleyj.vektor.parser.CssPolicy;kotlin.collections.List<kotlin.String>){}[0]

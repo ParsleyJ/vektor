@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,7 +152,7 @@ class ConditionalPruneTest {
     fun `switch surviving use child is expanded and inlined after renderTree`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<defs>""" +
                         """<rect id="x" x="5" y="5" width="20" height="20"/>""" +

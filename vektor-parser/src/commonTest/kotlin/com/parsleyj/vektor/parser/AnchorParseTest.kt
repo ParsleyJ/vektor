@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgG
@@ -8,7 +9,6 @@ import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +37,7 @@ class AnchorParseTest {
     @Test
     fun `a parses as a group with children in order`() =
         runTest {
-            val result = parse("""<svg><a><rect width="1" height="1"/><circle r="1"/></a></svg>""")
+            val result = VektorParser.parse("""<svg><a><rect width="1" height="1"/><circle r="1"/></a></svg>""")
             val a =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -52,7 +52,7 @@ class AnchorParseTest {
     fun `a with transform and presentation attrs produces a styled group`() =
         runTest {
             val result =
-                parse("""<svg><a transform="translate(10,0)" fill="#ff0000"><rect width="1" height="1"/></a></svg>""")
+                VektorParser.parse("""<svg><a transform="translate(10,0)" fill="#ff0000"><rect width="1" height="1"/></a></svg>""")
             val a =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -74,7 +74,7 @@ class AnchorParseTest {
     fun `a with href parses without recording any issue`() =
         runTest {
             val result =
-                parse("""<svg><a href="https://example.com"><rect width="1" height="1"/></a></svg>""")
+                VektorParser.parse("""<svg><a href="https://example.com"><rect width="1" height="1"/></a></svg>""")
             val a =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -94,7 +94,7 @@ class AnchorParseTest {
     fun `a with xlink href namespace variant parses`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
                         """<a xlink:href="https://example.com"><circle r="5"/></a></svg>""",
                 )
@@ -115,7 +115,7 @@ class AnchorParseTest {
     @Test
     fun `self-closing and empty a parse with no children`() =
         runTest {
-            val result = parse("""<svg><a/><a></a></svg>""")
+            val result = VektorParser.parse("""<svg><a/><a></a></svg>""")
             assertEquals(2, result.doc.root.children.size)
             assertEquals(0, assertIs<SvgG>(result.doc.root.children[0]).children.size)
             assertEquals(0, assertIs<SvgG>(result.doc.root.children[1]).children.size)
@@ -128,7 +128,7 @@ class AnchorParseTest {
     @Test
     fun `a inside text parses as a transparent run preserving content`() =
         runTest {
-            val result = parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
+            val result = VektorParser.parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
             val text =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -153,7 +153,7 @@ class AnchorParseTest {
     fun `a inside text with fill folds style onto inline content`() =
         runTest {
             val result =
-                parse("""<svg><text x="0" y="0"><a fill="#0000ff"><tspan>x</tspan></a></text></svg>""")
+                VektorParser.parse("""<svg><text x="0" y="0"><a fill="#0000ff"><tspan>x</tspan></a></text></svg>""")
             val text =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -179,7 +179,7 @@ class AnchorParseTest {
         runTest {
             // Proves recursion: the <a> Tspan wraps a <tspan> Tspan.
             val result =
-                parse("""<svg><text x="0" y="0"><a><tspan dx="5">nested</tspan></a></text></svg>""")
+                VektorParser.parse("""<svg><text x="0" y="0"><a><tspan dx="5">nested</tspan></a></text></svg>""")
             val text =
                 assertIs<SvgText>(
                     result.doc.root.children

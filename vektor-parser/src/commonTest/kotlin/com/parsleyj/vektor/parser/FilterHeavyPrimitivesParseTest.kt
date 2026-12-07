@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  */
 class FilterHeavyPrimitivesParseTest {
     private suspend fun firstPrimitive(inner: String): FilterPrimitive {
-        val result = parse("""<svg><filter id="f">$inner</filter></svg>""")
+        val result = VektorParser.parse("""<svg><filter id="f">$inner</filter></svg>""")
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children
@@ -138,15 +138,18 @@ class FilterHeavyPrimitivesParseTest {
         runTest {
             val linear =
                 assertIs<SvgFilter>(
-                    parse("""<svg><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
+                    VektorParser
+                        .parse("""<svg><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
                         .doc.root.children
                         .single(),
                 )
             assertTrue(linear.colorInterpolationLinear, "absent attribute = the linearRGB SVG default (issue #196 F5)")
             val srgb =
                 assertIs<SvgFilter>(
-                    parse("""<svg><filter id="f" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter></svg>""")
-                        .doc.root.children
+                    VektorParser
+                        .parse(
+                            """<svg><filter id="f" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter></svg>""",
+                        ).doc.root.children
                         .single(),
                 )
             assertTrue(!srgb.colorInterpolationLinear, "authored sRGB opts out of the linear working space")

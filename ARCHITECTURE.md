@@ -57,7 +57,7 @@ package.
 
 ```
   SVG text
-     │  parse()                              vektor-parser
+     │  VektorParser.parse()                 vektor-parser
      ▼
   SvgDocument  (immutable model)             vektor-core/model
      │  renderTree()                         vektor-core/projection
@@ -73,8 +73,9 @@ package.
 
 ### 1. Parse — `vektor-parser`
 
-Entry: `suspend fun parse(...)` in
-`vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/Parse.kt`. Returns
+Entry: `suspend fun parse(...)` of class `VektorParser` (called as
+`VektorParser.parse(...)` through its `Default` companion) in
+`vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/VektorParser.kt`. Returns
 `ParseResult(doc, issues)`.
 
 Internals live in `com.parsleyj.vektor.parser.internal`:
@@ -238,7 +239,9 @@ Things that appear everywhere and must be learned once:
 - **Per-module Koin isolation (ADR-0002)** — each module owns a private
   `internal` Koin container (`CoreKoin`, `ParserKoin`, `RenderKoin`); nothing
   resolves across module boundaries and Koin never appears in public API.
-  Tests swap bindings via `vektor-test-support`.
+  The parser exposes one public class (`VektorParser`) with constructor-injected
+  collaborators and tests pass Mokkery mocks (ADR-0030); core and render still
+  swap bindings via `vektor-test-support` until they migrate.
 - **The build DSL uses context parameters** (`context(scope: XScope)`), not
   extension receivers (ADR-0003). Every container builder has a "detached twin"
   on `Build` that returns the node un-appended, for use as edit payloads.

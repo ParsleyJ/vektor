@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
@@ -7,7 +8,6 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.math.PI
 import kotlin.math.abs
@@ -398,7 +398,7 @@ class CssFilterFunctionsParseTest {
             // and emit a warning (resvg renders unfiltered for an invalid list).
             val issues = mutableListOf<String>()
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="filter: blur(2) notAValidFunction(1)"/></svg>""",
                 )
             val rect =
@@ -422,7 +422,7 @@ class CssFilterFunctionsParseTest {
     fun `a url reference still parses to FilterValue Ref`() =
         runTest {
             // Forward lock: url(#id) must NOT be broken by the FLT-8 changes.
-            val result = parse("""<svg><rect width="10" height="10" style="filter: url(#myFilter)"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="10" height="10" style="filter: url(#myFilter)"/></svg>""")
             val rect =
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -445,7 +445,7 @@ class CssFilterFunctionsParseTest {
  * Parse `<svg>[svgContent]</svg>` and return the single `<rect>` child of the root.
  */
 private suspend fun parseRect(rectSnippet: String): SvgRect {
-    val result = parse("<svg>$rectSnippet</svg>")
+    val result = VektorParser.parse("<svg>$rectSnippet</svg>")
     return assertIs<SvgRect>(
         result.doc.root.children
             .single(),

@@ -19,8 +19,8 @@ import org.koin.core.module.Module
  * subsequent test in the class**. Doing it in `finally` also reinstates the
  * defaults even if [block] throws.
  *
- * It is `inline` so a `suspend` [block] (e.g. the parser binding test, which
- * calls `parse(...)` inside `runTest`) compiles at its suspend call site
+ * It is `inline` so a `suspend` [block] (e.g. a test that calls a
+ * `suspend` pipeline function inside `runTest`) compiles at its suspend call site
  * through this one signature, with no separate `suspend` overload.
  *
  * @param koin the container to mutate for the duration of [block].

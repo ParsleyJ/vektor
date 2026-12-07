@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.set
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -17,10 +17,10 @@ internal fun SvgDocument.structure(): String = root.toString().replace(Regex("No
 
 /** Parse [xml], write it, parse the output again; returns (first parse, written text, second parse). */
 private suspend fun roundTrip(xml: String): Triple<SvgDocument, String, SvgDocument> {
-    val first = parse(xml).doc
+    val first = VektorParser.parse(xml).doc
     val written = writeSvg(first)
     assertEquals(emptyList(), written.issues, "unexpected writer issues")
-    return Triple(first, written.svg, parse(written.svg).doc)
+    return Triple(first, written.svg, VektorParser.parse(written.svg).doc)
 }
 
 private val TEMPLATE =
@@ -81,11 +81,11 @@ class SvgWriterTest {
     @Test
     fun `a data attribute set through the edit API is written`() =
         runTest {
-            val doc = parse("""<svg><rect id="photo-1" width="1" height="1" data-page="1"/></svg>""").doc
+            val doc = VektorParser.parse("""<svg><rect id="photo-1" width="1" height="1" data-page="1"/></svg>""").doc
             val edited = doc.set("photo-1", Attributes.data("page"), "4")
             val written = writeSvg(edited).svg
             assertTrue("""data-page="4"""" in written, written)
-            assertEquals(edited.structure(), parse(written).doc.structure())
+            assertEquals(edited.structure(), VektorParser.parse(written).doc.structure())
         }
 
     @Test
@@ -112,9 +112,10 @@ class SvgWriterTest {
     fun `an unsupported element is reported and left out`() =
         runTest {
             val doc =
-                parse(
-                    """<svg><defs><filter id="blur"><feGaussianBlur stdDeviation="2"/></filter></defs><rect width="1" height="1"/></svg>""",
-                ).doc
+                VektorParser
+                    .parse(
+                        """<svg><defs><filter id="blur"><feGaussianBlur stdDeviation="2"/></filter></defs><rect width="1" height="1"/></svg>""",
+                    ).doc
             val result = writeSvg(doc)
             assertFalse("filter" in result.svg, result.svg)
             assertTrue("<rect" in result.svg, result.svg)
@@ -126,7 +127,11 @@ class SvgWriterTest {
     @Test
     fun `an unsupported presentation property is reported by name`() =
         runTest {
-            val doc = parse("""<svg><rect id="r" width="1" height="1" fill="red" style="mix-blend-mode: multiply"/></svg>""").doc
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg><rect id="r" width="1" height="1" fill="red" style="mix-blend-mode: multiply"/></svg>""",
+                    ).doc
             val result = writeSvg(doc)
             assertFalse("mix-blend-mode" in result.svg, result.svg)
             assertTrue("fill=\"#ff0000\"" in result.svg, result.svg)
@@ -144,16 +149,16 @@ class SvgWriterTest {
     @Test
     fun `a data value with a newline survives the round trip`() =
         runTest {
-            val doc = parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("note"), "a\nb")
+            val doc = VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("note"), "a\nb")
             val written = writeSvg(doc)
             assertTrue("data-note=\"a&#10;b\"" in written.svg, written.svg)
-            assertEquals(doc.structure(), parse(written.svg).doc.structure())
+            assertEquals(doc.structure(), VektorParser.parse(written.svg).doc.structure())
         }
 
     @Test
     fun `an edit API data key that is not an XML name is reported and left out`() =
         runTest {
-            val doc = parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("a b"), "1")
+            val doc = VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("a b"), "1")
             val written = writeSvg(doc)
             assertFalse("a b" in written.svg, written.svg)
             assertTrue(
@@ -163,18 +168,23 @@ class SvgWriterTest {
                     .contains("data-a b"),
                 written.issues.toString(),
             )
-            val reparsed = parse(written.svg)
+            val reparsed = VektorParser.parse(written.svg)
             assertTrue(reparsed.issues.none { it.severity == Severity.Error }, reparsed.issues.toString())
         }
 
     @Test
     fun `a control character in a data value is replaced and reported`() =
         runTest {
-            val doc = parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc.set("r", Attributes.data("q"), "x\u0001y")
+            val doc =
+                VektorParser
+                    .parse(
+                        """<svg><rect id="r" width="1" height="1"/></svg>""",
+                    ).doc
+                    .set("r", Attributes.data("q"), "x\u0001y")
             val written = writeSvg(doc)
             assertTrue("data-q=\"x\uFFFDy\"" in written.svg, written.svg)
             assertEquals(1, written.issues.size, written.issues.toString())
-            val reparsed = parse(written.svg)
+            val reparsed = VektorParser.parse(written.svg)
             assertTrue(reparsed.issues.none { it.severity == Severity.Error }, reparsed.issues.toString())
         }
 
@@ -182,9 +192,10 @@ class SvgWriterTest {
     fun `a marker reference is dropped with its marker`() =
         runTest {
             val doc =
-                parse(
-                    """<svg><defs><marker id="m"/></defs><path id="p" d="M0 0 L1 1" marker-end="url(#m)"/></svg>""",
-                ).doc
+                VektorParser
+                    .parse(
+                        """<svg><defs><marker id="m"/></defs><path id="p" d="M0 0 L1 1" marker-end="url(#m)"/></svg>""",
+                    ).doc
             val written = writeSvg(doc)
             assertFalse("marker" in written.svg, written.svg)
             assertTrue(written.issues.any { "'marker-end'" in it.message && "<marker>" in it.message }, written.issues.toString())

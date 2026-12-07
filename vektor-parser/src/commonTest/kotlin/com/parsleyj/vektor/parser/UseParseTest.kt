@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.model.SvgUse
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +22,7 @@ class UseParseTest {
     fun `use parses href x y width height and style`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><use href="#star" x="10" y="5" width="20" height="30" fill="red"/></svg>""",
                 )
             val use =
@@ -42,7 +42,7 @@ class UseParseTest {
     @Test
     fun `legacy xlink href is accepted`() =
         runTest {
-            val result = parse("""<svg><use xlink:href="#star"/></svg>""")
+            val result = VektorParser.parse("""<svg><use xlink:href="#star"/></svg>""")
             assertEquals(
                 "star",
                 assertIs<SvgUse>(
@@ -57,7 +57,7 @@ class UseParseTest {
     @Test
     fun `use defaults x y to zero and width height to unset`() =
         runTest {
-            val result = parse("""<svg><use href="#star"/></svg>""")
+            val result = VektorParser.parse("""<svg><use href="#star"/></svg>""")
             val use =
                 assertIs<SvgUse>(
                     result.doc.root.children
@@ -76,7 +76,7 @@ class UseParseTest {
     @Test
     fun `malformed use x falls back to zero and records exactly one warning naming x`() =
         runTest {
-            val result = parse("""<svg><use href="#star" x="abc"/></svg>""")
+            val result = VektorParser.parse("""<svg><use href="#star" x="abc"/></svg>""")
             val use =
                 assertIs<SvgUse>(
                     result.doc.root.children
@@ -93,7 +93,7 @@ class UseParseTest {
     @Test
     fun `use x inherit falls back to zero without warning`() =
         runTest {
-            val result = parse("""<svg><use href="#star" x="inherit"/></svg>""")
+            val result = VektorParser.parse("""<svg><use href="#star" x="inherit"/></svg>""")
             val use =
                 assertIs<SvgUse>(
                     result.doc.root.children
@@ -110,7 +110,7 @@ class UseParseTest {
     fun `symbol parses id viewBox and children`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><symbol id="sym" viewBox="0 0 10 10"><circle r="5"/></symbol></svg>""",
                 )
             val symbol =

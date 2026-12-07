@@ -15,7 +15,7 @@ else follows from that.
 | POC | now |
 |---|---|
 | `com.parsleyj.vektor.poc.*` | `com.parsleyj.vektor.*` / `.core` / `.compose` |
-| `Vektor.parse(xml)` (object method) | top-level `suspend fun parse(xml)` |
+| `Vektor.parse(xml)` (object method) | `suspend fun parse(xml)` of `VektorParser` (call `VektorParser.parse(xml)`) |
 | mutable `SvgDocument` + `document.changes: Flow` | immutable `SvgDocument`; `doc.set(...)` returns a new one |
 | `slotResolver: (SvgNode) -> (@Composable () -> Unit)?` | `slotResolver: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?` |
 
@@ -26,8 +26,8 @@ else follows from that.
 val result = Vektor.parse(xml, strict = false)
 val document = result.doc
 
-// now — parse is a top-level suspend function
-val document = parse(xml, strict = false).doc   // also: .issues
+// now — parse is a suspend method of VektorParser (companion default)
+val document = VektorParser.parse(xml, strict = false).doc   // also: .issues
 ```
 
 ## Mutate

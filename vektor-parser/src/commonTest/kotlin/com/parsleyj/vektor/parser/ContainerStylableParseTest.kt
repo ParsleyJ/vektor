@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.ClipPathUnits
@@ -10,7 +11,6 @@ import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +34,7 @@ class ContainerStylableParseTest {
     fun `g wires id style transform identically with one child`() =
         runTest {
             val result =
-                parse("""<svg><g id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></g></svg>""")
+                VektorParser.parse("""<svg><g id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></g></svg>""")
             val g =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -51,7 +51,7 @@ class ContainerStylableParseTest {
     fun `defs wires id style transform identically with one child`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><defs id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></defs></svg>""",
                 )
             val defs =
@@ -70,7 +70,7 @@ class ContainerStylableParseTest {
     fun `symbol wires id style transform identically with one child`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><symbol id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></symbol></svg>""",
                 )
             val symbol =
@@ -89,7 +89,7 @@ class ContainerStylableParseTest {
     fun `clipPath wires id style transform identically with one child`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><clipPath id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></clipPath></svg>""",
                 )
             val clip =
@@ -108,7 +108,7 @@ class ContainerStylableParseTest {
     fun `root svg wires id style transform identically with one child`() =
         runTest {
             val result =
-                parse("""<svg id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></svg>""")
+                VektorParser.parse("""<svg id="x" fill="#f00" transform="translate(10)"><rect width="1" height="1"/></svg>""")
             val root = result.doc.root
             assertEquals("x", root.id)
             assertEquals<Paint?>(Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f)), root.style.fill)
@@ -124,7 +124,7 @@ class ContainerStylableParseTest {
         runTest {
             // parseSvg reads viewBox BEFORE transform, so the two warn-capable
             // reads must surface in [viewBox, transform] order.
-            val result = parse("""<svg viewBox="bad" transform="oops("><rect width="1" height="1"/></svg>""")
+            val result = VektorParser.parse("""<svg viewBox="bad" transform="oops("><rect width="1" height="1"/></svg>""")
             val warnings = result.issues.filter { it.severity == Severity.Warning }
             assertEquals(2, warnings.size, "expected exactly two warnings; got ${result.issues}")
             assertEquals(
@@ -145,7 +145,7 @@ class ContainerStylableParseTest {
             // The negative-size messages quote the AUTHORED text (`-1`), not the
             // parsed Float: Float.toString is target-dependent (JVM `-1.0` vs
             // Kotlin/JS `-1`), so echoing the number made this pin JVM-only (#316).
-            val result = parse("""<svg><rect width="-1" height="-1" transform="oops("/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="-1" height="-1" transform="oops("/></svg>""")
             val warnings = result.issues.filter { it.severity == Severity.Warning }
             assertEquals(3, warnings.size, "expected exactly three warnings; got ${result.issues}")
             assertEquals("""negative width="-1"; element will not render""", warnings[0].message)
@@ -162,7 +162,7 @@ class ContainerStylableParseTest {
     fun `clipPath reads id units transform and one child together`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><clipPath id="cp" clipPathUnits="objectBoundingBox" transform="translate(5)">""" +
                         """<rect width="1" height="1"/></clipPath></svg>""",
                 )
@@ -186,7 +186,7 @@ class ContainerStylableParseTest {
             // the warn-capable sequence stays [clipPathUnits, transform] and the
             // id value is still produced. This pin would go RED if the refactor
             // reordered a warn-capable read or dropped the id read.
-            val result = parse("""<svg><clipPath id="cp" clipPathUnits="bogus" transform="oops("/></svg>""")
+            val result = VektorParser.parse("""<svg><clipPath id="cp" clipPathUnits="bogus" transform="oops("/></svg>""")
             val clip =
                 assertIs<SvgClipPath>(
                     result.doc.root.children
@@ -213,7 +213,7 @@ class ContainerStylableParseTest {
             // parseContainer owns the selfClose -> emptyList() branch for all five
             // containers after the refactor; GroupParseTest already pins <g>, so
             // this extends the same parity to symbol and clipPath.
-            val result = parse("""<svg><symbol/><symbol></symbol><clipPath/><clipPath></clipPath></svg>""")
+            val result = VektorParser.parse("""<svg><symbol/><symbol></symbol><clipPath/><clipPath></clipPath></svg>""")
             val children = result.doc.root.children
             assertEquals(4, children.size)
             assertEquals(0, assertIs<SvgSymbol>(children[0]).children.size)

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgRect
@@ -8,7 +9,6 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.StrokeLineCap
 import com.parsleyj.vektor.core.style.StrokeLineJoin
-import com.parsleyj.vektor.parse
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  */
 class PresentationAttributesParseTest {
     private suspend fun parseCircleStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
-        val result = parse("<svg>$svgBody</svg>")
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
         assertEquals(
             1,
             result.doc.root.children.size,
@@ -38,7 +38,7 @@ class PresentationAttributesParseTest {
     }
 
     private suspend fun parseRectStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
-        val result = parse("<svg>$svgBody</svg>")
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
         assertEquals(
             1,
             result.doc.root.children.size,
@@ -148,7 +148,7 @@ class PresentationAttributesParseTest {
     @Test
     fun `unknown property in style attribute records a warning and leaves other props intact`() =
         runTest {
-            val result = parse("""<svg><circle r="1" style="foo: bar; fill: blue"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" style="foo: bar; fill: blue"/></svg>""")
             val circle = result.doc.root.children[0] as SvgCircle
             // Unknown "foo" must warn.
             assertTrue(
@@ -184,7 +184,7 @@ class PresentationAttributesParseTest {
     fun `Inherit with capital I is not the inherit keyword and warns`() =
         runTest {
             // 'inherit' is case-sensitive; 'Inherit' is an unknown paint value.
-            val result = parse("""<svg><circle r="1" fill="Inherit"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" fill="Inherit"/></svg>""")
             assertTrue(
                 result.issues.any { it.severity == Severity.Warning },
                 "expected a warning for unrecognised value 'Inherit'; issues: ${result.issues}",
@@ -202,7 +202,7 @@ class PresentationAttributesParseTest {
     @Test
     fun `url with fallback in fill attribute captures the fallback paint`() =
         runTest {
-            val result = parse("""<svg><rect width="1" height="1" fill="url(#g) red"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" fill="url(#g) red"/></svg>""")
             val rect = result.doc.root.children[0] as SvgRect
             val fill = rect.style.fill.let(::assertNotNull)
             assertIs<Paint.Ref>(fill)
@@ -223,7 +223,7 @@ class PresentationAttributesParseTest {
     @Test
     fun `stroke-width with em unit records a warning and leaves strokeWidth unset`() =
         runTest {
-            val result = parse("""<svg><circle r="1" stroke-width="2em"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" stroke-width="2em"/></svg>""")
             assertTrue(
                 result.issues.any { it.severity == Severity.Warning },
                 "expected a warning for unsupported unit 'em'; issues: ${result.issues}",
@@ -235,7 +235,7 @@ class PresentationAttributesParseTest {
     @Test
     fun `stroke-dasharray with negative element records a warning and leaves it unset`() =
         runTest {
-            val result = parse("""<svg><circle r="1" stroke-dasharray="4 -2"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" stroke-dasharray="4 -2"/></svg>""")
             assertTrue(
                 result.issues.any { it.severity == Severity.Warning },
                 "expected a warning for negative dash value; issues: ${result.issues}",
@@ -310,7 +310,7 @@ class PresentationAttributesParseTest {
             // the pull cursor) or they are silently dropped — the cascade's
             // inheritance source would vanish.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg fill="red" color="#0000ff" stroke-width="2"><circle r="1"/></svg>""",
                 )
             val rootStyle = result.doc.root.style

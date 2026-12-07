@@ -3,7 +3,7 @@ package com.parsleyj.vektor.render.headless
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.headless.RenderTestSupport.DEFAULT_CANVAS
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
@@ -39,7 +39,7 @@ class ViewRenderTest {
     /** @covers SVG11.17.3.2.04 */
     @Test
     fun `rasterize without viewId places red rect in left half of canvas`() {
-        val doc = runBlocking { parse(svgSource).doc }
+        val doc = runBlocking { VektorParser.parse(svgSource).doc }
         val pixels = RenderTestSupport.rasterizeToPixels(doc, DEFAULT_CANVAS)
 
         // Centre-left pixel (x=16, y=32): should be red (inside the left-half rect)
@@ -57,7 +57,7 @@ class ViewRenderTest {
 
     @Test
     fun `rasterize with viewId applies named view viewport so entire canvas is red`() {
-        val doc = runBlocking { parse(svgSource).doc }
+        val doc = runBlocking { VektorParser.parse(svgSource).doc }
         val pixels =
             runBlocking {
                 rasterize(

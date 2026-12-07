@@ -1,6 +1,10 @@
-public final class com/parsleyj/vektor/ParseKt {
-	public static final fun parse (Ljava/lang/String;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lcom/parsleyj/vektor/parser/CssPolicy;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun parse$default (Ljava/lang/String;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lcom/parsleyj/vektor/parser/CssPolicy;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+public class com/parsleyj/vektor/VektorParser {
+	public static final field Default Lcom/parsleyj/vektor/VektorParser$Default;
+	public final fun parse (Ljava/lang/String;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lcom/parsleyj/vektor/parser/CssPolicy;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun parse$default (Lcom/parsleyj/vektor/VektorParser;Ljava/lang/String;ZLcom/parsleyj/vektor/parser/UnknownPolicy;Lcom/parsleyj/vektor/parser/CssPolicy;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/parsleyj/vektor/VektorParser$Default : com/parsleyj/vektor/VektorParser {
 }
 
 public final class com/parsleyj/vektor/parser/CssPolicy : java/lang/Enum {

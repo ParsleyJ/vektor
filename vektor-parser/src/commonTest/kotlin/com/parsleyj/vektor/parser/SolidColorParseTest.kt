@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.paint.Color
@@ -11,7 +12,6 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +42,7 @@ class SolidColorParseTest {
     fun `solidColor parses solid-color and solid-opacity attributes`() =
         runTest {
             val result =
-                parse("""<svg><defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs></svg>""")
+                VektorParser.parse("""<svg><defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs></svg>""")
             val defs =
                 assertIs<SvgDefs>(
                     result.doc.root.children
@@ -69,7 +69,7 @@ class SolidColorParseTest {
     fun `fill url referencing solidColor resolves to a Solid paint with folded alpha`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<defs><solidColor id="c" solid-color="red" solid-opacity="0.5"/></defs>""" +
                         """<rect x="10" y="10" width="30" height="20" fill="url(#c)"/>""" +
@@ -116,7 +116,7 @@ class SolidColorParseTest {
     fun `solidColor with semi-transparent color multiplies color alpha by solid-opacity`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<defs><solidColor id="t" solid-color="#ff000080" solid-opacity="0.5"/></defs>""" +
                         """<rect x="10" y="10" width="30" height="20" fill="url(#t)"/>""" +
@@ -159,7 +159,7 @@ class SolidColorParseTest {
             // The rect has color="blue" at the reference site; solid-color="currentColor"
             // must resolve to blue (r=0, g=0, b=1).
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<defs><solidColor id="cc" solid-color="currentColor"/></defs>""" +
                         """<rect x="0" y="0" width="50" height="50" fill="url(#cc)" color="blue"/>""" +

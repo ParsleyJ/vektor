@@ -2,10 +2,10 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.append
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.page
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -91,7 +91,7 @@ class SvgPageRenderTest {
     }
 }
 
-private fun parseDoc(svg: String): SvgDocument = runBlocking { parse(svg).doc }
+private fun parseDoc(svg: String): SvgDocument = runBlocking { VektorParser.parse(svg).doc }
 
 private fun assertRgb(
     expected: Color,

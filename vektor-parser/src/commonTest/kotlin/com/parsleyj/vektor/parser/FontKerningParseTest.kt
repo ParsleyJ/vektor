@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.FontKerning
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgFontKerning
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -80,7 +80,7 @@ class FontKerningParseTest {
     fun `font-kerning presentation attribute none on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" font-kerning="none">Hi</text></svg>""",
                 )
             assertEquals(
@@ -105,7 +105,7 @@ class FontKerningParseTest {
     fun `font-kerning in style attribute none on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="font-kerning:none">Hi</text></svg>""",
                 )
             assertEquals(

@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -17,7 +18,6 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.fontResolverOf
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import com.parsleyj.vektor.render.ssim.ssim
@@ -130,7 +130,7 @@ private val TEMPLATE_SVG: String =
 </svg>"""
 
 /** Parse the inline template card. */
-private fun parseCard(): SvgDocument = runBlocking { parse(TEMPLATE_SVG).doc }
+private fun parseCard(): SvgDocument = runBlocking { VektorParser.parse(TEMPLATE_SVG).doc }
 
 /**
  * Apply the three template edits through the `set()` lens API: the title

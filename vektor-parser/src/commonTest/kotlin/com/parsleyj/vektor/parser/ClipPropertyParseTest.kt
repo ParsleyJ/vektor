@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipValue
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgClip
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -99,7 +99,7 @@ class ClipPropertyParseTest {
     @Test
     fun `clip in a presentation attribute is wired to style`() =
         runTest {
-            val result = parse("""<svg><image href="data:x" width="10" height="10" clip="rect(0,10,10,0)"/></svg>""")
+            val result = VektorParser.parse("""<svg><image href="data:x" width="10" height="10" clip="rect(0,10,10,0)"/></svg>""")
             assertEquals(
                 1,
                 result.doc.root.children.size,

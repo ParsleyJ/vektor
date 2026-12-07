@@ -1,29 +1,20 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.parser.internal.SvgParser
+import com.parsleyj.vektor.parser.internal.SvgParserFactory
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 
 /**
- * Default bindings for `:vektor-parser`: [SvgParser] as a factory —
- * one instance per `parse()` call, the call's arguments flowing in
- * as Koin parameters (`xml`, `strict`, `unknown`, `css`, resolved by type).
- * Tests substitute the parser by loading an override module into
- * [ParserKoin.koin] and restoring this module afterwards.
+ * Default bindings for `:vektor-parser` (ADR-0030): a [SvgParserFactory]
+ * that builds one [SvgParser] per document. `VektorParser.Default` takes
+ * it from this container by constructor.
  */
 internal val parserModule: Module =
     module {
-        factory { params ->
-            SvgParser(
-                xml = params.get(),
-                strict = params.get(),
-                unknown = params.get(),
-                css = params.get(),
-                systemLanguages = params.get(),
-            )
-        }
+        single { SvgParserFactory(::SvgParser) }
     }
 
 /**

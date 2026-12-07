@@ -3,10 +3,10 @@ package com.parsleyj.vektor.render.suite
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -42,7 +42,7 @@ class FeImageDebugProbe {
             val actual =
                 runBlocking {
                     rasterize(
-                        parse(svg.readText()).doc,
+                        VektorParser.parse(svg.readText()).doc,
                         IntSize(expected.width, expected.height),
                         assetResolver = DataUriAssetResolver().chain(siblingResolver(svg.parent)),
                     ).bitmap

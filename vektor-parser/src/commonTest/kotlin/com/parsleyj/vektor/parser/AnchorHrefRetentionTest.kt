@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +34,7 @@ class AnchorHrefRetentionTest {
     fun `container a retains its href attribute on the SvgG`() =
         runTest {
             val result =
-                parse("""<svg><a href="https://example.com/target"><rect width="1" height="1"/></a></svg>""")
+                VektorParser.parse("""<svg><a href="https://example.com/target"><rect width="1" height="1"/></a></svg>""")
             val a =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -51,7 +51,7 @@ class AnchorHrefRetentionTest {
     fun `container a retains its xlink href attribute on the SvgG`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
                         """<a xlink:href="https://example.com/legacy"><circle r="5"/></a></svg>""",
                 )
@@ -70,7 +70,7 @@ class AnchorHrefRetentionTest {
     @Test
     fun `container a without href leaves the SvgG href null and well-formed`() =
         runTest {
-            val result = parse("""<svg><a><rect width="1" height="1"/></a></svg>""")
+            val result = VektorParser.parse("""<svg><a><rect width="1" height="1"/></a></svg>""")
             val a =
                 assertIs<SvgG>(
                     result.doc.root.children
@@ -88,7 +88,7 @@ class AnchorHrefRetentionTest {
     fun `inline a retains its href attribute on the Tspan`() =
         runTest {
             val result =
-                parse("""<svg><text x="0" y="0"><a href="https://example.com/inline">Text</a></text></svg>""")
+                VektorParser.parse("""<svg><text x="0" y="0"><a href="https://example.com/inline">Text</a></text></svg>""")
             val text =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -105,7 +105,7 @@ class AnchorHrefRetentionTest {
     @Test
     fun `inline a without href leaves the Tspan href null and well-formed`() =
         runTest {
-            val result = parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
+            val result = VektorParser.parse("""<svg><text x="0" y="0"><a>Text</a></text></svg>""")
             val text =
                 assertIs<SvgText>(
                     result.doc.root.children

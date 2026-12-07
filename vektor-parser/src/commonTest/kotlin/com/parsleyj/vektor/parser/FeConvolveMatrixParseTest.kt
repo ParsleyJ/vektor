@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -15,14 +15,14 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feConvolveMatrix>` (issue #204, FLT-7).
  *
- * Structure mirrors [FeMorphologyParseTest]: `parse(svg)` → `parseSingleConvolve`
+ * Structure mirrors [FeMorphologyParseTest]: `VektorParser.parse(svg)` → `parseSingleConvolve`
  * helper → assert [FilterPrimitive.ConvolveMatrix] fields.
  */
 class FeConvolveMatrixParseTest {
     // ---- Helpers --------------------------------------------------------
 
     private suspend fun parseSingleConvolve(svg: String): FilterPrimitive.ConvolveMatrix {
-        val result = parse(svg)
+        val result = VektorParser.parse(svg)
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children

@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.MaskValue
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +35,7 @@ class MaskParseTest {
     fun `mask element parses units region and mask-type from attributes`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                 <mask id="m"
                       maskUnits="userSpaceOnUse"
@@ -73,7 +73,7 @@ class MaskParseTest {
     fun `bare mask element has correct SVG defaults`() =
         runTest {
             val result =
-                parse("""<svg><mask id="m"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
+                VektorParser.parse("""<svg><mask id="m"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
             val mask =
                 assertIs<SvgMask>(
                     result.doc.root.children
@@ -101,7 +101,7 @@ class MaskParseTest {
     fun `mask-type alpha via style declaration resolves to ALPHA`() =
         runTest {
             val result =
-                parse("""<svg><mask id="m" style="mask-type:alpha"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
+                VektorParser.parse("""<svg><mask id="m" style="mask-type:alpha"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
             val mask =
                 assertIs<SvgMask>(
                     result.doc.root.children
@@ -121,7 +121,7 @@ class MaskParseTest {
     fun `mask url ref parses to MaskValue Ref on referencing element`() =
         runTest {
             val result =
-                parse("""<svg><rect width="1" height="1" mask="url(#m)"/></svg>""")
+                VektorParser.parse("""<svg><rect width="1" height="1" mask="url(#m)"/></svg>""")
             val rect =
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -135,7 +135,7 @@ class MaskParseTest {
     fun `mask none parses to MaskValue None`() =
         runTest {
             val result =
-                parse("""<svg><rect width="1" height="1" mask="none"/></svg>""")
+                VektorParser.parse("""<svg><rect width="1" height="1" mask="none"/></svg>""")
             assertEquals(
                 MaskValue.None,
                 assertIs<SvgRect>(
@@ -150,7 +150,7 @@ class MaskParseTest {
     fun `mask url with missing id still parses to Ref carrying the fragment`() =
         runTest {
             val result =
-                parse("""<svg><rect width="1" height="1" mask="url(#missing)"/></svg>""")
+                VektorParser.parse("""<svg><rect width="1" height="1" mask="url(#missing)"/></svg>""")
             assertEquals(
                 MaskValue.Ref("missing"),
                 assertIs<SvgRect>(
@@ -171,7 +171,7 @@ class MaskParseTest {
     fun `getElementById returns the SvgMask node for a mask id`() =
         runTest {
             val result =
-                parse("""<svg><mask id="m"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
+                VektorParser.parse("""<svg><mask id="m"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
             val byId = result.doc.getElementById("m") ?: fail("getElementById(\"m\") must return a node")
             assertIs<SvgMask>(byId)
             assertEquals("m", byId.id)
@@ -181,7 +181,7 @@ class MaskParseTest {
     fun `getElementById on a non-mask id returns a non-SvgMask node`() =
         runTest {
             val result =
-                parse("""<svg><rect id="r" width="1" height="1"/></svg>""")
+                VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""")
             val node = result.doc.getElementById("r") ?: fail("rect with id r must be indexed")
             // Confirm it is NOT an SvgMask (the typed guard a real maskById would apply)
             assertTrue(node !is SvgMask, "a rect id must not be an SvgMask")
@@ -190,7 +190,7 @@ class MaskParseTest {
     @Test
     fun `getElementById returns null for a missing id`() =
         runTest {
-            val result = parse("""<svg><mask id="m"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
+            val result = VektorParser.parse("""<svg><mask id="m"><rect x="0" y="0" width="1" height="1"/></mask></svg>""")
             assertNull(result.doc.getElementById("absent"), "missing id must resolve to null")
         }
 }

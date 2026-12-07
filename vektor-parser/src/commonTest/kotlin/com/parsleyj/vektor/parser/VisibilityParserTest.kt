@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.Visibility
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgVisibility
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -59,7 +59,7 @@ class VisibilityParserTest {
             // presentation attribute: visibility="visible" (would coerce to Visible)
             // style="" declaration: visibility:hidden (wins, per CSS cascade)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" visibility="visible" style="visibility:hidden"/></svg>""",
                 )
             assertEquals(

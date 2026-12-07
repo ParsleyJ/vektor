@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Isolation
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgMixBlendMode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -256,7 +256,7 @@ class MixBlendModeCoercionTest {
     @Test
     fun `mix-blend-mode presentation attribute is ignored as it is CSS only`() =
         runTest {
-            val result = parse("""<svg><rect width="10" height="10" mix-blend-mode="overlay"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="10" height="10" mix-blend-mode="overlay"/></svg>""")
             assertEquals(
                 1,
                 result.doc.root.children.size,
@@ -277,7 +277,7 @@ class MixBlendModeCoercionTest {
     fun `mix-blend-mode in style attribute is honored`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="mix-blend-mode:overlay"/></svg>""",
                 )
             assertEquals(
@@ -301,7 +301,7 @@ class MixBlendModeCoercionTest {
     @Test
     fun `isolation presentation attribute is ignored as it is CSS only`() =
         runTest {
-            val result = parse("""<svg><rect width="10" height="10" isolation="isolate"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="10" height="10" isolation="isolate"/></svg>""")
             assertEquals(
                 1,
                 result.doc.root.children.size,
@@ -322,7 +322,7 @@ class MixBlendModeCoercionTest {
     fun `isolation in style attribute is honored`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="isolation:isolate"/></svg>""",
                 )
             assertEquals(

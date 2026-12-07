@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ class IdAndDefsParseTest {
     fun `id attribute parses on shapes and containers`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><g id="grp"><rect id="r" width="1" height="1"/></g><circle id="c" r="1"/></svg>""",
                 )
             val g = assertIs<SvgG>(result.doc.root.children[0])
@@ -34,7 +34,7 @@ class IdAndDefsParseTest {
     @Test
     fun `getElementById resolves parsed ids`() =
         runTest {
-            val result = parse("""<svg><rect id="target" width="2" height="1"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect id="target" width="2" height="1"/></svg>""")
             assertEquals(2f, assertIs<SvgRect>(result.doc.getElementById("target")).width)
         }
 
@@ -42,7 +42,7 @@ class IdAndDefsParseTest {
     fun `defs parses to a definitional container`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><defs><circle id="dot" cx="1" cy="1" r="1"/></defs></svg>""",
                 )
             val defs =

@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
@@ -13,14 +13,14 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feOffset>` (issue #199, FLT-4).
  *
- * Structure mirrors [FeColorMatrixParseTest]: `parse(svg)` → assert
+ * Structure mirrors [FeColorMatrixParseTest]: `VektorParser.parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Offset] values.
  */
 class FeOffsetParseTest {
     // ---- Helpers --------------------------------------------------------
 
     private suspend fun parseSingleOffset(svg: String): FilterPrimitive.Offset {
-        val result = parse(svg)
+        val result = VektorParser.parse(svg)
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children

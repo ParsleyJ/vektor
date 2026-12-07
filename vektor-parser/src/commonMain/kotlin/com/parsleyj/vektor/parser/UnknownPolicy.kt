@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
 /**
- * How [parse] handles elements outside the supported SVG subset.
+ * How [com.parsleyj.vektor.VektorParser.parse] handles elements outside the supported SVG subset.
  *
  * * [Drop] — the element and its entire subtree are skipped silently
  *   (with an `Info`-severity issue recorded).

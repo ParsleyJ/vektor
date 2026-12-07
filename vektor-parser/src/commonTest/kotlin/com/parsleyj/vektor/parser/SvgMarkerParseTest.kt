@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
@@ -7,7 +8,6 @@ import com.parsleyj.vektor.core.model.MarkerOrient
 import com.parsleyj.vektor.core.model.MarkerUnits
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgMarker
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.math.PI
 import kotlin.test.Test
@@ -31,7 +31,7 @@ class SvgMarkerParseTest {
     fun `marker with all attrs produces correct markerUnits orient viewBox ref and size`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """
                     <svg>
                       <marker id="m" refX="2" refY="3" markerWidth="6" markerHeight="4"
@@ -80,7 +80,7 @@ class SvgMarkerParseTest {
     fun `orient as bare degree number parses to Angle`() =
         runTest {
             val result =
-                parse("""<svg><marker id="a" orient="45"/></svg>""")
+                VektorParser.parse("""<svg><marker id="a" orient="45"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
                     result.doc.root.children
@@ -104,7 +104,7 @@ class SvgMarkerParseTest {
     fun `orient auto-start-reverse parses to AutoStartReverse`() =
         runTest {
             val result =
-                parse("""<svg><marker id="b" orient="auto-start-reverse"/></svg>""")
+                VektorParser.parse("""<svg><marker id="b" orient="auto-start-reverse"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
                     result.doc.root.children
@@ -125,7 +125,7 @@ class SvgMarkerParseTest {
     fun `markerUnits strokeWidth keyword parses to STROKE_WIDTH`() =
         runTest {
             val result =
-                parse("""<svg><marker id="c" markerUnits="strokeWidth"/></svg>""")
+                VektorParser.parse("""<svg><marker id="c" markerUnits="strokeWidth"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
                     result.doc.root.children
@@ -143,7 +143,7 @@ class SvgMarkerParseTest {
     fun `invalid markerUnits falls back to STROKE_WIDTH default`() =
         runTest {
             val result =
-                parse("""<svg><marker id="d" markerUnits="bogus"/></svg>""")
+                VektorParser.parse("""<svg><marker id="d" markerUnits="bogus"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
                     result.doc.root.children
@@ -168,7 +168,7 @@ class SvgMarkerParseTest {
     fun `marker with no attrs has all default values`() =
         runTest {
             val result =
-                parse("""<svg><marker id="e"/></svg>""")
+                VektorParser.parse("""<svg><marker id="e"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
                     result.doc.root.children
@@ -222,7 +222,7 @@ class SvgMarkerParseTest {
     fun `markerWidth as percentage preserves PERCENT length unit`() =
         runTest {
             val result =
-                parse("""<svg><marker id="f" markerWidth="50%"/></svg>""")
+                VektorParser.parse("""<svg><marker id="f" markerWidth="50%"/></svg>""")
             val marker =
                 assertIs<SvgMarker>(
                     result.doc.root.children

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgEllipse
@@ -7,7 +8,6 @@ import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -37,7 +37,7 @@ class CssCascadeStagesTest {
     // ==========================================================================
 
     // --------------------------------------------------------------------------
-    // S0-T1: parse(xml) with no css arg must apply <style> by default.
+    // S0-T1: VektorParser.parse(xml) with no css arg must apply <style> by default.
     // --------------------------------------------------------------------------
 
     @Test
@@ -45,7 +45,7 @@ class CssCascadeStagesTest {
         runTest {
             // No `css =` argument — exercises the new default-Inline behaviour.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>.cls{fill:green}</style>""" +
                         """<rect class="cls" width="1" height="1"/></svg>""",
                 )
@@ -65,7 +65,7 @@ class CssCascadeStagesTest {
     fun `style element with non-css type attribute is ignored`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style type="not-a-css">.cls{fill:red}</style>""" +
                         """<rect class="cls" fill="green" width="1" height="1"/>""" +
@@ -90,7 +90,7 @@ class CssCascadeStagesTest {
     fun `style element with text-css type is processed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style type="text/css">rect{fill:red}</style>""" +
                         """<rect width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
@@ -106,7 +106,7 @@ class CssCascadeStagesTest {
     fun `style element with absent type is processed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect{fill:red}</style>""" +
                         """<rect width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
@@ -127,7 +127,7 @@ class CssCascadeStagesTest {
     fun `inline style attribute with CSS block comments resolves fill after stripping`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect style="/*c*/fill:green/*c*/" width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -146,7 +146,7 @@ class CssCascadeStagesTest {
     fun `CssPolicy None opt-out drops style block and element keeps default`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>.cls{fill:green}</style>""" +
                         """<rect class="cls" width="1" height="1"/></svg>""",
                     css = CssPolicy.None,
@@ -173,7 +173,7 @@ class CssCascadeStagesTest {
     fun `CSS id rule sets transform scale on matching rect`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>#rect1{transform:scale(2)}</style>""" +
                         """<rect id="rect1" width="10" height="10"/></svg>""",
@@ -193,7 +193,7 @@ class CssCascadeStagesTest {
     fun `inline style transform scale rewrites rect transform`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect style="transform:scale(2)" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -211,7 +211,7 @@ class CssCascadeStagesTest {
     fun `malformed CSS transform value is ignored without crashing`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect style="transform:scale(@@@)" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -233,7 +233,7 @@ class CssCascadeStagesTest {
     fun `CSS id rule sets rect height via geometry property`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>#rect1{height:160px}</style>""" +
                         """<rect id="rect1" width="10" height="10"/></svg>""",
@@ -251,7 +251,7 @@ class CssCascadeStagesTest {
     fun `inline style height property sets rect height`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect style="height:160px" width="10" height="10"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -269,7 +269,7 @@ class CssCascadeStagesTest {
     fun `geometry CSS property for wrong shape type is silently ignored`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{r:5}</style>""" +
                         """<rect width="10" height="20"/></svg>""",
@@ -290,7 +290,7 @@ class CssCascadeStagesTest {
     fun `CSS geometry reaches circle line and ellipse lenses`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>circle{cx:1;cy:2;r:3}line{x1:4;y1:5;x2:6;y2:7}""" +
                         """ellipse{cx:8;cy:9;rx:10;ry:11}</style>""" +
@@ -328,7 +328,7 @@ class CssCascadeStagesTest {
     fun `CSS auto radius clears the ellipse radius but not the rect radius`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>ellipse{rx:auto}rect{rx:auto}</style>""" +
                         """<ellipse cx="0" cy="0" rx="5" ry="7"/>""" +
@@ -354,7 +354,7 @@ class CssCascadeStagesTest {
     fun `unparseable geometry value shadows an earlier valid one and is dropped`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{width:40}rect{width:banana}</style>""" +
                         """<rect width="10" height="20"/></svg>""",
@@ -378,7 +378,7 @@ class CssCascadeStagesTest {
     fun `child combinator matches direct child rect but not grandchild rect`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>svg > rect{fill:green}</style>""" +
                         """<rect id="direct" width="1" height="1"/>""" +
@@ -407,7 +407,7 @@ class CssCascadeStagesTest {
     fun `descendant combinator matches rect nested inside g`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>g rect{fill:green}</style>""" +
                         """<rect id="direct" width="1" height="1"/>""" +
@@ -437,7 +437,7 @@ class CssCascadeStagesTest {
     fun `adjacent sibling combinator matches second rect only`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect + rect{fill:green}</style>""" +
                         """<rect id="first" width="1" height="1"/>""" +
@@ -465,7 +465,7 @@ class CssCascadeStagesTest {
     fun `attribute exists selector matches element with x attribute`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>[x]{fill:green}</style>""" +
                         """<rect id="with-x" x="5" width="1" height="1"/>""" +
@@ -489,7 +489,7 @@ class CssCascadeStagesTest {
     fun `attribute equals selector matches element by id attribute value`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>[id=rect1]{fill:green}</style>""" +
                         """<rect id="rect1" width="1" height="1"/>""" +
@@ -509,7 +509,7 @@ class CssCascadeStagesTest {
     fun `attribute equals selector matches element by class attribute value`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>[class=fil]{fill:green}</style>""" +
                         """<rect class="fil" width="1" height="1"/>""" +
@@ -534,7 +534,7 @@ class CssCascadeStagesTest {
     fun `first-child pseudo-class matches first child rect only`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect:first-child{fill:green}</style>""" +
                         """<rect id="first" width="1" height="1"/>""" +
@@ -560,7 +560,7 @@ class CssCascadeStagesTest {
     fun `at-media screen rule applies and at-media print rule does not`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>""" +
                         """@media screen{rect{fill:green}}""" +
@@ -586,7 +586,7 @@ class CssCascadeStagesTest {
     fun `attribute selector raises specificity and beats plain type selector for same element`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{fill:red} rect[x]{fill:green}</style>""" +
                         """<rect x="5" width="1" height="1"/>""" +

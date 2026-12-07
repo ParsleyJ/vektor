@@ -19,15 +19,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
-import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.SvgDocument
 
 @Composable
 fun Logo(svg: String) {
-    // parse(...) is suspend; do it off the composition with produceState.
+    // VektorParser.parse(...) is suspend; do it off the composition with produceState.
     val doc by produceState<SvgDocument?>(initialValue = null, svg) {
-        value = parse(svg).doc
+        value = VektorParser.parse(svg).doc
     }
     doc?.let { Vektor(it, modifier = Modifier.size(120.dp)) }
 }
@@ -38,7 +38,7 @@ fun Logo(svg: String) {
 | Module | Use it for | Compose runtime? |
 |---|---|---|
 | **`:vektor-core`** | The immutable model + pure pipeline: parsed node types, the `doc.set(...)` mutation API, style cascade, projection, and the `AssetResolver` contract. | No |
-| **`:vektor-parser`** | `parse(xml)` → `SvgDocument` (+ collected issues). | No |
+| **`:vektor-parser`** | `VektorParser.parse(xml)` → `SvgDocument` (+ collected issues). | No |
 | **`:vektor-render`** | The Compose-canvas renderer **and** headless `rasterize` / `rasterizeToPng` — usable from a plain `main()`. | No (Skia, not Compose runtime) |
 | **`:vektor-compose`** | The `@Composable Vektor(...)` and **slot dispatch** (`SlotResolver` / `SlotInfo`). | Yes |
 
@@ -143,10 +143,10 @@ slot.
 
 ```kotlin
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.rasterizeToPng
 
-val png: ByteArray = rasterizeToPng(parse(svgXml).doc, IntSize(256, 256))
+val png: ByteArray = rasterizeToPng(VektorParser.parse(svgXml).doc, IntSize(256, 256))
 ```
 
 There is also `rasterize(...)` returning an `ImageBitmap`. The headless path honors

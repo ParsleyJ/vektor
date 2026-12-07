@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.ParAlignment
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +40,7 @@ class ViewParseTest {
     fun `view element parses viewBox and preserveAspectRatio`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<defs>""" +
                         """<view id="v" viewBox="0 0 50 50" preserveAspectRatio="xMidYMid meet"/>""" +
@@ -74,7 +74,7 @@ class ViewParseTest {
     fun `view element is indexed by id in the document`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><view id="zoom" viewBox="10 20 100 80"/></svg>""",
                 )
             val view =
@@ -105,14 +105,14 @@ class ViewParseTest {
     fun `view element is inert and does not appear in the projected render tree`() =
         runTest {
             val withView =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<view id="v" viewBox="0 0 50 50"/>""" +
                         """<circle cx="50" cy="50" r="10" fill="red"/>""" +
                         """</svg>""",
                 )
             val withoutView =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<circle cx="50" cy="50" r="10" fill="red"/>""" +
                         """</svg>""",

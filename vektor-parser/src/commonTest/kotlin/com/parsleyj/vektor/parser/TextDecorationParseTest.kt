@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.TextDecoration
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgTextDecoration
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -156,7 +156,7 @@ class TextDecorationParseTest {
     fun `text-decoration presentation attribute on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" text-decoration="underline">Hi</text></svg>""",
                 )
             assertEquals(
@@ -183,7 +183,7 @@ class TextDecorationParseTest {
             // presentation attribute: text-decoration="overline"
             // style="" declaration: text-decoration: underline (wins, per CSS cascade)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" text-decoration="overline" style="text-decoration: underline">Hi</text></svg>""",
                 )
             assertEquals(

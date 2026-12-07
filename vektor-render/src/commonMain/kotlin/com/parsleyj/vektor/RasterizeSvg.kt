@@ -57,7 +57,7 @@ public suspend fun rasterizeSvg(
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
 ): RasterizeResult {
-    val parsed = parse(xml, strict = strict, unknown = unknown)
+    val parsed = VektorParser.parse(xml, strict = strict, unknown = unknown)
     // Replay parse issues into onIssue in causal order, before any render
     // issue fires. Do NOT pass these through rasterize's IssueCollector —
     // that would double-report them.

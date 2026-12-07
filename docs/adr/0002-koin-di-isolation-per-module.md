@@ -1,6 +1,8 @@
 # 0002 — Koin DI isolation per module
 
-- Status: Accepted (2026-06-21) — records a pre-existing design
+- Status: Accepted (2026-06-21) — records a pre-existing design; partly
+  superseded by [ADR-0030](0030-module-classes-and-constructor-injection.md)
+  (resolution sites, test substitution)
 - Deciders: ParsleyJ
 
 ## Context
@@ -18,26 +20,25 @@ This ADR records it so it stops being re-derived (or mis-stated).
   `vektor-render` each expose a private Koin container (`CoreKoin.koin`,
   `ParserKoin.koin`, `RenderKoin.koin`). No module calls `startKoin`; each
   resolves only its own module's bindings. There is no shared global graph.
-- **Resolution sites vary by lifecycle, intentionally.** core resolves through
-  top-level extension functions, parser through a factory with
-  `parametersOf(...)`, render through object-member access. The variation
-  reflects each stage's lifecycle, not inconsistency.
+- ~~**Resolution sites vary by lifecycle, intentionally.**~~ Superseded by
+  ADR-0030: each module exposes one public class whose collaborators are
+  constructor-injected inside the module declaration, with a
+  `companion object Default` built from the container.
 - **`vektor-compose` has no container.** It is a thin Compose wrapper with no
   wireable services and depends on render transitively; adding a Koin module
   there would be ceremony with no binding.
 - **Koin never leaks into the public API.** Module `val`s are `internal`; the
   containers are an implementation detail, not part of any module's surface.
-- **Test substitution goes through `vektor-test-support`.** The shared
-  `withModuleOverride(koin, defaultModule, override, block)` helper centralizes
-  the override → unload → reload dance for all three containers.
+- ~~**Test substitution goes through `vektor-test-support`.**~~ Superseded by
+  ADR-0030: tests construct the module class with Mokkery mocks.
+  `withModuleOverride` remains only until core and render migrate.
 
 ## Consequences
 
 - Modules compose without a process-global Koin graph; a consumer pulling in
   `vektor-render` does not have to bootstrap or tear down a shared container.
-- Tests substitute bindings per module via one shared helper, with deterministic
-  teardown.
-- The Koin **compiler plugin is deferred** (it only verifies core's top-level
-  call sites, not render's object-member or parser's `parametersOf` resolution);
-  bindings are instead verified reflectively in `jvmTest`. Revisit if the plugin
-  gains support for the other two resolution shapes.
+- ~~Tests substitute bindings per module via one shared helper.~~ Superseded by
+  ADR-0030: tests construct the module class with Mokkery mocks.
+- The Koin **compiler plugin is deferred** (#16). ~~The resolution-shape
+  rationale~~ is superseded by ADR-0030, which records how bindings are
+  checked instead.

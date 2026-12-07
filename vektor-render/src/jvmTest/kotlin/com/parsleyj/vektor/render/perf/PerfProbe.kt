@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.documentFit
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.SvgRenderer
 import com.parsleyj.vektor.render.platformTextMeasurer
@@ -41,7 +41,7 @@ class PerfProbe {
         if (System.getenv("RUN_PERF") != "1") return
 
         val svg = buildSyntheticSvg(NODE_COUNT)
-        val doc = runBlocking { parse(svg).doc }
+        val doc = runBlocking { VektorParser.parse(svg).doc }
 
         val fit = documentFit(doc, RENDER_PX, RENDER_PX)
         val measurer = platformTextMeasurer()
@@ -127,7 +127,7 @@ private fun retainedHeapKb(
     System.gc()
     val before = rt.totalMemory() - rt.freeMemory()
     val held = ArrayList<Any>(copies)
-    repeat(copies) { held.add(runBlocking { parse(svg).doc }) }
+    repeat(copies) { held.add(runBlocking { VektorParser.parse(svg).doc }) }
     System.gc()
     System.gc()
     val after = rt.totalMemory() - rt.freeMemory()

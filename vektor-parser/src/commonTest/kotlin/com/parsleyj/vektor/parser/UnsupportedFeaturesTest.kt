@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.VektorParser
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +37,7 @@ class UnsupportedFeaturesTest {
     @Test
     fun `aggregates distinct unsupported features into a set`() =
         runTest {
-            val result = parse("""<svg><foreignObject/><script></script></svg>""")
+            val result = VektorParser.parse("""<svg><foreignObject/><script></script></svg>""")
             assertEquals(
                 setOf("element:foreignObject", "element:script"),
                 result.unsupportedFeatures(),
@@ -52,7 +52,7 @@ class UnsupportedFeaturesTest {
     @Test
     fun `nested svg is no longer an unsupported feature`() =
         runTest {
-            val result = parse("""<svg><svg></svg></svg>""")
+            val result = VektorParser.parse("""<svg><svg></svg></svg>""")
             assertEquals(emptySet(), result.unsupportedFeatures())
         }
 
@@ -66,7 +66,7 @@ class UnsupportedFeaturesTest {
     @Test
     fun `same feature twice yields one entry`() =
         runTest {
-            val result = parse("""<svg><foreignObject/><foreignObject/></svg>""")
+            val result = VektorParser.parse("""<svg><foreignObject/><foreignObject/></svg>""")
             assertEquals(
                 setOf("element:foreignObject"),
                 result.unsupportedFeatures(),
@@ -84,7 +84,7 @@ class UnsupportedFeaturesTest {
     @Test
     fun `self-closing empty svg yields empty set`() =
         runTest {
-            val result = parse("<svg/>")
+            val result = VektorParser.parse("<svg/>")
             assertEquals(emptySet(), result.unsupportedFeatures())
         }
 
@@ -95,7 +95,7 @@ class UnsupportedFeaturesTest {
     @Test
     fun `svg with only supported elements yields empty set`() =
         runTest {
-            val result = parse("<svg><circle cx='0' cy='0' r='1'/></svg>")
+            val result = VektorParser.parse("<svg><circle cx='0' cy='0' r='1'/></svg>")
             assertEquals(emptySet(), result.unsupportedFeatures())
         }
 
@@ -115,7 +115,7 @@ class UnsupportedFeaturesTest {
     fun `bad-value warning is not an unsupported feature`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg style="frobnicate:7"><circle cx='0' cy='0' r='1'/></svg>""",
                 )
             // Confirm the fixture actually records at least one issue so
@@ -142,7 +142,7 @@ class UnsupportedFeaturesTest {
     fun `url paint fallback is no longer an unsupported feature`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width='1' height='1' fill="url(#missing) red"/></svg>""",
                 )
             assertEquals(

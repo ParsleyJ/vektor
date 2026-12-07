@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.set
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -24,7 +24,7 @@ class DataSelectorParityTest {
     fun `a data attribute selector without a value still applies the rule`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>[data-kind]{fill:red}</style><rect id="r" width="1" height="1" data-kind="x"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -35,7 +35,7 @@ class DataSelectorParityTest {
     fun `a data attribute selector with a value matches only the equal value`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>[data-kind=photo]{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
@@ -49,7 +49,7 @@ class DataSelectorParityTest {
     fun `the matched node carries the value the selector matched`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>[data-kind=photo]{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
                     css = CssPolicy.Inline,
@@ -61,7 +61,7 @@ class DataSelectorParityTest {
     fun `a post parse data edit leaves the resolved style unchanged`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>[data-kind=photo]{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
                     css = CssPolicy.Inline,

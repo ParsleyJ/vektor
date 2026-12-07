@@ -1,6 +1,6 @@
 package com.parsleyj.vektor.parser
 
-import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.parser.internal.SvgParser
 
 // Shared parse helper for the conditional-processing scenario files (split

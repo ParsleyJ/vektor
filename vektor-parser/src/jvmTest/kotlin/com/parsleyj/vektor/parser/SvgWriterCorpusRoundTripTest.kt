@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
@@ -30,10 +30,10 @@ class SvgWriterCorpusRoundTripTest {
         var roundTripped = 0
         runBlocking {
             for (file in files) {
-                val first = runCatching { parse(file.readText()).doc }.getOrNull() ?: continue
+                val first = runCatching { VektorParser.parse(file.readText()).doc }.getOrNull() ?: continue
                 val written = writeSvg(first)
                 if (written.issues.isNotEmpty()) continue
-                val second = parse(written.svg).doc
+                val second = VektorParser.parse(written.svg).doc
                 if (first.structure() == second.structure()) roundTripped++ else failures += file.path
             }
         }

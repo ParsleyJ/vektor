@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.BaselineShift
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgBaselineShift
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -173,7 +173,7 @@ class BaselineShiftParseTest {
     fun `baseline-shift presentation attribute super on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" baseline-shift="super">Hi</text></svg>""",
                 )
             assertEquals(
@@ -197,7 +197,7 @@ class BaselineShiftParseTest {
     fun `baseline-shift in style attribute super on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="baseline-shift:super">Hi</text></svg>""",
                 )
             assertEquals(

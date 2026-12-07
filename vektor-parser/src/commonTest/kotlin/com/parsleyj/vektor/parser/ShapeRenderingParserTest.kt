@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.ShapeRendering
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgShapeRendering
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -68,7 +68,7 @@ class ShapeRenderingParserTest {
     fun `shape-rendering presentation attribute on a rect element is wired to style`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect x="0" y="0" width="10" height="10" shape-rendering="crispEdges"/></svg>""",
                 )
             assertEquals(
@@ -95,7 +95,7 @@ class ShapeRenderingParserTest {
             // presentation attribute: shape-rendering="auto" (would coerce to GeometricPrecision)
             // style="" declaration: shape-rendering:crispEdges (wins, per CSS cascade)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect x="0" y="0" width="10" height="10" """ +
                         """shape-rendering="auto" style="shape-rendering:crispEdges"/></svg>""",
                 )

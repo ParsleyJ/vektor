@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -13,14 +13,14 @@ import kotlin.test.assertIs
 /**
  * Parser coverage for `<feMorphology>` (issue #203, FLT-6).
  *
- * Structure mirrors [FeOffsetParseTest]: `parse(svg)` → assert
+ * Structure mirrors [FeOffsetParseTest]: `VektorParser.parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Morphology] values.
  */
 class FeMorphologyParseTest {
     // ---- Helpers --------------------------------------------------------
 
     private suspend fun parseSingleMorphology(svg: String): FilterPrimitive.Morphology {
-        val result = parse(svg)
+        val result = VektorParser.parse(svg)
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children

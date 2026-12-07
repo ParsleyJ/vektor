@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.ColorMatrixType
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,14 +13,14 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feColorMatrix>` (issue #197, FLT-2).
  *
- * Structure mirrors [FilterParseTest]: `parse(svg)` → assert `result.doc`
+ * Structure mirrors [FilterParseTest]: `VektorParser.parse(svg)` → assert `result.doc`
  * shape + the parsed [ColorMatrixType] variant.
  */
 class FeColorMatrixParseTest {
     // ---- Helpers --------------------------------------------------------
 
     private suspend fun parseSingleColorMatrix(svg: String): FilterPrimitive.ColorMatrix {
-        val result = parse(svg)
+        val result = VektorParser.parse(svg)
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children
@@ -36,7 +36,7 @@ class FeColorMatrixParseTest {
         runTest {
             val values20 = "0 0 0 0 1  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="matrix" values="$values20"/>
                 </filter></svg>""",
@@ -64,7 +64,7 @@ class FeColorMatrixParseTest {
         runTest {
             // Only 10 values — fewer than the required 20; guards the fall-back behavior.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0"/>
                 </filter></svg>""",
@@ -85,7 +85,7 @@ class FeColorMatrixParseTest {
             // 21 values — more than the required 20; same fall-back as above.
             val extras = "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0  99"
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="matrix" values="$extras"/>
                 </filter></svg>""",
@@ -105,7 +105,7 @@ class FeColorMatrixParseTest {
         runTest {
             // No `values` attribute at all with type=matrix.
             val result =
-                parse("""<svg><filter id="f"><feColorMatrix type="matrix"/></filter></svg>""")
+                VektorParser.parse("""<svg><filter id="f"><feColorMatrix type="matrix"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
                     result.doc.root.children
@@ -122,7 +122,7 @@ class FeColorMatrixParseTest {
     fun `feColorMatrix type saturate parses single scalar`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="saturate" values="0.5"/>
                 </filter></svg>""",
@@ -147,7 +147,7 @@ class FeColorMatrixParseTest {
         runTest {
             // No `values` attribute → default saturate=1 (identity).
             val result =
-                parse("""<svg><filter id="f"><feColorMatrix type="saturate"/></filter></svg>""")
+                VektorParser.parse("""<svg><filter id="f"><feColorMatrix type="saturate"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
                     result.doc.root.children
@@ -168,7 +168,7 @@ class FeColorMatrixParseTest {
     fun `feColorMatrix type hueRotate parses degrees`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="hueRotate" values="90"/>
                 </filter></svg>""",
@@ -192,7 +192,7 @@ class FeColorMatrixParseTest {
         runTest {
             // No `values` attribute → default degrees=0 (identity hue).
             val result =
-                parse("""<svg><filter id="f"><feColorMatrix type="hueRotate"/></filter></svg>""")
+                VektorParser.parse("""<svg><filter id="f"><feColorMatrix type="hueRotate"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
                     result.doc.root.children
@@ -213,7 +213,7 @@ class FeColorMatrixParseTest {
     fun `feColorMatrix type luminanceToAlpha parses with no values`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="luminanceToAlpha"/>
                 </filter></svg>""",
@@ -239,7 +239,7 @@ class FeColorMatrixParseTest {
             // No `type` attribute → SVG spec defaults to `matrix`.
             val values20 = "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix values="$values20"/>
                 </filter></svg>""",
@@ -261,7 +261,7 @@ class FeColorMatrixParseTest {
         runTest {
             // Unknown `type` string → fall back to identity `type=matrix`.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><filter id="f">
                     <feColorMatrix type="bogusType" values="1 2 3"/>
                 </filter></svg>""",

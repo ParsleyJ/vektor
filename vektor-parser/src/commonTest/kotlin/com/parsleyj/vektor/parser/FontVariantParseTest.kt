@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.FontVariant
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgFontVariant
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -76,7 +76,7 @@ class FontVariantParseTest {
     fun `font-variant presentation attribute small-caps on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" font-variant="small-caps">Hi</text></svg>""",
                 )
             assertEquals(
@@ -101,7 +101,7 @@ class FontVariantParseTest {
     fun `font-variant in style attribute small-caps on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="font-variant:small-caps">Hi</text></svg>""",
                 )
             assertEquals(

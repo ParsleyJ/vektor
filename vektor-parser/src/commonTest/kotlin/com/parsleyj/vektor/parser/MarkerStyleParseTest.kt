@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +32,7 @@ class MarkerStyleParseTest {
     fun `marker-start presentation attribute stores bare id and leaves mid and end null`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" marker-start="url(#m)"/></svg>""",
                 )
             val rect =
@@ -64,7 +64,7 @@ class MarkerStyleParseTest {
     fun `marker shorthand fans out url to all three marker properties`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" marker="url(#m)"/></svg>""",
                 )
             val rect =
@@ -98,7 +98,7 @@ class MarkerStyleParseTest {
     fun `marker-end none unsets the property to null`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" marker-end="none"/></svg>""",
                 )
             val rect =
@@ -121,7 +121,7 @@ class MarkerStyleParseTest {
     fun `marker-start in style attribute stores bare id equivalent to presentation attribute`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="marker-start:url(#m)"/></svg>""",
                 )
             val rect =
