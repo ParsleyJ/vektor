@@ -13,6 +13,15 @@ import com.parsleyj.vektor.core.style.WritingMode
 import kotlin.math.PI
 import androidx.compose.ui.graphics.Color as ComposeColor
 
+/** Rotation that sets vertical text upright along its column, in degrees. */
+private const val VERTICAL_TEXT_ANGLE: Float = 90f
+
+/** Overline thickness is the first baseline divided by this, so it scales with the font size. */
+private const val OVERLINE_THICKNESS_DIVISOR: Float = 12f
+
+/** Overline offset above the baseline, as a fraction of the first baseline. */
+private const val OVERLINE_OFFSET_FACTOR: Float = 0.3f
+
 // Text DRAWING (issue #270): the draw-side consumers of the pure layout
 // pass — extracted from ComposeCanvasRenderer so shape/compositing code and
 // text code live apart. Layout stays pure ([layoutText], [layoutVerticalText],
@@ -177,7 +186,7 @@ private fun drawVerticalTextNode(
                             g.layout.size.height
                                 .toFloat()
                         withTransform(
-                            transformBlock = { rotate(degrees = 90f + extraRotate, pivot = Offset(g.x, y)) },
+                            transformBlock = { rotate(degrees = VERTICAL_TEXT_ANGLE + extraRotate, pivot = Offset(g.x, y)) },
                         ) {
                             drawText(
                                 textLayoutResult = g.layout,
@@ -216,7 +225,7 @@ private fun DrawScope.drawPathRun(
         withTransform(
             transformBlock = {
                 translate(pg.point.x, pg.point.y)
-                rotate(degrees = pg.angleRad * (180f / PI.toFloat()), pivot = Offset.Zero)
+                rotate(degrees = pg.angleRad * (HALF_TURN_DEGREES / PI.toFloat()), pivot = Offset.Zero)
                 // Centre glyph horizontally on the mid-advance point and
                 // put the baseline on the path arc.
                 translate(-glyphAdv / 2f, -pg.layout.firstBaseline)
@@ -262,8 +271,8 @@ private fun DrawScope.drawOverline(
     firstBaseline: Float,
     color: ComposeColor,
 ) {
-    val strokeWidth = (firstBaseline / 12f).coerceAtLeast(1f)
-    val lineY = baselineY - firstBaseline - firstBaseline * 0.3f
+    val strokeWidth = (firstBaseline / OVERLINE_THICKNESS_DIVISOR).coerceAtLeast(1f)
+    val lineY = baselineY - firstBaseline - firstBaseline * OVERLINE_OFFSET_FACTOR
     drawLine(
         color = color,
         start = Offset(startX, lineY),

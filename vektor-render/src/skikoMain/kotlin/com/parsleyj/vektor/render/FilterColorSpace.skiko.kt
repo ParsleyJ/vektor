@@ -6,6 +6,12 @@ import org.jetbrains.skia.ImageFilter
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
+/** Entries in a colour lookup table: one per 8-bit channel value. */
+internal const val LUT_SIZE: Int = 256
+
+/** Largest 8-bit channel value as an Int, the upper clamp of a quantised channel. */
+private const val MAX_BYTE_VALUE: Int = 255
+
 // linearRGB working space (#293, split from RenderWithEffect.skiko.kt): which
 // ops evaluate in the working space (issue #196 F5) and the sRGB<->linear
 // transfer LUTs that bracket them.
@@ -59,32 +65,32 @@ internal fun encodeFilter(filter: ImageFilter): ImageFilter = ImageFilter.makeCo
 
 /** The exact sRGB EOTF (γ 2.4 piecewise), quantised to a 256-entry byte LUT. */
 private val SRGB_TO_LINEAR_LUT: ByteArray =
-    ByteArray(256) { v ->
-        val c = v / 255f
+    ByteArray(LUT_SIZE) { v ->
+        val c = v / CHANNEL_MAX
         val lin =
-            if (c <= 0.04045f) {
-                c / 12.92f
+            if (c <= SRGB_LINEAR_THRESHOLD) {
+                c / SRGB_LINEAR_SLOPE
             } else {
-                ((c + 0.055f) / 1.055f).pow(2.4f)
+                ((c + SRGB_OFFSET) / SRGB_SCALE).pow(SRGB_GAMMA)
             }
-        (lin * 255f).roundToInt().coerceIn(0, 255).toByte()
+        (lin * CHANNEL_MAX).roundToInt().coerceIn(0, MAX_BYTE_VALUE).toByte()
     }
 
 /** The inverse sRGB OETF, quantised to a 256-entry byte LUT. */
 private val LINEAR_TO_SRGB_LUT: ByteArray =
-    ByteArray(256) { v ->
-        val c = v / 255f
+    ByteArray(LUT_SIZE) { v ->
+        val c = v / CHANNEL_MAX
         val enc =
-            if (c <= 0.0031308f) {
-                c * 12.92f
+            if (c <= SRGB_ENCODE_THRESHOLD) {
+                c * SRGB_LINEAR_SLOPE
             } else {
-                1.055f * c.pow(1f / 2.4f) - 0.055f
+                SRGB_SCALE * c.pow(1f / SRGB_GAMMA) - SRGB_OFFSET
             }
-        (enc * 255f).roundToInt().coerceIn(0, 255).toByte()
+        (enc * CHANNEL_MAX).roundToInt().coerceIn(0, MAX_BYTE_VALUE).toByte()
     }
 
 /** Identity LUT for the alpha channel (transfers apply to RGB only). */
-private val IDENTITY_LUT: ByteArray = ByteArray(256) { it.toByte() }
+private val IDENTITY_LUT: ByteArray = ByteArray(LUT_SIZE) { it.toByte() }
 
 private val SRGB_TO_LINEAR_FILTER: ColorFilter =
     ColorFilter.makeTableARGB(IDENTITY_LUT, SRGB_TO_LINEAR_LUT, SRGB_TO_LINEAR_LUT, SRGB_TO_LINEAR_LUT)

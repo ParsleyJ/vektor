@@ -18,6 +18,12 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import kotlin.math.roundToInt
 
+/** Name given to the offscreen [android.graphics.RenderNode] of an effect layer. */
+private const val EFFECT_NODE_NAME: String = "vektor-effect"
+
+/** Smallest blur radius passed to [BlurMaskFilter], which rejects zero. */
+private const val MIN_BLUR_RADIUS: Float = 0.001f
+
 /** Bitmap.copy mutability: Java's `copy(Config, Boolean)` takes no named arguments. */
 private const val MUTABLE_COPY: Boolean = true
 
@@ -305,7 +311,7 @@ private fun renderViaColorMatrix(
 
     val geom = effectLayerGeometry(bounds)
 
-    val node = android.graphics.RenderNode("vektor-effect")
+    val node = android.graphics.RenderNode(EFFECT_NODE_NAME)
     node.setPosition(0, 0, geom.bitmapWidth, geom.bitmapHeight)
     node.alpha = opacity
 
@@ -377,7 +383,7 @@ private fun renderViaRenderNode(
     // origin is (0,0), extent is (bitmapWidth × bitmapHeight).  The composite
     // offset (bounds.x, bounds.y) is applied ONCE when drawing the node back
     // into the outer canvas via save/translate/restore.
-    val node = android.graphics.RenderNode("vektor-effect")
+    val node = android.graphics.RenderNode(EFFECT_NODE_NAME)
     node.setPosition(0, 0, geom.bitmapWidth, geom.bitmapHeight)
     node.alpha = opacity
 
@@ -555,7 +561,7 @@ private fun drawDropShadowFallback(
     val shadowPaint =
         android.graphics.Paint().apply {
             isAntiAlias = true
-            maskFilter = BlurMaskFilter(blurRadius.coerceAtLeast(0.001f), BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter(blurRadius.coerceAtLeast(MIN_BLUR_RADIUS), BlurMaskFilter.Blur.NORMAL)
             colorFilter =
                 android.graphics.PorterDuffColorFilter(
                     shadow.color.toArgb(),
@@ -586,6 +592,6 @@ private fun compositeAt(
         bitmap.asAndroidBitmap(),
         bounds.x,
         bounds.y,
-        android.graphics.Paint().apply { alpha = (opacity.coerceIn(0f, 1f) * 255f + 0.5f).toInt() },
+        android.graphics.Paint().apply { alpha = (opacity.coerceIn(0f, 1f) * CHANNEL_MAX + 0.5f).toInt() },
     )
 }

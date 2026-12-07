@@ -89,34 +89,34 @@ private fun blurRow(
     // Prime the window: fill it with clamped reads from [−radius, radius).
     for (k in -radius until radius + 1) {
         val px = row[k.coerceIn(0, len - 1)]
-        sumA += (px ushr 24) and 0xFF
-        sumR += (px ushr 16) and 0xFF
-        sumG += (px ushr 8) and 0xFF
-        sumB += px and 0xFF
+        sumA += (px ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK
+        sumR += (px ushr ARGB_RED_SHIFT) and CHANNEL_MASK
+        sumG += (px ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK
+        sumB += px and CHANNEL_MASK
     }
 
     val out = IntArray(len)
     for (i in 0 until len) {
         out[i] =
-            ((sumA / diameter) shl 24) or
-            ((sumR / diameter) shl 16) or
-            ((sumG / diameter) shl 8) or
+            ((sumA / diameter) shl ARGB_ALPHA_SHIFT) or
+            ((sumR / diameter) shl ARGB_RED_SHIFT) or
+            ((sumG / diameter) shl ARGB_GREEN_SHIFT) or
             (sumB / diameter)
 
         // Advance the window: subtract the leaving pixel, add the entering pixel.
         val leavingIdx = max(0, i - radius)
         val leavingPx = row[leavingIdx]
-        sumA -= (leavingPx ushr 24) and 0xFF
-        sumR -= (leavingPx ushr 16) and 0xFF
-        sumG -= (leavingPx ushr 8) and 0xFF
-        sumB -= leavingPx and 0xFF
+        sumA -= (leavingPx ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK
+        sumR -= (leavingPx ushr ARGB_RED_SHIFT) and CHANNEL_MASK
+        sumG -= (leavingPx ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK
+        sumB -= leavingPx and CHANNEL_MASK
 
         val enteringIdx = min(len - 1, i + radius + 1)
         val enteringPx = row[enteringIdx]
-        sumA += (enteringPx ushr 24) and 0xFF
-        sumR += (enteringPx ushr 16) and 0xFF
-        sumG += (enteringPx ushr 8) and 0xFF
-        sumB += enteringPx and 0xFF
+        sumA += (enteringPx ushr ARGB_ALPHA_SHIFT) and CHANNEL_MASK
+        sumR += (enteringPx ushr ARGB_RED_SHIFT) and CHANNEL_MASK
+        sumG += (enteringPx ushr ARGB_GREEN_SHIFT) and CHANNEL_MASK
+        sumB += enteringPx and CHANNEL_MASK
     }
 
     for (i in 0 until len) {

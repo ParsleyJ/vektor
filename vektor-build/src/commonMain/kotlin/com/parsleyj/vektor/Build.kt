@@ -73,6 +73,9 @@ import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
+/** Prefix that turns an element id into a local IRI reference. */
+private const val LOCAL_REF_PREFIX: String = "#"
+
 /**
  * The single public mint point for SVG model values.
  *
@@ -430,7 +433,7 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix("#"), x, y, width, height, style, transform, id)
+    ): SvgUse = SvgUse(NodeId.mint(), href.removePrefix(LOCAL_REF_PREFIX), x, y, width, height, style, transform, id)
 
     /**
      * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
@@ -496,7 +499,7 @@ public object Build {
             gradientUnits = gradientUnits,
             gradientTransform = gradientTransform,
             spreadMethod = spreadMethod,
-            href = href?.removePrefix("#"),
+            href = href?.removePrefix(LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
         )
@@ -530,7 +533,7 @@ public object Build {
             gradientUnits = gradientUnits,
             gradientTransform = gradientTransform,
             spreadMethod = spreadMethod,
-            href = href?.removePrefix("#"),
+            href = href?.removePrefix(LOCAL_REF_PREFIX),
             stops = stops,
             color = color,
         )
@@ -565,7 +568,7 @@ public object Build {
             patternUnits = patternUnits,
             patternContentUnits = patternContentUnits,
             patternTransform = patternTransform,
-            href = href?.removePrefix("#"),
+            href = href?.removePrefix(LOCAL_REF_PREFIX),
             transform = transform,
         )
 

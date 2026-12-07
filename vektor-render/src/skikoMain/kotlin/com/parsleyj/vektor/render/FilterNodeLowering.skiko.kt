@@ -29,6 +29,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 import org.jetbrains.skia.Rect as SkiaRect
 
+/** Smallest drop-shadow sigma: Skia rejects zero, and a zero-blur shadow still draws unblurred. */
+private const val MIN_SHADOW_SIGMA: Float = 0.001f
+
 // Per-node Skia lowering (#293, split from RenderWithEffect.skiko.kt): one
 // RenderEffectSpec to one Skia ImageFilter, plus the enum/rect boundary
 // conversions that lowering needs.
@@ -74,7 +77,7 @@ internal fun skiaImageFilterFor(
         is RenderEffectSpec.DropShadow -> {
             // Clamp sigma to a small positive value: Skia rejects σ ≤ 0 but
             // feDropShadow with stdDeviation=0 should still render an unblurred shadow.
-            val sigma = spec.radius.coerceAtLeast(0.001f)
+            val sigma = spec.radius.coerceAtLeast(MIN_SHADOW_SIGMA)
             ImageFilter.makeDropShadow(
                 dx = spec.dx,
                 dy = spec.dy,
@@ -453,8 +456,8 @@ private const val SPOT_NO_CUTOFF_DEGREES = 90f
  * degrees: `(cos(az)·cos(el), sin(az)·cos(el), sin(el))`.
  */
 private fun distantDirection(light: LightSource.Distant): Triple<Float, Float, Float> {
-    val az = light.azimuth * (PI.toFloat() / 180f)
-    val el = light.elevation * (PI.toFloat() / 180f)
+    val az = light.azimuth * (PI.toFloat() / HALF_TURN_DEGREES)
+    val el = light.elevation * (PI.toFloat() / HALF_TURN_DEGREES)
     return Triple(cos(az) * cos(el), sin(az) * cos(el), sin(el))
 }
 
@@ -514,4 +517,4 @@ private fun skiaColorChannelFor(channel: DisplacementChannel): ColorChannel =
  * LUT lives in core (value-comparable, platform-neutral); the `ByteArray` is a
  * Skia-only representation, so the conversion stays at this render boundary.
  */
-private fun List<Int>.toByteLut(): ByteArray = ByteArray(256) { this[it].toByte() }
+private fun List<Int>.toByteLut(): ByteArray = ByteArray(LUT_SIZE) { this[it].toByte() }

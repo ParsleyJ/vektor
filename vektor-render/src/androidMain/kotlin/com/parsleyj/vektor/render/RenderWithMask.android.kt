@@ -12,6 +12,11 @@ import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
 
+/** Rec. 709 luma weights (SVG 1.1 section 16.6.3) that turn colour into the luminance mask alpha. */
+private const val LUMA_RED_WEIGHT: Float = 0.2125f
+private const val LUMA_GREEN_WEIGHT: Float = 0.7154f
+private const val LUMA_BLUE_WEIGHT: Float = 0.0721f
+
 /** Bitmap.copy mutability: Java's `copy(Config, Boolean)` takes no named arguments. */
 private const val MUTABLE_COPY: Boolean = true
 
@@ -97,9 +102,9 @@ internal actual fun renderWithMask(
                         0f,
                         0f,
                         0f, // B-out = 0
-                        0.2125f,
-                        0.7154f,
-                        0.0721f,
+                        LUMA_RED_WEIGHT,
+                        LUMA_GREEN_WEIGHT,
+                        LUMA_BLUE_WEIGHT,
                         0f,
                         0f, // A-out = luma(C)
                     ),

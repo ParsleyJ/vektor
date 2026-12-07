@@ -80,7 +80,7 @@ internal class SvgAwareImageDecoder(
             } else {
                 1f
             }
-        val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = 16f)
+        val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE_PX)
         val hasIntrinsic =
             doc.root.width
                 ?.let {
@@ -115,6 +115,19 @@ internal class SvgAwareImageDecoder(
     }
 }
 
+/** Shortest payload whose leading bytes are checked for a binary signature. */
+private const val MIN_SNIFF_LENGTH: Int = 4
+
+/** First and second bytes of the gzip magic number, which starts SVGZ payloads. */
+private const val GZIP_MAGIC_FIRST: Byte = 0x1F.toByte()
+private const val GZIP_MAGIC_SECOND: Byte = 0x8B.toByte()
+
+/** Start tag that marks SVG markup in a sniffed text payload. */
+private const val SVG_START_TAG: String = "<svg"
+
+/** Font size assumed when resolving lengths of an intrinsic size, in CSS pixels. */
+private const val DEFAULT_FONT_SIZE_PX: Float = 16f
+
 /**
  * Sniff [bytes] for SVG markup: decoded as UTF-8, the payload must contain
  * an `<svg` start tag within its first non-whitespace region (XML prologs,
@@ -122,11 +135,11 @@ internal class SvgAwareImageDecoder(
  * for non-SVG payloads (including gzip'd SVGZ, which starts 0x1F 0x8B).
  */
 private fun svgTextOrNull(bytes: ByteArray): String? {
-    if (bytes.size < 4) {
+    if (bytes.size < MIN_SNIFF_LENGTH) {
         return null
     }
     // Quick binary rejections: gzip magic, PNG/JPEG/GIF signatures.
-    if (bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()) {
+    if (bytes[0] == GZIP_MAGIC_FIRST && bytes[1] == GZIP_MAGIC_SECOND) {
         return null
     }
     val text =
@@ -136,7 +149,7 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
             return null
         }
     val head = text.take(SVG_SNIFF_WINDOW)
-    return if ("<svg" in head) {
+    return if (SVG_START_TAG in head) {
         text
     } else {
         null
@@ -151,7 +164,7 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
  */
 private fun intrinsicSizeOf(doc: SvgDocument): Pair<Float, Float> {
     val root = doc.root
-    val ctx = LengthContext(viewportRefLength = 0f, fontSize = 16f)
+    val ctx = LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE_PX)
     val w =
         root.width
             ?.let {
