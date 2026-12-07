@@ -67,7 +67,7 @@ internal class BuildTwinsProcessor(
         val sourceImports = sources.flatMap { File(it.filePath).readLines() }.filter { it.startsWith("import ") }
 
         val detachedForms = detached.map { it to detachedSignature(it) }
-        // Scopes are named only as annotation strings in Build.kt, so ktlint would drop their imports there.
+        // Scopes are named only as annotation strings in Build.kt, which does not import them.
         val scopeImports = detached.map { "import $PACKAGE.${argument(it, "scope")}" }
         write(
             sources,

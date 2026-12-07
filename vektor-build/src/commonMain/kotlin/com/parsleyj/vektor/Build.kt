@@ -11,13 +11,10 @@
 //   their scope-appending `context(ContainerScope)` twins (BuildDslTwins.kt).
 package com.parsleyj.vektor
 
-import com.parsleyj.vektor.build.ContainerScope
 import com.parsleyj.vektor.build.DetachedBlock
 import com.parsleyj.vektor.build.DocumentScope
 import com.parsleyj.vektor.build.DslTwin
-import com.parsleyj.vektor.build.GradientScope
 import com.parsleyj.vektor.build.PathScope
-import com.parsleyj.vektor.build.TextScope
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
@@ -98,9 +95,10 @@ import kotlinx.collections.immutable.toPersistentList
  * `style: Style = Style()` parameter — unset fields inherit through
  * the cascade or fall back to SVG initial values.
  *
- * Every block-taking DSL builder (`context(ContainerScope)` overload, generated
- * from the `@DslTwin` factories here) has a detached `Build.*` twin that returns the constructed
- * node instead of appending it to a surrounding scope.
+ * The `@DetachedBlock` list factories here get a generated detached `Build.name(..., block)`
+ * form, an extension on [Build] in `BuildDetachedKt`, that returns the constructed node instead
+ * of appending it to a surrounding scope. The `context(ContainerScope)` DSL twins are generated
+ * from the `@DslTwin` factories and from those detached forms.
  */
 public object Build {
     /**
