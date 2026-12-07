@@ -34,6 +34,9 @@ import kotlin.math.roundToInt
  */
 private const val SLOT_SKEW_EPSILON = 1e-4f
 
+/** Degrees in a half turn, used to convert a rotation in radians to degrees. */
+private const val HALF_TURN_DEGREES: Float = 180f
+
 /**
  * Lay the slot [content] over the canvas at the place its source node
  * occupies. The box is a [Layout] sized to the node-local bounds (in
@@ -152,7 +155,7 @@ internal fun slotPlacement(
         translationY = d.translate.y,
         scaleX = d.scaleX,
         scaleY = d.scaleY,
-        rotationDegrees = d.rotation * 180f / PI.toFloat(),
+        rotationDegrees = d.rotation * HALF_TURN_DEGREES / PI.toFloat(),
     )
 }
 

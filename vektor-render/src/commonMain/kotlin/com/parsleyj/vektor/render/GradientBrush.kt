@@ -6,6 +6,28 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
 import kotlin.math.pow
 
+/** Bit shifts that place each 8-bit ARGB channel in a packed pixel. */
+internal const val ARGB_ALPHA_SHIFT: Int = 24
+internal const val ARGB_RED_SHIFT: Int = 16
+internal const val ARGB_GREEN_SHIFT: Int = 8
+
+/** Mask that keeps the low 8 bits of a channel after its shift. */
+internal const val CHANNEL_MASK: Int = 0xFF
+
+/** Largest 8-bit channel value, used to normalise channels to `[0, 1]`. */
+internal const val CHANNEL_MAX: Float = 255f
+
+/** sRGB transfer-function coefficients (IEC 61966-2-1), shared by the linear-light lerps. */
+internal const val SRGB_LINEAR_THRESHOLD: Float = 0.04045f
+internal const val SRGB_ENCODE_THRESHOLD: Float = 0.0031308f
+internal const val SRGB_LINEAR_SLOPE: Float = 12.92f
+internal const val SRGB_OFFSET: Float = 0.055f
+internal const val SRGB_SCALE: Float = 1.055f
+internal const val SRGB_GAMMA: Float = 2.4f
+
+/** Degrees in a half turn, used to convert a rotation in radians to degrees. */
+internal const val HALF_TURN_DEGREES: Float = 180f
+
 /** Minimum stop-offset gap below which two adjacent gradient stops are
  *  considered identical and no interpolated spans are inserted between them. */
 private const val STOP_OFFSET_MERGE_EPSILON = 1e-4f
@@ -31,10 +53,14 @@ internal expect fun gradientBrush(
 ): Brush
 
 /** ARGB packing shared by the per-platform shader builders. */
-internal fun Color.Resolved.toArgb(): Int = (argbChannel(a) shl 24) or (argbChannel(r) shl 16) or (argbChannel(g) shl 8) or argbChannel(b)
+internal fun Color.Resolved.toArgb(): Int =
+    (argbChannel(a) shl ARGB_ALPHA_SHIFT) or
+        (argbChannel(r) shl ARGB_RED_SHIFT) or
+        (argbChannel(g) shl ARGB_GREEN_SHIFT) or
+        argbChannel(b)
 
 /** Quantize a 0..1 colour channel to an 8-bit value. */
-private fun argbChannel(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+private fun argbChannel(v: Float): Int = (v.coerceIn(0f, 1f) * CHANNEL_MAX + 0.5f).toInt()
 
 /**
  * Resample the stop ramp so a shader that lerps in *encoded* sRGB
@@ -138,15 +164,15 @@ private fun lerpChannelLinear(
 }
 
 private fun srgbToLinear(c: Float): Float =
-    if (c <= 0.04045f) {
-        c / 12.92f
+    if (c <= SRGB_LINEAR_THRESHOLD) {
+        c / SRGB_LINEAR_SLOPE
     } else {
-        ((c + 0.055f) / 1.055f).pow(2.4f)
+        ((c + SRGB_OFFSET) / SRGB_SCALE).pow(SRGB_GAMMA)
     }
 
 private fun linearToSrgb(c: Float): Float =
-    if (c <= 0.0031308f) {
-        c * 12.92f
+    if (c <= SRGB_ENCODE_THRESHOLD) {
+        c * SRGB_LINEAR_SLOPE
     } else {
-        1.055f * c.pow(1f / 2.4f) - 0.055f
+        SRGB_SCALE * c.pow(1f / SRGB_GAMMA) - SRGB_OFFSET
     }

@@ -13,6 +13,32 @@ import com.akuleshov7.ktoml.tree.nodes.pairs.values.TomlLong
 import com.akuleshov7.ktoml.tree.nodes.pairs.values.TomlValue
 import java.io.File
 
+/** Chapter catalog directory, relative to the repository root. */
+private const val SVG11_CATALOG_DIR: String = "docs/conformance/svg11"
+
+/** Extension of a chapter catalog file. */
+private const val CATALOG_EXTENSION: String = "toml"
+
+/** Filename prefix that keeps a file out of the catalog, such as `_index.toml`. */
+private const val EXCLUDED_FILE_PREFIX: String = "_"
+
+private const val META_TABLE: String = "meta"
+private const val REQ_TABLE: String = "req"
+private const val QUOTE_MARK: String = "\""
+
+private const val KEY_CHAPTER: String = "chapter"
+private const val KEY_TITLE: String = "title"
+private const val KEY_SPEC_URL: String = "spec_url"
+private const val KEY_EDITION: String = "edition"
+private const val KEY_SECTION: String = "section"
+private const val KEY_ANCHOR: String = "anchor"
+private const val KEY_LEVEL: String = "level"
+private const val KEY_TEXT: String = "text"
+private const val KEY_TEXT_SHA: String = "text_sha"
+private const val KEY_STATUS: String = "status"
+private const val KEY_NOTES: String = "notes"
+private const val KEY_ADR: String = "adr"
+
 /**
  * One parsed chapter catalog: the `[meta]` header plus its requirements.
  *
@@ -34,11 +60,11 @@ public data class Chapter(
  * requirement list. Fails loudly if two files declare the same requirement id.
  */
 public fun loadCatalog(repoRoot: File): List<Requirement> {
-    val dir = File(repoRoot, "docs/conformance/svg11")
+    val dir = File(repoRoot, SVG11_CATALOG_DIR)
     require(dir.isDirectory) { "conformance catalog dir not found: $dir" }
     val files =
         dir
-            .listFiles { f -> f.isFile && f.extension == "toml" && !f.name.startsWith("_") }
+            .listFiles { f -> f.isFile && f.extension == CATALOG_EXTENSION && !f.name.startsWith(EXCLUDED_FILE_PREFIX) }
             ?.sortedBy { it.name }
             .orEmpty()
 
@@ -60,16 +86,16 @@ public fun parseChapter(text: String): Chapter {
     val file = TomlParser(TomlInputConfig()).parseString(text)
 
     val metaTable =
-        file.children.firstOrNull { it is TomlTable && it.name == "meta" } as? TomlTable
+        file.children.firstOrNull { it is TomlTable && it.name == META_TABLE } as? TomlTable
             ?: schemaError("chapter catalog missing [meta] table")
     val metaFields = primitiveFields(metaTable)
-    val chapter = metaFields.long("chapter") ?: schemaError("[meta] missing integer `chapter`")
-    val title = metaFields.string("title") ?: schemaError("[meta] missing `title`")
-    val specUrl = metaFields.string("spec_url") ?: schemaError("[meta] missing `spec_url`")
-    val edition = metaFields.string("edition") ?: schemaError("[meta] missing `edition`")
+    val chapter = metaFields.long(KEY_CHAPTER) ?: schemaError("[meta] missing integer `chapter`")
+    val title = metaFields.string(KEY_TITLE) ?: schemaError("[meta] missing `title`")
+    val specUrl = metaFields.string(KEY_SPEC_URL) ?: schemaError("[meta] missing `spec_url`")
+    val edition = metaFields.string(KEY_EDITION) ?: schemaError("[meta] missing `edition`")
 
     val reqTable =
-        file.children.firstOrNull { it is TomlTable && it.name == "req" } as? TomlTable
+        file.children.firstOrNull { it is TomlTable && it.name == REQ_TABLE } as? TomlTable
             ?: schemaError("chapter catalog missing [req] table")
 
     val requirements =
@@ -95,7 +121,7 @@ private fun parseRequirement(
     val fields = primitiveFields(node)
 
     val known =
-        setOf("section", "anchor", "level", "text", "text_sha", "status", "notes", "adr")
+        setOf(KEY_SECTION, KEY_ANCHOR, KEY_LEVEL, KEY_TEXT, KEY_TEXT_SHA, KEY_STATUS, KEY_NOTES, KEY_ADR)
     val unknown = fields.keys - known
     if (unknown.isNotEmpty()) {
         schemaError("$id has unknown field(s): ${unknown.joinToString()}")
@@ -104,14 +130,14 @@ private fun parseRequirement(
     return Requirement(
         id = id,
         chapter = chapter,
-        section = fields.string("section") ?: schemaError("$id missing `section`"),
-        anchor = fields.string("anchor"),
-        level = Level.fromToken(fields.string("level") ?: schemaError("$id missing `level`")),
-        text = fields.string("text") ?: schemaError("$id missing `text`"),
-        textSha = fields.string("text_sha"),
-        status = Status.fromToken(fields.string("status") ?: schemaError("$id missing `status`")),
-        notes = fields.string("notes").orEmpty(),
-        adr = fields.string("adr"),
+        section = fields.string(KEY_SECTION) ?: schemaError("$id missing `section`"),
+        anchor = fields.string(KEY_ANCHOR),
+        level = Level.fromToken(fields.string(KEY_LEVEL) ?: schemaError("$id missing `level`")),
+        text = fields.string(KEY_TEXT) ?: schemaError("$id missing `text`"),
+        textSha = fields.string(KEY_TEXT_SHA),
+        status = Status.fromToken(fields.string(KEY_STATUS) ?: schemaError("$id missing `status`")),
+        notes = fields.string(KEY_NOTES).orEmpty(),
+        adr = fields.string(KEY_ADR),
     )
 }
 
@@ -139,7 +165,7 @@ private val TomlNode.dequotedName: String
     get() =
         when (this) {
             is TomlInlineTable -> name
-            is TomlTable -> name.removeSurrounding("\"")
+            is TomlTable -> name.removeSurrounding(QUOTE_MARK)
             else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
         }
 

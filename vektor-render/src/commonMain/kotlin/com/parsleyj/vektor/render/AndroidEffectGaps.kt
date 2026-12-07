@@ -10,6 +10,25 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
 
+/** SVG filter primitive element names reported for effects the Android backend cannot draw. */
+private const val FE_TURBULENCE: String = "feTurbulence"
+private const val FE_GAUSSIAN_BLUR: String = "feGaussianBlur"
+private const val FE_DROP_SHADOW: String = "feDropShadow"
+private const val FE_FLOOD: String = "feFlood"
+private const val FE_COLOR_MATRIX: String = "feColorMatrix"
+private const val FE_COMPONENT_TRANSFER: String = "feComponentTransfer"
+private const val FE_OFFSET: String = "feOffset"
+private const val FE_MORPHOLOGY: String = "feMorphology"
+private const val FE_CONVOLVE_MATRIX: String = "feConvolveMatrix"
+private const val FE_BLEND: String = "feBlend"
+private const val FE_COMPOSITE: String = "feComposite"
+private const val FE_MERGE: String = "feMerge"
+private const val FE_DISPLACEMENT_MAP: String = "feDisplacementMap"
+private const val FE_TILE: String = "feTile"
+private const val FE_DIFFUSE_LIGHTING: String = "feDiffuseLighting"
+private const val FE_SPECULAR_LIGHTING: String = "feSpecularLighting"
+private const val FE_IMAGE: String = "feImage"
+
 // Android filter-degradation knowledge (issue #294), platform-neutral and
 // PURE like its sibling AndroidEffectPlan.kt: which primitives of a lowered
 // filter graph the Android seam (RenderWithEffect.android.kt) silently
@@ -19,7 +38,7 @@ import com.parsleyj.vektor.core.projection.forEachNode
 // RenderWithEffect.android.kt and disappears as issues #197–#204 close.
 
 /** `RenderEffect`-capable Android API level (`Build.VERSION_CODES.S`) — mirrors [planAndroidEffect]. */
-private const val RENDER_EFFECT_MIN_API = 31
+internal const val RENDER_EFFECT_MIN_API: Int = 31
 
 /**
  * The filter primitives of [effect] that the Android render seam SILENTLY
@@ -40,7 +59,7 @@ private const val RENDER_EFFECT_MIN_API = 31
  *   the whole element on BOTH platforms (SVG §15.18), and the σ/radius ≤ 0
  *   disable guards pass the source through per spec — neither is reported.
  *
- * Returns distinct primitive names (`"feTurbulence"`, …) in graph order.
+ * Returns distinct primitive names (`FE_TURBULENCE`, …) in graph order.
  * Pure: no Android runtime types in or out.
  */
 internal fun androidDroppedFilterPrimitives(
@@ -219,21 +238,21 @@ private fun primitiveName(op: RenderEffectSpec): String =
 /** Name of an op that [planAndroidEffect] maps to a dedicated [AndroidEffectPlan] arm. */
 private fun plannedPrimitiveName(op: RenderEffectSpec): String =
     when (op) {
-        is RenderEffectSpec.Blur -> "feGaussianBlur"
+        is RenderEffectSpec.Blur -> FE_GAUSSIAN_BLUR
 
-        is RenderEffectSpec.DropShadow -> "feDropShadow"
+        is RenderEffectSpec.DropShadow -> FE_DROP_SHADOW
 
-        is RenderEffectSpec.Flood -> "feFlood"
+        is RenderEffectSpec.Flood -> FE_FLOOD
 
-        is RenderEffectSpec.ColorMatrix -> "feColorMatrix"
+        is RenderEffectSpec.ColorMatrix -> FE_COLOR_MATRIX
 
-        is RenderEffectSpec.ComponentTransfer -> "feComponentTransfer"
+        is RenderEffectSpec.ComponentTransfer -> FE_COMPONENT_TRANSFER
 
-        is RenderEffectSpec.Offset -> "feOffset"
+        is RenderEffectSpec.Offset -> FE_OFFSET
 
-        is RenderEffectSpec.Morphology -> "feMorphology"
+        is RenderEffectSpec.Morphology -> FE_MORPHOLOGY
 
-        is RenderEffectSpec.ConvolveMatrix -> "feConvolveMatrix"
+        is RenderEffectSpec.ConvolveMatrix -> FE_CONVOLVE_MATRIX
 
         is RenderEffectSpec.Blend,
         is RenderEffectSpec.Composite,
@@ -251,25 +270,25 @@ private fun plannedPrimitiveName(op: RenderEffectSpec): String =
 /** Name of an op that [planAndroidEffect] maps to [AndroidEffectPlan.Unsupported] (both `feImage` forms share one name). */
 private fun unsupportedPrimitiveName(op: RenderEffectSpec): String =
     when (op) {
-        is RenderEffectSpec.Blend -> "feBlend"
+        is RenderEffectSpec.Blend -> FE_BLEND
 
-        is RenderEffectSpec.Composite -> "feComposite"
+        is RenderEffectSpec.Composite -> FE_COMPOSITE
 
-        RenderEffectSpec.Merge -> "feMerge"
+        RenderEffectSpec.Merge -> FE_MERGE
 
-        is RenderEffectSpec.DisplacementMap -> "feDisplacementMap"
+        is RenderEffectSpec.DisplacementMap -> FE_DISPLACEMENT_MAP
 
-        RenderEffectSpec.Tile -> "feTile"
+        RenderEffectSpec.Tile -> FE_TILE
 
-        is RenderEffectSpec.DiffuseLighting -> "feDiffuseLighting"
+        is RenderEffectSpec.DiffuseLighting -> FE_DIFFUSE_LIGHTING
 
-        is RenderEffectSpec.SpecularLighting -> "feSpecularLighting"
+        is RenderEffectSpec.SpecularLighting -> FE_SPECULAR_LIGHTING
 
-        is RenderEffectSpec.Turbulence -> "feTurbulence"
+        is RenderEffectSpec.Turbulence -> FE_TURBULENCE
 
         is RenderEffectSpec.ImageRaster,
         is RenderEffectSpec.ImageFragment,
-        -> "feImage"
+        -> FE_IMAGE
 
         is RenderEffectSpec.Blur,
         is RenderEffectSpec.DropShadow,

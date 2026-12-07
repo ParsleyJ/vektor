@@ -2,6 +2,12 @@ package com.parsleyj.vektor.build
 
 import com.parsleyj.vektor.core.paint.Color
 
+/** Largest value of an 8-bit colour channel, the divisor that normalises channels to `[0, 1]`. */
+private const val CHANNEL_MAX: Float = 255f
+
+/** Leading marker of a hex colour string. */
+private const val HEX_PREFIX: String = "#"
+
 /**
  * Constructs an opaque [Color.Resolved] from 0..255 integer RGB channels.
  *
@@ -13,7 +19,7 @@ public fun rgb(
     r: Int,
     g: Int,
     b: Int,
-): Color.Resolved = Color.Resolved(r / 255f, g / 255f, b / 255f, 1f)
+): Color.Resolved = Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, 1f)
 
 /**
  * Constructs a [Color.Resolved] from 0..255 integer RGB channels and a 0..1 alpha.
@@ -26,7 +32,7 @@ public fun rgba(
     g: Int,
     b: Int,
     a: Float,
-): Color.Resolved = Color.Resolved(r / 255f, g / 255f, b / 255f, a)
+): Color.Resolved = Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, a)
 
 /**
  * Parses a hex color string, tolerating a missing leading `#`.
@@ -40,10 +46,10 @@ public fun rgba(
 public fun hex(value: String): Color =
     requireNotNull(
         Color.parse(
-            if (value.startsWith("#")) {
+            if (value.startsWith(HEX_PREFIX)) {
                 value
             } else {
-                "#$value"
+                HEX_PREFIX + value
             },
         ),
     ) {

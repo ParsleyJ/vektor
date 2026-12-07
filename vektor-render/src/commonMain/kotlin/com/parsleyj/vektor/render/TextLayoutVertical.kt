@@ -145,6 +145,24 @@ private class VerticalPenAccumulator(
     private companion object
 }
 
+/** Unicode block bounds (inclusive) whose glyphs stay upright in vertical text. */
+private const val HANGUL_JAMO_FIRST: Int = 0x1100
+private const val HANGUL_JAMO_LAST: Int = 0x11FF
+private const val CJK_RADICALS_AND_PUNCTUATION_FIRST: Int = 0x2E80
+private const val CJK_RADICALS_AND_PUNCTUATION_LAST: Int = 0x303F
+private const val KANA_FIRST: Int = 0x3040
+private const val KANA_LAST: Int = 0x30FF
+private const val HANGUL_COMPAT_JAMO_FIRST: Int = 0x3130
+private const val HANGUL_COMPAT_JAMO_LAST: Int = 0x318F
+private const val CJK_EXTENDED_AND_UNIFIED_FIRST: Int = 0x31F0
+private const val CJK_EXTENDED_AND_UNIFIED_LAST: Int = 0x9FFF
+private const val HANGUL_SYLLABLES_FIRST: Int = 0xAC00
+private const val HANGUL_SYLLABLES_LAST: Int = 0xD7AF
+private const val CJK_COMPATIBILITY_IDEOGRAPHS_FIRST: Int = 0xF900
+private const val CJK_COMPATIBILITY_IDEOGRAPHS_LAST: Int = 0xFAFF
+private const val FULLWIDTH_FORMS_FIRST: Int = 0xFF00
+private const val FULLWIDTH_FORMS_LAST: Int = 0xFF60
+
 /**
  * CSS `text-orientation: mixed` approximation (issue #205): CJK and
  * other East-Asian-wide characters stay upright in vertical text;
@@ -152,12 +170,12 @@ private class VerticalPenAccumulator(
  */
 private fun isUprightInVerticalText(ch: Char): Boolean {
     val code = ch.code
-    return code in 0x1100..0x11FF || // Hangul Jamo
-        code in 0x2E80..0x303F || // CJK radicals, Kangxi, CJK punctuation
-        code in 0x3040..0x30FF || // Hiragana, Katakana
-        code in 0x3130..0x318F || // Hangul compatibility Jamo
-        code in 0x31F0..0x9FFF || // Katakana ext, CJK unified
-        code in 0xAC00..0xD7AF || // Hangul syllables
-        code in 0xF900..0xFAFF || // CJK compatibility ideographs
-        code in 0xFF00..0xFF60 // fullwidth forms
+    return code in HANGUL_JAMO_FIRST..HANGUL_JAMO_LAST || // Hangul Jamo
+        code in CJK_RADICALS_AND_PUNCTUATION_FIRST..CJK_RADICALS_AND_PUNCTUATION_LAST || // CJK radicals, Kangxi, CJK punctuation
+        code in KANA_FIRST..KANA_LAST || // Hiragana, Katakana
+        code in HANGUL_COMPAT_JAMO_FIRST..HANGUL_COMPAT_JAMO_LAST || // Hangul compatibility Jamo
+        code in CJK_EXTENDED_AND_UNIFIED_FIRST..CJK_EXTENDED_AND_UNIFIED_LAST || // Katakana ext, CJK unified
+        code in HANGUL_SYLLABLES_FIRST..HANGUL_SYLLABLES_LAST || // Hangul syllables
+        code in CJK_COMPATIBILITY_IDEOGRAPHS_FIRST..CJK_COMPATIBILITY_IDEOGRAPHS_LAST || // CJK compatibility ideographs
+        code in FULLWIDTH_FORMS_FIRST..FULLWIDTH_FORMS_LAST // fullwidth forms
 }

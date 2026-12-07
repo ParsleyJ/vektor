@@ -57,6 +57,9 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
 import kotlin.math.roundToInt
 import com.parsleyj.vektor.core.geometry.Size as CoreSize
 
+/** Highest encoder quality for lossy formats; the default for lossy encoding. */
+internal const val MAX_QUALITY: Int = 100
+
 /**
  * Sentinel [DocProjectionKey.isSlotToken] for the full-document (no-slot)
  * render path. Its stable reference identity lets repeated [rasterize]
@@ -225,7 +228,7 @@ public open class VektorRasterizer internal constructor(
         document: SvgDocument,
         size: IntSize,
         format: ImageFormat,
-        quality: Int = 100,
+        quality: Int = MAX_QUALITY,
         density: Density = Density(1f),
         background: Color = Color.Transparent,
         padding: PaddingValues = PaddingValues(0.dp),
@@ -383,7 +386,7 @@ public open class VektorRasterizer internal constructor(
         xml: String,
         size: IntSize,
         format: ImageFormat,
-        quality: Int = 100,
+        quality: Int = MAX_QUALITY,
         density: Density = Density(1f),
         background: Color = Color.Transparent,
         padding: PaddingValues = PaddingValues(0.dp),
@@ -712,8 +715,8 @@ private class IssueCollector(
  */
 public fun ImageBitmap.encode(
     format: ImageFormat,
-    quality: Int = 100,
+    quality: Int = MAX_QUALITY,
 ): ByteArray {
-    require(quality in 0..100) { "quality must be in 0..100, was $quality" }
+    require(quality in 0..MAX_QUALITY) { "quality must be in 0..100, was $quality" }
     return encodeImage(this, format, quality)
 }

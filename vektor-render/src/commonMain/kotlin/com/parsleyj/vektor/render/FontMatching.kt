@@ -15,7 +15,24 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
 import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
 
-private val whitespace = Regex("\\s+")
+/** Pattern for a run of whitespace, collapsed to one space in family names. */
+private const val WHITESPACE_RUN_PATTERN: String = "\\s+"
+
+/** Characters that quote a family name in a `font-family` list. */
+private const val QUOTE_CHARS: String = "\"'"
+private const val DOUBLE_QUOTE: String = "\""
+private const val SINGLE_QUOTE: String = "'"
+private const val SINGLE_SPACE: String = " "
+
+/** Generic family keywords and their platform fallbacks. */
+private const val GENERIC_SERIF: String = "serif"
+private const val GENERIC_SANS_SERIF: String = "sans-serif"
+private const val GENERIC_MONOSPACE: String = "monospace"
+private const val GENERIC_CURSIVE: String = "cursive"
+private const val GENERIC_FANTASY: String = "fantasy"
+private const val GENERIC_SYSTEM_UI: String = "system-ui"
+
+private val whitespace = Regex(WHITESPACE_RUN_PATTERN)
 
 private class FamilyList(
     private val raw: String,
@@ -40,10 +57,10 @@ private class FamilyList(
     private fun finish(end: Int) {
         val token = raw.substring(start, end).trim()
         val name =
-            if (token.length >= 2 && token.first() == token.last() && token.first() in "\"'") {
-                token.removeSurrounding("\"").removeSurrounding("'").trim()
+            if (token.length >= 2 && token.first() == token.last() && token.first() in QUOTE_CHARS) {
+                token.removeSurrounding(DOUBLE_QUOTE).removeSurrounding(SINGLE_QUOTE).trim()
             } else {
-                token.replace(whitespace, " ")
+                token.replace(whitespace, SINGLE_SPACE)
             }
         if (name.isNotEmpty()) {
             names += name
@@ -56,11 +73,11 @@ internal fun parseFontFamilyList(raw: String): List<String> = FamilyList(raw).pa
 
 internal fun genericFontFamily(name: String): FontFamily? =
     when (name.trim().lowercase()) {
-        "serif" -> FontFamily.Serif
-        "sans-serif" -> FontFamily.SansSerif
-        "monospace" -> FontFamily.Monospace
-        "cursive" -> FontFamily.Cursive
-        "fantasy", "system-ui" -> FontFamily.Default
+        GENERIC_SERIF -> FontFamily.Serif
+        GENERIC_SANS_SERIF -> FontFamily.SansSerif
+        GENERIC_MONOSPACE -> FontFamily.Monospace
+        GENERIC_CURSIVE -> FontFamily.Cursive
+        GENERIC_FANTASY, GENERIC_SYSTEM_UI -> FontFamily.Default
         else -> null
     }
 

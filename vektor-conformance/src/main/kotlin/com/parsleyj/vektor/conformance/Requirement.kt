@@ -1,5 +1,12 @@
 package com.parsleyj.vektor.conformance
 
+// Catalog tokens of the `status` field; `Status.fromToken` maps them to the sealed hierarchy.
+private const val TOKEN_IMPLEMENTED: String = "implemented"
+private const val TOKEN_PARTIAL: String = "partial"
+private const val TOKEN_NOT_IMPLEMENTED: String = "not-implemented"
+private const val TOKEN_OUT_OF_SCOPE: String = "out-of-scope"
+private const val TOKEN_NOT_TESTABLE: String = "not-testable"
+
 /**
  * Normative force of a requirement.
  *
@@ -82,23 +89,23 @@ public sealed interface Status {
         /** Parses a catalog `status` token into its [Status]. */
         public fun fromToken(token: String): Status =
             when (token.trim()) {
-                "implemented" -> {
+                TOKEN_IMPLEMENTED -> {
                     Implemented
                 }
 
-                "partial" -> {
+                TOKEN_PARTIAL -> {
                     Partial
                 }
 
-                "not-implemented" -> {
+                TOKEN_NOT_IMPLEMENTED -> {
                     NotImplemented
                 }
 
-                "out-of-scope" -> {
+                TOKEN_OUT_OF_SCOPE -> {
                     OutOfScope
                 }
 
-                "not-testable" -> {
+                TOKEN_NOT_TESTABLE -> {
                     NotTestable
                 }
 

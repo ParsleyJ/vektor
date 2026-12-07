@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.MAX_QUALITY
 import java.io.ByteArrayOutputStream
 
 // Bitmap.CompressFormat.WEBP is deprecated on API ≥ 30 in favour of
@@ -19,7 +20,7 @@ internal actual fun encodeImage(
     // explicitly so the branch is self-documenting and symmetric with lossy formats.
     val encoding =
         when (format) {
-            ImageFormat.PNG -> Bitmap.CompressFormat.PNG to 100
+            ImageFormat.PNG -> Bitmap.CompressFormat.PNG to MAX_QUALITY
             ImageFormat.JPEG -> Bitmap.CompressFormat.JPEG to quality
             ImageFormat.WEBP -> Bitmap.CompressFormat.WEBP to quality
         }

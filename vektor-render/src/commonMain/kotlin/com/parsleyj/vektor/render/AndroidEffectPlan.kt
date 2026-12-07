@@ -307,7 +307,7 @@ internal fun planAndroidEffect(
             return AndroidEffectPlan.Unsupported
         }
     }
-    return if (hardwareAccelerated && apiLevel >= 31) {
+    return if (hardwareAccelerated && apiLevel >= RENDER_EFFECT_MIN_API) {
         AndroidEffectPlan.RenderNode(
             blurRadiusX = blurRadiusX,
             blurRadiusY = blurRadiusY,

@@ -2,12 +2,49 @@ package com.parsleyj.vektor.conformance
 
 import java.io.File
 
+/** Separates the file path from the line number in [TestRef.toString]. */
+private const val LOCATION_SEPARATOR: String = ":"
+
+/** Marker syntax: `@covers` or a `// covers:` line comment; group 1 holds the ids. */
+private const val MARKER_PATTERN: String = """(?:@covers\b|//\s*covers:)([^\n@]*)"""
+
+/** One requirement id, such as `SVG11.9.2.09`. */
+private const val ID_PATTERN: String = """SVG\d+\.[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+"""
+
+/** Name of a source-set directory that holds tests, such as `jvmTest`. */
+private const val TEST_SOURCE_SET_PATTERN: String = """[A-Za-z]*[Tt]est"""
+
+/** Directory names skipped when walking the repository. */
+private const val BUILD_DIR: String = "build"
+private const val GIT_DIR: String = ".git"
+private const val GRADLE_DIR: String = ".gradle"
+private const val IDEA_DIR: String = ".idea"
+private const val NODE_MODULES_DIR: String = "node_modules"
+
+/** Extension of a Kotlin source file. */
+private const val KOTLIN_EXTENSION: String = "kt"
+
+/** Path segment that opens a source set, as in `module/src/jvmTest/kotlin`. */
+private const val SOURCE_DIR: String = "src"
+
+/** JVM system property holding the working directory. */
+private const val USER_DIR_PROPERTY: String = "user.dir"
+
+/** Fallback directory when the working directory is not known. */
+private const val CURRENT_DIR: String = "."
+
+/** Gradle settings file that marks the repository root. */
+private const val SETTINGS_FILE: String = "settings.gradle.kts"
+
+/** Catalog directory that marks the repository root. */
+private const val CONFORMANCE_DIR: String = "docs/conformance"
+
 /** A place in the test sources that declares coverage of a requirement. */
 public data class TestRef(
     val file: String,
     val line: Int,
 ) {
-    override fun toString(): String = "$file:$line"
+    override fun toString(): String = file + LOCATION_SEPARATOR + line
 }
 
 /**
@@ -54,11 +91,11 @@ public fun evaluateCoverage(
     return CoverageResult(dangling, uncovered, markedBacklog, unjustified)
 }
 
-private val MARKER = Regex("""(?:@covers\b|//\s*covers:)([^\n@]*)""")
-private val ID_TOKEN = Regex("""SVG\d+\.[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+""")
+private val MARKER = Regex(MARKER_PATTERN)
+private val ID_TOKEN = Regex(ID_PATTERN)
 
-private val TEST_SOURCE_SET = Regex("""[A-Za-z]*[Tt]est""")
-private val PRUNED_DIRS = setOf("build", ".git", ".gradle", ".idea", "node_modules")
+private val TEST_SOURCE_SET = Regex(TEST_SOURCE_SET_PATTERN)
+private val PRUNED_DIRS = setOf(BUILD_DIR, GIT_DIR, GRADLE_DIR, IDEA_DIR, NODE_MODULES_DIR)
 
 /**
  * Walks every module's test source set under [repoRoot] and returns the
@@ -88,14 +125,14 @@ private fun testSourceFiles(repoRoot: File): List<File> {
     repoRoot
         .walkTopDown()
         .onEnter { it.name !in PRUNED_DIRS }
-        .filter { it.isFile && it.extension == "kt" && it.isUnderTestSourceSet() }
+        .filter { it.isFile && it.extension == KOTLIN_EXTENSION && it.isUnderTestSourceSet() }
         .forEach { out.add(it) }
     return out
 }
 
 private fun File.isUnderTestSourceSet(): Boolean {
     val segments = invariantSeparatorsPath.split('/')
-    val srcIdx = segments.indexOf("src")
+    val srcIdx = segments.indexOf(SOURCE_DIR)
     if (srcIdx < 0 || srcIdx + 1 >= segments.size) {
         return false
     }
@@ -109,10 +146,10 @@ private fun File.isUnderTestSourceSet(): Boolean {
  * actionable assertion failure. Mirrors the walk in `BuildSourceGuardTest`.
  */
 public fun findRepoRoot(): File? {
-    var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+    var dir: File? = File(System.getProperty(USER_DIR_PROPERTY) ?: CURRENT_DIR).absoluteFile
     while (dir != null) {
-        val hasSettings = File(dir, "settings.gradle.kts").isFile
-        val hasCatalog = File(dir, "docs/conformance").isDirectory
+        val hasSettings = File(dir, SETTINGS_FILE).isFile
+        val hasCatalog = File(dir, CONFORMANCE_DIR).isDirectory
         if (hasSettings && hasCatalog) {
             return dir
         }
