@@ -219,6 +219,7 @@ apiValidation {
 // uses, resolved late enough for every subproject to have been evaluated.
 tasks.named("check") {
     dependsOn("spotlessCheck", tasks.withType<Detekt>())
+    dependsOn(":vektor-konsist:check")
     dependsOn(apiValidatedModules.map { ":$it:apiCheck" })
     dependsOn(
         provider {

@@ -1,0 +1,76 @@
+# Talkative Code in VeKTor
+
+The agent-facing rules live in `.claude/rules/talkative-*.md`. For these rules,
+domain code means `main` and `*Main` Kotlin sources in vektor-core, vektor-build,
+vektor-build-ksp, vektor-parser, vektor-render, vektor-compose and
+vektor-conformance. This includes platform actuals and the KSP processor, but
+excludes tests, samples, apps, build logic and generated KSP output.
+
+Kotlin 2.4.21 does not have Kotlin 2.5's name-based destructuring. Access domain
+properties explicitly. Map iteration (`for ((key, value) in map)`), Map.Entry
+and private/local Pair destructuring are exempt. Use sealed result types or
+the parser's existing `Issue` mechanism for typed domain failures; do not
+introduce Arrow. K-15 checks only empty and broad catches.
+
+For collection returns, `List`, `Set`, `Map`, and immutable collection types are
+acceptable. Public/internal `Iterable`, `Collection`, `Sequence` and mutable
+collection returns require a `// allowlist: <reason>` comment immediately above
+the declaration. Use this only when streaming is part of the API contract.
+
+## Enforcement details
+
+`./gradlew check` (including `./gradlew :check`) runs the JVM-only `vektor-konsist`
+suite. Konsist 1.0.0-beta.1 is the newest cached version and uses the Kotlin
+2.4.21 parser. Checks use syntax, not the compiler's type resolver. Review
+inferred API types, type aliases that hide banned types, indirect platform
+values, reflection without imports, and cancellation propagation separately.
+K-02 flags inferred local or member properties initialized directly from obvious
+Java references (explicitly imported/qualified classes or parameters declared
+with those types); review actual nullability and validate it at the boundary.
+K-03 checks literal arguments, including parenthesized ones. Where Java prevents
+named arguments, prefer a clearly named Kotlin wrapper or a named value.
+
+- **K-07:** Exempt numeric `0`, `1`, `-1`, `2`, `0.5` (including numeric suffixes
+  and equivalent bases), `""`, `const val` initializers, enum entries, annotation
+  values and `@Preview` declarations. Character and Boolean literals are out of
+  scope for K-07. Nonempty strings and templates, including diagnostics, count.
+  Numeric-only geometry exceptions: `ArcGeometry.kt` for SVG endpoint-to-center
+  formulas; `ArcToCubic.kt` for arc-to-Bézier conversion; `ShapeGeometry.kt` for
+  parametric primitive geometry. See `geometryFiles` for exact paths.
+- **K-08:** Exempt recognizable map/entry and private pair forms using explicit
+  types, common factories and file-local bindings. When the type cannot be
+  recognized, use property access rather than adding a broad exclusion.
+- **K-09:** Check `isNot` and `no` at word boundaries on explicit Boolean types
+  and obvious Boolean expressions. Overrides keep the upstream name.
+- **K-10:** `else if` chains are allowed; each actual body must be braced with
+  its statements off the brace lines. This also covers `do`/`while` bodies.
+- **K-11:** Standard equality, hashing and ordering operators and arithmetic
+  members of `value class` types are exempt. Stdlib `to` is not a custom infix
+  declaration.
+- **K-12/K-13:** Nested types and enum entries are outside member ranking;
+  protected methods sort with non-private methods. The companion check accepts
+  `const val`, initialized uppercase `val` without custom getters/delegates,
+  and factory names beginning with `from`, `parse`, `of`, `create`, `empty` or
+  `decode` at a word boundary. Review that values are immutable and functions
+  really construct or parse.
+- **K-15:** `ImageDecoding.skiko.kt` is a broad-catch exception because it adapts
+  a platform decoder's failures to a nullable return. Empty catches still fail.
+  No boundary exceptions for K-11, K-14, K-16 or K-17. Add exceptions only for
+  genuine boundaries and put a reason beside each exact path.
+
+## Baseline workflow
+
+Run `./gradlew :vektor-konsist:test` to check the baselines. Both new findings
+and stale entries fail the test. Keys combine the repo-relative path, enclosing
+declarations, the finding kind, a fingerprint of relevant syntax and an
+occurrence number for duplicates. Line numbers appear in diagnostics only.
+
+After fixing existing violations, remove their stale entries. To regenerate all
+baselines in one command:
+
+```sh
+./gradlew :vektor-konsist:test -PupdateKonsistBaselines
+```
+
+Review the diff for unexpected growth and run again without the flag. A missing
+or empty file means the rule has no grandfathered findings.

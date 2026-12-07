@@ -20,7 +20,10 @@ node_modules/
 kotlin-js-store/
 
 # Claude Code agent state (per-machine)
-.claude/
+.claude/*
+!.claude/rules/
+.claude/rules/*
+!.claude/rules/talkative-*.md
 
 # Python bytecode
 __pycache__/

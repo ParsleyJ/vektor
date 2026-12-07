@@ -1,0 +1,143 @@
+package com.parsleyj.vektor.konsist
+
+import org.jetbrains.kotlin.com.intellij.psi.PsiComment
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtCallableDeclaration
+import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstantExpression
+import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtImportDirective
+import org.jetbrains.kotlin.psi.KtNullableType
+import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
+import org.jetbrains.kotlin.psi.KtPostfixExpression
+import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
+import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
+import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
+import org.jetbrains.kotlin.psi.psiUtil.siblings
+
+internal fun nullBoundaries(source: Source): List<Finding> {
+    val assertions =
+        source.psi
+            .collectDescendantsOfType<KtPostfixExpression> { it.operationToken == KtTokens.EXCLEXCL }
+            .map { Finding(it, "force-unwrap") }
+    val javaNames =
+        source.psi.importDirectives
+            .filter { it.importedFqName?.asString()?.startsWith("java.") == true }
+            .mapNotNull { it.aliasName ?: it.importedFqName?.shortName()?.asString() }
+            .toSet()
+    val foreignValues =
+        source.psi.collectDescendantsOfType<KtProperty>().mapNotNull { property ->
+            if (property.typeReference != null) {
+                return@mapNotNull null
+            }
+            val initializer = property.initializer as? KtDotQualifiedExpression ?: return@mapNotNull null
+            val receiver = initializer.receiverExpression.text
+            val typedReceiver =
+                property.parentsWithSelf
+                    .filterIsInstance<KtCallableDeclaration>()
+                    .flatMap { it.valueParameters.asSequence() }
+                    .firstOrNull { it.name == receiver }
+                    ?.typeReference
+                    ?.text
+            if (receiver in javaNames || receiver.startsWith("java.") || typedReceiver in javaNames ||
+                typedReceiver?.startsWith("java.") == true
+            ) {
+                Finding(initializer, "inferred-java-value")
+            } else {
+                null
+            }
+        }
+    return assertions + foreignValues
+}
+
+internal fun booleanArguments(source: Source): List<Finding> =
+    source.psi.collectDescendantsOfType<KtValueArgument>().mapNotNull { arg ->
+        val expression = generateSequence(arg.getArgumentExpression()) { (it as? KtParenthesizedExpression)?.expression }.lastOrNull()
+        if (!arg.isNamed() && expression is KtConstantExpression && expression.text in setOf("true", "false")) {
+            Finding(arg, "positional-boolean", tokens(arg.parent.parent) + ":" + arg.text)
+        } else {
+            null
+        }
+    }
+
+internal fun isApi(declaration: KtDeclaration): Boolean =
+    declaration.parentsWithSelf.filterIsInstance<KtDeclaration>().none {
+        it.hasModifier(KtTokens.PRIVATE_KEYWORD) || it.hasModifier(KtTokens.PROTECTED_KEYWORD) ||
+            (it is KtProperty && it.isLocal) || (it is KtClassOrObject && it.isLocal)
+    } && declaration.parentsWithSelf.drop(1).none { it is org.jetbrains.kotlin.psi.KtBlockExpression }
+
+private val vagueCollections: Set<String> =
+    setOf(
+        "Iterable",
+        "Collection",
+        "Sequence",
+        "MutableIterable",
+        "MutableCollection",
+        "MutableList",
+        "MutableSet",
+        "MutableMap",
+        "MutableEntry",
+        "MutableIterator",
+        "MutableListIterator",
+    )
+
+internal fun collectionReturns(source: Source): List<Finding> =
+    source.psi.collectDescendantsOfType<KtCallableDeclaration>().mapNotNull { decl ->
+        if ((decl is KtParameter && !decl.hasValOrVar()) || !isApi(decl) || streamingException(decl)) {
+            return@mapNotNull null
+        }
+        val type = decl.typeReference ?: return@mapNotNull null
+        val element = type.typeElement
+        val outer = (if (element is KtNullableType) element.innerType else element) as? KtUserType
+        if (outer != null && importedName(source, outer.referencedName.orEmpty()).substringAfterLast('.') in vagueCollections) {
+            Finding(type, "vague-or-mutable-return")
+        } else {
+            null
+        }
+    }
+
+private fun streamingException(decl: KtCallableDeclaration): Boolean =
+    decl
+        .siblings(forward = false, withItself = false)
+        .dropWhile { it is org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace }
+        .firstOrNull()
+        .let { comment ->
+            comment is PsiComment && comment.text.matches(Regex("// allowlist: \\S.*"))
+        }
+
+internal fun tupleSignatures(source: Source): List<Finding> =
+    source.psi
+        .collectDescendantsOfType<KtTypeReference>()
+        .filter { type ->
+            val owner = type.parent
+            owner is KtDeclaration && isApi(owner) && (
+                owner is KtCallableDeclaration || owner is KtTypeAlias || owner is KtClassOrObject ||
+                    owner is org.jetbrains.kotlin.psi.KtTypeParameter || owner is org.jetbrains.kotlin.psi.KtTypeConstraint
+            )
+        }.mapNotNull { type ->
+            val tuple =
+                type.collectDescendantsOfType<KtUserType>().any { userType ->
+                    importedName(source, userType.referencedName.orEmpty()).substringAfterLast('.') in setOf("Pair", "Triple")
+                }
+            if (tuple) Finding(type, "tuple-in-signature") else null
+        }
+
+internal fun importedName(
+    source: Source,
+    name: String,
+): String =
+    source.psi.importDirectives
+        .firstOrNull { it.aliasName == name }
+        ?.importedFqName
+        ?.asString() ?: name
+
+internal fun importPath(element: KtImportDirective): String = element.importedFqName?.asString().orEmpty()
+
+internal fun PsiElement.isInsideImport(): Boolean = parentsWithSelf.any { it is KtImportDirective }

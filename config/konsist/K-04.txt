@@ -1,0 +1,9 @@
+vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/build/BuildDsl.kt:ContainerScope/children:vague-or-mutable-return@b136a33706588c87#1
+vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/build/BuildDsl.kt:GradientScope/stops:vague-or-mutable-return@e35d76b71c8a1064#1
+vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/build/BuildDsl.kt:TextScope/runs:vague-or-mutable-return@b0f199c22f75b0cb#1
+vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/Xml.kt:WriteScope/issues:vague-or-mutable-return@13ded271b06f8db1#1
+vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/ParseContext.kt:ParseContext/conditionalAttrs:vague-or-mutable-return@9b4cc7b462b83f67#1
+vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/ParseContext.kt:ParseContext/cssRules:vague-or-mutable-return@167851fe7d5d39fd#1
+vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/ParseContext.kt:ParseContext/dataAttrs:vague-or-mutable-return@f0e225597fa0432a#1
+vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/ParseContext.kt:ParseContext/matchKeys:vague-or-mutable-return@d0708d7b21a87fdf#1
+vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/ParseContext.kt:ParseContext/switchGroups:vague-or-mutable-return@71bcfef146334977#1

@@ -1,0 +1,2 @@
+vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/SvgImageDecoding.kt:SvgAwareImageDecoder/decode(ByteArray)/doc:broad-catch@b4fe3d529dee467d#1
+vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/SvgImageDecoding.kt:svgTextOrNull(ByteArray)/text:broad-catch@b4fe3d529dee467d#1
