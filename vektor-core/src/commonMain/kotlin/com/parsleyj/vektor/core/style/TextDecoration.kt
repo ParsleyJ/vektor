@@ -35,6 +35,6 @@ public data class TextDecoration(
          *
          * @see com.parsleyj.vektor.core.style.SvgInitialValues.TEXT_DECORATION
          */
-        public val NONE: TextDecoration = TextDecoration(false, false, false)
+        public val NONE: TextDecoration = TextDecoration(underline = false, overline = false, lineThrough = false)
     }
 }

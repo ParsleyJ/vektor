@@ -174,7 +174,9 @@ internal fun parseSvgLength(raw: String): Length? {
     if (trimmed.isEmpty()) {
         return null
     }
-    for ((suffix, unit) in LENGTH_UNITS) {
+    for (entry in LENGTH_UNITS) {
+        val suffix = entry.first
+        val unit = entry.second
         if (trimmed.endsWith(suffix)) {
             val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
             return Length(num, unit)

@@ -54,7 +54,9 @@ internal fun parseCssFilterFunctions(
     }
 
     val primitives = mutableListOf<FilterPrimitive>()
-    for ((name, args) in items) {
+    for (entry in items) {
+        val name = entry.first
+        val args = entry.second
         val primitive = desugarFilterFunction(name, args, warn) ?: return null
         primitives.add(primitive)
     }

@@ -106,8 +106,8 @@ internal fun parseHsl(
         } else {
             1f
         }
-    val (r, g, b) = hslToRgb(hue, sat, light)
-    return Color.Resolved(r, g, b, a)
+    val rgb = hslToRgb(hue, sat, light)
+    return Color.Resolved(rgb.first, rgb.second, rgb.third, a)
 }
 
 internal fun parseFunctionArgs(
@@ -129,7 +129,11 @@ internal fun parseFunctionArgs(
         } else {
             inner.split(Regex("\\s+"))
         }
-    return args.takeIf { it.all { arg -> arg.isNotEmpty() } }
+    return if (args.all { arg -> arg.isNotEmpty() }) {
+        args
+    } else {
+        null
+    }
 }
 
 internal fun parseColorChannel(arg: String): Float? =

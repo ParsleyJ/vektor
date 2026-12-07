@@ -63,7 +63,9 @@ private fun appendNode(
 
         is XmlNode.Element -> {
             sb.append('<').append(node.name)
-            for ((name, value) in node.attributes) {
+            for (entry in node.attributes) {
+                val name = entry.first
+                val value = entry.second
                 if (!writable(node.name, name, value, scope)) {
                     continue
                 }

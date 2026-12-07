@@ -233,8 +233,24 @@ private fun rootViewportSize(
     if (viewBox != null) {
         return Size(viewBox.width, viewBox.height)
     }
-    val w = width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
-    val h = height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    val w =
+        width
+            ?.let {
+                if (it.unit != LengthUnit.PERCENT) {
+                    it
+                } else {
+                    null
+                }
+            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    val h =
+        height
+            ?.let {
+                if (it.unit != LengthUnit.PERCENT) {
+                    it
+                } else {
+                    null
+                }
+            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
     if (w == null || h == null || w <= 0f || h <= 0f) {
         return null
     }

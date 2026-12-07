@@ -81,8 +81,22 @@ internal object ShapeProjection {
         if (node.width <= 0f || node.height <= 0f) {
             return null
         }
-        val rxIn = node.rx?.takeIf { it >= 0f }
-        val ryIn = node.ry?.takeIf { it >= 0f }
+        val rxIn =
+            node.rx?.let {
+                if (it >= 0f) {
+                    it
+                } else {
+                    null
+                }
+            }
+        val ryIn =
+            node.ry?.let {
+                if (it >= 0f) {
+                    it
+                } else {
+                    null
+                }
+            }
         val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
         val ry = minOf(ryIn ?: rxIn ?: 0f, node.height / 2f)
         val path =

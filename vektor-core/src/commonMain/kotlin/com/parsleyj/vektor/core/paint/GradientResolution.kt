@@ -96,6 +96,17 @@ private fun gradientCoord(
     units: GradientUnits,
 ): Float = resolveGradientLength(length ?: Length(defaultPercent, LengthUnit.PERCENT), viewportRef, units)
 
+/** The focal point, or `null` when it coincides with [center] (no focal offset). */
+private fun offCenterFocal(
+    focal: Point,
+    center: Point,
+): Point? =
+    if (focal != center) {
+        focal
+    } else {
+        null
+    }
+
 /**
  * The effective attribute set of a gradient after walking its `href`
  * template chain: per-attribute first-set-wins, stops from the
@@ -199,10 +210,13 @@ internal sealed interface GradientTemplate {
                     }
 
                     else -> {
-                        Point(
-                            fx?.let { resolveGradientLength(it, ctx.refW, ctx.units) } ?: center.x,
-                            fy?.let { resolveGradientLength(it, ctx.refH, ctx.units) } ?: center.y,
-                        ).takeIf { it != center }
+                        offCenterFocal(
+                            Point(
+                                fx?.let { resolveGradientLength(it, ctx.refW, ctx.units) } ?: center.x,
+                                fy?.let { resolveGradientLength(it, ctx.refH, ctx.units) } ?: center.y,
+                            ),
+                            center,
+                        )
                     }
                 }
             // SVG2 focal radius; negative is invalid and means unset.
@@ -370,9 +384,11 @@ internal fun mergeChain(
                 is SvgRadialGradient -> acc.merge(node)
             }
         node =
-            nextHref
-                ?.takeIf { seen.add(it) }
-                ?.let { doc.gradientById(it) }
+            if (nextHref != null && seen.add(nextHref)) {
+                doc.gradientById(nextHref)
+            } else {
+                null
+            }
     }
 
     return acc.toTemplate()

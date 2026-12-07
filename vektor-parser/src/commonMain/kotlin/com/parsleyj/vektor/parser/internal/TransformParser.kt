@@ -168,7 +168,7 @@ private class TransformScanner(
             }
             if (s[i] == ')') {
                 i++
-                return args.takeIf { it.isNotEmpty() }
+                return args.ifEmpty { null }
             }
             val value = readNumber() ?: return null
             args.add(value)

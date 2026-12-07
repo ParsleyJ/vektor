@@ -17,7 +17,7 @@ internal actual fun encodeImage(
 ): ByteArray {
     // PNG is lossless — Android ignores the quality value, but we pass 100
     // explicitly so the branch is self-documenting and symmetric with lossy formats.
-    val (compressFormat, q) =
+    val encoding =
         when (format) {
             ImageFormat.PNG -> Bitmap.CompressFormat.PNG to 100
             ImageFormat.JPEG -> Bitmap.CompressFormat.JPEG to quality
@@ -25,7 +25,7 @@ internal actual fun encodeImage(
         }
     val androidBitmap = bitmap.asAndroidBitmap()
     val output = ByteArrayOutputStream(bitmap.width * bitmap.height)
-    val ok = androidBitmap.compress(compressFormat, q, output)
+    val ok = androidBitmap.compress(encoding.first, encoding.second, output)
     check(ok) { "Bitmap.compress($format) returned false for ${bitmap.width}x${bitmap.height}" }
     return output.toByteArray()
 }

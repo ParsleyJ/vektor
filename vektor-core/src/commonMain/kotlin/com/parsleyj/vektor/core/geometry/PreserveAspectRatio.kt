@@ -122,7 +122,7 @@ public fun viewBoxFit(
     val scaleX = canvas.width / viewBox.width
     val scaleY = canvas.height / viewBox.height
 
-    val (sx, sy, tx, ty) =
+    val fit =
         when (par.align) {
             ParAlignment.NONE -> {
                 // Non-uniform stretch: independent scales, no anchor translation.
@@ -144,7 +144,9 @@ public fun viewBoxFit(
                         MeetOrSlice.MEET -> minOf(scaleX, scaleY)
                         MeetOrSlice.SLICE -> maxOf(scaleX, scaleY)
                     }
-                val (xAnchor, yAnchor) = par.align.toAxes()
+                val axes = par.align.toAxes()
+                val xAnchor = axes.first
+                val yAnchor = axes.second
                 val shiftX =
                     when (xAnchor) {
                         XAnchor.MIN -> 0f
@@ -162,8 +164,8 @@ public fun viewBoxFit(
         }
 
     // fit = translate(tx, ty) * scale(sx, sy) * translate(-viewBox.x, -viewBox.y)
-    return Affine.translate(tx, ty) *
-        Affine.scale(sx, sy) *
+    return Affine.translate(fit.tx, fit.ty) *
+        Affine.scale(fit.sx, fit.sy) *
         Affine.translate(-viewBox.x, -viewBox.y)
 }
 

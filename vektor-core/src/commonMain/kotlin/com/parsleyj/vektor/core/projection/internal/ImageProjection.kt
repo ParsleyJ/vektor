@@ -117,8 +117,8 @@ private fun imageDestRect(
     // SVG2 default sizing: a single auto dimension derives from the
     // declared one through the intrinsic ASPECT RATIO; both auto →
     // the intrinsic size itself.
-    val width = intrinsic?.let { (iw, ih) -> derivedExtent(node.width, node.height, iw, ih) } ?: node.width
-    val height = intrinsic?.let { (iw, ih) -> derivedExtent(node.height, node.width, ih, iw) } ?: node.height
+    val width = intrinsic?.let { derivedExtent(node.width, node.height, it.first, it.second) } ?: node.width
+    val height = intrinsic?.let { derivedExtent(node.height, node.width, it.second, it.first) } ?: node.height
     if (width == null || height == null) {
         onIssue.report(
             SvgIssue(

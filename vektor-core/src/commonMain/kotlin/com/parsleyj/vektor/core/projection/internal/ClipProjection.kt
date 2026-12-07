@@ -430,7 +430,9 @@ internal object ClipProjection {
         fontSize: Float,
     ): PathData {
         val cmds = mutableListOf<PathCommand>()
-        for ((i, point) in shape.points.withIndex()) {
+        for (indexed in shape.points.withIndex()) {
+            val i = indexed.index
+            val point = indexed.value
             val px = resolveLengthH(point.first, refBox, fontSize)
             val py = resolveLengthV(point.second, refBox, fontSize)
             if (i == 0) {

@@ -167,7 +167,9 @@ internal fun pathTightBounds(data: PathData): Rect? {
                 box.add(cmd.x, cmd.y)
                 val center = arcCenterParameterization(cx, cy, cmd)
                 if (center != null) {
-                    for ((ex, ey) in arcSweptExtrema(center)) {
+                    for (entry in arcSweptExtrema(center)) {
+                        val ex = entry.first
+                        val ey = entry.second
                         box.add(ex, ey)
                     }
                 }

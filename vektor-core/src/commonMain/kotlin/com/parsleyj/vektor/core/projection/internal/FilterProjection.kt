@@ -206,7 +206,7 @@ internal object FilterProjection {
             // every side (x=-10% y=-10% width=120% height=120%). The outset is
             // proportional to the bbox dimensions — available here but NOT in
             // spreadPadding — so it is special-cased before the generic path.
-            val (nx, ny) =
+            val outset =
                 when (node.op) {
                     // Region-filling ops: feFlood plus the F4 generators and
                     // lighting primitives (#212/#213/#214) all fill the SVG
@@ -222,8 +222,8 @@ internal object FilterProjection {
 
                     else -> spreadPadding(node.op)
                 }
-            padX += nx
-            padY += ny
+            padX += outset.first
+            padY += outset.second
         }
         return Rect(
             bounds.x - padX,

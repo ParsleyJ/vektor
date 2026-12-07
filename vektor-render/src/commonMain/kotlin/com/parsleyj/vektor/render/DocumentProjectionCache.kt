@@ -89,7 +89,14 @@ internal class DocumentProjectionCache(
             return null
         }
         return synchronized(lock) {
-            val entry = touchEntry(key)?.takeIf { !it.dependsOnFonts || it.fontResolver == fontResolver }
+            val entry =
+                touchEntry(key)?.let {
+                    if (!it.dependsOnFonts || it.fontResolver == fontResolver) {
+                        it
+                    } else {
+                        null
+                    }
+                }
             if (entry == null) {
                 missCount++
             }

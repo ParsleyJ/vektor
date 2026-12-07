@@ -257,7 +257,10 @@ internal fun skiaImageFilterFor(
             val color = spec.lightingColor.toArgb()
             when (val light = spec.light) {
                 is LightSource.Distant -> {
-                    val (dx, dy, dz) = distantDirection(light)
+                    val direction = distantDirection(light)
+                    val dx = direction.first
+                    val dy = direction.second
+                    val dz = direction.third
                     ImageFilter.makeDistantLitDiffuse(
                         x = dx,
                         y = dy,
@@ -309,7 +312,10 @@ internal fun skiaImageFilterFor(
             val color = spec.lightingColor.toArgb()
             when (val light = spec.light) {
                 is LightSource.Distant -> {
-                    val (dx, dy, dz) = distantDirection(light)
+                    val direction = distantDirection(light)
+                    val dx = direction.first
+                    val dy = direction.second
+                    val dz = direction.third
                     ImageFilter.makeDistantLitSpecular(
                         x = dx,
                         y = dy,

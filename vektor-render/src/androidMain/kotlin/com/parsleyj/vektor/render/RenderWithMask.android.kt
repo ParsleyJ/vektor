@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
 
+/** Bitmap.copy mutability: Java's `copy(Config, Boolean)` takes no named arguments. */
+private const val MUTABLE_COPY: Boolean = true
+
 /**
  * {@inheritDoc}
  *
@@ -63,7 +66,7 @@ internal actual fun renderWithMask(
     val maskBitmap = recordIntoOffscreenBitmap(scope, w, h, recordDx, recordDy) { drawMaskContent() }
 
     // Step 2b: derive mask coverage from the mask bitmap.
-    val maskAndroidBitmap = maskBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+    val maskAndroidBitmap = maskBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
     val dstInPaint =
         android.graphics.Paint().apply {
             xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
@@ -113,7 +116,7 @@ internal actual fun renderWithMask(
             // SVG §16.6.3-correct coverage.
             lumaCanvas.drawBitmap(maskAndroidBitmap, 0f, 0f, dstInPaint)
             // Step 3 (LUMINANCE): composite masked content with DST_IN against the coverage bitmap.
-            val maskedAndroidBitmap = maskedBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+            val maskedAndroidBitmap = maskedBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
             val resultCanvas = android.graphics.Canvas(maskedAndroidBitmap)
             resultCanvas.drawBitmap(lumaBitmap, 0f, 0f, dstInPaint)
             compositeAndroidBitmapAt(scope, region, maskedAndroidBitmap)
@@ -121,7 +124,7 @@ internal actual fun renderWithMask(
 
         MaskType.ALPHA -> {
             // Step 3 (ALPHA): composite masked content with DST_IN against the raw mask alpha.
-            val maskedAndroidBitmap = maskedBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+            val maskedAndroidBitmap = maskedBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
             val resultCanvas = android.graphics.Canvas(maskedAndroidBitmap)
             resultCanvas.drawBitmap(maskAndroidBitmap, 0f, 0f, dstInPaint)
             compositeAndroidBitmapAt(scope, region, maskedAndroidBitmap)

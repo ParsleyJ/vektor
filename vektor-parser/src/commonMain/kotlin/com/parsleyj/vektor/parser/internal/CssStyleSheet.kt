@@ -262,7 +262,9 @@ private fun parseComplexSelector(selector: String): CssSelector? {
     val firstCompound = parseCssCompoundSelector(compounds[0].second) ?: return null
     var result: CssSelector = CssSelector.Compound(firstCompound)
     for (idx in 1 until compounds.size) {
-        val (combinator, compText) = compounds[idx]
+        val compound = compounds[idx]
+        val combinator = compound.first
+        val compText = compound.second
         val right = parseCssCompoundSelector(compText) ?: return null
         val comb = combinator ?: CssCombinator.Descendant
         result = CssSelector.Complex(result, comb, right)

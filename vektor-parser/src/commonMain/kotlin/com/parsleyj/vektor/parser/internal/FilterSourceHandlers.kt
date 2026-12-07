@@ -24,7 +24,7 @@ internal fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
     val stdDeviation = ctx.readAttr("stdDeviation", ::parseSvgFloat) ?: 2f
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.DropShadow(
         dx = dx,
@@ -33,8 +33,8 @@ internal fun parseFeDropShadow(ctx: ParseContext): FilterPrimitive.DropShadow {
         floodColor = floodColor,
         floodOpacity = floodOpacity,
         subregion = subregion,
-        input = input,
-        result = result,
+        input = io.input,
+        result = io.result,
     )
 }
 
@@ -63,7 +63,7 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
  * Mirrors [parseFeDropShadow] in structure and defaults.
  */
 internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val floodColor = resolveFloodColor(ctx.readAttr("flood-color", ::parseSvgColor))
     val floodOpacity = ctx.readAttr("flood-opacity", ::parseSvgOpacity) ?: 1f
@@ -71,8 +71,8 @@ internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
         floodColor = floodColor,
         floodOpacity = floodOpacity,
         subregion = subregion,
-        input = input,
-        result = result,
+        input = io.input,
+        result = io.result,
     )
 }
 
@@ -82,7 +82,7 @@ internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
  * disable via 0), `numOctaves`, `seed`, `stitchTiles`, `type`.
  */
 internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val baseFrequency =
         ctx.pull
@@ -103,8 +103,8 @@ internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
         stitchTiles = stitchTiles,
         fractalNoise = fractalNoise,
         subregion = subregion,
-        input = input,
-        result = result,
+        input = io.input,
+        result = io.result,
     )
 }
 
@@ -115,7 +115,7 @@ internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
  * the primitive (nothing to draw).
  */
 internal fun parseFeImage(ctx: ParseContext): FilterPrimitive.Image {
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val par = ctx.readAttr("preserveAspectRatio", ::parseSvgPreserveAspectRatio) ?: PreserveAspectRatio.DEFAULT
     val href = ctx.readHrefAttr()
@@ -134,7 +134,7 @@ internal fun parseFeImage(ctx: ParseContext): FilterPrimitive.Image {
         preserveAspectRatio = par,
         image = ImageRef.Unresolved(href.orEmpty()),
         subregion = subregion,
-        input = input,
-        result = result,
+        input = io.input,
+        result = io.result,
     )
 }

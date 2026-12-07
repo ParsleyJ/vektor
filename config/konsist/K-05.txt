@@ -5,4 +5,3 @@ vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/NodeW
 vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/StyleWriting.kt:styleAttributes(Style,(String)->Unit):tuple-in-signature@3d45cdcc4e4c2f43#1
 vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/Xml.kt:MutableList<Pair<String,String>>.attr(String,String?):tuple-in-signature@5bee35398ce7b475#1
 vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/writer/internal/Xml.kt:XmlNode/Element/Element/attributes:tuple-in-signature@3d45cdcc4e4c2f43#1
-vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/parser/internal/FilterHandlers.kt:filterIoAttrs(ParseContext):tuple-in-signature@5efb53809730a282#1
