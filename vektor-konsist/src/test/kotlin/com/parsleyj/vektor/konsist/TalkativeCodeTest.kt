@@ -215,6 +215,28 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-13 allows descriptors and exact factories but rejects mutable members and other helpers`() {
+        val source =
+            fixture(
+                """
+                package com.parsleyj.vektor.core.model
+
+                public class NodeId {
+                    public companion object {
+                        public val Text: Attribute<SvgTitle, String> = attribute(SvgTitle::text) { node, _ -> node }
+                        public var Mutable: Attribute<SvgTitle, String> = Text
+                        public val Computed: Attribute<SvgTitle, String> get() = Text
+                        public val Lazy: Attribute<SvgTitle, String> by lazy { Text }
+                        public fun mint(): NodeId = NodeId()
+                        public fun mint(seed: Long): NodeId = NodeId()
+                    }
+                }
+                """,
+            )
+        assertEquals(listOf("Mutable", "Computed", "Lazy", "mint"), companionContents(source).map { it.element.text })
+    }
+
+    @Test
     public fun `K-17 distinguishes ambient randomness from injected randomness`() {
         val source =
             fixture(

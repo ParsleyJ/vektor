@@ -3,12 +3,6 @@ package com.parsleyj.vektor.core.paint.internal
 import com.parsleyj.vektor.core.paint.Color
 
 internal object CssNamedColors {
-    private fun rgb(
-        r: Int,
-        g: Int,
-        b: Int,
-    ): Color.Resolved = Color.Resolved(r / 255f, g / 255f, b / 255f, 1f)
-
     internal val all: Map<String, Color.Resolved> =
         mapOf(
             "aliceblue" to rgb(240, 248, 255),
@@ -161,4 +155,10 @@ internal object CssNamedColors {
             "yellow" to rgb(255, 255, 0),
             "yellowgreen" to rgb(154, 205, 50),
         )
+
+    private fun rgb(
+        r: Int,
+        g: Int,
+        b: Int,
+    ): Color.Resolved = Color.Resolved(r / 255f, g / 255f, b / 255f, 1f)
 }

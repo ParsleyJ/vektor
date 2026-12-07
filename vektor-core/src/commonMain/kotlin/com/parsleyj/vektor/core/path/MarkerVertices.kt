@@ -188,6 +188,122 @@ private class MarkerWalkAccumulator {
     private var pendingOutX = 0f
     private var pendingOutY = 0f
 
+    public fun onMoveTo(cmd: PathCommand.MoveTo) {
+        flushPending()
+        sx = cmd.x
+        sy = cmd.y
+        cx = cmd.x
+        cy = cmd.y
+        subpathStartIndex = vertices.size
+        // Open the MoveTo vertex with zero inDir (subpath start).
+        openPending(cmd.x, cmd.y, inX = 0f, inY = 0f)
+    }
+
+    public fun onLineTo(cmd: PathCommand.LineTo) {
+        val dx = cmd.x - cx
+        val dy = cmd.y - cy
+        // Back-patch the leaving direction on the previous vertex.
+        setPendingOut(dx, dy)
+        flushPending()
+        // The arriving inDir is the same chord direction (or zero if degenerate).
+        openPending(cmd.x, cmd.y, inX = dx, inY = dy)
+        cx = cmd.x
+        cy = cmd.y
+    }
+
+    public fun onCubicTo(cmd: PathCommand.CubicTo) {
+        // Leaving tangent = first control − current.
+        val outX = cmd.x1 - cx
+        val outY = cmd.y1 - cy
+        setPendingOut(outX, outY)
+        flushPending()
+        // Arriving tangent = endpoint − second control; fall back to chord if degenerate.
+        val inX = cmd.x - cmd.x2
+        val inY = cmd.y - cmd.y2
+        val (safeInX, safeInY) = fallbackToChord(inX, inY, endX = cmd.x, endY = cmd.y)
+        openPending(cmd.x, cmd.y, inX = safeInX, inY = safeInY)
+        cx = cmd.x
+        cy = cmd.y
+    }
+
+    public fun onQuadTo(cmd: PathCommand.QuadTo) {
+        // Leaving tangent = control − current.
+        val outX = cmd.x1 - cx
+        val outY = cmd.y1 - cy
+        setPendingOut(outX, outY)
+        flushPending()
+        // Arriving tangent = endpoint − control; fall back to chord if degenerate.
+        val inX = cmd.x - cmd.x1
+        val inY = cmd.y - cmd.y1
+        val (safeInX, safeInY) = fallbackToChord(inX, inY, endX = cmd.x, endY = cmd.y)
+        openPending(cmd.x, cmd.y, inX = safeInX, inY = safeInY)
+        cx = cmd.x
+        cy = cmd.y
+    }
+
+    public fun onArcTo(cmd: PathCommand.ArcTo) {
+        val center = arcCenterParameterization(cx, cy, cmd)
+        val outX: Float
+        val outY: Float
+        val inX: Float
+        val inY: Float
+        if (center == null) {
+            // Degenerate arc: both tangents are the chord direction.
+            outX = cmd.x - cx
+            outY = cmd.y - cy
+            inX = outX
+            inY = outY
+        } else {
+            // Start tangent: perpendicular to the radius at theta1, scaled by sign of deltaTheta.
+            // d/dtheta of (cx + cosPhi*rx*cos(theta) - sinPhi*ry*sin(theta)) = -cosPhi*rx*sin(theta) + ...
+            // Full formula: tangent direction proportional to deltaTheta sign * (-rx*sinTheta, ry*cosTheta) rotated by phi.
+            val sinTheta1 = kotlin.math.sin(center.theta1)
+            val cosTheta1 = kotlin.math.cos(center.theta1)
+            val dtSign =
+                if (center.deltaTheta >= 0f) {
+                    1f
+                } else {
+                    -1f
+                }
+            outX = dtSign * (-center.cosPhi * center.rx * sinTheta1 - center.sinPhi * center.ry * cosTheta1)
+            outY = dtSign * (-center.sinPhi * center.rx * sinTheta1 + center.cosPhi * center.ry * cosTheta1)
+            val theta2 = center.theta1 + center.deltaTheta
+            val sinTheta2 = kotlin.math.sin(theta2)
+            val cosTheta2 = kotlin.math.cos(theta2)
+            inX = dtSign * (-center.cosPhi * center.rx * sinTheta2 - center.sinPhi * center.ry * cosTheta2)
+            inY = dtSign * (-center.sinPhi * center.rx * sinTheta2 + center.cosPhi * center.ry * cosTheta2)
+        }
+        setPendingOut(outX, outY)
+        flushPending()
+        openPending(cmd.x, cmd.y, inX = inX, inY = inY)
+        cx = cmd.x
+        cy = cmd.y
+    }
+
+    public fun onClose() {
+        // Closing chord direction: subpath start − current.
+        val dx = sx - cx
+        val dy = sy - cy
+        // Patch the last-before-close vertex's outDir toward subpath start.
+        setPendingOut(dx, dy)
+        flushPending()
+        // Patch the subpath start vertex's inDir from the closing chord.
+        if (subpathStartIndex >= 0 && subpathStartIndex < vertices.size) {
+            val old = vertices[subpathStartIndex]
+            if (dx != 0f || dy != 0f) {
+                vertices[subpathStartIndex] = old.copy(inDir = Point(dx, dy))
+            }
+        }
+        // Current position returns to subpath start (no new pending vertex for Close).
+        cx = sx
+        cy = sy
+    }
+
+    public fun finish(): ImmutableList<MarkerVertex> {
+        flushPending()
+        return vertices.toPersistentList()
+    }
+
     /** Flush the pending vertex (with its current outDir) into [vertices]. */
     private fun flushPending() {
         if (!hasPending) {
@@ -234,59 +350,6 @@ private class MarkerWalkAccumulator {
         pendingOutY = outY
     }
 
-    fun onMoveTo(cmd: PathCommand.MoveTo) {
-        flushPending()
-        sx = cmd.x
-        sy = cmd.y
-        cx = cmd.x
-        cy = cmd.y
-        subpathStartIndex = vertices.size
-        // Open the MoveTo vertex with zero inDir (subpath start).
-        openPending(cmd.x, cmd.y, inX = 0f, inY = 0f)
-    }
-
-    fun onLineTo(cmd: PathCommand.LineTo) {
-        val dx = cmd.x - cx
-        val dy = cmd.y - cy
-        // Back-patch the leaving direction on the previous vertex.
-        setPendingOut(dx, dy)
-        flushPending()
-        // The arriving inDir is the same chord direction (or zero if degenerate).
-        openPending(cmd.x, cmd.y, inX = dx, inY = dy)
-        cx = cmd.x
-        cy = cmd.y
-    }
-
-    fun onCubicTo(cmd: PathCommand.CubicTo) {
-        // Leaving tangent = first control − current.
-        val outX = cmd.x1 - cx
-        val outY = cmd.y1 - cy
-        setPendingOut(outX, outY)
-        flushPending()
-        // Arriving tangent = endpoint − second control; fall back to chord if degenerate.
-        val inX = cmd.x - cmd.x2
-        val inY = cmd.y - cmd.y2
-        val (safeInX, safeInY) = fallbackToChord(inX, inY, endX = cmd.x, endY = cmd.y)
-        openPending(cmd.x, cmd.y, inX = safeInX, inY = safeInY)
-        cx = cmd.x
-        cy = cmd.y
-    }
-
-    fun onQuadTo(cmd: PathCommand.QuadTo) {
-        // Leaving tangent = control − current.
-        val outX = cmd.x1 - cx
-        val outY = cmd.y1 - cy
-        setPendingOut(outX, outY)
-        flushPending()
-        // Arriving tangent = endpoint − control; fall back to chord if degenerate.
-        val inX = cmd.x - cmd.x1
-        val inY = cmd.y - cmd.y1
-        val (safeInX, safeInY) = fallbackToChord(inX, inY, endX = cmd.x, endY = cmd.y)
-        openPending(cmd.x, cmd.y, inX = safeInX, inY = safeInY)
-        cx = cmd.x
-        cy = cmd.y
-    }
-
     /**
      * Return ([preferredX], [preferredY]) when the vector is non-zero, or the
      * chord direction ([endX] − [cx], [endY] − [cy]) when the preferred tangent
@@ -304,69 +367,6 @@ private class MarkerWalkAccumulator {
         } else {
             preferredX to preferredY
         }
-
-    fun onArcTo(cmd: PathCommand.ArcTo) {
-        val center = arcCenterParameterization(cx, cy, cmd)
-        val outX: Float
-        val outY: Float
-        val inX: Float
-        val inY: Float
-        if (center == null) {
-            // Degenerate arc: both tangents are the chord direction.
-            outX = cmd.x - cx
-            outY = cmd.y - cy
-            inX = outX
-            inY = outY
-        } else {
-            // Start tangent: perpendicular to the radius at theta1, scaled by sign of deltaTheta.
-            // d/dtheta of (cx + cosPhi*rx*cos(theta) - sinPhi*ry*sin(theta)) = -cosPhi*rx*sin(theta) + ...
-            // Full formula: tangent direction proportional to deltaTheta sign * (-rx*sinTheta, ry*cosTheta) rotated by phi.
-            val sinTheta1 = kotlin.math.sin(center.theta1)
-            val cosTheta1 = kotlin.math.cos(center.theta1)
-            val dtSign =
-                if (center.deltaTheta >= 0f) {
-                    1f
-                } else {
-                    -1f
-                }
-            outX = dtSign * (-center.cosPhi * center.rx * sinTheta1 - center.sinPhi * center.ry * cosTheta1)
-            outY = dtSign * (-center.sinPhi * center.rx * sinTheta1 + center.cosPhi * center.ry * cosTheta1)
-            val theta2 = center.theta1 + center.deltaTheta
-            val sinTheta2 = kotlin.math.sin(theta2)
-            val cosTheta2 = kotlin.math.cos(theta2)
-            inX = dtSign * (-center.cosPhi * center.rx * sinTheta2 - center.sinPhi * center.ry * cosTheta2)
-            inY = dtSign * (-center.sinPhi * center.rx * sinTheta2 + center.cosPhi * center.ry * cosTheta2)
-        }
-        setPendingOut(outX, outY)
-        flushPending()
-        openPending(cmd.x, cmd.y, inX = inX, inY = inY)
-        cx = cmd.x
-        cy = cmd.y
-    }
-
-    fun onClose() {
-        // Closing chord direction: subpath start − current.
-        val dx = sx - cx
-        val dy = sy - cy
-        // Patch the last-before-close vertex's outDir toward subpath start.
-        setPendingOut(dx, dy)
-        flushPending()
-        // Patch the subpath start vertex's inDir from the closing chord.
-        if (subpathStartIndex >= 0 && subpathStartIndex < vertices.size) {
-            val old = vertices[subpathStartIndex]
-            if (dx != 0f || dy != 0f) {
-                vertices[subpathStartIndex] = old.copy(inDir = Point(dx, dy))
-            }
-        }
-        // Current position returns to subpath start (no new pending vertex for Close).
-        cx = sx
-        cy = sy
-    }
-
-    fun finish(): ImmutableList<MarkerVertex> {
-        flushPending()
-        return vertices.toPersistentList()
-    }
 }
 
 /**

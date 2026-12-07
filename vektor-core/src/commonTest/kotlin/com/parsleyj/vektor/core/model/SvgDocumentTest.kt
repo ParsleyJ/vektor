@@ -66,7 +66,7 @@ class SvgDocumentTest {
     @Test
     fun `findById returns the root by its NodeId`() {
         val root = svgRoot()
-        val doc = SvgDocument.wrap(root)
+        val doc = SvgDocument.fromRoot(root)
         assertSame(root, doc.findById(root.nodeId))
     }
 
@@ -74,14 +74,14 @@ class SvgDocumentTest {
     fun `findById walks the index to reach descendants`() {
         val target = detachedCircle(cx = 1f)
         val sibling = detachedCircle(cx = 2f)
-        val doc = SvgDocument.wrap(svgRoot(target, sibling))
+        val doc = SvgDocument.fromRoot(svgRoot(target, sibling))
         assertSame(target, doc.findById(target.nodeId))
         assertSame(sibling, doc.findById(sibling.nodeId))
     }
 
     @Test
     fun `findById returns null for an unknown NodeId`() {
-        val doc = SvgDocument.wrap(svgRoot(detachedCircle()))
+        val doc = SvgDocument.fromRoot(svgRoot(detachedCircle()))
         val outsider = NodeId.mint()
         assertNull(doc.findById(outsider))
     }
@@ -91,7 +91,7 @@ class SvgDocumentTest {
         val a = detachedCircle(cx = 1f)
         val b = detachedCircle(cx = 2f)
         val root = svgRoot(a, b)
-        val doc = SvgDocument.wrap(root)
+        val doc = SvgDocument.fromRoot(root)
         val visited = mutableListOf<NodeId>()
         doc.walk { visited.add(it.nodeId) }
         assertEquals(listOf(root.nodeId, a.nodeId, b.nodeId), visited)
@@ -101,14 +101,14 @@ class SvgDocumentTest {
     fun `getElementById returns null for unknown ids`() {
         // The positive contract lives in ElementIndexTest; this pins
         // the lenient miss behavior on a document with no ids at all.
-        val doc = SvgDocument.wrap(svgRoot(detachedCircle()))
+        val doc = SvgDocument.fromRoot(svgRoot(detachedCircle()))
         assertNull(doc.getElementById("anything"))
     }
 
     @Test
     fun `doc set updates the target attribute`() {
         val target = detachedCircle(cx = 1f, cy = 2f, r = 3f)
-        val doc = SvgDocument.wrap(svgRoot(target))
+        val doc = SvgDocument.fromRoot(svgRoot(target))
         val newDoc = doc.set(target.nodeId, SvgCircle.R, 42f)
         assertEquals(42f, newDoc.get(target.nodeId, SvgCircle.R))
     }
@@ -116,7 +116,7 @@ class SvgDocumentTest {
     @Test
     fun `doc set returns a different SvgDocument instance`() {
         val target = detachedCircle()
-        val doc = SvgDocument.wrap(svgRoot(target))
+        val doc = SvgDocument.fromRoot(svgRoot(target))
         val newDoc = doc.set(target.nodeId, SvgCircle.R, 9f)
         assertNotSame(doc, newDoc)
     }
@@ -125,7 +125,7 @@ class SvgDocumentTest {
     fun `doc set preserves sibling reference equality - structural sharing`() {
         val target = detachedCircle(cx = 1f, r = 3f)
         val sibling = detachedCircle(cx = 5f, r = 3f)
-        val doc = SvgDocument.wrap(svgRoot(target, sibling))
+        val doc = SvgDocument.fromRoot(svgRoot(target, sibling))
         val newDoc = doc.set(target.nodeId, SvgCircle.R, 99f)
         // The mutated target is a fresh instance...
         assertNotSame(target, newDoc.findById(target.nodeId))
@@ -137,7 +137,7 @@ class SvgDocumentTest {
     fun `doc set preserves NodeIds for both target and sibling`() {
         val target = detachedCircle()
         val sibling = detachedCircle()
-        val doc = SvgDocument.wrap(svgRoot(target, sibling))
+        val doc = SvgDocument.fromRoot(svgRoot(target, sibling))
         val newDoc = doc.set(target.nodeId, SvgCircle.Cx, 7f)
         assertEquals(target.nodeId, newDoc.findById(target.nodeId)?.nodeId)
         assertEquals(sibling.nodeId, newDoc.findById(sibling.nodeId)?.nodeId)
@@ -166,7 +166,7 @@ class SvgDocumentTest {
 
     @Test
     fun `doc set throws when NodeId is absent`() {
-        val doc = SvgDocument.wrap(svgRoot(detachedCircle()))
+        val doc = SvgDocument.fromRoot(svgRoot(detachedCircle()))
         assertFailsWith<IllegalArgumentException> {
             doc.set(NodeId.mint(), SvgCircle.R, 1f)
         }
@@ -175,7 +175,7 @@ class SvgDocumentTest {
     @Test
     fun `doc get reads the requested attribute`() {
         val target = detachedCircle(cx = 11f)
-        val doc = SvgDocument.wrap(svgRoot(target))
+        val doc = SvgDocument.fromRoot(svgRoot(target))
         assertEquals(11f, doc.get(target.nodeId, SvgCircle.Cx))
     }
 
@@ -183,7 +183,7 @@ class SvgDocumentTest {
     fun `doc append adds a child and indexes it`() {
         val initial = detachedCircle(cx = 1f)
         val rootNode = svgRoot(initial)
-        val doc = SvgDocument.wrap(rootNode)
+        val doc = SvgDocument.fromRoot(rootNode)
         val added = detachedCircle(cx = 2f)
         val newDoc = doc.append(rootNode.nodeId, added)
         val newRoot = newDoc.findById(rootNode.nodeId) as SvgSvg
@@ -199,7 +199,7 @@ class SvgDocumentTest {
         val a = detachedCircle(cx = 1f)
         val b = detachedCircle(cx = 2f)
         val rootNode = svgRoot(a, b)
-        val doc = SvgDocument.wrap(rootNode)
+        val doc = SvgDocument.fromRoot(rootNode)
         val newDoc = doc.remove(a.nodeId)
         val newRoot = newDoc.findById(rootNode.nodeId) as SvgSvg
         assertEquals(1, newRoot.children.size)
@@ -212,7 +212,7 @@ class SvgDocumentTest {
         val original = detachedCircle(cx = 1f)
         val sibling = detachedCircle(cx = 2f)
         val rootNode = svgRoot(original, sibling)
-        val doc = SvgDocument.wrap(rootNode)
+        val doc = SvgDocument.fromRoot(rootNode)
         val replacement = detachedCircle(cx = 99f)
         val newDoc = doc.replace(original.nodeId, replacement)
         val newRoot = newDoc.findById(rootNode.nodeId) as SvgSvg
@@ -224,7 +224,7 @@ class SvgDocumentTest {
 
     @Test
     fun `doc remove fails when removing the root`() {
-        val doc = SvgDocument.wrap(svgRoot(detachedCircle()))
+        val doc = SvgDocument.fromRoot(svgRoot(detachedCircle()))
         assertFailsWith<IllegalArgumentException> {
             doc.remove(doc.root.nodeId)
         }
@@ -235,7 +235,7 @@ class SvgDocumentTest {
         val a = detachedCircle(cx = 1f)
         val b = detachedCircle(cx = 2f)
         val c = detachedCircle(cx = 3f)
-        val doc = SvgDocument.wrap(svgRoot(a, b, c))
+        val doc = SvgDocument.fromRoot(svgRoot(a, b, c))
         val afterRemove = doc.remove(b.nodeId)
         val updated = afterRemove.set(c.nodeId, SvgCircle.Cx, 30f)
         assertEquals(30f, updated.get(c.nodeId, SvgCircle.Cx))
@@ -257,7 +257,7 @@ class SvgDocumentTest {
         // (`root` is statically SvgSvg, so the NodeId-preservation check is the
         // meaningful regression guard, not a tautological `is SvgSvg`.)
         val target = detachedCircle(cx = 1f, cy = 2f, r = 3f)
-        val doc = SvgDocument.wrap(svgRoot(target))
+        val doc = SvgDocument.fromRoot(svgRoot(target))
         val newDoc = doc.set(target.nodeId, SvgCircle.R, 42f)
         assertEquals(doc.root.nodeId, newDoc.root.nodeId)
         assertEquals(42f, newDoc.get(target.nodeId, SvgCircle.R))
@@ -293,7 +293,7 @@ class SvgDocumentTest {
         // for the parent-not-a-container case — the contract the refactor's
         // container-narrowing `when` must keep for the append entry point.
         val leaf = detachedCircle(cx = 1f)
-        val doc = SvgDocument.wrap(svgRoot(leaf))
+        val doc = SvgDocument.fromRoot(svgRoot(leaf))
         val other = detachedCircle(cx = 2f)
         assertFailsWith<IllegalArgumentException> {
             doc.append(leaf.nodeId, other)

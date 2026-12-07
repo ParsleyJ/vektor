@@ -116,7 +116,7 @@ internal class InliningExpandUses : ExpandUses {
         val newChildren =
             expandChildren(doc.root.children, doc, onIssue, emptySet())
                 ?: return doc
-        return SvgDocument.wrap(doc.root.copy(children = newChildren))
+        return SvgDocument.fromRoot(doc.root.copy(children = newChildren))
     }
 
     /**

@@ -28,6 +28,102 @@ internal class StyleAttributeReader(
     private val warn: (message: String) -> Unit,
 ) {
     /**
+     * Every stylable presentation property, described ONCE for both the
+     * presentation-attribute and the `style=""` surfaces — the single
+     * source of truth that [read], [readPresentationOnly], and the CSS
+     * cascade's [applyCssDeclarationsTo] iterate. Adding a property is
+     * one new entry here.
+     */
+    private val styleHandlers: List<StyleDeclHandler> =
+        listOf(
+            paintProp("fill") { s, v -> s.copy(fill = v) },
+            paintProp("stroke") { s, v -> s.copy(stroke = v) },
+            styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
+            styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
+            styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
+            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
+            styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
+            styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
+            styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
+            styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
+            styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
+            styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
+            // `none`/`url(...)` are not valid <color> values (they warn-unset);
+            // `currentColor` is valid.
+            styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
+            clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
+            styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
+            filterProp("filter") { s, v -> s.copy(filter = v) },
+            // mask / mask-type (issue #167): normal presentation attributes (NOT
+            // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
+            // mask-type cascades onto the <mask> element via parseSvgMaskType.
+            maskProp("mask") { s, v -> s.copy(mask = v) },
+            styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
+            styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
+            styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
+            styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
+            styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
+            styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
+            styleProp("font-stretch", { s, v -> s.copy(fontStretch = v) }, ::parseSvgFontStretch),
+            styleProp("font-variant", { s, v -> s.copy(fontVariant = v) }, ::parseSvgFontVariant),
+            styleProp("font-kerning", { s, v -> s.copy(fontKerning = v) }, ::parseSvgFontKerning),
+            styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
+            styleProp("text-decoration", { s, v -> s.copy(textDecoration = v) }, ::parseSvgTextDecoration),
+            styleProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
+            styleProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
+            styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
+            // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
+            // the by-name map for `style=""`/CSS, but skipped by
+            // readPresentationOnly so a bare attribute never sets them (issue #181).
+            styleProp(
+                "mix-blend-mode",
+                { s, v -> s.copy(mixBlendMode = v) },
+                ::parseSvgMixBlendMode,
+                cssOnly = true,
+            ),
+            styleProp(
+                "isolation",
+                { s, v -> s.copy(isolation = v) },
+                ::parseSvgIsolation,
+                cssOnly = true,
+            ),
+            // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
+            // mix-blend-mode/isolation): honoured as a bare overflow="..."
+            // attribute AND via style=""/CSS (issue #183).
+            styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
+            // direction + unicode-bidi are NORMAL presentation attributes (NOT
+            // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
+            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (issue #190).
+            styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
+            styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
+            styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
+            styleProp("alignment-baseline", { s, v -> s.copy(alignmentBaseline = v) }, ::parseSvgAlignmentBaseline),
+            styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
+            styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
+            styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
+            styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
+            // marker shorthand (#185): registered BEFORE the longhands so a later
+            // marker-start/-mid/-end in the same block overrides per last-wins.
+            markerShorthandProp("marker"),
+            urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
+            urlRefProp("marker-mid") { s, v -> s.copy(markerMid = v) },
+            urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
+            styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
+            styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
+            styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
+            // vector-effect (#226): normal presentation attribute (NOT cssOnly).
+            styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
+            // viewport-fill / viewport-fill-opacity (#227): normal presentation
+            // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
+            // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
+            paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
+            styleProp("viewport-fill-opacity", { s, v -> s.copy(viewportFillOpacity = v) }, ::parseSvgOpacity),
+        )
+
+    private val styleHandlersByName: Map<String, StyleDeclHandler> =
+        styleHandlers.associateBy { it.cssName }
+
+    /**
      * Read the full presentation-attribute surface of the current
      * element into a [Style], then fold in the `style=""` declarations,
      * which **override** matching presentation attributes (CSS: a
@@ -79,6 +175,9 @@ internal class StyleAttributeReader(
         val styleRaw = attribute("style") ?: return emptyList()
         return parseStyleDeclarations(stripStyleAttributeComments(styleRaw))
     }
+
+    // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).
+    internal fun lookupStyleHandler(cssName: String): StyleDeclHandler? = styleHandlersByName[cssName]
 
     /**
      * Folds one declared value for a single presentation property onto a
@@ -355,105 +454,6 @@ internal class StyleAttributeReader(
     private fun warnUnparseable(described: String) {
         warn("could not parse $described; treating as unset")
     }
-
-    /**
-     * Every stylable presentation property, described ONCE for both the
-     * presentation-attribute and the `style=""` surfaces — the single
-     * source of truth that [read], [readPresentationOnly], and the CSS
-     * cascade's [applyCssDeclarationsTo] iterate. Adding a property is
-     * one new entry here.
-     */
-    private val styleHandlers: List<StyleDeclHandler> =
-        listOf(
-            paintProp("fill") { s, v -> s.copy(fill = v) },
-            paintProp("stroke") { s, v -> s.copy(stroke = v) },
-            styleProp("stroke-width", { s, v -> s.copy(strokeWidth = v) }, ::parseSvgNumber),
-            styleProp("stroke-linecap", { s, v -> s.copy(strokeLineCap = v) }, ::parseSvgLineCap),
-            styleProp("stroke-linejoin", { s, v -> s.copy(strokeLineJoin = v) }, ::parseSvgLineJoin),
-            styleProp("stroke-miterlimit", { s, v -> s.copy(strokeMiterLimit = v) }, ::parseSvgNumber),
-            styleProp("stroke-dasharray", { s, v -> s.copy(strokeDashArray = v) }, ::parseSvgDashArray),
-            styleProp("stroke-dashoffset", { s, v -> s.copy(strokeDashOffset = v) }, ::parseSvgNumber),
-            styleProp("fill-opacity", { s, v -> s.copy(fillOpacity = v) }, ::parseSvgOpacity),
-            styleProp("stroke-opacity", { s, v -> s.copy(strokeOpacity = v) }, ::parseSvgOpacity),
-            styleProp("opacity", { s, v -> s.copy(opacity = v) }, ::parseSvgOpacity),
-            styleProp("fill-rule", { s, v -> s.copy(fillRule = v) }, ::parseSvgFillRule),
-            // `none`/`url(...)` are not valid <color> values (they warn-unset);
-            // `currentColor` is valid.
-            styleProp("color", { s, v -> s.copy(color = v) }, ::parseSvgColor),
-            clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
-            styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
-            filterProp("filter") { s, v -> s.copy(filter = v) },
-            // mask / mask-type (issue #167): normal presentation attributes (NOT
-            // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
-            // mask-type cascades onto the <mask> element via parseSvgMaskType.
-            maskProp("mask") { s, v -> s.copy(mask = v) },
-            styleProp("mask-type", { s, v -> s.copy(maskType = v) }, ::parseSvgMaskType),
-            styleProp("clip-rule", { s, v -> s.copy(clipRule = v) }, ::parseSvgFillRule),
-            styleProp("font-family", { s, v -> s.copy(fontFamily = v) }, ::parseSvgFontFamily),
-            styleProp("font-size", { s, v -> s.copy(fontSize = v) }, ::parseSvgFontSize),
-            styleProp("font-weight", { s, v -> s.copy(fontWeight = v) }, ::parseSvgFontWeight),
-            styleProp("font-style", { s, v -> s.copy(fontStyle = v) }, ::parseSvgFontStyle),
-            styleProp("font-stretch", { s, v -> s.copy(fontStretch = v) }, ::parseSvgFontStretch),
-            styleProp("font-variant", { s, v -> s.copy(fontVariant = v) }, ::parseSvgFontVariant),
-            styleProp("font-kerning", { s, v -> s.copy(fontKerning = v) }, ::parseSvgFontKerning),
-            styleProp("text-anchor", { s, v -> s.copy(textAnchor = v) }, ::parseSvgTextAnchor),
-            styleProp("text-decoration", { s, v -> s.copy(textDecoration = v) }, ::parseSvgTextDecoration),
-            styleProp("letter-spacing", { s, v -> s.copy(letterSpacing = v) }, ::parseSvgLetterSpacing),
-            styleProp("word-spacing", { s, v -> s.copy(wordSpacing = v) }, ::parseSvgWordSpacing),
-            styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
-            // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
-            // the by-name map for `style=""`/CSS, but skipped by
-            // readPresentationOnly so a bare attribute never sets them (issue #181).
-            styleProp(
-                "mix-blend-mode",
-                { s, v -> s.copy(mixBlendMode = v) },
-                ::parseSvgMixBlendMode,
-                cssOnly = true,
-            ),
-            styleProp(
-                "isolation",
-                { s, v -> s.copy(isolation = v) },
-                ::parseSvgIsolation,
-                cssOnly = true,
-            ),
-            // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
-            // mix-blend-mode/isolation): honoured as a bare overflow="..."
-            // attribute AND via style=""/CSS (issue #183).
-            styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
-            // direction + unicode-bidi are NORMAL presentation attributes (NOT
-            // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
-            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (issue #190).
-            styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
-            styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
-            styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
-            styleProp("alignment-baseline", { s, v -> s.copy(alignmentBaseline = v) }, ::parseSvgAlignmentBaseline),
-            styleProp("unicode-bidi", { s, v -> s.copy(unicodeBidi = v) }, ::parseSvgUnicodeBidi),
-            styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
-            styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
-            styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
-            // marker shorthand (#185): registered BEFORE the longhands so a later
-            // marker-start/-mid/-end in the same block overrides per last-wins.
-            markerShorthandProp("marker"),
-            urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
-            urlRefProp("marker-mid") { s, v -> s.copy(markerMid = v) },
-            urlRefProp("marker-end") { s, v -> s.copy(markerEnd = v) },
-            styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
-            styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
-            styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
-            // vector-effect (#226): normal presentation attribute (NOT cssOnly).
-            styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
-            // viewport-fill / viewport-fill-opacity (#227): normal presentation
-            // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
-            // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
-            paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
-            styleProp("viewport-fill-opacity", { s, v -> s.copy(viewportFillOpacity = v) }, ::parseSvgOpacity),
-        )
-
-    // Package-internal accessor for the CSS cascade (applyCssDeclarationsTo).
-    internal fun lookupStyleHandler(cssName: String): StyleDeclHandler? = styleHandlersByName[cssName]
-
-    private val styleHandlersByName: Map<String, StyleDeclHandler> =
-        styleHandlers.associateBy { it.cssName }
 }
 
 /** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */

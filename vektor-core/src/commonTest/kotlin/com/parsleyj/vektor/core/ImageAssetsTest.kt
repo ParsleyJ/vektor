@@ -386,7 +386,7 @@ class ImageAssetsTest {
                     height = Length(10f, LengthUnit.USER),
                 )
             val doc =
-                SvgDocument.wrap(
+                SvgDocument.fromRoot(
                     Build.svg(
                         viewBox = null,
                         children = persistentListOf(pat),
@@ -437,7 +437,7 @@ class ImageAssetsTest {
                     height = Length(10f, LengthUnit.USER),
                 )
             val doc =
-                SvgDocument.wrap(
+                SvgDocument.fromRoot(
                     Build.svg(
                         viewBox = null,
                         children = persistentListOf(pat),

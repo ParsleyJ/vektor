@@ -28,7 +28,7 @@ class PatternDegenerateResolutionTest {
 
     @Test
     fun `missing url ref resolves to None with a Warning`() {
-        val doc = SvgDocument.wrap(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf()))
+        val doc = SvgDocument.fromRoot(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf()))
         val (paint, issues) = resolvePat(doc, refId = "nope")
 
         assertEquals(ResolvedPaint.None, paint, "missing url(#nope) must resolve to None")

@@ -131,39 +131,6 @@ internal class ParseContext(
      */
     private var cssSourceOrder: Int = 0
 
-    /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
-    internal fun peekCssSourceOrder(): Int = cssSourceOrder
-
-    /** Advance the global CSS source-order counter by [n] (one per emitted rule). */
-    internal fun advanceCssSourceOrder(n: Int) {
-        cssSourceOrder += n
-    }
-
-    /**
-     * Commit the CSS-cascade and conditional-processing ingredients that
-     * [readCommonStylable] captured into [common] for the element just built
-     * as [nodeId] with tag [tag].
-     *
-     * Lifecycle (issue #274): capture (in [readCommonStylable], while the
-     * element's START is current) -> build (the handler constructs the node,
-     * so its [NodeId] is known) -> record (this call). The captured values
-     * travel as the return value, so ParseContext keeps no per-element slot:
-     * a handler that drops its element simply never calls [record], and
-     * nothing stale can leak onto a later sibling.
-     *
-     * The conditional attrs are always committed; the match key only when
-     * captured (under [CssPolicy.Inline]).
-     */
-    internal fun record(
-        nodeId: NodeId,
-        tag: String,
-        common: StylableAttrs,
-    ) {
-        recordConditionalFor(nodeId, common.conditional)
-        val info = common.matchInfo ?: return
-        matchKeys[nodeId] = buildMatchKey(tag, info)
-    }
-
     // --- conditional-processing accumulators (issue #176) ---
     //
     // Side-band capture of the conditional-processing attributes
@@ -196,6 +163,39 @@ internal class ParseContext(
      * untouched.
      */
     internal val switchGroups: MutableSet<NodeId> = mutableSetOf()
+
+    /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
+    internal fun peekCssSourceOrder(): Int = cssSourceOrder
+
+    /** Advance the global CSS source-order counter by [n] (one per emitted rule). */
+    internal fun advanceCssSourceOrder(n: Int) {
+        cssSourceOrder += n
+    }
+
+    /**
+     * Commit the CSS-cascade and conditional-processing ingredients that
+     * [readCommonStylable] captured into [common] for the element just built
+     * as [nodeId] with tag [tag].
+     *
+     * Lifecycle (issue #274): capture (in [readCommonStylable], while the
+     * element's START is current) -> build (the handler constructs the node,
+     * so its [NodeId] is known) -> record (this call). The captured values
+     * travel as the return value, so ParseContext keeps no per-element slot:
+     * a handler that drops its element simply never calls [record], and
+     * nothing stale can leak onto a later sibling.
+     *
+     * The conditional attrs are always committed; the match key only when
+     * captured (under [CssPolicy.Inline]).
+     */
+    internal fun record(
+        nodeId: NodeId,
+        tag: String,
+        common: StylableAttrs,
+    ) {
+        recordConditionalFor(nodeId, common.conditional)
+        val info = common.matchInfo ?: return
+        matchKeys[nodeId] = buildMatchKey(tag, info)
+    }
 
     /**
      * Record the conditional-processing attributes [cp] for the element built
@@ -250,19 +250,6 @@ internal class ParseContext(
             requiredExtensions = requiredExtensions,
             systemLanguage = systemLanguage,
         )
-    }
-
-    /**
-     * Tokenise a single conditional-processing attribute [name] on whitespace,
-     * dropping empty tokens. Returns `null` when the attribute is absent (the
-     * "always passes" state), or a (possibly empty) [PersistentList] otherwise.
-     */
-    private fun readConditionalTokens(name: String): PersistentList<String>? {
-        val raw = pull.attribute(name) ?: return null
-        return raw
-            .split(Regex("\\s+"))
-            .filter { it.isNotEmpty() }
-            .toPersistentList()
     }
 
     // --- issue sink ---
@@ -726,6 +713,19 @@ internal class ParseContext(
             nodes.forEach { dataAttrs[it.nodeId] = data }
         }
         return nodes
+    }
+
+    /**
+     * Tokenise a single conditional-processing attribute [name] on whitespace,
+     * dropping empty tokens. Returns `null` when the attribute is absent (the
+     * "always passes" state), or a (possibly empty) [PersistentList] otherwise.
+     */
+    private fun readConditionalTokens(name: String): PersistentList<String>? {
+        val raw = pull.attribute(name) ?: return null
+        return raw
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+            .toPersistentList()
     }
 }
 

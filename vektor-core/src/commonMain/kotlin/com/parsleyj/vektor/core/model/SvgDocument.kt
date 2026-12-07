@@ -390,7 +390,7 @@ public class SvgDocument internal constructor(
         }
     }
 
-    /** Holds [EMPTY], the canonical empty document. */
+    /** Factories for documents built from an SVG root or used as placeholders. */
     public companion object {
         /**
          * An empty document — a root `<svg>` with no `viewBox` and
@@ -405,43 +405,43 @@ public class SvgDocument internal constructor(
                     viewBox = null,
                     children = persistentListOf(),
                 )
-            return wrap(root)
+            return fromRoot(root)
         }
 
         /**
          * Wrap [root] in an [SvgDocument], building the parent and
          * child-index maps by walking the tree once.
          */
-        internal fun wrap(root: SvgSvg): SvgDocument {
+        internal fun fromRoot(root: SvgSvg): SvgDocument {
             val (parent, childIndex) = indexSubtree(root)
             return SvgDocument(root, parent, childIndex)
         }
+    }
+}
 
-        /**
-         * Build parent + childIndex maps for every node beneath [root]
-         * (excluding [root] itself, which has no parent).
-         */
-        private fun indexSubtree(root: SvgSvg): Pair<PersistentMap<NodeId, NodeId>, PersistentMap<NodeId, Int>> {
-            val parent = persistentMapOf<NodeId, NodeId>().builder()
-            val childIndex = persistentMapOf<NodeId, Int>().builder()
-            indexInto(root, parent, childIndex)
-            return parent.build() to childIndex.build()
-        }
+/**
+ * Build parent + childIndex maps for every node beneath [root]
+ * (excluding [root] itself, which has no parent).
+ */
+private fun indexSubtree(root: SvgSvg): Pair<PersistentMap<NodeId, NodeId>, PersistentMap<NodeId, Int>> {
+    val parent = persistentMapOf<NodeId, NodeId>().builder()
+    val childIndex = persistentMapOf<NodeId, Int>().builder()
+    indexInto(root, parent, childIndex)
+    return parent.build() to childIndex.build()
+}
 
-        private fun indexInto(
-            node: SvgNode,
-            parent: PersistentMap.Builder<NodeId, NodeId>,
-            childIndex: PersistentMap.Builder<NodeId, Int>,
-        ) {
-            if (node !is SvgContainer) {
-                return
-            }
-            node.children.forEachIndexed { i, child ->
-                parent[child.nodeId] = node.nodeId
-                childIndex[child.nodeId] = i
-                indexInto(child, parent, childIndex)
-            }
-        }
+private fun indexInto(
+    node: SvgNode,
+    parent: PersistentMap.Builder<NodeId, NodeId>,
+    childIndex: PersistentMap.Builder<NodeId, Int>,
+) {
+    if (node !is SvgContainer) {
+        return
+    }
+    node.children.forEachIndexed { i, child ->
+        parent[child.nodeId] = node.nodeId
+        childIndex[child.nodeId] = i
+        indexInto(child, parent, childIndex)
     }
 }
 
@@ -520,7 +520,7 @@ internal fun SvgDocument.appendInternal(
     val newChildren = parent.children.asPersistent().add(child)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    return SvgDocument.wrap(newRoot)
+    return SvgDocument.fromRoot(newRoot)
 }
 
 /**
@@ -542,7 +542,7 @@ internal fun SvgDocument.removeInternal(nodeId: NodeId): SvgDocument {
     val newChildren = parent.children.asPersistent().removeAt(idx)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    return SvgDocument.wrap(newRoot)
+    return SvgDocument.fromRoot(newRoot)
 }
 
 /**
@@ -569,7 +569,7 @@ internal fun SvgDocument.replaceInternal(
     val newChildren = parent.children.asPersistent().set(idx, new)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    return SvgDocument.wrap(newRoot)
+    return SvgDocument.fromRoot(newRoot)
 }
 
 /**
