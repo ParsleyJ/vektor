@@ -35,3 +35,12 @@ Unlike the resvg suite, these PNGs are **committed** (not submodule-fetched), so
 
 Floors are pinned from a measured VeKTor build and enforced — see
 `tools/oracle/ORACLE_PIN.md` (§ Floors: pinned and enforced).
+
+## Considered, not vendored
+
+- **W3C SVG 1.1 test suite** (also `svg/import` in web-platform-tests): files carry a W3C
+  "All Rights Reserved" / no-derivatives notice. The `wpt/` slice stays as it is and is
+  not widened (maintainer ruling 2026-12-06).
+- **Wikimedia Commons Category:Large_SVG_files**: superseded by Category:Valid SVG.
+- **KDE oxygen-icons**: not vendored; no decision recorded (LGPL licence, to be verified
+  from the tarball's COPYING files before any use).
