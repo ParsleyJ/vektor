@@ -11,10 +11,11 @@ import com.parsleyj.vektor.core.style.FontVariant
 // presentation attributes.
 
 /** Keep the declared list as written for draw-time matching; an entirely empty list inherits (ADR-0026). */
-internal fun parseSvgFontFamily(raw: String): String? =
-    raw.trim().takeIf { list ->
-        // Only test emptiness here. A comma inside quotes leaves unmatched quotes in
-        // the fragments and therefore counts as content. The renderer splits the names.
+internal fun parseSvgFontFamily(raw: String): String? {
+    val list = raw.trim()
+    // Only test emptiness here. A comma inside quotes leaves unmatched quotes in
+    // the fragments and therefore counts as content. The renderer splits the names.
+    val hasContent =
         list.splitToSequence(',').any {
             it
                 .trim()
@@ -22,7 +23,12 @@ internal fun parseSvgFontFamily(raw: String): String? =
                 .removeSurrounding("'")
                 .isNotBlank()
         }
+    return if (hasContent) {
+        list
+    } else {
+        null
     }
+}
 
 /**
  * Parse `font-size` to USER UNITS. Absolute units convert exactly;
@@ -57,22 +63,44 @@ internal fun parseSvgFontSize(raw: String): Float? {
     return length
         .resolve(
             LengthContext(viewportRefLength = 16f, fontSize = 16f),
-        ).takeIf { it > 0f }
+        ).let {
+            if (it > 0f) {
+                it
+            } else {
+                null
+            }
+        }
 }
 
 /** Parse `font-weight`: 1-1000 numeric, `normal`, or `bold`; else null. */
 internal fun parseSvgFontWeight(raw: String): Int? =
     when (val t = raw.trim()) {
-        "normal" -> 400
+        "normal" -> {
+            400
+        }
 
-        "bold" -> 700
+        "bold" -> {
+            700
+        }
 
         // bolder/lighter need the parent weight; approximate from normal.
-        "bolder" -> 700
+        "bolder" -> {
+            700
+        }
 
-        "lighter" -> 300
+        "lighter" -> {
+            300
+        }
 
-        else -> t.toFloatOrNull()?.toInt()?.takeIf { it in 1..1000 }
+        else -> {
+            t.toFloatOrNull()?.toInt()?.let {
+                if (it in 1..1000) {
+                    it
+                } else {
+                    null
+                }
+            }
+        }
     }
 
 /** Parse `font-style`: `oblique` lowers to italic; else null. */

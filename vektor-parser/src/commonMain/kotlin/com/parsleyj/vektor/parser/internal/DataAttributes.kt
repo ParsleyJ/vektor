@@ -51,7 +51,9 @@ internal fun applyDataAttributes(
         return root
     }
     var doc = Build.document(root)
-    for ((nodeId, map) in ctx.dataAttrs) {
+    for (entry in ctx.dataAttrs) {
+        val nodeId = entry.key
+        val map = entry.value
         if (doc.findById(nodeId) != null) {
             doc = doc.set(nodeId, Attributes.Data, map)
         }

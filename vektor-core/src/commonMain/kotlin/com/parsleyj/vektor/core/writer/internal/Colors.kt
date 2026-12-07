@@ -33,5 +33,9 @@ private fun exactByte(channel: Float): Int? {
         return null
     }
     val n = (channel * BYTE_MAX).roundToInt()
-    return n.takeIf { it in 0..BYTE_MAX.toInt() && it / BYTE_MAX == channel }
+    return if (n in 0..BYTE_MAX.toInt() && n / BYTE_MAX == channel) {
+        n
+    } else {
+        null
+    }
 }

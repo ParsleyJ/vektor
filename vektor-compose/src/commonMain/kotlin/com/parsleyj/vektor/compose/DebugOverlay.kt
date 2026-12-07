@@ -329,7 +329,9 @@ internal fun drawFlash(
     flashRects: List<Pair<Rect, Float>>,
     color: Color,
 ) {
-    for ((rect, alpha) in flashRects) {
+    for (entry in flashRects) {
+        val rect = entry.first
+        val alpha = entry.second
         scope.drawRect(
             color = color.copy(alpha = color.alpha * alpha),
             topLeft = Offset(rect.x, rect.y),

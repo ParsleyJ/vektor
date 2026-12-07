@@ -137,7 +137,9 @@ internal class XmlPull(
             skipUntil(">")
             return
         }
-        for ((name, raw) in subset.entities) {
+        for (entry in subset.entities) {
+            val name = entry.first
+            val raw = entry.second
             // XML: the first declaration binds. Not yet bound while its own
             // value decodes, so a self-reference stays literal.
             if (name !in entities) {
@@ -239,7 +241,7 @@ internal class XmlPull(
                     continue
                 }
                 val ent = s.substring(i + 1, semi)
-                val declared = entities[ent]?.takeIf { it.length <= expansionBudget }
+                val declared = withinExpansionBudget(entities[ent], expansionBudget)
                 if (declared != null) {
                     expansionBudget -= declared.length
                 }
@@ -442,6 +444,17 @@ private val NAMED_ENTITIES: Map<String, String> =
 
 /** Upper bound on characters produced by declared-entity expansion per document. */
 private const val EXPANSION_BUDGET = 4_000_000
+
+/** The declared entity [value] when it fits the remaining expansion [budget], otherwise `null`. */
+private fun withinExpansionBudget(
+    value: String?,
+    budget: Int,
+): String? =
+    if (value != null && value.length <= budget) {
+        value
+    } else {
+        null
+    }
 
 /** The internal general entities (name to raw literal value) of a DOCTYPE, and the offset just past it. */
 private class InternalSubset(

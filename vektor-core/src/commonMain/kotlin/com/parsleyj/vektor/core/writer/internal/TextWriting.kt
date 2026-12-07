@@ -18,8 +18,32 @@ internal fun textElement(
         t,
         scope,
         buildList {
-            attr("x", listOrScalar(t.xList, t.x.takeIf { it != 0f }))
-            attr("y", listOrScalar(t.yList, t.y.takeIf { it != 0f }))
+            attr(
+                "x",
+                listOrScalar(
+                    t.xList,
+                    t.x.let {
+                        if (it != 0f) {
+                            it
+                        } else {
+                            null
+                        }
+                    },
+                ),
+            )
+            attr(
+                "y",
+                listOrScalar(
+                    t.yList,
+                    t.y.let {
+                        if (it != 0f) {
+                            it
+                        } else {
+                            null
+                        }
+                    },
+                ),
+            )
             attr("dx", listOrScalar(t.dxList, null))
             attr("dy", listOrScalar(t.dyList, null))
             attr("rotate", listOrScalar(t.rotate, null))
@@ -71,8 +95,28 @@ private fun run(
                     add("xlink:href" to "#${r.href}")
                     attr("x", r.x?.let(::num))
                     attr("y", r.y?.let(::num))
-                    attr("dx", r.dx.takeIf { it != 0f }?.let(::num))
-                    attr("dy", r.dy.takeIf { it != 0f }?.let(::num))
+                    attr(
+                        "dx",
+                        r.dx
+                            .let {
+                                if (it != 0f) {
+                                    it
+                                } else {
+                                    null
+                                }
+                            }?.let(::num),
+                    )
+                    attr(
+                        "dy",
+                        r.dy
+                            .let {
+                                if (it != 0f) {
+                                    it
+                                } else {
+                                    null
+                                }
+                            }?.let(::num),
+                    )
                 }
             runElement("tref", attrs, r.style, emptyList(), scope)
         }
@@ -81,7 +125,17 @@ private fun run(
             val attrs =
                 buildList {
                     add("xlink:href" to "#${r.href}")
-                    attr("startOffset", r.startOffset.takeIf { it != ZERO_OFFSET }?.let(::length))
+                    attr(
+                        "startOffset",
+                        r.startOffset
+                            .let {
+                                if (it != ZERO_OFFSET) {
+                                    it
+                                } else {
+                                    null
+                                }
+                            }?.let(::length),
+                    )
                 }
             runElement("textPath", attrs, r.style, runs(r.runs, scope), scope)
         }
@@ -97,8 +151,32 @@ private fun tspan(
             attr("xlink:href", t.href)
             attr("x", listOrScalar(t.xList, t.x))
             attr("y", listOrScalar(t.yList, t.y))
-            attr("dx", listOrScalar(t.dxList, t.dx.takeIf { it != 0f }))
-            attr("dy", listOrScalar(t.dyList, t.dy.takeIf { it != 0f }))
+            attr(
+                "dx",
+                listOrScalar(
+                    t.dxList,
+                    t.dx.let {
+                        if (it != 0f) {
+                            it
+                        } else {
+                            null
+                        }
+                    },
+                ),
+            )
+            attr(
+                "dy",
+                listOrScalar(
+                    t.dyList,
+                    t.dy.let {
+                        if (it != 0f) {
+                            it
+                        } else {
+                            null
+                        }
+                    },
+                ),
+            )
             attr("rotate", listOrScalar(t.rotate, null))
             attr("textLength", t.textLength?.let(::length))
             attr("lengthAdjust", lengthAdjust(t.lengthAdjust))

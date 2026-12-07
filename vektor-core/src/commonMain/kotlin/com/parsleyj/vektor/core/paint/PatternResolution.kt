@@ -134,7 +134,10 @@ private fun mergePatternChain(
     var node: SvgPattern? = start
     while (node != null) {
         acc.merge(node)
-        val nextHref = node.href?.takeIf { seen.add(it) } ?: break
+        val nextHref = node.href
+        if (nextHref == null || !seen.add(nextHref)) {
+            break
+        }
         node = doc.patternById(nextHref)
     }
     return acc.toMerged()

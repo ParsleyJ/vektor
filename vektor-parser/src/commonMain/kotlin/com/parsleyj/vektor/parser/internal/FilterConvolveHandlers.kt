@@ -24,20 +24,21 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
 
     // --- order ---
     // parseConvolveOrder already returns (3, 3, true) on any error path, so
-    // orderX/orderY are safe to use as-is in subsequent parsing steps.
-    val (orderX, orderY, orderInError) = parseConvolveOrder(ctx.pull.attribute("order"))
-    if (orderInError) {
+    // order.x/order.y are safe to use as-is in subsequent parsing steps.
+    val order = parseConvolveOrder(ctx.pull.attribute("order"))
+    if (order.inError) {
         inError = true
     }
 
     // --- kernelMatrix ---
-    val (kernel, kernelInError) =
+    val kernelParse =
         parseConvolveKernel(
             ctx.pull.attribute("kernelMatrix"),
-            orderX,
-            orderY,
+            order.x,
+            order.y,
         )
-    if (kernelInError) {
+    val kernel = kernelParse.values
+    if (kernelParse.inError) {
         inError = true
     }
 
@@ -49,8 +50,8 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     val bias = ctx.pull.attribute("bias")?.toFloatOrNull() ?: 0f
 
     // --- targetX / targetY ---
-    val targetX = resolveConvolveTarget(ctx.pull.attribute("targetX"), orderX) { inError = true }
-    val targetY = resolveConvolveTarget(ctx.pull.attribute("targetY"), orderY) { inError = true }
+    val targetX = resolveConvolveTarget(ctx.pull.attribute("targetX"), order.x) { inError = true }
+    val targetY = resolveConvolveTarget(ctx.pull.attribute("targetY"), order.y) { inError = true }
 
     // --- edgeMode ---
     val edgeMode =
@@ -63,11 +64,11 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     // --- preserveAlpha ---
     val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == "true"
 
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     return FilterPrimitive.ConvolveMatrix(
-        orderX = orderX,
-        orderY = orderY,
+        orderX = order.x,
+        orderY = order.y,
         kernel = kernel.toPersistentList(),
         divisor = divisor,
         bias = bias,
@@ -77,10 +78,23 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
         preserveAlpha = preserveAlpha,
         inError = inError,
         subregion = subregion,
-        input = input,
-        result = result,
+        input = io.input,
+        result = io.result,
     )
 }
+
+/** Parsed `order` of `<feConvolveMatrix>`: kernel width and height, and whether it is in error. */
+private class ConvolveOrder(
+    val x: Int,
+    val y: Int,
+    val inError: Boolean,
+)
+
+/** Parsed `kernelMatrix` of `<feConvolveMatrix>`: kernel values, and whether they are in error. */
+private class ConvolveKernel(
+    val values: List<Float>,
+    val inError: Boolean,
+)
 
 /**
  * Parse the `order` attribute of `<feConvolveMatrix>` into `(orderX, orderY, inError)`.
@@ -94,18 +108,18 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
  * The `(3, 3, true)` fallback on error ensures subsequent parsing steps
  * (`parseConvolveKernel`, `resolveConvolveTarget`) receive a safe, non-zero order.
  */
-private fun parseConvolveOrder(raw: String?): Triple<Int, Int, Boolean> {
+private fun parseConvolveOrder(raw: String?): ConvolveOrder {
     val tokens = tokenizeValues(raw)
     if (tokens.isEmpty()) {
-        return Triple(3, 3, false)
+        return ConvolveOrder(x = 3, y = 3, inError = false)
     }
     return when (tokens.size) {
         1 -> {
             val n = tokens[0].toIntOrNull()
             if (n == null || n <= 0) {
-                Triple(3, 3, true)
+                ConvolveOrder(x = 3, y = 3, inError = true)
             } else {
-                Triple(n, n, false)
+                ConvolveOrder(x = n, y = n, inError = false)
             }
         }
 
@@ -113,14 +127,14 @@ private fun parseConvolveOrder(raw: String?): Triple<Int, Int, Boolean> {
             val nx = tokens[0].toIntOrNull()
             val ny = tokens[1].toIntOrNull()
             if (nx == null || ny == null || nx <= 0 || ny <= 0) {
-                Triple(3, 3, true)
+                ConvolveOrder(x = 3, y = 3, inError = true)
             } else {
-                Triple(nx, ny, false)
+                ConvolveOrder(x = nx, y = ny, inError = false)
             }
         }
 
         else -> {
-            Triple(3, 3, true)
+            ConvolveOrder(x = 3, y = 3, inError = true)
         }
     }
 }
@@ -137,24 +151,24 @@ private fun parseConvolveKernel(
     raw: String?,
     orderX: Int,
     orderY: Int,
-): Pair<List<Float>, Boolean> {
+): ConvolveKernel {
     val tokens = tokenizeValues(raw)
     if (tokens.isEmpty()) {
-        return Pair(emptyList(), true)
+        return ConvolveKernel(values = emptyList(), inError = true)
     }
     val floats = mutableListOf<Float>()
     for (token in tokens) {
         val f = token.toFloatOrNull()
         if (f == null) {
-            return Pair(floats, true)
+            return ConvolveKernel(values = floats, inError = true)
         }
         floats += f
     }
     val expectedSize = orderX * orderY
     return if (floats.size != expectedSize) {
-        Pair(floats, true)
+        ConvolveKernel(values = floats, inError = true)
     } else {
-        Pair(floats, false)
+        ConvolveKernel(values = floats, inError = false)
     }
 }
 

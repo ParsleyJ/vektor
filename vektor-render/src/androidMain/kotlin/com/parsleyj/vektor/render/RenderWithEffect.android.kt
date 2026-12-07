@@ -18,6 +18,9 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 import com.parsleyj.vektor.core.projection.Renderable
 import kotlin.math.roundToInt
 
+/** Bitmap.copy mutability: Java's `copy(Config, Boolean)` takes no named arguments. */
+private const val MUTABLE_COPY: Boolean = true
+
 /**
  * {@inheritDoc}
  *
@@ -512,7 +515,7 @@ private fun drawBlurFallback(
     radiusY: Float,
     opacity: Float,
 ) {
-    val androidBitmap = offscreen.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+    val androidBitmap = offscreen.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
     val w = androidBitmap.width
     val h = androidBitmap.height
     val pixels = IntArray(w * h)

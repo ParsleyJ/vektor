@@ -207,19 +207,26 @@ private fun appendFilterPrimitive(
  * projection time; the parser carries the raw strings on the
  * [FilterPrimitive].
  */
-internal fun filterIoAttrs(ctx: ParseContext): Pair<String?, String?> {
-    val input =
-        ctx.pull
-            .attribute("in")
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-    val result =
-        ctx.pull
-            .attribute("result")
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-    return Pair(input, result)
-}
+internal fun filterIoAttrs(ctx: ParseContext): FilterIoAttrs =
+    FilterIoAttrs(
+        input = nonBlankAttribute(ctx, "in"),
+        result = nonBlankAttribute(ctx, "result"),
+    )
+
+/** Graph-wiring attributes of a filter primitive; `null` when unset or blank. */
+internal class FilterIoAttrs(
+    internal val input: String?,
+    internal val result: String?,
+)
+
+private fun nonBlankAttribute(
+    ctx: ParseContext,
+    name: String,
+): String? =
+    ctx.pull
+        .attribute(name)
+        ?.trim()
+        ?.ifEmpty { null }
 
 /**
  * Read a primitive's authored subregion (`x`/`y`/`width`/`height`, SVG

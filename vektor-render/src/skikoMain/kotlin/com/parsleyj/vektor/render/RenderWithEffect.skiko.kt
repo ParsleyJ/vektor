@@ -115,13 +115,21 @@ internal actual fun renderWithEffect(
         scope.drawContext.canvas.skiaCanvas
             .localToDeviceAsMatrix33
             .mat[0]
-            .takeIf { it.isFinite() && it > 0f } ?: 1f
+            .let {
+                if (it.isFinite() && it > 0f) {
+                    it
+                } else {
+                    null
+                }
+            } ?: 1f
     val fragmentRasterizer =
         FragmentRasterizer { content, region, dx, dy ->
             rasterizeFragment(content, region, dx, dy, deviceScale, drawNodes)
         }
     val memo = arrayOfNulls<ImageFilter?>(nodes.size)
-    for ((index, node) in nodes.withIndex()) {
+    for (indexed in nodes.withIndex()) {
+        val index = indexed.index
+        val node = indexed.value
         // linearRGB working space (issue #196 F5): colour-MIXING nodes
         // linearize their (sRGB-encoded) inputs and re-encode their output;
         // working-space GENERATORS (turbulence, lighting) produce linear

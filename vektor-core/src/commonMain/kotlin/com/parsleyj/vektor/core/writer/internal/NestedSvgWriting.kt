@@ -89,7 +89,13 @@ private fun nestedSvgContent(
     val overflowClips = g.style.overflow != Overflow.VISIBLE && g.style.overflow != Overflow.AUTO
     val fit = viewport.viewBox?.let { viewBoxFit(it, viewport.size, viewport.preserveAspectRatio) } ?: Affine.identity()
     val shapeMatches = clipped == (viewport.sizeAuthored && overflowClips)
-    return inner?.takeIf { shapeMatches && it.transform == fit && it.style == Style() && it.id == null && it.data.isEmpty() }
+    return inner?.let {
+        if (shapeMatches && it.transform == fit && it.style == Style() && it.id == null && it.data.isEmpty()) {
+            it
+        } else {
+            null
+        }
+    }
 }
 
 /**

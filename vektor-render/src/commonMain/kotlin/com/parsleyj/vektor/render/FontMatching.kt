@@ -78,7 +78,7 @@ internal fun matchFontFamily(
 ): FontMatch {
     val names = raw?.let(::parseFontFamilyList).orEmpty()
     if (resolver == null) {
-        return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), false)
+        return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), stoppedOnNamed = false)
     }
     val missed = mutableListOf<String>()
     for (name in names) {
@@ -88,11 +88,11 @@ internal fun matchFontFamily(
             return FontMatch(supplied, missed, generic == null)
         }
         if (generic != null) {
-            return FontMatch(generic, missed, false)
+            return FontMatch(generic, missed, stoppedOnNamed = false)
         }
         missed += name
     }
-    return FontMatch(FontFamily.Default, missed, false)
+    return FontMatch(FontFamily.Default, missed, stoppedOnNamed = false)
 }
 
 /** Report named-family misses that end in generic or default fallback, once per declaration, before drawing. */
@@ -116,7 +116,10 @@ public fun reportUnresolvedFonts(
             }
         }
     }
-    for ((raw, weight, style) in declarations) {
+    for (declaration in declarations) {
+        val raw = declaration.first
+        val weight = declaration.second
+        val style = declaration.third
         val match = matchFontFamily(raw, FontWeight(weight), style.toComposeFontStyle(), fontResolver)
         if (match.missed.isNotEmpty() && !match.stoppedOnNamed) {
             val tried = match.missed.joinToString { "\"$it\"" }

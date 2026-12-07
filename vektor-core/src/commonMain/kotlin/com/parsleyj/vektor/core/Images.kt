@@ -319,7 +319,9 @@ public suspend fun loadAssets(
         }
     }
     var out = doc
-    for ((nodeId, href) in pending) {
+    for (entry in pending) {
+        val nodeId = entry.first
+        val href = entry.second
         val bytes = resolver.resolve(href)
         if (bytes == null) {
             onIssue(SvgIssue(Severity.Warning, "image href '$href' did not resolve; leaving unresolved", null))

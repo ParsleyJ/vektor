@@ -119,7 +119,13 @@ internal object ShapeGeometry {
         fallback: Float?,
     ): Float? =
         if (value == null || value < 0f) {
-            fallback?.takeIf { it > 0f }
+            fallback?.let {
+                if (it > 0f) {
+                    it
+                } else {
+                    null
+                }
+            }
         } else {
             value
         }
@@ -261,7 +267,8 @@ private class JoinWalker {
             is PathCommand.LineTo -> {
                 val tangent = lineEndTangent(cx, cy, cmd.x, cmd.y)
                 if (tangent != null) {
-                    val (tx, ty) = tangent
+                    val tx = tangent.first
+                    val ty = tangent.second
                     if (hasPrevTangent) {
                         processMiterJoin(cx, cy, prevTangentX, prevTangentY, tx, ty, hw, miterLimit, acc)
                     }
@@ -276,14 +283,16 @@ private class JoinWalker {
             is PathCommand.CubicTo -> {
                 val startTangent = cubicStartTangent(cx, cy, cmd.x1, cmd.y1, cmd.x, cmd.y)
                 if (startTangent != null) {
-                    val (stx, sty) = startTangent
+                    val stx = startTangent.first
+                    val sty = startTangent.second
                     if (hasPrevTangent) {
                         processMiterJoin(cx, cy, prevTangentX, prevTangentY, stx, sty, hw, miterLimit, acc)
                     }
                     // End tangent of cubic is direction from P2 to P3 (with fallback)
                     val endTangent = cubicEndTangent(cx, cy, cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y)
                     if (endTangent != null) {
-                        val (etx, ety) = endTangent
+                        val etx = endTangent.first
+                        val ety = endTangent.second
                         prevTangentX = etx
                         prevTangentY = ety
                         hasPrevTangent = true
@@ -298,13 +307,15 @@ private class JoinWalker {
             is PathCommand.QuadTo -> {
                 val startTangent = quadStartTangent(cx, cy, cmd.x1, cmd.y1)
                 if (startTangent != null) {
-                    val (stx, sty) = startTangent
+                    val stx = startTangent.first
+                    val sty = startTangent.second
                     if (hasPrevTangent) {
                         processMiterJoin(cx, cy, prevTangentX, prevTangentY, stx, sty, hw, miterLimit, acc)
                     }
                     val endTangent = quadEndTangent(cmd.x1, cmd.y1, cmd.x, cmd.y)
                     if (endTangent != null) {
-                        val (etx, ety) = endTangent
+                        val etx = endTangent.first
+                        val ety = endTangent.second
                         prevTangentX = etx
                         prevTangentY = ety
                         hasPrevTangent = true
@@ -325,7 +336,8 @@ private class JoinWalker {
                         lineEndTangent(cx, cy, cmd.x, cmd.y)
                     }
                 if (startTangent != null) {
-                    val (stx, sty) = startTangent
+                    val stx = startTangent.first
+                    val sty = startTangent.second
                     if (hasPrevTangent) {
                         processMiterJoin(cx, cy, prevTangentX, prevTangentY, stx, sty, hw, miterLimit, acc)
                     }
@@ -336,7 +348,8 @@ private class JoinWalker {
                             lineEndTangent(cx, cy, cmd.x, cmd.y)
                         }
                     if (endTangent != null) {
-                        val (etx, ety) = endTangent
+                        val etx = endTangent.first
+                        val ety = endTangent.second
                         prevTangentX = etx
                         prevTangentY = ety
                         hasPrevTangent = true
@@ -352,7 +365,8 @@ private class JoinWalker {
                 // Closing join: the segment from current point back to subpath start
                 val closeTangent = lineEndTangent(cx, cy, sx, sy)
                 if (closeTangent != null && hasPrevTangent) {
-                    val (closeTx, closeTy) = closeTangent
+                    val closeTx = closeTangent.first
+                    val closeTy = closeTangent.second
                     processMiterJoin(cx, cy, prevTangentX, prevTangentY, closeTx, closeTy, hw, miterLimit, acc)
                 }
                 cx = sx

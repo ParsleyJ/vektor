@@ -79,10 +79,10 @@ internal class BuildTwinsProcessor(
             "BuildDetached",
             "@file:kotlin.jvm.JvmName(\"BuildDetachedKt\")\n\n",
             imports(sourceImports + scopeImports + "import kotlinx.collections.immutable.toPersistentList", BUILD_PACKAGE),
-            detachedForms.joinToString("\n") { (fn, sig) -> detachedForm(sig, argument(fn, "param")) },
+            detachedForms.joinToString("\n") { detachedForm(it.second, argument(it.first, "param")) },
         )
 
-        val detachedTwins = detachedForms.filter { (fn, _) -> argument(fn, "twin") != "false" }.map { it.second }
+        val detachedTwins = detachedForms.filter { argument(it.first, "twin") != "false" }.map { it.second }
         val twinImports = sourceImports + "import com.parsleyj.vektor.Build" + detachedTwins.map { "import $BUILD_PACKAGE.${it.name}" }
         write(
             sources,
@@ -113,7 +113,7 @@ internal class BuildTwinsProcessor(
                 append(body)
             }
         codeGenerator
-            .createNewFile(Dependencies(false, *sources.toTypedArray()), pkg, fileName)
+            .createNewFile(Dependencies(aggregating = false, *sources.toTypedArray()), pkg, fileName)
             .bufferedWriter()
             .use { it.write(text) }
     }
@@ -154,7 +154,7 @@ internal class BuildTwinsProcessor(
                 .second
                 .removePrefix("context(")
                 .substringBefore(')')
-        val args = sig.params.dropLast(1).joinToString("") { (n, _) -> "$n = $n, " } + "$param = inner.$param.toPersistentList()"
+        val args = sig.params.dropLast(1).joinToString("") { "${it.first} = ${it.first}, " } + "$param = inner.$param.toPersistentList()"
         logger.info("detached Build.${sig.name}")
         return buildString {
             append("/**\n")
@@ -163,7 +163,7 @@ internal class BuildTwinsProcessor(
             append(" * `SvgDocument.append` / `SvgDocument.replace` payload.\n")
             append(" */\n")
             append("public fun Build.${sig.name}(\n")
-            sig.params.forEach { (n, t) -> append("    $n: $t,\n") }
+            sig.params.forEach { append("    ${it.first}: ${it.second},\n") }
             append("): ${sig.ret} {\n")
             append("    val inner = $scope()\n")
             append("    with(inner) { block() }\n")
@@ -179,10 +179,10 @@ internal class BuildTwinsProcessor(
             append("/** Scope-appending twin of [Build.${sig.name}]: builds the node and appends it to this [ContainerScope]. */\n")
             append("context(scope: ContainerScope)\n")
             append("public fun ${sig.name}(\n")
-            sig.params.forEach { (n, t) ->
-                append("    $n: $t")
+            sig.params.forEach {
+                append("    ${it.first}: ${it.second}")
                     .append(
-                        if (n == "block" && '=' !in t) {
+                        if (it.first == "block" && '=' !in it.second) {
                             " = {}"
                         } else {
                             ""

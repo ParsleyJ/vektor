@@ -256,8 +256,8 @@ public fun Vektor(
                     nowNanosState.longValue = frameNanos
                 }
                 val fadeNanos = debug.flash.fadeMillis * 1_000_000L
-                flashStarts.entries.removeAll { (_, start) ->
-                    nowNanosState.longValue - start >= fadeNanos
+                flashStarts.entries.removeAll { entry ->
+                    nowNanosState.longValue - entry.value >= fadeNanos
                 }
             }
         }
@@ -337,8 +337,9 @@ public fun Vektor(
                         // so the rect lookup is O(tree) total, not O(tree * flashCount).
                         val snap = overlaySnapshot(canvasTree)
                         val flashRects =
-                            flashStarts.mapNotNull { (id, start) ->
-                                val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
+                            flashStarts.mapNotNull { entry ->
+                                val id = entry.key
+                                val a = flashAlpha(entry.value, nowNanos, debug.flash.fadeMillis)
                                 if (a <= 0f) {
                                     null
                                 } else {
@@ -423,8 +424,9 @@ public fun Vektor(
                             // so the rect lookup is O(tree) total, not O(tree * flashCount).
                             val snap = overlaySnapshot(canvasTree)
                             val flashRects =
-                                flashStarts.mapNotNull { (id, start) ->
-                                    val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
+                                flashStarts.mapNotNull { entry ->
+                                    val id = entry.key
+                                    val a = flashAlpha(entry.value, nowNanos, debug.flash.fadeMillis)
                                     if (a <= 0f) {
                                         null
                                     } else {

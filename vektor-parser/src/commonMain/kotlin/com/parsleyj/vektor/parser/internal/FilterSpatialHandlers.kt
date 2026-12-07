@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.model.MorphologyOperator
  * unparseable.
  */
 internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlur {
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val rawStdDev = ctx.pull.attribute("stdDeviation")
     val stdDeviation =
@@ -23,7 +23,7 @@ internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlu
             ?.split(Regex("[ ,]+"))
             ?.firstOrNull()
             ?.toFloatOrNull() ?: 0f
-    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = input, result = result)
+    return FilterPrimitive.GaussianBlur(stdDeviation = stdDeviation, subregion = subregion, input = io.input, result = io.result)
 }
 
 /**
@@ -35,11 +35,11 @@ internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlu
  * known limitation shared with `primitiveUnits=objectBoundingBox` scaling.
  */
 internal fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val dx = ctx.readAttr("dx", ::parseSvgFloat) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFloat) ?: 0f
-    return FilterPrimitive.Offset(dx = dx, dy = dy, subregion = subregion, input = input, result = result)
+    return FilterPrimitive.Offset(dx = dx, dy = dy, subregion = subregion, input = io.input, result = io.result)
 }
 
 /**
@@ -55,21 +55,23 @@ internal fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
  * ("a negative or zero value in either direction disables the effect").
  */
 internal fun parseFeMorphology(ctx: ParseContext): FilterPrimitive.Morphology {
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     val operator =
         when (ctx.pull.attribute("operator")?.trim()) {
             "dilate" -> MorphologyOperator.Dilate
             else -> MorphologyOperator.Erode
         }
-    val (rx, ry) = parseMorphologyRadius(ctx.pull.attribute("radius"))
+    val radius = parseMorphologyRadius(ctx.pull.attribute("radius"))
+    val rx = radius.first
+    val ry = radius.second
     return FilterPrimitive.Morphology(
         operator = operator,
         radiusX = rx,
         radiusY = ry,
         subregion = subregion,
-        input = input,
-        result = result,
+        input = io.input,
+        result = io.result,
     )
 }
 
@@ -88,7 +90,7 @@ private fun parseMorphologyRadius(raw: String?): Pair<Float, Float> {
     val tokens =
         raw
             ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+            ?.ifEmpty { null }
             ?.split(Regex("[ ,]+"))
             ?: return Pair(0f, 0f)
     return when (tokens.size) {

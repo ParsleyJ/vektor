@@ -47,7 +47,8 @@ internal fun buildGraph(
     // keeps every pre-F3 fixture byte-identical. feTile's own default is
     // the whole region (it FILLS the region by tiling its input's tile).
     val effective = arrayOfNulls<Rect?>(primitives.size)
-    for ((index, primitive) in primitives.withIndex()) {
+    for (index in primitives.indices) {
+        val primitive = primitives[index]
         val inputs =
             when (primitive) {
                 is FilterPrimitive.Blend -> {

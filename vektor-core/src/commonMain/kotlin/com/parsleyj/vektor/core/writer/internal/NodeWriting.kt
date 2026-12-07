@@ -254,7 +254,7 @@ internal fun element(
             addAll(attributes)
             attr("transform", transform(node.transform))
             style?.let { addAll(styleAttributes(it) { what -> scope.unsupported(name, node.id, what) }) }
-            node.data.forEach { (key, value) -> add("data-$key" to value) }
+            node.data.forEach { add("data-${it.key}" to it.value) }
         }
     return XmlNode.Element(name, all, children)
 }

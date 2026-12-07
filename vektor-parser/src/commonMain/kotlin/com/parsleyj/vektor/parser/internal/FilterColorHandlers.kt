@@ -71,9 +71,9 @@ internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix 
             // so fall back to parsing values as a 20-float matrix (identity if absent/malformed).
             else -> parseColorMatrixTypeMatrix(tokens)
         }
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
-    return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = input, result = result)
+    return FilterPrimitive.ColorMatrix(colorMatrixType, subregion = subregion, input = io.input, result = io.result)
 }
 
 private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
@@ -107,7 +107,7 @@ private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Ma
 internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.ComponentTransfer {
     // Read the element's own attributes BEFORE consuming children — the pull
     // parser moves past the start tag as soon as next() is called.
-    val (input, result) = filterIoAttrs(ctx)
+    val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
     if (ctx.pull.selfClose) {
         return FilterPrimitive.ComponentTransfer(
@@ -116,8 +116,8 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
             b = TransferFunction.Identity,
             a = TransferFunction.Identity,
             subregion = subregion,
-            input = input,
-            result = result,
+            input = io.input,
+            result = io.result,
         )
     }
     var r: TransferFunction = TransferFunction.Identity
@@ -171,7 +171,15 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
             }
 
             XmlEvent.END -> {
-                return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
+                return FilterPrimitive.ComponentTransfer(
+                    r = r,
+                    g = g,
+                    b = b,
+                    a = a,
+                    subregion = subregion,
+                    input = io.input,
+                    result = io.result,
+                )
             }
 
             XmlEvent.TEXT -> {
@@ -188,7 +196,7 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
         "reached end of input without closing <feComponentTransfer>",
         source = ctx.currentLoc(),
     )
-    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = input, result = result)
+    return FilterPrimitive.ComponentTransfer(r = r, g = g, b = b, a = a, subregion = subregion, input = io.input, result = io.result)
 }
 
 /**

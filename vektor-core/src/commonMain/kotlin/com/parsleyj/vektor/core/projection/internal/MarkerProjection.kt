@@ -167,7 +167,9 @@ internal object MarkerProjection {
         // Build the list of (placement, markerId) pairs that have a non-null id.
         val placements = buildMarkerPlacementPairs(resolvedStyle)
 
-        for ((placement, markerId) in placements) {
+        for (entry in placements) {
+            val placement = entry.first
+            val markerId = entry.second
             if (markerId in visited) {
                 onIssue.report(
                     SvgIssue(

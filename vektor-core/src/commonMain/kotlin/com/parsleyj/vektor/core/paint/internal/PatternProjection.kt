@@ -189,8 +189,22 @@ private fun projectTileRect(
     if (node.width <= 0f || node.height <= 0f) {
         return null
     }
-    val rxIn = node.rx?.takeIf { it >= 0f }
-    val ryIn = node.ry?.takeIf { it >= 0f }
+    val rxIn =
+        node.rx?.let {
+            if (it >= 0f) {
+                it
+            } else {
+                null
+            }
+        }
+    val ryIn =
+        node.ry?.let {
+            if (it >= 0f) {
+                it
+            } else {
+                null
+            }
+        }
     val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
     val ry = minOf(ryIn ?: rxIn ?: 0f, node.height / 2f)
     val path =
@@ -422,7 +436,9 @@ private fun projectTileImage(node: SvgImage): ImageLike? {
             is ImageRef.Unresolved -> null
         }
     val width =
-        node.width ?: intrinsic?.let { (iw, ih) ->
+        node.width ?: intrinsic?.let { size ->
+            val iw = size.first
+            val ih = size.second
             node.height?.let { h ->
                 if (ih > 0f) {
                     h * iw / ih
@@ -432,7 +448,9 @@ private fun projectTileImage(node: SvgImage): ImageLike? {
             } ?: iw
         }
     val height =
-        node.height ?: intrinsic?.let { (iw, ih) ->
+        node.height ?: intrinsic?.let { size ->
+            val iw = size.first
+            val ih = size.second
             node.width?.let { w ->
                 if (iw > 0f) {
                     w * ih / iw

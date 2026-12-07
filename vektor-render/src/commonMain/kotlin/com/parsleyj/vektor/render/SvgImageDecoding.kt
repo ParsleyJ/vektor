@@ -82,11 +82,21 @@ internal class SvgAwareImageDecoder(
         val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = 16f)
         val hasIntrinsic =
             doc.root.width
-                ?.takeIf { it.unit != LengthUnit.PERCENT }
-                ?.resolve(ctxLen) != null &&
+                ?.let {
+                    if (it.unit != LengthUnit.PERCENT) {
+                        it
+                    } else {
+                        null
+                    }
+                }?.resolve(ctxLen) != null &&
                 doc.root.height
-                    ?.takeIf { it.unit != LengthUnit.PERCENT }
-                    ?.resolve(ctxLen) != null
+                    ?.let {
+                        if (it.unit != LengthUnit.PERCENT) {
+                            it
+                        } else {
+                            null
+                        }
+                    }?.resolve(ctxLen) != null
         val bitmap =
             rasterizer
                 .rasterize(
@@ -141,8 +151,24 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
 private fun intrinsicSizeOf(doc: SvgDocument): Pair<Float, Float> {
     val root = doc.root
     val ctx = LengthContext(viewportRefLength = 0f, fontSize = 16f)
-    val w = root.width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(ctx)
-    val h = root.height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(ctx)
+    val w =
+        root.width
+            ?.let {
+                if (it.unit != LengthUnit.PERCENT) {
+                    it
+                } else {
+                    null
+                }
+            }?.resolve(ctx)
+    val h =
+        root.height
+            ?.let {
+                if (it.unit != LengthUnit.PERCENT) {
+                    it
+                } else {
+                    null
+                }
+            }?.resolve(ctx)
     if (w != null && h != null) {
         return Pair(w, h)
     }
