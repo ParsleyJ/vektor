@@ -19,7 +19,7 @@ git tag and any artifact publishing happen separately.
   and `prepareSvgUnloaded` functions and the `SvgRenderer` object are removed. Call
   them as methods of `VektorRasterizer` (the `companion object Default`), e.g.
   `VektorRasterizer.rasterizeToPng(doc, size)`; `SvgRenderer.draw` becomes
-  `VektorRasterizer.draw`. Parameters are unchanged (#272, ADR-0030).
+  `VektorRasterizer.draw`. Parameters are unchanged. Java callers only: the JVM facade class of `ImageBitmap.encode` moved from `RasterizeKt` to `VektorRasterizerKt` (#272, ADR-0030).
 - **Projection moved to `VektorPipeline`** — the `SvgDocument.renderTree(...)` and
   `List<Renderable>.toCanvas(fit)` extensions are removed. Call
   `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`

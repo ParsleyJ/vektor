@@ -8,8 +8,10 @@ import com.parsleyj.vektor.core.projection.Renderable
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.matcher.any
+import dev.mokkery.matcher.ref
 import dev.mokkery.mock
 import dev.mokkery.verify
+import dev.mokkery.verify.VerifyMode.Companion.exactly
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -33,10 +35,10 @@ class TreeRendererBindingTest {
         val rasterizer =
             VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, DocumentProjectionCache())
         val scope = CanvasDrawScope()
-        // Distinct list instance so the identity match is meaningful
+        // Distinct list instance so the ref() identity match is meaningful
         // (emptyList() is a shared singleton).
         val tree: List<Renderable> = ArrayList()
         rasterizer.draw(scope, tree, textMeasurer = null)
-        verify { renderer.draw(scope, tree, null, null) }
+        verify(exactly(1)) { renderer.draw(scope, ref(tree), null, null) }
     }
 }

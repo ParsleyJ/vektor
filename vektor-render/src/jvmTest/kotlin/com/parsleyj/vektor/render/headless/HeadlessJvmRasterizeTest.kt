@@ -21,7 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Enforces the "headless JVM" guarantee: the top-level `rasterize`
+ * Enforces the "headless JVM" guarantee: `VektorRasterizer.rasterize`
  * must be callable from a plain `main()`-style entry without spinning
  * up the Compose runtime.
  *
