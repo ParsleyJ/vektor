@@ -97,3 +97,11 @@ Third-party test material (NOT distributed in published artifacts):
       white-paper-bag.svg
         https://commons.wikimedia.org/wiki/File:White_paper_bag.svg
         author: Marsupilami; licence: Public domain; sha1: f219a6356c1a9d48e41ddad07878c2b3cf83a97e
+
+Considered, not vendored:
+  - W3C SVG 1.1 test suite (also mirrored as svg/import in web-platform-tests):
+    files carry a W3C "All Rights Reserved" / no-derivatives notice. The WPT
+    slice stays as it is and is not widened (maintainer ruling 2026-12-06).
+  - Wikimedia Commons Category:Large_SVG_files: superseded by Category:Valid SVG.
+  - KDE oxygen-icons: not vendored; no decision recorded (LGPL licence, to be
+    verified from the tarball's COPYING files before any use).

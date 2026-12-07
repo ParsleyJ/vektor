@@ -73,3 +73,15 @@ them via the ratchet in `ORACLE_PIN.md`.
   resvg (sandbox), so it is not a strict upgrade — resvg stays the primary oracle.
 - Determinism now depends on a pinned Chromium build + font stack (`ORACLE_PIN.md`),
   a new maintenance surface alongside the resvg-suite SHA pin.
+
+## Amendment — 2026-12-07
+
+The decisions above are kept as written; the state has since moved on:
+
+- There are now **three** vendored corpora: `charm/`, `wpt/` and `wikimedia/`.
+- Floors are **enforced** (`ENFORCE_FLOORS = true` in all three corpus tests), superseding
+  Decision 3's advisory phase.
+- `wikimedia/` is drawn from Commons Category:Valid SVG, CC0 / public domain only,
+  ≤ 2 MB per file. Its references were rendered with the macOS `chromium-1194` build, a
+  deviation from the Linux pin (see `tools/oracle/ORACLE_PIN.md` § Deviation).
+- Oracle sandbox hardening is tracked in #356.
