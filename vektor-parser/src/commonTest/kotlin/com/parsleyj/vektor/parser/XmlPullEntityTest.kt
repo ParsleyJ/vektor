@@ -84,4 +84,27 @@ class XmlPullEntityTest {
         p.next()
         assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
     }
+
+    @Test
+    fun `many ampersands before one semicolon decode in linear time`() {
+        val value = "&".repeat(200_000) + ";"
+        val p = XmlPull("<svg a=\"$value\"/>")
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals(value, p.attribute("a"))
+    }
+
+    @Test
+    fun `reference names around the length bound and nested ampersands`() {
+        val longName = "a".repeat(300)
+        val p =
+            XmlPull(
+                """<!DOCTYPE svg [<!ENTITY $longName "x">]>""" +
+                    """<svg a="&a&amp;" b="&$longName;" c="&#x41;&#65;" d="&#${"0".repeat(250)}65;"/>""",
+            )
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals("&a&", p.attribute("a"))
+        assertEquals("&$longName;", p.attribute("b"))
+        assertEquals("AA", p.attribute("c"))
+        assertEquals("A", p.attribute("d"))
+    }
 }

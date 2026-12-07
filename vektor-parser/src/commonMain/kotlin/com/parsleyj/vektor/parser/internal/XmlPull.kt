@@ -276,11 +276,11 @@ internal class XmlPull(
         while (i < s.length) {
             val c = s[i]
             if (c == '&') {
-                val semi = s.indexOf(';', i + 1)
+                val semi = findReferenceEnd(s, i + 1)
                 if (semi < 0) {
-                    // No ';' anywhere after: nothing further can decode.
-                    out.append(s, i, s.length)
-                    break
+                    out.append(c)
+                    i++
+                    continue
                 }
                 val ent = s.substring(i + 1, semi)
                 val declared = entities[ent]?.takeIf { it.length <= expansionBudget }
@@ -300,6 +300,28 @@ internal class XmlPull(
         }
         return out.toString()
     }
+}
+
+/** Longest entity / char-ref name considered; anything longer stays literal (issue #373). */
+private const val MAX_REFERENCE_NAME_LENGTH: Int = 256
+
+/**
+ * Index of the `;` closing a reference whose name starts at [from], or -1
+ * when another `&`, the end of [s], or more than [MAX_REFERENCE_NAME_LENGTH]
+ * characters come first. Bounded so `&&&…&;` stays linear (issue #373).
+ */
+private fun findReferenceEnd(
+    s: String,
+    from: Int,
+): Int {
+    val limit = minOf(s.length, from + MAX_REFERENCE_NAME_LENGTH + 1)
+    for (j in from until limit) {
+        when (s[j]) {
+            ';' -> return j
+            '&' -> return -1
+        }
+    }
+    return -1
 }
 
 private fun decodeCharRef(ent: String): String? {
