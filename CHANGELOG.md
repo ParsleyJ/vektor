@@ -14,6 +14,12 @@ git tag and any artifact publishing happen separately.
 - **Parsing moved to `VektorParser`** — the top-level `parse(...)` function is removed.
   Call `VektorParser.parse(...)` (the `companion object Default`) instead; the
   parameters are unchanged (#272, ADR-0030).
+- **Rasterization moved to `VektorRasterizer`** — the top-level `rasterize`,
+  `rasterizeTo`, `rasterizeToPng`, `rasterizeSvg`, `rasterizeSvgTo`, `prepareSvg`
+  and `prepareSvgUnloaded` functions and the `SvgRenderer` object are removed. Call
+  them as methods of `VektorRasterizer` (the `companion object Default`), e.g.
+  `VektorRasterizer.rasterizeToPng(doc, size)`; `SvgRenderer.draw` becomes
+  `VektorRasterizer.draw`. Parameters are unchanged (#272, ADR-0030).
 - **Projection moved to `VektorPipeline`** — the `SvgDocument.renderTree(...)` and
   `List<Renderable>.toCanvas(fit)` extensions are removed. Call
   `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`
@@ -51,7 +57,7 @@ git tag and any artifact publishing happen separately.
 - **Slot dispatch** — `slotResolver` replaces any matched SVG node with a
   developer `@Composable`, positioned, transformed, and clipped to the node's
   place; unrelated mutations skip the slot's recomposition.
-- **Headless rasterization** — `rasterize(...)` → `ImageBitmap` and
+- **Headless rasterization** — `VektorRasterizer.rasterize(...)` → `ImageBitmap` and
   `rasterizeToPng(...)` → `ByteArray`, callable from a plain `main()` with no
   Compose runtime.
 - **Lenient runtime** — unresolved `<use>`/paint references and undecodable images

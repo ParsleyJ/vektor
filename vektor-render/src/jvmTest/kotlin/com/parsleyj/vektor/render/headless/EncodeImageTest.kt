@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.ImageFormat
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Rect
@@ -12,7 +13,6 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.encode
-import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -209,7 +209,7 @@ class EncodeImageTest {
  */
 private fun rasterizeSmallDoc(): ImageBitmap =
     runBlocking {
-        rasterize(smallCircleDoc(), IntSize(32, 32), background = Color.White)
+        VektorRasterizer.rasterize(smallCircleDoc(), IntSize(32, 32), background = Color.White)
     }.bitmap
 
 /**
@@ -220,7 +220,7 @@ private fun rasterizeSmallDoc(): ImageBitmap =
  */
 private fun rasterizeLargerDoc(): ImageBitmap =
     runBlocking {
-        rasterize(smallCircleDoc(), IntSize(96, 96), background = Color.White)
+        VektorRasterizer.rasterize(smallCircleDoc(), IntSize(96, 96), background = Color.White)
     }.bitmap
 
 private fun smallCircleDoc(): SvgDocument =

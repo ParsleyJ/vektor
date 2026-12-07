@@ -5,9 +5,9 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.assertTrue
@@ -62,7 +62,7 @@ internal object RenderTestSupport {
         onIssue: (SvgIssue) -> Unit = {},
     ): PixelMap =
         runBlocking {
-            rasterize(doc, size, background = background, fontResolver = fontResolver, onIssue = onIssue)
+            VektorRasterizer.rasterize(doc, size, background = background, fontResolver = fontResolver, onIssue = onIssue)
         }.bitmap.toPixelMap()
 
     /**

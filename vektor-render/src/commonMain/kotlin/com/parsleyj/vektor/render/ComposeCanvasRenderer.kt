@@ -458,7 +458,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 // no alpha channel, so the group-alpha cannot be baked in).
                 drawPath(
                     path = composePath,
-                    brush = patternBrush(paint, renderScale),
+                    brush = patternBrush(paint, renderScale, this@ComposeCanvasRenderer),
                     alpha = paint.alpha,
                     style = style,
                 )

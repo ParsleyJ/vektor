@@ -32,7 +32,7 @@ import kotlin.math.sqrt
  * and the `localMatrix` derivation — the Android actual mirrors it exactly,
  * substituting [android.graphics.BitmapShader] for the Skia `ImageShader`.
  *
- * Text in the tile: [SvgRenderer.draw] is called with `textMeasurer = null`.
+ * Text in the tile: [TreeRenderer.draw] (via [tileRenderer]) is called with `textMeasurer = null`.
  * Text nodes draw nothing in headless tile renders (known limitation;
  * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
  */
@@ -43,6 +43,7 @@ private const val MAX_TILE_PX = 8192
 internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     renderScale: Float,
+    tileRenderer: TreeRenderer,
 ): Brush {
     val tileRect = pattern.tileRect
     val transform = pattern.transform
@@ -74,7 +75,7 @@ internal actual fun patternBrush(
         size = Size(bitmapW.toFloat(), bitmapH.toFloat()),
     ) {
         scale(renderScale, renderScale, pivot = Offset.Zero) {
-            SvgRenderer.draw(this, pattern.tile, null)
+            tileRenderer.draw(this, pattern.tile, null, null)
         }
     }
 

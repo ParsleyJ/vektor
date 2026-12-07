@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.rasterizeSvg
+import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 /**
  * Pixel evidence for CSS `filter` shorthand function rendering (FLT-8 #206).
  *
- * All documents are SVG markup strings fed through [rasterizeSvg] so the test
+ * All documents are SVG markup strings fed through [VektorRasterizer.rasterizeSvg] so the test
  * exercises the full parse→project→render pipeline: [parseCssFilterFunctions]
  * turns an inline filter-function list into the element's filter property.
  *
@@ -146,7 +146,7 @@ class CssFilterFunctionRenderTest {
  */
 private fun rasterizeSvgToPixels(svgMarkup: String): PixelMap =
     runBlocking {
-        rasterizeSvg(
+        VektorRasterizer.rasterizeSvg(
             xml = svgMarkup,
             size = IntSize(64, 64),
             background = Color.White,

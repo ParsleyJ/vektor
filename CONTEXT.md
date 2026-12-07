@@ -13,7 +13,7 @@ carries the summary and the pointer.**
 
 `vektor-core` is organized into subpackages — `geometry`, `model`, `paint`,
 `style`, `projection`, `path` — with cross-cutting entry/utility code (`Build`,
-`Issues`, `Images`, `A11y`, `CoreKoin`) flat at the module root, and
+`Issues`, `Images`, `A11y`, `CoreKoin`, `VektorPipeline`) flat at the module root, and
 implementation in per-area `.internal` packages. Each module puts its **public
 entry points** at the short root `com.parsleyj.vektor.*`, **implementation** in
 `com.parsleyj.vektor.<module>.*`, and **private** code in
@@ -134,7 +134,7 @@ Unit-test-only acceptance (ADR-0013).
 
 SVG Tiny 1.2 §18.5 definitional element; modeled as `SvgView` (leaf, neither
 container nor stylable) carrying `viewBox` + `preserveAspectRatio`. Inert in a
-default render; `rasterize(…, viewId = "…")` substitutes its values for the
+default render; `VektorRasterizer.rasterize(…, viewId = "…")` substitutes its values for the
 root's content-fit. Missing/non-view id falls back silently. Acceptance:
 custom fixture for parse+index, unit tests for the `viewId` path (ADR-0013).
 

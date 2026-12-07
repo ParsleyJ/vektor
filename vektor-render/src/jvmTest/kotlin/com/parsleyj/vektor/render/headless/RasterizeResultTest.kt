@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
@@ -16,7 +17,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -47,7 +47,7 @@ class RasterizeResultTest {
         val doc = oneImageDoc("test://unresolved")
         val result =
             runBlocking {
-                rasterize(
+                VektorRasterizer.rasterize(
                     document = doc,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -79,7 +79,7 @@ class RasterizeResultTest {
         val doc = greenCircleDoc()
         val result =
             runBlocking {
-                rasterize(
+                VektorRasterizer.rasterize(
                     document = doc,
                     size = IntSize(100, 100),
                     background = Color.White,
@@ -116,7 +116,7 @@ class RasterizeResultTest {
         val doc = greenCircleDoc()
         val result =
             runBlocking {
-                rasterize(
+                VektorRasterizer.rasterize(
                     document = doc,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -146,7 +146,7 @@ class RasterizeResultTest {
         val callbackIssues = mutableListOf<SvgIssue>()
         val result =
             runBlocking {
-                rasterize(
+                VektorRasterizer.rasterize(
                     document = doc,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -195,7 +195,7 @@ class RasterizeResultTest {
         val doc = greenCircleDoc()
         val result =
             runBlocking {
-                rasterize(
+                VektorRasterizer.rasterize(
                     document = doc,
                     size = IntSize(100, 100),
                     background = Color.White,

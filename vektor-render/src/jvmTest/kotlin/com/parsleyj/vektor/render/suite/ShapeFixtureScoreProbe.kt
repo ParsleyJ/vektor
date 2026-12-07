@@ -3,10 +3,10 @@ package com.parsleyj.vektor.render.suite
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.ssim.ssim
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -76,11 +76,12 @@ class ShapeFixtureScoreProbe {
             val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
             val actual =
                 runBlocking {
-                    rasterize(
-                        VektorParser.parse(svg.readText()).doc,
-                        IntSize(expected.width, expected.height),
-                        assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
-                    ).bitmap
+                    VektorRasterizer
+                        .rasterize(
+                            VektorParser.parse(svg.readText()).doc,
+                            IntSize(expected.width, expected.height),
+                            assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
+                        ).bitmap
                 }
             Triple(rel, ssim(actual, expected), null)
         } catch (e: Exception) {

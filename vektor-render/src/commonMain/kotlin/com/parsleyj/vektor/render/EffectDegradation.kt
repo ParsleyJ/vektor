@@ -10,7 +10,7 @@ import com.parsleyj.vektor.core.projection.Renderable
  * filter primitive that the platform's `renderWithEffect` backend will drop
  * while still drawing the affected elements.
  *
- * Called from the prepare/projection seams ([prepareSvg], [prepareSvgUnloaded]
+ * Called from the prepare/projection seams ([VektorRasterizer.prepareSvg], [VektorRasterizer.prepareSvgUnloaded]
  * and `rasterize`) — NEVER from the draw loop — so a document reports each gap
  * once per prepared projection and per-frame drawing stays allocation-free.
  *
@@ -21,8 +21,8 @@ import com.parsleyj.vektor.core.projection.Renderable
  *   is a no-op.
  *
  * **Gotcha:** the Compose surfaces project twice per document — once
- * synchronously via [prepareSvgUnloaded] for frame 0, then again via
- * [prepareSvg] once assets load — so an observer there sees each degradation
+ * synchronously via [VektorRasterizer.prepareSvgUnloaded] for frame 0, then again via
+ * [VektorRasterizer.prepareSvg] once assets load — so an observer there sees each degradation
  * warning once per projection, exactly like every other projection-time issue
  * (unresolved href, undecodable asset).
  */

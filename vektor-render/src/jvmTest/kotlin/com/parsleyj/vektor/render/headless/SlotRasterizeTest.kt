@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 /**
  * Slot dispatch is a Compose-runtime feature, so the headless path
- * ignores it: [rasterize] has no `slotResolver` and projects with
+ * ignores it: [VektorRasterizer.rasterize] has no `slotResolver` and projects with
  * `isSlot = { false }`, so a node a Compose `slotResolver` WOULD replace
  * still renders to the bitmap. (`SlotMarker` itself draws nothing — the
  * renderer's slot arm is a no-op — but rasterize never produces one.)

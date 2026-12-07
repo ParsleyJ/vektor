@@ -5,10 +5,10 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
 import kotlinx.coroutines.runBlocking
@@ -154,19 +154,20 @@ private fun evaluateFixture(
     val actual =
         runBlocking {
             val parsed = VektorParser.parse(svgPath.readText())
-            rasterize(
-                parsed.doc,
-                IntSize(expected.width, expected.height),
-                // File hrefs in structure/image resolve against the
-                // fixture's own directory, like resvg's harness.
-                assetResolver =
-                    DataUriAssetResolver().chain(
-                        AssetResolver { href ->
-                            runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
-                        },
-                    ),
-                fontResolver = fontResolver,
-            ).bitmap
+            VektorRasterizer
+                .rasterize(
+                    parsed.doc,
+                    IntSize(expected.width, expected.height),
+                    // File hrefs in structure/image resolve against the
+                    // fixture's own directory, like resvg's harness.
+                    assetResolver =
+                        DataUriAssetResolver().chain(
+                            AssetResolver { href ->
+                                runCatching { Files.readAllBytes(svgPath.parent.resolve(href)) }.getOrNull()
+                            },
+                        ),
+                    fontResolver = fontResolver,
+                ).bitmap
         }
     if (actual.width != expected.width || actual.height != expected.height) {
         return FixtureOutcome.DimensionMismatch(

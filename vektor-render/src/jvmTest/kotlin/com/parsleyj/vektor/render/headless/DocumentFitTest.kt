@@ -13,7 +13,6 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.documentFit
-import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlin.math.abs
 import kotlin.test.Test
@@ -21,7 +20,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Pins [documentFit] and the end-to-end scaling behaviour of [rasterize]
+ * Pins [documentFit] and the end-to-end scaling behaviour of [VektorRasterizer.rasterize]
  * for documents that declare a `viewBox`.
  *
  * All numeric expectations are hand-derived and annotated inline.

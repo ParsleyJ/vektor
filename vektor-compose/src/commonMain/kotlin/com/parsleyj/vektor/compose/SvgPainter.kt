@@ -15,13 +15,13 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.render.PreparedSvg
-import com.parsleyj.vektor.render.prepareSvgUnloaded
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
 /**
@@ -126,7 +126,7 @@ public fun rememberSvgPainter(
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver) {
-            reportUnresolvedFonts(prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
+            reportUnresolvedFonts(VektorRasterizer.prepareSvgUnloaded(document).tree, fontResolver, liveOnIssue)
         }
     }
     val prepared by producePreparedSvg(document, assetResolver, null, NO_SLOTS, fontResolver, liveOnIssue)

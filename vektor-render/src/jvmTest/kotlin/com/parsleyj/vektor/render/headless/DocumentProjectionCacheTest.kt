@@ -6,23 +6,22 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.image
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.render.ComposeCanvasRenderer
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
-import com.parsleyj.vektor.render.RenderKoin
-import com.parsleyj.vektor.render.renderModule
 import com.parsleyj.vektor.testsupport.TestColors
-import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.coroutines.runBlocking
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -31,8 +30,8 @@ import kotlin.test.assertTrue
 /**
  * Integration tests for the document-keyed projection cache.
  *
- * Exercises the cache through the public [rasterize] API by injecting a
- * spy [DocumentProjectionCache] via [withModuleOverride]. Runs headlessly
+ * Exercises the cache through [VektorRasterizer.rasterize] on a rasterizer
+ * constructed with a spy [DocumentProjectionCache] (ADR-0030). Runs headlessly
  * on the JVM/Skiko tier — no Compose runtime required.
  */
 class DocumentProjectionCacheTest {
@@ -55,7 +54,7 @@ class DocumentProjectionCacheTest {
         // Hoist the resolver so it has a stable identity across calls.
         val resolver: AssetResolver = DataUriAssetResolver()
 
-        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+        with(rasterizerWith(spyCache)) {
             runBlocking {
                 rasterize(
                     document = doc,
@@ -86,7 +85,7 @@ class DocumentProjectionCacheTest {
         val doc = simpleCircleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
 
-        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+        with(rasterizerWith(spyCache)) {
             runBlocking {
                 // Warm up.
                 rasterize(
@@ -134,7 +133,7 @@ class DocumentProjectionCacheTest {
         val doc = simpleCircleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
 
-        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+        with(rasterizerWith(spyCache)) {
             runBlocking {
                 // Warm up at density 1f.
                 rasterize(
@@ -195,7 +194,7 @@ class DocumentProjectionCacheTest {
     // a maxEntries=0 (always-compute) rasterize at the same size+density.
     // Guards against returning a stale or corrupt tree from the cache.
     //
-    // Both branches use separate module overrides so there is no
+    // Both branches use separate rasterizers so there is no
     // cross-contamination between the spy and the disabled-cache run.
     // -------------------------------------------------------------------------
 
@@ -207,7 +206,7 @@ class DocumentProjectionCacheTest {
         // Cached path: warm up once, then rasterize again — second call hits cache.
         val spyCache = DocumentProjectionCache()
         val cachedPixels =
-            withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            with(rasterizerWith(spyCache)) {
                 runBlocking {
                     rasterize(
                         document = doc,
@@ -228,7 +227,7 @@ class DocumentProjectionCacheTest {
         // Oracle path: maxEntries=0 always re-computes.
         val disabledCache = DocumentProjectionCache(maxEntries = 0)
         val freshPixels =
-            withModuleOverride(RenderKoin.koin, renderModule, module { single { disabledCache } }) {
+            with(rasterizerWith(disabledCache)) {
                 runBlocking {
                     rasterize(
                         document = doc,
@@ -293,7 +292,7 @@ class DocumentProjectionCacheTest {
         val spyCache = DocumentProjectionCache()
 
         // Warm-up with resolver A.
-        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+        with(rasterizerWith(spyCache)) {
             runBlocking {
                 rasterize(
                     document = doc,
@@ -306,7 +305,7 @@ class DocumentProjectionCacheTest {
 
         // Rasterize again with resolver B — must reflect B, not A.
         val pixelsWithB =
-            withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+            with(rasterizerWith(spyCache)) {
                 runBlocking {
                     rasterize(
                         document = doc,
@@ -343,7 +342,7 @@ class DocumentProjectionCacheTest {
         val doc = simpleCircleDoc()
         val resolver: AssetResolver = DataUriAssetResolver()
 
-        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+        with(rasterizerWith(spyCache)) {
             runBlocking {
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = FontResolver { _, _, _ -> null })
                 spyCache.resetMisses()
@@ -363,7 +362,7 @@ class DocumentProjectionCacheTest {
         val fontsA = FontResolver { _, _, _ -> null }
         val fontsB = FontResolver { _, _, _ -> null }
 
-        withModuleOverride(RenderKoin.koin, renderModule, module { single { spyCache } }) {
+        with(rasterizerWith(spyCache)) {
             runBlocking {
                 rasterize(document = doc, size = DEFAULT_SIZE, assetResolver = resolver, fontResolver = fontsA)
                 spyCache.resetMisses()
@@ -384,6 +383,10 @@ class DocumentProjectionCacheTest {
 // ---------------------------------------------------------------------------
 // File-level private helpers (house rules: no local functions)
 // ---------------------------------------------------------------------------
+
+/** A default-wired rasterizer whose projection cache is [cache]. */
+private fun rasterizerWith(cache: DocumentProjectionCache) =
+    VektorRasterizer(VektorParser.Default, VektorPipeline.Default, ComposeCanvasRenderer(), cache)
 
 /** Default canvas size for integration tests: 64×64. */
 private val DEFAULT_SIZE = IntSize(64, 64)

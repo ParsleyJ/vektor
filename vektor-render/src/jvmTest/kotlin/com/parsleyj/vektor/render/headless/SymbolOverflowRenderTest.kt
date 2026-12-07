@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.symbol
@@ -12,7 +13,6 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterizeSvg
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -205,11 +205,11 @@ class SymbolOverflowRenderTest {
      */
     @Test
     fun `symbol parsed with overflow visible attribute lets the child paint beyond the viewport`() {
-        // Use rasterizeSvg(xml) — the parse-driven path — so parseSvgOverflow is
+        // Use VektorRasterizer.rasterizeSvg(xml) — the parse-driven path — so parseSvgOverflow is
         // exercised. Directly building the doc (as in T2) would bypass the parser.
         val result =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     // Canvas 64×64 viewBox; symbol at (20,20) size 10×10; red bleed rect.
                     xml =
                         """<svg viewBox="0 0 64 64">""" +

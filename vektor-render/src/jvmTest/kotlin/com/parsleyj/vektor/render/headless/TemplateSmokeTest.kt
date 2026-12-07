@@ -9,6 +9,7 @@ import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -18,7 +19,6 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.fontResolverOf
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import com.parsleyj.vektor.render.ssim.ssim
 import com.parsleyj.vektor.set
@@ -91,7 +91,7 @@ internal class TemplateSmokeTest {
     public fun `swapped card rasterizeToPng matches the stored golden`() {
         val pngBytes =
             runBlocking {
-                rasterizeToPng(swapTemplate(parseCard()), CARD, background = Color.White, fontResolver = cardResolver())
+                VektorRasterizer.rasterizeToPng(swapTemplate(parseCard()), CARD, background = Color.White, fontResolver = cardResolver())
             }
         val actual = decodeTemplatePng(pngBytes)
         val golden = decodeTemplatePng(Files.readAllBytes(GOLDEN_PATH))

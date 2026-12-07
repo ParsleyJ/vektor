@@ -39,7 +39,7 @@ fun Logo(svg: String) {
 |---|---|---|
 | **`:vektor-core`** | The immutable model + pure pipeline: parsed node types, the `doc.set(...)` mutation API, style cascade, projection, and the `AssetResolver` contract. | No |
 | **`:vektor-parser`** | `VektorParser.parse(xml)` → `SvgDocument` (+ collected issues). | No |
-| **`:vektor-render`** | The Compose-canvas renderer **and** headless `rasterize` / `rasterizeToPng` — usable from a plain `main()`. | No (Skia, not Compose runtime) |
+| **`:vektor-render`** | The Compose-canvas renderer **and** headless `VektorRasterizer.rasterize` / `rasterizeToPng` — usable from a plain `main()`. | No (Skia, not Compose runtime) |
 | **`:vektor-compose`** | The `@Composable Vektor(...)` and **slot dispatch** (`SlotResolver` / `SlotInfo`). | Yes |
 
 For an on-screen Compose app, depend on **`:vektor-compose`** (it brings the rest).
@@ -144,12 +144,12 @@ slot.
 ```kotlin
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.rasterizeToPng
+import com.parsleyj.vektor.VektorRasterizer
 
-val png: ByteArray = rasterizeToPng(VektorParser.parse(svgXml).doc, IntSize(256, 256))
+val png: ByteArray = VektorRasterizer.rasterizeToPng(VektorParser.parse(svgXml).doc, IntSize(256, 256))
 ```
 
-There is also `rasterize(...)` returning an `ImageBitmap`. The headless path honors
+There is also `VektorRasterizer.rasterize(...)` returning an `ImageBitmap`. The headless path honors
 the document's own `preserveAspectRatio`; `rasterize` deliberately **ignores slot
 dispatch** (slots are a Compose-runtime feature).
 
@@ -181,7 +181,7 @@ Animation recipes:
 
 Text renders in a named `font-family` only if the app supplies that family.
 Pass a `FontResolver` to `Vektor()` / `rememberSvgPainter`, or to the headless
-`rasterize` / `rasterizeToPng` (the parameter sits right after
+`VektorRasterizer.rasterize` / `rasterizeToPng` (the parameter sits right after
 `assetResolver`). `fontResolverOf(mapOf("Brand Sans" to family))` covers the
 common case — a map from family name to a Compose `FontFamily`, matched
 trimmed and case-insensitively:
@@ -189,13 +189,13 @@ trimmed and case-insensitively:
 ```kotlin
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.fontResolverOf
-import com.parsleyj.vektor.rasterizeToPng
 import java.nio.file.Files
 
 // Headless JVM/Skiko: load bundled font bytes once, one identity per file.
 val brand = FontFamily(Font(identity = "BrandSans.ttf", data = Files.readAllBytes(path)))
-val png: ByteArray = rasterizeToPng(doc, size, fontResolver = fontResolverOf(mapOf("Brand Sans" to brand)))
+val png: ByteArray = VektorRasterizer.rasterizeToPng(doc, size, fontResolver = fontResolverOf(mapOf("Brand Sans" to brand)))
 ```
 
 At draw time the declared `font-family` list is walked **in order**, each entry
@@ -257,7 +257,7 @@ Soft performance targets (verified manually, not CI-gated — see
 |---|---|
 | `renderTree` | ≤ 8 ms |
 | `toCanvas` | ≤ 4 ms |
-| `SvgRenderer.draw` | ≤ 4 ms / frame |
+| `VektorRasterizer.draw` | ≤ 4 ms / frame |
 | `rasterize` 256×256 | ≤ 50 ms (JVM headless) |
 | Working set | ≤ 256 KB / typical doc |
 

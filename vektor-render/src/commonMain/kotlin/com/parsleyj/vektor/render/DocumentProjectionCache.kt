@@ -9,7 +9,7 @@ import kotlinx.atomicfu.locks.synchronized
 /**
  * Memoizes the viewBox-space projection of a whole [SvgDocument] — the
  * `List<Renderable>` produced by asset loading and style/geometry cascade —
- * so that repeated [rasterize] calls on the same document skip that
+ * so that repeated [VektorRasterizer.rasterize] calls on the same document skip that
  * pipeline entirely and proceed directly to the per-call fit and draw.
  *
  * Sibling cache: core's `ProjectionCache` memoizes per-subtree projections
@@ -38,7 +38,7 @@ import kotlinx.atomicfu.locks.synchronized
  * **Gotchas:**
  * - Keyed on [SvgDocument] REFERENCE identity. Two structurally-identical
  *   but distinct instances are separate entries. If a document is mutated
- *   and the same instance is passed to [rasterize] again, the cache returns
+ *   and the same instance is passed to [VektorRasterizer.rasterize] again, the cache returns
  *   the stale pre-mutation projection — callers that modify a document must
  *   supply a fresh instance (or the structural-sharing copy) to force a miss.
  * - The [DocProjectionKey.resolverToken] and [DocProjectionKey.isSlotToken]

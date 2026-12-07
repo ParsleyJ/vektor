@@ -28,8 +28,7 @@ androidApp / desktopApp / webApp     thin platform hosts for App()
 
 Supporting pieces:
 
-- **`vektor-test-support`** — cross-module test helpers: Koin overrides
-  (`KoinTestSupport.kt`), the `svgDoc { … }` fixture DSL (`SvgDocFixtures.kt`,
+- **`vektor-test-support`** — cross-module test helpers: the `svgDoc { … }` fixture DSL (`SvgDocFixtures.kt`,
   #285 — prefer it over hand-rolling `Build.document { svg { … } }`),
   `IssueRecorder`, `NodeQueries`, the float/renderable assertions, and
   `TestColors`. Not published, excluded from quality gates.
@@ -46,7 +45,7 @@ Supporting pieces:
 ### Package convention (ADR-0001)
 
 Every module puts its **public entry points** at the short root package
-`com.parsleyj.vektor` (so `parse`, `rasterize`, `Build` are one import away),
+`com.parsleyj.vektor` (so `VektorParser`, `VektorRasterizer`, `Build` are one import away),
 **module-level API** at `com.parsleyj.vektor.<module>.*`, and **private
 implementation** in `com.parsleyj.vektor.<module>.internal`. The Gradle module
 name (`vektor-build`, `vektor-parser`, …) intentionally does not match the
@@ -177,12 +176,13 @@ in render).
 
 ### 4. Rasterize / draw — `vektor-render`
 
-Entries at the short root: `rasterize(...)` / `rasterizeToPng(...)`
-(`Rasterize.kt`), `rasterizeSvg(...)` (parse+rasterize folded), all suspend.
-`render/PreparedSvg.kt` loads assets, calls `renderTree`, and wraps the result
-for reuse.
+Entries are methods of `VektorRasterizer` (`VektorRasterizer.kt`, at the short
+root): `rasterize(...)` / `rasterizeToPng(...)`, `rasterizeSvg(...)`
+(parse+rasterize folded), all suspend; `prepareSvg(...)` loads assets, calls
+`renderTree`, and wraps the result in `render/PreparedSvg.kt` for reuse.
 
-Drawing: `render/SvgRenderer.kt` → `render/ComposeCanvasRenderer.kt` walks the
+Drawing: `VektorRasterizer.draw` → the injected `TreeRenderer`
+(`render/ComposeCanvasRenderer.kt`) walks the
 `Renderable` tree onto a Compose `DrawScope`. Platform-specific pieces are
 expect/actual: effects (`RenderWithEffect.*`), masks (`RenderWithMask.*`),
 gradient/pattern brushes, text measurement (`TextMeasure.*`), PNG encoding
@@ -240,10 +240,9 @@ Things that appear everywhere and must be learned once:
 - **Per-module Koin isolation (ADR-0002)** — each module owns a private
   `internal` Koin container (`CoreKoin`, `ParserKoin`, `RenderKoin`); nothing
   resolves across module boundaries and Koin never appears in public API.
-  The parser and core each expose one public class (`VektorParser`,
-  `VektorPipeline`) with constructor-injected collaborators and tests pass
-  Mokkery mocks (ADR-0030); render still swaps bindings via
-  `vektor-test-support` until it migrates.
+  Parser, core and render each expose one public class (`VektorParser`,
+  `VektorPipeline`, `VektorRasterizer`) with constructor-injected
+  collaborators, and tests pass Mokkery mocks (ADR-0030).
 - **The build DSL uses context parameters** (`context(scope: XScope)`), not
   extension receivers (ADR-0003). Every container builder has a "detached twin"
   on `Build` that returns the node un-appended, for use as edit payloads.

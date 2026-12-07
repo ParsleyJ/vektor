@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
  *
  * Two properties combine to give the "zero sibling work" outcome:
  *
- * 1. `Vektor`'s body is `remember(document) { renderTree() }` — when
+ * 1. `Vektor` keys its projection on `document` (`produceState(document, …)` over `VektorRasterizer.prepareSvg`) — when
  *    only `document` changes, Compose re-runs Vektor's body but no
  *    state read by the sibling [ConstantSibling] is invalidated.
  * 2. `SvgDocument.set` returns a new doc with every unrelated

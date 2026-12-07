@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.render
 
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.filter
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
@@ -59,7 +60,7 @@ class EffectDegradationSkikoTest {
     @Test
     fun `prepareSvg reports no effect degradation on the skiko path`() {
         val issues = mutableListOf<SvgIssue>()
-        runBlocking { prepareSvg(degradingOnAndroidDoc(), DataUriAssetResolver(), onIssue = issues::add) }
+        runBlocking { VektorRasterizer.prepareSvg(degradingOnAndroidDoc(), DataUriAssetResolver(), onIssue = issues::add) }
         assertEquals(
             emptyList(),
             issues,
@@ -70,7 +71,7 @@ class EffectDegradationSkikoTest {
     @Test
     fun `prepareSvgUnloaded reports no effect degradation on the skiko path`() {
         val issues = mutableListOf<SvgIssue>()
-        prepareSvgUnloaded(degradingOnAndroidDoc(), onIssue = issues::add)
+        VektorRasterizer.prepareSvgUnloaded(degradingOnAndroidDoc(), onIssue = issues::add)
         assertEquals(
             emptyList(),
             issues,
@@ -80,7 +81,7 @@ class EffectDegradationSkikoTest {
 
     @Test
     fun `the android gap table would have reported this same document`() {
-        val tree = prepareSvgUnloaded(degradingOnAndroidDoc()).tree
+        val tree = VektorRasterizer.prepareSvgUnloaded(degradingOnAndroidDoc()).tree
         assertEquals(
             listOf("feGaussianBlur", "feOffset"),
             collectAndroidDroppedFilterPrimitives(tree, apiLevel = 34),

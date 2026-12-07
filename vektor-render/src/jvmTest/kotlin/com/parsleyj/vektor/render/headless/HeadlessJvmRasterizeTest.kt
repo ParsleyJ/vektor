@@ -5,13 +5,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -36,7 +36,7 @@ class HeadlessJvmRasterizeTest {
     fun `rasterize returns a bitmap of the requested size`() {
         val bitmap =
             runBlocking {
-                rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+                VektorRasterizer.rasterize(SvgDocument.placeholder(), IntSize(64, 64))
             }.bitmap
         assertNotNull(bitmap, "rasterize returned null")
         assertEquals(64, bitmap.width, "bitmap width mismatch")
@@ -48,7 +48,7 @@ class HeadlessJvmRasterizeTest {
         val doc = greenCircleDoc()
         val bitmap =
             runBlocking {
-                rasterize(doc, IntSize(100, 100), background = Color.White)
+                VektorRasterizer.rasterize(doc, IntSize(100, 100), background = Color.White)
             }.bitmap
         val pixels = bitmap.toPixelMap()
 
@@ -78,7 +78,7 @@ class HeadlessJvmRasterizeTest {
         }
 
         runBlocking {
-            rasterize(SvgDocument.placeholder(), IntSize(64, 64))
+            VektorRasterizer.rasterize(SvgDocument.placeholder(), IntSize(64, 64))
         }
 
         for (sentinel in RUNTIME_SENTINELS) {

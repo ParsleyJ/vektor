@@ -34,7 +34,7 @@ kotlin {
             implementation(libs.kotlin.test)
             // runTest for the suspend asset-loading surface.
             implementation(libs.kotlinx.coroutinesTest)
-            // Shared cross-module test helpers (Koin override, TestColors).
+            // Shared cross-module test helpers (TestColors, fixture DSL).
             // No cycle: core's *test* set → support → core's *main*.
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorBuild)

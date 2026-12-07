@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.parsleyj.vektor.core.SvgIssue
 
 /**
- * The product of a [rasterize] call: the rendered [bitmap] together with the
+ * The product of a [VektorRasterizer.rasterize] call: the rendered [bitmap] together with the
  * [issues] emitted while producing it.
  *
  * Intent: make render diagnostics a first-class, observable value rather than a

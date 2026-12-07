@@ -3,7 +3,7 @@ package com.parsleyj.vektor.render.headless
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.rasterizeSvg
+import com.parsleyj.vektor.VektorRasterizer
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -62,7 +62,7 @@ class TrefRenderTest {
             """.trimIndent()
         val px =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = trefXml,
                     size = CANVAS,
                     background = Color.White,
@@ -114,11 +114,11 @@ class TrefRenderTest {
 
         val inlinePx =
             runBlocking {
-                rasterizeSvg(xml = inlineXml, size = CANVAS, background = Color.White)
+                VektorRasterizer.rasterizeSvg(xml = inlineXml, size = CANVAS, background = Color.White)
             }.bitmap.toPixelMap()
         val trefPx =
             runBlocking {
-                rasterizeSvg(xml = trefXml, size = CANVAS, background = Color.White)
+                VektorRasterizer.rasterizeSvg(xml = trefXml, size = CANVAS, background = Color.White)
             }.bitmap.toPixelMap()
 
         val inlineInk = inlinePx.inkIn(x0 = 18, y0 = 20, x1 = 90, y1 = 42)

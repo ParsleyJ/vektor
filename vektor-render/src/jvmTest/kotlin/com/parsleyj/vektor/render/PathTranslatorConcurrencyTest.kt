@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.build.PathScope
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.clipPath
@@ -20,7 +21,6 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
@@ -42,7 +42,7 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  * confinement, NOT from internal locking ([PathTranslator] is
  * deliberately not thread-safe).
  *
- * This test drives that contract through the public [rasterize] path
+ * This test drives that contract through the public [VektorRasterizer.rasterize] path
  * (the same render seam the headless tests use): many JVM threads, all
  * released together by a [CountDownLatch], each rasterize the SAME
  * document repeatedly. Every result must EXACTLY match a single-threaded
@@ -72,7 +72,7 @@ class PathTranslatorConcurrencyTest {
 
         // Single-threaded reference: the correct, uncontended output.
         val reference =
-            runBlocking { rasterize(doc, size, background = Color.White) }.bitmap.pixelInts(size)
+            runBlocking { VektorRasterizer.rasterize(doc, size, background = Color.White) }.bitmap.pixelInts(size)
         assertTrue(reference.any { it != reference[0] }, "reference raster is unexpectedly uniform")
 
         val threadCount = 8
@@ -90,7 +90,7 @@ class PathTranslatorConcurrencyTest {
                         repeat(perThread) { i ->
                             val pixels =
                                 runBlocking {
-                                    rasterize(doc, size, background = Color.White)
+                                    VektorRasterizer.rasterize(doc, size, background = Color.White)
                                 }.bitmap.pixelInts(size)
                             if (!pixels.contentEquals(reference)) {
                                 mismatches +=

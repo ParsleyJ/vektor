@@ -68,7 +68,7 @@ import kotlinx.collections.immutable.toPersistentList
  * anywhere in the output tree (unresolvable, cyclic, or non-renderable
  * references are dropped with an [SvgIssue]). `CascadeStyle` and
  * [ProjectGeometry] both assume this postcondition; the canonical stage
- * order is stated once at [VektorPipeline.renderTree].
+ * order is stated once at [com.parsleyj.vektor.core.VektorPipeline.renderTree].
  */
 internal fun interface ExpandUses {
     operator fun invoke(

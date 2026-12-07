@@ -13,7 +13,6 @@ import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.BlendMode
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.rasterizeSvg
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test

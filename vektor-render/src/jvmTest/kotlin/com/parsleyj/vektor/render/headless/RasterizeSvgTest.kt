@@ -3,11 +3,11 @@ package com.parsleyj.vektor.render.headless
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.parser.UnknownPolicy
-import com.parsleyj.vektor.rasterizeSvg
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +42,7 @@ class RasterizeSvgTest {
     // ------------------------------------------------------------------
 
     /**
-     * A green-circle SVG string parsed and rasterized via [rasterizeSvg]
+     * A green-circle SVG string parsed and rasterized via [VektorRasterizer.rasterizeSvg]
      * produces a correctly-sized bitmap with the expected pixel content.
      *
      * Proves that the parse + rasterize fold is end-to-end wired: the
@@ -57,7 +57,7 @@ class RasterizeSvgTest {
     fun `rasterizeSvg valid svg string produces correctly sized bitmap with expected pixels`() {
         val result =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
                     size = IntSize(100, 100),
                     background = Color.White,
@@ -96,7 +96,7 @@ class RasterizeSvgTest {
     fun `rasterizeSvg clean svg string yields empty issues`() {
         val result =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -130,7 +130,7 @@ class RasterizeSvgTest {
     fun `rasterizeSvg svg with unknown element produces parse Info issue in result`() {
         val result =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -171,7 +171,7 @@ class RasterizeSvgTest {
     fun `rasterizeSvg parse issues appear before render issues in causal order`() {
         val result =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -224,7 +224,7 @@ class RasterizeSvgTest {
         val callbackIssues = mutableListOf<SvgIssue>()
         val result =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = SVG_WITH_UNKNOWN_FOREIGNOBJECT,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -271,7 +271,7 @@ class RasterizeSvgTest {
     fun `rasterizeSvg onIssue receives parse issues before render issues in causal order`() {
         val callbackIssues = mutableListOf<SvgIssue>()
         runBlocking {
-            rasterizeSvg(
+            VektorRasterizer.rasterizeSvg(
                 xml = SVG_WITH_UNKNOWN_ELEMENT_AND_IMAGE,
                 size = IntSize(64, 64),
                 background = Color.White,
@@ -328,7 +328,7 @@ class RasterizeSvgTest {
     fun `rasterizeSvg same svg string produces structurally identical results on repeated calls`() {
         val result1 =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
                     size = IntSize(64, 64),
                     background = Color.White,
@@ -336,7 +336,7 @@ class RasterizeSvgTest {
             }
         val result2 =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml = GREEN_CIRCLE_SVG,
                     size = IntSize(64, 64),
                     background = Color.White,

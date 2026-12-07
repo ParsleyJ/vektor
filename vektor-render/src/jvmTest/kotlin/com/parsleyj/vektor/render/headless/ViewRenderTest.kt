@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.rasterize
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.render.headless.RenderTestSupport.DEFAULT_CANVAS
 import com.parsleyj.vektor.render.headless.RenderTestSupport.assertChannelClose
 import kotlinx.coroutines.runBlocking
@@ -13,7 +13,7 @@ import kotlin.test.Test
 /**
  * Render-by-view-id integration test for issue #224 (`<view>`).
  *
- * Proves that passing [viewId] to [rasterize] applies the named [SvgView]'s
+ * Proves that passing [viewId] to [VektorRasterizer.rasterize] applies the named [SvgView]'s
  * `viewBox` and `preserveAspectRatio` instead of the root's, effectively
  * panning/zooming the canvas to that named viewport.
  *
@@ -60,7 +60,7 @@ class ViewRenderTest {
         val doc = runBlocking { VektorParser.parse(svgSource).doc }
         val pixels =
             runBlocking {
-                rasterize(
+                VektorRasterizer.rasterize(
                     document = doc,
                     size = IntSize(64, 64),
                     background = Color.White,

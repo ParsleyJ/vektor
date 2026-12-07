@@ -2,7 +2,7 @@ package com.parsleyj.vektor.render.headless
 
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.rasterizeSvg
+import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.render.headless.RenderTestSupport.DEFAULT_EPS
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  *
  * **FLAG FOR GREEN:** the blue channel threshold (0.5) and red/green exclusion threshold
  * (0.2) are conservative. Measure the actual corner pixel during GREEN and tighten if Skia
- * premultiplied rounding lands well above 0.5. The white background used by [rasterizeSvg]
+ * premultiplied rounding lands well above 0.5. The white background used by [VektorRasterizer.rasterizeSvg]
  * blends through the viewport fill's opacity=1.0, so a fully opaque blue fill should
  * produce b≈1.0 at the corner.
  */
@@ -38,7 +38,7 @@ class ViewportFillRenderTest {
     fun `viewport-fill blue paints a blue background at a content-free corner pixel`() {
         val pixels =
             runBlocking {
-                rasterizeSvg(
+                VektorRasterizer.rasterizeSvg(
                     xml =
                         """<svg viewBox="0 0 64 64" viewport-fill="blue">""" +
                             """<circle cx="32" cy="32" r="8" fill="red"/>""" +

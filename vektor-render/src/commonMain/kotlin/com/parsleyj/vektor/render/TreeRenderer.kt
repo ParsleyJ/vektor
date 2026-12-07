@@ -12,8 +12,8 @@ import com.parsleyj.vektor.core.projection.Renderable
  * The default binding is the Compose-canvas walker
  * ([ComposeCanvasRenderer]); an alternate backend (e.g. Skia-direct)
  * swaps in by rebinding this interface in the render container —
- * callers go through the [SvgRenderer] façade and never see which
- * implementation is live.
+ * callers go through [com.parsleyj.vektor.VektorRasterizer.draw] and never
+ * see which implementation is live.
  */
 public fun interface TreeRenderer {
     /**

@@ -1,18 +1,22 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.VektorRasterizer
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.testsupport.withModuleOverride
-import org.koin.dsl.module
+import dev.mokkery.answering.returns
+import dev.mokkery.every
+import dev.mokkery.matcher.any
+import dev.mokkery.mock
+import dev.mokkery.verify
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * The DI seam of `:vektor-render`: the container must bind a
- * [TreeRenderer] (default: the Compose-canvas walker), and the public
- * [SvgRenderer] façade must delegate to whatever is bound — that
+ * [TreeRenderer] (default: the Compose-canvas walker), and
+ * [VektorRasterizer.draw] must delegate to the injected one — that
  * substitution point is what lets a future Skia-direct backend swap
  * in without touching `:vektor-compose` or `rasterize`.
  */
@@ -24,21 +28,15 @@ class TreeRendererBindingTest {
     }
 
     @Test
-    fun `SvgRenderer facade delegates to the bound TreeRenderer`() {
-        var calls = 0
-        var seenTree: List<Renderable>? = null
-        val recording =
-            TreeRenderer { _, tree, _, _ ->
-                calls++
-                seenTree = tree
-            }
-        withModuleOverride(RenderKoin.koin, renderModule, module { single<TreeRenderer> { recording } }) {
-            // Distinct list instance so assertSame is meaningful
-            // (emptyList() is a shared singleton).
-            val tree: List<Renderable> = ArrayList()
-            SvgRenderer.draw(CanvasDrawScope(), tree)
-            assertEquals(1, calls)
-            assertSame(tree, seenTree)
-        }
+    fun `draw delegates to the injected TreeRenderer`() {
+        val renderer = mock<TreeRenderer> { every { draw(any(), any(), any(), any()) } returns Unit }
+        val rasterizer =
+            VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, DocumentProjectionCache())
+        val scope = CanvasDrawScope()
+        // Distinct list instance so the identity match is meaningful
+        // (emptyList() is a shared singleton).
+        val tree: List<Renderable> = ArrayList()
+        rasterizer.draw(scope, tree, textMeasurer = null)
+        verify { renderer.draw(scope, tree, null, null) }
     }
 }

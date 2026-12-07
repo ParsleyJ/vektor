@@ -16,7 +16,7 @@ internal class BitmapKey(
 ) : ImageRef.CustomKey
 
 /**
- * The built-in platform [ImageDecoder] used by `rasterize(...)` and
+ * The built-in platform [ImageDecoder] used by `VektorRasterizer.rasterize(...)` and
  * the `Vektor` composable: PNG/JPEG (and whatever else the platform
  * codec handles) via Skia on Skiko targets and `BitmapFactory` on
  * Android. Undecodable payloads yield `null` per the [ImageDecoder]

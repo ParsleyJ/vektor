@@ -5,6 +5,8 @@ plugins {
     id("convention.kmp-library")
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    // Test mocks for constructor-injected collaborators (ADR-0030).
+    alias(libs.plugins.mokkery)
 }
 
 kotlin {
@@ -67,7 +69,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutinesTest)
-            // Shared cross-module test helpers (Koin override, TestColors).
+            // Shared cross-module test helpers (TestColors, fixture DSL).
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorBuild)
         }
@@ -84,10 +86,6 @@ kotlin {
             // the real renderer now in place, real parsing is
             // required for the SSIM oracle to be meaningful.
             implementation(projects.vektorParser)
-            // module.verify() — reflection-based graph check, JVM-only.
-            // Stopgap until the Koin Compiler Plugin supports Kotlin
-            // 2.4 (#16).
-            implementation(libs.koin.test)
         }
     }
 }

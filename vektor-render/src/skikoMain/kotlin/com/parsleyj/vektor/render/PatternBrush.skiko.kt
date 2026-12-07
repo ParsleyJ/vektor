@@ -37,7 +37,7 @@ import kotlin.math.sqrt
  * pre-`renderScale` footprint. Tile children carry CTMs in that pre-scale
  * user space (already aligned to `tileRect.{width,height} × scaleX/scaleY`
  * BEFORE the `× renderScale` factor below — 1:1 for userSpaceOnUse, or the
- * OBB-bbox pixel footprint for objectBoundingBox); [SvgRenderer.draw] places
+ * OBB-bbox pixel footprint for objectBoundingBox); [TreeRenderer.draw] (via [tileRenderer]) places
  * them at those coordinates, and the enclosing `scale(renderScale,
  * renderScale)` grows that footprint to match the bitmap's actual size. The
  * Skia REPEAT mode handles periodicity automatically. The `localMatrix`
@@ -64,7 +64,7 @@ import kotlin.math.sqrt
  * and is consumed by the `localMatrix` above; including it here too would
  * double-map tile children outside the bitmap for typical bbox positions.
  *
- * Text in the tile: [SvgRenderer.draw] is called with `textMeasurer = null`.
+ * Text in the tile: [TreeRenderer.draw] (via [tileRenderer]) is called with `textMeasurer = null`.
  * Text nodes draw nothing in headless tile renders (known limitation;
  * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
  */
@@ -75,6 +75,7 @@ private const val MAX_TILE_PX = 8192
 internal actual fun patternBrush(
     pattern: ResolvedPaint.Pattern,
     renderScale: Float,
+    tileRenderer: TreeRenderer,
 ): Brush {
     val tileRect = pattern.tileRect
     val transform = pattern.transform
@@ -112,7 +113,7 @@ internal actual fun patternBrush(
         size = Size(bitmapW.toFloat(), bitmapH.toFloat()),
     ) {
         scale(renderScale, renderScale, pivot = Offset.Zero) {
-            SvgRenderer.draw(this, pattern.tile, null)
+            tileRenderer.draw(this, pattern.tile, null, null)
         }
     }
 
