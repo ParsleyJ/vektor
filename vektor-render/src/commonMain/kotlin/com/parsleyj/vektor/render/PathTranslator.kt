@@ -47,7 +47,7 @@ internal class PathTranslator {
      * Equal [data] yields the SAME shared [Path] instance — copy before
      * mutating it (see class doc). Not safe for concurrent calls.
      */
-    fun translate(data: PathData): Path {
+    internal fun translate(data: PathData): Path {
         val hit = cache.remove(data)
         if (hit != null) {
             // Re-insert to refresh recency (LinkedHashMap keeps
@@ -82,7 +82,7 @@ internal class PathTranslator {
      * path is COPIED (`addPath` into a fresh [Path]) before the transform
      * mutates it.
      */
-    fun buildClipRegion(definition: ClipDefinition): Path {
+    internal fun buildClipRegion(definition: ClipDefinition): Path {
         var union: Path? = null
         for (child in definition.children) {
             val shaped =
@@ -168,8 +168,8 @@ internal class PathTranslator {
         return path
     }
 
-    companion object {
+    internal companion object {
         /** LRU capacity — comfortably above any one document's distinct paths. */
-        const val MAX_ENTRIES: Int = 1024
+        internal const val MAX_ENTRIES: Int = 1024
     }
 }

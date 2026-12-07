@@ -29,7 +29,7 @@ internal sealed interface AndroidEffectPlan {
      * @property shadow Non-null for a drop shadow (offset + flood colour); null
      *   for a plain blur.
      */
-    data class RenderNode(
+    public data class RenderNode(
         val blurRadiusX: Float,
         val blurRadiusY: Float,
         val shadow: ShadowGeometry?,
@@ -44,7 +44,7 @@ internal sealed interface AndroidEffectPlan {
      * Carries the same resolved geometry as [RenderNode] so the fallback
      * blur uses identical radii.
      */
-    data class OffscreenFallback(
+    public data class OffscreenFallback(
         val blurRadiusX: Float,
         val blurRadiusY: Float,
         val shadow: ShadowGeometry?,
@@ -66,7 +66,7 @@ internal sealed interface AndroidEffectPlan {
      *
      * @property color Flood colour with `flood-opacity` pre-multiplied into alpha.
      */
-    data class Flood(
+    public data class Flood(
         val color: Color.Resolved,
     ) : AndroidEffectPlan
 
@@ -81,7 +81,7 @@ internal sealed interface AndroidEffectPlan {
      *
      * @property matrix The 20 expanded RGBA coefficients, row-major.
      */
-    data class ColorMatrix(
+    public data class ColorMatrix(
         val matrix: ImmutableList<Float>,
     ) : AndroidEffectPlan
 
@@ -98,7 +98,7 @@ internal sealed interface AndroidEffectPlan {
      * @property tableB Blue-channel LUT.
      * @property tableA Alpha-channel LUT.
      */
-    data class ComponentTransfer(
+    public data class ComponentTransfer(
         val tableR: ImmutableList<Int>,
         val tableG: ImmutableList<Int>,
         val tableB: ImmutableList<Int>,
@@ -116,7 +116,7 @@ internal sealed interface AndroidEffectPlan {
      * @property dx X offset in user units.
      * @property dy Y offset in user units.
      */
-    data class Offset(
+    public data class Offset(
         val dx: Float,
         val dy: Float,
     ) : AndroidEffectPlan
@@ -134,7 +134,7 @@ internal sealed interface AndroidEffectPlan {
      * @property rx Kernel half-extent on the X axis, in user units.
      * @property ry Kernel half-extent on the Y axis, in user units.
      */
-    data class Morphology(
+    public data class Morphology(
         val operator: MorphologyOperator,
         val rx: Float,
         val ry: Float,
@@ -163,7 +163,7 @@ internal sealed interface AndroidEffectPlan {
      *   the platform actual must render the element as fully transparent
      *   (RGBA 0,0,0,0), NOT as a pass-through of the source.
      */
-    data class ConvolveMatrix(
+    public data class ConvolveMatrix(
         val orderX: Int,
         val orderY: Int,
         val kernel: ImmutableList<Float>,
@@ -182,7 +182,7 @@ internal sealed interface AndroidEffectPlan {
      * UNFILTERED (documented degraded output; the Skiko backends are the
      * resvg-graded reference — mirrors the Morphology/ConvolveMatrix stubs).
      */
-    data object Unsupported : AndroidEffectPlan
+    public data object Unsupported : AndroidEffectPlan
 }
 
 /**

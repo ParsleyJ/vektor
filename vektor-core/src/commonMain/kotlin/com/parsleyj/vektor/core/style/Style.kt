@@ -725,85 +725,85 @@ private fun <T> writeInitialRow(
  */
 internal object SvgInitialValues {
     /** Initial `color`: opaque black — also what `currentColor` resolves to at the root. */
-    val COLOR: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
+    internal val COLOR: Color.Resolved = Color.Resolved(0f, 0f, 0f, 1f)
 
     /** Initial `fill`: solid black. */
-    val FILL: Paint = Paint.Solid(COLOR)
+    internal val FILL: Paint = Paint.Solid(COLOR)
 
     /** Initial `stroke`: not stroked. */
-    val STROKE: Paint = Paint.None
+    internal val STROKE: Paint = Paint.None
 
     /** Initial `stroke-width`: 1 user unit. */
-    const val STROKE_WIDTH: Float = 1f
+    internal const val STROKE_WIDTH: Float = 1f
 
     /** Initial `stroke-linecap`. */
-    val STROKE_LINE_CAP: StrokeLineCap = StrokeLineCap.Butt
+    internal val STROKE_LINE_CAP: StrokeLineCap = StrokeLineCap.Butt
 
     /** Initial `stroke-linejoin`. */
-    val STROKE_LINE_JOIN: StrokeLineJoin = StrokeLineJoin.Miter
+    internal val STROKE_LINE_JOIN: StrokeLineJoin = StrokeLineJoin.Miter
 
     /** Initial `stroke-miterlimit`. */
-    const val STROKE_MITER_LIMIT: Float = 4f
+    internal const val STROKE_MITER_LIMIT: Float = 4f
 
     /** Initial `stroke-dasharray`: empty (solid stroke). */
-    val STROKE_DASH_ARRAY: ImmutableList<Float> = persistentListOf()
+    internal val STROKE_DASH_ARRAY: ImmutableList<Float> = persistentListOf()
 
     /** Initial `stroke-dashoffset`. */
-    const val STROKE_DASH_OFFSET: Float = 0f
+    internal const val STROKE_DASH_OFFSET: Float = 0f
 
     /** Initial `fill-opacity`. */
-    const val FILL_OPACITY: Float = 1f
+    internal const val FILL_OPACITY: Float = 1f
 
     /** Initial `stroke-opacity`. */
-    const val STROKE_OPACITY: Float = 1f
+    internal const val STROKE_OPACITY: Float = 1f
 
     /** Initial `opacity`. */
-    const val OPACITY: Float = 1f
+    internal const val OPACITY: Float = 1f
 
     /** Initial `fill-rule`. */
-    val FILL_RULE: FillRule = FillRule.NonZero
+    internal val FILL_RULE: FillRule = FillRule.NonZero
 
     /** Initial `clip-rule`. */
-    val CLIP_RULE: FillRule = FillRule.NonZero
+    internal val CLIP_RULE: FillRule = FillRule.NonZero
 
     /** Initial `font-size`: 16 user units (the SVG/CSS `medium`). */
-    const val FONT_SIZE: Float = 16f
+    internal const val FONT_SIZE: Float = 16f
 
     /** Initial `font-weight`: 400 (`normal`). */
-    const val FONT_WEIGHT: Int = 400
+    internal const val FONT_WEIGHT: Int = 400
 
     /** Initial `font-style`. */
-    val FONT_STYLE: FontStyle = FontStyle.NORMAL
+    internal val FONT_STYLE: FontStyle = FontStyle.NORMAL
 
     /** Initial `font-stretch`: [FontStretch.Normal] — 100% width. */
-    val FONT_STRETCH: FontStretch = FontStretch.Normal
+    internal val FONT_STRETCH: FontStretch = FontStretch.Normal
 
     /** Initial `font-variant`: [FontVariant.NORMAL] — no small-caps. */
-    val FONT_VARIANT: FontVariant = FontVariant.NORMAL
+    internal val FONT_VARIANT: FontVariant = FontVariant.NORMAL
 
     /** Initial `font-kerning`: [FontKerning.AUTO]. */
-    val FONT_KERNING: FontKerning = FontKerning.AUTO
+    internal val FONT_KERNING: FontKerning = FontKerning.AUTO
 
     /** Initial `text-anchor`. */
-    val TEXT_ANCHOR: TextAnchor = TextAnchor.START
+    internal val TEXT_ANCHOR: TextAnchor = TextAnchor.START
 
     /** Initial `text-decoration`: no lines. */
-    val TEXT_DECORATION: TextDecoration = TextDecoration.NONE
+    internal val TEXT_DECORATION: TextDecoration = TextDecoration.NONE
 
     /** Initial `letter-spacing`: `0f` user units — the resolved form of `normal`. */
-    const val LETTER_SPACING: Float = 0f
+    internal const val LETTER_SPACING: Float = 0f
 
     /** Initial `word-spacing`: `0f` user units — the resolved form of `normal`. */
-    const val WORD_SPACING: Float = 0f
+    internal const val WORD_SPACING: Float = 0f
 
     /** Initial `baseline-shift`: [BaselineShift.Baseline] — no shift. */
-    val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline
+    internal val BASELINE_SHIFT: BaselineShift = BaselineShift.Baseline
 
     /** Initial `mix-blend-mode`: [BlendMode.Normal] — plain source-over, no blending. */
-    val MIX_BLEND_MODE: BlendMode = BlendMode.Normal
+    internal val MIX_BLEND_MODE: BlendMode = BlendMode.Normal
 
     /** Initial `isolation`: [Isolation.AUTO]. */
-    val ISOLATION: Isolation = Isolation.AUTO
+    internal val ISOLATION: Isolation = Isolation.AUTO
 
     /**
      * Initial `overflow`: [Overflow.HIDDEN] — the SVG user-agent viewport
@@ -811,44 +811,44 @@ internal object SvgInitialValues {
      * property initial (`visible`); SVG's UA stylesheet sets `overflow:hidden`
      * on viewport-establishing elements, so unset viewports clip.
      */
-    val OVERFLOW: Overflow = Overflow.HIDDEN
+    internal val OVERFLOW: Overflow = Overflow.HIDDEN
 
     /** Initial `display`. */
-    val DISPLAY: Display = Display.Inline
+    internal val DISPLAY: Display = Display.Inline
 
     /** Initial `visibility`: [Visibility.Visible]. */
-    val VISIBILITY: Visibility = Visibility.Visible
+    internal val VISIBILITY: Visibility = Visibility.Visible
 
     /** Initial `paint-order`: the canonical `FILL, STROKE, MARKERS` sequence. */
-    val PAINT_ORDER: ImmutableList<PaintOrderSlot> =
+    internal val PAINT_ORDER: ImmutableList<PaintOrderSlot> =
         persistentListOf(PaintOrderSlot.FILL, PaintOrderSlot.STROKE, PaintOrderSlot.MARKERS)
 
     /** Initial `image-rendering`: [ImageRendering.Smooth]. */
-    val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth
+    internal val IMAGE_RENDERING: ImageRendering = ImageRendering.Smooth
 
     /** Initial `shape-rendering`: [ShapeRendering.GeometricPrecision]. */
-    val SHAPE_RENDERING: ShapeRendering = ShapeRendering.GeometricPrecision
+    internal val SHAPE_RENDERING: ShapeRendering = ShapeRendering.GeometricPrecision
 
     /** Initial `direction`: [Direction.LTR] — left-to-right base writing direction. */
-    val DIRECTION: Direction = Direction.LTR
+    internal val DIRECTION: Direction = Direction.LTR
 
     /** Initial `writing-mode`: [WritingMode.HORIZONTAL_TB] (issue #205); read-time default only, not seeded. */
-    val WRITING_MODE: WritingMode = WritingMode.HORIZONTAL_TB
+    internal val WRITING_MODE: WritingMode = WritingMode.HORIZONTAL_TB
 
     /** Initial `dominant-baseline`: [DominantBaseline.AUTO] (issue #195); read-time default only, not seeded. */
-    val DOMINANT_BASELINE: DominantBaseline = DominantBaseline.AUTO
+    internal val DOMINANT_BASELINE: DominantBaseline = DominantBaseline.AUTO
 
     /** Initial `alignment-baseline`: [AlignmentBaseline.BASELINE] (issue #195); read-time default only, not seeded. */
-    val ALIGNMENT_BASELINE: AlignmentBaseline = AlignmentBaseline.BASELINE
+    internal val ALIGNMENT_BASELINE: AlignmentBaseline = AlignmentBaseline.BASELINE
 
     /** Initial `mask-type`: [MaskType.LUMINANCE]; read-time default only, not seeded. */
-    val MASK_TYPE: MaskType = MaskType.LUMINANCE
+    internal val MASK_TYPE: MaskType = MaskType.LUMINANCE
 
     /** Initial `unicode-bidi`: [UnicodeBidi.NORMAL] — default bidi participation. */
-    val UNICODE_BIDI: UnicodeBidi = UnicodeBidi.NORMAL
+    internal val UNICODE_BIDI: UnicodeBidi = UnicodeBidi.NORMAL
 
     /** Initial `vector-effect`: [VectorEffect.None] — no effect. */
-    val VECTOR_EFFECT: VectorEffect = VectorEffect.None
+    internal val VECTOR_EFFECT: VectorEffect = VectorEffect.None
 
     /**
      * Initial `viewport-fill-opacity`: 1 (fully opaque). Note there is NO
@@ -856,5 +856,5 @@ internal object SvgInitialValues {
      * as `null` (the [Style.viewportFill] / [ResolvedStyle.viewportFill]
      * nullable-by-design path), so it needs no non-null seed.
      */
-    const val VIEWPORT_FILL_OPACITY: Float = 1f
+    internal const val VIEWPORT_FILL_OPACITY: Float = 1f
 }

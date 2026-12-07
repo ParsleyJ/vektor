@@ -71,7 +71,7 @@ import kotlinx.collections.immutable.toPersistentList
  * order is stated once at [com.parsleyj.vektor.core.VektorPipeline.renderTree].
  */
 internal fun interface ExpandUses {
-    operator fun invoke(
+    public operator fun invoke(
         doc: SvgDocument,
         onIssue: IssueSink,
     ): SvgDocument

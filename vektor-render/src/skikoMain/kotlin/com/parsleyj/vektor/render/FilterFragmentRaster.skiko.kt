@@ -21,7 +21,7 @@ import kotlin.math.ceil
 /** Rasterizes feImage fragment content into a Skia [Image], or `null` for degenerate regions. */
 internal fun interface FragmentRasterizer {
     /** Rasterize [content] over [region] (user space), translated by ([dx], [dy]), or `null`. */
-    fun rasterize(
+    public fun rasterize(
         content: List<Renderable>,
         region: Rect,
         dx: Float,

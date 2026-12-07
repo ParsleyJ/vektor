@@ -73,7 +73,7 @@ import kotlinx.collections.immutable.toPersistentList
  * stated once at [com.parsleyj.vektor.core.VektorPipeline.renderTree].
  */
 internal fun interface ProjectGeometry {
-    operator fun invoke(
+    public operator fun invoke(
         doc: SvgDocument,
         isSlot: (SvgNode) -> Boolean,
         viewport: Rect?,
@@ -447,14 +447,14 @@ internal class BasicShapesProjectGeometry(
         }
     }
 
-    companion object {
+    internal companion object {
         /**
          * The standard Bézier approximation constant for a quarter
          * circle: `4 * (√2 − 1) / 3`. Delegates to [ShapeGeometry.KAPPA]
          * (the owner after the issue #27 split) so the existing
          * `BasicShapesProjectGeometry.KAPPA` test reference keeps compiling.
          */
-        const val KAPPA: Float = ShapeGeometry.KAPPA
+        internal const val KAPPA: Float = ShapeGeometry.KAPPA
     }
 }
 

@@ -61,11 +61,11 @@ internal class DocumentProjectionCache(
      * Number of projections actually computed (missed) since construction or
      * the last [resetMisses] call. See class-level miss-counting contract.
      */
-    val misses: Int
+    internal val misses: Int
         get() = synchronized(lock) { missCount }
 
     /** Reset [misses] to zero. */
-    fun resetMisses() {
+    internal fun resetMisses() {
         synchronized(lock) { missCount = 0 }
     }
 
@@ -81,7 +81,7 @@ internal class DocumentProjectionCache(
      * resolver it was stored with; otherwise it is a miss. Other entries
      * ignore [fontResolver], so a resolver change never re-loads them.
      */
-    fun get(
+    internal fun get(
         key: DocProjectionKey,
         fontResolver: Any? = null,
     ): List<Renderable>? {
@@ -103,7 +103,7 @@ internal class DocumentProjectionCache(
      * and stores nothing. [dependsOnFonts] marks a tree holding nested-SVG
      * bitmaps drawn with [fontResolver] (see [get]).
      */
-    fun put(
+    internal fun put(
         key: DocProjectionKey,
         tree: List<Renderable>,
         dependsOnFonts: Boolean = false,
@@ -131,9 +131,9 @@ internal class DocumentProjectionCache(
         }
     }
 
-    companion object {
+    internal companion object {
         /** Default bounded-LRU capacity. Override via constructor when tuning. */
-        const val DEFAULT_MAX_ENTRIES: Int = 64
+        internal const val DEFAULT_MAX_ENTRIES: Int = 64
     }
 }
 

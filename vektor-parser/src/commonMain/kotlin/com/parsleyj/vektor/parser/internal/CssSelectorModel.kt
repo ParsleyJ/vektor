@@ -226,7 +226,7 @@ internal sealed interface CssSelector {
      *
      * @property compound the simple-selector conjunction to match.
      */
-    data class Compound(
+    public data class Compound(
         val compound: CssCompoundSelector,
     ) : CssSelector
 
@@ -241,7 +241,7 @@ internal sealed interface CssSelector {
      * @property combinator the relationship between [left] and [right].
      * @property right the compound the key element itself must match.
      */
-    data class Complex(
+    public data class Complex(
         val left: CssSelector,
         val combinator: CssCombinator,
         val right: CssCompoundSelector,

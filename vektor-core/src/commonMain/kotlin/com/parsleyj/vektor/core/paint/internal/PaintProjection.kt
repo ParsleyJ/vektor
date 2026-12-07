@@ -38,6 +38,7 @@ import com.parsleyj.vektor.core.paint.ResolvedStroke
 import com.parsleyj.vektor.core.paint.gradientSolid
 import com.parsleyj.vektor.core.paint.mergeChain
 import com.parsleyj.vektor.core.paint.resolvePattern
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.SvgInitialValues
@@ -83,7 +84,7 @@ internal object PaintProjection {
      * before projection; if encountered here it is resolved defensively via
      * [style.color] (or INITIAL black) — not surfaced as an error.
      */
-    fun projectFill(
+    internal fun projectFill(
         style: Style,
         doc: SvgDocument,
         bounds: Rect,
@@ -95,10 +96,8 @@ internal object PaintProjection {
             paint = resolved.fill,
             currentColor = projectColorForCurrentColor(resolved),
             alpha = resolvedFillAlpha(resolved),
-            doc = doc,
             bounds = bounds,
-            onIssue = onIssue,
-            visited = visited,
+            references = ReferenceResolution(doc, visited, onIssue),
         )
     }
 
@@ -127,7 +126,7 @@ internal object PaintProjection {
      *   [VectorEffect.NonScalingStroke] width adjustment; identity leaves
      *   width unchanged.
      */
-    fun projectStroke(
+    internal fun projectStroke(
         style: Style,
         doc: SvgDocument,
         bounds: Rect,
@@ -160,10 +159,8 @@ internal object PaintProjection {
                 paint = strokePaint,
                 currentColor = projectColorForCurrentColor(resolved),
                 alpha = alpha,
-                doc = doc,
                 bounds = bounds,
-                onIssue = onIssue,
-                visited = visited,
+                references = ReferenceResolution(doc, visited, onIssue),
             )
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
@@ -215,17 +212,15 @@ internal object PaintProjection {
      * while document-level paints with no element style (root `viewport-fill`)
      * pass [SvgInitialValues.COLOR]. [bounds] is the reference bbox for
      * objectBoundingBox units (a zero-area rect where there is no element box),
-     * and [visited] is the paint-reference cycle guard threaded through nested
+     * and [ReferenceResolution.visited] is the paint-reference cycle guard threaded through nested
      * pattern tiles.
      */
-    fun projectPaint(
+    internal fun projectPaint(
         paint: Paint,
         currentColor: Color.Resolved,
         alpha: Float,
-        doc: SvgDocument,
         bounds: Rect,
-        onIssue: IssueSink,
-        visited: Set<String>,
+        references: ReferenceResolution,
     ): ResolvedPaint =
         when (paint) {
             Paint.None -> {
@@ -244,13 +239,13 @@ internal object PaintProjection {
             is Paint.Ref -> {
                 val server =
                     resolvePaintServer(
-                        doc = doc,
+                        doc = references.doc,
                         refId = paint.id,
                         bounds = bounds,
                         alpha = alpha,
                         currentColor = currentColor,
-                        onIssue = onIssue,
-                        visited = visited,
+                        onIssue = references.onIssue,
+                        visited = references.visited,
                     )
                 // SVG <paint> fallback: when the referenced server paints nothing
                 // (missing id, non-invertible transform, no stops, …), fall back to
@@ -274,7 +269,7 @@ internal object PaintProjection {
         }
 
     /** Multiply [factor] into [paint]'s alpha channel; no-op for `>= 1`. */
-    fun scaleAlpha(
+    internal fun scaleAlpha(
         paint: ResolvedPaint,
         factor: Float,
     ): ResolvedPaint =
@@ -295,7 +290,7 @@ internal object PaintProjection {
         }
 
     /** Multiply [factor] into [stroke]'s paint alpha; no-op for `>= 1`. */
-    fun scaleAlpha(
+    internal fun scaleAlpha(
         stroke: ResolvedStroke,
         factor: Float,
     ): ResolvedStroke =

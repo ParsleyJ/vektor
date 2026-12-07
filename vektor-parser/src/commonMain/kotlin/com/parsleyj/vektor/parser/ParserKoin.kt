@@ -26,5 +26,5 @@ internal val parserModule: Module =
  * across Gradle-module boundaries.
  */
 internal object ParserKoin {
-    val koin: Koin = koinApplication { modules(parserModule) }.koin
+    internal val koin: Koin = koinApplication { modules(parserModule) }.koin
 }

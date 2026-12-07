@@ -51,7 +51,7 @@ import kotlin.math.abs
  */
 internal object ShapeProjection {
     /** Project a `<circle>`; a non-positive radius renders nothing. */
-    fun circle(
+    internal fun circle(
         node: SvgCircle,
         scope: ProjectionScope,
     ): PathLike? {
@@ -74,7 +74,7 @@ internal object ShapeProjection {
      * the other radius; both auto → sharp. Effective radii clamp to half the
      * rect's extent (SVG2 geometry rules).
      */
-    fun rect(
+    internal fun rect(
         node: SvgRect,
         scope: ProjectionScope,
     ): PathLike? {
@@ -89,7 +89,7 @@ internal object ShapeProjection {
             if (rx <= 0f || ry <= 0f) {
                 ShapeGeometry.sharpRectPath(node.x, node.y, node.width, node.height)
             } else {
-                ShapeGeometry.roundedRectPath(node.x, node.y, node.width, node.height, rx, ry)
+                ShapeGeometry.roundedRectPath(Rect(node.x, node.y, node.width, node.height), rx, ry)
             }
         return pathLike(
             node = node,
@@ -109,7 +109,7 @@ internal object ShapeProjection {
      * are negative, or when either effective radius is zero, nothing
      * is rendered.
      */
-    fun ellipse(
+    internal fun ellipse(
         node: SvgEllipse,
         scope: ProjectionScope,
     ): PathLike? {
@@ -132,7 +132,7 @@ internal object ShapeProjection {
      * zero-length line still carries geometry for stroking (round/square
      * caps paint a dot).
      */
-    fun line(
+    internal fun line(
         node: SvgLine,
         scope: ProjectionScope,
     ): PathLike? =
@@ -162,7 +162,7 @@ internal object ShapeProjection {
      * [pathTightBounds] (tight extrema — see its contract). A path with no
      * geometry projects to nothing.
      */
-    fun path(
+    internal fun path(
         node: SvgPath,
         scope: ProjectionScope,
     ): PathLike? {
@@ -180,7 +180,7 @@ internal object ShapeProjection {
      * Project a `<polygon>` ([closed] `true`) or `<polyline>` ([closed]
      * `false`) from its [points] chain. Fewer than two points renders nothing.
      */
-    fun pointChain(
+    internal fun pointChain(
         node: SvgNode,
         points: List<Point>,
         style: Style,

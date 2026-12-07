@@ -24,7 +24,7 @@ import com.parsleyj.vektor.core.model.SvgNode
  */
 internal fun interface NodeLowering {
     /** Project [node] under [ctx] with accumulated [parentCtm] and cycle-guard [visited], in [mode]. */
-    fun lower(
+    public fun lower(
         node: SvgNode,
         ctx: ProjectionContext,
         parentCtm: Affine,
@@ -56,23 +56,23 @@ internal fun interface NodeLowering {
  *   mask, `feImage`, marker), empty on the normal rendering walk.
  */
 internal class ProjectionScope(
-    val ctx: ProjectionContext,
-    val parentCtm: Affine,
-    val visited: Set<String>,
+    internal val ctx: ProjectionContext,
+    internal val parentCtm: Affine,
+    internal val visited: Set<String>,
     private val lowering: NodeLowering,
 ) {
     /** The document being projected — id lookups for clip, mask, paint servers and filters. */
-    val doc: SvgDocument get() = ctx.doc
+    internal val doc: SvgDocument get() = ctx.doc
 
     /** The runtime-issue sink for this walk. */
-    val onIssue: IssueSink get() = ctx.onIssue
+    internal val onIssue: IssueSink get() = ctx.onIssue
 
     /**
      * The root `<svg>` viewBox, or `null` when the document declares none.
      * The reference box for `transform-origin` pivots and marker length
      * resolution (SVG2 `transform-box: view-box`).
      */
-    val rootViewBox: Rect? get() = ctx.doc.root.viewBox
+    internal val rootViewBox: Rect? get() = ctx.doc.root.viewBox
 
     /**
      * The single recursion back-edge into the projection walk (target shape,
@@ -102,7 +102,7 @@ internal class ProjectionScope(
      * [BasicShapesProjectGeometry]; the per-mode contract above is stated once,
      * here, and referenced by the collaborators.
      */
-    fun lower(
+    internal fun lower(
         node: SvgNode,
         visited: Set<String>,
         mode: ProjectionMode,

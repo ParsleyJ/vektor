@@ -23,6 +23,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,10 +60,8 @@ class SvgGradientTest {
                 paint = Paint.Ref(refId),
                 currentColor = black,
                 alpha = alpha,
-                doc = doc,
                 bounds = bounds,
-                onIssue = { issues += it },
-                visited = emptySet(),
+                references = ReferenceResolution(doc, emptySet(), { issues += it }),
             )
         assertTrue(issues.isEmpty(), "unexpected issues: $issues")
         return paint

@@ -62,11 +62,11 @@ internal data class StylableAttrs(
  * [ParseContext.readCommonStylable] and committed by [ParseContext.record].
  */
 internal class MatchInfo(
-    val svgId: String?,
-    val classes: List<String>,
-    val rawAttributes: Map<String, String>,
-    val presentationStyle: Style,
-    val inlineDeclarations: List<StyleDeclaration>,
+    internal val svgId: String?,
+    internal val classes: List<String>,
+    internal val rawAttributes: Map<String, String>,
+    internal val presentationStyle: Style,
+    internal val inlineDeclarations: List<StyleDeclaration>,
 )
 
 /**
@@ -80,19 +80,19 @@ internal class MatchInfo(
  * to the end tag advances the cursor past the current start position.
  */
 internal class ParseContext(
-    val xml: String,
-    val strict: Boolean,
-    val unknown: UnknownPolicy,
+    internal val xml: String,
+    internal val strict: Boolean,
+    internal val unknown: UnknownPolicy,
     // Trailing defaulted (= today's behavior) so existing three-arg call sites
     // compile unchanged.
-    val css: CssPolicy = CssPolicy.None,
+    internal val css: CssPolicy = CssPolicy.None,
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. The user-facing system
     // languages against which `systemLanguage` conditionals are matched at
     // prune time (issue #176).
-    val systemLanguages: List<String> = listOf("en"),
+    internal val systemLanguages: List<String> = listOf("en"),
 ) {
-    val pull: XmlPull = XmlPull(xml)
+    internal val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
 
     /**
@@ -101,7 +101,7 @@ internal class ParseContext(
      * See [currentViewport]/[pushViewport]/[popViewport]/[readCoordAttr].
      */
     private val viewportStack = ArrayDeque<Size>()
-    val styleReader: StyleAttributeReader =
+    internal val styleReader: StyleAttributeReader =
         StyleAttributeReader(pull::attribute) { message ->
             recordIssue(Severity.Warning, message, currentLoc())
         }
@@ -116,14 +116,14 @@ internal class ParseContext(
      * Rules captured from all inline `<style>` blocks in source order.
      * Empty when [css] is [CssPolicy.None] — the cascade is a no-op in that case.
      */
-    val cssRules: MutableList<CssRule> = mutableListOf()
+    internal val cssRules: MutableList<CssRule> = mutableListOf()
 
     /**
      * Per-node CSS match facts, keyed by [NodeId], captured while each
      * stylable element's START event is current.
      * Empty when [css] is [CssPolicy.None].
      */
-    val matchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
+    internal val matchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
 
     /**
      * Accumulated across all `<style>` blocks — the next [CssRule.sourceOrder]
@@ -132,10 +132,10 @@ internal class ParseContext(
     private var cssSourceOrder: Int = 0
 
     /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
-    fun peekCssSourceOrder(): Int = cssSourceOrder
+    internal fun peekCssSourceOrder(): Int = cssSourceOrder
 
     /** Advance the global CSS source-order counter by [n] (one per emitted rule). */
-    fun advanceCssSourceOrder(n: Int) {
+    internal fun advanceCssSourceOrder(n: Int) {
         cssSourceOrder += n
     }
 
@@ -154,7 +154,7 @@ internal class ParseContext(
      * The conditional attrs are always committed; the match key only when
      * captured (under [CssPolicy.Inline]).
      */
-    fun record(
+    internal fun record(
         nodeId: NodeId,
         tag: String,
         common: StylableAttrs,
@@ -179,7 +179,7 @@ internal class ParseContext(
      * carry at least one conditional attribute are recorded. Consumed by
      * `applyConditionalProcessing` after the CSS cascade.
      */
-    val conditionalAttrs: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
+    internal val conditionalAttrs: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
 
     /**
      * Per-node `data-*` maps (ADR-0025), keyed by [NodeId], captured while each
@@ -187,7 +187,7 @@ internal class ParseContext(
      * least one `data-*` attribute are recorded. Applied to the built root by
      * `applyDataAttributes` before the CSS cascade.
      */
-    val dataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
+    internal val dataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
 
     /**
      * The [NodeId]s of transparent groups that were lowered from a `<switch>`
@@ -195,7 +195,7 @@ internal class ParseContext(
      * first passing child of each of these groups; non-switch groups are left
      * untouched.
      */
-    val switchGroups: MutableSet<NodeId> = mutableSetOf()
+    internal val switchGroups: MutableSet<NodeId> = mutableSetOf()
 
     /**
      * Record the conditional-processing attributes [cp] for the element built
@@ -204,7 +204,7 @@ internal class ParseContext(
      *
      * Called from [record] and from the gradient common-attr path.
      */
-    fun recordConditionalFor(
+    internal fun recordConditionalFor(
         nodeId: NodeId,
         cp: ConditionalProcessing?,
     ) {
@@ -219,7 +219,7 @@ internal class ParseContext(
      * [applyConditionalProcessing] treats it as a switch group
      * (first-passing-child selection) rather than a plain transparent group.
      */
-    fun markSwitchGroup(nodeId: NodeId) {
+    internal fun markSwitchGroup(nodeId: NodeId) {
         switchGroups.add(nodeId)
     }
 
@@ -238,7 +238,7 @@ internal class ParseContext(
      * `requiredExtensions`/`systemLanguage` accept space or comma — whitespace
      * split handles the common cases in practice; the oracle suite passes).
      */
-    fun readConditionalAttrs(): ConditionalProcessing? {
+    internal fun readConditionalAttrs(): ConditionalProcessing? {
         val requiredFeatures = readConditionalTokens("requiredFeatures")
         val requiredExtensions = readConditionalTokens("requiredExtensions")
         val systemLanguage = readConditionalTokens("systemLanguage")
@@ -268,7 +268,7 @@ internal class ParseContext(
     // --- issue sink ---
 
     /** Append a parse [SvgIssue] to the sink at [source]. */
-    fun recordIssue(
+    internal fun recordIssue(
         severity: Severity,
         message: String,
         source: SourceLoc?,
@@ -277,18 +277,18 @@ internal class ParseContext(
     }
 
     /** Immutable view of the accumulated issues, for `SvgParser.finalize`. */
-    fun issuesSnapshot(): List<SvgIssue> = issues.toList()
+    internal fun issuesSnapshot(): List<SvgIssue> = issues.toList()
 
     /** First [Severity.Error] issue (if any), for strict-mode finalize. */
-    fun firstError(): SvgIssue? = issues.firstOrNull { it.severity == Severity.Error }
+    internal fun firstError(): SvgIssue? = issues.firstOrNull { it.severity == Severity.Error }
 
     // --- cursor-derived helpers ---
 
     /** Source location of the current cursor event. */
-    fun currentLoc(): SourceLoc = sourceLocFor(xml, pull.eventOffset)
+    internal fun currentLoc(): SourceLoc = sourceLocFor(xml, pull.eventOffset)
 
     /** Human-readable description of the current cursor event, for issue messages. */
-    fun describeCurrent(): String =
+    internal fun describeCurrent(): String =
         when (pull.event) {
             XmlEvent.START -> "<${pull.name}>"
             XmlEvent.END -> "</${pull.name}>"
@@ -301,7 +301,7 @@ internal class ParseContext(
      * Tracks nested-open count so nested same-named tags are handled
      * correctly.
      */
-    fun skipToMatchingEnd(startName: String) {
+    internal fun skipToMatchingEnd(startName: String) {
         var depth = 1
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
@@ -326,7 +326,7 @@ internal class ParseContext(
     // --- attribute readers ---
 
     /** Read this element's presentation + `style=""` surface into a [Style]. */
-    fun readStyleAttrs(): Style = styleReader.read()
+    internal fun readStyleAttrs(): Style = styleReader.read()
 
     /**
      * Read a presentation attribute by [name], apply [parse], and warn on failure.
@@ -345,7 +345,7 @@ internal class ParseContext(
      * funnel ([coerceDecl]); `transform` ([readTransformAttr]) and the valid-prefix
      * readers ([readPathDataAttr]) deliberately do not use this contract.
      */
-    fun <T> readAttr(
+    internal fun <T> readAttr(
         name: String,
         parse: (String) -> T?,
     ): T? {
@@ -368,7 +368,7 @@ internal class ParseContext(
      * on failure. Returns `null` on `inherit` or when [parse] returns `null`
      * (warning recorded in the last case).
      */
-    fun <T> coerceDecl(
+    internal fun <T> coerceDecl(
         name: String,
         value: String,
         parse: (String) -> T?,
@@ -392,7 +392,7 @@ internal class ParseContext(
      * attribute is ignored with a warning (no valid-prefix recovery —
      * see `parseSvgTransform`), so the element renders untransformed.
      */
-    fun readTransformAttr(): Affine {
+    internal fun readTransformAttr(): Affine {
         val raw = pull.attribute("transform") ?: return Affine.identity()
         return parseSvgTransform(raw) ?: run {
             recordIssue(
@@ -409,14 +409,14 @@ internal class ParseContext(
      * Any non-empty string is a legal id at this layer; uniqueness is
      * resolved at lookup (first occurrence wins).
      */
-    fun readIdAttr(): String? = pull.attribute("id")
+    internal fun readIdAttr(): String? = pull.attribute("id")
 
     /**
      * Read the current element's `class` attribute as its whitespace-separated
      * tokens, in source order. Returns an empty list when the attribute is
      * absent or blank. Used to build an [ElementMatchKey] for author-CSS matching.
      */
-    fun readClassAttr(): List<String> =
+    internal fun readClassAttr(): List<String> =
         pull
             .attribute("class")
             ?.split(Regex("\\s+"))
@@ -429,7 +429,7 @@ internal class ParseContext(
      * selectors (`[attr]`, `[attr=value]`) can match against the element's
      * actual attributes at cascade time.
      */
-    fun readRawAttributes(): Map<String, String> {
+    internal fun readRawAttributes(): Map<String, String> {
         val result = mutableMapOf<String, String>()
         for (i in 0 until pull.attributeCount) {
             result[pull.attributeName(i)] = pull.attributeValue(i)
@@ -454,7 +454,7 @@ internal class ParseContext(
      * to [record] once the element's [NodeId] is known (after the [Build]
      * call).
      */
-    fun readCommonStylable(): StylableAttrs {
+    internal fun readCommonStylable(): StylableAttrs {
         val id = readIdAttr()
         val style = readStyleAttrs()
         val transform = readTransformAttr()
@@ -476,7 +476,7 @@ internal class ParseContext(
     }
 
     /** Read a length-valued presentation attribute [name]. */
-    fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
+    internal fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
 
     // --- the parse-time viewport stack (issue #179) ---
 
@@ -486,7 +486,7 @@ internal class ParseContext(
      * Percentage shape coordinates and nested-`<svg>` geometry resolve
      * against it — the PARENT viewport, per SVG §7.10.
      */
-    fun currentViewport(): Size? = viewportStack.lastOrNull()
+    internal fun currentViewport(): Size? = viewportStack.lastOrNull()
 
     /**
      * Establish [size] as the current viewport for the children about to be
@@ -495,12 +495,12 @@ internal class ParseContext(
      * viewport (its `viewBox`, else its resolved size) around its
      * children's parse. Every push MUST be paired with a [popViewport].
      */
-    fun pushViewport(size: Size) {
+    internal fun pushViewport(size: Size) {
         viewportStack.addLast(size)
     }
 
     /** Undo the matching [pushViewport] once the element's children are parsed. */
-    fun popViewport() {
+    internal fun popViewport() {
         viewportStack.removeLastOrNull()
     }
 
@@ -514,7 +514,7 @@ internal class ParseContext(
      * behaviour those fixtures pin (`shapes/rect/mm-values` et al stay
      * red until a units issue picks them up).
      */
-    fun readCoordAttr(
+    internal fun readCoordAttr(
         name: String,
         axis: ViewportAxis,
     ): Float? {
@@ -550,7 +550,7 @@ internal class ParseContext(
     }
 
     /** Read `href` with the legacy `xlink:href` spelling as fallback. */
-    fun readHrefAttr(): String? = pull.attribute("href") ?: pull.attribute("xlink:href")
+    internal fun readHrefAttr(): String? = pull.attribute("href") ?: pull.attribute("xlink:href")
 
     /**
      * Read the `d` attribute of the current `<path>`. A missing
@@ -558,7 +558,7 @@ internal class ParseContext(
      * value keeps the VALID PREFIX with a warning, per SVG §9.5.4 —
      * render up to but not including the first errored command.
      */
-    fun readPathDataAttr(): PathData {
+    internal fun readPathDataAttr(): PathData {
         val raw = pull.attribute("d") ?: return PathData(persistentListOf())
         val parsed = parseSvgPathData(raw)
         if (!parsed.complete) {
@@ -589,7 +589,7 @@ internal class ParseContext(
      * current element. If it has no text to quote the warning is still recorded,
      * naming the attribute without a value.
      */
-    fun warnIfNegative(
+    internal fun warnIfNegative(
         name: String,
         value: Float,
     ) {
@@ -620,7 +620,7 @@ internal class ParseContext(
      * move after the common triple's. Issue ordering is part of the public
      * `ParseResult.issues` contract, so this is load-bearing, not cosmetic.
      */
-    fun <T : SvgNode> parseContainer(
+    internal fun <T : SvgNode> parseContainer(
         name: String,
         build: (children: PersistentList<SvgNode>, common: StylableAttrs) -> T,
     ): T {
@@ -637,7 +637,7 @@ internal class ParseContext(
     }
 
     /** Recurse the container [parentName]'s children, dispatching each START. */
-    fun parseContainerChildren(parentName: String): List<SvgNode> {
+    internal fun parseContainerChildren(parentName: String): List<SvgNode> {
         val out = mutableListOf<SvgNode>()
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
@@ -677,7 +677,7 @@ internal class ParseContext(
      * drop (skip to matching END) or recurse into children. The "name not
      * in the dispatch table" path — i.e. the former `else` arm.
      */
-    fun handleUnknownStart(): List<SvgNode> {
+    internal fun handleUnknownStart(): List<SvgNode> {
         val name = pull.name
         val isSelfClose = pull.selfClose
         recordIssue(
@@ -715,7 +715,7 @@ internal class ParseContext(
      * the block's text under [CssPolicy.Inline] without emitting an unknown-
      * element Info issue on that path.
      */
-    fun parseStartTag(): List<SvgNode> {
+    internal fun parseStartTag(): List<SvgNode> {
         if (pull.name == "style") {
             return handleStyle(this)
         }

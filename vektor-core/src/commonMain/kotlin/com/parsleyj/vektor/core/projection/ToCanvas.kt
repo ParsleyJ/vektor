@@ -16,7 +16,7 @@ import com.parsleyj.vektor.core.geometry.viewBoxFit
  * @see VektorPipeline.toCanvas
  */
 internal fun interface ToCanvas {
-    operator fun invoke(
+    public operator fun invoke(
         tree: List<Renderable>,
         fit: Affine,
     ): List<Renderable>

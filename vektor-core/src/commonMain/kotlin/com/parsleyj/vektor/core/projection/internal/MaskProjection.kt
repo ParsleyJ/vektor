@@ -35,16 +35,16 @@ internal object MaskProjection {
      *
      * Sealed → callers branch with an exhaustive `when` (no `else`).
      */
-    sealed interface MaskResolution {
+    internal sealed interface MaskResolution {
         /**
          * No mask applies — the element renders normally. Returned when
          * [Style.mask] is `null` or [MaskValue.None], when the ref id is
          * missing from the document, or when the cycle guard fires.
          */
-        data object None : MaskResolution
+        public data object None : MaskResolution
 
         /** Mask through [spec]; the element's output is modulated by the coverage map. */
-        data class Masked(
+        public data class Masked(
             /** The resolved mask spec carrying the lowered children, region, and coverage mode. */
             val spec: MaskSpec,
         ) : MaskResolution
@@ -55,7 +55,7 @@ internal object MaskProjection {
          * renders NOTHING (the container is pruned at projection time, not at
          * render time).
          */
-        data object Hidden : MaskResolution
+        public data object Hidden : MaskResolution
     }
 
     /**
@@ -101,7 +101,7 @@ internal object MaskProjection {
      *   region lengths resolve against the real computed value (issue #234).
      *   Defaults to the CSS `medium` 16 for callers with no font context.
      */
-    fun project(
+    internal fun project(
         scope: ProjectionScope,
         mask: MaskValue?,
         targetBounds: Rect,

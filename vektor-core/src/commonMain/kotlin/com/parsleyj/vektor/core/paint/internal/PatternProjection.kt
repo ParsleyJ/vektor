@@ -197,7 +197,7 @@ private fun projectTileRect(
         if (rx <= 0f || ry <= 0f) {
             ShapeGeometry.sharpRectPath(node.x, node.y, node.width, node.height)
         } else {
-            ShapeGeometry.roundedRectPath(node.x, node.y, node.width, node.height, rx, ry)
+            ShapeGeometry.roundedRectPath(Rect(node.x, node.y, node.width, node.height), rx, ry)
         }
     return tilePath(node, node.style, path, Rect(node.x, node.y, node.width, node.height), doc, onIssue, visited)
 }

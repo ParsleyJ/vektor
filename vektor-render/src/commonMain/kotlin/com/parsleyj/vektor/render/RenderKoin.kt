@@ -34,5 +34,5 @@ internal val renderModule: Module =
  * across Gradle-module boundaries.
  */
 internal object RenderKoin {
-    val koin: Koin = koinApplication { modules(renderModule) }.koin
+    internal val koin: Koin = koinApplication { modules(renderModule) }.koin
 }

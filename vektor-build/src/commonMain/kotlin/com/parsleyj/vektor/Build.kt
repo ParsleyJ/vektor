@@ -72,7 +72,6 @@ import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
 
 /**
  * The single public mint point for SVG model values.
@@ -199,7 +198,7 @@ public object Build {
         val scope = PathScope()
         with(scope) { block() }
         return path(
-            d = PathData(scope.commands.toPersistentList()),
+            d = scope.toPathData(),
             style = style,
             transform = transform,
             id = id,

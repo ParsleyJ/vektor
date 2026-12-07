@@ -108,7 +108,7 @@ internal object FilterProjection {
      *   Effects L1; ADR-0017) and the unsupported `FillPaint`/`StrokePaint`,
      *   which get their own Warning text.
      */
-    fun project(
+    internal fun project(
         scope: ProjectionScope,
         filter: FilterValue?,
         subjectBounds: Rect = Rect(0f, 0f, 0f, 0f),
@@ -190,7 +190,7 @@ internal object FilterProjection {
      * absolute offset on top. All other filter-region attributes (`x`, `y`,
      * `width`, `height`, `filterUnits`, `primitiveUnits`) are ignored.
      */
-    fun outsetBounds(
+    internal fun outsetBounds(
         bounds: Rect,
         graph: FilterGraphSpec,
     ): Rect {

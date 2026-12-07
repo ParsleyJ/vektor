@@ -19,13 +19,13 @@ internal abstract class CharCursor(
     protected val s: String,
 ) {
     /** Read position into [s]; advanced by the shared and subclass `read*`/`skip*` methods. */
-    protected var i = 0
+    protected var i: Int = 0
 
     /** True once the cursor has consumed the whole input. */
-    val atEnd: Boolean get() = i >= s.length
+    internal val atEnd: Boolean get() = i >= s.length
 
     /** The current char, or `null` at end of input — never advances. */
-    fun peek(): Char? =
+    internal fun peek(): Char? =
         if (atEnd) {
             null
         } else {
@@ -33,14 +33,14 @@ internal abstract class CharCursor(
         }
 
     /** Skip a run of SVG `wsp` characters (space, tab, LF, CR). */
-    fun skipWsp() {
+    internal fun skipWsp() {
         while (!atEnd && s[i].isCursorWsp()) {
             i++
         }
     }
 
     /** Consume the current char iff it equals [c]; return whether it did (advances only on a match). */
-    fun consume(c: Char): Boolean {
+    internal fun consume(c: Char): Boolean {
         if (atEnd || s[i] != c) {
             return false
         }

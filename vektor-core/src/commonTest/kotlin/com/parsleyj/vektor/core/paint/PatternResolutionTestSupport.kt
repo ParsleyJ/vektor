@@ -16,6 +16,7 @@ import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
@@ -91,10 +92,8 @@ internal fun resolvePat(
             paint = Paint.Ref(refId),
             currentColor = TestColors.BLACK,
             alpha = alpha,
-            doc = doc,
             bounds = bounds,
-            onIssue = issues,
-            visited = visited,
+            references = ReferenceResolution(doc, visited, issues),
         )
     return paint to issues.issues
 }

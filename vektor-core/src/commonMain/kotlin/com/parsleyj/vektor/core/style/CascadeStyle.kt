@@ -63,7 +63,7 @@ import kotlinx.collections.immutable.toPersistentList
  * `renderTree`.
  */
 internal fun interface CascadeStyle {
-    operator fun invoke(
+    public operator fun invoke(
         doc: SvgDocument,
         onIssue: IssueSink,
     ): SvgDocument

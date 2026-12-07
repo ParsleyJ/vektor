@@ -25,9 +25,9 @@ import kotlinx.collections.immutable.ImmutableList
  */
 internal class StyleProp<T, out D : T?>(
     /** The CSS property name (e.g. `stroke-width`), authoritative for cross-module linkage. */
-    val cssName: String,
+    internal val cssName: String,
     /** Whether the property inherits from parent to child in the cascade. */
-    val inherited: Boolean,
+    internal val inherited: Boolean,
     /**
      * Whether this row is seeded into [Style.INITIAL].
      *
@@ -42,21 +42,21 @@ internal class StyleProp<T, out D : T?>(
      * See `docs/adr/0008-*.md` and the identity-preservation note in
      * [CascadeStyle].
      */
-    val seededInInitial: Boolean,
+    internal val seededInInitial: Boolean,
     /**
      * The value [ResolvedStyle] supplies when this row's field is null —
      * the single home of every read-time default, including the
      * null-propagation rows not seeded into [Style.INITIAL]. `null` only
      * for rows [ResolvedStyle] passes through as nullable by design.
      */
-    val resolvedDefault: D,
+    internal val resolvedDefault: D,
     /** Reads this row's field off a [Style]. */
-    val get: (Style) -> T?,
+    internal val get: (Style) -> T?,
     /** Writes a value for this row's field into a mutable [StyleAccumulator]. */
-    val writeInto: (StyleAccumulator, T?) -> Unit,
+    internal val writeInto: (StyleAccumulator, T?) -> Unit,
 )
 
-internal val fillProp =
+internal val fillProp: StyleProp<Paint, Paint> =
     StyleProp(
         cssName = "fill",
         inherited = true,
@@ -66,7 +66,7 @@ internal val fillProp =
         writeInto = { acc, v -> acc.fill = v },
     )
 
-internal val strokeProp =
+internal val strokeProp: StyleProp<Paint, Paint> =
     StyleProp(
         cssName = "stroke",
         inherited = true,
@@ -76,7 +76,7 @@ internal val strokeProp =
         writeInto = { acc, v -> acc.stroke = v },
     )
 
-internal val strokeWidthProp =
+internal val strokeWidthProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "stroke-width",
         inherited = true,
@@ -86,7 +86,7 @@ internal val strokeWidthProp =
         writeInto = { acc, v -> acc.strokeWidth = v },
     )
 
-internal val strokeLineCapProp =
+internal val strokeLineCapProp: StyleProp<StrokeLineCap, StrokeLineCap> =
     StyleProp(
         cssName = "stroke-linecap",
         inherited = true,
@@ -96,7 +96,7 @@ internal val strokeLineCapProp =
         writeInto = { acc, v -> acc.strokeLineCap = v },
     )
 
-internal val strokeLineJoinProp =
+internal val strokeLineJoinProp: StyleProp<StrokeLineJoin, StrokeLineJoin> =
     StyleProp(
         cssName = "stroke-linejoin",
         inherited = true,
@@ -106,7 +106,7 @@ internal val strokeLineJoinProp =
         writeInto = { acc, v -> acc.strokeLineJoin = v },
     )
 
-internal val strokeMiterLimitProp =
+internal val strokeMiterLimitProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "stroke-miterlimit",
         inherited = true,
@@ -116,7 +116,7 @@ internal val strokeMiterLimitProp =
         writeInto = { acc, v -> acc.strokeMiterLimit = v },
     )
 
-internal val strokeDashArrayProp =
+internal val strokeDashArrayProp: StyleProp<ImmutableList<Float>, ImmutableList<Float>> =
     StyleProp(
         cssName = "stroke-dasharray",
         inherited = true,
@@ -126,7 +126,7 @@ internal val strokeDashArrayProp =
         writeInto = { acc, v -> acc.strokeDashArray = v },
     )
 
-internal val strokeDashOffsetProp =
+internal val strokeDashOffsetProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "stroke-dashoffset",
         inherited = true,
@@ -136,7 +136,7 @@ internal val strokeDashOffsetProp =
         writeInto = { acc, v -> acc.strokeDashOffset = v },
     )
 
-internal val fillOpacityProp =
+internal val fillOpacityProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "fill-opacity",
         inherited = true,
@@ -146,7 +146,7 @@ internal val fillOpacityProp =
         writeInto = { acc, v -> acc.fillOpacity = v },
     )
 
-internal val strokeOpacityProp =
+internal val strokeOpacityProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "stroke-opacity",
         inherited = true,
@@ -156,7 +156,7 @@ internal val strokeOpacityProp =
         writeInto = { acc, v -> acc.strokeOpacity = v },
     )
 
-internal val opacityProp =
+internal val opacityProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "opacity",
         inherited = false,
@@ -166,7 +166,7 @@ internal val opacityProp =
         writeInto = { acc, v -> acc.opacity = v },
     )
 
-internal val fillRuleProp =
+internal val fillRuleProp: StyleProp<FillRule, FillRule> =
     StyleProp(
         cssName = "fill-rule",
         inherited = true,
@@ -176,7 +176,7 @@ internal val fillRuleProp =
         writeInto = { acc, v -> acc.fillRule = v },
     )
 
-internal val colorProp =
+internal val colorProp: StyleProp<Color, Color.Resolved> =
     StyleProp(
         cssName = "color",
         inherited = true,
@@ -186,7 +186,7 @@ internal val colorProp =
         writeInto = { acc, v -> acc.color = v },
     )
 
-internal val clipPathProp =
+internal val clipPathProp: StyleProp<ClipPathValue, ClipPathValue?> =
     StyleProp(
         cssName = "clip-path",
         inherited = false,
@@ -196,7 +196,7 @@ internal val clipPathProp =
         writeInto = { acc, v -> acc.clipPath = v },
     )
 
-internal val clipProp =
+internal val clipProp: StyleProp<ClipValue, ClipValue?> =
     StyleProp(
         cssName = "clip",
         inherited = false,
@@ -206,7 +206,7 @@ internal val clipProp =
         writeInto = { acc, v -> acc.clip = v },
     )
 
-internal val clipRuleProp =
+internal val clipRuleProp: StyleProp<FillRule, FillRule> =
     StyleProp(
         cssName = "clip-rule",
         inherited = true,
@@ -216,7 +216,7 @@ internal val clipRuleProp =
         writeInto = { acc, v -> acc.clipRule = v },
     )
 
-internal val filterProp =
+internal val filterProp: StyleProp<FilterValue, FilterValue?> =
     StyleProp(
         cssName = "filter",
         inherited = false,
@@ -226,7 +226,7 @@ internal val filterProp =
         writeInto = { acc, v -> acc.filter = v },
     )
 
-internal val maskProp =
+internal val maskProp: StyleProp<MaskValue, MaskValue?> =
     StyleProp(
         cssName = "mask",
         inherited = false,
@@ -236,7 +236,7 @@ internal val maskProp =
         writeInto = { acc, v -> acc.mask = v },
     )
 
-internal val maskTypeProp =
+internal val maskTypeProp: StyleProp<MaskType, MaskType> =
     StyleProp(
         cssName = "mask-type",
         inherited = false,
@@ -246,7 +246,7 @@ internal val maskTypeProp =
         writeInto = { acc, v -> acc.maskType = v },
     )
 
-internal val fontFamilyProp =
+internal val fontFamilyProp: StyleProp<String, String?> =
     StyleProp(
         cssName = "font-family",
         inherited = true,
@@ -256,7 +256,7 @@ internal val fontFamilyProp =
         writeInto = { acc, v -> acc.fontFamily = v },
     )
 
-internal val fontSizeProp =
+internal val fontSizeProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "font-size",
         inherited = true,
@@ -266,7 +266,7 @@ internal val fontSizeProp =
         writeInto = { acc, v -> acc.fontSize = v },
     )
 
-internal val fontWeightProp =
+internal val fontWeightProp: StyleProp<Int, Int> =
     StyleProp(
         cssName = "font-weight",
         inherited = true,
@@ -276,7 +276,7 @@ internal val fontWeightProp =
         writeInto = { acc, v -> acc.fontWeight = v },
     )
 
-internal val fontStyleProp =
+internal val fontStyleProp: StyleProp<FontStyle, FontStyle> =
     StyleProp(
         cssName = "font-style",
         inherited = true,
@@ -286,7 +286,7 @@ internal val fontStyleProp =
         writeInto = { acc, v -> acc.fontStyle = v },
     )
 
-internal val fontStretchProp =
+internal val fontStretchProp: StyleProp<FontStretch, FontStretch> =
     StyleProp(
         cssName = "font-stretch",
         inherited = true,
@@ -296,7 +296,7 @@ internal val fontStretchProp =
         writeInto = { acc, v -> acc.fontStretch = v },
     )
 
-internal val fontVariantProp =
+internal val fontVariantProp: StyleProp<FontVariant, FontVariant> =
     StyleProp(
         cssName = "font-variant",
         inherited = true,
@@ -306,7 +306,7 @@ internal val fontVariantProp =
         writeInto = { acc, v -> acc.fontVariant = v },
     )
 
-internal val fontKerningProp =
+internal val fontKerningProp: StyleProp<FontKerning, FontKerning> =
     StyleProp(
         cssName = "font-kerning",
         inherited = true,
@@ -316,7 +316,7 @@ internal val fontKerningProp =
         writeInto = { acc, v -> acc.fontKerning = v },
     )
 
-internal val textAnchorProp =
+internal val textAnchorProp: StyleProp<TextAnchor, TextAnchor> =
     StyleProp(
         cssName = "text-anchor",
         inherited = true,
@@ -326,7 +326,7 @@ internal val textAnchorProp =
         writeInto = { acc, v -> acc.textAnchor = v },
     )
 
-internal val textDecorationProp =
+internal val textDecorationProp: StyleProp<TextDecoration, TextDecoration> =
     StyleProp(
         cssName = "text-decoration",
         inherited = true,
@@ -336,7 +336,7 @@ internal val textDecorationProp =
         writeInto = { acc, v -> acc.textDecoration = v },
     )
 
-internal val letterSpacingProp =
+internal val letterSpacingProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "letter-spacing",
         inherited = true,
@@ -346,7 +346,7 @@ internal val letterSpacingProp =
         writeInto = { acc, v -> acc.letterSpacing = v },
     )
 
-internal val wordSpacingProp =
+internal val wordSpacingProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "word-spacing",
         inherited = true,
@@ -356,7 +356,7 @@ internal val wordSpacingProp =
         writeInto = { acc, v -> acc.wordSpacing = v },
     )
 
-internal val baselineShiftProp =
+internal val baselineShiftProp: StyleProp<BaselineShift, BaselineShift> =
     StyleProp(
         cssName = "baseline-shift",
         inherited = false,
@@ -366,7 +366,7 @@ internal val baselineShiftProp =
         writeInto = { acc, v -> acc.baselineShift = v },
     )
 
-internal val mixBlendModeProp =
+internal val mixBlendModeProp: StyleProp<BlendMode, BlendMode> =
     StyleProp(
         cssName = "mix-blend-mode",
         inherited = false,
@@ -376,7 +376,7 @@ internal val mixBlendModeProp =
         writeInto = { acc, v -> acc.mixBlendMode = v },
     )
 
-internal val isolationProp =
+internal val isolationProp: StyleProp<Isolation, Isolation> =
     StyleProp(
         cssName = "isolation",
         inherited = false,
@@ -386,7 +386,7 @@ internal val isolationProp =
         writeInto = { acc, v -> acc.isolation = v },
     )
 
-internal val overflowProp =
+internal val overflowProp: StyleProp<Overflow, Overflow> =
     StyleProp(
         cssName = "overflow",
         inherited = false,
@@ -396,7 +396,7 @@ internal val overflowProp =
         writeInto = { acc, v -> acc.overflow = v },
     )
 
-internal val displayProp =
+internal val displayProp: StyleProp<Display, Display> =
     StyleProp(
         cssName = "display",
         inherited = false,
@@ -406,7 +406,7 @@ internal val displayProp =
         writeInto = { acc, v -> acc.display = v },
     )
 
-internal val visibilityProp =
+internal val visibilityProp: StyleProp<Visibility, Visibility> =
     StyleProp(
         cssName = "visibility",
         inherited = true,
@@ -416,7 +416,7 @@ internal val visibilityProp =
         writeInto = { acc, v -> acc.visibility = v },
     )
 
-internal val paintOrderProp =
+internal val paintOrderProp: StyleProp<ImmutableList<PaintOrderSlot>, ImmutableList<PaintOrderSlot>> =
     StyleProp(
         cssName = "paint-order",
         inherited = true,
@@ -426,7 +426,7 @@ internal val paintOrderProp =
         writeInto = { acc, v -> acc.paintOrder = v },
     )
 
-internal val markerStartProp =
+internal val markerStartProp: StyleProp<String, String?> =
     StyleProp(
         cssName = "marker-start",
         inherited = true,
@@ -436,7 +436,7 @@ internal val markerStartProp =
         writeInto = { acc, v -> acc.markerStart = v },
     )
 
-internal val markerMidProp =
+internal val markerMidProp: StyleProp<String, String?> =
     StyleProp(
         cssName = "marker-mid",
         inherited = true,
@@ -446,7 +446,7 @@ internal val markerMidProp =
         writeInto = { acc, v -> acc.markerMid = v },
     )
 
-internal val markerEndProp =
+internal val markerEndProp: StyleProp<String, String?> =
     StyleProp(
         cssName = "marker-end",
         inherited = true,
@@ -456,7 +456,7 @@ internal val markerEndProp =
         writeInto = { acc, v -> acc.markerEnd = v },
     )
 
-internal val imageRenderingProp =
+internal val imageRenderingProp: StyleProp<ImageRendering, ImageRendering> =
     StyleProp(
         cssName = "image-rendering",
         inherited = true,
@@ -466,7 +466,7 @@ internal val imageRenderingProp =
         writeInto = { acc, v -> acc.imageRendering = v },
     )
 
-internal val shapeRenderingProp =
+internal val shapeRenderingProp: StyleProp<ShapeRendering, ShapeRendering> =
     StyleProp(
         cssName = "shape-rendering",
         inherited = true,
@@ -476,7 +476,7 @@ internal val shapeRenderingProp =
         writeInto = { acc, v -> acc.shapeRendering = v },
     )
 
-internal val transformOriginProp =
+internal val transformOriginProp: StyleProp<TransformOrigin, TransformOrigin?> =
     StyleProp(
         cssName = "transform-origin",
         inherited = false,
@@ -486,7 +486,7 @@ internal val transformOriginProp =
         writeInto = { acc, v -> acc.transformOrigin = v },
     )
 
-internal val directionProp =
+internal val directionProp: StyleProp<Direction, Direction> =
     StyleProp(
         cssName = "direction",
         inherited = true,
@@ -496,7 +496,7 @@ internal val directionProp =
         writeInto = { acc, v -> acc.direction = v },
     )
 
-internal val writingModeProp =
+internal val writingModeProp: StyleProp<WritingMode, WritingMode> =
     StyleProp(
         cssName = "writing-mode",
         inherited = true,
@@ -506,7 +506,7 @@ internal val writingModeProp =
         writeInto = { acc, v -> acc.writingMode = v },
     )
 
-internal val dominantBaselineProp =
+internal val dominantBaselineProp: StyleProp<DominantBaseline, DominantBaseline> =
     StyleProp(
         cssName = "dominant-baseline",
         inherited = true,
@@ -516,7 +516,7 @@ internal val dominantBaselineProp =
         writeInto = { acc, v -> acc.dominantBaseline = v },
     )
 
-internal val alignmentBaselineProp =
+internal val alignmentBaselineProp: StyleProp<AlignmentBaseline, AlignmentBaseline> =
     StyleProp(
         cssName = "alignment-baseline",
         inherited = false,
@@ -526,7 +526,7 @@ internal val alignmentBaselineProp =
         writeInto = { acc, v -> acc.alignmentBaseline = v },
     )
 
-internal val unicodeBidiProp =
+internal val unicodeBidiProp: StyleProp<UnicodeBidi, UnicodeBidi> =
     StyleProp(
         cssName = "unicode-bidi",
         inherited = false,
@@ -536,7 +536,7 @@ internal val unicodeBidiProp =
         writeInto = { acc, v -> acc.unicodeBidi = v },
     )
 
-internal val vectorEffectProp =
+internal val vectorEffectProp: StyleProp<VectorEffect, VectorEffect> =
     StyleProp(
         cssName = "vector-effect",
         inherited = false,
@@ -546,7 +546,7 @@ internal val vectorEffectProp =
         writeInto = { acc, v -> acc.vectorEffect = v },
     )
 
-internal val viewportFillProp =
+internal val viewportFillProp: StyleProp<Paint, Paint?> =
     StyleProp(
         cssName = "viewport-fill",
         inherited = false,
@@ -556,7 +556,7 @@ internal val viewportFillProp =
         writeInto = { acc, v -> acc.viewportFill = v },
     )
 
-internal val viewportFillOpacityProp =
+internal val viewportFillOpacityProp: StyleProp<Float, Float> =
     StyleProp(
         cssName = "viewport-fill-opacity",
         inherited = false,
@@ -650,60 +650,60 @@ internal val presentationProps: List<StyleProp<*, *>> =
  * signature.
  */
 internal class StyleAccumulator {
-    var fill: Paint? = null
-    var stroke: Paint? = null
-    var strokeWidth: Float? = null
-    var strokeLineCap: StrokeLineCap? = null
-    var strokeLineJoin: StrokeLineJoin? = null
-    var strokeMiterLimit: Float? = null
-    var strokeDashArray: ImmutableList<Float>? = null
-    var strokeDashOffset: Float? = null
-    var fillOpacity: Float? = null
-    var strokeOpacity: Float? = null
-    var opacity: Float? = null
-    var fillRule: FillRule? = null
-    var color: Color? = null
-    var clipPath: ClipPathValue? = null
-    var clip: ClipValue? = null
-    var clipRule: FillRule? = null
-    var filter: FilterValue? = null
-    var mask: MaskValue? = null
-    var maskType: MaskType? = null
-    var fontFamily: String? = null
-    var fontSize: Float? = null
-    var fontWeight: Int? = null
-    var fontStyle: FontStyle? = null
-    var fontStretch: FontStretch? = null
-    var fontVariant: FontVariant? = null
-    var fontKerning: FontKerning? = null
-    var textAnchor: TextAnchor? = null
-    var textDecoration: TextDecoration? = null
-    var letterSpacing: Float? = null
-    var wordSpacing: Float? = null
-    var baselineShift: BaselineShift? = null
-    var mixBlendMode: BlendMode? = null
-    var isolation: Isolation? = null
-    var overflow: Overflow? = null
-    var display: Display? = null
-    var visibility: Visibility? = null
-    var paintOrder: ImmutableList<PaintOrderSlot>? = null
-    var markerStart: String? = null
-    var markerMid: String? = null
-    var markerEnd: String? = null
-    var imageRendering: ImageRendering? = null
-    var shapeRendering: ShapeRendering? = null
-    var transformOrigin: TransformOrigin? = null
-    var direction: Direction? = null
-    var writingMode: WritingMode? = null
-    var dominantBaseline: DominantBaseline? = null
-    var alignmentBaseline: AlignmentBaseline? = null
-    var unicodeBidi: UnicodeBidi? = null
-    var vectorEffect: VectorEffect? = null
-    var viewportFill: Paint? = null
-    var viewportFillOpacity: Float? = null
+    internal var fill: Paint? = null
+    internal var stroke: Paint? = null
+    internal var strokeWidth: Float? = null
+    internal var strokeLineCap: StrokeLineCap? = null
+    internal var strokeLineJoin: StrokeLineJoin? = null
+    internal var strokeMiterLimit: Float? = null
+    internal var strokeDashArray: ImmutableList<Float>? = null
+    internal var strokeDashOffset: Float? = null
+    internal var fillOpacity: Float? = null
+    internal var strokeOpacity: Float? = null
+    internal var opacity: Float? = null
+    internal var fillRule: FillRule? = null
+    internal var color: Color? = null
+    internal var clipPath: ClipPathValue? = null
+    internal var clip: ClipValue? = null
+    internal var clipRule: FillRule? = null
+    internal var filter: FilterValue? = null
+    internal var mask: MaskValue? = null
+    internal var maskType: MaskType? = null
+    internal var fontFamily: String? = null
+    internal var fontSize: Float? = null
+    internal var fontWeight: Int? = null
+    internal var fontStyle: FontStyle? = null
+    internal var fontStretch: FontStretch? = null
+    internal var fontVariant: FontVariant? = null
+    internal var fontKerning: FontKerning? = null
+    internal var textAnchor: TextAnchor? = null
+    internal var textDecoration: TextDecoration? = null
+    internal var letterSpacing: Float? = null
+    internal var wordSpacing: Float? = null
+    internal var baselineShift: BaselineShift? = null
+    internal var mixBlendMode: BlendMode? = null
+    internal var isolation: Isolation? = null
+    internal var overflow: Overflow? = null
+    internal var display: Display? = null
+    internal var visibility: Visibility? = null
+    internal var paintOrder: ImmutableList<PaintOrderSlot>? = null
+    internal var markerStart: String? = null
+    internal var markerMid: String? = null
+    internal var markerEnd: String? = null
+    internal var imageRendering: ImageRendering? = null
+    internal var shapeRendering: ShapeRendering? = null
+    internal var transformOrigin: TransformOrigin? = null
+    internal var direction: Direction? = null
+    internal var writingMode: WritingMode? = null
+    internal var dominantBaseline: DominantBaseline? = null
+    internal var alignmentBaseline: AlignmentBaseline? = null
+    internal var unicodeBidi: UnicodeBidi? = null
+    internal var vectorEffect: VectorEffect? = null
+    internal var viewportFill: Paint? = null
+    internal var viewportFillOpacity: Float? = null
 
     /** Materialises the accumulated fields into a single [Style]. */
-    fun toStyle(): Style =
+    internal fun toStyle(): Style =
         Style(
             fill = fill,
             stroke = stroke,

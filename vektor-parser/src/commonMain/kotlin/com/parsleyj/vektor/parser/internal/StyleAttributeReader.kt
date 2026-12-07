@@ -33,7 +33,7 @@ internal class StyleAttributeReader(
      * which **override** matching presentation attributes (CSS: a
      * `style` attribute outranks a presentation attribute).
      */
-    fun read(): Style {
+    internal fun read(): Style {
         val style = readPresentationOnly()
         val styleRaw = attribute("style") ?: return style
         return applyCssDeclarationsTo(
@@ -50,7 +50,7 @@ internal class StyleAttributeReader(
      * surfaces independently, for callers that need them separately
      * (presentation attributes and `style=""` have distinct cascade priority).
      */
-    fun readPresentationOnly(): Style {
+    internal fun readPresentationOnly(): Style {
         var style = Style()
         for (handler in styleHandlers) {
             // CSS-only properties (mix-blend-mode, isolation) have no
@@ -75,7 +75,7 @@ internal class StyleAttributeReader(
      * Used by the CSS cascade to keep inline declarations separate from the
      * presentation-attribute surface.
      */
-    fun readInlineDeclarations(): List<StyleDeclaration> {
+    internal fun readInlineDeclarations(): List<StyleDeclaration> {
         val styleRaw = attribute("style") ?: return emptyList()
         return parseStyleDeclarations(stripStyleAttributeComments(styleRaw))
     }
@@ -91,7 +91,7 @@ internal class StyleAttributeReader(
      * [lookupStyleHandler] without going through a wrapper lambda.
      */
     internal class StyleDeclHandler(
-        val cssName: String,
+        internal val cssName: String,
         /**
          * `true` for a **CSS-only** property (`mix-blend-mode`, `isolation`):
          * one that has NO presentation-attribute form and must be honoured only
@@ -101,8 +101,8 @@ internal class StyleAttributeReader(
          * still contains them so the `style=""` path and the CSS cascade apply
          * them normally. Defaults to `false` (a normal presentation property).
          */
-        val cssOnly: Boolean = false,
-        val apply: (acc: Style, value: String, described: String) -> Style,
+        internal val cssOnly: Boolean = false,
+        internal val apply: (acc: Style, value: String, described: String) -> Style,
     )
 
     /**

@@ -24,8 +24,8 @@ import com.parsleyj.vektor.core.model.SvgNode
  * instead of re-spelling a literal that could silently drift.
  */
 internal class ElementHandler(
-    val name: String,
-    val handle: (ctx: ParseContext, name: String) -> List<SvgNode>,
+    internal val name: String,
+    internal val handle: (ctx: ParseContext, name: String) -> List<SvgNode>,
 )
 
 /**

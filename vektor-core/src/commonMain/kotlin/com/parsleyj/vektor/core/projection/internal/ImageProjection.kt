@@ -36,7 +36,7 @@ internal object ImageProjection {
      * - non-positive dims → nothing (spec error semantics, silent
      *   like the shape guards).
      */
-    fun image(
+    internal fun image(
         node: SvgImage,
         scope: ProjectionScope,
     ): ImageLike? {

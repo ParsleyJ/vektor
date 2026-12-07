@@ -174,9 +174,9 @@ internal data class SlotPlacement(
  * only places it (no second resolver call, no null to guard).
  */
 internal class PlacedSlot(
-    val nodeId: NodeId,
-    val info: SlotInfo,
-    val content: @Composable (SlotInfo) -> Unit,
+    internal val nodeId: NodeId,
+    internal val info: SlotInfo,
+    internal val content: @Composable (SlotInfo) -> Unit,
 )
 
 /** True when this canvas tree holds any [SlotMarker] at any depth. */

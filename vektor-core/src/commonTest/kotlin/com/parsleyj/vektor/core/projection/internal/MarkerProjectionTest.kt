@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.style.ResolvedStyle
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.collections.immutable.persistentListOf
@@ -167,12 +168,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerStart(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(1, result.size, "marker-start on 3-vertex path must produce exactly 1 instance (the start vertex)")
@@ -191,12 +190,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerEnd(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(1, result.size, "marker-end on 3-vertex path must produce exactly 1 instance (the end vertex)")
@@ -214,12 +211,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerMid(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(1, result.size, "marker-mid on 3-vertex path must produce exactly 1 instance (the interior vertex at (10,0))")
@@ -240,12 +235,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerMid(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(
@@ -266,12 +259,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithAllMarkers(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(
@@ -293,12 +284,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerStart(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         val instance =
@@ -341,12 +330,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithMarkerEnd(),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(1, result.size, "expected exactly 1 end instance")
@@ -389,12 +376,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = twoVertexPath,
                 resolvedStyle = styleWithMarkerEnd(strokeWidth = 4f),
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         val g = assertIs<SvgG>(result.single(), "instance must be an SvgG")
@@ -496,21 +481,17 @@ class MarkerProjectionTest {
 
         val resultSw =
             MarkerProjection.expand(
-                doc = docStrokeWidth,
                 shapePath = twoVertexPath,
                 resolvedStyle = styleStrokeWidth,
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(docStrokeWidth, emptySet(), sink.asIssueSink()),
             )
         val resultUs =
             MarkerProjection.expand(
-                doc = docUserSpace,
                 shapePath = twoVertexPath,
                 resolvedStyle = styleUserSpace,
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(docUserSpace, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(1, resultSw.size, "STROKE_WIDTH marker must produce 1 start instance")
@@ -544,12 +525,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = lPath,
                 resolvedStyle = styleWithAllMarkers(),
                 viewport = viewport,
-                visited = setOf("m"), // "m" is already in the cycle-guard set
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, setOf("m"), sink.asIssueSink()), // "m" is already in the cycle-guard set
             )
 
         assertEquals(0, result.size, "a visited marker must produce no instances (cycle guard)")
@@ -579,12 +558,10 @@ class MarkerProjectionTest {
 
         val result =
             MarkerProjection.expand(
-                doc = doc,
                 shapePath = twoVertexPath,
                 resolvedStyle = style,
                 viewport = viewport,
-                visited = emptySet(),
-                onIssue = sink.asIssueSink(),
+                references = ReferenceResolution(doc, emptySet(), sink.asIssueSink()),
             )
 
         assertEquals(2, result.size, "marker-start + marker-end must produce exactly 2 instances")

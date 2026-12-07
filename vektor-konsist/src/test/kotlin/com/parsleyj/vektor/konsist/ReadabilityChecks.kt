@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.konsist
 
 import org.jetbrains.kotlin.KtNodeTypes
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
@@ -133,7 +134,7 @@ private fun stringArgumentCall(
     return valueArgument.getStrictParentOfType<KtCallElement>()
 }
 
-private fun isIfBranch(element: org.jetbrains.kotlin.com.intellij.psi.PsiElement): Boolean =
+private fun isIfBranch(element: PsiElement): Boolean =
     element.node.elementType == KtNodeTypes.THEN || element.node.elementType == KtNodeTypes.ELSE
 
 private fun isDiagnosticCall(
@@ -147,7 +148,7 @@ private fun isDiagnosticCall(
         exceptionName.matches(qualifiedName.substringAfterLast('.'))
 }
 
-private fun literalExemption(parent: org.jetbrains.kotlin.com.intellij.psi.PsiElement): Boolean =
+private fun literalExemption(parent: PsiElement): Boolean =
     when {
         parent is KtAnnotationEntry || parent is KtEnumEntry -> true
         parent is KtProperty && parent.hasModifier(KtTokens.CONST_KEYWORD) -> true

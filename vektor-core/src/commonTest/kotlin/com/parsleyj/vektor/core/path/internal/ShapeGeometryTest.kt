@@ -135,7 +135,7 @@ class ShapeGeometryTest {
         val ky = ry * k
         val right = x + w
         val bottom = y + h
-        val c = ShapeGeometry.roundedRectPath(x, y, w, h, rx, ry).commands
+        val c = ShapeGeometry.roundedRectPath(Rect(x, y, w, h), rx, ry).commands
         assertEquals(10, c.size, "MoveTo + 4 LineTo + 4 CubicTo + Close")
 
         // Clockwise from the end of the top-left corner arc.

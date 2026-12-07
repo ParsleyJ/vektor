@@ -9,7 +9,7 @@ package com.parsleyj.vektor.conformance
  * normative through the error-processing rules (Appendix F), so the catalog
  * records them as first-class requirements.
  */
-enum class Level {
+public enum class Level {
     MUST,
     MUST_NOT,
     REQUIRED,
@@ -23,9 +23,9 @@ enum class Level {
     ERROR,
     ;
 
-    companion object {
+    public companion object {
         /** Parses a catalog `level` token (case-insensitive, `-`/`_` interchangeable). */
-        fun fromToken(token: String): Level {
+        public fun fromToken(token: String): Level {
             val normalized =
                 token
                     .trim()
@@ -53,34 +53,34 @@ enum class Level {
  * * [Excluded] — no coverage obligation, but the exclusion must be justified in
  *   `notes`.
  */
-sealed interface Status {
+public sealed interface Status {
     /** Carries a coverage obligation: at least one test must cover the requirement. */
-    sealed interface Enforced : Status
+    public sealed interface Enforced : Status
 
     /** Not (fully) implemented yet: expected to lack coverage. */
-    sealed interface Backlog : Status
+    public sealed interface Backlog : Status
 
     /** Out of the tested surface: no obligation, but `notes` must justify it. */
-    sealed interface Excluded : Status
+    public sealed interface Excluded : Status
 
     /** Implemented and expected to be covered by ≥1 test. */
-    data object Implemented : Enforced
+    public data object Implemented : Enforced
 
     /** Partially implemented, or implemented with a documented spec divergence. */
-    data object Partial : Backlog
+    public data object Partial : Backlog
 
     /** Recognized but not yet implemented. */
-    data object NotImplemented : Backlog
+    public data object NotImplemented : Backlog
 
     /** Deliberately out of scope (e.g. a feature VeKTor does not support). */
-    data object OutOfScope : Excluded
+    public data object OutOfScope : Excluded
 
     /** Normative but not mechanically testable in this project. */
-    data object NotTestable : Excluded
+    public data object NotTestable : Excluded
 
-    companion object {
+    public companion object {
         /** Parses a catalog `status` token into its [Status]. */
-        fun fromToken(token: String): Status =
+        public fun fromToken(token: String): Status =
             when (token.trim()) {
                 "implemented" -> {
                     Implemented
@@ -118,7 +118,7 @@ sealed interface Status {
  * Recommendation, so the id survives re-ingestion of the spec.
  */
 @JvmInline
-value class RequirementId(
+public value class RequirementId(
     val value: String,
 ) {
     override fun toString(): String = value
@@ -136,7 +136,7 @@ value class RequirementId(
  * @property notes required when [status] is [Status.Excluded]; free-form otherwise.
  * @property adr optional ADR number cross-linking the design decision.
  */
-data class Requirement(
+public data class Requirement(
     val id: RequirementId,
     val chapter: Int,
     val section: String,

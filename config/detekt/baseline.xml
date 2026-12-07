@@ -44,7 +44,6 @@
     <ID>CyclomaticComplexMethod:TransformOriginParser.kt:private fun parseTwoTokens: TransformOrigin?</ID>
     <ID>CyclomaticComplexMethod:TransformParser.kt:private fun transformFunction: Affine?</ID>
     <ID>CyclomaticComplexMethod:Vektor.kt:@Composable public fun Vektor</ID>
-    <ID>CyclomaticComplexMethod:XmlPull.kt:XmlPull$fun next: XmlEvent</ID>
     <ID>CyclomaticComplexMethod:XmlPull.kt:XmlPull$private fun readAttributes</ID>
     <ID>LongMethod:AndroidEffectPlan.kt:internal fun planAndroidEffect: AndroidEffectPlan</ID>
     <ID>LongMethod:CascadeStyle.kt:InheritingCascadeStyle$private fun cascadeNode: SvgNode</ID>
@@ -73,7 +72,6 @@
     <ID>LongMethod:TextFlattening.kt:TextFlattening$private fun flattenRuns</ID>
     <ID>LongMethod:TextFlattening.kt:TextFlattening$private fun flattenRunsPerChar</ID>
     <ID>LongMethod:TextPathLayout.kt:internal fun placeGlyphsOnPath: List&lt;PathPlacedGlyph&gt;</ID>
-    <ID>LongMethod:XmlPull.kt:XmlPull$fun next: XmlEvent</ID>
     <ID>NestedBlockDepth:CssCascade.kt:internal fun matchAndMerge: CascadeResult</ID>
     <ID>NestedBlockDepth:FilterColorHandlers.kt:internal fun parseFeComponentTransfer: FilterPrimitive.ComponentTransfer</ID>
     <ID>NestedBlockDepth:FilterCompositingHandlers.kt:internal fun parseFeMerge: FilterPrimitive.Merge</ID>
@@ -81,7 +79,6 @@
     <ID>NestedBlockDepth:PathBounds.kt:internal fun pathTightBounds: Rect?</ID>
     <ID>NestedBlockDepth:PathTranslator.kt:PathTranslator$private fun build: Path</ID>
     <ID>NestedBlockDepth:TextHandlers.kt:private fun parseTextRuns: List&lt;SvgTextRun&gt;</ID>
-    <ID>NestedBlockDepth:XmlPull.kt:XmlPull$fun next: XmlEvent</ID>
     <ID>NestedBlockDepth:XmlPull.kt:XmlPull$private fun readAttributes</ID>
     <ID>TooManyFunctions:Build.kt:Build</ID>
     <ID>TooManyFunctions:BuildDsl.kt:com.parsleyj.vektor.build.BuildDsl.kt</ID>
