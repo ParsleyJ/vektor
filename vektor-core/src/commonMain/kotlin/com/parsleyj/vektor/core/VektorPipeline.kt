@@ -1,0 +1,119 @@
+package com.parsleyj.vektor.core
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.geometry.viewBoxFit
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.projection.ExpandUses
+import com.parsleyj.vektor.core.projection.ProjectGeometry
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.ToCanvas
+import com.parsleyj.vektor.core.projection.ViewportBucket
+import com.parsleyj.vektor.core.style.CascadeStyle
+
+/**
+ * The `:vektor-core` pipeline: projects an [SvgDocument] into viewBox-space
+ * [Renderable]s ([renderTree]) and maps them into canvas space ([toCanvas]).
+ *
+ * Use the default instance through the companion, `VektorPipeline.renderTree(doc)`.
+ * The constructor is internal; collaborators are injected by the module's
+ * Koin declaration (ADR-0030).
+ */
+public open class VektorPipeline internal constructor(
+    private val expandUses: ExpandUses,
+    private val cascadeStyle: CascadeStyle,
+    private val projectGeometry: ProjectGeometry,
+    private val fitToCanvas: ToCanvas,
+) {
+    /**
+     * Projects [document] into a tree of [Renderable]s in **viewBox space**.
+     *
+     * The output is canvas-agnostic: no fit transform is applied. Callers pass the
+     * result to [toCanvas] with a [viewBoxFit]-derived affine to obtain
+     * canvas-space renderables. Splitting the two steps enables a two-level memo:
+     * the viewBox tree is stable for the lifetime of the document; the canvas tree
+     * must be recomputed only when canvas size or content-scale changes.
+     *
+     * The return shape is tree-preserving: for a single-root SVG document the list
+     * contains exactly one [Renderable.Container] wrapping the recursively projected
+     * children. Future grouping containers (e.g. `<g>`) preserve this structure.
+     *
+     * **Canonical stage order (#264):** [ExpandUses] (1) → [CascadeStyle] (2) →
+     * [ProjectGeometry] (3), encoded HERE and only here — the Koin module binds
+     * the stage implementations but not their order. Each stage interface's
+     * KDoc states its precondition; calling a stage directly (as
+     * stage-isolation tests do) skips the upstream guarantees. The violations
+     * fail soft but loud: stage 3 reports a Warning [SvgIssue] when a raw
+     * un-expanded `<use>` reaches it.
+     *
+     * @param document The document to project.
+     * @param isSlot Predicate marking source nodes for slot dispatch: a node it
+     *   accepts projects to a [SlotMarker] (its subtree pruned) instead of the
+     *   usual renderable. The Compose adapter overlays the resolved composable
+     *   there; the headless rasterize path draws nothing in its place.
+     * @param viewport Optional cull rectangle in **user/viewBox space**. `null`
+     *   (the default) disables culling entirely. When supplied, a subtree whose
+     *   mapped bounds fall entirely outside this rectangle is skipped (returns no
+     *   [Renderable]); nodes that are fully in-view, partially overlapping the
+     *   edge, or whose stroke halo straddles the boundary are kept. The caller
+     *   maps the canvas viewport into viewBox space itself (e.g.
+     *   `fit.inverse().apply(canvasRect)`); no Compose/canvas type crosses the
+     *   `vektor-core` boundary.
+     *
+     *   **Gotcha:** the cull composes with the projection cache via a coarse
+     *   outward-rounded [ViewportBucket] in the cache key. Small pans that stay
+     *   within the same bucket reuse cached entries; a node scrolled back into
+     *   view under a *different* bucket is always recomputed — never served a
+     *   stale culled `null`. The bucket is a strict superset of the raw viewport,
+     *   so the cull can only over-include, never wrongly drop a visible node.
+     * @param onIssue Receiver for runtime [SvgIssue]s raised under the
+     *   lenient-runtime contract (use cycles, unresolved references); the
+     *   default discards them.
+     * @return A list of [Renderable]s in viewBox user-space coordinates.
+     *
+     * @see toCanvas
+     * @see viewBoxFit
+     */
+    public fun renderTree(
+        document: SvgDocument,
+        isSlot: (SvgNode) -> Boolean = { false },
+        viewport: Rect? = null,
+        onIssue: (SvgIssue) -> Unit = {},
+    ): List<Renderable> {
+        val sink = IssueSink(onIssue)
+        val expanded = expandUses(document, sink)
+        val cascaded = cascadeStyle(expanded, sink)
+        return projectGeometry(cascaded, isSlot, viewport, sink)
+    }
+
+    /**
+     * Maps the viewBox-space [tree] into canvas space by applying [fit].
+     *
+     * The complement to [renderTree]: call `renderTree(doc)` once per document
+     * (memo on the document), then `toCanvas(tree, fit)` per canvas size or
+     * content-scale change (memo on the tree + fit affine). Only the fit step
+     * re-runs when the canvas is resized.
+     *
+     * Obtain [fit] from [viewBoxFit] for pure-SVG consumers, or from the Compose
+     * adapter's `ContentScale` → affine mapping for Compose consumers.
+     *
+     * @param tree The viewBox-space tree produced by [renderTree].
+     * @param fit The viewBox-to-canvas affine, typically produced by [viewBoxFit].
+     * @return A new list of [Renderable]s with root-level CTMs adjusted for the
+     *   target canvas. Nested children are unchanged.
+     */
+    public fun toCanvas(
+        tree: List<Renderable>,
+        fit: Affine,
+    ): List<Renderable> = fitToCanvas(tree, fit)
+
+    /** The default pipeline, wired from the `:vektor-core` Koin module. */
+    public companion object Default : VektorPipeline(
+        CoreKoin.koin.get(),
+        CoreKoin.koin.get(),
+        CoreKoin.koin.get(),
+        CoreKoin.koin.get(),
+    )
+}

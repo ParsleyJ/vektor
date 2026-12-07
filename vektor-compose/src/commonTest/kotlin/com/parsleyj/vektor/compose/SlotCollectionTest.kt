@@ -3,6 +3,7 @@ package com.parsleyj.vektor.compose
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
@@ -12,7 +13,6 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -168,7 +168,7 @@ class SlotCollectionTest {
                     ),
                 ).set("hero", Attributes.data("slot"), "a")
 
-        val first = tagged.renderTree(isSlot = slotResolver.matches).collectSlots(slotResolver) { }
+        val first = VektorPipeline.renderTree(tagged, isSlot = slotResolver.matches).collectSlots(slotResolver) { }
         assertEquals(
             mapOf("slot" to "a"),
             first
@@ -177,7 +177,7 @@ class SlotCollectionTest {
         )
 
         val edited = tagged.set("hero", Attributes.data("slot"), "b")
-        val second = edited.renderTree(isSlot = slotResolver.matches).collectSlots(slotResolver) { }
+        val second = VektorPipeline.renderTree(edited, isSlot = slotResolver.matches).collectSlots(slotResolver) { }
         assertEquals(
             mapOf("slot" to "b"),
             second

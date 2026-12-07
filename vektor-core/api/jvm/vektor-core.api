@@ -141,6 +141,16 @@ public final class com/parsleyj/vektor/core/SvgWriterKt {
 	public static final fun writeSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/SvgWriteResult;
 }
 
+public class com/parsleyj/vektor/core/VektorPipeline {
+	public static final field Default Lcom/parsleyj/vektor/core/VektorPipeline$Default;
+	public final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public final fun toCanvas (Ljava/util/List;Lcom/parsleyj/vektor/core/geometry/Affine;)Ljava/util/List;
+}
+
+public final class com/parsleyj/vektor/core/VektorPipeline$Default : com/parsleyj/vektor/core/VektorPipeline {
+}
+
 public final class com/parsleyj/vektor/core/geometry/Affine {
 	public static final field Companion Lcom/parsleyj/vektor/core/geometry/Affine$Companion;
 	public fun <init> (FFFFFF)V
@@ -3068,8 +3078,6 @@ public final class com/parsleyj/vektor/core/projection/RenderEffectSpec$Turbulen
 
 public final class com/parsleyj/vektor/core/projection/RenderTreeKt {
 	public static final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/geometry/Rect;
-	public static final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
-	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
 }
 
 public abstract interface class com/parsleyj/vektor/core/projection/Renderable {
@@ -3249,10 +3257,6 @@ public final class com/parsleyj/vektor/core/projection/TextPathPlacement {
 	public final fun getStartOffset ()Lcom/parsleyj/vektor/core/geometry/Length;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/parsleyj/vektor/core/projection/ToCanvasKt {
-	public static final fun toCanvas (Ljava/util/List;Lcom/parsleyj/vektor/core/geometry/Affine;)Ljava/util/List;
 }
 
 public final class com/parsleyj/vektor/core/style/AlignmentBaseline : java/lang/Enum {

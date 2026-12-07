@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
@@ -10,7 +11,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.VectorEffect
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.test.runTest
@@ -162,7 +162,7 @@ class VectorEffectParseTest {
                         """</g>""" +
                         """</svg>""",
                 )
-            val leaf = extractScaledRectLeaf(result.doc.renderTree())
+            val leaf = extractScaledRectLeaf(VektorPipeline.renderTree(result.doc))
             val stroke = leaf.stroke.let(::assertNotNull)
             assertEquals(
                 0.5f,
@@ -196,7 +196,7 @@ class VectorEffectParseTest {
                         """</g>""" +
                         """</svg>""",
                 )
-            val leaf = extractScaledRectLeaf(result.doc.renderTree())
+            val leaf = extractScaledRectLeaf(VektorPipeline.renderTree(result.doc))
             val stroke = leaf.stroke.let(::assertNotNull)
             assertEquals(
                 2f,

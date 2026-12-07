@@ -1,21 +1,19 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.CoreKoin
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
-import com.parsleyj.vektor.core.model.withTransform
 
 /**
  * Pipeline stage 4: maps a viewBox-space [Renderable] tree into canvas space
  * by composing [fit] — the affine produced by [viewBoxFit] — onto each
  * root-level node's CTM.
  *
- * Separated from [renderTree] (stages 1–3) so the projected tree can be
+ * Separated from [VektorPipeline.renderTree] (stages 1–3) so the projected tree can be
  * memoized on the document while [fit] is recomputed on canvas-size or
  * content-scale changes without re-projecting.
  *
- * @see renderTree
- * @see List.toCanvas
+ * @see VektorPipeline.toCanvas
  */
 internal fun interface ToCanvas {
     operator fun invoke(
@@ -49,24 +47,4 @@ internal class IdentityToCanvas : ToCanvas {
         tree: List<Renderable>,
         fit: Affine,
     ): List<Renderable> = tree
-}
-
-/**
- * Maps this viewBox-space [Renderable] tree into canvas space by applying [fit].
- *
- * The complement to [renderTree]: call `renderTree()` once per document (memo
- * on the document), then `toCanvas(fit)` per canvas size or content-scale
- * change (memo on the tree + fit affine). Only the fit step re-runs when the
- * canvas is resized.
- *
- * Obtain [fit] from [viewBoxFit] for pure-SVG consumers, or from the Compose
- * adapter's `ContentScale` → affine mapping for Compose consumers.
- *
- * @param fit The viewBox-to-canvas affine, typically produced by [viewBoxFit].
- * @return A new list of [Renderable]s with root-level CTMs adjusted for the
- *   target canvas. Nested children are unchanged.
- */
-public fun List<Renderable>.toCanvas(fit: Affine): List<Renderable> {
-    val koin = CoreKoin.koin
-    return koin.get<ToCanvas>()(this, fit)
 }

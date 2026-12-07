@@ -20,7 +20,6 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
-import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
@@ -49,7 +48,7 @@ import kotlin.test.fail
  *
  * Integration regression net: [ToCanvasTest] already pins the
  * fit-compose order (`fit * ctm`), multi-root fan-out, child-reference
- * preservation, identity fit, empty tree, and the Koin `List.toCanvas`
+ * preservation, identity fit, empty tree, and the default `VektorPipeline.toCanvas`
  * plumbing. The [RootFitToCanvas] reduction to `tree.map { it.withCtm(…) }`
  * is covered there; this file covers the new `withCtm` member directly.
  */

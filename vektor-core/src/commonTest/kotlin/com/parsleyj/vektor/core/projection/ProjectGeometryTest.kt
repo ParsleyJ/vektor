@@ -9,9 +9,8 @@ import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.text
 import com.parsleyj.vektor.build.unaryPlus
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.CoreKoin
 import com.parsleyj.vektor.core.NoopIssueSink
-import com.parsleyj.vektor.core.corePipelineModule
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -35,12 +34,16 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.SlotUnderlyingKind
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.IdentityCascadeStyle
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.svgDoc
-import com.parsleyj.vektor.testsupport.withModuleOverride
-import org.koin.dsl.module
+import dev.mokkery.answering.returns
+import dev.mokkery.every
+import dev.mokkery.matcher.any
+import dev.mokkery.mock
+import dev.mokkery.verify
+import dev.mokkery.verify.VerifyMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -142,7 +145,7 @@ class ProjectGeometryTest {
             svgDoc {
                 circle(cx = 0f, cy = 0f, r = 1f)
             }
-        val tree = doc.renderTree()
+        val tree = VektorPipeline.renderTree(doc)
         assertEquals(1, tree.size)
         assertTrue(tree[0] is Container)
     }
@@ -159,37 +162,23 @@ class ProjectGeometryTest {
     }
 
     @Test
-    fun `renderTree honors a custom binding for stage isolation`() {
-        // Recording stub for ProjectGeometry: capture how many times
-        // it gets called with what.
-        var calls = 0
-        val recording =
-            ProjectGeometry { _, _, _, _ ->
-                calls++
-                emptyList()
-            }
-        withModuleOverride(CoreKoin.koin, corePipelineModule, module { single<ProjectGeometry> { recording } }) {
-            val doc = Build.document { svg(viewBox = null) {} }
-            val tree = doc.renderTree()
-            assertEquals(1, calls)
-            assertEquals(0, tree.size)
-        }
+    fun `renderTree runs the injected ProjectGeometry once`() {
+        val geometry = mock<ProjectGeometry>()
+        every { geometry.invoke(any(), any(), any(), any()) } returns emptyList()
+        val doc = Build.document { svg(viewBox = null) {} }
+        val tree = pipelineWith(geometry).renderTree(doc)
+        verify(VerifyMode.exactly(1)) { geometry.invoke(any(), any(), any(), any()) }
+        assertEquals(0, tree.size)
     }
 
     @Test
     fun `renderTree forwards isSlot to projectGeometry`() {
-        var seenIsSlot: ((SvgNode) -> Boolean)? = null
-        val recording =
-            ProjectGeometry { _, isSlot, _, _ ->
-                seenIsSlot = isSlot
-                emptyList()
-            }
-        withModuleOverride(CoreKoin.koin, corePipelineModule, module { single<ProjectGeometry> { recording } }) {
-            val doc = Build.document { svg(viewBox = null) {} }
-            val predicate: (SvgNode) -> Boolean = { true }
-            doc.renderTree(isSlot = predicate)
-            assertSame(predicate, seenIsSlot)
-        }
+        val geometry = mock<ProjectGeometry>()
+        every { geometry.invoke(any(), any(), any(), any()) } returns emptyList()
+        val doc = Build.document { svg(viewBox = null) {} }
+        val predicate: (SvgNode) -> Boolean = { true }
+        pipelineWith(geometry).renderTree(doc, isSlot = predicate)
+        verify { geometry.invoke(any(), predicate, any(), any()) }
     }
 
     @Test
@@ -266,3 +255,7 @@ class ProjectGeometryTest {
         assertTrue(root.children[1] is PathLike, "unmatched sibling still projects to a PathLike")
     }
 }
+
+/** The real stages 1, 2 and 4 around an injected stage-3 [geometry]. */
+private fun pipelineWith(geometry: ProjectGeometry): VektorPipeline =
+    VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), geometry, RootFitToCanvas())

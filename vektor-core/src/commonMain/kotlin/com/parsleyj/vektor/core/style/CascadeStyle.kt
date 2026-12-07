@@ -48,7 +48,7 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * **Uniform stage-shape contract:** every issue-emitting [SvgDocument]
  * stage is `(input, IssueSink) -> output` — [ExpandUses], this stage,
- * and [ProjectGeometry] all end in an [IssueSink] so [renderTree] can
+ * and [ProjectGeometry] all end in an [IssueSink] so [VektorPipeline.renderTree] can
  * thread one shared sink through each. CascadeStyle accepts the sink to
  * match its peers but currently reports nothing; it may begin emitting
  * cascade diagnostics later without a signature change.

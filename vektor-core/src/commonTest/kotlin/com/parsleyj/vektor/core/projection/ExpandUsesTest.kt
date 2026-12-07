@@ -10,6 +10,7 @@ import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.NoopIssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -29,7 +30,6 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ExpandUses
 import com.parsleyj.vektor.core.projection.InliningExpandUses
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
@@ -301,7 +301,7 @@ class ExpandUsesTest {
                 use(href = "#missing")
             }
         val issues = mutableListOf<SvgIssue>()
-        val tree = doc.renderTree(onIssue = { issues += it })
+        val tree = VektorPipeline.renderTree(doc, onIssue = { issues += it })
         val root = assertIs<Container>(tree.single())
         val leaf = assertIs<PathLike>(root.children.single(), "the resolved use renders as the circle")
         assertNull(leaf.stroke)
@@ -316,7 +316,7 @@ class ExpandUsesTest {
                 clipPath(id = "c") { use(href = "#r") }
                 rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(clipPath = ClipPathValue.Ref("c")))
             }
-        val tree = doc.renderTree()
+        val tree = VektorPipeline.renderTree(doc)
         val root = assertIs<Container>(tree.single())
         val clipped = assertIs<PathLike>(root.children.single())
         val clip = clipped.clip.let(::assertNotNull)

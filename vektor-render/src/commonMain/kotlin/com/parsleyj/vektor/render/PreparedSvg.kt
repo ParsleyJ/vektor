@@ -5,14 +5,13 @@ import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.loadAssets
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.core.projection.toCanvas
 
 /**
  * A document made ready to draw: the async-loaded assets and the viewBox-space
@@ -60,7 +59,7 @@ public class PreparedSvg internal constructor(
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver? = null,
     ) {
-        SvgRenderer.draw(scope, tree.toCanvas(fit), textMeasurer, fontResolver)
+        SvgRenderer.draw(scope, VektorPipeline.toCanvas(tree, fit), textMeasurer, fontResolver)
     }
 
     /**
@@ -83,7 +82,7 @@ public class PreparedSvg internal constructor(
      * input the slot overlay walks to place slots, and the same instance
      * [drawCanvasTree] then draws (one `toCanvas` per fit).
      */
-    public fun canvasTree(fit: Affine): List<Renderable> = tree.toCanvas(fit)
+    public fun canvasTree(fit: Affine): List<Renderable> = VektorPipeline.toCanvas(tree, fit)
 }
 
 /**
@@ -119,7 +118,7 @@ public suspend fun prepareSvg(
 ): PreparedSvg {
     val decoder = SvgAwareImageDecoder(DefaultImageDecoder, resolver, fontResolver = fontResolver)
     val loaded = loadAssets(document, resolver, decoder, onIssue)
-    val tree = loaded.renderTree(isSlot, onIssue = onIssue)
+    val tree = VektorPipeline.renderTree(loaded, isSlot, onIssue = onIssue)
     reportDroppedEffectPrimitives(tree, onIssue)
     return PreparedSvg(loaded.root.viewBox, tree, loaded, decoder.decodedSvg)
 }
@@ -138,7 +137,7 @@ public fun prepareSvgUnloaded(
     isSlot: (SvgNode) -> Boolean = { false },
     onIssue: (SvgIssue) -> Unit = {},
 ): PreparedSvg {
-    val tree = document.renderTree(isSlot, onIssue = onIssue)
+    val tree = VektorPipeline.renderTree(document, isSlot, onIssue = onIssue)
     reportDroppedEffectPrimitives(tree, onIssue)
     return PreparedSvg(document.root.viewBox, tree, document)
 }

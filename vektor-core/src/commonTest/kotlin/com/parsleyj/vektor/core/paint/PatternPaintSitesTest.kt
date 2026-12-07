@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.paint
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.Rect
@@ -13,7 +14,6 @@ import com.parsleyj.vektor.core.model.SvgPattern
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.projection.Renderable
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.replace
 import com.parsleyj.vektor.testsupport.asContainer
@@ -69,7 +69,7 @@ class PatternPaintSitesTest {
                 ),
             )
         val issues = mutableListOf<SvgIssue>()
-        val renderables = doc.renderTree(onIssue = { issues += it })
+        val renderables = VektorPipeline.renderTree(doc, onIssue = { issues += it })
 
         assertTrue(issues.isEmpty(), "no issues expected; got $issues")
         val root = asContainer(renderables.single())
@@ -119,7 +119,7 @@ class PatternPaintSitesTest {
                 ),
             )
         val issues = mutableListOf<SvgIssue>()
-        val renderables = doc.renderTree(onIssue = { issues += it })
+        val renderables = VektorPipeline.renderTree(doc, onIssue = { issues += it })
         val root = asContainer(renderables.single())
         val leaf = asPathLike(root.children.single())
 
@@ -310,7 +310,7 @@ class PatternPaintSitesTest {
                 ),
             )
         val issues = mutableListOf<SvgIssue>()
-        val renderables = doc.renderTree(onIssue = { issues += it })
+        val renderables = VektorPipeline.renderTree(doc, onIssue = { issues += it })
 
         assertTrue(issues.isEmpty(), "E2E must not warn; got $issues")
         val root = asContainer(renderables.single())

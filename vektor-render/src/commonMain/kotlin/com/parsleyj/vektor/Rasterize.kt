@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.ImageDecoder
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.viewBoxFit
@@ -39,8 +40,6 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.anyNode
-import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.render.DefaultImageDecoder
 import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
@@ -153,7 +152,7 @@ public suspend fun rasterize(
             // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
             val svgDecoder = SvgAwareImageDecoder(DefaultImageDecoder, assetResolver, fontResolver = fontResolver)
             val loaded = loadAssets(document, assetResolver, imageDecoder ?: svgDecoder, collector::report)
-            val computed = loaded.renderTree(onIssue = collector::report)
+            val computed = VektorPipeline.renderTree(loaded, onIssue = collector::report)
             cache.put(cacheKey, computed, dependsOnFonts = svgDecoder.decodedSvg, fontResolver = fontResolver)
             computed
         }
@@ -182,7 +181,7 @@ public suspend fun rasterize(
         canvas = canvas,
         size = Size(geo.pixelWidth.toFloat(), geo.pixelHeight.toFloat()),
     ) {
-        SvgRenderer.draw(this, tree.toCanvas(fit), measurer, fontResolver)
+        SvgRenderer.draw(this, VektorPipeline.toCanvas(tree, fit), measurer, fontResolver)
     }
     return RasterizeResult(bitmap, collector.issues)
 }

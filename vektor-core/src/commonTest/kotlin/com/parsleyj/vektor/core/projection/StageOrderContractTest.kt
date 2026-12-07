@@ -8,6 +8,7 @@ import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +18,7 @@ import kotlin.test.assertTrue
 /**
  * Pipeline stage-order contract (#264): a raw un-expanded `<use>` reaching
  * stage 3 (projection) is a LOUD, collected Warning — not a silent empty
- * output. [renderTree] can never trip this (it always runs [ExpandUses]
+ * output. [VektorPipeline.renderTree] can never trip this (it always runs [ExpandUses]
  * first); invoking the stage directly is the trap the issue makes audible.
  */
 class StageOrderContractTest {
@@ -50,7 +51,7 @@ class StageOrderContractTest {
     @Test
     fun `renderTree runs the canonical order and never reports the stage-order warning`() {
         val issues = mutableListOf<SvgIssue>()
-        val out = docWithUse().renderTree(onIssue = { issues += it })
+        val out = VektorPipeline.renderTree(docWithUse(), onIssue = { issues += it })
 
         val root = assertIs<Container>(out.single())
         assertEquals(1, root.children.size, "the expanded <use> clone must render")

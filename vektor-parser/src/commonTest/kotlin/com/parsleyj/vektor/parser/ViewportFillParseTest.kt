@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -11,7 +12,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -174,7 +174,7 @@ class ViewportFillParseTest {
                         """<rect x="10" y="10" width="10" height="10" fill="red"/>""" +
                         """</svg>""",
                 )
-            val root = extractViewportFillRoot(result.doc.renderTree())
+            val root = extractViewportFillRoot(VektorPipeline.renderTree(result.doc))
             val vf =
                 when (val v = root.viewportFill) {
                     is ResolvedPaint.Solid -> v

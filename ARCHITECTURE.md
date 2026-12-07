@@ -60,10 +60,10 @@ package.
      │  VektorParser.parse()                 vektor-parser
      ▼
   SvgDocument  (immutable model)             vektor-core/model
-     │  renderTree()                         vektor-core/projection
+     │  VektorPipeline.renderTree()          vektor-core
      ▼
   List<Renderable>  (render tree)            vektor-core/projection
-     │  toCanvas(fit)
+     │  VektorPipeline.toCanvas(tree, fit)
      ▼
   ComposeCanvasRenderer → pixels / PNG       vektor-render
      │
@@ -121,7 +121,8 @@ by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 
 ### 3. Projection — `vektor-core/projection`
 
-Entry: `SvgDocument.renderTree(...)` in `projection/RenderTree.kt`. The engine is
+Entry: `VektorPipeline.renderTree(document, ...)` in `VektorPipeline.kt` (class
+`VektorPipeline`, called through its `Default` companion). The engine is
 `BasicShapesProjectGeometry` in `projection/ProjectGeometry.kt`, which owns only
 the *walk*: the memo cache, the recursion, and the node-type dispatch. Every
 per-concern lowering was split out (#267) into stateless collaborators that take
@@ -239,9 +240,10 @@ Things that appear everywhere and must be learned once:
 - **Per-module Koin isolation (ADR-0002)** — each module owns a private
   `internal` Koin container (`CoreKoin`, `ParserKoin`, `RenderKoin`); nothing
   resolves across module boundaries and Koin never appears in public API.
-  The parser exposes one public class (`VektorParser`) with constructor-injected
-  collaborators and tests pass Mokkery mocks (ADR-0030); core and render still
-  swap bindings via `vektor-test-support` until they migrate.
+  The parser and core each expose one public class (`VektorParser`,
+  `VektorPipeline`) with constructor-injected collaborators and tests pass
+  Mokkery mocks (ADR-0030); render still swaps bindings via
+  `vektor-test-support` until it migrates.
 - **The build DSL uses context parameters** (`context(scope: XScope)`), not
   extension receivers (ADR-0003). Every container builder has a "detached twin"
   on `Build` that returns the node un-appended, for use as edit payloads.

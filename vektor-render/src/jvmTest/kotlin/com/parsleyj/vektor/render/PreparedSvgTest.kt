@@ -14,6 +14,7 @@ import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.DataUriAssetResolver
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
@@ -27,8 +28,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.core.style.Style
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -83,7 +82,7 @@ class PreparedSvgTest {
         // explicit "PreparedSvg ≡ old chain" equivalence pin.
         val expected =
             runBlocking {
-                loadAssets(doc, DataUriAssetResolver(), DefaultImageDecoder).renderTree()
+                VektorPipeline.renderTree(loadAssets(doc, DataUriAssetResolver(), DefaultImageDecoder))
             }
 
         assertTrue(prepared.tree.isNotEmpty(), "prepared tree must project the document, not stay empty")
@@ -101,7 +100,7 @@ class PreparedSvgTest {
 
         // The synchronous seed must equal `renderTree` of the UNLOADED doc
         // (no loadAssets) — the immediate-render contract's frame-0 projection.
-        val expected = doc.renderTree()
+        val expected = VektorPipeline.renderTree(doc)
 
         assertTrue(prepared.tree.isNotEmpty(), "unloaded projection must be non-empty for a one-shape doc")
         assertEquals(expected, prepared.tree, "unloaded projection must equal renderTree of the unloaded document")
@@ -164,9 +163,9 @@ class PreparedSvgTest {
 
         assertTrue(canvasTree.isNotEmpty(), "canvasTree must be the fitted projection, not empty")
         assertEquals(
-            prepared.tree.toCanvas(fit),
+            VektorPipeline.toCanvas(prepared.tree, fit),
             canvasTree,
-            "canvasTree(fit) must equal tree.toCanvas(fit)",
+            "canvasTree(fit) must equal VektorPipeline.toCanvas(tree, fit)",
         )
     }
 

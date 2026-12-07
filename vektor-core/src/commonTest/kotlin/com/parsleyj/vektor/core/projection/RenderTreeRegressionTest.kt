@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.core.projection
 
 import com.parsleyj.vektor.build.circle
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -10,8 +11,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asPathLike
 import com.parsleyj.vektor.testsupport.svgDoc
@@ -20,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
- * Characterization regression: [SvgDocument.renderTree] output is
+ * Characterization regression: [VektorPipeline.renderTree] output is
  * viewBox-space only — no canvas-fit transform is applied at this stage.
  *
  * These tests are expected to **pass today** (the viewBox fit must not change
@@ -37,7 +36,7 @@ class RenderTreeRegressionTest {
                 circle(cx = 100f, cy = 100f, r = 80f)
             }
 
-        val tree = doc.renderTree()
+        val tree = VektorPipeline.renderTree(doc)
 
         // Output: one root Container wrapping one PathLike.
         assertEquals(1, tree.size, "expected one root Container")
@@ -67,8 +66,8 @@ class RenderTreeRegressionTest {
                 circle(cx = 100f, cy = 100f, r = 80f)
             }
 
-        val tree1 = doc.renderTree()
-        val tree2 = doc.renderTree()
+        val tree1 = VektorPipeline.renderTree(doc)
+        val tree2 = VektorPipeline.renderTree(doc)
 
         // Both calls must produce structurally identical results.
         assertEquals(1, tree1.size)
@@ -92,7 +91,7 @@ class RenderTreeRegressionTest {
             svgDoc(viewBox = Rect(0f, 0f, 1000f, 1000f)) {
                 circle(cx = 500f, cy = 500f, r = 100f)
             }
-        val tree = doc.renderTree()
+        val tree = VektorPipeline.renderTree(doc)
         val root = asContainer(tree.single())
         assertEquals(
             Affine.identity(),
