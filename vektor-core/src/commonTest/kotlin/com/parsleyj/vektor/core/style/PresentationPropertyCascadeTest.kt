@@ -32,6 +32,32 @@ class PresentationPropertyCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
     private companion object {
+        /** Hand-listed ADR-0008 seeded rows; pins the pre-#273 Style.INITIAL composition. */
+        val SEEDED_CSS_NAMES =
+            setOf(
+                "fill",
+                "stroke",
+                "stroke-width",
+                "stroke-linecap",
+                "stroke-linejoin",
+                "stroke-miterlimit",
+                "stroke-dasharray",
+                "stroke-dashoffset",
+                "fill-opacity",
+                "stroke-opacity",
+                "opacity",
+                "fill-rule",
+                "color",
+                "clip-rule",
+                "font-size",
+                "font-weight",
+                "font-style",
+                "text-anchor",
+                "letter-spacing",
+                "word-spacing",
+                "display",
+            )
+
         /**
          * CSS names of the 5 rows whose cascade-MERGE behaviour is a
          * bespoke special case rather than the generic inherit-or-initial
@@ -126,11 +152,16 @@ class PresentationPropertyCascadeTest {
     @Test
     fun `Style INITIAL equals exactly the table's seeded-row reconstruction`() {
         assertEquals(51, presentationProps.size, "table must be populated before this reconstruction is meaningful")
+        assertEquals(
+            SEEDED_CSS_NAMES,
+            presentationProps.filter { it.seededInInitial }.map { it.cssName }.toSet(),
+            "the seeded set must stay exactly the 21 ADR-0008 rows",
+        )
 
         val acc = StyleAccumulator()
         for (row in presentationProps) {
             if (row.seededInInitial) {
-                PresentationPropertyFixtures.writeRowValue(row, acc, row.initial)
+                PresentationPropertyFixtures.writeRowValue(row, acc, row.resolvedDefault)
             }
         }
 

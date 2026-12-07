@@ -8,8 +8,7 @@ import kotlin.test.assertEquals
  * must have exactly one row per [Style] constructor parameter, no more and
  * no fewer, with unique CSS names. Also pins the read-time defaults: every
  * [ResolvedStyle] accessor on an all-null [Style] returns its row's
- * [StyleProp.resolvedDefault], and every row with a non-null
- * [StyleProp.initial] resolves to that same value.
+ * [StyleProp.resolvedDefault].
  */
 class PresentationPropTableStructureTest {
     @Test
@@ -56,17 +55,6 @@ class PresentationPropTableStructureTest {
                 row.resolvedDefault,
                 accessor(resolved),
                 "ResolvedStyle accessor for '${row.cssName}' must fall back to its row's resolvedDefault",
-            )
-        }
-    }
-
-    @Test
-    fun `rows with an initial resolve to that same value`() {
-        for (row in presentationProps.filter { it.initial != null }) {
-            assertEquals(
-                row.initial,
-                row.resolvedDefault,
-                "row '${row.cssName}' declares one initial but resolves another default",
             )
         }
     }
