@@ -11,9 +11,10 @@ import kotlinx.collections.immutable.ImmutableList
  *
  * A row carries everything the shared cascade/`INITIAL`/`<use>`-fold
  * loops need to treat a `Style` field generically: its CSS name, a
- * get-lens onto the field, whether it inherits, its SVG initial value,
- * whether it is seeded into [Style.INITIAL], the [resolvedDefault]
- * [ResolvedStyle] falls back to when the field is null, and a [writeInto] that
+ * get-lens onto the field, whether it inherits, whether it is seeded
+ * into [Style.INITIAL], the [resolvedDefault] [ResolvedStyle] falls back
+ * to when the field is null (and, for seeded rows, the value written
+ * into [Style.INITIAL]), and a [writeInto] that
  * writes a value into a mutable [StyleAccumulator] so those loops
  * allocate O(1) per node instead of chaining `copy()` calls.
  *
@@ -22,7 +23,6 @@ import kotlinx.collections.immutable.ImmutableList
  * @param D the type of [resolvedDefault]: `T` for rows [ResolvedStyle]
  *   defaults, `Nothing?` for rows it passes through as nullable.
  */
-@Suppress("LongParameterList") // one descriptor row; every call site passes all seven by name
 internal class StyleProp<T, out D : T?>(
     /** The CSS property name (e.g. `stroke-width`), authoritative for cross-module linkage. */
     val cssName: String,
@@ -44,16 +44,6 @@ internal class StyleProp<T, out D : T?>(
      */
     val seededInInitial: Boolean,
     /**
-     * The SVG initial value (from [SvgInitialValues]); `null` for the
-     * null-is-initial fields (`clipPath`, `clip`, `filter`, `mask`,
-     * `fontFamily`, `markerStart`/`markerMid`/`markerEnd`,
-     * `transformOrigin`, `viewportFill`), whose "initial" has no non-null
-     * encoding, and for `maskType`, `writingMode`, `dominantBaseline` and
-     * `alignmentBaseline`, whose non-null initial lives only in
-     * [resolvedDefault].
-     */
-    val initial: T?,
-    /**
      * The value [ResolvedStyle] supplies when this row's field is null —
      * the single home of every read-time default, including the
      * null-propagation rows not seeded into [Style.INITIAL]. `null` only
@@ -71,7 +61,6 @@ internal val fillProp =
         cssName = "fill",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.FILL,
         resolvedDefault = SvgInitialValues.FILL,
         get = { it.fill },
         writeInto = { acc, v -> acc.fill = v },
@@ -82,7 +71,6 @@ internal val strokeProp =
         cssName = "stroke",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE,
         resolvedDefault = SvgInitialValues.STROKE,
         get = { it.stroke },
         writeInto = { acc, v -> acc.stroke = v },
@@ -93,7 +81,6 @@ internal val strokeWidthProp =
         cssName = "stroke-width",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_WIDTH,
         resolvedDefault = SvgInitialValues.STROKE_WIDTH,
         get = { it.strokeWidth },
         writeInto = { acc, v -> acc.strokeWidth = v },
@@ -104,7 +91,6 @@ internal val strokeLineCapProp =
         cssName = "stroke-linecap",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_LINE_CAP,
         resolvedDefault = SvgInitialValues.STROKE_LINE_CAP,
         get = { it.strokeLineCap },
         writeInto = { acc, v -> acc.strokeLineCap = v },
@@ -115,7 +101,6 @@ internal val strokeLineJoinProp =
         cssName = "stroke-linejoin",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_LINE_JOIN,
         resolvedDefault = SvgInitialValues.STROKE_LINE_JOIN,
         get = { it.strokeLineJoin },
         writeInto = { acc, v -> acc.strokeLineJoin = v },
@@ -126,7 +111,6 @@ internal val strokeMiterLimitProp =
         cssName = "stroke-miterlimit",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_MITER_LIMIT,
         resolvedDefault = SvgInitialValues.STROKE_MITER_LIMIT,
         get = { it.strokeMiterLimit },
         writeInto = { acc, v -> acc.strokeMiterLimit = v },
@@ -137,7 +121,6 @@ internal val strokeDashArrayProp =
         cssName = "stroke-dasharray",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_DASH_ARRAY,
         resolvedDefault = SvgInitialValues.STROKE_DASH_ARRAY,
         get = { it.strokeDashArray },
         writeInto = { acc, v -> acc.strokeDashArray = v },
@@ -148,7 +131,6 @@ internal val strokeDashOffsetProp =
         cssName = "stroke-dashoffset",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_DASH_OFFSET,
         resolvedDefault = SvgInitialValues.STROKE_DASH_OFFSET,
         get = { it.strokeDashOffset },
         writeInto = { acc, v -> acc.strokeDashOffset = v },
@@ -159,7 +141,6 @@ internal val fillOpacityProp =
         cssName = "fill-opacity",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.FILL_OPACITY,
         resolvedDefault = SvgInitialValues.FILL_OPACITY,
         get = { it.fillOpacity },
         writeInto = { acc, v -> acc.fillOpacity = v },
@@ -170,7 +151,6 @@ internal val strokeOpacityProp =
         cssName = "stroke-opacity",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.STROKE_OPACITY,
         resolvedDefault = SvgInitialValues.STROKE_OPACITY,
         get = { it.strokeOpacity },
         writeInto = { acc, v -> acc.strokeOpacity = v },
@@ -181,7 +161,6 @@ internal val opacityProp =
         cssName = "opacity",
         inherited = false,
         seededInInitial = true,
-        initial = SvgInitialValues.OPACITY,
         resolvedDefault = SvgInitialValues.OPACITY,
         get = { it.opacity },
         writeInto = { acc, v -> acc.opacity = v },
@@ -192,7 +171,6 @@ internal val fillRuleProp =
         cssName = "fill-rule",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.FILL_RULE,
         resolvedDefault = SvgInitialValues.FILL_RULE,
         get = { it.fillRule },
         writeInto = { acc, v -> acc.fillRule = v },
@@ -203,7 +181,6 @@ internal val colorProp =
         cssName = "color",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.COLOR,
         resolvedDefault = SvgInitialValues.COLOR,
         get = { it.color },
         writeInto = { acc, v -> acc.color = v },
@@ -214,7 +191,6 @@ internal val clipPathProp =
         cssName = "clip-path",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.clipPath },
         writeInto = { acc, v -> acc.clipPath = v },
@@ -225,7 +201,6 @@ internal val clipProp =
         cssName = "clip",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.clip },
         writeInto = { acc, v -> acc.clip = v },
@@ -236,7 +211,6 @@ internal val clipRuleProp =
         cssName = "clip-rule",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.CLIP_RULE,
         resolvedDefault = SvgInitialValues.CLIP_RULE,
         get = { it.clipRule },
         writeInto = { acc, v -> acc.clipRule = v },
@@ -247,7 +221,6 @@ internal val filterProp =
         cssName = "filter",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.filter },
         writeInto = { acc, v -> acc.filter = v },
@@ -258,7 +231,6 @@ internal val maskProp =
         cssName = "mask",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.mask },
         writeInto = { acc, v -> acc.mask = v },
@@ -269,7 +241,6 @@ internal val maskTypeProp =
         cssName = "mask-type",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = SvgInitialValues.MASK_TYPE,
         get = { it.maskType },
         writeInto = { acc, v -> acc.maskType = v },
@@ -280,7 +251,6 @@ internal val fontFamilyProp =
         cssName = "font-family",
         inherited = true,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.fontFamily },
         writeInto = { acc, v -> acc.fontFamily = v },
@@ -291,7 +261,6 @@ internal val fontSizeProp =
         cssName = "font-size",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.FONT_SIZE,
         resolvedDefault = SvgInitialValues.FONT_SIZE,
         get = { it.fontSize },
         writeInto = { acc, v -> acc.fontSize = v },
@@ -302,7 +271,6 @@ internal val fontWeightProp =
         cssName = "font-weight",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.FONT_WEIGHT,
         resolvedDefault = SvgInitialValues.FONT_WEIGHT,
         get = { it.fontWeight },
         writeInto = { acc, v -> acc.fontWeight = v },
@@ -313,7 +281,6 @@ internal val fontStyleProp =
         cssName = "font-style",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.FONT_STYLE,
         resolvedDefault = SvgInitialValues.FONT_STYLE,
         get = { it.fontStyle },
         writeInto = { acc, v -> acc.fontStyle = v },
@@ -324,7 +291,6 @@ internal val fontStretchProp =
         cssName = "font-stretch",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.FONT_STRETCH,
         resolvedDefault = SvgInitialValues.FONT_STRETCH,
         get = { it.fontStretch },
         writeInto = { acc, v -> acc.fontStretch = v },
@@ -335,7 +301,6 @@ internal val fontVariantProp =
         cssName = "font-variant",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.FONT_VARIANT,
         resolvedDefault = SvgInitialValues.FONT_VARIANT,
         get = { it.fontVariant },
         writeInto = { acc, v -> acc.fontVariant = v },
@@ -346,7 +311,6 @@ internal val fontKerningProp =
         cssName = "font-kerning",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.FONT_KERNING,
         resolvedDefault = SvgInitialValues.FONT_KERNING,
         get = { it.fontKerning },
         writeInto = { acc, v -> acc.fontKerning = v },
@@ -357,7 +321,6 @@ internal val textAnchorProp =
         cssName = "text-anchor",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.TEXT_ANCHOR,
         resolvedDefault = SvgInitialValues.TEXT_ANCHOR,
         get = { it.textAnchor },
         writeInto = { acc, v -> acc.textAnchor = v },
@@ -368,7 +331,6 @@ internal val textDecorationProp =
         cssName = "text-decoration",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.TEXT_DECORATION,
         resolvedDefault = SvgInitialValues.TEXT_DECORATION,
         get = { it.textDecoration },
         writeInto = { acc, v -> acc.textDecoration = v },
@@ -379,7 +341,6 @@ internal val letterSpacingProp =
         cssName = "letter-spacing",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.LETTER_SPACING,
         resolvedDefault = SvgInitialValues.LETTER_SPACING,
         get = { it.letterSpacing },
         writeInto = { acc, v -> acc.letterSpacing = v },
@@ -390,7 +351,6 @@ internal val wordSpacingProp =
         cssName = "word-spacing",
         inherited = true,
         seededInInitial = true,
-        initial = SvgInitialValues.WORD_SPACING,
         resolvedDefault = SvgInitialValues.WORD_SPACING,
         get = { it.wordSpacing },
         writeInto = { acc, v -> acc.wordSpacing = v },
@@ -401,7 +361,6 @@ internal val baselineShiftProp =
         cssName = "baseline-shift",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.BASELINE_SHIFT,
         resolvedDefault = SvgInitialValues.BASELINE_SHIFT,
         get = { it.baselineShift },
         writeInto = { acc, v -> acc.baselineShift = v },
@@ -412,7 +371,6 @@ internal val mixBlendModeProp =
         cssName = "mix-blend-mode",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.MIX_BLEND_MODE,
         resolvedDefault = SvgInitialValues.MIX_BLEND_MODE,
         get = { it.mixBlendMode },
         writeInto = { acc, v -> acc.mixBlendMode = v },
@@ -423,7 +381,6 @@ internal val isolationProp =
         cssName = "isolation",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.ISOLATION,
         resolvedDefault = SvgInitialValues.ISOLATION,
         get = { it.isolation },
         writeInto = { acc, v -> acc.isolation = v },
@@ -434,7 +391,6 @@ internal val overflowProp =
         cssName = "overflow",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.OVERFLOW,
         resolvedDefault = SvgInitialValues.OVERFLOW,
         get = { it.overflow },
         writeInto = { acc, v -> acc.overflow = v },
@@ -445,7 +401,6 @@ internal val displayProp =
         cssName = "display",
         inherited = false,
         seededInInitial = true,
-        initial = SvgInitialValues.DISPLAY,
         resolvedDefault = SvgInitialValues.DISPLAY,
         get = { it.display },
         writeInto = { acc, v -> acc.display = v },
@@ -456,7 +411,6 @@ internal val visibilityProp =
         cssName = "visibility",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.VISIBILITY,
         resolvedDefault = SvgInitialValues.VISIBILITY,
         get = { it.visibility },
         writeInto = { acc, v -> acc.visibility = v },
@@ -467,7 +421,6 @@ internal val paintOrderProp =
         cssName = "paint-order",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.PAINT_ORDER,
         resolvedDefault = SvgInitialValues.PAINT_ORDER,
         get = { it.paintOrder },
         writeInto = { acc, v -> acc.paintOrder = v },
@@ -478,7 +431,6 @@ internal val markerStartProp =
         cssName = "marker-start",
         inherited = true,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.markerStart },
         writeInto = { acc, v -> acc.markerStart = v },
@@ -489,7 +441,6 @@ internal val markerMidProp =
         cssName = "marker-mid",
         inherited = true,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.markerMid },
         writeInto = { acc, v -> acc.markerMid = v },
@@ -500,7 +451,6 @@ internal val markerEndProp =
         cssName = "marker-end",
         inherited = true,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.markerEnd },
         writeInto = { acc, v -> acc.markerEnd = v },
@@ -511,7 +461,6 @@ internal val imageRenderingProp =
         cssName = "image-rendering",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.IMAGE_RENDERING,
         resolvedDefault = SvgInitialValues.IMAGE_RENDERING,
         get = { it.imageRendering },
         writeInto = { acc, v -> acc.imageRendering = v },
@@ -522,7 +471,6 @@ internal val shapeRenderingProp =
         cssName = "shape-rendering",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.SHAPE_RENDERING,
         resolvedDefault = SvgInitialValues.SHAPE_RENDERING,
         get = { it.shapeRendering },
         writeInto = { acc, v -> acc.shapeRendering = v },
@@ -533,7 +481,6 @@ internal val transformOriginProp =
         cssName = "transform-origin",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.transformOrigin },
         writeInto = { acc, v -> acc.transformOrigin = v },
@@ -544,7 +491,6 @@ internal val directionProp =
         cssName = "direction",
         inherited = true,
         seededInInitial = false,
-        initial = SvgInitialValues.DIRECTION,
         resolvedDefault = SvgInitialValues.DIRECTION,
         get = { it.direction },
         writeInto = { acc, v -> acc.direction = v },
@@ -555,7 +501,6 @@ internal val writingModeProp =
         cssName = "writing-mode",
         inherited = true,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = SvgInitialValues.WRITING_MODE,
         get = { it.writingMode },
         writeInto = { acc, v -> acc.writingMode = v },
@@ -566,7 +511,6 @@ internal val dominantBaselineProp =
         cssName = "dominant-baseline",
         inherited = true,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = SvgInitialValues.DOMINANT_BASELINE,
         get = { it.dominantBaseline },
         writeInto = { acc, v -> acc.dominantBaseline = v },
@@ -577,7 +521,6 @@ internal val alignmentBaselineProp =
         cssName = "alignment-baseline",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = SvgInitialValues.ALIGNMENT_BASELINE,
         get = { it.alignmentBaseline },
         writeInto = { acc, v -> acc.alignmentBaseline = v },
@@ -588,7 +531,6 @@ internal val unicodeBidiProp =
         cssName = "unicode-bidi",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.UNICODE_BIDI,
         resolvedDefault = SvgInitialValues.UNICODE_BIDI,
         get = { it.unicodeBidi },
         writeInto = { acc, v -> acc.unicodeBidi = v },
@@ -599,7 +541,6 @@ internal val vectorEffectProp =
         cssName = "vector-effect",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.VECTOR_EFFECT,
         resolvedDefault = SvgInitialValues.VECTOR_EFFECT,
         get = { it.vectorEffect },
         writeInto = { acc, v -> acc.vectorEffect = v },
@@ -610,7 +551,6 @@ internal val viewportFillProp =
         cssName = "viewport-fill",
         inherited = false,
         seededInInitial = false,
-        initial = null,
         resolvedDefault = null,
         get = { it.viewportFill },
         writeInto = { acc, v -> acc.viewportFill = v },
@@ -621,7 +561,6 @@ internal val viewportFillOpacityProp =
         cssName = "viewport-fill-opacity",
         inherited = false,
         seededInInitial = false,
-        initial = SvgInitialValues.VIEWPORT_FILL_OPACITY,
         resolvedDefault = SvgInitialValues.VIEWPORT_FILL_OPACITY,
         get = { it.viewportFillOpacity },
         writeInto = { acc, v -> acc.viewportFillOpacity = v },
@@ -632,7 +571,7 @@ internal val viewportFillOpacityProp =
  * constructor parameter, ordered to match that constructor.
  *
  * Five rows (`fill`, `stroke`, `opacity`, `color`, `viewport-fill`) carry
- * accurate metadata (css name / inherited / seededInInitial / initial /
+ * accurate metadata (css name / inherited / seededInInitial / resolvedDefault /
  * get-lens / writeInto) like every other row, but the cascade merge and
  * the `<use>` fold treat them as explicit specials rather than folding
  * them through the generic loop — see [CascadeStyle] and

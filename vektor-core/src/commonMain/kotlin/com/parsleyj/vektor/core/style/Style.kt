@@ -682,7 +682,7 @@ public data class Style(
 }
 
 /**
- * Builds [Style.INITIAL] by writing each seeded row's [StyleProp.initial]
+ * Builds [Style.INITIAL] by writing each seeded row's [StyleProp.resolvedDefault]
  * into a fresh [StyleAccumulator] and materialising it once — the single
  * table-driven source for the 21 fields ADR-0008 marks
  * [StyleProp.seededInInitial]; every other field stays `null`, matching
@@ -699,7 +699,7 @@ private fun buildInitialStyle(): Style {
 }
 
 /**
- * Writes one seeded row's [StyleProp.initial] into [acc]. A file-level
+ * Writes one seeded row's [StyleProp.resolvedDefault] into [acc]. A file-level
  * helper (not inlined into [buildInitialStyle]'s loop body) so the
  * per-row type parameter `T` of [StyleProp] stays scoped to a single
  * call, per the no-local-functions house rule.
@@ -708,7 +708,7 @@ private fun <T> writeInitialRow(
     row: StyleProp<T, *>,
     acc: StyleAccumulator,
 ) {
-    row.writeInto(acc, row.initial)
+    row.writeInto(acc, row.resolvedDefault)
 }
 
 /**
