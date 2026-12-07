@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  * viewBox user-space coordinates into [canvasSize] pixel coordinates.
  *
  * Unlike its headless sibling (`headlessContentFit` in the render module's
- * `Rasterize.kt`, which honours the document's own `preserveAspectRatio` via
+ * `VektorRasterizer.kt`, which honours the document's own `preserveAspectRatio` via
  * `viewBoxFit`), the Compose adapter does **not** consult
  * `preserveAspectRatio`: fit is
  * driven entirely by the caller-supplied [contentScale] and [alignment], for
