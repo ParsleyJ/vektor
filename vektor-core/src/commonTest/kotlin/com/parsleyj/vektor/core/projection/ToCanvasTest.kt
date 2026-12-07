@@ -1,7 +1,6 @@
 package com.parsleyj.vektor.core.projection
 
-import com.parsleyj.vektor.core.CoreKoin
-import com.parsleyj.vektor.core.coreToCanvasModule
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
@@ -16,12 +15,15 @@ import com.parsleyj.vektor.core.projection.RootFitToCanvas
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
-import com.parsleyj.vektor.core.projection.toCanvas
 import com.parsleyj.vektor.core.style.FillRule
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.testsupport.assertAffine
-import com.parsleyj.vektor.testsupport.withModuleOverride
+import dev.mokkery.answering.returns
+import dev.mokkery.every
+import dev.mokkery.matcher.any
+import dev.mokkery.mock
+import dev.mokkery.verify
 import kotlinx.collections.immutable.persistentListOf
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -30,7 +32,7 @@ import kotlin.test.fail
 
 /**
  * Contracts for [RootFitToCanvas] — pipeline stage 4 — and the public
- * [List.toCanvas] extension that resolves it through [CoreKoin].
+ * [VektorPipeline.toCanvas], which delegates to its injected [ToCanvas].
  *
  * Structural invariants:
  * - [RootFitToCanvas] composes `fit ∘ root.ctm` for each root-level
@@ -38,8 +40,8 @@ import kotlin.test.fail
  *   are reference-preserved (their own CTMs are unchanged).
  * - When multiple roots are present all of them receive the fit.
  * - An identity fit leaves every CTM unchanged (structurally equal).
- * - The public [List.toCanvas] extension resolves [ToCanvas] through
- *   [CoreKoin] — overriding the binding yields the override's behavior.
+ * - [VektorPipeline.toCanvas] delegates to its constructor-injected
+ *   [ToCanvas]; a mock there yields the mock's result.
  *
  * Composition order: fit ∘ rootCtm means `fit * rootCtm` (fit maps
  * viewBox space → canvas space, applied after node-local transforms).
@@ -222,17 +224,17 @@ class ToCanvasTest {
         assertEquals(0, result.size, "empty input must produce empty output")
     }
 
-    // ---- List.toCanvas integration (Koin binding) ------------------------------
+    // ---- VektorPipeline.toCanvas (default instance and injection) ------------------------------
 
     @Test
-    fun `List-toCanvas resolves ToCanvas from CoreKoin and applies the fit`() {
-        // Default binding is RootFitToCanvas; verify the extension
-        // plumbs through the Koin container correctly.
+    fun `default VektorPipeline toCanvas applies the root fit`() {
+        // Default binding is RootFitToCanvas; verify the default
+        // instance is wired from the Koin container correctly.
         val ctm = Affine.translate(10f, 0f)
         val root = makePathLike(ctm)
         val fit = Affine.scale(2f, 2f)
 
-        val result = listOf<Renderable>(root).toCanvas(fit)
+        val result = VektorPipeline.toCanvas(listOf<Renderable>(root), fit)
 
         assertEquals(1, result.size)
         // fit * ctm = scale(2,2) * translate(10,0) = Affine(2,0,0,2,20,0)
@@ -244,38 +246,21 @@ class ToCanvasTest {
             e = 20f,
             f = 0f,
             actual = result[0].ctm,
-            label = "toCanvas extension via Koin",
+            label = "default VektorPipeline.toCanvas",
         )
     }
 
     @Test
-    fun `List-toCanvas delegates to an overridden ToCanvas binding`() {
-        // Substitute a recording stub that always returns an empty list.
-        var capturedFit: Affine? = null
-        val stub =
-            ToCanvas { _, fit ->
-                capturedFit = fit
-                emptyList()
-            }
+    fun `toCanvas delegates to the injected ToCanvas`() {
+        val toCanvas = mock<ToCanvas>()
+        every { toCanvas.invoke(any(), any()) } returns emptyList()
         val fit = Affine.scale(5f, 5f)
-        val root = makePathLike(Affine.identity())
+        val tree = listOf<Renderable>(makePathLike(Affine.identity()))
+        val pipeline = VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), mock<ProjectGeometry>(), toCanvas)
 
-        // Restore via coreToCanvasModule: ToCanvas is bound there, not in
-        // corePipelineModule (issue #59 split it out of the projection stages).
-        withModuleOverride(CoreKoin.koin, coreToCanvasModule, module { single<ToCanvas> { stub } }) {
-            val result = listOf<Renderable>(root).toCanvas(fit)
-            assertEquals(0, result.size, "stub must have been called")
-            assertNotNull(capturedFit, "fit must be forwarded to the stub")
-            assertAffine(
-                a = 5f,
-                b = 0f,
-                c = 0f,
-                d = 5f,
-                e = 0f,
-                f = 0f,
-                actual = capturedFit,
-                label = "captured fit",
-            )
-        }
+        val result = pipeline.toCanvas(tree, fit)
+
+        assertEquals(0, result.size, "the injected ToCanvas must have produced the result")
+        verify { toCanvas.invoke(tree, fit) }
     }
 }

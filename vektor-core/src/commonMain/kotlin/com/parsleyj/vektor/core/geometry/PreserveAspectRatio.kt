@@ -106,7 +106,7 @@ public data class PreserveAspectRatio(
  *   `(canvas.width − viewBox.width * sx) / 2`, `XMAX` →
  *   `canvas.width − viewBox.width * sx` (and symmetrically for Y).
  *
- * Passing this affine to [List.toCanvas] maps a viewBox-space [Renderable]
+ * Passing this affine to [VektorPipeline.toCanvas] maps a viewBox-space [Renderable]
  * tree into canvas space ready for rendering.
  *
  * @param viewBox The `viewBox` declared on the `<svg>` element.

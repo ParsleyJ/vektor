@@ -17,14 +17,14 @@ import org.koin.dsl.module
 
 /**
  * Default bindings for the three [SvgDocument] projection stages run by
- * [renderTree], in order: [ExpandUses] → [CascadeStyle] →
+ * [VektorPipeline.renderTree], in order: [ExpandUses] → [CascadeStyle] →
  * [ProjectGeometry]. Each is uniformly `(input, IssueSink) -> output`
  * (the default bindings are the real walkers, not identity stubs).
  *
  * [ToCanvas] is deliberately NOT bound here — it is not a projection
- * stage; see [coreToCanvasModule]. Tests substitute a stage by loading
- * an override module into [CoreKoin.koin] and restoring this module
- * afterwards.
+ * stage; see [coreToCanvasModule]. `VektorPipeline.Default` takes every
+ * stage from this container by constructor; tests build a
+ * [VektorPipeline] with mocks instead (ADR-0030).
  */
 internal val corePipelineModule: Module =
     module {
@@ -33,7 +33,8 @@ internal val corePipelineModule: Module =
         // The per-subtree projection memo (issue #75): a process-lifetime
         // single so its cache survives across renderTree() calls on
         // different SvgDocument instances that share subtrees. Tests
-        // substitute a counting/disabled cache by overriding this binding.
+        // inject a counting/disabled cache through VektorPipeline's
+        // constructor instead.
         single { ProjectionCache() }
         single<ProjectGeometry> { BasicShapesProjectGeometry(get()) }
     }
@@ -46,12 +47,11 @@ internal val corePipelineModule: Module =
  * viewBox-space [Renderable] tree into canvas space via a fit affine.
  * It differs from the three projection stages on every axis —
  * a different input type (`List<Renderable>`, not [SvgDocument]),
- * a different call site (the [List.toCanvas] extension, not
- * [renderTree]), and a different memo lifetime (recomputed per
+ * a different call site ([VektorPipeline.toCanvas], not
+ * [VektorPipeline.renderTree]), and a different memo lifetime (recomputed per
  * canvas-size change, while the projection tree is memoized per
  * document). It is kept in its own Koin module of the same container
- * so [List.toCanvas]'s `get<ToCanvas>()` still resolves while the
- * binding remains substitutable per environment.
+ * so `VektorPipeline.Default` still resolves it from one container.
  */
 internal val coreToCanvasModule: Module =
     module {

@@ -3,8 +3,7 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.build.circle
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.CoreKoin
-import com.parsleyj.vektor.core.corePipelineModule
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -20,13 +19,11 @@ import com.parsleyj.vektor.core.projection.ProjectionCache
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.svgDoc
-import com.parsleyj.vektor.testsupport.withModuleOverride
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -71,7 +68,7 @@ class ViewportCulledProjectionTest {
 
     /**
      * Run [doc] through the full cascade/expand/project pipeline with
-     * a specific [cache] and optional [viewport], via Koin override so the
+     * a specific [cache] and optional [viewport], built by constructor so the
      * same counting cache is used throughout.
      */
     private fun projectWith(
@@ -79,14 +76,12 @@ class ViewportCulledProjectionTest {
         doc: SvgDocument,
         viewport: Rect? = null,
     ): List<Renderable> =
-        withModuleOverride(
-            CoreKoin.koin,
-            corePipelineModule,
-            module {
-                single { cache }
-                single<ProjectGeometry> { BasicShapesProjectGeometry(get()) }
-            },
-        ) { doc.renderTree(viewport = viewport) }
+        VektorPipeline(
+            InliningExpandUses(),
+            InheritingCascadeStyle(),
+            BasicShapesProjectGeometry(cache),
+            RootFitToCanvas(),
+        ).renderTree(doc, viewport = viewport)
 
     /**
      * Recursively collect every [PathLike.nodeId] from the projected tree.
@@ -113,8 +108,8 @@ class ViewportCulledProjectionTest {
                 circle(cx = 70f, cy = 50f, r = 10f)
             }
 
-        val defaultTree = doc.renderTree()
-        val explicitNull = doc.renderTree(viewport = null)
+        val defaultTree = VektorPipeline.renderTree(doc)
+        val explicitNull = VektorPipeline.renderTree(doc, viewport = null)
 
         assertEquals(
             defaultTree,
@@ -135,8 +130,8 @@ class ViewportCulledProjectionTest {
         // A viewport that exactly matches the viewBox: nothing can be outside it.
         val coveringViewport = Rect(0f, 0f, 100f, 100f)
 
-        val noViewportTree = doc.renderTree()
-        val coveringTree = doc.renderTree(viewport = coveringViewport)
+        val noViewportTree = VektorPipeline.renderTree(doc)
+        val coveringTree = VektorPipeline.renderTree(doc, viewport = coveringViewport)
 
         assertEquals(
             noViewportTree,
@@ -175,7 +170,7 @@ class ViewportCulledProjectionTest {
         // Viewport covers only the left 80 units of the 200-wide viewBox.
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
 
-        val projected = doc.renderTree(viewport = viewport)
+        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
         val nodeIds = collectPathLikeNodeIds(projected)
 
         assertNotNull(
@@ -217,7 +212,7 @@ class ViewportCulledProjectionTest {
 
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
 
-        val projected = doc.renderTree(viewport = viewport)
+        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
         val nodeIds = collectPathLikeNodeIds(projected)
 
         assertNotNull(
@@ -288,7 +283,7 @@ class ViewportCulledProjectionTest {
         // but its stroke bounds [75,101) straddle the edge.
         val viewport = Rect(x = 0f, y = 0f, width = 80f, height = 100f)
 
-        val projected = doc.renderTree(viewport = viewport)
+        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
         val nodeIds = collectPathLikeNodeIds(projected)
 
         assertNotNull(
@@ -409,7 +404,7 @@ class ViewportCulledProjectionTest {
         // Viewport covers x∈[0,100) — the first ~10% of the 1000-unit viewBox.
         val viewport = Rect(x = 0f, y = 0f, width = 100f, height = 20f)
 
-        val projected = doc.renderTree(viewport = viewport)
+        val projected = VektorPipeline.renderTree(doc, viewport = viewport)
         val leafCount = countPathLikes(projected)
 
         assertEquals(
@@ -426,10 +421,10 @@ class ViewportCulledProjectionTest {
         val viewport = Rect(x = 0f, y = 0f, width = 100f, height = 20f)
 
         val doc1000 = buildFlatLeafDoc(1000)
-        val count1000 = countPathLikes(doc1000.renderTree(viewport = viewport))
+        val count1000 = countPathLikes(VektorPipeline.renderTree(doc1000, viewport = viewport))
 
         val doc4000 = buildFlatLeafDoc(4000)
-        val count4000 = countPathLikes(doc4000.renderTree(viewport = viewport))
+        val count4000 = countPathLikes(VektorPipeline.renderTree(doc4000, viewport = viewport))
 
         assertEquals(
             count1000,

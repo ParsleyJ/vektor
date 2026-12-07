@@ -3,6 +3,7 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.g
 import com.parsleyj.vektor.build.rect
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asTextLike
@@ -37,7 +38,7 @@ class AnchorHrefProjectionTest {
                 }
             }
 
-        val root = asContainer(doc.renderTree().single())
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
         val anchorContainer = asContainer(root.children.single())
 
         assertEquals(
@@ -56,7 +57,7 @@ class AnchorHrefProjectionTest {
                 }
             }
 
-        val root = asContainer(doc.renderTree().single())
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
         val plainGroup = asContainer(root.children.single())
 
         assertNull(plainGroup.href, "an ordinary <g> (no href) must project a null Container.href")
@@ -74,7 +75,7 @@ class AnchorHrefProjectionTest {
                 Build.text(x = 0f, y = 0f, runs = persistentListOf(anchoredTspan)),
             )
 
-        val root = asContainer(doc.renderTree().single())
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
         val textLike = asTextLike(root.children.single())
 
         assertEquals(1, textLike.runs.size, "expected exactly one flattened run for the single anchored tspan")
@@ -96,7 +97,7 @@ class AnchorHrefProjectionTest {
                 Build.text(x = 0f, y = 0f, runs = persistentListOf(plainTspan)),
             )
 
-        val root = asContainer(doc.renderTree().single())
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
         val textLike = asTextLike(root.children.single())
 
         assertEquals(1, textLike.runs.size)
@@ -127,7 +128,7 @@ class AnchorHrefProjectionTest {
             )
         val doc = svgDocOf(Build.text(x = 0f, y = 0f, runs = persistentListOf(outerAnchored)))
 
-        val root = asContainer(doc.renderTree().single())
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
         val textLike = asTextLike(root.children.single())
 
         assertEquals(1, textLike.runs.size, "expected exactly one flattened run for the single nested tspan")
@@ -151,7 +152,7 @@ class AnchorHrefProjectionTest {
             )
         val doc = svgDocOf(Build.text(x = 0f, y = 0f, runs = persistentListOf(outerAnchored)))
 
-        val root = asContainer(doc.renderTree().single())
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
         val textLike = asTextLike(root.children.single())
 
         assertEquals(1, textLike.runs.size, "expected exactly one flattened run for the single plain child tspan")

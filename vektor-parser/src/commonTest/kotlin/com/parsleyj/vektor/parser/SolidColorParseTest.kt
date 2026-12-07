@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.parser
 
 import com.parsleyj.vektor.VektorParser
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.model.SvgDefs
 import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.paint.Color
@@ -11,7 +12,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,7 +75,7 @@ class SolidColorParseTest {
                         """<rect x="10" y="10" width="30" height="20" fill="url(#c)"/>""" +
                         """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(result.doc.renderTree())
+            val svgRoot = extractSvgRoot(VektorPipeline.renderTree(result.doc))
             val leaf = extractPathLike(svgRoot)
             val fill =
                 when (val f = leaf.fill) {
@@ -122,7 +122,7 @@ class SolidColorParseTest {
                         """<rect x="10" y="10" width="30" height="20" fill="url(#t)"/>""" +
                         """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(result.doc.renderTree())
+            val svgRoot = extractSvgRoot(VektorPipeline.renderTree(result.doc))
             val leaf = extractPathLike(svgRoot)
             val fill =
                 when (val f = leaf.fill) {
@@ -165,7 +165,7 @@ class SolidColorParseTest {
                         """<rect x="0" y="0" width="50" height="50" fill="url(#cc)" color="blue"/>""" +
                         """</svg>""",
                 )
-            val svgRoot = extractSvgRoot(result.doc.renderTree())
+            val svgRoot = extractSvgRoot(VektorPipeline.renderTree(result.doc))
             val leaf = extractPathLike(svgRoot)
             val fill =
                 when (val f = leaf.fill) {

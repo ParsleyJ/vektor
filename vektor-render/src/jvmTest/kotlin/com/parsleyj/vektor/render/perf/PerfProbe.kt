@@ -8,8 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.parsleyj.vektor.VektorParser
-import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.core.projection.toCanvas
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.documentFit
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.SvgRenderer
@@ -49,11 +48,11 @@ class PerfProbe {
         val canvas = Canvas(bitmap)
         val drawSize = Size(RENDER_PX.toFloat(), RENDER_PX.toFloat())
 
-        val tree = doc.renderTree()
-        val canvasTree = tree.toCanvas(fit)
+        val tree = VektorPipeline.renderTree(doc)
+        val canvasTree = VektorPipeline.toCanvas(tree, fit)
 
-        val renderTreeMs = timeMillis { doc.renderTree() }
-        val toCanvasMs = timeMillis { tree.toCanvas(fit) }
+        val renderTreeMs = timeMillis { VektorPipeline.renderTree(doc) }
+        val toCanvasMs = timeMillis { VektorPipeline.toCanvas(tree, fit) }
         // Isolate SvgRenderer.draw inside one persistent draw scope so the figure
         // reflects per-frame draw cost, not per-iteration CanvasDrawScope setup.
         val drawMs = ArrayList<Double>(DRAW_ITERS)

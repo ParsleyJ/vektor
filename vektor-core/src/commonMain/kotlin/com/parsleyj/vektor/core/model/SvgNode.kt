@@ -105,7 +105,7 @@ public sealed interface SvgContainer : SvgStylable {
  *
  * When [viewBox] is non-null, callers pass it together with
  * [preserveAspectRatio] to [viewBoxFit] to obtain the canvas-mapping affine
- * for [List.toCanvas]. When [viewBox] is null, [List.toCanvas] should receive
+ * for [VektorPipeline.toCanvas]. When [viewBox] is null, [VektorPipeline.toCanvas] should receive
  * [Affine.identity].
  *
  * The primary constructor is `internal`; consumers mint instances via

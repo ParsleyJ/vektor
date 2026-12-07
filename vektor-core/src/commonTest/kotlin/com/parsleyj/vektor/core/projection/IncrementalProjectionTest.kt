@@ -9,8 +9,7 @@ import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.use
-import com.parsleyj.vektor.core.CoreKoin
-import com.parsleyj.vektor.core.corePipelineModule
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -31,8 +30,8 @@ import com.parsleyj.vektor.core.projection.ProjectionCache
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.ClipPathValue
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.replace
@@ -40,9 +39,7 @@ import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.asPathLike
 import com.parsleyj.vektor.testsupport.svgDoc
-import com.parsleyj.vektor.testsupport.withModuleOverride
 import kotlinx.collections.immutable.persistentListOf
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -84,22 +81,15 @@ class IncrementalProjectionTest {
 
     /**
      * Run [doc] through a fresh [BasicShapesProjectGeometry] (default
-     * pass-through cache) via Koin so the full cascade/expand pipeline
-     * runs — identical to [SvgDocument.renderTree] but uses an inline
+     * pass-through cache) by constructor so the full cascade/expand pipeline
+     * runs — identical to [VektorPipeline.renderTree] but uses an inline
      * projector we can also pass a counting cache to.
      */
     private fun projectWith(
         cache: ProjectionCache,
         doc: SvgDocument,
     ): List<Renderable> =
-        withModuleOverride(
-            CoreKoin.koin,
-            corePipelineModule,
-            module {
-                single { cache }
-                single<ProjectGeometry> { BasicShapesProjectGeometry(get()) }
-            },
-        ) { doc.renderTree() }
+        VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(cache), RootFitToCanvas()).renderTree(doc)
 
     /**
      * Project [doc] with the cache-disabled (maxEntries=0) projector —
@@ -122,7 +112,7 @@ class IncrementalProjectionTest {
                 rect(x = 10f, y = 10f, width = 30f, height = 30f)
             }
 
-        val cachedTree = doc.renderTree()
+        val cachedTree = VektorPipeline.renderTree(doc)
         val freshTree = projectFresh(doc)
 
         assertEquals(
@@ -143,7 +133,7 @@ class IncrementalProjectionTest {
 
         val mutatedDoc = doc.set(targetCircle.nodeId, SvgCircle.R, 5f)
 
-        val cachedTree = mutatedDoc.renderTree()
+        val cachedTree = VektorPipeline.renderTree(mutatedDoc)
         val freshTree = projectFresh(mutatedDoc)
 
         assertEquals(
@@ -170,7 +160,7 @@ class IncrementalProjectionTest {
                 )
             }
 
-        val cachedTree = doc.renderTree()
+        val cachedTree = VektorPipeline.renderTree(doc)
         val freshTree = projectFresh(doc)
 
         assertEquals(
@@ -190,7 +180,7 @@ class IncrementalProjectionTest {
                 circle(cx = 50f, cy = 50f, r = 30f, style = Style(clipPath = ClipPathValue.Ref("clip")))
             }
 
-        val cachedTree = doc.renderTree()
+        val cachedTree = VektorPipeline.renderTree(doc)
         val freshTree = projectFresh(doc)
 
         assertEquals(

@@ -13,6 +13,7 @@ import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -26,7 +27,6 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
@@ -623,7 +623,7 @@ class GradientResolutionTest {
                     )
                 }
             }
-        val root = assertIs<Container>(d.renderTree().single())
+        val root = assertIs<Container>(VektorPipeline.renderTree(d).single())
         val leaf = assertIs<PathLike>(root.children.single())
         assertIs<ResolvedPaint.Linear>(leaf.fill)
     }

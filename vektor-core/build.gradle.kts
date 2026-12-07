@@ -2,6 +2,8 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 
 plugins {
     id("convention.kmp-library")
+    // Test mocks for constructor-injected collaborators (ADR-0030).
+    alias(libs.plugins.mokkery)
 }
 
 kotlin {
@@ -36,12 +38,6 @@ kotlin {
             // No cycle: core's *test* set → support → core's *main*.
             implementation(projects.vektorTestSupport)
             implementation(projects.vektorBuild)
-        }
-        jvmTest.dependencies {
-            // module.verify() — reflection-based graph check, JVM-only.
-            // Stopgap until the Koin Compiler Plugin supports Kotlin
-            // 2.4 (#16).
-            implementation(libs.koin.test)
         }
     }
 }

@@ -11,6 +11,7 @@ import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
 import com.parsleyj.vektor.build.use
 import com.parsleyj.vektor.core.NoopIssueSink
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
@@ -24,7 +25,6 @@ import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
-import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.FillRule
 import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.StrokeLineCap
@@ -43,7 +43,7 @@ import kotlin.test.fail
  * Tests for fill resolution, stroke resolution, and the bounds-outset
  * contract — all driven through [BasicShapesProjectGeometry].
  *
- * Also includes a pipeline E2E test through [SvgDocument.renderTree] with
+ * Also includes a pipeline E2E test through [VektorPipeline.renderTree] with
  * the real [InheritingCascadeStyle] binding.
  *
  * Tests use the [projectRect]/[projectCircle] helpers modelled on
@@ -553,7 +553,7 @@ class ResolvePaintTest {
 
     @Test
     fun `renderTree with inheriting cascade delivers fill to leaf`() {
-        // Build.document { svg(style fill=red) { circle(unset) } }.renderTree()
+        // VektorPipeline.renderTree(Build.document { svg(style fill=red) { circle(unset) } })
         // → single leaf with fill Solid(red, alpha=1)
         val doc =
             Build.document {
@@ -564,7 +564,7 @@ class ResolvePaintTest {
                     circle(cx = 0f, cy = 0f, r = 1f, style = Style())
                 }
             }
-        val tree = doc.renderTree()
+        val tree = VektorPipeline.renderTree(doc)
         assertEquals(1, tree.size, "expected one root Container")
         val root = containerOf(tree[0])
         assertEquals(1, root.children.size, "expected one leaf")

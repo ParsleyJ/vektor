@@ -70,7 +70,7 @@ import kotlinx.collections.immutable.toPersistentList
  * stage reports a Warning [SvgIssue] and renders nothing; an un-cascaded
  * document falls back to SVG *initial* values (via [ResolvedStyle]'s
  * defaulting) instead of inherited ones. The canonical stage order is
- * stated once at [renderTree].
+ * stated once at [VektorPipeline.renderTree].
  */
 internal fun interface ProjectGeometry {
     operator fun invoke(

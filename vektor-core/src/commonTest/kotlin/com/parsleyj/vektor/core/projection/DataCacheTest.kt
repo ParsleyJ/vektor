@@ -6,19 +6,17 @@ import com.parsleyj.vektor.build.linearGradient
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.stop
 import com.parsleyj.vektor.build.svg
-import com.parsleyj.vektor.core.CoreKoin
-import com.parsleyj.vektor.core.corePipelineModule
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.asContainer
 import com.parsleyj.vektor.testsupport.svgDoc
-import com.parsleyj.vektor.testsupport.withModuleOverride
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -113,11 +111,4 @@ private fun projectWith(
     cache: ProjectionCache,
     doc: SvgDocument,
 ): List<Renderable> =
-    withModuleOverride(
-        CoreKoin.koin,
-        corePipelineModule,
-        module {
-            single { cache }
-            single<ProjectGeometry> { BasicShapesProjectGeometry(get()) }
-        },
-    ) { doc.renderTree() }
+    VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(cache), RootFitToCanvas()).renderTree(doc)
