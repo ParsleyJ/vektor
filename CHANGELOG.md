@@ -14,6 +14,11 @@ git tag and any artifact publishing happen separately.
 - **Parsing moved to `VektorParser`** — the top-level `parse(...)` function is removed.
   Call `VektorParser.parse(...)` (the `companion object Default`) instead; the
   parameters are unchanged (#272, ADR-0030).
+- **Projection moved to `VektorPipeline`** — the `SvgDocument.renderTree(...)` and
+  `List<Renderable>.toCanvas(fit)` extensions are removed. Call
+  `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`
+  (the `companion object Default`) instead; the other parameters are unchanged
+  (#272, ADR-0030).
 
 ### Fixed
 
