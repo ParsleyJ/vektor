@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgWordSpacing
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -116,7 +116,7 @@ class WordSpacingParseTest {
     fun `word-spacing presentation attribute on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" word-spacing="10">Hi</text></svg>""",
                 )
             assertEquals(
@@ -142,7 +142,7 @@ class WordSpacingParseTest {
         runTest {
             // style="" declaration: word-spacing: 10 (user units)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="word-spacing:10">Hi</text></svg>""",
                 )
             assertEquals(

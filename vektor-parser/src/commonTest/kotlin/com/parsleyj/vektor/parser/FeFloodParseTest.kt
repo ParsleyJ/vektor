@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.testsupport.assertCloseTo
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -21,7 +21,7 @@ class FeFloodParseTest {
     // ---- Helper ---------------------------------------------------------------
 
     private suspend fun parseSingleFlood(svg: String): FilterPrimitive.Flood {
-        val result = parse(svg)
+        val result = VektorParser.parse(svg)
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children

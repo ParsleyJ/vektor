@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
@@ -11,7 +12,6 @@ import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +45,7 @@ class ViewportFillParseTest {
     fun `viewport-fill presentation attribute parses onto Style viewportFill`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
                 )
             val rect =
@@ -73,7 +73,7 @@ class ViewportFillParseTest {
     fun `viewport-fill-opacity presentation attribute parses onto Style viewportFillOpacity`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" viewport-fill-opacity="0.5"/></svg>""",
                 )
             val rect =
@@ -103,11 +103,11 @@ class ViewportFillParseTest {
     fun `viewport-fill in style attribute sets viewportFill identically to presentation attr`() =
         runTest {
             val presentationResult =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" viewport-fill="blue"/></svg>""",
                 )
             val styleResult =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="viewport-fill:blue"/></svg>""",
                 )
             val presentationRect =
@@ -140,7 +140,7 @@ class ViewportFillParseTest {
     @Test
     fun `absent viewport-fill leaves viewportFill null`() =
         runTest {
-            val result = parse("""<svg><rect width="10" height="10"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="10" height="10"/></svg>""")
             val rect =
                 result.doc.root.children
                     .single() as?
@@ -169,7 +169,7 @@ class ViewportFillParseTest {
     fun `viewport-fill currentColor resolves to the element color not black`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100" viewport-fill="currentColor" color="blue">""" +
                         """<rect x="10" y="10" width="10" height="10" fill="red"/>""" +
                         """</svg>""",

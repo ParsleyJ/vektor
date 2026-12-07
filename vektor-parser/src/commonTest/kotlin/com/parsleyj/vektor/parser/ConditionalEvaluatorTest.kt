@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.ConditionalProcessing
 import com.parsleyj.vektor.core.model.SvgG
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.SUPPORTED_SVG_FEATURES
 import com.parsleyj.vektor.parser.internal.evaluateConditional
 import kotlinx.collections.immutable.persistentListOf

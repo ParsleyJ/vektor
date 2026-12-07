@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.SvgWriteResult
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -7,7 +8,6 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.runBlocking
@@ -25,7 +25,7 @@ private fun assertWellFormed(svg: String) {
     factory.newDocumentBuilder().parse(InputSource(StringReader(svg)))
 }
 
-private fun rectDoc(): SvgDocument = runBlocking { parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc }
+private fun rectDoc(): SvgDocument = runBlocking { VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""").doc }
 
 private fun writeChecked(doc: SvgDocument): SvgWriteResult = writeSvg(doc).also { assertWellFormed(it.svg) }
 
@@ -56,7 +56,7 @@ class SvgWriterWellFormedTest {
 
     @Test
     fun `a lone surrogate in title text is replaced and reported`() {
-        val doc = runBlocking { parse("<svg><title>a\uDC00b</title></svg>").doc }
+        val doc = runBlocking { VektorParser.parse("<svg><title>a\uDC00b</title></svg>").doc }
         val written = writeChecked(doc)
         assertTrue("a�b" in written.svg, written.svg)
         assertEquals(1, written.issues.size, written.issues.toString())
@@ -66,14 +66,15 @@ class SvgWriterWellFormedTest {
     fun `NaN as an id and a reference round-trips with no issue`() {
         val doc =
             runBlocking {
-                parse(
-                    """<svg><linearGradient id="NaN"><stop offset="0" stop-color="red"/></linearGradient>""" +
-                        """<rect width="1" height="1" fill="url(#NaN)"/></svg>""",
-                ).doc
+                VektorParser
+                    .parse(
+                        """<svg><linearGradient id="NaN"><stop offset="0" stop-color="red"/></linearGradient>""" +
+                            """<rect width="1" height="1" fill="url(#NaN)"/></svg>""",
+                    ).doc
             }
         val written = writeChecked(doc)
         assertEquals(emptyList(), written.issues)
-        assertEquals(doc.structure(), runBlocking { parse(written.svg).doc }.structure())
+        assertEquals(doc.structure(), runBlocking { VektorParser.parse(written.svg).doc }.structure())
     }
 
     @Test

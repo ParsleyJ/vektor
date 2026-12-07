@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +27,7 @@ class TrefParseTest {
     @Test
     fun `tref inside text parses to a Tref run with the href captured`() =
         runTest {
-            val result = parse("""<svg><text><tref xlink:href="#t"/></text></svg>""")
+            val result = VektorParser.parse("""<svg><text><tref xlink:href="#t"/></text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -53,7 +53,7 @@ class TrefParseTest {
     fun `tref reads its own x and dx and style attributes`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text><tref x="33" dx="2" fill="black" xlink:href="#t"/></text></svg>""",
                 )
             val t =
@@ -85,7 +85,7 @@ class TrefParseTest {
     @Test
     fun `tref with href attribute without xlink prefix is read`() =
         runTest {
-            val result = parse("""<svg><text><tref href="#t"/></text></svg>""")
+            val result = VektorParser.parse("""<svg><text><tref href="#t"/></text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -112,7 +112,7 @@ class TrefParseTest {
     fun `tref children are not parsed as content`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text><tref xlink:href="#t"><title>x</title></tref></text></svg>""",
                 )
             val t =

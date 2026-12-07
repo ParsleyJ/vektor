@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.UnicodeBidi
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgUnicodeBidi
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -135,7 +135,7 @@ class UnicodeBidiParseTest {
     fun `unicode-bidi presentation attribute bidi-override on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" unicode-bidi="bidi-override">Hi</text></svg>""",
                 )
             assertEquals(

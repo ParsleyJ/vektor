@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgPath
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.path.PathCommand
-import com.parsleyj.vektor.parse
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -23,7 +23,7 @@ class PathParseTest {
     @Test
     fun `path element parses d into commands`() =
         runTest {
-            val result = parse("""<svg><path d="M 0 0 L 10 0 Z"/></svg>""")
+            val result = VektorParser.parse("""<svg><path d="M 0 0 L 10 0 Z"/></svg>""")
             val path =
                 assertIs<SvgPath>(
                     result.doc.root.children
@@ -43,7 +43,7 @@ class PathParseTest {
     @Test
     fun `malformed d keeps the valid prefix and warns`() =
         runTest {
-            val result = parse("""<svg><path d="M 0 0 L 10 0 L oops"/></svg>""")
+            val result = VektorParser.parse("""<svg><path d="M 0 0 L 10 0 L oops"/></svg>""")
             val path =
                 assertIs<SvgPath>(
                     result.doc.root.children
@@ -66,7 +66,7 @@ class PathParseTest {
     @Test
     fun `missing d parses to an empty path without warning`() =
         runTest {
-            val result = parse("""<svg><path/></svg>""")
+            val result = VektorParser.parse("""<svg><path/></svg>""")
             val path =
                 assertIs<SvgPath>(
                     result.doc.root.children
@@ -80,7 +80,7 @@ class PathParseTest {
     fun `path takes style and transform attributes`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><path d="M 0 0 L 1 1" fill="none" transform="translate(5)"/></svg>""",
                 )
             val path =
@@ -95,7 +95,7 @@ class PathParseTest {
     @Test
     fun `path inside g parses`() =
         runTest {
-            val result = parse("""<svg><g><path d="M 0 0 H 5"/></g></svg>""")
+            val result = VektorParser.parse("""<svg><g><path d="M 0 0 H 5"/></g></svg>""")
             val g =
                 assertIs<com.parsleyj.vektor.core.model.SvgG>(
                     result.doc.root.children

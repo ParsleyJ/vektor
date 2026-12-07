@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.test.runTest
@@ -19,14 +19,14 @@ class DataAttributeRetentionTest {
     @Test
     fun `data-page on a rect becomes the page entry of its data map`() =
         runTest {
-            val result = parse("""<svg><rect id="r" width="1" height="1" data-page="2"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect id="r" width="1" height="1" data-page="2"/></svg>""")
             assertEquals(mapOf("page" to "2"), dataById(result.doc, "r"))
         }
 
     @Test
     fun `the prefix is stripped and the case of the key is preserved`() =
         runTest {
-            val result = parse("""<svg><rect id="r" width="1" height="1" data-slotHint="hero"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect id="r" width="1" height="1" data-slotHint="hero"/></svg>""")
             assertEquals(mapOf("slotHint" to "hero"), dataById(result.doc, "r"))
         }
 
@@ -34,7 +34,7 @@ class DataAttributeRetentionTest {
     fun `data is retained on the root svg and on g a use image text gradient symbol and defs`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg xmlns:xlink="http://www.w3.org/1999/xlink" id="root" data-root="R">""" +
                         """<defs id="d" data-defs="D">""" +
                         """<linearGradient id="lg" data-lg="LG"><stop offset="0"/></linearGradient>""" +
@@ -62,7 +62,7 @@ class DataAttributeRetentionTest {
     fun `non data attributes are not in the data map`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg xmlns:foo="urn:example">""" +
                         """<rect id="r" width="1" height="1" fill="red" foo:data-x="1" data-="bad" data-ok="1"/>""" +
                         """</svg>""",
@@ -74,7 +74,7 @@ class DataAttributeRetentionTest {
     fun `values are kept raw with spaces and empty strings`() =
         runTest {
             val result =
-                parse("""<svg><rect id="r" width="1" height="1" data-a=" a b " data-e=""/></svg>""")
+                VektorParser.parse("""<svg><rect id="r" width="1" height="1" data-a=" a b " data-e=""/></svg>""")
             assertEquals(mapOf("a" to " a b ", "e" to ""), dataById(result.doc, "r"))
         }
 
@@ -82,7 +82,7 @@ class DataAttributeRetentionTest {
     fun `data survives a CSS rule that restyles the same node`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>[data-kind=photo]{fill:red}</style>""" +
                         """<rect id="r" width="1" height="1" data-kind="photo"/></svg>""",
                     css = CssPolicy.Inline,
@@ -94,7 +94,7 @@ class DataAttributeRetentionTest {
     fun `data survives under CssPolicy None`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect id="r" width="1" height="1" data-kind="photo"/></svg>""",
                     css = CssPolicy.None,
                 )
@@ -105,7 +105,7 @@ class DataAttributeRetentionTest {
     fun `data survives on a switch branch that conditional processing keeps`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><switch>""" +
                         """<rect id="a" width="1" height="1" data-n="1" systemLanguage="zz"/>""" +
                         """<rect id="b" width="1" height="1" data-n="2"/>""" +
@@ -118,7 +118,7 @@ class DataAttributeRetentionTest {
     fun `data keeps document order after parse and after a set and a remove`() =
         runTest {
             val result =
-                parse("""<svg><rect id="r" width="1" height="1" data-z="1" data-a="2" data-m="3" data-b="4"/></svg>""")
+                VektorParser.parse("""<svg><rect id="r" width="1" height="1" data-z="1" data-a="2" data-m="3" data-b="4"/></svg>""")
             assertEquals(listOf("z", "a", "m", "b"), dataById(result.doc, "r").keys.toList())
             val edited =
                 result.doc
@@ -132,7 +132,7 @@ class DataAttributeRetentionTest {
     fun `a data attribute inside a pattern tile does not fail the parse`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><pattern id="p" width="2" height="2">""" +
                         """<rect width="1" height="1" data-pr="1"/></pattern></svg>""",
                 )
@@ -142,7 +142,7 @@ class DataAttributeRetentionTest {
     @Test
     fun `a node without data-attributes shares the empty map`() =
         runTest {
-            val result = parse("""<svg><rect id="r" width="1" height="1"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect id="r" width="1" height="1"/></svg>""")
             val node = assertNotNull(result.doc.getElementById("r"))
             assertSame(persistentMapOf<String, String>(), node.data)
         }

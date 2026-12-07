@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +31,7 @@ class ViewBoxParseTest {
     @Test
     fun `malformed viewBox unsets the field and records exactly one warning naming the attribute`() =
         runTest {
-            val result = parse("""<svg viewBox="not numbers"><circle r="1"/></svg>""")
+            val result = VektorParser.parse("""<svg viewBox="not numbers"><circle r="1"/></svg>""")
             assertNull(result.doc.root.viewBox, "a malformed viewBox must fall back to null")
             assertEquals(
                 1,
@@ -47,7 +47,7 @@ class ViewBoxParseTest {
     @Test
     fun `malformed viewBox warning uses the canonical treating-as-unset phrasing`() =
         runTest {
-            val result = parse("""<svg viewBox="not numbers"/>""")
+            val result = VektorParser.parse("""<svg viewBox="not numbers"/>""")
             assertTrue(
                 result.issues.any {
                     it.severity == Severity.Warning &&
@@ -62,7 +62,7 @@ class ViewBoxParseTest {
     @Test
     fun `viewBox inherit unsets the field without warning`() =
         runTest {
-            val result = parse("""<svg viewBox="inherit"/>""")
+            val result = VektorParser.parse("""<svg viewBox="inherit"/>""")
             assertNull(result.doc.root.viewBox, "inherit must unset viewBox")
             assertTrue(
                 result.issues.none { it.severity == Severity.Warning },

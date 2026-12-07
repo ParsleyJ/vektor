@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.TransformOrigin
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgTransformOrigin
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -153,7 +153,7 @@ class TransformOriginParserTest {
     }
 
     // =========================================================================
-    // Style-read parity — end-to-end via parse()
+    // Style-read parity — end-to-end via VektorParser.parse()
     // =========================================================================
 
     @Test
@@ -161,7 +161,7 @@ class TransformOriginParserTest {
         runTest {
             // "center" parses to TransformOrigin(Percent(0.5), Percent(0.5))
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="80" height="80" transform-origin="center"/></svg>""",
                 )
             assertEquals(
@@ -181,7 +181,7 @@ class TransformOriginParserTest {
         runTest {
             // style="transform-origin:50% 50%" — same semantics as presentation attribute
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="80" height="80" style="transform-origin:50% 50%"/></svg>""",
                 )
             assertEquals(

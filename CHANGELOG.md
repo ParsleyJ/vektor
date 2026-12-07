@@ -9,6 +9,12 @@ All notable changes to VeKTor are documented here. The format follows
 The first release. The repository is currently **private and unpublished**; the
 git tag and any artifact publishing happen separately.
 
+### Changed — breaking
+
+- **Parsing moved to `VektorParser`** — the top-level `parse(...)` function is removed.
+  Call `VektorParser.parse(...)` (the `companion object Default`) instead; the
+  parameters are unchanged (#272, ADR-0030).
+
 ### Fixed
 
 - Horizontal `ideographic` alignment and dominant baselines approximate the em-box

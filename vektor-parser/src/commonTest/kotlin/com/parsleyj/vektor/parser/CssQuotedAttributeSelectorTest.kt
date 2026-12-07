@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +23,7 @@ class CssQuotedAttributeSelectorTest {
     fun `a double quoted attribute selector value matches the element`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect[data-kind="photo"]{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
@@ -37,7 +37,7 @@ class CssQuotedAttributeSelectorTest {
     fun `a single quoted attribute selector value matches the element`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect[data-kind='photo']{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
                         """<rect id="o" width="1" height="1" data-kind="other"/></svg>""",
@@ -51,7 +51,7 @@ class CssQuotedAttributeSelectorTest {
     fun `an unquoted attribute selector value still matches the element`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect[data-kind=photo]{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/></svg>""",
                     css = CssPolicy.Inline,
@@ -63,7 +63,7 @@ class CssQuotedAttributeSelectorTest {
     fun `a quoted value does not match an attribute that keeps the quotes`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect[data-kind="photo"]{fill:red}</style>""" +
                         """<rect id="p" width="1" height="1" data-kind="photo"/>""" +
                         """<rect id="q" width="1" height="1" data-kind="&quot;photo&quot;"/></svg>""",

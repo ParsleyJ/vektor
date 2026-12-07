@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Size
@@ -9,7 +10,6 @@ import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.ClipPathValue
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +37,7 @@ class NestedSvgParseTest {
     fun `nested svg with authored size lowers to clip plus translate wrapper`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg x="40" y="40" width="80" height="80"><circle cx="100" cy="100" r="120"/></svg>
                     </svg>""",
@@ -61,7 +61,7 @@ class NestedSvgParseTest {
     fun `nested svg percentages resolve against the parent viewport`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg x="25%" y="25%" width="50%" height="50%"><rect width="100%" height="100%"/></svg>
                     </svg>""",
@@ -85,7 +85,7 @@ class NestedSvgParseTest {
     fun `nested svg viewBox maps into the viewport via preserveAspectRatio`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg width="100" height="50" viewBox="0 0 200 200"><circle r="10"/></svg>
                     </svg>""",
@@ -103,7 +103,7 @@ class NestedSvgParseTest {
     fun `overflow visible suppresses the viewport clip`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg x="40" y="40" width="80" height="80" overflow="visible"><circle r="120"/></svg>
                     </svg>""",
@@ -122,7 +122,7 @@ class NestedSvgParseTest {
             // only a viewBox → viewport defaults to 100% of the parent and the
             // content is NOT clipped.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 100">
                         <svg viewBox="0 0 200 100"><circle r="10"/></svg>
                     </svg>""",
@@ -143,7 +143,7 @@ class NestedSvgParseTest {
     fun `zero size disables the nested svg entirely`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg width="0" height="80"><circle r="10"/></svg>
                         <rect width="5" height="5"/>
@@ -161,7 +161,7 @@ class NestedSvgParseTest {
     fun `deeply nested svg viewports stack`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg x="40" y="40" width="80" height="80">
                             <svg x="25%" y="25%" width="50%" height="50%"><circle r="10"/></svg>
@@ -182,7 +182,7 @@ class NestedSvgParseTest {
     @Test
     fun `shape percentages resolve against the root viewBox`() =
         runTest {
-            val result = parse("""<svg viewBox="0 0 200 100"><rect x="10%" y="10%" width="50%" height="50%"/></svg>""")
+            val result = VektorParser.parse("""<svg viewBox="0 0 200 100"><rect x="10%" y="10%" width="50%" height="50%"/></svg>""")
             val rect =
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -198,7 +198,7 @@ class NestedSvgParseTest {
     @Test
     fun `circle radius percentage uses the normalized diagonal`() =
         runTest {
-            val result = parse("""<svg viewBox="0 0 100 100"><circle cx="100%" cy="50%" r="50%"/></svg>""")
+            val result = VektorParser.parse("""<svg viewBox="0 0 100 100"><circle cx="100%" cy="50%" r="50%"/></svg>""")
             val circle =
                 assertIs<SvgCircle>(
                     result.doc.root.children
@@ -213,7 +213,7 @@ class NestedSvgParseTest {
     fun `nested svg keeps id and remains use-addressable structure`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200">
                         <svg id="inner-svg" width="10" height="10"/>
                     </svg>""",

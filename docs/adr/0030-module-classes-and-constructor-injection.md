@@ -79,8 +79,10 @@ Checked by compile-and-run tests in `:vektor-parser` `commonTest`:
 
 - mocks an `internal fun interface` (`SvgParserFactory`) and a plain
   `internal interface`;
-- runs on the targets the gate executes here: JVM, JS (node) and Wasm/JS,
-  plus the iOS simulator klib compile. See the slice-1 PR for the run log.
+- passes on JVM, JS (browser) and Wasm/JS (browser) tests (2026-12-07).
+  iOS and Android device tests are not run in this gate and were not probed;
+  the library's Android target is JVM bytecode, so the JVM result is the
+  closest evidence there.
 
 ## Consequences
 

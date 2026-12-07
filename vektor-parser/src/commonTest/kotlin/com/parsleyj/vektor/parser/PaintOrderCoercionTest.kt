@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.PaintOrderSlot
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgPaintOrder
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
@@ -132,7 +132,7 @@ class PaintOrderCoercionTest {
     fun `rect paint-order presentation attribute stroke parses to stroke fill markers order`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" paint-order="stroke"/></svg>""",
                 )
             assertEquals(
@@ -157,7 +157,7 @@ class PaintOrderCoercionTest {
     fun `rect paint-order in style attribute stroke parses to stroke fill markers order`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="paint-order:stroke"/></svg>""",
                 )
             assertEquals(

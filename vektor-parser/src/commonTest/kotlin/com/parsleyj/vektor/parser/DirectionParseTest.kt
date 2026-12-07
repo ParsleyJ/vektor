@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.style.Direction
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgDirection
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -94,7 +94,7 @@ class DirectionParseTest {
     fun `direction presentation attribute rtl on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" direction="rtl">Hi</text></svg>""",
                 )
             assertEquals(
@@ -119,7 +119,7 @@ class DirectionParseTest {
     fun `direction in style attribute rtl on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="direction:rtl">Hi</text></svg>""",
                 )
             assertEquals(

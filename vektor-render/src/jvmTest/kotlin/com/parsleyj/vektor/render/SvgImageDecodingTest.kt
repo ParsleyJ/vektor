@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.render
 
 import androidx.compose.ui.unit.IntSize
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -30,7 +30,7 @@ class SvgImageDecodingTest {
         val issues = mutableListOf<Any>()
         val bitmap =
             runBlocking {
-                rasterize(parse(outer).doc, IntSize(40, 40), onIssue = { issues += it }).bitmap
+                rasterize(VektorParser.parse(outer).doc, IntSize(40, 40), onIssue = { issues += it }).bitmap
             }
         val px = IntArray(bitmap.width * bitmap.height)
         bitmap.readPixels(px)
@@ -60,7 +60,7 @@ class SvgImageDecodingTest {
         val bitmap =
             runBlocking {
                 rasterize(
-                    parse(outer).doc,
+                    VektorParser.parse(outer).doc,
                     IntSize(40, 40),
                     assetResolver = DataUriAssetResolver().chain(resolver),
                 ).bitmap

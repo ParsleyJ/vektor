@@ -30,14 +30,14 @@ Usage — pass the resolver to the headless rasterize entry point:
 
 ```kotlin
 import androidx.compose.ui.unit.IntSize
-import com.parsleyj.vektor.parse
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
 
 suspend fun renderToPng(svgXml: String): ByteArray =
     rasterizeToPng(
-        document = parse(svgXml).doc,
+        document = VektorParser.parse(svgXml).doc,
         size = IntSize(512, 512),
         assetResolver = DataUriAssetResolver().chain(HttpAssetResolver()),
     )

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgDefs
@@ -7,7 +8,6 @@ import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.FilterValue
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +33,7 @@ class FilterParseTest {
     fun `feGaussianBlur parses stdDeviation into GaussianBlur primitive`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <defs>
                         <filter id="f">
@@ -59,7 +59,7 @@ class FilterParseTest {
     fun `feGaussianBlur with decimal stdDeviation parses correctly`() =
         runTest {
             val result =
-                parse("""<svg><filter id="f"><feGaussianBlur stdDeviation="2.5"/></filter></svg>""")
+                VektorParser.parse("""<svg><filter id="f"><feGaussianBlur stdDeviation="2.5"/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
                     result.doc.root.children
@@ -76,7 +76,7 @@ class FilterParseTest {
     fun `feDropShadow parses dx dy stdDeviation flood-color flood-opacity`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <filter id="f">
                         <feDropShadow dx="2" dy="2" stdDeviation="1.5"
@@ -103,7 +103,7 @@ class FilterParseTest {
     fun `feDropShadow defaults dx=2 dy=2 stdDeviation=2 black opacity=1 when omitted`() =
         runTest {
             val result =
-                parse("""<svg><filter id="f"><feDropShadow/></filter></svg>""")
+                VektorParser.parse("""<svg><filter id="f"><feDropShadow/></filter></svg>""")
             val filter =
                 assertIs<SvgFilter>(
                     result.doc.root.children
@@ -123,7 +123,7 @@ class FilterParseTest {
     fun `filter url ref on rect parses to Style dot filter bare id`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <filter id="f"><feGaussianBlur stdDeviation="2"/></filter>
                     <rect width="10" height="10" filter="url(#f)"/>
@@ -141,7 +141,7 @@ class FilterParseTest {
     fun `filter none parses to null Style dot filter`() =
         runTest {
             val result =
-                parse("""<svg><rect width="10" height="10" filter="none"/></svg>""")
+                VektorParser.parse("""<svg><rect width="10" height="10" filter="none"/></svg>""")
             val rect =
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -155,7 +155,7 @@ class FilterParseTest {
     fun `filter in style declaration overrides the attribute`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <rect width="10" height="10"
                           filter="url(#a)"
@@ -176,7 +176,7 @@ class FilterParseTest {
     fun `unsupported filter primitive records exactly one Info issue`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <filter id="f">
                         <feFancyNoise/>
@@ -208,7 +208,7 @@ class FilterParseTest {
     fun `unsupported primitive message contains skipping and filter context`() =
         runTest {
             val result =
-                parse("""<svg><filter id="f"><feFancyNoise/></filter></svg>""")
+                VektorParser.parse("""<svg><filter id="f"><feFancyNoise/></filter></svg>""")
             val infoIssues = result.issues.filter { it.severity == Severity.Info }
             assertEquals(1, infoIssues.size, "got ${result.issues}")
             val msg = infoIssues.single().message
@@ -227,7 +227,7 @@ class FilterParseTest {
     @Test
     fun `self-closing filter parses to empty primitives without issues`() =
         runTest {
-            val result = parse("""<svg><filter id="empty"/></svg>""")
+            val result = VektorParser.parse("""<svg><filter id="empty"/></svg>""")
             val filter =
                 assertIs<SvgFilter>(
                     result.doc.root.children
@@ -244,7 +244,7 @@ class FilterParseTest {
     fun `filter inside defs is indexed by id`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                     <defs>
                         <filter id="blurDef">

@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +35,7 @@ class CssStyleBlockParseTest {
     fun `tag selector applies fill to matching rect`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -53,7 +53,7 @@ class CssStyleBlockParseTest {
     fun `class selector applies fill to classed rect only`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>.a{fill:red}</style>""" +
                         """<rect class="a" width="1" height="1"/>""" +
                         """<rect width="1" height="1"/>""" +
@@ -76,7 +76,7 @@ class CssStyleBlockParseTest {
     fun `id selector applies fill to element with matching id`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>#x{fill:red}</style><rect id="x" width="1" height="1"/></svg>""",
                     css = CssPolicy.Inline,
                 )
@@ -96,7 +96,7 @@ class CssStyleBlockParseTest {
     fun `id selector beats type selector regardless of source order`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>#x{fill:green} rect{fill:red}</style>""" +
                         """<rect id="x" width="1" height="1"/>""" +
@@ -120,7 +120,7 @@ class CssStyleBlockParseTest {
     fun `later class rule wins at equal specificity`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>.a{fill:red} .b{fill:green}</style>""" +
                         """<rect class="a b" width="1" height="1"/>""" +
@@ -144,7 +144,7 @@ class CssStyleBlockParseTest {
     fun `important CSS rule overrides id specificity and inline style and presentation`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{fill:red !important} #x{fill:orange}</style>""" +
                         """<rect id="x" style="fill:blue" fill="green" width="1" height="1"/>""" +
@@ -165,7 +165,7 @@ class CssStyleBlockParseTest {
     fun `inline style attribute beats non-important CSS class rule`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>.a{fill:red}</style>""" +
                         """<rect class="a" style="fill:blue" width="1" height="1"/>""" +
@@ -187,7 +187,7 @@ class CssStyleBlockParseTest {
     fun `CSS class rule overrides presentation attribute fill`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>.a{fill:red}</style>""" +
                         """<rect class="a" fill="green" width="1" height="1"/>""" +
@@ -209,7 +209,7 @@ class CssStyleBlockParseTest {
     fun `comma selector list matches both type and class targets`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect,.a{fill:red}</style>""" +
                         """<rect width="1" height="1"/>""" +
@@ -238,7 +238,7 @@ class CssStyleBlockParseTest {
             // Same SVG as T1, but explicitly opt-out with CssPolicy.None (the
             // default was flipped to Inline by STR-1 stage 0).
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",
                     css = CssPolicy.None,
                 )
@@ -268,7 +268,7 @@ class CssStyleBlockParseTest {
     fun `malformed CSS rules are silently ignored and valid rules still apply`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{fill:red} .b { ; broken } @media screen {}</style>""" +
                         """<rect width="1" height="1"/>""" +
@@ -291,7 +291,7 @@ class CssStyleBlockParseTest {
     fun `CDATA-wrapped style block is parsed and applied`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     "<svg><style><![CDATA[rect{fill:red}]]></style><rect width=\"1\" height=\"1\"/></svg>",
                     css = CssPolicy.Inline,
                 )
@@ -310,7 +310,7 @@ class CssStyleBlockParseTest {
     fun `style block after the element it targets still applies two-pass`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<rect class="a" width="1" height="1"/>""" +
                         """<style>.a{fill:red}</style>""" +
@@ -335,7 +335,7 @@ class CssStyleBlockParseTest {
     fun `multiple CSS properties coerced via shared table stroke strokeWidth fillRule`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{stroke:blue;stroke-width:3;fill-rule:evenodd}</style>""" +
                         """<rect width="1" height="1"/>""" +
@@ -359,7 +359,7 @@ class CssStyleBlockParseTest {
     fun `unknown CSS property emits Warning and known property is still applied`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>""" +
                         """<style>rect{frobnicate:7;fill:red}</style>""" +
                         """<rect width="1" height="1"/>""" +

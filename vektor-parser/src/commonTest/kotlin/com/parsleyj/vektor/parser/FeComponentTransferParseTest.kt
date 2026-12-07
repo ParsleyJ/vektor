@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.model.TransferFunction
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +20,7 @@ class FeComponentTransferParseTest {
     // ---- Helpers --------------------------------------------------------
 
     private suspend fun parseSingleComponentTransfer(svg: String): FilterPrimitive.ComponentTransfer {
-        val result = parse(svg)
+        val result = VektorParser.parse(svg)
         val filter =
             assertIs<SvgFilter>(
                 result.doc.root.children

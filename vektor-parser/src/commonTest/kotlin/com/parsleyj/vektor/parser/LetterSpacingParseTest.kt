@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgLetterSpacing
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -120,7 +120,7 @@ class LetterSpacingParseTest {
     fun `letter-spacing presentation attribute on text element is parsed`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" letter-spacing="5">Hi</text></svg>""",
                 )
             assertEquals(
@@ -146,7 +146,7 @@ class LetterSpacingParseTest {
         runTest {
             // style="" declaration: letter-spacing: 5 (user units)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0" style="letter-spacing:5">Hi</text></svg>""",
                 )
             assertEquals(

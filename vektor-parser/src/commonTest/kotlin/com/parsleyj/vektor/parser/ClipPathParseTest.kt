@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -7,7 +8,6 @@ import com.parsleyj.vektor.core.model.SvgClipPath
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.FillRule
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +25,7 @@ class ClipPathParseTest {
     fun `clipPath element parses with id units and children`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                 <clipPath id="c" clipPathUnits="objectBoundingBox">
                     <circle cx=".5" cy=".5" r=".5"/>
@@ -46,7 +46,7 @@ class ClipPathParseTest {
     @Test
     fun `clipPathUnits defaults to userSpaceOnUse and warns on bad value`() =
         runTest {
-            val ok = parse("""<svg><clipPath id="a"><rect width="1" height="1"/></clipPath></svg>""")
+            val ok = VektorParser.parse("""<svg><clipPath id="a"><rect width="1" height="1"/></clipPath></svg>""")
             assertEquals(
                 ClipPathUnits.USER_SPACE_ON_USE,
                 assertIs<SvgClipPath>(
@@ -54,7 +54,7 @@ class ClipPathParseTest {
                         .single(),
                 ).clipPathUnits,
             )
-            val bad = parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
+            val bad = VektorParser.parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
             assertEquals(
                 ClipPathUnits.USER_SPACE_ON_USE,
                 assertIs<SvgClipPath>(
@@ -70,7 +70,7 @@ class ClipPathParseTest {
     @Test
     fun `invalid clipPathUnits warning uses the canonical treating-as-unset phrasing`() =
         runTest {
-            val result = parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
+            val result = VektorParser.parse("""<svg><clipPath clipPathUnits="bogus"/></svg>""")
             assertTrue(
                 result.issues.any {
                     it.severity == Severity.Warning &&
@@ -85,7 +85,7 @@ class ClipPathParseTest {
     @Test
     fun `clipPathUnits inherit falls back to userSpaceOnUse without warning`() =
         runTest {
-            val result = parse("""<svg><clipPath clipPathUnits="inherit"/></svg>""")
+            val result = VektorParser.parse("""<svg><clipPath clipPathUnits="inherit"/></svg>""")
             assertEquals(
                 ClipPathUnits.USER_SPACE_ON_USE,
                 assertIs<SvgClipPath>(
@@ -104,7 +104,7 @@ class ClipPathParseTest {
     @Test
     fun `clip-path attribute parses url ref`() =
         runTest {
-            val result = parse("""<svg><rect width="1" height="1" clip-path="url(#c)"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="url(#c)"/></svg>""")
             val rect =
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -117,7 +117,7 @@ class ClipPathParseTest {
     @Test
     fun `clip-path none parses to unset without warning`() =
         runTest {
-            val result = parse("""<svg><rect width="1" height="1" clip-path="none"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="none"/></svg>""")
             assertNull(
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -130,7 +130,7 @@ class ClipPathParseTest {
     @Test
     fun `unparseable clip-path warns and stays unset`() =
         runTest {
-            val result = parse("""<svg><rect width="1" height="1" clip-path="circle(40%)"/></svg>""")
+            val result = VektorParser.parse("""<svg><rect width="1" height="1" clip-path="circle(40%)"/></svg>""")
             assertNull(
                 assertIs<SvgRect>(
                     result.doc.root.children
@@ -147,7 +147,7 @@ class ClipPathParseTest {
     fun `clip-path in style declaration overrides the attribute`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="1" height="1" clip-path="url(#a)" style="clip-path: url(#b)"/></svg>""",
                 )
             assertEquals(
@@ -162,7 +162,7 @@ class ClipPathParseTest {
     @Test
     fun `clip-rule parses on both surfaces`() =
         runTest {
-            val attr = parse("""<svg><circle r="1" clip-rule="evenodd"/></svg>""")
+            val attr = VektorParser.parse("""<svg><circle r="1" clip-rule="evenodd"/></svg>""")
             assertEquals(
                 FillRule.EvenOdd,
                 assertIs<SvgCircle>(
@@ -170,7 +170,7 @@ class ClipPathParseTest {
                         .single(),
                 ).style.clipRule,
             )
-            val decl = parse("""<svg><circle r="1" style="clip-rule: nonzero"/></svg>""")
+            val decl = VektorParser.parse("""<svg><circle r="1" style="clip-rule: nonzero"/></svg>""")
             assertEquals(
                 FillRule.NonZero,
                 assertIs<SvgCircle>(

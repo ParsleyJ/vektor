@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgCircle
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +25,7 @@ class ParseTest {
     @Test
     fun `empty svg produces a document with no children`() =
         runTest {
-            val result = parse("<svg/>")
+            val result = VektorParser.parse("<svg/>")
             assertEquals(0, result.doc.root.children.size)
             assertNull(result.doc.root.viewBox)
             assertTrue(result.issues.isEmpty())
@@ -34,7 +34,7 @@ class ParseTest {
     @Test
     fun `svg with viewBox stores the viewBox on the root`() =
         runTest {
-            val result = parse("""<svg viewBox="0 0 100 200"/>""")
+            val result = VektorParser.parse("""<svg viewBox="0 0 100 200"/>""")
             assertEquals(Rect(0f, 0f, 100f, 200f), result.doc.root.viewBox)
         }
 
@@ -42,7 +42,7 @@ class ParseTest {
     fun `parses a single circle child with cx cy r fill`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="#00ff00"/></svg>""",
                 )
             assertEquals(1, result.doc.root.children.size)
@@ -60,7 +60,7 @@ class ParseTest {
             // cascade (or, today, projection's initial-value fallback) owns
             // the effective value.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><circle cx="0" cy="0" r="1"/></svg>""",
                 )
             val circle = result.doc.root.children[0] as SvgCircle
@@ -70,7 +70,7 @@ class ParseTest {
     @Test
     fun `missing cx and cy default to zero`() =
         runTest {
-            val result = parse("""<svg><circle r="10"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="10"/></svg>""")
             val circle = result.doc.root.children[0] as SvgCircle
             assertEquals(0f, circle.cx)
             assertEquals(0f, circle.cy)
@@ -80,7 +80,7 @@ class ParseTest {
     fun `multiple circles preserved in document order`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">
                 <circle cx="10" cy="10" r="5"/>
                 <circle cx="50" cy="50" r="5"/>
@@ -100,7 +100,7 @@ class ParseTest {
             // <marker> each graduated to supported elements; <foreignObject>
             // (a real SVG element, unsupported here) is the canonical unknown now.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><foreignObject id="m"><circle cx="9" cy="9" r="1"/></foreignObject><circle cx="0" cy="0" r="1"/></svg>""",
                 )
             assertEquals(1, result.doc.root.children.size)
@@ -118,7 +118,7 @@ class ParseTest {
     fun `unknown wrapper with recurse policy emits the inner children as siblings`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><foreignObject><circle cx="1" cy="2" r="3"/></foreignObject></svg>""",
                     unknown = UnknownPolicy.RecurseChildren,
                 )
@@ -132,7 +132,7 @@ class ParseTest {
     fun `unknown wrapper with drop policy drops the whole subtree`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><foreignObject><circle cx="1" cy="2" r="3"/></foreignObject></svg>""",
                     unknown = UnknownPolicy.Drop,
                 )
@@ -147,7 +147,7 @@ class ParseTest {
             // the entity passes through unchanged so the fill ends up
             // as red.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><circle cx="0" cy="0" r="1" fill="#ff0000"/></svg>""",
                 )
             val circle = result.doc.root.children[0] as SvgCircle
@@ -161,7 +161,7 @@ class ParseTest {
             // would pop <svg> off the stack and the second circle would
             // end up at the wrong depth.
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><circle cx="1" cy="1" r="1"/><circle cx="2" cy="2" r="2"/></svg>""",
                 )
             assertEquals(2, result.doc.root.children.size)
@@ -173,7 +173,7 @@ class ParseTest {
     fun `comments are skipped`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><!-- a comment --><circle cx="0" cy="0" r="1"/></svg>""",
                 )
             assertEquals(1, result.doc.root.children.size)
@@ -183,7 +183,7 @@ class ParseTest {
     fun `processing instruction is skipped`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<?xml version="1.0"?><svg><circle cx="0" cy="0" r="1"/></svg>""",
                 )
             assertEquals(1, result.doc.root.children.size)
@@ -193,14 +193,14 @@ class ParseTest {
     fun `strict mode throws on root mismatch`() =
         runTest {
             assertFailsWith<IllegalArgumentException> {
-                parse("""<notsvg/>""", strict = true)
+                VektorParser.parse("""<notsvg/>""", strict = true)
             }
         }
 
     @Test
     fun `non-strict mode collects root-mismatch as an Error issue`() =
         runTest {
-            val result = parse("""<notsvg/>""", strict = false)
+            val result = VektorParser.parse("""<notsvg/>""", strict = false)
             assertTrue(
                 result.issues.any { it.severity == Severity.Error },
                 "expected an Error issue, got ${result.issues}",
@@ -210,7 +210,7 @@ class ParseTest {
     @Test
     fun `viewBox with bogus value records a Warning and falls back to null`() =
         runTest {
-            val result = parse("""<svg viewBox="not a viewbox"/>""")
+            val result = VektorParser.parse("""<svg viewBox="not a viewbox"/>""")
             assertNull(result.doc.root.viewBox)
             assertTrue(result.issues.any { it.severity == Severity.Warning && "viewBox" in it.message })
         }
@@ -218,7 +218,7 @@ class ParseTest {
     @Test
     fun `SvgIssue carries a 1-indexed source location`() =
         runTest {
-            val result = parse("""<notsvg/>""")
+            val result = VektorParser.parse("""<notsvg/>""")
             val err = result.issues.first { it.severity == Severity.Error }
             assertEquals(1, err.source?.line)
             // The error is recorded at the eventOffset of the start tag

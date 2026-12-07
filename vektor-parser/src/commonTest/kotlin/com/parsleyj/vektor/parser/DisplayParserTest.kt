@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.Display
 import com.parsleyj.vektor.core.style.Style
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgDisplay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -58,7 +58,7 @@ class DisplayParserTest {
             // presentation attribute: display="none" (would coerce to None)
             // style="" declaration: display: inline (wins, per CSS cascade)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" display="none" style="display: inline"/></svg>""",
                 )
             assertEquals(

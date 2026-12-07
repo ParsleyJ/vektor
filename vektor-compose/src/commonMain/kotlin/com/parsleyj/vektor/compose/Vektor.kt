@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.SvgIssue
@@ -35,7 +36,6 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.title
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.prepareSvg
@@ -496,7 +496,7 @@ public fun Vektor(
     // suspend, so run it in a produceState keyed on (svg, strict, unknown).
     // Initial value null => render nothing until the first parse completes.
     val parsed by produceState<ParseResult?>(null, svg, strict, unknown) {
-        value = parse(svg, strict = strict, unknown = unknown)
+        value = VektorParser.parse(svg, strict = strict, unknown = unknown)
     }
     val result = parsed
     when (result) {

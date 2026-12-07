@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
@@ -10,7 +11,6 @@ import com.parsleyj.vektor.core.model.SvgLinearGradient
 import com.parsleyj.vektor.core.model.SvgRadialGradient
 import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +29,7 @@ class GradientParseTest {
     fun `linearGradient parses coords units spread transform and stops`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><defs>
                 <linearGradient id="g" x1="10%" y1="0" x2="1.5" y2="20px"
                                 gradientUnits="userSpaceOnUse" spreadMethod="reflect"
@@ -64,7 +64,7 @@ class GradientParseTest {
     @Test
     fun `unset gradient attributes stay null for href inheritance`() =
         runTest {
-            val result = parse("""<svg><linearGradient id="g"/></svg>""")
+            val result = VektorParser.parse("""<svg><linearGradient id="g"/></svg>""")
             val g =
                 assertIs<SvgLinearGradient>(
                     result.doc.root.children
@@ -83,7 +83,7 @@ class GradientParseTest {
     fun `radialGradient parses center radius and focal point`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><radialGradient id="r" cx="30%" cy="40%" r="25%" fx="10%" fy="20%"/></svg>""",
                 )
             val g =
@@ -101,7 +101,7 @@ class GradientParseTest {
     fun `gradient elements parse the color attribute for currentColor stops`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g" color="green"><stop offset="1" stop-color="currentColor"/></linearGradient></svg>""",
                 )
             val g =
@@ -116,7 +116,7 @@ class GradientParseTest {
     @Test
     fun `radialGradient parses the SVG2 focal radius`() =
         runTest {
-            val result = parse("""<svg><radialGradient id="r" fr="0.2"/></svg>""")
+            val result = VektorParser.parse("""<svg><radialGradient id="r" fr="0.2"/></svg>""")
             val g =
                 assertIs<SvgRadialGradient>(
                     result.doc.root.children
@@ -125,7 +125,8 @@ class GradientParseTest {
             assertEquals(Length(0.2f, LengthUnit.USER), g.fr)
             assertNull(
                 assertIs<SvgRadialGradient>(
-                    parse("""<svg><radialGradient id="r"/></svg>""")
+                    VektorParser
+                        .parse("""<svg><radialGradient id="r"/></svg>""")
                         .doc.root.children
                         .single(),
                 ).fr,
@@ -136,7 +137,7 @@ class GradientParseTest {
     @Test
     fun `href parses with both spellings and strips the hash`() =
         runTest {
-            val a = parse("""<svg><linearGradient id="g" href="#base"/></svg>""")
+            val a = VektorParser.parse("""<svg><linearGradient id="g" href="#base"/></svg>""")
             assertEquals(
                 "base",
                 assertIs<SvgLinearGradient>(
@@ -144,7 +145,7 @@ class GradientParseTest {
                         .single(),
                 ).href,
             )
-            val b = parse("""<svg><radialGradient id="g" xlink:href="#base"/></svg>""")
+            val b = VektorParser.parse("""<svg><radialGradient id="g" xlink:href="#base"/></svg>""")
             assertEquals(
                 "base",
                 assertIs<SvgRadialGradient>(
@@ -159,7 +160,7 @@ class GradientParseTest {
     fun `stop offsets clamp to unit range and are monotonic`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="-0.5" stop-color="red"/>
                 <stop offset="0.8" stop-color="green"/>
@@ -179,7 +180,7 @@ class GradientParseTest {
     fun `stop style declarations override presentation attributes`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="0" stop-color="red" style="stop-color: #00ff00; stop-opacity: 0.25"/>
             </linearGradient></svg>""",
@@ -198,7 +199,7 @@ class GradientParseTest {
     fun `bad gradientUnits and spreadMethod warn and stay unset`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g" gradientUnits="bogus" spreadMethod="nope"/></svg>""",
                 )
             val g =
@@ -217,7 +218,7 @@ class GradientParseTest {
     fun `bad gradientTransform unsets the field and records exactly one warning`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g" gradientTransform="not(a transform)"/></svg>""",
                 )
             val g =
@@ -239,7 +240,7 @@ class GradientParseTest {
     fun `bad gradientTransform warning uses the canonical treating-as-unset phrasing`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g" gradientTransform="not(a transform)"/></svg>""",
                 )
             assertTrue(
@@ -257,7 +258,7 @@ class GradientParseTest {
     fun `gradientTransform inherit stays null without warning`() =
         runTest {
             val result =
-                parse("""<svg><linearGradient id="g" gradientTransform="inherit"/></svg>""")
+                VektorParser.parse("""<svg><linearGradient id="g" gradientTransform="inherit"/></svg>""")
             val g =
                 assertIs<SvgLinearGradient>(
                     result.doc.root.children
@@ -285,7 +286,7 @@ class GradientParseTest {
     @Test
     fun `stop with no colour or opacity defaults to opaque black at full opacity`() =
         runTest {
-            val result = parse("""<svg><linearGradient id="g"><stop offset="0.5"/></linearGradient></svg>""")
+            val result = VektorParser.parse("""<svg><linearGradient id="g"><stop offset="0.5"/></linearGradient></svg>""")
             val stop = singleStop(result)
             assertEquals(Color.Resolved(0f, 0f, 0f, 1f), stop.stopColor, "unset stop-color defaults to opaque black")
             assertEquals(1f, stop.stopOpacity, "unset stop-opacity defaults to fully opaque")
@@ -297,7 +298,7 @@ class GradientParseTest {
     fun `malformed stop-color presentation attr warns once and falls back to default black`() =
         runTest {
             val result =
-                parse("""<svg><linearGradient id="g"><stop offset="0" stop-color="not-a-color"/></linearGradient></svg>""")
+                VektorParser.parse("""<svg><linearGradient id="g"><stop offset="0" stop-color="not-a-color"/></linearGradient></svg>""")
             val stop = singleStop(result)
             assertEquals(Color.Resolved(0f, 0f, 0f, 1f), stop.stopColor, "malformed stop-color falls back to default black")
             assertEquals(1f, stop.stopOpacity)
@@ -312,7 +313,7 @@ class GradientParseTest {
     fun `malformed stop-opacity presentation attr warns once and falls back to 1`() =
         runTest {
             val result =
-                parse("""<svg><linearGradient id="g"><stop offset="0" stop-opacity="huge"/></linearGradient></svg>""")
+                VektorParser.parse("""<svg><linearGradient id="g"><stop offset="0" stop-opacity="huge"/></linearGradient></svg>""")
             val stop = singleStop(result)
             assertEquals(1f, stop.stopOpacity, "malformed stop-opacity falls back to fully opaque")
             assertEquals(
@@ -326,7 +327,7 @@ class GradientParseTest {
     fun `malformed stop-color in style keeps the presentation value rather than clobbering it`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="0" stop-color="red" style="stop-color: nonsense"/>
             </linearGradient></svg>""",
@@ -348,7 +349,7 @@ class GradientParseTest {
     fun `malformed stop-opacity in style keeps the presentation value rather than clobbering it`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="0" stop-opacity="0.5" style="stop-opacity: bananas"/>
             </linearGradient></svg>""",
@@ -370,7 +371,7 @@ class GradientParseTest {
     fun `valid style declarations override both presentation colour and opacity`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="0" stop-color="red" stop-opacity="0.1"
                       style="stop-color: #00ff00; stop-opacity: 0.25"/>
@@ -386,7 +387,7 @@ class GradientParseTest {
     fun `unknown style property on a stop is silently ignored with no warning`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="0" stop-color="red" style="fill: blue; some-bogus-prop: x"/>
             </linearGradient></svg>""",
@@ -407,7 +408,7 @@ class GradientParseTest {
     fun `stop-color inherit unsets to default black without warning`() =
         runTest {
             val result =
-                parse("""<svg><linearGradient id="g"><stop offset="0" stop-color="inherit"/></linearGradient></svg>""")
+                VektorParser.parse("""<svg><linearGradient id="g"><stop offset="0" stop-color="inherit"/></linearGradient></svg>""")
             val stop = singleStop(result)
             assertEquals(
                 Color.Resolved(0f, 0f, 0f, 1f),
@@ -424,7 +425,7 @@ class GradientParseTest {
     fun `stop-opacity inherit unsets to default 1 without warning`() =
         runTest {
             val result =
-                parse("""<svg><linearGradient id="g"><stop offset="0" stop-opacity="inherit"/></linearGradient></svg>""")
+                VektorParser.parse("""<svg><linearGradient id="g"><stop offset="0" stop-opacity="inherit"/></linearGradient></svg>""")
             val stop = singleStop(result)
             assertEquals(1f, stop.stopOpacity, "inherit short-circuits stop-opacity to unset, then default 1 applies")
             assertTrue(
@@ -437,7 +438,7 @@ class GradientParseTest {
     fun `two malformed presentation surfaces on one stop warn exactly twice`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><linearGradient id="g">
                 <stop offset="0" stop-color="bad" stop-opacity="worse"/>
             </linearGradient></svg>""",

@@ -26,8 +26,8 @@ else follows from that.
 val result = Vektor.parse(xml, strict = false)
 val document = result.doc
 
-// now — parse is a top-level suspend function
-val document = parse(xml, strict = false).doc   // also: .issues
+// now — parse is a suspend method of VektorParser (companion default)
+val document = VektorParser.parse(xml, strict = false).doc   // also: .issues
 ```
 
 ## Mutate

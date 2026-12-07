@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -8,7 +9,6 @@ import com.parsleyj.vektor.core.model.SvgLine
 import com.parsleyj.vektor.core.model.SvgPolygon
 import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +26,7 @@ class TransformWiringParseTest {
     @Test
     fun `transform parses on the root svg`() =
         runTest {
-            val result = parse("""<svg transform="translate(10, 20)"/>""")
+            val result = VektorParser.parse("""<svg transform="translate(10, 20)"/>""")
             assertEquals(Affine.translate(10f, 20f), result.doc.root.transform)
         }
 
@@ -34,7 +34,7 @@ class TransformWiringParseTest {
     fun `transform parses on every shape`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg>
                 <circle r="1" transform="translate(1)"/>
                 <rect width="1" height="1" transform="translate(2)"/>
@@ -56,14 +56,14 @@ class TransformWiringParseTest {
     @Test
     fun `missing transform defaults to identity`() =
         runTest {
-            val result = parse("""<svg><circle r="1"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1"/></svg>""")
             assertEquals(Affine.identity(), assertIs<SvgCircle>(result.doc.root.children[0]).transform)
         }
 
     @Test
     fun `malformed transform warns and ignores the whole attribute`() =
         runTest {
-            val result = parse("""<svg><circle r="1" transform="translate(10) rote(45)"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" transform="translate(10) rote(45)"/></svg>""")
             val circle = assertIs<SvgCircle>(result.doc.root.children[0])
             assertEquals(
                 Affine.identity(),
@@ -79,7 +79,7 @@ class TransformWiringParseTest {
     @Test
     fun `css transform in style attribute is an unknown property`() =
         runTest {
-            val result = parse("""<svg><circle r="1" style="transform: translate(10px)"/></svg>""")
+            val result = VektorParser.parse("""<svg><circle r="1" style="transform: translate(10px)"/></svg>""")
             val circle = assertIs<SvgCircle>(result.doc.root.children[0])
             assertEquals(Affine.identity(), circle.transform)
             assertTrue(

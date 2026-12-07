@@ -8,11 +8,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.fontResolverOf
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.rasterizeToPng
 import com.parsleyj.vektor.render.headless.RenderTestSupport.WIDE_CANVAS
@@ -130,10 +130,11 @@ internal class FontResolverRenderTest {
             <image width="60" height="60" xlink:href="${svgDataUri(deepest)}"/></svg>"""
         val doc =
             runBlocking {
-                parse(
-                    """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 60 60">
+                VektorParser
+                    .parse(
+                        """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 60 60">
                     <image width="60" height="60" xlink:href="${svgDataUri(middle)}"/></svg>""",
-                ).doc
+                    ).doc
             }
         runBlocking { rasterize(doc, WIDE_CANVAS, fontResolver = recording) }
         assertTrue("Deep" in asked, asked.toString())
@@ -147,10 +148,11 @@ internal class FontResolverRenderTest {
             <text x="2" y="24" font-family="Brand Mono" font-size="20">iiiiiiiiii</text></svg>"""
         val href = "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(inner.encodeToByteArray())
         return runBlocking {
-            parse(
-                """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 60">
+            VektorParser
+                .parse(
+                    """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 60">
                 <image x="0" y="0" width="200" height="60" xlink:href="$href"/></svg>""",
-            ).doc
+                ).doc
         }
     }
 
@@ -165,10 +167,11 @@ internal class FontResolverRenderTest {
         weight: Int = 400,
     ): SvgDocument =
         runBlocking {
-            parse(
-                """<svg viewBox="0 0 200 60" font-family="$family" font-size="20" font-weight="$weight">
+            VektorParser
+                .parse(
+                    """<svg viewBox="0 0 200 60" font-family="$family" font-size="20" font-weight="$weight">
             <text x="2" y="24">iiiiiiiiii</text><text x="2" y="54">MMMMMMMMMM</text></svg>""",
-            ).doc
+                ).doc
         }
 
     private fun pixels(

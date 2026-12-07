@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.model.SvgImage
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ class ImageParseTest {
     fun `image parses href geometry and preserveAspectRatio`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><image href="data:image/png;base64,AA==" x="5" y="6" width="20" height="10"
                preserveAspectRatio="xMinYMax slice"/></svg>""",
                 )
@@ -42,7 +42,7 @@ class ImageParseTest {
     @Test
     fun `xlink href spelling and defaults`() =
         runTest {
-            val result = parse("""<svg><image xlink:href="icon.png"/></svg>""")
+            val result = VektorParser.parse("""<svg><image xlink:href="icon.png"/></svg>""")
             val img =
                 assertIs<SvgImage>(
                     result.doc.root.children
@@ -59,7 +59,7 @@ class ImageParseTest {
     @Test
     fun `image without an href is dropped`() =
         runTest {
-            val result = parse("""<svg><image x="1" y="1" width="5" height="5"/></svg>""")
+            val result = VektorParser.parse("""<svg><image x="1" y="1" width="5" height="5"/></svg>""")
             assertEquals(0, result.doc.root.children.size)
         }
 }

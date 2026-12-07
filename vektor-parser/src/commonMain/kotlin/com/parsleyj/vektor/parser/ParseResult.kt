@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.model.SvgDocument
 
 /**
- * The output of `parse(xml, ...)` — the parsed document plus every
+ * The output of `VektorParser.parse(xml, ...)` — the parsed document plus every
  * issue raised during parsing.
  *
  * In non-strict mode (the default), [issues] may contain

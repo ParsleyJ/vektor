@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -90,7 +90,7 @@ private suspend fun matches(
     attr: String = "data-k",
 ): Boolean {
     val result =
-        parse(
+        VektorParser.parse(
             """<svg><style>rect$selector{fill:red}</style>""" +
                 """<rect id="p" width="1" height="1" $attr="$value"/></svg>""",
             css = CssPolicy.Inline,

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.TextAnchor
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +26,7 @@ class TextParseTest {
                 "', '" to "', '",
                 "'', serif" to "'', serif",
             )) {
-                val doc = parse("""<svg font-family="monospace"><text font-family="$raw">Hi</text></svg>""").doc
+                val doc = VektorParser.parse("""<svg font-family="monospace"><text font-family="$raw">Hi</text></svg>""").doc
                 assertEquals(declared, assertIs<SvgText>(doc.root.children.single()).style.fontFamily, raw)
             }
         }
@@ -36,7 +36,7 @@ class TextParseTest {
     fun `text parses position font properties and content`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="10" y="20" font-family="Arial, sans-serif" font-size="24"
                font-weight="bold" font-style="italic" text-anchor="middle">Hi</text></svg>""",
                 )
@@ -59,7 +59,7 @@ class TextParseTest {
     fun `tspans nest with pen controls and style layers`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text x="0" y="0">a<tspan dx="2" dy="3" fill="green">b<tspan x="50">c</tspan></tspan>d</text></svg>""",
                 )
             val t =
@@ -82,7 +82,7 @@ class TextParseTest {
     @Test
     fun `coordinate lists keep the first value`() =
         runTest {
-            val result = parse("""<svg><text x="10 20 30" y="5,6">abc</text></svg>""")
+            val result = VektorParser.parse("""<svg><text x="10 20 30" y="5,6">abc</text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -96,7 +96,7 @@ class TextParseTest {
     fun `whitespace collapses per the SVG default`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     "<svg><text x=\"0\" y=\"0\">\n   Hello\n   <tspan>world</tspan>\n</text></svg>",
                 )
             val t =
@@ -117,7 +117,7 @@ class TextParseTest {
     @Test
     fun `font-size keywords and units resolve to user units`() =
         runTest {
-            val result = parse("""<svg><text x="0" y="0" font-size="12pt">a</text></svg>""")
+            val result = VektorParser.parse("""<svg><text x="0" y="0" font-size="12pt">a</text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children

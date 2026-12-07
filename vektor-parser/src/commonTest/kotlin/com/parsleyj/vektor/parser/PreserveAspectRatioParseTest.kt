@@ -1,12 +1,12 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.geometry.MeetOrSlice
 import com.parsleyj.vektor.core.geometry.ParAlignment
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgSymbol
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +28,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `svg preserveAspectRatio attribute is parsed and stored on the root`() =
         runTest {
-            val result = parse("""<svg preserveAspectRatio="xMaxYMax slice"/>""")
+            val result = VektorParser.parse("""<svg preserveAspectRatio="xMaxYMax slice"/>""")
             assertEquals(
                 PreserveAspectRatio(ParAlignment.XMAX_YMAX, MeetOrSlice.SLICE),
                 result.doc.root.preserveAspectRatio,
@@ -41,7 +41,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `svg without preserveAspectRatio attribute defaults to xMidYMid meet`() =
         runTest {
-            val result = parse("""<svg viewBox="0 0 100 100"/>""")
+            val result = VektorParser.parse("""<svg viewBox="0 0 100 100"/>""")
             assertEquals(
                 PreserveAspectRatio.DEFAULT,
                 result.doc.root.preserveAspectRatio,
@@ -52,7 +52,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `svg with invalid preserveAspectRatio value falls back to DEFAULT and records a warning`() =
         runTest {
-            val result = parse("""<svg preserveAspectRatio="not-a-value"/>""")
+            val result = VektorParser.parse("""<svg preserveAspectRatio="not-a-value"/>""")
             assertEquals(
                 PreserveAspectRatio.DEFAULT,
                 result.doc.root.preserveAspectRatio,
@@ -68,7 +68,7 @@ class PreserveAspectRatioParseTest {
     fun `xMidYMid with no meet-or-slice token parses as MEET`() =
         runTest {
             // SVG spec: the meetOrSlice token is optional; omitting it defaults to meet.
-            val result = parse("""<svg preserveAspectRatio="xMidYMid"/>""")
+            val result = VektorParser.parse("""<svg preserveAspectRatio="xMidYMid"/>""")
             assertEquals(
                 PreserveAspectRatio(ParAlignment.XMID_YMID, MeetOrSlice.MEET),
                 result.doc.root.preserveAspectRatio,
@@ -79,7 +79,7 @@ class PreserveAspectRatioParseTest {
     fun `xMinYMin meet is parsed correctly in a document with children`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet">
                <circle cx="50" cy="50" r="10"/>
             </svg>""",
@@ -95,7 +95,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `none preserveAspectRatio parses to NONE alignment`() =
         runTest {
-            val result = parse("""<svg preserveAspectRatio="none"/>""")
+            val result = VektorParser.parse("""<svg preserveAspectRatio="none"/>""")
             assertEquals(ParAlignment.NONE, result.doc.root.preserveAspectRatio.align)
         }
 
@@ -106,7 +106,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `invalid preserveAspectRatio on symbol falls back to DEFAULT and warns`() =
         runTest {
-            val result = parse("""<svg><symbol id="s" preserveAspectRatio="bogus"/></svg>""")
+            val result = VektorParser.parse("""<svg><symbol id="s" preserveAspectRatio="bogus"/></svg>""")
             val symbol =
                 assertIs<SvgSymbol>(
                     result.doc.root.children
@@ -128,7 +128,7 @@ class PreserveAspectRatioParseTest {
     fun `invalid preserveAspectRatio on image falls back to DEFAULT and warns`() =
         runTest {
             val result =
-                parse("""<svg><image href="icon.png" preserveAspectRatio="bogus"/></svg>""")
+                VektorParser.parse("""<svg><image href="icon.png" preserveAspectRatio="bogus"/></svg>""")
             val img =
                 assertIs<SvgImage>(
                     result.doc.root.children
@@ -151,7 +151,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `invalid preserveAspectRatio warning uses the canonical treating-as-unset phrasing`() =
         runTest {
-            val result = parse("""<svg preserveAspectRatio="bogus"/>""")
+            val result = VektorParser.parse("""<svg preserveAspectRatio="bogus"/>""")
             assertTrue(
                 result.issues.any {
                     it.severity == Severity.Warning &&
@@ -166,7 +166,7 @@ class PreserveAspectRatioParseTest {
     @Test
     fun `preserveAspectRatio inherit falls back to DEFAULT without warning`() =
         runTest {
-            val result = parse("""<svg preserveAspectRatio="inherit"/>""")
+            val result = VektorParser.parse("""<svg preserveAspectRatio="inherit"/>""")
             assertEquals(
                 PreserveAspectRatio.DEFAULT,
                 result.doc.root.preserveAspectRatio,

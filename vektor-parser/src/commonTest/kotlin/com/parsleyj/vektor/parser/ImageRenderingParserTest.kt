@@ -1,8 +1,8 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.style.ImageRendering
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgImageRendering
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -68,7 +68,7 @@ class ImageRenderingParserTest {
     fun `image-rendering presentation attribute on image element is wired to style`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><image href="data:x" width="10" height="10" image-rendering="optimizeSpeed"/></svg>""",
                 )
             assertEquals(
@@ -95,7 +95,7 @@ class ImageRenderingParserTest {
             // presentation attribute: image-rendering="optimizeQuality" (would coerce to Smooth)
             // style="" declaration: image-rendering:pixelated (wins, per CSS cascade)
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><image href="data:x" width="10" height="10" """ +
                         """image-rendering="optimizeQuality" style="image-rendering:pixelated"/></svg>""",
                 )

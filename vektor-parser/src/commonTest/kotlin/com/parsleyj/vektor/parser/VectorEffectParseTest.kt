@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.paint.Paint
@@ -11,7 +12,6 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.renderTree
 import com.parsleyj.vektor.core.style.VectorEffect
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.testsupport.TestColors
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -51,7 +51,7 @@ class VectorEffectParseTest {
     fun `vector-effect non-scaling-stroke parses to NonScalingStroke on a rect`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" vector-effect="non-scaling-stroke"/></svg>""",
                 )
             val rect =
@@ -70,7 +70,7 @@ class VectorEffectParseTest {
     fun `vector-effect none parses to None`() =
         runTest {
             val result =
-                parse("""<svg><rect width="10" height="10" vector-effect="none"/></svg>""")
+                VektorParser.parse("""<svg><rect width="10" height="10" vector-effect="none"/></svg>""")
             val rect =
                 result.doc.root.children
                     .single() as?
@@ -87,7 +87,7 @@ class VectorEffectParseTest {
     fun `unknown vector-effect keyword leaves the property unset`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" vector-effect="non-rotation"/></svg>""",
                 )
             val rect =
@@ -114,11 +114,11 @@ class VectorEffectParseTest {
     fun `vector-effect in style attribute is parsed identically to presentation attribute`() =
         runTest {
             val presentationResult =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" vector-effect="non-scaling-stroke"/></svg>""",
                 )
             val styleResult =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" style="vector-effect:non-scaling-stroke"/></svg>""",
                 )
             val presentationRect =
@@ -154,7 +154,7 @@ class VectorEffectParseTest {
     fun `non-scaling-stroke under scale 4 projects stroke width divided by scale`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<g transform="scale(4)">""" +
                         """<rect x="2" y="2" width="10" height="10" """ +
@@ -188,7 +188,7 @@ class VectorEffectParseTest {
     fun `vector-effect none under scale 4 keeps authored stroke width unchanged`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<g transform="scale(4)">""" +
                         """<rect x="2" y="2" width="10" height="10" """ +

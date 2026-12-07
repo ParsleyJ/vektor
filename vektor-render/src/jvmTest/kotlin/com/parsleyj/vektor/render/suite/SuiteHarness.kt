@@ -4,10 +4,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import com.parsleyj.vektor.render.ssim.WINDOW_SIZE
 import com.parsleyj.vektor.render.ssim.ssim
@@ -153,7 +153,7 @@ private fun evaluateFixture(
     val expected = loadPng(pngPath)
     val actual =
         runBlocking {
-            val parsed = parse(svgPath.readText())
+            val parsed = VektorParser.parse(svgPath.readText())
             rasterize(
                 parsed.doc,
                 IntSize(expected.width, expected.height),

@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +36,7 @@ class TextPathParseTest {
     fun `textPath with href and startOffset parses to a TextPath run`() =
         runTest {
             val result =
-                parse("""<svg><text><textPath href="#p" startOffset="30">abc</textPath></text></svg>""")
+                VektorParser.parse("""<svg><text><textPath href="#p" startOffset="30">abc</textPath></text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -75,7 +75,7 @@ class TextPathParseTest {
     fun `textPath with xlink href is read as href`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg xmlns:xlink="http://www.w3.org/1999/xlink">""" +
                         """<text><textPath xlink:href="#p">x</textPath></text></svg>""",
                 )
@@ -105,7 +105,7 @@ class TextPathParseTest {
     fun `textPath startOffset with percent parses to a PERCENT Length`() =
         runTest {
             val result =
-                parse("""<svg><text><textPath href="#p" startOffset="10%">x</textPath></text></svg>""")
+                VektorParser.parse("""<svg><text><textPath href="#p" startOffset="10%">x</textPath></text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -136,7 +136,7 @@ class TextPathParseTest {
     @Test
     fun `textPath with no href parses to a TextPath with empty href`() =
         runTest {
-            val result = parse("""<svg><text><textPath>abc</textPath></text></svg>""")
+            val result = VektorParser.parse("""<svg><text><textPath>abc</textPath></text></svg>""")
             val t =
                 assertIs<SvgText>(
                     result.doc.root.children
@@ -162,7 +162,7 @@ class TextPathParseTest {
     fun `tspan nested inside textPath is captured in the TextPath runs`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><text><textPath href="#p"><tspan>hi</tspan></textPath></text></svg>""",
                 )
             val t =

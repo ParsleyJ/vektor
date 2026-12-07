@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.Size
@@ -14,7 +15,6 @@ import com.parsleyj.vektor.core.model.pages
 import com.parsleyj.vektor.core.style.ClipPathValue
 import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.writeSvg
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.set
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -43,7 +43,7 @@ class SvgPagesTest {
     @Test
     fun `pages lists data-page nested svgs in document order`() =
         runTest {
-            val pages = parse(template).doc.pages
+            val pages = VektorParser.parse(template).doc.pages
             assertEquals(listOf("cover", "back"), pages.map { it.name })
             assertEquals(listOf(0, 1), pages.map { it.index })
             assertEquals(listOf("p-cover", "p-back"), pages.map { it.id })
@@ -53,7 +53,7 @@ class SvgPagesTest {
     @Test
     fun `ordinary nested svg records its viewport but is not a page`() =
         runTest {
-            val doc = parse(template).doc
+            val doc = VektorParser.parse(template).doc
             val plain = assertIs<SvgG>(doc.root.children[2])
             assertEquals(Size(200f, 100f), plain.viewport?.size)
             assertNull(plain.data["page"])
@@ -63,7 +63,7 @@ class SvgPagesTest {
     @Test
     fun `page by index name and id re-roots on the page viewport`() =
         runTest {
-            val doc = parse(template).doc
+            val doc = VektorParser.parse(template).doc
             val byIndex = doc.page(0)
             assertEquals(Rect(0f, 0f, 400f, 300f), byIndex.root.viewBox)
             val pageNode = assertIs<SvgG>(byIndex.root.children[0])
@@ -76,7 +76,7 @@ class SvgPagesTest {
     @Test
     fun `page document keeps outside defs reachable but not painted`() =
         runTest {
-            val pageDoc = parse(template).doc.page("cover")
+            val pageDoc = VektorParser.parse(template).doc.page("cover")
             assertIs<SvgDefs>(pageDoc.root.children[1], "rest of the document moves under defs")
             assertNotNull(pageDoc.getElementById("grad"))
             assertEquals(listOf("cover"), pageDoc.pages.map { it.name }, "pages moved under defs are not pages")
@@ -85,7 +85,7 @@ class SvgPagesTest {
     @Test
     fun `unknown page throws naming the available pages`() =
         runTest {
-            val doc = parse(template).doc
+            val doc = VektorParser.parse(template).doc
             val byKey = assertFailsWith<IllegalArgumentException> { doc.page("nope") }
             assertTrue(byKey.message.orEmpty().contains("cover"))
             assertFailsWith<IllegalArgumentException> { doc.page(2) }
@@ -95,19 +95,25 @@ class SvgPagesTest {
     @Test
     fun `document without pages has none`() =
         runTest {
-            assertTrue(parse("""<svg viewBox="0 0 10 10"><svg width="5" height="5"/></svg>""").doc.pages.isEmpty())
+            assertTrue(
+                VektorParser
+                    .parse("""<svg viewBox="0 0 10 10"><svg width="5" height="5"/></svg>""")
+                    .doc.pages
+                    .isEmpty(),
+            )
         }
 
     @Test
     fun `data-page value wins over another page id`() =
         runTest {
             val doc =
-                parse(
-                    """<svg viewBox="0 0 10 10">
+                VektorParser
+                    .parse(
+                        """<svg viewBox="0 0 10 10">
                         <svg data-page="a" id="b" width="1" height="1"/>
                         <svg data-page="b" width="2" height="2"/>
                     </svg>""",
-                ).doc
+                    ).doc
             assertEquals(Rect(0f, 0f, 2f, 2f), doc.page("b").root.viewBox)
         }
 
@@ -115,23 +121,24 @@ class SvgPagesTest {
     fun `data-page inside defs or symbol is not a page`() =
         runTest {
             val doc =
-                parse(
-                    """<svg viewBox="0 0 10 10">
+                VektorParser
+                    .parse(
+                        """<svg viewBox="0 0 10 10">
                         <defs><svg data-page="d" width="1" height="1"/></defs>
                         <symbol id="s"><svg data-page="s" width="1" height="1"/></symbol>
                         <g><svg data-page="real" width="1" height="1"/></g>
                     </svg>""",
-                ).doc
+                    ).doc
             assertEquals(listOf("real"), doc.pages.map { it.name })
         }
 
     @Test
     fun `pages survive a write and parse round trip`() =
         runTest {
-            val first = parse(template).doc
+            val first = VektorParser.parse(template).doc
             val written = writeSvg(first)
             assertTrue(written.issues.isEmpty(), "issues: ${written.issues}")
-            val second = parse(written.svg).doc
+            val second = VektorParser.parse(written.svg).doc
             assertEquals(first.structure(), second.structure())
             assertEquals(
                 first.pages.map { Triple(it.index, it.name, it.id) },
@@ -149,12 +156,12 @@ class SvgPagesTest {
     @Test
     fun `edited clip rect is reported and written as g without breaking the sibling page clip`() =
         runTest {
-            val doc = parse(twoClippedPages).doc
+            val doc = VektorParser.parse(twoClippedPages).doc
             val edited = doc.set(clipRectOf(doc, "p1").nodeId, SvgRect.Width, 5f)
             val written = writeSvg(edited)
             assertTrue(written.issues.any { "nested <svg>" in it.message }, "issues: ${written.issues}")
             assertTrue("<g id=\"p1\"" in written.svg, written.svg)
-            val reparsed = parse(written.svg).doc
+            val reparsed = VektorParser.parse(written.svg).doc
             val clipIds = mutableListOf<String>()
             reparsed.walk { node -> node.id?.takeIf { it.startsWith("__vektor-nested-svg-viewport-") }?.let(clipIds::add) }
             assertEquals(clipIds.distinct(), clipIds, "synthetic clip ids stay unique")
@@ -164,7 +171,7 @@ class SvgPagesTest {
     @Test
     fun `overflow edit on a clipped nested svg is reported and written as g`() =
         runTest {
-            val doc = parse(twoClippedPages).doc
+            val doc = VektorParser.parse(twoClippedPages).doc
             val p2 = assertIs<SvgG>(doc.getElementById("p2"))
             val edited = doc.set(p2.nodeId, Attributes.Style, p2.style.copy(overflow = Overflow.VISIBLE))
             val written = writeSvg(edited)

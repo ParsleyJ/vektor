@@ -545,3 +545,18 @@ private sealed interface NodeCascadeUpdate {
         val geometry: List<GeometryUpdate>,
     ) : NodeCascadeUpdate
 }
+
+/**
+ * Builds one [SvgParser] per document. `VektorParser` takes this by
+ * constructor so the per-call arguments stay plain function arguments
+ * rather than Koin parameters (ADR-0030).
+ */
+internal fun interface SvgParserFactory {
+    fun create(
+        xml: String,
+        strict: Boolean,
+        unknown: UnknownPolicy,
+        css: CssPolicy,
+        systemLanguages: List<String>,
+    ): SvgParser
+}

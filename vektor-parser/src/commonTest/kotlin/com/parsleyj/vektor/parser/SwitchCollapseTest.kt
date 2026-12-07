@@ -1,9 +1,9 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.style.Display
-import com.parsleyj.vektor.parse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +37,7 @@ class SwitchCollapseTest {
     fun `switch lowers to SvgG and selects the first unconditional child`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<switch fill="green" transform="scale(2)">""" +
                         """<rect x="0" y="0" width="10" height="10"/>""" +
@@ -68,7 +68,7 @@ class SwitchCollapseTest {
     fun `switch with conditional attr children selects the supported requiredFeatures child`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<switch>""" +
                         """<rect x="0" y="0" width="10" height="10" """ +
@@ -108,7 +108,7 @@ class SwitchCollapseTest {
     fun `switch simple-case - first child with requiredExtensions fails so second is selected`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<switch>""" +
                         """<rect id="bad" x="0" y="0" width="5" height="5" """ +
@@ -142,7 +142,7 @@ class SwitchCollapseTest {
     fun `switch selects first child when requiredFeatures is supported`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<switch>""" +
                         """<rect id="first" x="0" y="0" width="5" height="5" """ +
@@ -248,7 +248,7 @@ class SwitchCollapseTest {
     fun `switch keeps display-none first child - conditional prune ignores display`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<switch>""" +
                         """<rect id="hidden" x="0" y="0" width="5" height="5" style="display:none"/>""" +
@@ -290,7 +290,7 @@ class SwitchCollapseTest {
     fun `switch survivor is the sole child and group carries switch fill and transform`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg viewBox="0 0 100 100">""" +
                         """<switch fill="green" transform="scale(2)">""" +
                         """<rect id="ext-fail" x="0" y="0" width="5" height="5" """ +
@@ -331,7 +331,7 @@ class SwitchCollapseTest {
                     """</svg>"""
 
             // With systemLanguages=["ru"], the first child must win.
-            val ruResult = parse(xml, systemLanguages = listOf("ru"))
+            val ruResult = VektorParser.parse(xml, systemLanguages = listOf("ru"))
             val ruGroup =
                 assertIs<SvgG>(
                     ruResult.doc.root.children
@@ -346,7 +346,7 @@ class SwitchCollapseTest {
             )
 
             // With the default (systemLanguages=["en"]), the fallback must win.
-            val enResult = parse(xml)
+            val enResult = VektorParser.parse(xml)
             val enGroup =
                 assertIs<SvgG>(
                     enResult.doc.root.children

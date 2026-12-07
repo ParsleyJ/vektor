@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.parser
 
 /**
- * How [parse] handles author CSS carried in `<style>` blocks.
+ * How [com.parsleyj.vektor.VektorParser.parse] handles author CSS carried in `<style>` blocks.
  *
  * Author CSS is resolved into each node's own [com.parsleyj.vektor.core.style.Style]
  * during parsing, so the downstream model and render pipeline stay unaware of

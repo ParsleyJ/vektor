@@ -2,6 +2,7 @@ package com.parsleyj.vektor.render
 
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.FontResolver
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.DecodedImage
 import com.parsleyj.vektor.core.ImageDecoder
@@ -9,7 +10,6 @@ import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgDocument
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.rasterize
 import kotlin.concurrent.Volatile
 import kotlin.math.ceil
@@ -59,7 +59,7 @@ internal class SvgAwareImageDecoder(
         if (hash in seen || seen.size >= MAX_SVG_IMAGE_DEPTH) return null
         val doc =
             try {
-                parse(text).doc
+                VektorParser.parse(text).doc
             } catch (_: Exception) {
                 return null
             }

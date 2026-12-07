@@ -1,10 +1,10 @@
 package com.parsleyj.vektor.parser
 
+import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.core.model.SvgG
 import com.parsleyj.vektor.core.model.SvgRect
 import com.parsleyj.vektor.core.model.SvgSymbol
 import com.parsleyj.vektor.core.style.Overflow
-import com.parsleyj.vektor.parse
 import com.parsleyj.vektor.parser.internal.parseSvgOverflow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -127,7 +127,7 @@ class OverflowParseTest {
     fun `symbol with overflow visible presentation attribute parses to Overflow VISIBLE`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><symbol id="s" viewBox="0 0 10 10" overflow="visible"><rect/></symbol></svg>""",
                 )
             assertTrue(result.issues.isEmpty(), "expected no issues; got ${result.issues}")
@@ -153,7 +153,7 @@ class OverflowParseTest {
     fun `g with style overflow hidden in style attribute parses to Overflow HIDDEN`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><g style="overflow:hidden"><rect/></g></svg>""",
                 )
             val g =
@@ -177,7 +177,7 @@ class OverflowParseTest {
     fun `rect with overflow auto presentation attribute parses to Overflow AUTO`() =
         runTest {
             val result =
-                parse(
+                VektorParser.parse(
                     """<svg><rect width="10" height="10" overflow="auto"/></svg>""",
                 )
             val style =
