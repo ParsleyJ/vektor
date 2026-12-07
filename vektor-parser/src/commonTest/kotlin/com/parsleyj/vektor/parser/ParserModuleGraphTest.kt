@@ -23,6 +23,9 @@ class ParserModuleGraphTest {
             val koin = koinApplication { modules(parserModule) }.koin
             val parser = VektorParser(koin.get<SvgParserFactory>())
             val result = parser.parse("""<svg viewBox="0 0 10 10"><rect width="1" height="1"/></svg>""")
-            assertTrue(result.doc.root.children.isNotEmpty())
+            assertTrue(
+                result.doc.root.children
+                    .isNotEmpty(),
+            )
         }
 }
