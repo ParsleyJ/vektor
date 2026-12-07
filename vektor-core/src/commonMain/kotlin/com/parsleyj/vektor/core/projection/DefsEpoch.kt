@@ -114,7 +114,12 @@ private class DefsEpochAccumulator {
  * descendants still counts, because those nodes are projected.
  */
 private fun defHash(node: SvgNode): Int {
-    val ownDataStripped = if (node.data.isEmpty()) node else node.withData(persistentMapOf())
+    val ownDataStripped =
+        if (node.data.isEmpty()) {
+            node
+        } else {
+            node.withData(persistentMapOf())
+        }
     return ownDataStripped.hashCode()
 }
 

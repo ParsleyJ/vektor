@@ -208,7 +208,9 @@ internal class ParseContext(
         nodeId: NodeId,
         cp: ConditionalProcessing?,
     ) {
-        if (cp == null) return
+        if (cp == null) {
+            return
+        }
         conditionalAttrs[nodeId] = cp
     }
 
@@ -304,12 +306,16 @@ internal class ParseContext(
         while (pull.next() != XmlEvent.EOF) {
             when (pull.event) {
                 XmlEvent.START -> {
-                    if (!pull.selfClose) depth++
+                    if (!pull.selfClose) {
+                        depth++
+                    }
                 }
 
                 XmlEvent.END -> {
                     depth--
-                    if (depth == 0) return
+                    if (depth == 0) {
+                        return
+                    }
                 }
 
                 else -> {}
@@ -344,7 +350,9 @@ internal class ParseContext(
         parse: (String) -> T?,
     ): T? {
         val raw = pull.attribute(name) ?: return null
-        if (isInherit(raw)) return null
+        if (isInherit(raw)) {
+            return null
+        }
         return parse(raw) ?: run {
             recordIssue(
                 Severity.Warning,
@@ -365,7 +373,9 @@ internal class ParseContext(
         value: String,
         parse: (String) -> T?,
     ): T? {
-        if (isInherit(value)) return null
+        if (isInherit(value)) {
+            return null
+        }
         return parse(value) ?: run {
             recordIssue(
                 Severity.Warning,
@@ -616,7 +626,11 @@ internal class ParseContext(
     ): T {
         val common = readCommonStylable()
         val children: List<SvgNode> =
-            if (pull.selfClose) emptyList() else parseContainerChildren(name)
+            if (pull.selfClose) {
+                emptyList()
+            } else {
+                parseContainerChildren(name)
+            }
         val node = build(children.toPersistentList(), common)
         record(node.nodeId, name, common)
         return node
@@ -632,7 +646,9 @@ internal class ParseContext(
                 }
 
                 XmlEvent.END -> {
-                    if (pull.name == parentName) return out
+                    if (pull.name == parentName) {
+                        return out
+                    }
                     recordIssue(
                         Severity.Warning,
                         "unexpected </${pull.name}> inside <$parentName>",
@@ -671,7 +687,9 @@ internal class ParseContext(
         )
         return when (unknown) {
             UnknownPolicy.Drop -> {
-                if (!isSelfClose) skipToMatchingEnd(name)
+                if (!isSelfClose) {
+                    skipToMatchingEnd(name)
+                }
                 emptyList()
             }
 
@@ -698,11 +716,15 @@ internal class ParseContext(
      * element Info issue on that path.
      */
     fun parseStartTag(): List<SvgNode> {
-        if (pull.name == "style") return handleStyle(this)
+        if (pull.name == "style") {
+            return handleStyle(this)
+        }
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
         val data = readDataAttributes()
         val nodes = handler.handle(this, handler.name)
-        if (data.isNotEmpty()) nodes.forEach { dataAttrs[it.nodeId] = data }
+        if (data.isNotEmpty()) {
+            nodes.forEach { dataAttrs[it.nodeId] = data }
+        }
         return nodes
     }
 }

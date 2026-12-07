@@ -62,12 +62,24 @@ internal fun parseRgb(
     alpha: Boolean,
 ): Color.Resolved? {
     val args = parseFunctionArgs(s, commaOnly = true) ?: return null
-    val expected = if (alpha) 4 else 3
-    if (args.size != expected) return null
+    val expected =
+        if (alpha) {
+            4
+        } else {
+            3
+        }
+    if (args.size != expected) {
+        return null
+    }
     val r = parseColorChannel(args[0]) ?: return null
     val g = parseColorChannel(args[1]) ?: return null
     val b = parseColorChannel(args[2]) ?: return null
-    val a = if (alpha) parseAlpha(args[3]) ?: return null else 1f
+    val a =
+        if (alpha) {
+            parseAlpha(args[3]) ?: return null
+        } else {
+            1f
+        }
     return Color.Resolved(r, g, b, a)
 }
 
@@ -76,12 +88,24 @@ internal fun parseHsl(
     alpha: Boolean,
 ): Color.Resolved? {
     val args = parseFunctionArgs(s, commaOnly = false) ?: return null
-    val expected = if (alpha) 4 else 3
-    if (args.size != expected) return null
+    val expected =
+        if (alpha) {
+            4
+        } else {
+            3
+        }
+    if (args.size != expected) {
+        return null
+    }
     val hue = parseHue(args[0]) ?: return null
     val sat = parsePercent(args[1]) ?: return null
     val light = parsePercent(args[2]) ?: return null
-    val a = if (alpha) parseAlpha(args[3]) ?: return null else 1f
+    val a =
+        if (alpha) {
+            parseAlpha(args[3]) ?: return null
+        } else {
+            1f
+        }
     val (r, g, b) = hslToRgb(hue, sat, light)
     return Color.Resolved(r, g, b, a)
 }
@@ -92,9 +116,13 @@ internal fun parseFunctionArgs(
 ): List<String>? {
     val open = s.indexOf('(')
     val close = s.lastIndexOf(')')
-    if (open < 0 || close < 0 || close <= open) return null
+    if (open < 0 || close < 0 || close <= open) {
+        return null
+    }
     val inner = s.substring(open + 1, close).trim()
-    if (inner.isEmpty()) return null
+    if (inner.isEmpty()) {
+        return null
+    }
     val args =
         if (commaOnly || inner.contains(',')) {
             inner.split(',').map { it.trim() }
@@ -119,7 +147,9 @@ internal fun parseAlpha(arg: String): Float? =
     }
 
 internal fun parsePercent(arg: String): Float? {
-    if (!arg.endsWith("%")) return null
+    if (!arg.endsWith("%")) {
+        return null
+    }
     return arg.dropLast(1).toFloatOrNull()?.let { it / 100f }
 }
 
@@ -141,7 +171,12 @@ internal fun hslToRgb(
     light: Float,
 ): Triple<Float, Float, Float> {
     val h = (((hueDeg % 360f) + 360f) % 360f) / 360f
-    val q = if (light < 0.5f) light * (1f + sat) else light + sat - light * sat
+    val q =
+        if (light < 0.5f) {
+            light * (1f + sat)
+        } else {
+            light + sat - light * sat
+        }
     val p = 2f * light - q
     val r = hueToChannel(p, q, h + 1f / 3f)
     val g = hueToChannel(p, q, h)
@@ -155,8 +190,12 @@ internal fun hueToChannel(
     tIn: Float,
 ): Float {
     var t = tIn
-    if (t < 0f) t += 1f
-    if (t > 1f) t -= 1f
+    if (t < 0f) {
+        t += 1f
+    }
+    if (t > 1f) {
+        t -= 1f
+    }
     return when {
         t < 1f / 6f -> p + (q - p) * 6f * t
         t < 1f / 2f -> q

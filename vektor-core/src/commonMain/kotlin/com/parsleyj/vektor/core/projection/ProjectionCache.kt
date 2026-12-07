@@ -104,7 +104,9 @@ internal class ProjectionCache(
             return compute()
         }
         val existing = synchronized(lock) { touch(key) }
-        if (existing != null) return existing.result
+        if (existing != null) {
+            return existing.result
+        }
         val result = compute()
         synchronized(lock) {
             if (!map.containsKey(key)) {

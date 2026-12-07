@@ -215,7 +215,9 @@ private fun lineCullBound(node: SvgLine): Rect =
  * guard: a non-positive radius renders nothing, so there is no bound.
  */
 private fun circleCullBound(node: SvgCircle): Rect? {
-    if (node.r <= 0f) return null
+    if (node.r <= 0f) {
+        return null
+    }
     return outsetBoundForStroke(
         Rect(node.cx - node.r, node.cy - node.r, 2f * node.r, 2f * node.r),
         node.style,
@@ -228,7 +230,9 @@ private fun circleCullBound(node: SvgCircle): Rect? {
  * [ShapeProjection.rect]'s degeneracy guard on non-positive extents.
  */
 private fun rectCullBound(node: SvgRect): Rect? {
-    if (node.width <= 0f || node.height <= 0f) return null
+    if (node.width <= 0f || node.height <= 0f) {
+        return null
+    }
     return outsetBoundForStroke(Rect(node.x, node.y, node.width, node.height), node.style)
 }
 
@@ -240,7 +244,9 @@ private fun rectCullBound(node: SvgRect): Rect? {
 private fun ellipseCullBound(node: SvgEllipse): Rect? {
     val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry)
     val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx)
-    if (rx == null || ry == null || rx <= 0f || ry <= 0f) return null
+    if (rx == null || ry == null || rx <= 0f || ry <= 0f) {
+        return null
+    }
     return outsetBoundForStroke(Rect(node.cx - rx, node.cy - ry, 2f * rx, 2f * ry), node.style)
 }
 
@@ -282,5 +288,9 @@ private fun outsetBoundForStroke(
     style: Style,
 ): Rect {
     val halfWidth = effectiveStrokeWidth(style) / 2f
-    return if (halfWidth <= 0f) bound else ShapeGeometry.outset(bound, halfWidth)
+    return if (halfWidth <= 0f) {
+        bound
+    } else {
+        ShapeGeometry.outset(bound, halfWidth)
+    }
 }

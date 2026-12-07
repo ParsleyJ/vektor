@@ -157,7 +157,9 @@ internal object MarkerProjection {
         onIssue: IssueSink,
     ): List<MarkerInstance> {
         val vertices = shapePath.markerVertices()
-        if (vertices.isEmpty()) return emptyList()
+        if (vertices.isEmpty()) {
+            return emptyList()
+        }
 
         val result = mutableListOf<MarkerInstance>()
 
@@ -194,7 +196,9 @@ internal object MarkerProjection {
             val markerHeight = marker.markerHeight.resolve(viewportCtxH)
 
             // markerWidth/Height <= 0 → emit nothing for this marker.
-            if (markerWidth <= 0f || markerHeight <= 0f) continue
+            if (markerWidth <= 0f || markerHeight <= 0f) {
+                continue
+            }
 
             val unitsScale =
                 when (marker.markerUnits) {
@@ -381,6 +385,10 @@ private fun selectVerticesForPlacement(
         }
 
         MarkerPlacement.MID -> {
-            if (vertices.size > 2) vertices.subList(1, vertices.size - 1) else emptyList()
+            if (vertices.size > 2) {
+                vertices.subList(1, vertices.size - 1)
+            } else {
+                emptyList()
+            }
         }
     }

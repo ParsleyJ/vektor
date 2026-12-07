@@ -85,7 +85,12 @@ private fun <T> mergeGenericRow(
     acc: StyleAccumulator,
 ) {
     val ownValue = row.get(own)
-    val merged = if (row.inherited) ownValue ?: row.get(inherited) else ownValue
+    val merged =
+        if (row.inherited) {
+            ownValue ?: row.get(inherited)
+        } else {
+            ownValue
+        }
     row.writeInto(acc, merged)
 }
 
@@ -136,7 +141,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
         onIssue: IssueSink,
     ): SvgDocument {
         val newRoot = cascadeNode(doc.root, Style.INITIAL) as SvgSvg
-        return if (newRoot === doc.root) doc else SvgDocument.wrap(newRoot)
+        return if (newRoot === doc.root) {
+            doc
+        } else {
+            SvgDocument.wrap(newRoot)
+        }
     }
 
     /**
@@ -342,7 +351,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
                     }
                 }
             }
-        return if (changed) out.toPersistentList() else null
+        return if (changed) {
+            out.toPersistentList()
+        } else {
+            null
+        }
     }
 
     private inline fun cascadeContainer(
@@ -358,7 +371,9 @@ internal class InheritingCascadeStyle : CascadeStyle {
         val newChildren =
             node.children.map { child ->
                 val newChild = cascadeNode(child, resolved)
-                if (newChild !== child) anyChildChanged = true
+                if (newChild !== child) {
+                    anyChildChanged = true
+                }
                 newChild
             }
         return when {
@@ -373,7 +388,11 @@ internal class InheritingCascadeStyle : CascadeStyle {
         rebuild: (Style) -> SvgNode,
     ): SvgNode {
         val resolved = resolveStyle(node.style, inherited)
-        return if (resolved == node.style) node else rebuild(resolved)
+        return if (resolved == node.style) {
+            node
+        } else {
+            rebuild(resolved)
+        }
     }
 
     /**

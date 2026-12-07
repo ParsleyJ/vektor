@@ -217,9 +217,13 @@ private fun quadAxisExtrema(
     p2: Float,
 ): FloatArray {
     val denom = p0 - 2f * p1 + p2
-    if (abs(denom) < EPSILON_NEAR_ZERO) return floatArrayOf()
+    if (abs(denom) < EPSILON_NEAR_ZERO) {
+        return floatArrayOf()
+    }
     val t = (p0 - p1) / denom
-    if (t <= 0f || t >= 1f) return floatArrayOf()
+    if (t <= 0f || t >= 1f) {
+        return floatArrayOf()
+    }
     return floatArrayOf(t)
 }
 
@@ -234,19 +238,29 @@ private fun solveQuadratic(
 ): FloatArray {
     if (abs(a) < EPSILON_NEAR_ZERO) {
         // Linear: b*t + c = 0
-        if (abs(b) < EPSILON_NEAR_ZERO) return floatArrayOf()
+        if (abs(b) < EPSILON_NEAR_ZERO) {
+            return floatArrayOf()
+        }
         val t = -c / b
-        if (t <= 0f || t >= 1f) return floatArrayOf()
+        if (t <= 0f || t >= 1f) {
+            return floatArrayOf()
+        }
         return floatArrayOf(t)
     }
     val discriminant = b * b - 4f * a * c
-    if (discriminant < 0f) return floatArrayOf()
+    if (discriminant < 0f) {
+        return floatArrayOf()
+    }
     val sqrtD = sqrt(discriminant)
     val t1 = (-b - sqrtD) / (2f * a)
     val t2 = (-b + sqrtD) / (2f * a)
     val results = mutableListOf<Float>()
-    if (t1 > 0f && t1 < 1f) results.add(t1)
-    if (t2 > 0f && t2 < 1f && abs(t2 - t1) > EPSILON_NEAR_ZERO) results.add(t2)
+    if (t1 > 0f && t1 < 1f) {
+        results.add(t1)
+    }
+    if (t2 > 0f && t2 < 1f && abs(t2 - t1) > EPSILON_NEAR_ZERO) {
+        results.add(t2)
+    }
     return results.toFloatArray()
 }
 
@@ -349,12 +363,20 @@ private fun angleInSweep(
     val twoPi = 2f * PI.toFloat()
     // Normalize candidate to be within one period of theta1
     var normalized = angle
-    while (normalized < theta1 - EPSILON_ARC_ANGLE) normalized += twoPi
-    while (normalized > theta1 + abs(deltaTheta) + twoPi) normalized -= twoPi
+    while (normalized < theta1 - EPSILON_ARC_ANGLE) {
+        normalized += twoPi
+    }
+    while (normalized > theta1 + abs(deltaTheta) + twoPi) {
+        normalized -= twoPi
+    }
     // Also try the other direction
     var normalized2 = angle
-    while (normalized2 > theta1 + EPSILON_ARC_ANGLE) normalized2 -= twoPi
-    while (normalized2 < theta1 - abs(deltaTheta) - twoPi) normalized2 += twoPi
+    while (normalized2 > theta1 + EPSILON_ARC_ANGLE) {
+        normalized2 -= twoPi
+    }
+    while (normalized2 < theta1 - abs(deltaTheta) - twoPi) {
+        normalized2 += twoPi
+    }
 
     return if (deltaTheta >= 0f) {
         (normalized >= theta1 - EPSILON_ARC_ANGLE && normalized <= theta1 + deltaTheta + EPSILON_ARC_ANGLE) ||
@@ -382,11 +404,24 @@ private class BoundsAccumulator {
         y: Float,
     ) {
         any = true
-        if (x < minX) minX = x
-        if (y < minY) minY = y
-        if (x > maxX) maxX = x
-        if (y > maxY) maxY = y
+        if (x < minX) {
+            minX = x
+        }
+        if (y < minY) {
+            minY = y
+        }
+        if (x > maxX) {
+            maxX = x
+        }
+        if (y > maxY) {
+            maxY = y
+        }
     }
 
-    fun toRect(): Rect? = if (any) Rect(minX, minY, maxX - minX, maxY - minY) else null
+    fun toRect(): Rect? =
+        if (any) {
+            Rect(minX, minY, maxX - minX, maxY - minY)
+        } else {
+            null
+        }
 }

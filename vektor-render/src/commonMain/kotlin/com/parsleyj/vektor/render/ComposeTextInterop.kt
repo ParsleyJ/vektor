@@ -79,11 +79,15 @@ internal fun FontStyle.toComposeFontStyle(): ComposeFontStyle =
  * anchor/bbox skew the `letterSpacing` trailing-gotcha describes.
  */
 internal fun ResolvedTextStyle.toComposeAnnotatedString(content: String): AnnotatedString {
-    if (wordSpacing == 0f) return AnnotatedString(content)
+    if (wordSpacing == 0f) {
+        return AnnotatedString(content)
+    }
     return buildAnnotatedString {
         append(content)
         content.forEachIndexed { i, ch ->
-            if (ch == ' ') addStyle(SpanStyle(letterSpacing = wordSpacing.sp), i, i + 1)
+            if (ch == ' ') {
+                addStyle(SpanStyle(letterSpacing = wordSpacing.sp), i, i + 1)
+            }
         }
     }
 }
@@ -105,8 +109,12 @@ internal fun ResolvedTextStyle.toComposeAnnotatedString(content: String): Annota
 private fun toComposeTextDecoration(decoration: TextDecoration): ComposeTextDecoration {
     val decorations =
         buildList {
-            if (decoration.underline) add(ComposeTextDecoration.Underline)
-            if (decoration.lineThrough) add(ComposeTextDecoration.LineThrough)
+            if (decoration.underline) {
+                add(ComposeTextDecoration.Underline)
+            }
+            if (decoration.lineThrough) {
+                add(ComposeTextDecoration.LineThrough)
+            }
         }
     return when (decorations.size) {
         0 -> ComposeTextDecoration.None

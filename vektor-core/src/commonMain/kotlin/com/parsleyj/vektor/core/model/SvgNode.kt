@@ -1123,8 +1123,15 @@ private fun withDataEntry(
     name: String,
     value: String?,
 ): SvgNode {
-    if (node.data[name] == value) return node
+    if (node.data[name] == value) {
+        return node
+    }
     val old = node.data.toPersistentMap()
-    val updated = if (value == null) old.remove(name) else old.put(name, value)
+    val updated =
+        if (value == null) {
+            old.remove(name)
+        } else {
+            old.put(name, value)
+        }
     return node.withData(updated)
 }

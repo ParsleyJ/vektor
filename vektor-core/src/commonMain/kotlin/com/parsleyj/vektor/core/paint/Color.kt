@@ -57,14 +57,28 @@ public sealed interface Color {
          */
         public fun parse(input: String): Color? {
             val trimmed = input.trim()
-            if (trimmed.isEmpty()) return null
-            if (trimmed.equals("currentColor", ignoreCase = true)) return CurrentColor
-            if (trimmed.startsWith("#")) return parseHex(trimmed)
+            if (trimmed.isEmpty()) {
+                return null
+            }
+            if (trimmed.equals("currentColor", ignoreCase = true)) {
+                return CurrentColor
+            }
+            if (trimmed.startsWith("#")) {
+                return parseHex(trimmed)
+            }
             val lower = trimmed.lowercase()
-            if (lower.startsWith("rgba(")) return parseRgb(lower, alpha = true)
-            if (lower.startsWith("rgb(")) return parseRgb(lower, alpha = false)
-            if (lower.startsWith("hsla(")) return parseHsl(lower, alpha = true)
-            if (lower.startsWith("hsl(")) return parseHsl(lower, alpha = false)
+            if (lower.startsWith("rgba(")) {
+                return parseRgb(lower, alpha = true)
+            }
+            if (lower.startsWith("rgb(")) {
+                return parseRgb(lower, alpha = false)
+            }
+            if (lower.startsWith("hsla(")) {
+                return parseHsl(lower, alpha = true)
+            }
+            if (lower.startsWith("hsl(")) {
+                return parseHsl(lower, alpha = false)
+            }
             return CssNamedColors.all[lower]
         }
     }

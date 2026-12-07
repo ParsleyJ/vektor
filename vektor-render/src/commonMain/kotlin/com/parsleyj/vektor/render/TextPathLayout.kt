@@ -74,7 +74,9 @@ internal fun placeGlyphsOnPath(
     fontResolver: FontResolver? = null,
 ): List<PathPlacedGlyph> {
     val total = placement.path.length()
-    if (total <= 0f) return emptyList()
+    if (total <= 0f) {
+        return emptyList()
+    }
     val rawOffset =
         when (placement.startOffset.unit) {
             LengthUnit.PERCENT -> {

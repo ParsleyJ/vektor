@@ -167,7 +167,9 @@ private fun resolveLengthAdjustments(
     node: TextLike,
     measured: List<MeasuredRun>,
 ): List<RunAdjustment> {
-    if (node.lengthGroups.isEmpty()) return List(measured.size) { RunAdjustment.NONE }
+    if (node.lengthGroups.isEmpty()) {
+        return List(measured.size) { RunAdjustment.NONE }
+    }
     val extents = arrayOfNulls<GroupExtent>(node.lengthGroups.size)
     var penX = node.anchor.x
     measured.forEachIndexed { i, m ->
@@ -261,7 +263,9 @@ private class PenAccumulator(
         run.y?.let { penY = it }
         penX += run.dx
         penY += run.dy
-        if (startsChunk) chunks += mutableListOf<PlacedRun>()
+        if (startsChunk) {
+            chunks += mutableListOf<PlacedRun>()
+        }
         val baselineOffset = baselineOffsetFor(run.style, layout)
         chunks.last() += PlacedRun(run, layout, penX, penY - run.baselineShift + baselineOffset, adjustment.scaleX)
         penX += layout.size.width.toFloat() * adjustment.scaleX + adjustment.extraAdvance
@@ -387,7 +391,12 @@ private fun ideographicOffset(
     fontSize: Float,
     ascent: Float,
     descent: Float,
-): Float = if (ascent + descent == 0f) 0f else -fontSize * descent / (ascent + descent)
+): Float =
+    if (ascent + descent == 0f) {
+        0f
+    } else {
+        -fontSize * descent / (ascent + descent)
+    }
 
 /** x-height ≈ half the font size (no font metrics table on Compose). */
 private const val X_HEIGHT_FRACTION = 0.5f

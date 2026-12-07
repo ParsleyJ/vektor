@@ -34,7 +34,9 @@ internal fun buildGraph(
     scope: ProjectionScope,
     linearRgb: Boolean,
 ): FilterGraphSpec? {
-    if (primitives.isEmpty()) return null
+    if (primitives.isEmpty()) {
+        return null
+    }
     val byResult = mutableMapOf<String, Int>()
     val nodes = mutableListOf<FilterNodeSpec>()
     // Effective subregion per node (SVG §15.7.5): an unset subregion (or
@@ -197,4 +199,9 @@ private fun resolveInput(
     }
 
 /** The Filter Effects §9.4 unset-`in` default: previous node, or SourceGraphic for the first. */
-private fun defaultInput(index: Int): FilterInputSpec = if (index == 0) FilterInputSpec.SourceGraphic else FilterInputSpec.Node(index - 1)
+private fun defaultInput(index: Int): FilterInputSpec =
+    if (index == 0) {
+        FilterInputSpec.SourceGraphic
+    } else {
+        FilterInputSpec.Node(index - 1)
+    }

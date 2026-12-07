@@ -45,7 +45,12 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
     // color-interpolation-filters (issue #196 F5): only an explicit sRGB
     // opts out of the linearRGB SVG default (`auto` = linearRGB).
     val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != "sRGB"
-    val primitives = if (ctx.pull.selfClose) emptyList() else parseFilterPrimitives(ctx, "filter")
+    val primitives =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseFilterPrimitives(ctx, "filter")
+        }
     return Build.filter(
         id,
         primitives.toPersistentList(),
@@ -184,11 +189,15 @@ private fun appendFilterPrimitive(
             "skipping unsupported filter primitive <${ctx.pull.name}> inside <$parentName>",
             source = ctx.currentLoc(),
         )
-        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(ctx.pull.name)
+        if (!ctx.pull.selfClose) {
+            ctx.skipToMatchingEnd(ctx.pull.name)
+        }
         return
     }
     out += handler.handle(ctx)
-    if (!handler.consumesOwnChildren && !ctx.pull.selfClose) ctx.skipToMatchingEnd(handler.name)
+    if (!handler.consumesOwnChildren && !ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(handler.name)
+    }
 }
 
 /**
@@ -222,7 +231,9 @@ internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     val y = ctx.readAttr("y", ::parseSvgLength)
     val width = ctx.readAttr("width", ::parseSvgLength)
     val height = ctx.readAttr("height", ::parseSvgLength)
-    if (x == null && y == null && width == null && height == null) return null
+    if (x == null && y == null && width == null && height == null) {
+        return null
+    }
     return FilterSubregion(x = x, y = y, width = width, height = height)
 }
 

@@ -51,8 +51,12 @@ public fun arcCenterParameterization(
     y0: Float,
     arc: PathCommand.ArcTo,
 ): ArcCenter? {
-    if (arc.rx == 0f || arc.ry == 0f) return null
-    if (x0 == arc.x && y0 == arc.y) return null
+    if (arc.rx == 0f || arc.ry == 0f) {
+        return null
+    }
+    if (x0 == arc.x && y0 == arc.y) {
+        return null
+    }
     var rx = abs(arc.rx)
     var ry = abs(arc.ry)
     val cosPhi = cos(arc.xAxisRotation)
@@ -79,7 +83,12 @@ public fun arcCenterParameterization(
     val y1ps = y1p * y1p
     val rxs = rx * rx
     val rys = ry * ry
-    val sign = if (arc.largeArc == arc.sweep) -1f else 1f
+    val sign =
+        if (arc.largeArc == arc.sweep) {
+            -1f
+        } else {
+            1f
+        }
     val sq = max(0f, (rxs * rys - rxs * y1ps - rys * x1ps) / (rxs * y1ps + rys * x1ps))
     val coef = sign * sqrt(sq)
     val cxp = coef * (rx * y1p / ry)
@@ -112,6 +121,11 @@ private fun norm(
     y: Float,
 ): Float = sqrt(x * x + y * y)
 
-private fun angleSign(v: Float): Float = if (v < 0f) -1f else 1f
+private fun angleSign(v: Float): Float =
+    if (v < 0f) {
+        -1f
+    } else {
+        1f
+    }
 
 private fun acosClamped(v: Float): Float = acos(v.coerceIn(-1f, 1f))

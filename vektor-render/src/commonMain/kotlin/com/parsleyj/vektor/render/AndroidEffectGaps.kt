@@ -48,7 +48,9 @@ internal fun androidDroppedFilterPrimitives(
     apiLevel: Int,
 ): List<String> {
     val nodes = effect.nodes
-    if (nodes.isEmpty()) return emptyList()
+    if (nodes.isEmpty()) {
+        return emptyList()
+    }
     // SVG §15.18 in-error: the whole element is suppressed on both platforms —
     // consistent output, nothing silently dropped.
     if (nodes.any { (it.op as? RenderEffectSpec.ConvolveMatrix)?.disabled == true }) {
@@ -57,10 +59,14 @@ internal fun androidDroppedFilterPrimitives(
     val dropped = LinkedHashSet<String>()
     // Non-final nodes: dropped wholesale by the final-node-only collapse.
     for (node in nodes.dropLast(1)) {
-        if (!isSpecDisabledPassThrough(node.op)) dropped += primitiveName(node.op)
+        if (!isSpecDisabledPassThrough(node.op)) {
+            dropped += primitiveName(node.op)
+        }
     }
     val lastOp = nodes.last().op
-    if (finalNodeRendersUnfiltered(lastOp, apiLevel)) dropped += primitiveName(lastOp)
+    if (finalNodeRendersUnfiltered(lastOp, apiLevel)) {
+        dropped += primitiveName(lastOp)
+    }
     return dropped.toList()
 }
 

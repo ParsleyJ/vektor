@@ -22,7 +22,9 @@ import com.parsleyj.vektor.core.style.Visibility
  */
 internal fun parseSvgDisplay(raw: String): Display? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "none" -> Display.None
         else -> Display.Inline
@@ -48,7 +50,9 @@ internal fun parseSvgDisplay(raw: String): Display? {
  */
 internal fun parseSvgVisibility(raw: String): Visibility? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "visible" -> Visibility.Visible
         "hidden", "collapse" -> Visibility.Hidden
@@ -70,7 +74,9 @@ internal fun parseSvgVisibility(raw: String): Visibility? {
  */
 internal fun parseSvgOverflow(raw: String): Overflow? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "visible" -> Overflow.VISIBLE
         "hidden" -> Overflow.HIDDEN
@@ -91,7 +97,9 @@ internal fun parseSvgOverflow(raw: String): Overflow? {
  */
 internal fun parseSvgImageRendering(raw: String): ImageRendering? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "auto", "optimizequality", "smooth", "high-quality" -> ImageRendering.Smooth
         "optimizespeed", "crisp-edges", "pixelated" -> ImageRendering.Pixelated
@@ -110,7 +118,9 @@ internal fun parseSvgImageRendering(raw: String): ImageRendering? {
  */
 internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "auto", "geometricprecision" -> ShapeRendering.GeometricPrecision
         "optimizespeed", "crispedges" -> ShapeRendering.CrispEdges
@@ -137,7 +147,9 @@ internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
  */
 internal fun parseSvgMixBlendMode(raw: String): BlendMode? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "normal" -> BlendMode.Normal
         "multiply" -> BlendMode.Multiply
@@ -175,7 +187,9 @@ internal fun parseSvgMixBlendMode(raw: String): BlendMode? {
  */
 internal fun parseSvgIsolation(raw: String): Isolation? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return when (trimmed) {
         "auto" -> Isolation.AUTO
         "isolate" -> Isolation.ISOLATE

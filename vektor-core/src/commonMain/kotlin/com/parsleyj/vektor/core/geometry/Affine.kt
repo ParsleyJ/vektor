@@ -91,7 +91,12 @@ public data class Affine(
         val rotC = c * cosR + d * sinR
         val rotD = -c * sinR + d * cosR
         val sy = rotD
-        val skewX = if (sy != 0f) rotC / sy else 0f
+        val skewX =
+            if (sy != 0f) {
+                rotC / sy
+            } else {
+                0f
+            }
         return Decomposition(Point(tx, ty), rotation, sx, sy, skewX)
     }
 
@@ -155,7 +160,9 @@ public data class Affine(
             val co = cos(radians)
             val si = sin(radians)
             val rotateOrigin = Affine(co, si, -si, co, 0f, 0f)
-            if (cx == 0f && cy == 0f) return rotateOrigin
+            if (cx == 0f && cy == 0f) {
+                return rotateOrigin
+            }
             return translate(cx, cy) * rotateOrigin * translate(-cx, -cy)
         }
 

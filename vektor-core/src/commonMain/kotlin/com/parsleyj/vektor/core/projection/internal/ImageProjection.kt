@@ -129,7 +129,9 @@ private fun imageDestRect(
         )
         return null
     }
-    if (width <= 0f || height <= 0f) return null
+    if (width <= 0f || height <= 0f) {
+        return null
+    }
     return Rect(node.x, node.y, width, height)
 }
 
@@ -144,8 +146,17 @@ private fun imageDestRect(
  */
 private fun intrinsicSize(href: ImageRef): Pair<Float, Float>? =
     when (href) {
-        is ImageRef.Resolved -> if (href.hasIntrinsicSize) href.width.toFloat() to href.height.toFloat() else null
-        is ImageRef.Unresolved -> null
+        is ImageRef.Resolved -> {
+            if (href.hasIntrinsicSize) {
+                href.width.toFloat() to href.height.toFloat()
+            } else {
+                null
+            }
+        }
+
+        is ImageRef.Unresolved -> {
+            null
+        }
     }
 
 /**
@@ -164,7 +175,13 @@ private fun derivedExtent(
     intrinsicOther: Float,
 ): Float =
     declared
-        ?: otherDeclared?.let { other -> if (intrinsicOther > 0f) other * intrinsicSelf / intrinsicOther else intrinsicSelf }
+        ?: otherDeclared?.let { other ->
+            if (intrinsicOther > 0f) {
+                other * intrinsicSelf / intrinsicOther
+            } else {
+                intrinsicSelf
+            }
+        }
         ?: intrinsicSelf
 
 /**

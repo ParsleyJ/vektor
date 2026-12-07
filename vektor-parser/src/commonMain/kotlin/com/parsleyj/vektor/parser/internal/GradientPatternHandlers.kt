@@ -25,7 +25,12 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
     val x2 = ctx.readLengthAttr("x2")
     val y2 = ctx.readLengthAttr("y2")
     val common = readGradientCommonAttrs(ctx)
-    val stops = if (ctx.pull.selfClose) emptyList() else parseGradientStops(ctx, "linearGradient")
+    val stops =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseGradientStops(ctx, "linearGradient")
+        }
     val node =
         Build.linearGradient(
             id = common.id,
@@ -54,7 +59,12 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
     val fy = ctx.readLengthAttr("fy")
     val fr = ctx.readLengthAttr("fr")
     val common = readGradientCommonAttrs(ctx)
-    val stops = if (ctx.pull.selfClose) emptyList() else parseGradientStops(ctx, "radialGradient")
+    val stops =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseGradientStops(ctx, "radialGradient")
+        }
     val node =
         Build.radialGradient(
             id = common.id,
@@ -100,7 +110,12 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
     val patternTransform = ctx.readAttr("patternTransform", ::parseSvgTransform)
     val href = ctx.readHrefAttr()?.removePrefix("#")
     val id = ctx.readIdAttr()
-    val tile: List<SvgNode> = if (ctx.pull.selfClose) emptyList() else ctx.parseContainerChildren("pattern")
+    val tile: List<SvgNode> =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            ctx.parseContainerChildren("pattern")
+        }
     return Build.pattern(
         id = id,
         tile = tile.toPersistentList(),
@@ -163,7 +178,9 @@ private fun parseGradientStops(
                 when (ctx.pull.name) {
                     "stop" -> {
                         stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("stop")
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd("stop")
+                        }
                     }
 
                     else -> {
@@ -172,7 +189,9 @@ private fun parseGradientStops(
                             "skipping unsupported element <${ctx.pull.name}> inside <$parentName>",
                             source = ctx.currentLoc(),
                         )
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(ctx.pull.name)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(ctx.pull.name)
+                        }
                     }
                 }
             }
@@ -295,7 +314,9 @@ internal fun parseSolidColor(
             acc.applyDeclaration(ctx, decl)
         }
     }
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     return Build.solidColor(
         id = id,
         solidColor = acc.resolvedColor(),

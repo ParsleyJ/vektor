@@ -68,7 +68,9 @@ internal fun applyConditionalProcessing(
     // mechanism as the regular prune path: collect all direct-child ids and remove them.
     val rootCp = ctx.conditionalAttrs[root.nodeId]
     if (!evaluateConditional(rootCp, ctx.systemLanguages)) {
-        if (root.children.isEmpty()) return root
+        if (root.children.isEmpty()) {
+            return root
+        }
         var emptyDoc = Build.document(root)
         for (child in root.children) {
             emptyDoc = emptyDoc.remove(child.nodeId)
@@ -84,7 +86,9 @@ internal fun applyConditionalProcessing(
         out = toRemove,
         isSwitch = false,
     )
-    if (toRemove.isEmpty()) return root
+    if (toRemove.isEmpty()) {
+        return root
+    }
 
     var doc = Build.document(root)
     for (nodeId in toRemove) {
@@ -299,7 +303,9 @@ internal fun evaluateConditional(
     cp: ConditionalProcessing?,
     systemLanguages: List<String>,
 ): Boolean {
-    if (cp == null) return true
+    if (cp == null) {
+        return true
+    }
     return evaluateRequiredExtensions(cp.requiredExtensions) &&
         evaluateRequiredFeatures(cp.requiredFeatures) &&
         evaluateSystemLanguage(cp.systemLanguage, systemLanguages)
@@ -311,7 +317,9 @@ internal fun evaluateConditional(
  * present list passes.
  */
 private fun evaluateRequiredExtensions(requiredExtensions: List<String>?): Boolean {
-    if (requiredExtensions == null) return true
+    if (requiredExtensions == null) {
+        return true
+    }
     return requiredExtensions.isEmpty()
 }
 
@@ -321,7 +329,9 @@ private fun evaluateRequiredExtensions(requiredExtensions: List<String>?): Boole
  * list passes vacuously.
  */
 private fun evaluateRequiredFeatures(requiredFeatures: List<String>?): Boolean {
-    if (requiredFeatures == null) return true
+    if (requiredFeatures == null) {
+        return true
+    }
     return requiredFeatures.all { it in SUPPORTED_SVG_FEATURES }
 }
 
@@ -335,7 +345,9 @@ private fun evaluateSystemLanguage(
     systemLanguage: List<String>?,
     systemLanguages: List<String>,
 ): Boolean {
-    if (systemLanguage == null) return true
+    if (systemLanguage == null) {
+        return true
+    }
     return systemLanguage.any { tag -> matchesAnyConfiguredLanguage(tag, systemLanguages) }
 }
 

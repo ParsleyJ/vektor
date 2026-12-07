@@ -264,7 +264,11 @@ private fun groupElement(
     scope: WriteScope,
 ): XmlNode.Element =
     g.viewport?.let { nestedSvgElement(g, it, scope) } ?: element(
-        if (g.href == null) "g" else "a",
+        if (g.href == null) {
+            "g"
+        } else {
+            "a"
+        },
         g,
         scope,
         buildList { attr("xlink:href", g.href) },

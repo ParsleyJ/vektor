@@ -77,9 +77,13 @@ internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix 
 }
 
 private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
-    if (tokens.size != 20) return ColorMatrixType.Matrix(identity20)
+    if (tokens.size != 20) {
+        return ColorMatrixType.Matrix(identity20)
+    }
     val floats = tokens.map { it.toFloatOrNull() }
-    if (floats.any { it == null }) return ColorMatrixType.Matrix(identity20)
+    if (floats.any { it == null }) {
+        return ColorMatrixType.Matrix(identity20)
+    }
     return ColorMatrixType.Matrix(floats.filterNotNull().toPersistentList())
 }
 
@@ -127,22 +131,30 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
                 when (childName) {
                     "feFuncR" -> {
                         r = parseTransferFunction(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(childName)
+                        }
                     }
 
                     "feFuncG" -> {
                         g = parseTransferFunction(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(childName)
+                        }
                     }
 
                     "feFuncB" -> {
                         b = parseTransferFunction(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(childName)
+                        }
                     }
 
                     "feFuncA" -> {
                         a = parseTransferFunction(ctx)
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(childName)
+                        }
                     }
 
                     else -> {
@@ -151,7 +163,9 @@ internal fun parseFeComponentTransfer(ctx: ParseContext): FilterPrimitive.Compon
                             "skipping unsupported element <$childName> inside <feComponentTransfer>",
                             source = ctx.currentLoc(),
                         )
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(childName)
+                        }
                     }
                 }
             }

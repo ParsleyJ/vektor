@@ -58,11 +58,15 @@ internal class BuildTwinsProcessor(
     private val fileLines = HashMap<String, List<String>>()
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
-        if (done) return emptyList()
+        if (done) {
+            return emptyList()
+        }
         done = true
         val twinned = annotated(resolver, TWIN)
         val detached = annotated(resolver, DETACHED)
-        if (twinned.isEmpty() && detached.isEmpty()) return emptyList()
+        if (twinned.isEmpty() && detached.isEmpty()) {
+            return emptyList()
+        }
         val sources = (twinned + detached).mapNotNull { it.containingFile }.distinct()
         val sourceImports = sources.flatMap { File(it.filePath).readLines() }.filter { it.startsWith("import ") }
 
@@ -175,7 +179,16 @@ internal class BuildTwinsProcessor(
             append("/** Scope-appending twin of [Build.${sig.name}]: builds the node and appends it to this [ContainerScope]. */\n")
             append("context(scope: ContainerScope)\n")
             append("public fun ${sig.name}(\n")
-            sig.params.forEach { (n, t) -> append("    $n: $t").append(if (n == "block" && '=' !in t) " = {}" else "").append(",\n") }
+            sig.params.forEach { (n, t) ->
+                append("    $n: $t")
+                    .append(
+                        if (n == "block" && '=' !in t) {
+                            " = {}"
+                        } else {
+                            ""
+                        },
+                    ).append(",\n")
+            }
             append("): ${sig.ret} = Build.${sig.name}($args).also(scope.children::add)\n")
         }
     }

@@ -276,7 +276,15 @@ public fun Vektor(
     // forks on needsOverlay, but that fork is below the modifier-attachment
     // node and no longer caller-observable. A plain Box does not subcompose
     // on resize, so it adds no recomposition to either path.
-    Box(modifier.then(if (eff == null) Modifier else Modifier.semantics { this.contentDescription = eff })) {
+    Box(
+        modifier.then(
+            if (eff == null) {
+                Modifier
+            } else {
+                Modifier.semantics { this.contentDescription = eff }
+            },
+        ),
+    ) {
         if (!needsOverlay) {
             // Fast path (no slots, no link dispatch): one fill-the-Box
             // Canvas, fit recomputed in the draw lambda from
@@ -331,7 +339,11 @@ public fun Vektor(
                         val flashRects =
                             flashStarts.mapNotNull { (id, start) ->
                                 val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
-                                if (a <= 0f) null else snap[id]?.let { it to a }
+                                if (a <= 0f) {
+                                    null
+                                } else {
+                                    snap[id]?.let { it to a }
+                                }
                             }
                         drawFlash(this, flashRects, debug.flash.color)
                     }
@@ -413,7 +425,11 @@ public fun Vektor(
                             val flashRects =
                                 flashStarts.mapNotNull { (id, start) ->
                                     val a = flashAlpha(start, nowNanos, debug.flash.fadeMillis)
-                                    if (a <= 0f) null else snap[id]?.let { it to a }
+                                    if (a <= 0f) {
+                                        null
+                                    } else {
+                                        snap[id]?.let { it to a }
+                                    }
                                 }
                             drawFlash(this, flashRects, debug.flash.color)
                         }

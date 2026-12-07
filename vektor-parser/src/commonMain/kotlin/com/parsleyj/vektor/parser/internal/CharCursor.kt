@@ -25,16 +25,25 @@ internal abstract class CharCursor(
     val atEnd: Boolean get() = i >= s.length
 
     /** The current char, or `null` at end of input — never advances. */
-    fun peek(): Char? = if (atEnd) null else s[i]
+    fun peek(): Char? =
+        if (atEnd) {
+            null
+        } else {
+            s[i]
+        }
 
     /** Skip a run of SVG `wsp` characters (space, tab, LF, CR). */
     fun skipWsp() {
-        while (!atEnd && s[i].isCursorWsp()) i++
+        while (!atEnd && s[i].isCursorWsp()) {
+            i++
+        }
     }
 
     /** Consume the current char iff it equals [c]; return whether it did (advances only on a match). */
     fun consume(c: Char): Boolean {
-        if (atEnd || s[i] != c) return false
+        if (atEnd || s[i] != c) {
+            return false
+        }
         i++
         return true
     }

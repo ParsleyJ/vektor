@@ -54,8 +54,18 @@ public fun arcToCubics(
         val c2x = center.cx + cosPhi * rx * (cos2 + t * sin2) - sinPhi * ry * (sin2 - t * cos2)
         val c2y = center.cy + sinPhi * rx * (cos2 + t * sin2) + cosPhi * ry * (sin2 - t * cos2)
         val isLast = s == segments - 1
-        val ex = if (isLast) arc.x else center.cx + cosPhi * rx * cos2 - sinPhi * ry * sin2
-        val ey = if (isLast) arc.y else center.cy + sinPhi * rx * cos2 + cosPhi * ry * sin2
+        val ex =
+            if (isLast) {
+                arc.x
+            } else {
+                center.cx + cosPhi * rx * cos2 - sinPhi * ry * sin2
+            }
+        val ey =
+            if (isLast) {
+                arc.y
+            } else {
+                center.cy + sinPhi * rx * cos2 + cosPhi * ry * sin2
+            }
         out += PathCommand.CubicTo(c1x, c1y, c2x, c2y, ex, ey)
         theta = theta2
     }

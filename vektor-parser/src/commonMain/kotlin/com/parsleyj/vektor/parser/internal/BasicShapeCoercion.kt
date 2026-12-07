@@ -32,7 +32,9 @@ private val BASIC_SHAPE_CLIP_FUNCTIONS: List<String> =
 internal fun isBasicShapeClip(raw: String): Boolean {
     val trimmed = raw.trim()
     val paren = trimmed.indexOf('(')
-    if (paren <= 0) return false
+    if (paren <= 0) {
+        return false
+    }
     val fn = trimmed.substring(0, paren).trim().lowercase()
     return fn in BASIC_SHAPE_CLIP_FUNCTIONS
 }
@@ -48,9 +50,13 @@ internal fun isBasicShapeClip(raw: String): Boolean {
 internal fun parseSvgBasicShapeClip(raw: String): ClipPathValue? {
     val trimmed = raw.trim()
     val parenOpen = trimmed.indexOf('(')
-    if (parenOpen <= 0) return null
+    if (parenOpen <= 0) {
+        return null
+    }
     val parenClose = trimmed.lastIndexOf(')')
-    if (parenClose <= parenOpen) return null
+    if (parenClose <= parenOpen) {
+        return null
+    }
 
     val fn = trimmed.substring(0, parenOpen).trim().lowercase()
     val body = trimmed.substring(parenOpen + 1, parenClose).trim()
@@ -112,7 +118,9 @@ private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
         atIdx > 0 -> {
             // circle(<radius> at <cx> <cy>)
             radius = parseShapeRadius(tokens[0]) ?: return null
-            if (atIdx != 1) return null // unexpected tokens before "at"
+            if (atIdx != 1) {
+                return null
+            } // unexpected tokens before "at"
             idx = atIdx + 1
         }
 
@@ -124,14 +132,18 @@ private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
     val cx: Length
     val cy: Length
     if (idx < tokens.size) {
-        if (tokens.size - idx < 2) return null
+        if (tokens.size - idx < 2) {
+            return null
+        }
         cx = parseSvgLength(tokens[idx++]) ?: return null
         cy = parseSvgLength(tokens[idx++]) ?: return null
     } else {
         cx = Length(50f, LengthUnit.PERCENT)
         cy = Length(50f, LengthUnit.PERCENT)
     }
-    if (idx != tokens.size) return null
+    if (idx != tokens.size) {
+        return null
+    }
     return BasicShape.Circle(radius, cx, cy)
 }
 
@@ -184,7 +196,9 @@ private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
                 return null
             }
         }
-        if (positionPart.size != 2) return null
+        if (positionPart.size != 2) {
+            return null
+        }
         cx = parseSvgLength(positionPart[0]) ?: return null
         cy = parseSvgLength(positionPart[1]) ?: return null
     }
@@ -198,15 +212,42 @@ private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
 private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
     val tokens = tokeniseShapeArgs(body)
     val roundIdx = tokens.indexOfFirst { it.equals("round", ignoreCase = true) }
-    val edgeTokens = if (roundIdx < 0) tokens else tokens.subList(0, roundIdx)
-    val roundTokens = if (roundIdx < 0) emptyList() else tokens.subList(roundIdx + 1, tokens.size)
+    val edgeTokens =
+        if (roundIdx < 0) {
+            tokens
+        } else {
+            tokens.subList(0, roundIdx)
+        }
+    val roundTokens =
+        if (roundIdx < 0) {
+            emptyList()
+        } else {
+            tokens.subList(roundIdx + 1, tokens.size)
+        }
 
-    if (edgeTokens.isEmpty() || edgeTokens.size > 4) return null
+    if (edgeTokens.isEmpty() || edgeTokens.size > 4) {
+        return null
+    }
     val lengths = edgeTokens.map { parseSvgLength(it) ?: return null }
     val top = lengths[0]
-    val right = if (lengths.size > 1) lengths[1] else top
-    val bottom = if (lengths.size > 2) lengths[2] else top
-    val left = if (lengths.size > 3) lengths[3] else right
+    val right =
+        if (lengths.size > 1) {
+            lengths[1]
+        } else {
+            top
+        }
+    val bottom =
+        if (lengths.size > 2) {
+            lengths[2]
+        } else {
+            top
+        }
+    val left =
+        if (lengths.size > 3) {
+            lengths[3]
+        } else {
+            right
+        }
 
     val rx: Length
     val ry: Length
@@ -240,7 +281,9 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
  */
 private fun parseBasicShapePolygon(body: String): BasicShape.Polygon? {
     val trimmed = body.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
 
     var rule = FillRule.NonZero
     var rest = trimmed
@@ -262,17 +305,23 @@ private fun parseBasicShapePolygon(body: String): BasicShape.Polygon? {
                 .trimStart()
     }
 
-    if (rest.isEmpty()) return null
+    if (rest.isEmpty()) {
+        return null
+    }
     val pointPairs = rest.split(",")
     val points = mutableListOf<Pair<Length, Length>>()
     for (pair in pointPairs) {
         val parts = pair.trim().split(LIST_SEPARATORS_WS).filter { it.isNotEmpty() }
-        if (parts.size != 2) return null
+        if (parts.size != 2) {
+            return null
+        }
         val x = parseSvgLength(parts[0]) ?: return null
         val y = parseSvgLength(parts[1]) ?: return null
         points.add(x to y)
     }
-    if (points.isEmpty()) return null
+    if (points.isEmpty()) {
+        return null
+    }
     return BasicShape.Polygon(rule, points.toPersistentList())
 }
 
@@ -282,7 +331,9 @@ private fun parseBasicShapePolygon(body: String): BasicShape.Polygon? {
  */
 private fun parseBasicShapePath(body: String): BasicShape.Path? {
     val trimmed = body.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
 
     var rule = FillRule.NonZero
     var rest = trimmed
@@ -307,13 +358,23 @@ private fun parseBasicShapePath(body: String): BasicShape.Path? {
     // The d-string must be quoted (single or double quotes)
     val dStr =
         rest.removeSurrounding("'").let {
-            if (it != rest) it else rest.removeSurrounding("\"")
+            if (it != rest) {
+                it
+            } else {
+                rest.removeSurrounding("\"")
+            }
         }
-    if (dStr == rest && (rest.startsWith("'") || rest.startsWith("\""))) return null
-    if (dStr == rest) return null // No quotes found
+    if (dStr == rest && (rest.startsWith("'") || rest.startsWith("\""))) {
+        return null
+    }
+    if (dStr == rest) {
+        return null
+    } // No quotes found
 
     val parsed = parseSvgPathData(dStr)
-    if (parsed.data.commands.isEmpty()) return null
+    if (parsed.data.commands.isEmpty()) {
+        return null
+    }
     return BasicShape.Path(rule, parsed.data)
 }
 

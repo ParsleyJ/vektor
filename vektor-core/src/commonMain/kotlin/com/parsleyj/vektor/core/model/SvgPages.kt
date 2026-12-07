@@ -76,7 +76,9 @@ private fun collectPages(
     when (node) {
         is SvgG -> {
             val name = node.data[PAGE_KEY]
-            if (name != null && node.viewport != null) out += SvgPage(out.size, name, node.id, node)
+            if (name != null && node.viewport != null) {
+                out += SvgPage(out.size, name, node.id, node)
+            }
             node.children.forEach { collectPages(it, out) }
         }
 
@@ -105,7 +107,9 @@ private fun SvgDocument.pageDocument(page: SvgPage): SvgDocument {
     var wrapped: SvgNode = page.node.copy(transform = Affine.identity())
     for (ancestor in ancestorsOf(page.node.nodeId)) {
         val inherited = inheritedOnly(ancestor.style)
-        if (inherited != Style()) wrapped = SvgG(NodeId.mint(), persistentListOf(wrapped), style = inherited)
+        if (inherited != Style()) {
+            wrapped = SvgG(NodeId.mint(), persistentListOf(wrapped), style = inherited)
+        }
     }
     val rest = removeInternal(page.node.nodeId).root
     val defs = SvgDefs(nodeId = NodeId.mint(), children = rest.children)

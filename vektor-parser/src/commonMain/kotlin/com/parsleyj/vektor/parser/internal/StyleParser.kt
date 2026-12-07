@@ -41,10 +41,14 @@ internal fun parseStyleDeclarations(raw: String): List<StyleDeclaration> {
         .split(';')
         .mapNotNull { chunk ->
             val colonIndex = chunk.indexOf(':')
-            if (colonIndex < 0) return@mapNotNull null
+            if (colonIndex < 0) {
+                return@mapNotNull null
+            }
             val name = chunk.substring(0, colonIndex).trim()
             val value = chunk.substring(colonIndex + 1).trim()
-            if (name.isEmpty()) return@mapNotNull null
+            if (name.isEmpty()) {
+                return@mapNotNull null
+            }
             StyleDeclaration(name, value)
         }
 }

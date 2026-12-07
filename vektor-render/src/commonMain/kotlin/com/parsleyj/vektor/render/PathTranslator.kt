@@ -150,7 +150,9 @@ internal class PathTranslator {
                         // per spec; coincident endpoints make this a no-op.
                         path.lineTo(cmd.x, cmd.y)
                     } else {
-                        for (c in cubics) path.cubicTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y)
+                        for (c in cubics) {
+                            path.cubicTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y)
+                        }
                     }
                     cx = cmd.x
                     cy = cmd.y

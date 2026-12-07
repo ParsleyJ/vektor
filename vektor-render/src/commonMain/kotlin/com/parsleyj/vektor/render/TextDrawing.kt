@@ -54,7 +54,9 @@ internal fun drawTextNode(
         withClip(node.clip, paths) {
             for (chunk in layout.chunks) {
                 for (placed in chunk.runs) {
-                    if (!placed.run.style.visible) continue
+                    if (!placed.run.style.visible) {
+                        continue
+                    }
                     val fill = placed.run.style.fill ?: continue
                     val runColor = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
                     val placement = placed.run.textPath
@@ -78,8 +80,12 @@ internal fun drawTextNode(
                             withTransform(
                                 transformBlock = {
                                     val pivot = Offset(runStartX, placed.penY)
-                                    if (rotates && rotation != null) rotate(degrees = rotation, pivot = pivot)
-                                    if (placed.scaleX != 1f) scale(scaleX = placed.scaleX, scaleY = 1f, pivot = pivot)
+                                    if (rotates && rotation != null) {
+                                        rotate(degrees = rotation, pivot = pivot)
+                                    }
+                                    if (placed.scaleX != 1f) {
+                                        scale(scaleX = placed.scaleX, scaleY = 1f, pivot = pivot)
+                                    }
                                 },
                             ) {
                                 drawText(
@@ -139,7 +145,9 @@ private fun drawVerticalTextNode(
         withClip(node.clip, paths) {
             for (chunk in chunks) {
                 for (g in chunk.glyphs) {
-                    if (!g.run.style.visible) continue
+                    if (!g.run.style.visible) {
+                        continue
+                    }
                     val fill = g.run.style.fill ?: continue
                     val color = ComposeColor(fill.r, fill.g, fill.b, fill.a * node.opacity)
                     val y = g.y + chunk.anchorShift

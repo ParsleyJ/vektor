@@ -89,14 +89,18 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
                             .attribute("in")
                             ?.trim()
                             ?.takeIf { it.isNotEmpty() }
-                    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    if (!ctx.pull.selfClose) {
+                        ctx.skipToMatchingEnd(childName)
+                    }
                 } else {
                     ctx.recordIssue(
                         Severity.Info,
                         "skipping unsupported element <$childName> inside <feMerge>",
                         source = ctx.currentLoc(),
                     )
-                    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(childName)
+                    if (!ctx.pull.selfClose) {
+                        ctx.skipToMatchingEnd(childName)
+                    }
                 }
             }
 

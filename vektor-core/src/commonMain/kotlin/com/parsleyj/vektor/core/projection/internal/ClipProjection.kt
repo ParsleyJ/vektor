@@ -134,7 +134,9 @@ internal object ClipProjection {
         // A cyclic reference is IGNORED (as if this clip-path were
         // absent), matching resvg's masking/clipPath/recursive* oracle —
         // NOT the spec's render-nothing error semantics.
-        if (refId in visited) return ClipResolution.None
+        if (refId in visited) {
+            return ClipResolution.None
+        }
         // Resolve through the typed clipPath accessor; a reference to a
         // node that is not a <clipPath> (or a missing id) is
         // lenient-ignored as ClipResolution.None.
@@ -195,7 +197,9 @@ internal object ClipProjection {
                 }
             }
         }
-        if (children.isEmpty()) return ClipResolution.Hidden
+        if (children.isEmpty()) {
+            return ClipResolution.Hidden
+        }
         val ownIntersect =
             when (val r = resolveWithVisited(scope, clipNode.style.clipPath, targetBounds, nextVisited, fontSize = fontSize)) {
                 ClipResolution.None -> null
@@ -256,7 +260,9 @@ internal object ClipProjection {
         refBounds: Rect,
         fontSize: Float = 16f,
     ): ClipDefinition? {
-        if (clip == null) return null
+        if (clip == null) {
+            return null
+        }
         return when (clip) {
             ClipValue.Auto -> null
             is ClipValue.Rect -> resolveRectClip(clip, refBounds, fontSize)
@@ -346,7 +352,11 @@ internal object ClipProjection {
 
             GeometryBox.StrokeBox -> {
                 val hw = strokeWidth / 2f
-                if (hw > 0f) ShapeGeometry.outset(targetBounds, hw) else targetBounds
+                if (hw > 0f) {
+                    ShapeGeometry.outset(targetBounds, hw)
+                } else {
+                    targetBounds
+                }
             }
 
             GeometryBox.ViewBox -> {
@@ -495,7 +505,11 @@ internal object ClipProjection {
         fontSize: Float,
     ): Float {
         val resolved = length.resolve(LengthContext(viewportRefLength = refBox.width, fontSize = fontSize))
-        return if (length.unit == LengthUnit.PERCENT) refBox.x + resolved else resolved
+        return if (length.unit == LengthUnit.PERCENT) {
+            refBox.x + resolved
+        } else {
+            resolved
+        }
     }
 
     /**
@@ -509,7 +523,11 @@ internal object ClipProjection {
         fontSize: Float,
     ): Float {
         val resolved = length.resolve(LengthContext(viewportRefLength = refBox.height, fontSize = fontSize))
-        return if (length.unit == LengthUnit.PERCENT) refBox.y + resolved else resolved
+        return if (length.unit == LengthUnit.PERCENT) {
+            refBox.y + resolved
+        } else {
+            resolved
+        }
     }
 
     /**

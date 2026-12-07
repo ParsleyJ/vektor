@@ -26,7 +26,12 @@ internal actual fun gradientBrush(
 ): Brush =
     object : ShaderBrush() {
         override fun createShader(size: Size): Shader {
-            val stops = if (srgbInterpolation) gradient.srgbUnpremulStops() else gradient.linearLightStops()
+            val stops =
+                if (srgbInterpolation) {
+                    gradient.srgbUnpremulStops()
+                } else {
+                    gradient.linearLightStops()
+                }
             val colors = IntArray(stops.size) { stops[it].color.toArgb() }
             val positions = FloatArray(stops.size) { stops[it].offset }
             val tile = gradient.spread.toAndroidTileMode()

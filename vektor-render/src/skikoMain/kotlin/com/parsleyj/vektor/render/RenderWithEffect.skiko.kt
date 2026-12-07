@@ -136,7 +136,12 @@ internal actual fun renderWithEffect(
         val mixes = effect.linearRgb && !disabled && opMixesColor(node.op)
         val generates = effect.linearRgb && !disabled && opGeneratesWorkingSpace(node.op)
         val rawInputs = node.inputs.map { lowerInput(it, memo) }
-        val inputFilters = if (mixes) rawInputs.map { linearizeFilter(it) } else rawInputs
+        val inputFilters =
+            if (mixes) {
+                rawInputs.map { linearizeFilter(it) }
+            } else {
+                rawInputs
+            }
         // feTile (issue #215) needs its INPUT node's resolved subregion as the
         // source tile; every other op takes its own subregion as a crop.
         val tileSrc =
@@ -147,7 +152,12 @@ internal actual fun renderWithEffect(
                 null
             }
         val lowered = skiaImageFilterFor(node.op, inputFilters, node.subregion, tileSrc, effect.region ?: bounds, fragmentRasterizer)
-        memo[index] = if ((mixes || generates) && lowered != null) encodeFilter(lowered) else lowered
+        memo[index] =
+            if ((mixes || generates) && lowered != null) {
+                encodeFilter(lowered)
+            } else {
+                lowered
+            }
     }
     val composed = memo[nodes.size - 1]
 

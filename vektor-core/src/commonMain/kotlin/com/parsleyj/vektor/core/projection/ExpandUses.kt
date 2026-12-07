@@ -140,10 +140,16 @@ internal class InliningExpandUses : ExpandUses {
         val out =
             children.mapNotNull { child ->
                 val expanded = expandNode(child, doc, onIssue, stack)
-                if (expanded !== child) changed = true
+                if (expanded !== child) {
+                    changed = true
+                }
                 expanded
             }
-        return if (changed) out.toPersistentList() else null
+        return if (changed) {
+            out.toPersistentList()
+        } else {
+            null
+        }
     }
 
     /** Rewrite [node]'s subtree; `null` means "drop the node". */
@@ -647,7 +653,11 @@ private fun rewriteStyleContextPaint(
 ): Style {
     val newFill = resolveContextPaint(style.fill, contextFill, contextStroke)
     val newStroke = resolveContextPaint(style.stroke, contextFill, contextStroke)
-    return if (newFill != style.fill || newStroke != style.stroke) style.copy(fill = newFill, stroke = newStroke) else style
+    return if (newFill != style.fill || newStroke != style.stroke) {
+        style.copy(fill = newFill, stroke = newStroke)
+    } else {
+        style
+    }
 }
 
 /** Recurse [substituteContextPaint]'s style rewrite through a `<text>` run tree. */
@@ -719,7 +729,12 @@ internal fun Style.foldUseLayer(use: Style): Style {
     // display is NOT inherited; a display:none <use> suppresses the entire subtree
     // unconditionally — the use's None beats the target's own non-null display.
     // In all other cases the target's own value wins over the use's.
-    acc.display = if (use.display == Display.None) Display.None else (display ?: use.display)
+    acc.display =
+        if (use.display == Display.None) {
+            Display.None
+        } else {
+            (display ?: use.display)
+        }
     return acc.toStyle()
 }
 

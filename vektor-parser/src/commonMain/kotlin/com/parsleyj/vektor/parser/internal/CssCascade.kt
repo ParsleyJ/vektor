@@ -99,7 +99,9 @@ private fun matchesComplex(
     context: ElementContext,
 ): Boolean {
     // The right compound must match the element itself.
-    if (!matchesCompound(selector.right, context.key, context)) return false
+    if (!matchesCompound(selector.right, context.key, context)) {
+        return false
+    }
     return when (selector.combinator) {
         CssCombinator.Child -> {
             // Parent (first ancestor) must match the left selector.
@@ -132,7 +134,9 @@ private fun ancestorMatches(
     for (idx in ancestors.indices) {
         val ancestorKey = ancestors[idx]
         val ancestorCtx = ElementContext(ancestorKey, ancestors.drop(idx + 1))
-        if (matches(left, ancestorCtx)) return true
+        if (matches(left, ancestorCtx)) {
+            return true
+        }
     }
     return false
 }
@@ -158,7 +162,9 @@ private fun matchesCompound(
                 is AttributeSelector -> matchesAttribute(part, key)
                 is PseudoClassSelector -> matchesPseudoClass(part, context)
             }
-        if (!partMatches) return false
+        if (!partMatches) {
+            return false
+        }
     }
     return true
 }

@@ -205,7 +205,9 @@ private fun buildLut(compute: (Float) -> Float): ImmutableList<Int> =
  */
 private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
     val n = values.size
-    if (n == 0) return identityLut
+    if (n == 0) {
+        return identityLut
+    }
     if (n == 1) {
         val out = (values[0].coerceIn(0f, 1f) * 255f).roundToInt()
         return (0..255).map { out }.toPersistentList()
@@ -229,7 +231,9 @@ private fun buildLutTable(values: ImmutableList<Float>): ImmutableList<Int> {
  */
 private fun buildLutDiscrete(values: ImmutableList<Float>): ImmutableList<Int> {
     val n = values.size
-    if (n == 0) return identityLut
+    if (n == 0) {
+        return identityLut
+    }
     return (0..255)
         .map { i ->
             val c = i / 255f

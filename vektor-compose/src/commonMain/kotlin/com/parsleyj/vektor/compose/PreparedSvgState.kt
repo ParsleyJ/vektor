@@ -59,7 +59,12 @@ internal fun producePreparedSvg(
     onIssue: (SvgIssue) -> Unit,
 ): State<PreparedSvg> {
     val stamp: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
-    val fontKey = if (stamp.value?.dependsOnFontResolver == true) fontResolver else null
+    val fontKey =
+        if (stamp.value?.dependsOnFontResolver == true) {
+            fontResolver
+        } else {
+            null
+        }
     return produceState(
         initialValue = VektorRasterizer.prepareSvgUnloaded(document, isSlot, onIssue),
         document,
@@ -68,7 +73,9 @@ internal fun producePreparedSvg(
         isSlot,
         fontKey,
     ) {
-        if (stamp.value?.sameInputs(document, assetResolver, slotKeys, isSlot, fontResolver) == true) return@produceState
+        if (stamp.value?.sameInputs(document, assetResolver, slotKeys, isSlot, fontResolver) == true) {
+            return@produceState
+        }
         val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, isSlot, fontResolver)
         value = loaded
         stamp.value = LoadStamp(document, assetResolver, slotKeys, isSlot, fontResolver, loaded.dependsOnFontResolver)

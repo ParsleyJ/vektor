@@ -19,7 +19,9 @@ import com.parsleyj.vektor.core.geometry.Rect
  */
 internal fun parseSvgViewBox(raw: String): Rect? {
     val parts = raw.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
-    if (parts.size != 4) return null
+    if (parts.size != 4) {
+        return null
+    }
     val x = parts[0].toFloatOrNull() ?: return null
     val y = parts[1].toFloatOrNull() ?: return null
     val w = parts[2].toFloatOrNull() ?: return null
@@ -51,14 +53,18 @@ internal fun parseSvgViewBox(raw: String): Rect? {
  */
 internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
     val tokens = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    if (tokens.isEmpty()) return null
+    if (tokens.isEmpty()) {
+        return null
+    }
 
     var index = 0
 
     // Consume optional leading "defer" token silently (semantics unimplemented).
     if (tokens[index] == "defer") {
         index++
-        if (index >= tokens.size) return null
+        if (index >= tokens.size) {
+            return null
+        }
     }
 
     val alignKeyword = tokens[index]
@@ -93,7 +99,9 @@ internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
         }
 
     // The grammar ends after <meetOrSlice>; trailing tokens invalidate.
-    if (index != tokens.size) return null
+    if (index != tokens.size) {
+        return null
+    }
 
     return PreserveAspectRatio(align, meetOrSlice)
 }
@@ -126,7 +134,9 @@ internal fun parseSvgPoints(raw: String): PointsParse {
         }
         coords.add(value)
     }
-    if (complete && coords.size % 2 != 0) complete = false
+    if (complete && coords.size % 2 != 0) {
+        complete = false
+    }
     val points = List(coords.size / 2) { i -> Point(coords[2 * i], coords[2 * i + 1]) }
     return PointsParse(points, complete)
 }

@@ -96,7 +96,9 @@ private class VerticalPenAccumulator(
         run.y?.let { penY = it }
         penX += run.dx
         penY += run.dy
-        if (startsChunk) chunks += mutableListOf<VerticalPlacedGlyph>()
+        if (startsChunk) {
+            chunks += mutableListOf<VerticalPlacedGlyph>()
+        }
     }
 
     /** Stack one measured [glyph]: upright CJK advances 1 em, rotated Latin by its width. */
@@ -105,7 +107,9 @@ private class VerticalPenAccumulator(
         glyph: String,
         layout: TextLayoutResult,
     ) {
-        if (chunks.isEmpty()) chunks += mutableListOf<VerticalPlacedGlyph>()
+        if (chunks.isEmpty()) {
+            chunks += mutableListOf<VerticalPlacedGlyph>()
+        }
         val upright = isUprightInVerticalText(glyph[0])
         chunks.last() += VerticalPlacedGlyph(run, layout, penX, penY, upright)
         penY +=

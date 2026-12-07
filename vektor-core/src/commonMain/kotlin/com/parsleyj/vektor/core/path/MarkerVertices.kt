@@ -190,7 +190,9 @@ private class MarkerWalkAccumulator {
 
     /** Flush the pending vertex (with its current outDir) into [vertices]. */
     private fun flushPending() {
-        if (!hasPending) return
+        if (!hasPending) {
+            return
+        }
         vertices.add(
             MarkerVertex(
                 point = Point(pendingX, pendingY),
@@ -225,7 +227,9 @@ private class MarkerWalkAccumulator {
         outX: Float,
         outY: Float,
     ) {
-        if (outX == 0f && outY == 0f) return
+        if (outX == 0f && outY == 0f) {
+            return
+        }
         pendingOutX = outX
         pendingOutY = outY
     }
@@ -319,7 +323,12 @@ private class MarkerWalkAccumulator {
             // Full formula: tangent direction proportional to deltaTheta sign * (-rx*sinTheta, ry*cosTheta) rotated by phi.
             val sinTheta1 = kotlin.math.sin(center.theta1)
             val cosTheta1 = kotlin.math.cos(center.theta1)
-            val dtSign = if (center.deltaTheta >= 0f) 1f else -1f
+            val dtSign =
+                if (center.deltaTheta >= 0f) {
+                    1f
+                } else {
+                    -1f
+                }
             outX = dtSign * (-center.cosPhi * center.rx * sinTheta1 - center.sinPhi * center.ry * cosTheta1)
             outY = dtSign * (-center.sinPhi * center.rx * sinTheta1 + center.cosPhi * center.ry * cosTheta1)
             val theta2 = center.theta1 + center.deltaTheta
@@ -386,14 +395,36 @@ private fun autoAngle(
         MarkerPlacement.MID -> {
             val inMag = hypot(vertex.inDir.x, vertex.inDir.y)
             val outMag = hypot(vertex.outDir.x, vertex.outDir.y)
-            val inNx = if (inMag == 0f) 0f else vertex.inDir.x / inMag
-            val inNy = if (inMag == 0f) 0f else vertex.inDir.y / inMag
-            val outNx = if (outMag == 0f) 0f else vertex.outDir.x / outMag
-            val outNy = if (outMag == 0f) 0f else vertex.outDir.y / outMag
+            val inNx =
+                if (inMag == 0f) {
+                    0f
+                } else {
+                    vertex.inDir.x / inMag
+                }
+            val inNy =
+                if (inMag == 0f) {
+                    0f
+                } else {
+                    vertex.inDir.y / inMag
+                }
+            val outNx =
+                if (outMag == 0f) {
+                    0f
+                } else {
+                    vertex.outDir.x / outMag
+                }
+            val outNy =
+                if (outMag == 0f) {
+                    0f
+                } else {
+                    vertex.outDir.y / outMag
+                }
             dx = inNx + outNx
             dy = inNy + outNy
         }
     }
-    if (dx == 0f && dy == 0f) return 0f
+    if (dx == 0f && dy == 0f) {
+        return 0f
+    }
     return atan2(dy, dx) * (180f / kotlin.math.PI.toFloat())
 }

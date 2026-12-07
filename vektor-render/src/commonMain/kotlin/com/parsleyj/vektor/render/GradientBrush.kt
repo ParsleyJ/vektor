@@ -51,13 +51,17 @@ private fun argbChannel(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toIn
  * 0.06 near zero). Alpha is not gamma-encoded and lerps plainly.
  */
 internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
-    if (stops.size < 2) return stops
+    if (stops.size < 2) {
+        return stops
+    }
     val out = ArrayList<ResolvedStop>(stops.size + (stops.size - 1) * (SEGMENTS_PER_SPAN - 1))
     for (i in 0 until stops.size - 1) {
         val a = stops[i]
         val b = stops[i + 1]
         out += a
-        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) continue
+        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) {
+            continue
+        }
         for (k in 1 until SEGMENTS_PER_SPAN) {
             val t = k / SEGMENTS_PER_SPAN.toFloat()
             out +=
@@ -79,13 +83,17 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
  * on-screen paint keeps [linearLightStops].
  */
 internal fun ResolvedPaint.Gradient.srgbUnpremulStops(): List<ResolvedStop> {
-    if (stops.size < 2) return stops
+    if (stops.size < 2) {
+        return stops
+    }
     val out = ArrayList<ResolvedStop>(stops.size + (stops.size - 1) * (SEGMENTS_PER_SPAN - 1))
     for (i in 0 until stops.size - 1) {
         val a = stops[i]
         val b = stops[i + 1]
         out += a
-        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) continue
+        if (a.color == b.color || b.offset - a.offset < STOP_OFFSET_MERGE_EPSILON) {
+            continue
+        }
         for (k in 1 until SEGMENTS_PER_SPAN) {
             val t = k / SEGMENTS_PER_SPAN.toFloat()
             out +=
@@ -129,6 +137,16 @@ private fun lerpChannelLinear(
     return linearToSrgb(xl + (srgbToLinear(y) - xl) * t)
 }
 
-private fun srgbToLinear(c: Float): Float = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+private fun srgbToLinear(c: Float): Float =
+    if (c <= 0.04045f) {
+        c / 12.92f
+    } else {
+        ((c + 0.055f) / 1.055f).pow(2.4f)
+    }
 
-private fun linearToSrgb(c: Float): Float = if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1f / 2.4f) - 0.055f
+private fun linearToSrgb(c: Float): Float =
+    if (c <= 0.0031308f) {
+        c * 12.92f
+    } else {
+        1.055f * c.pow(1f / 2.4f) - 0.055f
+    }

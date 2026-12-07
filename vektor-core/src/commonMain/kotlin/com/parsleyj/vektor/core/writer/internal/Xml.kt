@@ -28,7 +28,12 @@ internal class WriteScope {
         id: String?,
         what: String,
     ) {
-        val label = if (id == null) "<$element>" else "<$element id=\"$id\">"
+        val label =
+            if (id == null) {
+                "<$element>"
+            } else {
+                "<$element id=\"$id\">"
+            }
         issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
     }
 }
@@ -59,7 +64,9 @@ private fun appendNode(
         is XmlNode.Element -> {
             sb.append('<').append(node.name)
             for ((name, value) in node.attributes) {
-                if (!writable(node.name, name, value, scope)) continue
+                if (!writable(node.name, name, value, scope)) {
+                    continue
+                }
                 sb
                     .append(' ')
                     .append(name)
@@ -123,7 +130,9 @@ private fun xmlChars(
         i++
     }
     val clean = out.toString()
-    if (clean != s) scope.unsupported(element, null, "replaces characters outside XML 1.0 in '$where' with U+FFFD")
+    if (clean != s) {
+        scope.unsupported(element, null, "replaces characters outside XML 1.0 in '$where' with U+FFFD")
+    }
     return clean
 }
 
@@ -148,5 +157,7 @@ internal fun MutableList<Pair<String, String>>.attr(
     name: String,
     value: String?,
 ) {
-    if (value != null) add(name to value)
+    if (value != null) {
+        add(name to value)
+    }
 }

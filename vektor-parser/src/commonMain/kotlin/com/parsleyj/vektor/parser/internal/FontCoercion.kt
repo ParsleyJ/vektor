@@ -50,7 +50,9 @@ internal fun parseSvgFontSize(raw: String): Float? {
 
             else -> null
         }
-    if (keyword != null) return keyword
+    if (keyword != null) {
+        return keyword
+    }
     val length = parseSvgLength(raw) ?: return null
     return length
         .resolve(
@@ -103,10 +105,14 @@ internal fun parseSvgFontStyle(raw: String): FontStyle? =
  */
 internal fun parseSvgFontStretch(raw: String): FontStretch? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     if (trimmed.endsWith("%")) {
         val pct = trimmed.dropLast(1).toFloatOrNull() ?: return null
-        if (!pct.isFinite() || pct < 0f) return null
+        if (!pct.isFinite() || pct < 0f) {
+            return null
+        }
         return FontStretch.Percentage(fraction = pct / 100f)
     }
     return when (trimmed.lowercase()) {

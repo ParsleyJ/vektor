@@ -57,7 +57,9 @@ internal class SvgAwareImageDecoder(
         platform.decode(bytes)?.let { return it }
         val text = svgTextOrNull(bytes) ?: return null
         val hash = bytes.contentHashCode()
-        if (hash in seen || seen.size >= MAX_SVG_IMAGE_DEPTH) return null
+        if (hash in seen || seen.size >= MAX_SVG_IMAGE_DEPTH) {
+            return null
+        }
         val doc =
             try {
                 rasterizer.parser.parse(text).doc
@@ -65,11 +67,18 @@ internal class SvgAwareImageDecoder(
                 return null
             }
         val (w, h) = intrinsicSizeOf(doc)
-        if (w <= 0f || h <= 0f) return null
+        if (w <= 0f || h <= 0f) {
+            return null
+        }
         // Oversampling relies on the viewBox fit to scale content into the
         // larger canvas; a viewBox-less document draws 1:1 user units, so it
         // must rasterize at exactly its intrinsic size.
-        val scale = if (doc.root.viewBox != null) SVG_IMAGE_RASTER_SCALE else 1f
+        val scale =
+            if (doc.root.viewBox != null) {
+                SVG_IMAGE_RASTER_SCALE
+            } else {
+                1f
+            }
         val ctxLen = LengthContext(viewportRefLength = 0f, fontSize = 16f)
         val hasIntrinsic =
             doc.root.width
@@ -102,9 +111,13 @@ internal class SvgAwareImageDecoder(
  * for non-SVG payloads (including gzip'd SVGZ, which starts 0x1F 0x8B).
  */
 private fun svgTextOrNull(bytes: ByteArray): String? {
-    if (bytes.size < 4) return null
+    if (bytes.size < 4) {
+        return null
+    }
     // Quick binary rejections: gzip magic, PNG/JPEG/GIF signatures.
-    if (bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()) return null
+    if (bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()) {
+        return null
+    }
     val text =
         try {
             bytes.decodeToString(throwOnInvalidSequence = true)
@@ -112,7 +125,11 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
             return null
         }
     val head = text.take(SVG_SNIFF_WINDOW)
-    return if ("<svg" in head) text else null
+    return if ("<svg" in head) {
+        text
+    } else {
+        null
+    }
 }
 
 /**
@@ -126,11 +143,17 @@ private fun intrinsicSizeOf(doc: SvgDocument): Pair<Float, Float> {
     val ctx = LengthContext(viewportRefLength = 0f, fontSize = 16f)
     val w = root.width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(ctx)
     val h = root.height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(ctx)
-    if (w != null && h != null) return Pair(w, h)
+    if (w != null && h != null) {
+        return Pair(w, h)
+    }
     root.viewBox?.let { vb ->
         // One authored absolute dimension keeps the viewBox aspect.
-        if (w != null) return Pair(w, w * vb.height / vb.width)
-        if (h != null) return Pair(h * vb.width / vb.height, h)
+        if (w != null) {
+            return Pair(w, w * vb.height / vb.width)
+        }
+        if (h != null) {
+            return Pair(h * vb.width / vb.height, h)
+        }
         return Pair(vb.width, vb.height)
     }
     return Pair(w ?: DEFAULT_INTRINSIC, h ?: DEFAULT_INTRINSIC)

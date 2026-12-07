@@ -54,10 +54,17 @@ internal val LIST_SEPARATORS = Regex("[\\s,]+")
  */
 internal fun parseSvgNumber(raw: String): Float? {
     val trimmed = raw.trim()
-    val s = if (trimmed.endsWith("px")) trimmed.dropLast(2) else trimmed
+    val s =
+        if (trimmed.endsWith("px")) {
+            trimmed.dropLast(2)
+        } else {
+            trimmed
+        }
     // Strict: no whitespace between the number and a stripped suffix
     // (keeps behavior deterministic across JVM/JS float parsing).
-    if (s != s.trim()) return null
+    if (s != s.trim()) {
+        return null
+    }
     return s.toFloatOrNull()
 }
 
@@ -99,7 +106,9 @@ internal fun parseSvgOpacity(raw: String): Float? {
  */
 internal fun parseSvgAngle(raw: String): Float? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     val (numStr, unit) = splitAngleUnit(trimmed)
     val num = numStr.toFloatOrNull() ?: return null
     return when (unit.lowercase()) {
@@ -162,7 +171,9 @@ private val LENGTH_UNITS: List<Pair<String, LengthUnit>> =
  */
 internal fun parseSvgLength(raw: String): Length? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     for ((suffix, unit) in LENGTH_UNITS) {
         if (trimmed.endsWith(suffix)) {
             val num = trimmed.dropLast(suffix.length).trim().toFloatOrNull() ?: return null
@@ -195,7 +206,9 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
 internal fun parseSvgNumberList(raw: String): List<Float> {
     val out = mutableListOf<Float>()
     for (token in raw.trim().split(' ', ',', '\t', '\n')) {
-        if (token.isEmpty()) continue
+        if (token.isEmpty()) {
+            continue
+        }
         out += token.toFloatOrNull() ?: break
     }
     return out

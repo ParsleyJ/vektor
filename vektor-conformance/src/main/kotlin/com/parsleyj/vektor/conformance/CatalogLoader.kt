@@ -74,7 +74,11 @@ fun parseChapter(text: String): Chapter {
 
     val requirements =
         reqTable.children.mapNotNull { child ->
-            if (child is TomlStubEmptyNode) null else parseRequirement(child, chapter.toInt())
+            if (child is TomlStubEmptyNode) {
+                null
+            } else {
+                parseRequirement(child, chapter.toInt())
+            }
         }
 
     return Chapter(chapter.toInt(), title, specUrl, edition, requirements)
@@ -93,7 +97,9 @@ private fun parseRequirement(
     val known =
         setOf("section", "anchor", "level", "text", "text_sha", "status", "notes", "adr")
     val unknown = fields.keys - known
-    if (unknown.isNotEmpty()) schemaError("$id has unknown field(s): ${unknown.joinToString()}")
+    if (unknown.isNotEmpty()) {
+        schemaError("$id has unknown field(s): ${unknown.joinToString()}")
+    }
 
     return Requirement(
         id = id,

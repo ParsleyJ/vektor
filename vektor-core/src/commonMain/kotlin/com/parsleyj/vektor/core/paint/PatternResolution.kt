@@ -152,7 +152,9 @@ private class PatternChainAccumulator {
     private var patternTransform: Affine? = null
 
     fun merge(node: SvgPattern) {
-        if (tile == null && node.tile.isNotEmpty()) tile = node.tile
+        if (tile == null && node.tile.isNotEmpty()) {
+            tile = node.tile
+        }
         x = x ?: node.x
         y = y ?: node.y
         width = width ?: node.width
