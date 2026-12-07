@@ -195,7 +195,9 @@ internal class XmlPull(
      * exports put `style="&st0;"` on every shape, issue #358).
      */
     private fun readDoctype() {
-        val bracket = findSubsetStart(src, pos + "<!DOCTYPE".length)
+        // Only the first DOCTYPE is scanned, so repeated ones can't rescan to EOF each.
+        val bracket = if (doctypeSeen) -1 else findSubsetStart(src, pos + "<!DOCTYPE".length)
+        doctypeSeen = true
         val subset = if (bracket < 0) null else scanSubset(src, bracket + 1)
         if (subset == null) {
             // No internal subset, or an unterminated one: skip as before.
@@ -211,6 +213,8 @@ internal class XmlPull(
     }
 
     private val entities = HashMap<String, String>()
+
+    private var doctypeSeen = false
 
     /**
      * Characters still allowed to come from declared-entity expansion,
@@ -274,9 +278,9 @@ internal class XmlPull(
             if (c == '&') {
                 val semi = s.indexOf(';', i + 1)
                 if (semi < 0) {
-                    out.append(c)
-                    i++
-                    continue
+                    // No ';' anywhere after: nothing further can decode.
+                    out.append(s, i, s.length)
+                    break
                 }
                 val ent = s.substring(i + 1, semi)
                 val declared = entities[ent]?.takeIf { it.length <= expansionBudget }
