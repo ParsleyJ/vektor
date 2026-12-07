@@ -11,6 +11,7 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiWhiteSpace
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 import java.io.File
@@ -21,6 +22,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 public class TalkativeCodeTest {
+    @Test
+    public fun `K-01 explicit visibility and types`(): Unit = verify("K-01", ::explicitSignatures)
+
     @Test
     public fun `K-02 explicit null and interop handling`(): Unit = verify("K-02", ::nullBoundaries)
 
@@ -67,6 +71,180 @@ public class TalkativeCodeTest {
     public fun `K-17 injected time randomness and IDs`(): Unit = verify("K-17", ::nondeterministicGlobals)
 }
 
+public class ReviewRuleTest {
+    @Test
+    public fun `K-01 reports missing signature parts independently`() {
+        val source =
+            fixture(
+                """
+            public class Example(val count: Int) {
+                internal val copied = count
+                fun getCount(): Int = count
+                override fun toString() = "count"
+                private fun helper() = count
+                public fun run(): Unit { val local = count }
+            }
+            """,
+            )
+        assertEquals(
+            listOf("implicit-visibility" to "count", "implicit-type" to "copied", "implicit-visibility" to "getCount"),
+            explicitSignatures(source).map { it.reason to (it.element as KtNamedDeclaration).name },
+        )
+    }
+
+    @Test
+    public fun `K-01 requires types only on expression functions and properties`() {
+        val source =
+            fixture(
+                """
+                public operator fun String.unaryPlus() {}
+                fun svg() {}
+                internal fun expressionUnit() = Unit
+                public val fromGetter get() = 1
+                public interface Callbacks {
+                    fun onReady()
+                    public fun onDone()
+                }
+                """,
+            )
+        assertEquals(
+            listOf(
+                "implicit-visibility" to "svg",
+                "implicit-type" to "expressionUnit",
+                "implicit-type" to "fromGetter",
+                "implicit-visibility" to "onReady",
+            ),
+            explicitSignatures(source).map { it.reason to (it.element as KtNamedDeclaration).name },
+        )
+    }
+
+    @Test
+    public fun `K-01 applies explicit API visibility exemptions without losing internal checks`() {
+        val source =
+            fixture(
+                """
+                internal data class Record(val id: Int) {
+                    val typed: Int = id
+                    val inferred = id
+                    fun format(): String = id.toString()
+                }
+                @JvmInline public value class Id(val value: Int)
+                public annotation class Tag(val label: String)
+                public class Regular constructor(seed: Int, val retained: Int) {
+                    init { val copy = seed }
+                    constructor() : this(0, 0)
+                }
+                public enum class Choice(rank: Int) {
+                    FIRST(1) { val display = "first" };
+                    constructor() : this(0)
+                }
+                """,
+            )
+        assertEquals(
+            listOf(
+                "implicit-type" to "inferred",
+                "implicit-visibility" to "format",
+                "implicit-visibility" to "retained",
+                "implicit-visibility" to "Regular",
+            ),
+            explicitSignatures(source).map { it.reason to (it.element as KtNamedDeclaration).name },
+        )
+    }
+
+    @Test
+    public fun `K-01 ignores members of private and local scopes`() {
+        val source =
+            fixture(
+                """
+                private class Hidden(val id: Int) {
+                    class Nested { val cached = 1 }
+                    fun example() = id
+                }
+                public fun run() {
+                    class Local { val cached = 1 }
+                    val anonymous = object { fun example() = 1 }
+                }
+                internal val anonymous: Any = object { val cached = 1 }
+                public fun describe(input: Int): String = when (val subject = input) {
+                    0 -> "zero"
+                    else -> subject.toString()
+                }
+                """,
+            )
+        assertTrue(explicitSignatures(source).isEmpty())
+    }
+
+    @Test
+    public fun `K-07 exempts inline diagnostics but still flags operational literals`() {
+        val source =
+            fixture(
+                """
+            import kotlin.checkNotNull as present
+
+            fun parse(input: String?) {
+                kotlin.error("unexpected value")
+                require(input != null) { "missing input" }
+                check(input != null, { "missing input" })
+                requireNotNull(input) { "missing input" }
+                present(input) { "missing input" }
+                throw IllegalArgumentException(("bad input"))
+                check(input == "svg") { "not SVG" }
+            }
+            """,
+            )
+        assertEquals(listOf("\"svg\""), magicLiterals(source).map { it.element.text })
+    }
+
+    @Test
+    public fun `K-11 allows same-type data and value arithmetic`() {
+        val source =
+            fixture(
+                """
+            data class Affine(val x: Int) {
+                operator fun times(other: Affine): Affine = this
+                operator fun plus(other: Int): Affine = this
+                operator fun minus(other: Affine): Int = 0
+            }
+            @JvmInline value class Money(val cents: Int) {
+                operator fun unaryMinus(): Money = Money(-cents)
+                operator fun unaryPlus(): Money = this
+            }
+            """,
+            )
+        assertEquals(listOf("plus", "minus", "unaryPlus"), customOperators(source).map { it.element.text })
+    }
+
+    @Test
+    public fun `K-17 distinguishes ambient randomness from injected randomness`() {
+        val source =
+            fixture(
+                """
+            import kotlin.random.Random as R
+            import java.lang.System.nanoTime as ticks
+
+            fun sample(rng: R, values: List<Int>) {
+                R.nextInt()
+                R.Companion.nextLong()
+                ticks()
+                System.nanoTime()
+                TimeSource.Monotonic.markNow()
+                Instant.now()
+                Math.random()
+                values.shuffled()
+                values.random()
+                rng.nextInt()
+                values.shuffled(rng)
+                values.random(random = rng)
+            }
+            """,
+            )
+        assertEquals(
+            listOf("nextInt", "Companion", "ticks", "nanoTime", "Monotonic", "now", "random", "shuffled", "random"),
+            nondeterministicGlobals(source).filter { it.reason == "global-reference" }.map { it.element.text },
+        )
+    }
+}
+
 internal data class Source(
     internal val path: String,
     internal val psi: KtFile,
@@ -78,14 +256,15 @@ internal data class Finding(
     internal val identity: String = tokens(element),
 )
 
-private val repository: File = File(System.getProperty("user.dir"))
+private val repository: File = File(requiredProperty("user.dir"))
+
+private fun requiredProperty(name: String): String = requireNotNull(System.getProperty(name)) { "Missing system property: $name" }
 
 // Konsist owns scope discovery and parsing. This adapter exposes the parsed tree for
 // expression-level checks that its declaration API does not expose.
 private fun loadSources(): List<Source> {
     val paths =
-        System
-            .getProperty("konsist.modules")
+        requiredProperty("konsist.modules")
             .split(',')
             .flatMap { module ->
                 val sourceSets =
@@ -112,6 +291,9 @@ private fun loadSources(): List<Source> {
 
 private val sources: List<Source> by lazy(::loadSources)
 
+private fun fixture(text: String): Source =
+    Source("fixture.kt", KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(text.trimIndent()))
+
 private fun verify(
     rule: String,
     inspect: (Source) -> List<Finding>,
@@ -132,7 +314,7 @@ private fun verify(
                     "$base#$occurrence" to line
                 }
             }.toMap()
-    if (System.getProperty("konsist.update").toBoolean()) {
+    if (requiredProperty("konsist.update").toBoolean()) {
         if (findings.isNotEmpty() || baseline.exists()) {
             baseline.parentFile.mkdirs()
             baseline.writeText(findings.keys.sorted().joinToString("") { "$it\n" })

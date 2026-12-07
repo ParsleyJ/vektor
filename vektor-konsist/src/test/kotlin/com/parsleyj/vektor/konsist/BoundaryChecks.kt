@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.konsist
 
 import org.jetbrains.kotlin.psi.KtBlockExpression
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtCatchClause
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -39,15 +40,36 @@ internal fun coroutineGlobals(source: Source): List<Finding> =
         name.substringAfterLast('.') in coroutineNames || name.startsWith("kotlinx.coroutines.Dispatchers.")
     }
 
-private val ambientSources: Set<String> = setOf("Clock.System", "Random.Default", "UUID.randomUUID", "Uuid.random", "currentTimeMillis")
+private val ambientSources: Set<String> =
+    setOf(
+        "Clock.System",
+        "Random.Default",
+        "Random.Companion",
+        "UUID.randomUUID",
+        "Uuid.random",
+        "currentTimeMillis",
+        "System.nanoTime",
+        "TimeSource.Monotonic",
+        "Instant.now",
+        "Math.random",
+    )
+private val ambientRandomMethod: Regex = Regex("(?:.*\\.)?Random(?:\\.(?:Default|Companion))?\\.next\\w*")
+private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random")
 
 internal fun nondeterministicGlobals(source: Source): List<Finding> =
-    forbiddenReferences(source) { name ->
-        ambientSources.any { name == it || name.endsWith(".$it") }
-    }
+    forbiddenReferences(source, forbiddenCall = ::usesDefaultRandomExtension, forbidden = ::usesAmbientSource)
+
+private fun usesAmbientSource(name: String): Boolean =
+    ambientSources.any { name == it || name.endsWith(".$it") } || ambientRandomMethod.matches(name)
+
+private fun usesDefaultRandomExtension(
+    name: String,
+    call: KtCallExpression,
+): Boolean = name.substringAfterLast('.') in defaultRandomExtensions && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
 
 private fun forbiddenReferences(
     source: Source,
+    forbiddenCall: (String, KtCallExpression) -> Boolean = { _, _ -> false },
     forbidden: (String) -> Boolean,
 ): List<Finding> {
     val imports =
@@ -66,7 +88,7 @@ private fun forbiddenReferences(
                     null
                 }
             // Qualified calls have the reference inside the selector's call expression.
-            val call = reference.parent as? org.jetbrains.kotlin.psi.KtCallExpression
+            val call = (reference.parent as? KtCallExpression)?.takeIf { it.calleeExpression == reference }
             val callSite = call?.parent as? KtQualifiedExpression
             val receiverName = callSite?.takeIf { it.selectorExpression == call }?.receiverExpression?.text
             val qualifiedCall = receiverName?.let { "${importedName(source, it)}.$name" }
@@ -77,7 +99,9 @@ private fun forbiddenReferences(
                     ?.receiverExpression
                     ?.text
                     ?.let { "${importedName(source, it)}.$name" }
-            val matchedName = listOfNotNull(qualifiedName, qualifiedCall, callableName, name).firstOrNull(forbidden)
+            val matchedName =
+                listOfNotNull(qualifiedName, qualifiedCall, callableName, name).firstOrNull(forbidden)
+                    ?: name.takeIf { call != null && forbiddenCall(it, call) }
             if (matchedName != null) {
                 Finding(reference, "global-reference", matchedName)
             } else {

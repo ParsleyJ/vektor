@@ -2,18 +2,27 @@ package com.parsleyj.vektor.konsist
 
 import org.jetbrains.kotlin.com.intellij.psi.PsiComment
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import org.jetbrains.kotlin.lexer.KtModifierKeywordToken
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
+import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtImportDirective
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtNullableType
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtPostfixExpression
+import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
@@ -21,6 +30,60 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 import org.jetbrains.kotlin.psi.psiUtil.siblings
+
+private val visibilities: Set<KtModifierKeywordToken> =
+    setOf(KtTokens.PUBLIC_KEYWORD, KtTokens.INTERNAL_KEYWORD, KtTokens.PROTECTED_KEYWORD, KtTokens.PRIVATE_KEYWORD)
+
+internal fun explicitSignatures(source: Source): List<Finding> =
+    source.psi.collectDescendantsOfType<KtDeclaration>().flatMap { declaration ->
+        if (!hasStandaloneSignature(declaration) || declaration.hasModifier(KtTokens.OVERRIDE_KEYWORD) ||
+            declaration.hasModifier(KtTokens.PRIVATE_KEYWORD) ||
+            declaration.parentsWithSelf.any {
+                it is KtBlockExpression || (it is KtClassOrObject && isHiddenType(it))
+            }
+        ) {
+            return@flatMap emptyList()
+        }
+        val needsType = declaration is KtProperty || (declaration is KtNamedFunction && declaration.equalsToken != null)
+        listOfNotNull(
+            if (visibilities.none(declaration::hasModifier) && !hasImplicitApiVisibility(declaration)) {
+                Finding(declaration, "implicit-visibility", "visibility")
+            } else {
+                null
+            },
+            if (needsType && (declaration as KtCallableDeclaration).typeReference == null) {
+                Finding(declaration, "implicit-type", "type")
+            } else {
+                null
+            },
+        )
+    }
+
+private fun isHiddenType(type: KtClassOrObject): Boolean =
+    type is KtEnumEntry || type.isLocal || type.hasModifier(KtTokens.PRIVATE_KEYWORD) ||
+        (type is KtObjectDeclaration && type.isObjectLiteral())
+
+private fun hasStandaloneSignature(declaration: KtDeclaration): Boolean =
+    when (declaration) {
+        is KtNamedFunction -> declaration.name != null
+        is KtClassOrObject -> true
+        is KtSecondaryConstructor -> (declaration.getContainingClassOrObject() as? KtClass)?.isEnum() != true
+        is KtParameter -> declaration.hasValOrVar() && declaration.ownerFunction is KtPrimaryConstructor
+        is KtProperty -> !declaration.isLocal
+        is KtTypeAlias -> true
+        else -> false
+    }
+
+private fun hasImplicitApiVisibility(declaration: KtDeclaration): Boolean {
+    // Explicit API exempts properties directly owned by data, value and annotation classes.
+    val owner =
+        when (declaration) {
+            is KtProperty -> (declaration.parent as? KtClassBody)?.parent
+            is KtParameter -> (declaration.ownerFunction as? KtPrimaryConstructor)?.getContainingClassOrObject()
+            else -> null
+        } as? KtClass ?: return false
+    return owner.hasModifier(KtTokens.DATA_KEYWORD) || owner.isValue() || owner.isInline() || owner.isAnnotation()
+}
 
 internal fun nullBoundaries(source: Source): List<Finding> {
     val assertions =

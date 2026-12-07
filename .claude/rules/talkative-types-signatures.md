@@ -1,6 +1,6 @@
 # Types, signatures and contracts
 
-- **G-01 / K-01:** Declare API visibility and types explicitly. See `CLAUDE.md`; compiler `explicitApi()` enforces public API.
+- **G-01 / K-01:** Write explicit visibility and types on non-private signatures, including `internal`. Follow `explicitApi()` exemptions; omit `Unit` on block-body functions. Skip overrides and locals. Konsist K-01 supplements the compiler; see `CLAUDE.md`.
 - **G-02 / K-02:** Follow the null-safety rule in `CLAUDE.md`; type and validate Java interop values explicitly. Konsist K-02; other boundary cases require review.
 - **G-03 / K-03:** Name Boolean arguments. Konsist K-03 checks literal arguments; review other flags.
 - **G-04 / K-04:** Return specific read-only collections; document streaming exceptions. Konsist K-04; specificity beyond banned types requires review.

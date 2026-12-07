@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockExpression
+import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -16,6 +17,7 @@ import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtForExpression
+import org.jetbrains.kotlin.psi.KtFunctionLiteral
 import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtLoopExpression
@@ -25,7 +27,10 @@ import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtPrefixExpression
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtQualifiedExpression
+import org.jetbrains.kotlin.psi.KtStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
+import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.KtWhileExpressionBase
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
@@ -40,13 +45,24 @@ private val geometryFiles: Set<String> =
         "$CORE_PATH/path/internal/ShapeGeometry.kt", // Parametric geometry of primitive shapes.
     )
 
+private val dataTableFiles: Set<String> =
+    setOf(
+        "$CORE_PATH/paint/internal/CssNamedColors.kt", // CSS named-color keywords and channel values.
+        "$CORE_PATH/projection/internal/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
+        // Literal Kotlin source fragments used to generate builder twins.
+        "vektor-build-ksp/src/main/kotlin/com/parsleyj/vektor/buildksp/BuildTwinsProcessor.kt",
+    )
+
 private val structuralNumbers: Set<Double> = setOf(0.0, 1.0, -1.0, 2.0, 0.5)
 
-internal fun magicLiterals(source: Source): List<Finding> =
-    source.psi.collectDescendantsOfType<KtExpression>().mapNotNull { literal ->
+internal fun magicLiterals(source: Source): List<Finding> {
+    if (source.path in dataTableFiles) {
+        return emptyList()
+    }
+    return source.psi.collectDescendantsOfType<KtExpression>().mapNotNull { literal ->
         val magic =
             when (literal) {
-                is KtStringTemplateExpression -> literal.entries.isNotEmpty()
+                is KtStringTemplateExpression -> literal.entries.isNotEmpty() && !isDiagnosticMessage(source, literal)
                 is KtConstantExpression -> source.path !in geometryFiles && isMagicNumber(literal)
                 else -> false
             }
@@ -56,6 +72,40 @@ internal fun magicLiterals(source: Source): List<Finding> =
             Finding(literal, "unnamed-literal")
         }
     }
+}
+
+private val diagnosticFunctions: Set<String> = setOf("error", "require", "check", "requireNotNull", "checkNotNull")
+private val exceptionName: Regex = Regex("(?:[A-Z].*)?(?:Exception|Error|Throwable)")
+
+private fun isDiagnosticMessage(
+    source: Source,
+    message: KtStringTemplateExpression,
+): Boolean {
+    val argument =
+        message.parentsWithSelf
+            .zipWithNext()
+            .takeWhile { (child, parent) ->
+                when (parent) {
+                    is KtBinaryExpression -> parent.operationToken == KtTokens.PLUS
+
+                    is KtBlockExpression -> parent.statements.lastOrNull() == child && parent.parent is KtFunctionLiteral
+
+                    is KtParenthesizedExpression, is KtLambdaExpression, is KtFunctionLiteral,
+                    is KtStringTemplateEntry, is KtStringTemplateExpression,
+                    -> true
+
+                    else -> false
+                }
+            }.lastOrNull()
+            ?.second ?: message
+    val valueArgument = argument.parent as? KtValueArgument ?: return false
+    val call = valueArgument.getStrictParentOfType<KtCallElement>() ?: return false
+    val site = (call.parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression == call }
+    val name = importedName(source, call.calleeExpression?.text.orEmpty())
+    val qualifiedName = site?.let { "${it.receiverExpression.text}.$name" } ?: name
+    return qualifiedName.removePrefix("kotlin.") in diagnosticFunctions ||
+        exceptionName.matches(qualifiedName.substringAfterLast('.'))
+}
 
 private fun literalExemption(parent: org.jetbrains.kotlin.com.intellij.psi.PsiElement): Boolean =
     when {

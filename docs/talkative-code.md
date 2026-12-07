@@ -20,8 +20,8 @@ the declaration. Use this only when streaming is part of the API contract.
 ## Enforcement details
 
 `./gradlew check` (including `./gradlew :check`) runs the JVM-only `vektor-konsist`
-suite. Konsist 1.0.0-beta.1 is the newest cached version and uses the Kotlin
-2.4.21 parser. Checks use syntax, not the compiler's type resolver. Review
+suite. The harness pins Konsist 1.0.0-beta.1 and uses the Kotlin 2.4.21 parser.
+Checks use syntax, not the compiler's type resolver. Review
 inferred API types, type aliases that hide banned types, indirect platform
 values, reflection without imports, and cancellation propagation separately.
 K-02 flags inferred local or member properties initialized directly from obvious
@@ -30,13 +30,27 @@ with those types); review actual nullability and validate it at the boundary.
 K-03 checks literal arguments, including parenthesized ones. Where Java prevents
 named arguments, prefer a clearly named Kotlin wrapper or a named value.
 
+- **K-01:** Require explicit visibility and types on applicable non-private
+  declarations, including `internal`, even in `vektor-build-ksp` and
+  `vektor-conformance`, which lack `explicitApi()`. Require result types on
+  expression-body functions and properties; block-body functions may omit
+  `Unit`. Skip overrides, private and local scopes, enum entries, init blocks,
+  accessors, primary constructors and ordinary constructor parameters. As in
+  `explicitApi()`, visibility can be implicit on properties directly owned by
+  data, value and annotation classes; regular constructor properties still need
+  explicit visibility.
 - **K-07:** Exempt numeric `0`, `1`, `-1`, `2`, `0.5` (including numeric suffixes
   and equivalent bases), `""`, `const val` initializers, enum entries, annotation
   values and `@Preview` declarations. Character and Boolean literals are out of
-  scope for K-07. Nonempty strings and templates, including diagnostics, count.
+  scope for K-07. Exempt inline string messages passed to `error`, `require`,
+  `check`, `requireNotNull`, `checkNotNull` or exception constructors (recognized
+  by names ending in `Exception`, `Error` or `Throwable`).
   Numeric-only geometry exceptions: `ArcGeometry.kt` for SVG endpoint-to-center
   formulas; `ArcToCubic.kt` for arc-to-Bézier conversion; `ShapeGeometry.kt` for
   parametric primitive geometry. See `geometryFiles` for exact paths.
+  The `dataTableFiles` allowlist exempts string and numeric literals in
+  `CssNamedColors.kt` (CSS color table), `BuildTwinsProcessor.kt` (generated
+  Kotlin templates) and `FilterTransferTables.kt` (spec-formula coefficients).
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.
@@ -44,9 +58,11 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   and obvious Boolean expressions. Overrides keep the upstream name.
 - **K-10:** `else if` chains are allowed; each actual body must be braced with
   its statements off the brace lines. This also covers `do`/`while` bodies.
-- **K-11:** Standard equality, hashing and ordering operators and arithmetic
-  members of `value class` types are exempt. Stdlib `to` is not a custom infix
-  declaration.
+- **K-11:** Standard equality, hashing and ordering operators are exempt.
+  `plus`, `minus`, `times` and `div` members of data and value classes are
+  exempt when the parameter and return types match the owning type (e.g.
+  `Affine.times(Affine): Affine`). `unaryMinus` must return the owning type.
+  Stdlib `to` is not a custom infix declaration.
 - **K-12/K-13:** Nested types and enum entries are outside member ranking;
   protected methods sort with non-private methods. The companion check accepts
   `const val`, initialized uppercase `val` without custom getters/delegates,
@@ -57,6 +73,11 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   a platform decoder's failures to a nullable return. Empty catches still fail.
   No boundary exceptions for K-11, K-14, K-16 or K-17. Add exceptions only for
   genuine boundaries and put a reason beside each exact path.
+- **K-17:** Ban `Clock.System`, `System.currentTimeMillis()`, `System.nanoTime()`,
+  `TimeSource.Monotonic`, `Instant.now()`, `Random.Default`, `Random.Companion`,
+  `Random.next*`, `Math.random()`, `UUID.randomUUID()`, `Uuid.random()` and
+  zero-argument `shuffled()`/`random()`. Pass an injected `Random` to collection
+  operations that need one.
 
 ## Baseline workflow
 
