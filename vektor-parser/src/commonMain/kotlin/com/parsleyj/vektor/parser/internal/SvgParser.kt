@@ -113,7 +113,7 @@ internal class SvgParser(
         val rootData = ctx.readDataAttributes()
         val parsedRoot = parseSvg(ctx)
         if (rootData.isNotEmpty()) {
-            ctx.dataAttrs[parsedRoot.nodeId] = rootData
+            ctx.recordDataAttrs(parsedRoot.nodeId, rootData)
         }
         val root = applyDataAttributes(ctx, parsedRoot)
         val styled =

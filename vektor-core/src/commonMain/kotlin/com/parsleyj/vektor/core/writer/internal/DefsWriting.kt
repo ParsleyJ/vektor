@@ -39,7 +39,7 @@ internal fun clipPathElement(
     val units =
         when (c.clipPathUnits) {
             ClipPathUnits.USER_SPACE_ON_USE -> emptyList()
-            ClipPathUnits.OBJECT_BOUNDING_BOX -> listOf("clipPathUnits" to BOUNDING_BOX)
+            ClipPathUnits.OBJECT_BOUNDING_BOX -> listOf(XmlAttribute("clipPathUnits", BOUNDING_BOX))
         }
     return element("clipPath", c, scope, units, c.style, children(c.children, scope))
 }
@@ -54,12 +54,12 @@ internal fun maskElement(
         scope,
         buildList {
             when (m.maskUnits) {
-                MaskUnits.USER_SPACE_ON_USE -> add("maskUnits" to USER_SPACE)
+                MaskUnits.USER_SPACE_ON_USE -> attr("maskUnits", USER_SPACE)
                 MaskUnits.OBJECT_BOUNDING_BOX -> Unit
             }
             when (m.maskContentUnits) {
                 MaskContentUnits.USER_SPACE_ON_USE -> Unit
-                MaskContentUnits.OBJECT_BOUNDING_BOX -> add("maskContentUnits" to BOUNDING_BOX)
+                MaskContentUnits.OBJECT_BOUNDING_BOX -> attr("maskContentUnits", BOUNDING_BOX)
             }
             attr("x", m.x?.let(::length))
             attr("y", m.y?.let(::length))
@@ -79,9 +79,9 @@ internal fun useElement(
         u,
         scope,
         buildList {
-            add("xlink:href" to "#${u.href}")
-            add("x" to num(u.x))
-            add("y" to num(u.y))
+            attr("xlink:href", "#${u.href}")
+            attr("x", num(u.x))
+            attr("y", num(u.y))
             attr("width", u.width?.let(::num))
             attr("height", u.height?.let(::num))
         },
@@ -129,7 +129,7 @@ internal fun radialGradientElement(
     )
 
 /** The fields shared by both gradients; an identity `gradientTransform` is still written, since it was set. */
-private fun gradientAttributes(g: SvgGradient): List<Pair<String, String>> =
+private fun gradientAttributes(g: SvgGradient): List<XmlAttribute> =
     buildList {
         attr(
             "gradientUnits",
@@ -157,6 +157,10 @@ private fun stops(g: SvgGradient): List<XmlNode> =
     g.stops.map {
         XmlNode.Element(
             "stop",
-            listOf("offset" to num(it.offset), "stop-color" to color(it.stopColor), "stop-opacity" to num(it.stopOpacity)),
+            listOf(
+                XmlAttribute("offset", num(it.offset)),
+                XmlAttribute("stop-color", color(it.stopColor)),
+                XmlAttribute("stop-opacity", num(it.stopOpacity)),
+            ),
         )
     }

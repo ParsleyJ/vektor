@@ -1,5 +1,0 @@
-vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/build/BuildDsl.kt:String.unaryPlus():custom-operation@68556a5435891912#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ExpandUses.kt:ExpandUses/invoke(SvgDocument,IssueSink):custom-operation@e77f5b9f691679ef#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ProjectGeometry.kt:ProjectGeometry/invoke(SvgDocument,(SvgNode)->Boolean,Rect?,IssueSink):custom-operation@e77f5b9f691679ef#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/projection/ToCanvas.kt:ToCanvas/invoke(List<Renderable>,Affine):custom-operation@e77f5b9f691679ef#1
-vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core/style/CascadeStyle.kt:CascadeStyle/invoke(SvgDocument,IssueSink):custom-operation@e77f5b9f691679ef#1

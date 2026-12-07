@@ -10,7 +10,8 @@ import com.parsleyj.vektor.core.model.SvgRect
 internal fun circleElement(
     c: SvgCircle,
     scope: WriteScope,
-): XmlNode.Element = element("circle", c, scope, listOf("cx" to num(c.cx), "cy" to num(c.cy), "r" to num(c.r)), c.style)
+): XmlNode.Element =
+    element("circle", c, scope, listOf(XmlAttribute("cx", num(c.cx)), XmlAttribute("cy", num(c.cy)), XmlAttribute("r", num(c.r))), c.style)
 
 internal fun rectElement(
     r: SvgRect,
@@ -21,10 +22,10 @@ internal fun rectElement(
         r,
         scope,
         buildList {
-            add("x" to num(r.x))
-            add("y" to num(r.y))
-            add("width" to num(r.width))
-            add("height" to num(r.height))
+            attr("x", num(r.x))
+            attr("y", num(r.y))
+            attr("width", num(r.width))
+            attr("height", num(r.height))
             attr("rx", r.rx?.let(::num))
             attr("ry", r.ry?.let(::num))
         },
@@ -41,8 +42,8 @@ internal fun ellipseElement(
         e,
         scope,
         buildList {
-            add("cx" to num(e.cx))
-            add("cy" to num(e.cy))
+            attr("cx", num(e.cx))
+            attr("cy", num(e.cy))
             attr("rx", e.rx?.let(::num))
             attr("ry", e.ry?.let(::num))
         },
@@ -57,7 +58,7 @@ internal fun lineElement(
         "line",
         l,
         scope,
-        listOf("x1" to num(l.x1), "y1" to num(l.y1), "x2" to num(l.x2), "y2" to num(l.y2)),
+        listOf(XmlAttribute("x1", num(l.x1)), XmlAttribute("y1", num(l.y1)), XmlAttribute("x2", num(l.x2)), XmlAttribute("y2", num(l.y2))),
         l.style,
     )
 
@@ -73,9 +74,9 @@ internal fun imageElement(
                 img,
                 scope,
                 buildList {
-                    add("xlink:href" to href.href)
-                    add("x" to num(img.x))
-                    add("y" to num(img.y))
+                    attr("xlink:href", href.href)
+                    attr("x", num(img.x))
+                    attr("y", num(img.y))
                     attr("width", img.width?.let(::num))
                     attr("height", img.height?.let(::num))
                     attr("preserveAspectRatio", preserveAspectRatio(img.preserveAspectRatio))

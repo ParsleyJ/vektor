@@ -16,15 +16,60 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 private val standardValueOperations: Set<String> = setOf("equals", "hashCode", "compareTo")
 private val binaryArithmetic: Set<String> = setOf("plus", "minus", "times", "div")
+private const val PROJECTION_PACKAGE = "com.parsleyj.vektor.core.projection"
+
+// These interface methods are callable with operator syntax in the published API.
+private val publishedInvokeSignatures: Set<String> =
+    setOf(
+        "$PROJECTION_PACKAGE.ExpandUses.invoke(SvgDocument,IssueSink):SvgDocument",
+        "$PROJECTION_PACKAGE.ProjectGeometry.invoke(SvgDocument,(SvgNode)->Boolean,Rect?,IssueSink):List<Renderable>",
+        "$PROJECTION_PACKAGE.ToCanvas.invoke(List<Renderable>,Affine):List<Renderable>",
+        "com.parsleyj.vektor.core.style.CascadeStyle.invoke(SvgDocument,IssueSink):SvgDocument",
+    )
 
 internal fun customOperators(source: Source): List<Finding> =
     source.psi
         .collectDescendantsOfType<KtNamedFunction> { fn ->
             val customOperator =
                 fn.hasModifier(KtTokens.OPERATOR_KEYWORD) && fn.name !in standardValueOperations &&
-                    !isValueArithmetic(source, fn)
+                    !isValueArithmetic(source, fn) && !isPublishedOperator(fn)
             fn.hasModifier(KtTokens.INFIX_KEYWORD) || customOperator
         }.map { Finding(it.nameIdentifier ?: it, "custom-operation") }
+
+private fun isPublishedOperator(fn: KtNamedFunction): Boolean {
+    if (!fn.hasModifier(KtTokens.PUBLIC_KEYWORD) || fn.typeParameters.isNotEmpty() ||
+        fn.hasModifier(KtTokens.SUSPEND_KEYWORD) || fn.valueParameters.any { it.isVarArg }
+    ) {
+        return false
+    }
+    val name = fn.fqName?.asString() ?: return false
+    val parameters =
+        fn.valueParameters.joinToString(",") {
+            it.typeReference
+                ?.text
+                .orEmpty()
+                .filterNot(Char::isWhitespace)
+        }
+    val result = fn.typeReference?.text
+    return when (fn.receiverTypeReference?.text) {
+        null -> {
+            fn.contextParameters.isEmpty() && "$name($parameters):$result" in publishedInvokeSignatures
+        }
+
+        // Literal text in the published Build DSL uses +"text" inside TextScope.
+        "String" -> {
+            name == "com.parsleyj.vektor.build.unaryPlus" && parameters.isEmpty() && result == null &&
+                fn.contextParameters
+                    .singleOrNull()
+                    ?.typeReference
+                    ?.text == "TextScope"
+        }
+
+        else -> {
+            false
+        }
+    }
+}
 
 private fun isValueArithmetic(
     source: Source,

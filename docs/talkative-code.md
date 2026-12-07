@@ -39,6 +39,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `explicitApi()`, visibility can be implicit on properties directly owned by
   data, value and annotation classes; regular constructor properties still need
   explicit visibility.
+- **K-05:** Only the existing `BasicShape.Polygon.points` primary-constructor
+  property keeps `ImmutableList<Pair<Length, Length>>`. A named vertex type
+  would change the public constructor, property and generated data-class API.
 - **K-07:** Exempt numeric `0`, `1`, `-1`, `2`, `0.5` (including numeric suffixes
   and equivalent bases), `""`, `const val` initializers, enum entries, annotation
   values and `@Preview` declarations. Character and Boolean literals are out of
@@ -63,7 +66,11 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `plus`, `minus`, `times` and `div` members of data and value classes are
   exempt when the parameter and return types match the owning type (e.g.
   `Affine.times(Affine): Affine`). `unaryMinus` must return the owning type.
-  Stdlib `to` is not a custom infix declaration.
+  Stdlib `to` is not a custom infix declaration. The exact public
+  `context(TextScope) String.unaryPlus()` and `invoke` signatures on
+  `ExpandUses`, `ProjectGeometry`, `ToCanvas` and `CascadeStyle` retain
+  their operator modifiers for source compatibility with existing DSL and
+  projection calls.
 - **K-12/K-13:** Nested types and enum entries are outside member ranking;
   protected methods sort with non-private methods. The companion check accepts
   `const val`, initialized uppercase `val` without custom getters/delegates,
@@ -76,9 +83,13 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   exact companion signature (owner, name, parameter types and return type).
   Review that values are immutable and functions really construct or parse.
 - **K-15:** `ImageDecoding.skiko.kt` is a broad-catch exception because it adapts
-  a platform decoder's failures to a nullable return. Empty catches still fail.
-  No boundary exceptions for K-11, K-14, K-16 or K-17. Add exceptions only for
-  genuine boundaries and put a reason beside each exact path.
+  a platform decoder's failures to a nullable return. In `SvgImageDecoding.kt`,
+  only the catch directly around the nested SVG parse in `SvgAwareImageDecoder.decode`
+  may translate parser exceptions to an unresolved image (`null`); the parser
+  has no single documented exception for this boundary. Invalid UTF-8 is
+  handled separately as `CharacterCodingException`. Empty catches still fail.
+  No boundary exceptions for K-14, K-16 or K-17. Add exceptions only for genuine
+  boundaries and put a reason beside each exact path.
 - **K-17:** Ban `Clock.System`, `System.currentTimeMillis()`, `System.nanoTime()`,
   `TimeSource.Monotonic`, `Instant.now()`, `Random.Default`, `Random.Companion`,
   `Random.next*`, `Math.random()`, `UUID.randomUUID()`, `Uuid.random()` and

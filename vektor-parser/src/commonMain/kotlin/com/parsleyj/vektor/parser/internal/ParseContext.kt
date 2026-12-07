@@ -112,18 +112,21 @@ internal class ParseContext(
     // touches them, so they stay empty and the cascade is a no-op (see
     // [com.parsleyj.vektor.parser.internal.applyCssCascade]).
 
+    private val capturedCssRules: MutableList<CssRule> = mutableListOf()
+    private val capturedMatchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
+
     /**
      * Rules captured from all inline `<style>` blocks in source order.
      * Empty when [css] is [CssPolicy.None] — the cascade is a no-op in that case.
      */
-    internal val cssRules: MutableList<CssRule> = mutableListOf()
+    internal val cssRules: List<CssRule> get() = capturedCssRules
 
     /**
      * Per-node CSS match facts, keyed by [NodeId], captured while each
      * stylable element's START event is current.
      * Empty when [css] is [CssPolicy.None].
      */
-    internal val matchKeys: MutableMap<NodeId, ElementMatchKey> = mutableMapOf()
+    internal val matchKeys: Map<NodeId, ElementMatchKey> get() = capturedMatchKeys
 
     /**
      * Accumulated across all `<style>` blocks — the next [CssRule.sourceOrder]
@@ -140,13 +143,17 @@ internal class ParseContext(
     // touched. Populated by [record] (and the gradient path) and by
     // [parseSwitch]; consumed by `applyConditionalProcessing` after the cascade.
 
+    private val capturedConditionals: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
+    private val capturedDataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
+    private val capturedSwitchGroups: MutableSet<NodeId> = mutableSetOf()
+
     /**
      * Per-node conditional-processing attributes, keyed by [NodeId], captured
      * while each element's START event is current. Sparse — only nodes that
      * carry at least one conditional attribute are recorded. Consumed by
      * `applyConditionalProcessing` after the CSS cascade.
      */
-    internal val conditionalAttrs: MutableMap<NodeId, ConditionalProcessing> = mutableMapOf()
+    internal val conditionalAttrs: Map<NodeId, ConditionalProcessing> get() = capturedConditionals
 
     /**
      * Per-node `data-*` maps (ADR-0025), keyed by [NodeId], captured while each
@@ -154,7 +161,7 @@ internal class ParseContext(
      * least one `data-*` attribute are recorded. Applied to the built root by
      * `applyDataAttributes` before the CSS cascade.
      */
-    internal val dataAttrs: MutableMap<NodeId, ImmutableMap<String, String>> = mutableMapOf()
+    internal val dataAttrs: Map<NodeId, ImmutableMap<String, String>> get() = capturedDataAttrs
 
     /**
      * The [NodeId]s of transparent groups that were lowered from a `<switch>`
@@ -162,7 +169,20 @@ internal class ParseContext(
      * first passing child of each of these groups; non-switch groups are left
      * untouched.
      */
-    internal val switchGroups: MutableSet<NodeId> = mutableSetOf()
+    internal val switchGroups: Set<NodeId> get() = capturedSwitchGroups
+
+    /** Append the rules from an inline style block in source order. */
+    internal fun recordCssRules(rules: List<CssRule>) {
+        capturedCssRules.addAll(rules)
+    }
+
+    /** Record the authored data attributes for a parsed node. */
+    internal fun recordDataAttrs(
+        nodeId: NodeId,
+        attributes: ImmutableMap<String, String>,
+    ) {
+        capturedDataAttrs[nodeId] = attributes
+    }
 
     /** The next [CssRule.sourceOrder] to assign, without advancing the counter. */
     internal fun peekCssSourceOrder(): Int = cssSourceOrder
@@ -194,7 +214,7 @@ internal class ParseContext(
     ) {
         recordConditionalFor(nodeId, common.conditional)
         val info = common.matchInfo ?: return
-        matchKeys[nodeId] = buildMatchKey(tag, info)
+        capturedMatchKeys[nodeId] = buildMatchKey(tag, info)
     }
 
     /**
@@ -211,7 +231,7 @@ internal class ParseContext(
         if (cp == null) {
             return
         }
-        conditionalAttrs[nodeId] = cp
+        capturedConditionals[nodeId] = cp
     }
 
     /**
@@ -220,7 +240,7 @@ internal class ParseContext(
      * (first-passing-child selection) rather than a plain transparent group.
      */
     internal fun markSwitchGroup(nodeId: NodeId) {
-        switchGroups.add(nodeId)
+        capturedSwitchGroups.add(nodeId)
     }
 
     /**
@@ -710,7 +730,7 @@ internal class ParseContext(
         val data = readDataAttributes()
         val nodes = handler.handle(this, handler.name)
         if (data.isNotEmpty()) {
-            nodes.forEach { dataAttrs[it.nodeId] = data }
+            nodes.forEach { recordDataAttrs(it.nodeId, data) }
         }
         return nodes
     }
