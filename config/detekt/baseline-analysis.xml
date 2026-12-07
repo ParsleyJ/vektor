@@ -9,9 +9,7 @@
     <ID>LongParameterList:FilterNodeLowering.skiko.kt:internal fun skiaImageFilterFor: ImageFilter?</ID>
     <ID>LongParameterList:GradientPatternHandlers.kt:GradientCommonAttrs</ID>
     <ID>LongParameterList:GradientResolution.kt:GradientResolveContext</ID>
-    <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$fun expand: List&lt;SvgNode&gt;</ID>
     <ID>LongParameterList:MarkerProjection.kt:MarkerProjection$internal fun expandTagged: List&lt;MarkerInstance&gt;</ID>
-    <ID>LongParameterList:PaintProjection.kt:PaintProjection$fun projectPaint: ResolvedPaint</ID>
     <ID>LongParameterList:PaintProjection.kt:private fun resolvePaintServer: ResolvedPaint</ID>
     <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun arcTo</ID>
     <ID>LongParameterList:PathBuild.kt:context(scope: PathScope) public fun cubicTo</ID>
@@ -30,7 +28,6 @@
     <ID>LongParameterList:ShapeGeometry.kt:private fun cubicEndTangent: Pair&lt;Float, Float&gt;?</ID>
     <ID>LongParameterList:ShapeGeometry.kt:private fun cubicStartTangent: Pair&lt;Float, Float&gt;?</ID>
     <ID>LongParameterList:ShapeGeometry.kt:private fun processMiterJoin</ID>
-    <ID>LongParameterList:ShapeGeometry.kt:ShapeGeometry$fun roundedRectPath: PathData</ID>
     <ID>LongParameterList:SvgParser.kt:private fun collectCascadeUpdates</ID>
     <ID>LongParameterList:SvgParser.kt:private fun collectStylableUpdates: ElementMatchKey?</ID>
     <ID>LongParameterList:TextFlattening.kt:TextFlattening$private fun emitCharacters</ID>

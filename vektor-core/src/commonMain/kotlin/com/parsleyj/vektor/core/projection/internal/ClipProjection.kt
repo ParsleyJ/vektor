@@ -52,12 +52,12 @@ import kotlin.math.sqrt
  */
 internal object ClipProjection {
     /** Outcome of resolving an element's `clip-path` reference. */
-    sealed interface ClipResolution {
+    internal sealed interface ClipResolution {
         /** No clip applies (unset, `none`, or a lenient missing id). */
-        data object None : ClipResolution
+        public data object None : ClipResolution
 
         /** Clip to [definition]. */
-        data class Clipped(
+        public data class Clipped(
             val definition: ClipDefinition,
         ) : ClipResolution
 
@@ -66,7 +66,7 @@ internal object ClipProjection {
          * NOTHING. (Reference cycles do NOT land here — they are leniently
          * ignored, per the resvg oracle.)
          */
-        data object Hidden : ClipResolution
+        public data object Hidden : ClipResolution
     }
 
     /**
@@ -92,7 +92,7 @@ internal object ClipProjection {
      * resolves to [ClipResolution.None], and a reference CYCLE is ignored at the
      * repeating edge (the [visited] set still guarantees termination).
      */
-    fun project(
+    internal fun project(
         scope: ProjectionScope,
         clipPath: ClipPathValue?,
         targetBounds: Rect,
@@ -255,7 +255,7 @@ internal object ClipProjection {
      * regardless of whether edges are `auto` (each `auto` edge collapses to
      * the matching [refBounds] edge).
      */
-    fun projectDeprecatedClip(
+    internal fun projectDeprecatedClip(
         clip: ClipValue?,
         refBounds: Rect,
         fontSize: Float = 16f,
@@ -418,7 +418,7 @@ internal object ClipProjection {
         val w = refBox.width - left - right
         val h = refBox.height - top - bottom
         return if (rx > 0f || ry > 0f) {
-            ShapeGeometry.roundedRectPath(x, y, w, h, rx, ry)
+            ShapeGeometry.roundedRectPath(Rect(x, y, w, h), rx, ry)
         } else {
             ShapeGeometry.sharpRectPath(x, y, w, h)
         }

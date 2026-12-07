@@ -12,7 +12,7 @@ import com.parsleyj.vektor.core.ImageRef
  * `CustomKey` the renderer recognises and draws. Core never sees the type.
  */
 internal class BitmapKey(
-    val bitmap: ImageBitmap,
+    internal val bitmap: ImageBitmap,
 ) : ImageRef.CustomKey
 
 /**

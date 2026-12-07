@@ -99,7 +99,7 @@ internal class SvgParser(
      *    immutable [SvgDocument] plus the collected issues (or a throw,
      *    in strict mode).
      */
-    fun parse(): ParseResult {
+    internal fun parse(): ParseResult {
         advanceToFirstStart()
         if (ctx.pull.event != XmlEvent.START || ctx.pull.name != "svg") {
             ctx.recordIssue(
@@ -570,7 +570,7 @@ private sealed interface NodeCascadeUpdate {
  * rather than Koin parameters (ADR-0030).
  */
 internal fun interface SvgParserFactory {
-    fun create(
+    public fun create(
         xml: String,
         strict: Boolean,
         unknown: UnknownPolicy,

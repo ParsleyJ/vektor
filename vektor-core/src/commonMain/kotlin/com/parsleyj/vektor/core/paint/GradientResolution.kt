@@ -22,7 +22,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /** Default `font-size` for em/ex lengths in gradient and pattern coordinates. */
-internal const val DEFAULT_FONT_SIZE = 16f
+internal const val DEFAULT_FONT_SIZE: Float = 16f
 
 /**
  * The shared resolution facts the paint owner's server pass
@@ -44,16 +44,16 @@ internal const val DEFAULT_FONT_SIZE = 16f
  * - [refId] / [onIssue]: for emitting the per-type degeneracy warnings.
  */
 internal class GradientResolveContext(
-    val resolvedStops: List<ResolvedStop>,
-    val units: GradientUnits,
-    val transform: Affine,
-    val spread: SpreadMethod,
-    val alpha: Float,
-    val refW: Float,
-    val refH: Float,
-    val refDiag: Float,
-    val refId: String,
-    val onIssue: IssueSink,
+    internal val resolvedStops: List<ResolvedStop>,
+    internal val units: GradientUnits,
+    internal val transform: Affine,
+    internal val spread: SpreadMethod,
+    internal val alpha: Float,
+    internal val refW: Float,
+    internal val refH: Float,
+    internal val refDiag: Float,
+    internal val refId: String,
+    internal val onIssue: IssueSink,
 )
 
 /**
@@ -102,12 +102,12 @@ private fun gradientCoord(
  * nearest stop-carrying gradient.
  */
 internal sealed interface GradientTemplate {
-    val units: GradientUnits?
-    val gradientTransform: Affine?
-    val spread: SpreadMethod?
-    val stops: ImmutableList<SvgStop>
+    public val units: GradientUnits?
+    public val gradientTransform: Affine?
+    public val spread: SpreadMethod?
+    public val stops: ImmutableList<SvgStop>
 
-    data class Linear(
+    public data class Linear(
         val x1: Length?,
         val y1: Length?,
         val x2: Length?,
@@ -125,7 +125,7 @@ internal sealed interface GradientTemplate {
          * [GradientResolveContext.transform]) collapses to a Solid of the
          * last stop.
          */
-        fun resolveLinear(ctx: GradientResolveContext): ResolvedPaint {
+        internal fun resolveLinear(ctx: GradientResolveContext): ResolvedPaint {
             val from =
                 Point(
                     gradientCoord(x1, 0f, ctx.refW, ctx.units),
@@ -150,7 +150,7 @@ internal sealed interface GradientTemplate {
         }
     }
 
-    data class Radial(
+    public data class Radial(
         val cx: Length?,
         val cy: Length?,
         val r: Length?,
@@ -171,7 +171,7 @@ internal sealed interface GradientTemplate {
          * with no distinct focal point (`focal == null && focalRadius ==
          * radius`) → Solid of the last stop.
          */
-        fun resolveRadial(ctx: GradientResolveContext): ResolvedPaint {
+        internal fun resolveRadial(ctx: GradientResolveContext): ResolvedPaint {
             val radius = gradientCoord(r, 50f, ctx.refDiag, ctx.units)
             if (radius < 0f) {
                 ctx.onIssue.report(

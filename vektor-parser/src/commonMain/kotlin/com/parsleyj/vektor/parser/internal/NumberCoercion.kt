@@ -36,7 +36,7 @@ internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
  *
  * Splits the whitespace-and/or-comma value lists (viewBox, points, dash-array).
  */
-internal val LIST_SEPARATORS = Regex("[\\s,]+")
+internal val LIST_SEPARATORS: Regex = Regex("[\\s,]+")
 
 /**
  * Parse a presentation-attribute number that may carry a `px` suffix.

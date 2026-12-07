@@ -30,14 +30,14 @@ internal object ShapeGeometry {
      * `4 * (√2 − 1) / 3`. Four cubic Béziers reproduce a circle with maximum
      * radial error of about `0.00027 · r`.
      */
-    const val KAPPA: Float = 0.5522847498f
+    internal const val KAPPA: Float = 0.5522847498f
 
     /**
      * The standard 4-cubic-Bézier ellipse approximation, with the control
      * distance scaled per-axis by [KAPPA]. Starts at the rightmost point and
      * winds clockwise (+y down).
      */
-    fun ellipsePath(
+    internal fun ellipsePath(
         cx: Float,
         cy: Float,
         rx: Float,
@@ -60,7 +60,7 @@ internal object ShapeGeometry {
     /**
      * The sharp (un-rounded) rect outline, clockwise from the top-left corner.
      */
-    fun sharpRectPath(
+    internal fun sharpRectPath(
         x: Float,
         y: Float,
         w: Float,
@@ -81,18 +81,17 @@ internal object ShapeGeometry {
      * alternating edge [PathCommand.LineTo]s with quarter-ellipse corner cubics
      * ([KAPPA]-scaled controls).
      */
-    fun roundedRectPath(
-        x: Float,
-        y: Float,
-        w: Float,
-        h: Float,
+    internal fun roundedRectPath(
+        rect: Rect,
         rx: Float,
         ry: Float,
     ): PathData {
         val kx = rx * KAPPA
         val ky = ry * KAPPA
-        val right = x + w
-        val bottom = y + h
+        val x = rect.x
+        val y = rect.y
+        val right = rect.right
+        val bottom = rect.bottom
         return PathData(
             persistentListOf(
                 PathCommand.MoveTo(x + rx, y),
@@ -115,7 +114,7 @@ internal object ShapeGeometry {
      * if [fallback] is positive; if [fallback] is absent or non-positive, the
      * element must not render — returns `null`.
      */
-    fun mirroredEllipseRadius(
+    internal fun mirroredEllipseRadius(
         value: Float?,
         fallback: Float?,
     ): Float? =
@@ -130,7 +129,7 @@ internal object ShapeGeometry {
      * width + 2d, height + 2d). Used to outset geometry bounds by half the
      * stroke width.
      */
-    fun outset(
+    internal fun outset(
         rect: Rect,
         d: Float,
     ): Rect = Rect(rect.x - d, rect.y - d, rect.width + 2f * d, rect.height + 2f * d)
@@ -155,7 +154,7 @@ internal object ShapeGeometry {
      * @return The stroke-aware bounding [Rect] in the same coordinate space as
      *   [geometryBounds].
      */
-    fun strokeBounds(
+    internal fun strokeBounds(
         path: PathData,
         geometryBounds: Rect,
         width: Float,

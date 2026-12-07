@@ -52,7 +52,7 @@ internal object EffectWrapping {
      * (degenerate / culled shape). Consolidates the repeated nesting across
      * every leaf arm.
      */
-    fun wrap(
+    internal fun wrap(
         style: Style,
         raw: Renderable?,
         scope: ProjectionScope,
@@ -84,7 +84,7 @@ internal object EffectWrapping {
      *   [shapeRenderable] is returned unchanged — see [ProjectionScope.lower] for the
      *   rule. Mirrors the silhouette guard in [wrapWithMask].
      */
-    fun withMarkers(
+    internal fun withMarkers(
         shapeRenderable: Renderable?,
         pathLike: PathLike?,
         style: Style,

@@ -32,13 +32,13 @@ internal fun parseSvgClipPathUnits(raw: String): ClipPathUnits? =
  * leaves the property unset.
  */
 internal sealed interface ClipRefParse {
-    data class Ref(
+    public data class Ref(
         val id: String,
     ) : ClipRefParse
 
-    data object None : ClipRefParse
+    public data object None : ClipRefParse
 
-    data object Invalid : ClipRefParse
+    public data object Invalid : ClipRefParse
 }
 
 /**

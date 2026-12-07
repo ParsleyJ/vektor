@@ -27,6 +27,7 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.set
 import com.parsleyj.vektor.testsupport.TestColors
@@ -62,10 +63,8 @@ class GradientResolutionTest {
                 paint = Paint.Ref(refId),
                 currentColor = TestColors.BLACK,
                 alpha = alpha,
-                doc = doc,
                 bounds = bounds,
-                onIssue = { issues += it },
-                visited = emptySet(),
+                references = ReferenceResolution(doc, emptySet(), { issues += it }),
             )
         return paint to issues
     }

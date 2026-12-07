@@ -67,5 +67,5 @@ internal val coreToCanvasModule: Module =
  * across Gradle-module boundaries.
  */
 internal object CoreKoin {
-    val koin: Koin = koinApplication { modules(corePipelineModule, coreToCanvasModule) }.koin
+    internal val koin: Koin = koinApplication { modules(corePipelineModule, coreToCanvasModule) }.koin
 }

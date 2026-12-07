@@ -3,7 +3,7 @@ package com.parsleyj.vektor.conformance
 import java.io.File
 
 /** A place in the test sources that declares coverage of a requirement. */
-data class TestRef(
+public data class TestRef(
     val file: String,
     val line: Int,
 ) {
@@ -14,7 +14,7 @@ data class TestRef(
  * Outcome of checking the catalog against the markers found in test sources.
  * [ok] is true only when none of the four failure buckets has an entry.
  */
-data class CoverageResult(
+public data class CoverageResult(
     /** Markers whose id is not in the catalog (typos / stale ids). */
     val danglingMarkers: Map<RequirementId, Set<TestRef>>,
     /** `implemented` requirements with no covering marker. */
@@ -37,7 +37,7 @@ data class CoverageResult(
  * requirements into the four failure buckets. Kept free of I/O so the checker's
  * bite can be exercised with synthetic inputs.
  */
-fun evaluateCoverage(
+public fun evaluateCoverage(
     requirements: List<Requirement>,
     markers: Map<RequirementId, Set<TestRef>>,
 ): CoverageResult {
@@ -66,7 +66,7 @@ private val PRUNED_DIRS = setOf("build", ".git", ".gradle", ".idea", "node_modul
  * the [TestRef]s that declare it. Production sources are ignored — markers only
  * live on tests.
  */
-fun scanMarkers(repoRoot: File): Map<RequirementId, Set<TestRef>> {
+public fun scanMarkers(repoRoot: File): Map<RequirementId, Set<TestRef>> {
     val result = LinkedHashMap<RequirementId, MutableSet<TestRef>>()
     for (file in testSourceFiles(repoRoot)) {
         val text = file.readText()
@@ -108,7 +108,7 @@ private fun File.isUnderTestSourceSet(): Boolean {
  * and `docs/conformance/`. Returns null if not found, so callers can produce an
  * actionable assertion failure. Mirrors the walk in `BuildSourceGuardTest`.
  */
-fun findRepoRoot(): File? {
+public fun findRepoRoot(): File? {
     var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
     while (dir != null) {
         val hasSettings = File(dir, "settings.gradle.kts").isFile

@@ -77,7 +77,7 @@ internal class ProjectionCache(
      * single-knob `doc.set` + re-project, this equals the rebuilt-spine
      * length — unchanged siblings produce hits, not misses.
      */
-    val misses: Int
+    internal val misses: Int
         get() = synchronized(lock) { missCount }
 
     /**
@@ -85,7 +85,7 @@ internal class ProjectionCache(
      * the post-mutation projection so the asserted count reflects only the
      * incremental pass.
      */
-    fun resetMisses() {
+    internal fun resetMisses() {
         synchronized(lock) { missCount = 0 }
     }
 
@@ -95,7 +95,7 @@ internal class ProjectionCache(
      * every real computation. When [maxEntries] is `0`, always computes and
      * always increments [misses]; the result is never stored.
      */
-    fun getOrComputeNullable(
+    internal fun getOrComputeNullable(
         key: ProjectionKey,
         compute: () -> Renderable?,
     ): Renderable? {
@@ -140,13 +140,13 @@ internal class ProjectionCache(
         }
     }
 
-    companion object {
+    internal companion object {
         /**
          * Default bounded-LRU capacity. Sized for a few large documents'
          * node counts; override via the [ProjectionCache] constructor when
          * tuning for shallower or denser document graphs.
          */
-        const val DEFAULT_MAX_ENTRIES: Int = 16_384
+        internal const val DEFAULT_MAX_ENTRIES: Int = 16_384
     }
 }
 
@@ -222,7 +222,7 @@ internal data class ProjectionKey(
  */
 internal sealed interface ViewportBucket {
     /** No-cull sentinel: culling is off; this walk's cache key is pre-#78 shaped. */
-    data object None : ViewportBucket
+    public data object None : ViewportBucket
 
     /**
      * Active cull bucket: [rect] is the coarse, outward-rounded superset of
@@ -236,7 +236,7 @@ internal sealed interface ViewportBucket {
      *
      * @property rect bucket rectangle (outward-rounded superset of the raw viewport).
      */
-    data class Cell(
+    public data class Cell(
         val rect: Rect,
     ) : ViewportBucket
 }

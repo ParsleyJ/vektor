@@ -44,7 +44,7 @@ internal data class PaintParse(
  * match `#id` with `startsWith("#")` and will correctly return null for that
  * unsupported form.
  */
-internal val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
+internal val URL_PATTERN: Regex = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
 
 /**
  * Parse a paint-valued attribute (`fill` / `stroke`) into a [PaintParse].

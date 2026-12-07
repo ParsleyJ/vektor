@@ -80,9 +80,9 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
  * doing so would swallow the filter's next sibling.
  */
 internal class FilterPrimitiveHandler(
-    val name: String,
-    val consumesOwnChildren: Boolean = false,
-    val handle: (ctx: ParseContext) -> FilterPrimitive,
+    internal val name: String,
+    internal val consumesOwnChildren: Boolean = false,
+    internal val handle: (ctx: ParseContext) -> FilterPrimitive,
 )
 
 /**

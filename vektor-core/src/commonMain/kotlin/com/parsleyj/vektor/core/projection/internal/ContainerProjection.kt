@@ -17,6 +17,7 @@ import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.FilterGraphSpec
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.ProjectionScope
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.style.Isolation
 import com.parsleyj.vektor.core.style.SvgInitialValues
@@ -57,7 +58,7 @@ internal object ContainerProjection {
      * ([ClipProjection.ClipResolution.Hidden] /
      * [MaskProjection.MaskResolution.Hidden]).
      */
-    fun container(
+    internal fun container(
         node: SvgContainer,
         children: List<Renderable>,
         scope: ProjectionScope,
@@ -264,10 +265,8 @@ private fun resolveViewportFill(
             paint = fill,
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,
-            doc = scope.doc,
             bounds = Rect(0f, 0f, 0f, 0f),
-            onIssue = scope.onIssue,
-            visited = emptySet(),
+            references = ReferenceResolution(scope.doc, emptySet(), scope.onIssue),
         )
     return if (resolved == ResolvedPaint.None) {
         null

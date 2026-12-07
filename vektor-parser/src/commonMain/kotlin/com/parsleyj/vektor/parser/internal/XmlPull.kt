@@ -13,8 +13,8 @@ internal enum class XmlEvent { START, END, TEXT, EOF }
 
 /** One attribute (name + already-entity-decoded value) on a start tag. */
 internal class XmlAttr(
-    val name: String,
-    val value: String,
+    internal val name: String,
+    internal val value: String,
 )
 
 /**
@@ -37,11 +37,12 @@ internal class XmlAttr(
 internal class XmlPull(
     private val src: String,
 ) {
-    var event: XmlEvent = XmlEvent.EOF
+    private val eventReader = EventReader()
+    internal var event: XmlEvent = XmlEvent.EOF
         private set
-    var name: String = ""
+    internal var name: String = ""
         private set
-    var text: String = ""
+    internal var text: String = ""
         private set
 
     /**
@@ -49,14 +50,14 @@ internal class XmlPull(
      * self-closing (`<foo/>`). Reset on every call to [next].
      * Always `false` for non-START events.
      */
-    var selfClose: Boolean = false
+    internal var selfClose: Boolean = false
         private set
 
     /**
      * Byte offset (into the source string) at which the most recent
      * event begins. Used by the driver to derive [com.parsleyj.vektor.core.SourceLoc].
      */
-    var eventOffset: Int = 0
+    internal var eventOffset: Int = 0
         private set
 
     /**
@@ -65,17 +66,17 @@ internal class XmlPull(
      * lets the driver slice the raw source of a span of events (used
      * for verbatim `<metadata>` capture).
      */
-    val scanOffset: Int get() = pos
+    internal val scanOffset: Int get() = pos
 
     private val attrList = ArrayList<XmlAttr>(8)
-    val attributeCount: Int get() = attrList.size
+    internal val attributeCount: Int get() = attrList.size
 
-    fun attributeName(i: Int): String = attrList[i].name
+    internal fun attributeName(i: Int): String = attrList[i].name
 
-    fun attributeValue(i: Int): String = attrList[i].value
+    internal fun attributeValue(i: Int): String = attrList[i].value
 
     /** Look up an attribute by name on the current START event. */
-    fun attribute(name: String): String? {
+    internal fun attribute(name: String): String? {
         for (i in 0 until attrList.size) {
             if (attrList[i].name == name) {
                 return attrList[i].value
@@ -86,102 +87,13 @@ internal class XmlPull(
 
     private var pos: Int = 0
 
-    fun next(): XmlEvent {
+    internal fun next(): XmlEvent {
         attrList.clear()
         selfClose = false
         while (pos < src.length) {
-            val c = src[pos]
-            if (c == '<') {
-                val n = src.getOrNull(pos + 1)
-                when {
-                    n == '?' -> {
-                        skipUntil("?>")
-                        continue
-                    }
-
-                    n == '!' -> {
-                        if (src.startsWith("<!--", pos)) {
-                            pos += 4
-                            skipUntil("-->")
-                            continue
-                        }
-                        if (src.startsWith("<![CDATA[", pos)) {
-                            eventOffset = pos
-                            pos += 9
-                            val end = src.indexOf("]]>", pos)
-                            text =
-                                if (end < 0) {
-                                    val t = src.substring(pos)
-                                    pos = src.length
-                                    t
-                                } else {
-                                    val t = src.substring(pos, end)
-                                    pos = end + 3
-                                    t
-                                }
-                            event = XmlEvent.TEXT
-                            return event
-                        }
-                        if (src.startsWith("<!DOCTYPE", pos)) {
-                            readDoctype()
-                            continue
-                        }
-                        // Other declaration: skip.
-                        skipUntil(">")
-                        continue
-                    }
-
-                    n == '/' -> {
-                        // </name>
-                        eventOffset = pos
-                        pos += 2
-                        val ne = readName()
-                        skipSpaces()
-                        if (pos < src.length && src[pos] == '>') {
-                            pos++
-                        }
-                        event = XmlEvent.END
-                        name = ne
-                        return event
-                    }
-
-                    else -> {
-                        // <name ...> or <name .../>
-                        eventOffset = pos
-                        pos++
-                        val ne = readName()
-                        readAttributes()
-                        var isSelfClose = false
-                        if (pos < src.length && src[pos] == '/') {
-                            isSelfClose = true
-                            pos++
-                        }
-                        if (pos < src.length && src[pos] == '>') {
-                            pos++
-                        }
-                        event = XmlEvent.START
-                        name = ne
-                        selfClose = isSelfClose
-                        return event
-                    }
-                }
-            } else {
-                // Text run until next '<'.
-                eventOffset = pos
-                val end = src.indexOf('<', pos)
-                val raw =
-                    if (end < 0) {
-                        val t = src.substring(pos)
-                        pos = src.length
-                        t
-                    } else {
-                        val t = src.substring(pos, end)
-                        pos = end
-                        t
-                    }
-                text = decodeEntities(raw)
-                event = XmlEvent.TEXT
-                return event
+            val nextEvent = eventReader.read()
+            if (nextEvent != null) {
+                return nextEvent
             }
         }
         event = XmlEvent.EOF
@@ -345,6 +257,126 @@ internal class XmlPull(
             }
         }
         return out.toString()
+    }
+
+    private inner class EventReader {
+        fun read(): XmlEvent? {
+            if (src[pos] != '<') {
+                return readTextEvent()
+            }
+            return when (src.getOrNull(pos + 1)) {
+                '?' -> {
+                    skipUntil("?>")
+                    null
+                }
+
+                '!' -> {
+                    if (src.startsWith("<![CDATA[", pos)) {
+                        readCdataEvent()
+                    } else {
+                        skipDeclaration()
+                        null
+                    }
+                }
+
+                '/' -> {
+                    readEndEvent()
+                }
+
+                else -> {
+                    readStartEvent()
+                }
+            }
+        }
+
+        private fun skipDeclaration() {
+            when {
+                src.startsWith("<!--", pos) -> {
+                    pos += 4
+                    skipUntil("-->")
+                }
+
+                src.startsWith("<!DOCTYPE", pos) -> {
+                    readDoctype()
+                }
+
+                else -> {
+                    // Other declaration: skip.
+                    skipUntil(">")
+                }
+            }
+        }
+
+        private fun readCdataEvent(): XmlEvent {
+            eventOffset = pos
+            pos += 9
+            val end = src.indexOf("]]>", pos)
+            text =
+                if (end < 0) {
+                    val t = src.substring(pos)
+                    pos = src.length
+                    t
+                } else {
+                    val t = src.substring(pos, end)
+                    pos = end + 3
+                    t
+                }
+            event = XmlEvent.TEXT
+            return event
+        }
+
+        private fun readEndEvent(): XmlEvent {
+            // </name>
+            eventOffset = pos
+            pos += 2
+            val ne = readName()
+            skipSpaces()
+            if (pos < src.length && src[pos] == '>') {
+                pos++
+            }
+            event = XmlEvent.END
+            name = ne
+            return event
+        }
+
+        private fun readStartEvent(): XmlEvent {
+            // <name ...> or <name .../>
+            eventOffset = pos
+            pos++
+            val ne = readName()
+            readAttributes()
+            var isSelfClose = false
+            if (pos < src.length && src[pos] == '/') {
+                isSelfClose = true
+                pos++
+            }
+            if (pos < src.length && src[pos] == '>') {
+                pos++
+            }
+            event = XmlEvent.START
+            name = ne
+            selfClose = isSelfClose
+            return event
+        }
+
+        private fun readTextEvent(): XmlEvent {
+            // Text run until next '<'.
+            eventOffset = pos
+            val end = src.indexOf('<', pos)
+            val raw =
+                if (end < 0) {
+                    val t = src.substring(pos)
+                    pos = src.length
+                    t
+                } else {
+                    val t = src.substring(pos, end)
+                    pos = end
+                    t
+                }
+            text = decodeEntities(raw)
+            event = XmlEvent.TEXT
+            return event
+        }
     }
 }
 

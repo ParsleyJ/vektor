@@ -49,9 +49,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   formulas; `ArcToCubic.kt` for arc-to-Bézier conversion; `ShapeGeometry.kt` for
   parametric primitive geometry. See `geometryFiles` for exact paths.
   The `dataTableFiles` allowlist exempts string and numeric literals in
-   `CssNamedColors.kt` (CSS color table) and `FilterTransferTables.kt`
-   (spec-formula coefficients). In `BuildTwinsProcessor.kt`, only code-generation
-   strings passed to `append`, `appendLine` or `buildString` are exempt.
+  `CssNamedColors.kt` (CSS color table) and `FilterTransferTables.kt`
+  (spec-formula coefficients). In `BuildTwinsProcessor.kt`, only code-generation
+  strings passed to `append`, `appendLine` or `buildString` are exempt.
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.

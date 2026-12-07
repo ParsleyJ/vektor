@@ -20,6 +20,7 @@ import com.parsleyj.vektor.core.path.MarkerVertex
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.markerVertices
 import com.parsleyj.vektor.core.path.orientAngleDegrees
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import com.parsleyj.vektor.core.projection.reidentNode
 import com.parsleyj.vektor.core.projection.substituteContextPaint
 import com.parsleyj.vektor.core.style.Overflow
@@ -112,29 +113,29 @@ internal object MarkerProjection {
      *     box is clipped.
      *  6. `reidentNode` the cloned marker children with fresh [NodeId]s — one
      *     `<marker>` placed at many vertices must not yield colliding node identities.
-     *  7. Recursion guard: [visited] (per marker id); a marker whose id is already
-     *     in [visited] is skipped, emitting an [SvgIssue] of [Severity.Error] or
-     *     [Severity.Warning] severity through [onIssue].
+     *  7. Recursion guard: [ReferenceResolution.visited] (per marker id); a marker whose id is already
+     *     in [ReferenceResolution.visited] is skipped, emitting an [SvgIssue] of [Severity.Error] or
+     *     [Severity.Warning] severity through [ReferenceResolution.onIssue].
      *
-     * @param doc the document whose `markerById` index resolves the refs.
      * @param shapePath the marker-bearing shape's path (its command vertices are
      *   the marker placement points).
      * @param resolvedStyle the shape's resolved style — supplies the `marker-*`
      *   refs and the `stroke-width` used for STROKE_WIDTH unit scaling.
      * @param viewport the current user-space viewport rect, for `%`-length
      *   resolution of the marker geometry.
-     * @param visited the per-marker-id cycle-guard set on the current resolution
-     *   chain.
-     * @param onIssue the lenient diagnostic sink (cycles / unresolved refs).
+     * @param references the resolution context, read three ways:
+     *   - `references.doc`: the document whose `markerById` index resolves the refs.
+     *   - `references.visited`: the per-marker-id cycle-guard set on the current resolution
+     *     chain.
+     *   - `references.onIssue`: the lenient diagnostic sink (cycles / unresolved refs).
      */
-    fun expand(
-        doc: SvgDocument,
+    internal fun expand(
         shapePath: PathData,
         resolvedStyle: ResolvedStyle,
         viewport: Rect,
-        visited: Set<String>,
-        onIssue: IssueSink,
-    ): List<SvgNode> = expandTagged(doc, shapePath, resolvedStyle, viewport, visited, onIssue).map { it.node }
+        references: ReferenceResolution,
+    ): List<SvgNode> =
+        expandTagged(references.doc, shapePath, resolvedStyle, viewport, references.visited, references.onIssue).map { it.node }
 
     /**
      * Like [expand] but returns each synthetic `<g>` as a [MarkerInstance] —

@@ -6,24 +6,24 @@ import com.parsleyj.vektor.core.SvgIssue
 /** A node of the small XML tree the writer builds before serialising it. */
 internal sealed interface XmlNode {
     /** An element with ordered [attributes] and [children]. */
-    data class Element(
+    public data class Element(
         val name: String,
         val attributes: List<Pair<String, String>>,
         val children: List<XmlNode> = emptyList(),
     ) : XmlNode
 
     /** Character data, escaped on output. */
-    data class Text(
+    public data class Text(
         val content: String,
     ) : XmlNode
 }
 
 /** Collects the writer's issues (ADR-0027 §1). */
 internal class WriteScope {
-    val issues: MutableList<SvgIssue> = mutableListOf()
+    internal val issues: MutableList<SvgIssue> = mutableListOf()
 
     /** Report that [what] on [element] was left out of the output. */
-    fun unsupported(
+    internal fun unsupported(
         element: String,
         id: String?,
         what: String,

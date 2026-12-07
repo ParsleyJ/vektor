@@ -2,6 +2,8 @@ package com.parsleyj.vektor.build
 
 import com.parsleyj.vektor.build.VektorDsl
 import com.parsleyj.vektor.core.path.PathCommand
+import com.parsleyj.vektor.core.path.PathData
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Mutable accumulator behind the `path { ... }` DSL block.
@@ -29,7 +31,13 @@ import com.parsleyj.vektor.core.path.PathCommand
  */
 @VektorDsl
 public class PathScope internal constructor() {
-    internal val commands = mutableListOf<PathCommand>()
+    private val commands: MutableList<PathCommand> = mutableListOf()
+
+    internal fun append(command: PathCommand) {
+        commands += command
+    }
+
+    internal fun toPathData(): PathData = PathData(commands.toPersistentList())
 }
 
 /** Append a [PathCommand.MoveTo] — start a new subpath at ([x], [y]). */
@@ -38,7 +46,7 @@ public fun moveTo(
     x: Float,
     y: Float,
 ) {
-    scope.commands += PathCommand.MoveTo(x, y)
+    scope.append(PathCommand.MoveTo(x, y))
 }
 
 /** Append a [PathCommand.LineTo] to ([x], [y]). */
@@ -47,7 +55,7 @@ public fun lineTo(
     x: Float,
     y: Float,
 ) {
-    scope.commands += PathCommand.LineTo(x, y)
+    scope.append(PathCommand.LineTo(x, y))
 }
 
 /** Append a [PathCommand.CubicTo] with controls ([x1], [y1]), ([x2], [y2]). */
@@ -60,7 +68,7 @@ public fun cubicTo(
     x: Float,
     y: Float,
 ) {
-    scope.commands += PathCommand.CubicTo(x1, y1, x2, y2, x, y)
+    scope.append(PathCommand.CubicTo(x1, y1, x2, y2, x, y))
 }
 
 /** Append a [PathCommand.QuadTo] with control ([x1], [y1]). */
@@ -71,7 +79,7 @@ public fun quadTo(
     x: Float,
     y: Float,
 ) {
-    scope.commands += PathCommand.QuadTo(x1, y1, x, y)
+    scope.append(PathCommand.QuadTo(x1, y1, x, y))
 }
 
 /**
@@ -89,11 +97,11 @@ public fun arcTo(
     x: Float,
     y: Float,
 ) {
-    scope.commands += PathCommand.ArcTo(rx, ry, xAxisRotation, largeArc, sweep, x, y)
+    scope.append(PathCommand.ArcTo(rx, ry, xAxisRotation, largeArc, sweep, x, y))
 }
 
 /** Append a [PathCommand.Close], closing the current subpath. */
 context(scope: PathScope)
 public fun close() {
-    scope.commands += PathCommand.Close
+    scope.append(PathCommand.Close)
 }

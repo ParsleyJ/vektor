@@ -12,13 +12,13 @@ import com.parsleyj.vektor.core.model.SvgNode
  * [BasicShapesProjectGeometry.invoke] before the walk — never per node.
  */
 internal class ProjectionContext(
-    val doc: SvgDocument,
-    val isSlot: (SvgNode) -> Boolean,
-    val onIssue: IssueSink,
+    internal val doc: SvgDocument,
+    internal val isSlot: (SvgNode) -> Boolean,
+    internal val onIssue: IssueSink,
     /** The document-wide definition version for this walk (cache key). */
-    val defsEpoch: Int,
+    internal val defsEpoch: Int,
     /** The slot-predicate identity token for this walk (cache key). */
-    val isSlotToken: Any,
+    internal val isSlotToken: Any,
     /**
      * The viewport-cull bucket for this walk (cache key + cull operand).
      * [ViewportBucket.None] on the no-cull path; a
@@ -26,5 +26,5 @@ internal class ProjectionContext(
      * viewport is active. Same value used as the [ProjectionKey] 4th axis
      * AND as the intersect operand inside the cull gate.
      */
-    val viewportBucket: ViewportBucket,
+    internal val viewportBucket: ViewportBucket,
 )

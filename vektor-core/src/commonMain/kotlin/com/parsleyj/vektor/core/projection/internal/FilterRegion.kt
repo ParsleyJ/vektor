@@ -21,10 +21,10 @@ import com.parsleyj.vektor.core.model.SvgFilter
  * approximates the default region, keeping all pre-F3 floors intact).
  */
 internal class UnitsContext(
-    val bbox: Rect,
-    val viewport: Rect?,
-    val primitiveUnits: FilterUnits,
-    val region: Rect?,
+    internal val bbox: Rect,
+    internal val viewport: Rect?,
+    internal val primitiveUnits: FilterUnits,
+    internal val region: Rect?,
 )
 
 /**

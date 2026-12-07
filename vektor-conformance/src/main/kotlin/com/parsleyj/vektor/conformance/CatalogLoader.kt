@@ -20,7 +20,7 @@ import java.io.File
  * (a table of entries whose values are inline tables), so the same ktoml
  * tree walk parses both.
  */
-data class Chapter(
+public data class Chapter(
     val chapter: Int,
     val title: String,
     val specUrl: String,
@@ -33,7 +33,7 @@ data class Chapter(
  * whose name starts with `_`, e.g. `_index.toml`) and returns the flattened
  * requirement list. Fails loudly if two files declare the same requirement id.
  */
-fun loadCatalog(repoRoot: File): List<Requirement> {
+public fun loadCatalog(repoRoot: File): List<Requirement> {
     val dir = File(repoRoot, "docs/conformance/svg11")
     require(dir.isDirectory) { "conformance catalog dir not found: $dir" }
     val files =
@@ -56,7 +56,7 @@ fun loadCatalog(repoRoot: File): List<Requirement> {
 }
 
 /** Parses a single chapter TOML document. Exposed for direct testing. */
-fun parseChapter(text: String): Chapter {
+public fun parseChapter(text: String): Chapter {
     val file = TomlParser(TomlInputConfig()).parseString(text)
 
     val metaTable =

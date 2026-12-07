@@ -76,7 +76,7 @@ internal object TextFlattening {
      * FIRST text run) and a fully-folded style (tspan layers replace unset
      * fields over the parent style). Empty text runs are dropped.
      */
-    fun flatten(
+    internal fun flatten(
         runs: List<SvgTextRun>,
         rootStyle: Style,
         doc: SvgDocument,
@@ -116,7 +116,7 @@ internal object TextFlattening {
      * the same trade resvg makes for positioned characters (an addressed
      * index inside a ligature breaks the ligature).
      */
-    fun flatten(
+    internal fun flatten(
         text: SvgText,
         doc: SvgDocument,
         onIssue: IssueSink,
@@ -173,7 +173,7 @@ internal object TextFlattening {
     }
 
     /** The per-element flatten result: ordered runs plus the `textLength` groups they index. */
-    data class FlattenedText(
+    internal data class FlattenedText(
         val runs: List<ResolvedTextRun>,
         val lengthGroups: kotlinx.collections.immutable.ImmutableList<TextLengthGroup>,
     )
@@ -185,7 +185,7 @@ internal object TextFlattening {
      * group-alpha saveLayer rect, where an overestimate is safe and an
      * underestimate clips glyphs.
      */
-    fun estimatedBounds(
+    internal fun estimatedBounds(
         anchor: Point,
         runs: List<ResolvedTextRun>,
     ): Rect {

@@ -67,7 +67,8 @@ internal object ViewportCulling {
      * Call this ONCE per walk: the result is both the cache-key axis and the
      * cull operand, and quantising twice would risk them disagreeing.
      */
-    fun bucketFor(viewport: Rect?): ViewportBucket = viewport?.let { ViewportBucket.Cell(quantiseViewport(it)) } ?: ViewportBucket.None
+    internal fun bucketFor(viewport: Rect?): ViewportBucket =
+        viewport?.let { ViewportBucket.Cell(quantiseViewport(it)) } ?: ViewportBucket.None
 
     /**
      * The viewport-cull decision: `true` when [node]'s mapped bounds fall
@@ -88,7 +89,7 @@ internal object ViewportCulling {
      * (conservative: prefer to project a node that might be off-screen over
      * incorrectly dropping a visible node).
      */
-    fun isCulled(
+    internal fun isCulled(
         node: SvgNode,
         parentCtm: Affine,
         bucket: ViewportBucket.Cell,

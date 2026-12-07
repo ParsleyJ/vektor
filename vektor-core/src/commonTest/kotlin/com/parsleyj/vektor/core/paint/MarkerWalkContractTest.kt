@@ -35,6 +35,7 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.internal.PaintProjection
+import com.parsleyj.vektor.core.projection.ReferenceResolution
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,10 +84,8 @@ class MarkerWalkContractTest {
                 paint = Paint.Ref(refId),
                 currentColor = black,
                 alpha = 1f,
-                doc = doc,
                 bounds = bounds,
-                onIssue = { issues += it },
-                visited = emptySet(),
+                references = ReferenceResolution(doc, emptySet(), { issues += it }),
             )
         return paint to issues
     }

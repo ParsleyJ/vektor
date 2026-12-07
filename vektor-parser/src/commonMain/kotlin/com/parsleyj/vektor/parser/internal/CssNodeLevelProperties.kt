@@ -52,67 +52,67 @@ internal data class CascadeResult(
  */
 internal sealed interface GeometryUpdate {
     /** `x: <number>`. */
-    data class X(
+    public data class X(
         val value: Float,
     ) : GeometryUpdate
 
     /** `y: <number>`. */
-    data class Y(
+    public data class Y(
         val value: Float,
     ) : GeometryUpdate
 
     /** `width: <number>`. */
-    data class Width(
+    public data class Width(
         val value: Float,
     ) : GeometryUpdate
 
     /** `height: <number>`. */
-    data class Height(
+    public data class Height(
         val value: Float,
     ) : GeometryUpdate
 
     /** `rx: <number> | auto` — `null` is the `auto` keyword. */
-    data class Rx(
+    public data class Rx(
         val value: Float?,
     ) : GeometryUpdate
 
     /** `ry: <number> | auto` — `null` is the `auto` keyword. */
-    data class Ry(
+    public data class Ry(
         val value: Float?,
     ) : GeometryUpdate
 
     /** `cx: <number>`. */
-    data class Cx(
+    public data class Cx(
         val value: Float,
     ) : GeometryUpdate
 
     /** `cy: <number>`. */
-    data class Cy(
+    public data class Cy(
         val value: Float,
     ) : GeometryUpdate
 
     /** `r: <number>`. */
-    data class R(
+    public data class R(
         val value: Float,
     ) : GeometryUpdate
 
     /** `x1: <number>`. */
-    data class X1(
+    public data class X1(
         val value: Float,
     ) : GeometryUpdate
 
     /** `y1: <number>`. */
-    data class Y1(
+    public data class Y1(
         val value: Float,
     ) : GeometryUpdate
 
     /** `x2: <number>`. */
-    data class X2(
+    public data class X2(
         val value: Float,
     ) : GeometryUpdate
 
     /** `y2: <number>`. */
-    data class Y2(
+    public data class Y2(
         val value: Float,
     ) : GeometryUpdate
 }
