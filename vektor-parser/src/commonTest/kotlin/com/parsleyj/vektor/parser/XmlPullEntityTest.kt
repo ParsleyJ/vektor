@@ -1,0 +1,87 @@
+package com.parsleyj.vektor.parser
+
+import com.parsleyj.vektor.parser.internal.XmlEvent
+import com.parsleyj.vektor.parser.internal.XmlPull
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Internal-subset general entities expand in attribute values and text
+ * (issue #358: Illustrator exports write `style="&st0;"`).
+ */
+class XmlPullEntityTest {
+    private val doc =
+        """
+        <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+            <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+            <!ENTITY st1 "fill:#FFFFFF;">
+            <!ENTITY both "&st1;stroke:red">
+        ]><svg xmlns="&ns_svg;"><rect style="&st1;"/><g style="&both;"/>&st1;&unknown;</svg>
+        """.trimIndent()
+
+    @Test
+    fun `declared entities expand in attributes and text`() {
+        val p = XmlPull(doc)
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals("svg", p.name)
+        assertEquals("http://www.w3.org/2000/svg", p.attribute("xmlns"))
+        p.next()
+        assertEquals("fill:#FFFFFF;", p.attribute("style"))
+        p.next()
+        assertEquals("fill:#FFFFFF;stroke:red", p.attribute("style"))
+        assertEquals(XmlEvent.TEXT, p.next())
+        assertEquals("fill:#FFFFFF;&unknown;", p.text)
+    }
+
+    @Test
+    fun `external parameter and self-referencing entities stay literal`() {
+        val p =
+            XmlPull(
+                """<!DOCTYPE svg [<!ENTITY ext SYSTEM "x.ent"><!ENTITY % pe "a"><!ENTITY self "x&self;">""" +
+                    """<!ENTITY q "]>">]><svg a="&ext;" b="&pe;" c="&self;" d="&q;"/>""",
+            )
+        assertEquals(XmlEvent.START, p.next())
+        assertEquals("&ext;", p.attribute("a"))
+        assertEquals("&pe;", p.attribute("b"))
+        assertEquals("x&self;", p.attribute("c"))
+        assertEquals("]>", p.attribute("d"))
+    }
+
+    @Test
+    fun `bracket in a quoted header literal or an unterminated subset skips as before`() {
+        val quoted = XmlPull("""<!DOCTYPE svg SYSTEM "a[b"><svg/>""")
+        assertEquals(XmlEvent.START, quoted.next())
+        assertEquals("svg", quoted.name)
+        val open = XmlPull("""<!DOCTYPE svg [<!ENTITY a "x"><svg c="&a;"/>""")
+        assertEquals(XmlEvent.START, open.next())
+        assertEquals("svg", open.name)
+        assertEquals("&a;", open.attribute("c"))
+    }
+
+    @Test
+    fun `repeated references to a large entity are bounded`() {
+        val big = "x".repeat(65_536)
+        val p = XmlPull("""<!DOCTYPE svg [<!ENTITY a "$big">]><svg s="${"&a;".repeat(100_000)}"/>""")
+        p.next()
+        assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
+    }
+
+    @Test
+    fun `many unterminated doctypes and bare ampersands parse in linear time`() {
+        val p = XmlPull("<!DOCTYPE x [ >".repeat(100_000) + "<!DOCTYPE x [<!--".repeat(50_000) + "--><svg a=\"${"&".repeat(200_000)}\"/>")
+        while (p.next() != XmlEvent.START) Unit
+        assertEquals("svg", p.name)
+        assertEquals(200_000, p.attribute("a").let(::assertNotNull).length)
+    }
+
+    @Test
+    fun `nested declarations are bounded`() {
+        val decls =
+            (1..12).joinToString("") { n -> """<!ENTITY e$n "${"&e${n - 1};".repeat(10)}">""" }
+        val p = XmlPull("""<!DOCTYPE svg [<!ENTITY e0 "lol">$decls]><svg s="&e12;"/>""")
+        p.next()
+        assertTrue(p.attribute("s").let(::assertNotNull).length < 5_000_000)
+    }
+}
