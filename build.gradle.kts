@@ -14,6 +14,7 @@ plugins {
     alias(libs.plugins.kotlinJvm) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
+    alias(libs.plugins.mokkery) apply false
 
     // Quality gates. Applied to the root project only; they scan the whole
     // tree so `./gradlew check` enforces formatting + the public-API KDoc gate.

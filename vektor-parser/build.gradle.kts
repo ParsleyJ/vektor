@@ -2,6 +2,8 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 
 plugins {
     id("convention.kmp-library")
+    // Test mocks for constructor-injected collaborators (ADR-0030).
+    alias(libs.plugins.mokkery)
 }
 
 kotlin {
