@@ -32,7 +32,7 @@ private const val UNKNOWN_ELEMENT_PREFIX = "skipping unsupported element <"
  *
  * ### Usage
  * ```kotlin
- * val result = parse(xml)
+ * val result = VektorParser.parse(xml)
  * val unsupported = result.unsupportedFeatures()
  * if (unsupported.isNotEmpty()) {
  *     logger.warn("Asset uses unsupported features: $unsupported")

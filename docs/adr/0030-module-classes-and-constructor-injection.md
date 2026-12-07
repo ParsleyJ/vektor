@@ -51,6 +51,15 @@ Rulings by ParsleyJ (#272 grill, 2026-12-05/06):
    module verification tests are extended to cover the new classes. #16 stays
    open.
 
+   How it is checked (implementing head): koin-test's reflective `verify()`
+   only inspects public constructors, so it cannot see an `internal`
+   constructor or a binding typed as an interface. Each module instead has a
+   `commonTest` graph test that builds a fresh container from the module,
+   resolves every constructor dependency of the module class with `get()`,
+   and runs one call on the result; it fails when a binding is missing.
+   Core and render (slices 2 and 3) follow the same pattern for
+   `VektorPipeline` and `VektorRasterizer`.
+
 Chosen by the implementing head (ParsleyJ may overrule):
 
 - **Class names:** `VektorParser` (parser), `VektorPipeline` (core),
@@ -77,8 +86,9 @@ arguments, not Koin parameters.
 
 Checked by compile-and-run tests in `:vektor-parser` `commonTest`:
 
-- mocks an `internal fun interface` (`SvgParserFactory`) and a plain
-  `internal interface`;
+- `MokkeryProbeTest` mocks a plain `internal interface` and an
+  `internal fun interface` (`ProbeFn`); `ParserBindingTest` mocks the real
+  `internal fun interface SvgParserFactory`;
 - passes on JVM, JS (browser) and Wasm/JS (browser) tests (2026-12-07).
   iOS and Android device tests are not run in this gate and were not probed;
   the library's Android target is JVM bytecode, so the JVM result is the

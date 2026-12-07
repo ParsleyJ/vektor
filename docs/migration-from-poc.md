@@ -15,7 +15,7 @@ else follows from that.
 | POC | now |
 |---|---|
 | `com.parsleyj.vektor.poc.*` | `com.parsleyj.vektor.*` / `.core` / `.compose` |
-| `Vektor.parse(xml)` (object method) | top-level `suspend fun parse(xml)` |
+| `Vektor.parse(xml)` (object method) | `suspend fun parse(xml)` of `VektorParser` (call `VektorParser.parse(xml)`) |
 | mutable `SvgDocument` + `document.changes: Flow` | immutable `SvgDocument`; `doc.set(...)` returns a new one |
 | `slotResolver: (SvgNode) -> (@Composable () -> Unit)?` | `slotResolver: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?` |
 

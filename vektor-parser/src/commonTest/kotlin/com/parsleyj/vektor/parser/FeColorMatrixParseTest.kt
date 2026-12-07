@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feColorMatrix>` (issue #197, FLT-2).
  *
- * Structure mirrors [FilterParseTest]: `parse(svg)` → assert `result.doc`
+ * Structure mirrors [FilterParseTest]: `VektorParser.parse(svg)` → assert `result.doc`
  * shape + the parsed [ColorMatrixType] variant.
  */
 class FeColorMatrixParseTest {

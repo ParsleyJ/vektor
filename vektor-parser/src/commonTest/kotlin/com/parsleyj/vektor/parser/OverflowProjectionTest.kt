@@ -13,7 +13,7 @@ import kotlin.test.fail
 /**
  * Parse-driven projection tests for `overflow` on `<symbol>` (PAI-8 #183).
  *
- * These tests run the full `parse(xml)` → `doc.renderTree()` pipeline and
+ * These tests run the full `VektorParser.parse(xml)` → `doc.renderTree()` pipeline and
  * inspect whether the symbol viewport clip was synthesized or suppressed,
  * as controlled by the `overflow` attribute.
  *

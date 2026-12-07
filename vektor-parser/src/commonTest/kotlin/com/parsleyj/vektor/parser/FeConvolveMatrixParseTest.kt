@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feConvolveMatrix>` (issue #204, FLT-7).
  *
- * Structure mirrors [FeMorphologyParseTest]: `parse(svg)` → `parseSingleConvolve`
+ * Structure mirrors [FeMorphologyParseTest]: `VektorParser.parse(svg)` → `parseSingleConvolve`
  * helper → assert [FilterPrimitive.ConvolveMatrix] fields.
  */
 class FeConvolveMatrixParseTest {

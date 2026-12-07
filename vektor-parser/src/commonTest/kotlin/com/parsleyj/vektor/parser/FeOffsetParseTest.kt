@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feOffset>` (issue #199, FLT-4).
  *
- * Structure mirrors [FeColorMatrixParseTest]: `parse(svg)` → assert
+ * Structure mirrors [FeColorMatrixParseTest]: `VektorParser.parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Offset] values.
  */
 class FeOffsetParseTest {

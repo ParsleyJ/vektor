@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feComponentTransfer>` (issue #198, FLT-3).
  *
- * Structure mirrors [FeColorMatrixParseTest]: `parse(svg)` → unwrap
+ * Structure mirrors [FeColorMatrixParseTest]: `VektorParser.parse(svg)` → unwrap
  * [SvgFilter] → assert [FilterPrimitive.ComponentTransfer] channel fields.
  */
 class FeComponentTransferParseTest {

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  * [Severity.Info] issue.
  *
  * Structure mirrors [GradientParseTest] / [ClipPathParseTest]:
- * `parse(svg)` → assert `result.doc` shape + `result.issues`.
+ * `VektorParser.parse(svg)` → assert `result.doc` shape + `result.issues`.
  */
 class FilterParseTest {
     // ---- AC1: feGaussianBlur parsing ----------------------------------------

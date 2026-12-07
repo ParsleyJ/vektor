@@ -37,9 +37,8 @@ This ADR records it so it stops being re-derived (or mis-stated).
 
 - Modules compose without a process-global Koin graph; a consumer pulling in
   `vektor-render` does not have to bootstrap or tear down a shared container.
-- Tests substitute bindings per module via one shared helper, with deterministic
-  teardown.
-- The Koin **compiler plugin is deferred** (it only verifies core's top-level
-  call sites, not render's object-member or parser's `parametersOf` resolution);
-  bindings are instead verified reflectively in `jvmTest`. Revisit if the plugin
-  gains support for the other two resolution shapes.
+- ~~Tests substitute bindings per module via one shared helper.~~ Superseded by
+  ADR-0030: tests construct the module class with Mokkery mocks.
+- The Koin **compiler plugin is deferred** (#16). ~~The resolution-shape
+  rationale~~ is superseded by ADR-0030, which records how bindings are
+  checked instead.

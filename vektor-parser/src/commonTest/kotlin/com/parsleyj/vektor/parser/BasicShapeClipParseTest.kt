@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  * (MSK-2 #168). These tests pin the parse results of
  * [parseSvgBasicShapeClip].
  *
- * All tests drive through the full `parse(svg)` entry-point so they exercise
+ * All tests drive through the full `VektorParser.parse(svg)` entry-point so they exercise
  * the same `StyleAttributeReader.clipPathProp` + `parseSvgBasicShapeClip`
  * call-chain that production code uses. A `url(#id)` regression guard is
  * included to confirm the existing path stays green.

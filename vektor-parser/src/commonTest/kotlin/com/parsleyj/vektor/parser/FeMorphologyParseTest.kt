@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 /**
  * Parser coverage for `<feMorphology>` (issue #203, FLT-6).
  *
- * Structure mirrors [FeOffsetParseTest]: `parse(svg)` → assert
+ * Structure mirrors [FeOffsetParseTest]: `VektorParser.parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Morphology] values.
  */
 class FeMorphologyParseTest {

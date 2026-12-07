@@ -73,7 +73,8 @@ package.
 
 ### 1. Parse — `vektor-parser`
 
-Entry: `suspend fun VektorParser.parse(...)` in
+Entry: `suspend fun parse(...)` of class `VektorParser` (called as
+`VektorParser.parse(...)` through its `Default` companion) in
 `vektor-parser/src/commonMain/kotlin/com/parsleyj/vektor/VektorParser.kt`. Returns
 `ParseResult(doc, issues)`.
 

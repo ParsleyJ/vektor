@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  *
  * ## What is under test
  *
- * `rasterizeSvg` folds `parse(xml, …)` + `rasterize(doc, …)` into a single
+ * `rasterizeSvg` folds `VektorParser.parse(xml, …)` + `rasterize(doc, …)` into a single
  * call. The contract being tested:
  *  - parse issues PREPEND render issues in `result.issues` (causal order)
  *  - `onIssue` co-fires for BOTH parse and render issues, in causal order

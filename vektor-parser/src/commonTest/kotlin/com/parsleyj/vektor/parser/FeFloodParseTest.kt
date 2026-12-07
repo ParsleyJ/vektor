@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 /**
  * Parser coverage for `<feFlood>` (issue #202, FLT-5).
  *
- * Structure mirrors [FeMorphologyParseTest]: `parse(svg)` → assert
+ * Structure mirrors [FeMorphologyParseTest]: `VektorParser.parse(svg)` → assert
  * `result.doc` shape + the parsed [FilterPrimitive.Flood] values.
  */
 class FeFloodParseTest {

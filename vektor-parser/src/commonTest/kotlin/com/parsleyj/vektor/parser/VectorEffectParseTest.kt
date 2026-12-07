@@ -27,7 +27,7 @@ import kotlin.test.fail
  * T4 (guard): the coercer [parseSvgVectorEffect] maps the keywords.
  *
  * T5: the `vector-effect` presentation attribute and its `style=""` form
- * parse identically, verified through the public `parse()` API.
+ * parse identically, verified through the public `VektorParser.parse()` API.
  *
  * T6: `non-scaling-stroke` under `scale(4)` must halve the projected
  * `ResolvedStroke.width` from 2 to 0.5 (authored 2 ÷ scale 4).

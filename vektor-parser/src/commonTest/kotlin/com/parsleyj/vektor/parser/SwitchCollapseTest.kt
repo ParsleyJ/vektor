@@ -315,7 +315,7 @@ class SwitchCollapseTest {
         }
 
     /**
-     * Public `parse()` threads `systemLanguages` to the parser: with `listOf("ru")`,
+     * Public `VektorParser.parse()` threads `systemLanguages` to the parser: with `listOf("ru")`,
      * the first child (`systemLanguage="ru"`) is selected; with the default (`listOf("en")`),
      * that child fails and the plain fallback is selected instead.
      */
