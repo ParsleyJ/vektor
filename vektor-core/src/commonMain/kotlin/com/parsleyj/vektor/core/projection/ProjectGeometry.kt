@@ -427,7 +427,7 @@ internal class BasicShapesProjectGeometry(
 
             // A11y nodes never render — parse-only, reachable via walk().
             // Paint servers are definitional: reached only through
-            // url(#id) resolution in PaintProjection.resolvePaint.
+            // url(#id) resolution in PaintProjection.projectPaint.
             is SvgTitle,
             is SvgDesc,
             is SvgMetadata,

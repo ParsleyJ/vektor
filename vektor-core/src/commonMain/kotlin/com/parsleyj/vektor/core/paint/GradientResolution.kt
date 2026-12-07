@@ -26,7 +26,7 @@ internal const val DEFAULT_FONT_SIZE = 16f
 
 /**
  * The shared resolution facts the paint owner's server pass
- * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint])
  * computes once, before the linear/radial split, and hands to the
  * geometry-owning [GradientTemplate] members. A plain value holder: every
  * field is an already-derived fact, not a raw template attribute.
@@ -330,7 +330,7 @@ private class GradientChainAccumulator {
 /**
  * Walk [start]'s `href` chain accumulating unset attributes. A STEP of the
  * paint pipeline, not an entry point: the paint owner
- * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint])
  * is the only caller. Common
  * attributes (units, transform, spread, stops) inherit across gradient
  * TYPES — read through [SvgGradient] via [mergeSharedInto] regardless of

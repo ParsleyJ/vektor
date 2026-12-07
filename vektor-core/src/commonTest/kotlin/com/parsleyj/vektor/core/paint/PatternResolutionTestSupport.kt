@@ -87,7 +87,7 @@ internal fun resolvePat(
 ): Pair<ResolvedPaint, List<SvgIssue>> {
     val issues = IssueRecorder()
     val paint =
-        PaintProjection.resolvePaint(
+        PaintProjection.projectPaint(
             paint = Paint.Ref(refId),
             currentColor = TestColors.BLACK,
             alpha = alpha,

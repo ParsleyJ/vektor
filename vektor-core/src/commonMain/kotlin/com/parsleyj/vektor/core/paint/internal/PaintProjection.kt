@@ -53,18 +53,18 @@ import kotlin.math.sqrt
  * this file's file-private helpers.
  *
  * The seam projection code uses is this object, and its single paint-resolution
- * primitive is [resolvePaint] — [resolveFill] and [resolveStroke] are the
+ * primitive is [projectPaint] — [projectFill] and [projectStroke] are the
  * style-driven façades over it (they only pick which [Paint] and which composed
  * alpha to feed in). Paint-server lookup (`url(#id)` → gradient / pattern /
  * `<solidColor>`) and the `<paint>` fallback grammar are file-private below;
- * they are unreachable except through [resolvePaint], so there is exactly one
+ * they are unreachable except through [projectPaint], so there is exactly one
  * documented way in.
  *
  * Beneath the owner sit the per-server-type lowerings it calls — the gradient
  * `href` chain merge plus linear/radial geometry (`paint/GradientResolution.kt`)
  * and the pattern tile pipeline (`paint/PatternResolution.kt` →
  * [projectTileChildren]). Those are steps of this pipeline, not entry points:
- * reach them through [resolvePaint].
+ * reach them through [projectPaint].
  *
  * A stateless collaborator of `BasicShapesProjectGeometry` (the projection-stage
  * contract owner) that depends only on the [SvgDocument] (for paint-server id
@@ -83,7 +83,7 @@ internal object PaintProjection {
      * before projection; if encountered here it is resolved defensively via
      * [style.color] (or INITIAL black) — not surfaced as an error.
      */
-    fun resolveFill(
+    fun projectFill(
         style: Style,
         doc: SvgDocument,
         bounds: Rect,
@@ -91,9 +91,9 @@ internal object PaintProjection {
         visited: Set<String>,
     ): ResolvedPaint {
         val resolved = style.resolved()
-        return resolvePaint(
+        return projectPaint(
             paint = resolved.fill,
-            currentColor = resolveColorForCurrentColor(resolved),
+            currentColor = projectColorForCurrentColor(resolved),
             alpha = resolvedFillAlpha(resolved),
             doc = doc,
             bounds = bounds,
@@ -127,7 +127,7 @@ internal object PaintProjection {
      *   [VectorEffect.NonScalingStroke] width adjustment; identity leaves
      *   width unchanged.
      */
-    fun resolveStroke(
+    fun projectStroke(
         style: Style,
         doc: SvgDocument,
         bounds: Rect,
@@ -154,9 +154,9 @@ internal object PaintProjection {
         if (width <= 0f) return null
         val alpha = resolvedStrokeAlpha(resolved)
         val resolvedPaint =
-            resolvePaint(
+            projectPaint(
                 paint = strokePaint,
-                currentColor = resolveColorForCurrentColor(resolved),
+                currentColor = projectColorForCurrentColor(resolved),
                 alpha = alpha,
                 doc = doc,
                 bounds = bounds,
@@ -202,14 +202,14 @@ internal object PaintProjection {
      *   falls back to the `<color>`/`none` after `url(...)` (issue #127).
      *
      * [currentColor] resolves the [Color.CurrentColor] sentinel at the reference
-     * site; style-driven callers derive it via [resolveColorForCurrentColor],
+     * site; style-driven callers derive it via [projectColorForCurrentColor],
      * while document-level paints with no element style (root `viewport-fill`)
      * pass [SvgInitialValues.COLOR]. [bounds] is the reference bbox for
      * objectBoundingBox units (a zero-area rect where there is no element box),
      * and [visited] is the paint-reference cycle guard threaded through nested
      * pattern tiles.
      */
-    fun resolvePaint(
+    fun projectPaint(
         paint: Paint,
         currentColor: Color.Resolved,
         alpha: Float,
@@ -300,7 +300,7 @@ internal object PaintProjection {
      * The single owner of this sentinel-resolution rule; [TextFlattening] reuses
      * it for text-fill resolution rather than duplicating the logic.
      */
-    internal fun resolveColorForCurrentColor(resolved: ResolvedStyle): Color.Resolved =
+    internal fun projectColorForCurrentColor(resolved: ResolvedStyle): Color.Resolved =
         when (val c = resolved.color) {
             is Color.Resolved -> c
             Color.CurrentColor -> SvgInitialValues.COLOR
@@ -361,7 +361,7 @@ private fun nonScalingStrokeWidth(
 // Paint-server lookup and the <paint> fallback grammar — file-private helpers
 // of [PaintProjection] (issue #292 folded these in from the former
 // paint/PaintResolution.kt). The only way to reach them is
-// [PaintProjection.resolvePaint].
+// [PaintProjection.projectPaint].
 // =============================================================================
 
 /**

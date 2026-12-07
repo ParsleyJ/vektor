@@ -503,7 +503,7 @@ class ResolvePaintTest {
     fun `stroke Paint CurrentColor with style color set resolves through PaintProjection to that color`() {
         // stroke=CurrentColor, style.color=green → ResolvedStroke.paint == Solid(green)
         // Companion to the fill-side Paint.CurrentColor test; exercises the
-        // defensive Paint.CurrentColor branch in PaintProjection.resolveStroke.
+        // defensive Paint.CurrentColor branch in PaintProjection.projectStroke.
         val style =
             Style(
                 fill = Paint.None,

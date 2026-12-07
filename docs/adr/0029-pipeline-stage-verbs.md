@@ -35,7 +35,11 @@ stage verb.
 
 The entry method of a `*Projection` object that implements a stage is
 `project`: `ClipProjection.project`, `MaskProjection.project`,
-`FilterProjection.project`. Types and files keep their names.
+`FilterProjection.project`. Other stage methods on a `*Projection` object
+use the same verb with a suffix: `PaintProjection.projectPaint` /
+`projectFill` / `projectStroke` / `projectColorForCurrentColor`,
+`ClipProjection.projectDeprecatedClip`, `FilterProjection.projectFragment`.
+Types and files keep their names.
 
 ## Consequences
 
@@ -43,5 +47,6 @@ The entry method of a `*Projection` object that implements a stage is
   never called `resolve`.
 - Test classes named `*Resolution*` (`ClipResolutionTest`,
   `FilterGraphResolutionTest`, …) keep their names, as types and files do.
-- Helpers inside `*Projection` objects that look up a referenced resource
-  (e.g. `PaintProjection.resolvePaint`) are not renamed by this ADR.
+- `resolve*` is reserved for helpers that look up a referenced resource
+  (e.g. `resolvePattern`, the gradient resolve context in
+  `GradientResolution.kt`); they are not stage entry points and keep the verb.

@@ -309,8 +309,8 @@ private fun tilePath(
 ): PathLike {
     val resolved = style.resolved()
     val elementOpacity = resolved.opacity
-    val fill = PaintProjection.resolveFill(style, doc, bounds, onIssue, visited)
-    val stroke = PaintProjection.resolveStroke(style, doc, bounds, onIssue, visited)
+    val fill = PaintProjection.projectFill(style, doc, bounds, onIssue, visited)
+    val stroke = PaintProjection.projectStroke(style, doc, bounds, onIssue, visited)
     val fillPaints =
         when (fill) {
             ResolvedPaint.None -> false

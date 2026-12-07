@@ -203,8 +203,8 @@ internal object ShapeProjection {
      * Assembles a [PathLike] for [node] from the pre-computed [path] and
      * geometry-only [bounds] (no stroke outset yet).
      *
-     * Delegates fill/stroke resolution to [PaintProjection.resolveFill] and
-     * [PaintProjection.resolveStroke] (whose alphas exclude element `opacity`),
+     * Delegates fill/stroke resolution to [PaintProjection.projectFill] and
+     * [PaintProjection.projectStroke] (whose alphas exclude element `opacity`),
      * then applies the hybrid element-opacity rule:
      * - at most one of fill/stroke paints → element opacity folds into
      *   that paint's alpha exactly; [PathLike.opacity] stays `1` (no
@@ -251,8 +251,8 @@ internal object ShapeProjection {
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
         val elementOpacity = resolved.opacity
-        val fill = PaintProjection.resolveFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
-        val stroke = PaintProjection.resolveStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
+        val fill = PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
+        val stroke = PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
         val fillPaints =
             when (fill) {
                 ResolvedPaint.None -> false

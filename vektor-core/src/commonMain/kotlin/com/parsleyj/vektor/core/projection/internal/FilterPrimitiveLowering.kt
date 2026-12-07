@@ -222,7 +222,7 @@ private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(0
 
 /**
  * Resolve one `feImage` (issue #214) to its spec: a fragment reference
- * (`#id`) lowers the referenced element through [resolveFragment] (recursion-
+ * (`#id`) lowers the referenced element through [projectFragment] (recursion-
  * guarded there — a cycle or unknown id returns `null`); any other
  * href expects the asset pass to have populated [FilterPrimitive.Image.image].
  * Unresolvable either way -> warn + [DISABLED_GENERATOR].
@@ -235,7 +235,7 @@ private fun imageToSpec(
 ): RenderEffectSpec {
     val href = primitive.href
     if (href.startsWith("#")) {
-        val content = resolveFragment(scope, href.drop(1))
+        val content = projectFragment(scope, href.drop(1))
         return if (content == null || content.isEmpty()) {
             onIssue.report(
                 SvgIssue(Severity.Warning, "feImage href '$href' does not reference a renderable element; primitive disabled", null),

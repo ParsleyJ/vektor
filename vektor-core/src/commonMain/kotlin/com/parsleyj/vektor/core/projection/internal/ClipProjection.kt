@@ -251,7 +251,7 @@ internal object ClipProjection {
      * regardless of whether edges are `auto` (each `auto` edge collapses to
      * the matching [refBounds] edge).
      */
-    fun resolveDeprecatedClip(
+    fun projectDeprecatedClip(
         clip: ClipValue?,
         refBounds: Rect,
         fontSize: Float = 16f,
