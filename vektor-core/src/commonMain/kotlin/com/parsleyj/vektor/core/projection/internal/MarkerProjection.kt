@@ -123,7 +123,11 @@ internal object MarkerProjection {
      *   refs and the `stroke-width` used for STROKE_WIDTH unit scaling.
      * @param viewport the current user-space viewport rect, for `%`-length
      *   resolution of the marker geometry.
-     * @param references document, marker cycle guard, and diagnostic sink.
+     * @param references the resolution context, read three ways:
+     *   - `references.doc`: the document whose `markerById` index resolves the refs.
+     *   - `references.visited`: the per-marker-id cycle-guard set on the current resolution
+     *     chain.
+     *   - `references.onIssue`: the lenient diagnostic sink (cycles / unresolved refs).
      */
     internal fun expand(
         shapePath: PathData,

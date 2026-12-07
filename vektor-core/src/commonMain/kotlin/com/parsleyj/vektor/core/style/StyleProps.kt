@@ -186,7 +186,7 @@ internal val colorProp: StyleProp<Color, Color.Resolved> =
         writeInto = { acc, v -> acc.color = v },
     )
 
-internal val clipPathProp: StyleProp<ClipPathValue, ClipPathValue?> =
+internal val clipPathProp: StyleProp<ClipPathValue, Nothing?> =
     StyleProp(
         cssName = "clip-path",
         inherited = false,
@@ -196,7 +196,7 @@ internal val clipPathProp: StyleProp<ClipPathValue, ClipPathValue?> =
         writeInto = { acc, v -> acc.clipPath = v },
     )
 
-internal val clipProp: StyleProp<ClipValue, ClipValue?> =
+internal val clipProp: StyleProp<ClipValue, Nothing?> =
     StyleProp(
         cssName = "clip",
         inherited = false,
@@ -216,7 +216,7 @@ internal val clipRuleProp: StyleProp<FillRule, FillRule> =
         writeInto = { acc, v -> acc.clipRule = v },
     )
 
-internal val filterProp: StyleProp<FilterValue, FilterValue?> =
+internal val filterProp: StyleProp<FilterValue, Nothing?> =
     StyleProp(
         cssName = "filter",
         inherited = false,
@@ -226,7 +226,7 @@ internal val filterProp: StyleProp<FilterValue, FilterValue?> =
         writeInto = { acc, v -> acc.filter = v },
     )
 
-internal val maskProp: StyleProp<MaskValue, MaskValue?> =
+internal val maskProp: StyleProp<MaskValue, Nothing?> =
     StyleProp(
         cssName = "mask",
         inherited = false,
@@ -246,7 +246,7 @@ internal val maskTypeProp: StyleProp<MaskType, MaskType> =
         writeInto = { acc, v -> acc.maskType = v },
     )
 
-internal val fontFamilyProp: StyleProp<String, String?> =
+internal val fontFamilyProp: StyleProp<String, Nothing?> =
     StyleProp(
         cssName = "font-family",
         inherited = true,
@@ -426,7 +426,7 @@ internal val paintOrderProp: StyleProp<ImmutableList<PaintOrderSlot>, ImmutableL
         writeInto = { acc, v -> acc.paintOrder = v },
     )
 
-internal val markerStartProp: StyleProp<String, String?> =
+internal val markerStartProp: StyleProp<String, Nothing?> =
     StyleProp(
         cssName = "marker-start",
         inherited = true,
@@ -436,7 +436,7 @@ internal val markerStartProp: StyleProp<String, String?> =
         writeInto = { acc, v -> acc.markerStart = v },
     )
 
-internal val markerMidProp: StyleProp<String, String?> =
+internal val markerMidProp: StyleProp<String, Nothing?> =
     StyleProp(
         cssName = "marker-mid",
         inherited = true,
@@ -446,7 +446,7 @@ internal val markerMidProp: StyleProp<String, String?> =
         writeInto = { acc, v -> acc.markerMid = v },
     )
 
-internal val markerEndProp: StyleProp<String, String?> =
+internal val markerEndProp: StyleProp<String, Nothing?> =
     StyleProp(
         cssName = "marker-end",
         inherited = true,
@@ -476,7 +476,7 @@ internal val shapeRenderingProp: StyleProp<ShapeRendering, ShapeRendering> =
         writeInto = { acc, v -> acc.shapeRendering = v },
     )
 
-internal val transformOriginProp: StyleProp<TransformOrigin, TransformOrigin?> =
+internal val transformOriginProp: StyleProp<TransformOrigin, Nothing?> =
     StyleProp(
         cssName = "transform-origin",
         inherited = false,
@@ -546,7 +546,7 @@ internal val vectorEffectProp: StyleProp<VectorEffect, VectorEffect> =
         writeInto = { acc, v -> acc.vectorEffect = v },
     )
 
-internal val viewportFillProp: StyleProp<Paint, Paint?> =
+internal val viewportFillProp: StyleProp<Paint, Nothing?> =
     StyleProp(
         cssName = "viewport-fill",
         inherited = false,

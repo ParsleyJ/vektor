@@ -301,6 +301,7 @@ internal class XmlPull(
                 }
 
                 else -> {
+                    // Other declaration: skip.
                     skipUntil(">")
                 }
             }
@@ -325,6 +326,7 @@ internal class XmlPull(
         }
 
         private fun readEndEvent(): XmlEvent {
+            // </name>
             eventOffset = pos
             pos += 2
             val ne = readName()
@@ -338,6 +340,7 @@ internal class XmlPull(
         }
 
         private fun readStartEvent(): XmlEvent {
+            // <name ...> or <name .../>
             eventOffset = pos
             pos++
             val ne = readName()
@@ -357,6 +360,7 @@ internal class XmlPull(
         }
 
         private fun readTextEvent(): XmlEvent {
+            // Text run until next '<'.
             eventOffset = pos
             val end = src.indexOf('<', pos)
             val raw =
