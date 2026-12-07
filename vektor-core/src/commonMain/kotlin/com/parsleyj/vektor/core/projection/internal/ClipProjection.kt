@@ -101,6 +101,32 @@ internal object ClipProjection {
     ): ClipResolution = resolveWithVisited(scope, clipPath, targetBounds, scope.visited, strokeWidth, fontSize)
 
     /**
+     * Synthesise a [ClipDefinition] from the deprecated `clip="rect(...)"`
+     * property ([clip]) against the element's [refBounds] (the nearest
+     * viewport's bounds, which `auto` edges and `%` lengths resolve
+     * against).
+     *
+     * Returns `null` when no rectangular clip applies: `clip` unset
+     * ([clip] == `null`) or the `auto` keyword ([ClipValue.Auto]).
+     * A [ClipValue.Rect] always produces a single-child [ClipDefinition]
+     * regardless of whether edges are `auto` (each `auto` edge collapses to
+     * the matching [refBounds] edge).
+     */
+    internal fun projectDeprecatedClip(
+        clip: ClipValue?,
+        refBounds: Rect,
+        fontSize: Float = 16f,
+    ): ClipDefinition? {
+        if (clip == null) {
+            return null
+        }
+        return when (clip) {
+            ClipValue.Auto -> null
+            is ClipValue.Rect -> resolveRectClip(clip, refBounds, fontSize)
+        }
+    }
+
+    /**
      * The actual recursive resolver, threading an explicit [visited] set
      * rather than re-reading [ProjectionScope.visited] on every call: the
      * `ownIntersect` self-recursion below extends [visited] with the ref id
@@ -241,32 +267,6 @@ internal object ClipProjection {
         val path = synthesisePath(shape, refBox, fontSize)
         val child = ClipChild(path = path, ctm = Affine.identity(), fillRule = fillRule, intersect = null)
         return ClipResolution.Clipped(ClipDefinition(persistentListOf(child), intersect = null))
-    }
-
-    /**
-     * Synthesise a [ClipDefinition] from the deprecated `clip="rect(...)"`
-     * property ([clip]) against the element's [refBounds] (the nearest
-     * viewport's bounds, which `auto` edges and `%` lengths resolve
-     * against).
-     *
-     * Returns `null` when no rectangular clip applies: `clip` unset
-     * ([clip] == `null`) or the `auto` keyword ([ClipValue.Auto]).
-     * A [ClipValue.Rect] always produces a single-child [ClipDefinition]
-     * regardless of whether edges are `auto` (each `auto` edge collapses to
-     * the matching [refBounds] edge).
-     */
-    internal fun projectDeprecatedClip(
-        clip: ClipValue?,
-        refBounds: Rect,
-        fontSize: Float = 16f,
-    ): ClipDefinition? {
-        if (clip == null) {
-            return null
-        }
-        return when (clip) {
-            ClipValue.Auto -> null
-            is ClipValue.Rect -> resolveRectClip(clip, refBounds, fontSize)
-        }
     }
 
     /** Resolve a [ClipValue.Rect] against [refBounds] into a single-child [ClipDefinition]. */

@@ -96,7 +96,7 @@ class PatternCycleGuardTest {
                 style = Style(fill = Paint.Ref("a")),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 200f, 100f),
                     children = persistentListOf(patA, patB, refRect),

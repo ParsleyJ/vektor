@@ -66,7 +66,7 @@ public fun svgDoc(
  * constructed.
  *
  * The counterpart to [svgDoc] for the other repeated idiom —
- * `SvgDocument.wrap(Build.svg(viewBox = ..., children = persistentListOf(a, b)))`
+ * `SvgDocument.fromRoot(Build.svg(viewBox = ..., children = persistentListOf(a, b)))`
  * — which shows up wherever a test builds nodes eagerly (to keep a handle on
  * them) rather than inside a DSL block.
  *

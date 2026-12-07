@@ -62,7 +62,7 @@ class PatternPaintSitesTest {
                     ),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 200f, 100f),
                     children = persistentListOf(pat, refRect),
@@ -112,7 +112,7 @@ class PatternPaintSitesTest {
                     ),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 200f, 100f),
                     children = persistentListOf(pat, refRect),
@@ -172,7 +172,7 @@ class PatternPaintSitesTest {
                 style = Style(fill = Paint.Ref("outer")),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 200f, 100f),
                     children = persistentListOf(innerPat, outerPat, refRect),
@@ -237,7 +237,7 @@ class PatternPaintSitesTest {
                             height = Length(10f, LengthUnit.USER),
                             patternUnits = PatternUnits.USER_SPACE_ON_USE,
                         )
-                    SvgDocument.wrap(
+                    SvgDocument.fromRoot(
                         Build.svg(
                             viewBox = Rect(0f, 0f, 200f, 100f),
                             children = persistentListOf(patternNode, refRect),
@@ -303,7 +303,7 @@ class PatternPaintSitesTest {
                 style = Style(fill = Paint.Ref("pat")),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children = persistentListOf(pat, refRect),

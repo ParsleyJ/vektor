@@ -62,7 +62,7 @@ class ExpandUsesTileTest {
                 height = Length(10f, LengthUnit.USER),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children =
@@ -110,7 +110,7 @@ class ExpandUsesTileTest {
                 height = Length(10f, LengthUnit.USER),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children = persistentListOf(Build.defs(children = persistentListOf(grp)), pat),
@@ -147,7 +147,7 @@ class ExpandUsesTileTest {
                 height = Length(10f, LengthUnit.USER),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children = persistentListOf(pat),
@@ -192,7 +192,7 @@ class ExpandUsesTileTest {
                 children = persistentListOf(pat),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children = persistentListOf(outer),
@@ -240,7 +240,7 @@ class ExpandUsesTileTest {
                 children = persistentListOf(pat),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children =
@@ -289,7 +289,7 @@ class ExpandUsesTileTest {
                 height = Length(10f, LengthUnit.USER),
             )
         val doc =
-            SvgDocument.wrap(
+            SvgDocument.fromRoot(
                 Build.svg(
                     viewBox = Rect(0f, 0f, 100f, 100f),
                     children = persistentListOf(pat),

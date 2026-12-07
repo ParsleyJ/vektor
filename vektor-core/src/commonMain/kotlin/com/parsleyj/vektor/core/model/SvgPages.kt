@@ -122,7 +122,7 @@ private fun SvgDocument.pageDocument(page: SvgPage): SvgDocument {
             width = Length(size.width, LengthUnit.USER),
             height = Length(size.height, LengthUnit.USER),
         )
-    return SvgDocument.wrap(newRoot)
+    return SvgDocument.fromRoot(newRoot)
 }
 
 /** The containers between the root (excluded) and [id] (excluded), nearest first. */

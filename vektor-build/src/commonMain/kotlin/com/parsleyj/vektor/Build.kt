@@ -635,10 +635,10 @@ public object Build {
 
     /**
      * Wrap [root] in a fully-indexed [SvgDocument]. Equivalent to
-     * `SvgDocument.wrap(root)`, kept on [Build] for namespace
+     * `SvgDocument.fromRoot(root)`, kept on [Build] for namespace
      * consistency.
      */
-    public fun document(root: SvgSvg): SvgDocument = SvgDocument.wrap(root)
+    public fun document(root: SvgSvg): SvgDocument = SvgDocument.fromRoot(root)
 
     /**
      * Build a document via a DSL block. The block must call exactly
@@ -659,6 +659,6 @@ public object Build {
             requireNotNull(ds.root) {
                 "Build.document { ... } block must declare a root <svg>"
             }
-        return SvgDocument.wrap(root)
+        return SvgDocument.fromRoot(root)
     }
 }

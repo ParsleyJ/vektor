@@ -78,7 +78,7 @@ class PatternImageTileRenderTest {
             )
         // Build a base document, then append the pattern and the ref-rect to
         // the root svg using the public append API (avoids calling
-        // SvgDocument.wrap which is internal to vektor-core).
+        // SvgDocument.fromRoot which is internal to vektor-core).
         val baseDoc =
             Build.document {
                 svg(viewBox = Rect(0f, 0f, 64f, 64f)) { }

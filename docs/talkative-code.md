@@ -67,9 +67,14 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
 - **K-12/K-13:** Nested types and enum entries are outside member ranking;
   protected methods sort with non-private methods. The companion check accepts
   `const val`, initialized uppercase `val` without custom getters/delegates,
-  and factory names beginning with `from`, `parse`, `of`, `create`, `empty` or
-  `decode` at a word boundary. Review that values are immutable and functions
-  really construct or parse.
+  and initialized, non-delegated `val` with no custom getter and an explicit
+  `com.parsleyj.vektor.core.model.Attribute` type. These descriptors are
+  immutable handles, even when they describe editable SVG attributes. The
+  check accepts factory names beginning with `from`, `parse`, `of`, `create`,
+  `empty` or `decode` at a word boundary. The existing public `Affine`
+  factories, `NodeId.mint()` and `SvgDocument.placeholder()` also qualify by
+  exact companion signature (owner, name, parameter types and return type).
+  Review that values are immutable and functions really construct or parse.
 - **K-15:** `ImageDecoding.skiko.kt` is a broad-catch exception because it adapts
   a platform decoder's failures to a nullable return. Empty catches still fail.
   No boundary exceptions for K-11, K-14, K-16 or K-17. Add exceptions only for

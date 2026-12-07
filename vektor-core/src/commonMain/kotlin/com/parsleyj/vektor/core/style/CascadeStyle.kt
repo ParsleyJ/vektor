@@ -144,7 +144,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
         return if (newRoot === doc.root) {
             doc
         } else {
-            SvgDocument.wrap(newRoot)
+            SvgDocument.fromRoot(newRoot)
         }
     }
 

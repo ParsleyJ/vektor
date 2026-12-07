@@ -71,6 +71,20 @@ internal class XmlPull(
     private val attrList = ArrayList<XmlAttr>(8)
     internal val attributeCount: Int get() = attrList.size
 
+    private var pos: Int = 0
+
+    private val entities = HashMap<String, String>()
+
+    private var doctypeSeen = false
+
+    /**
+     * Characters still allowed to come from declared-entity expansion,
+     * shared by declaration and use, so amplification (billion laughs, or
+     * one big entity referenced many times) stays bounded. Once spent,
+     * references are left literal.
+     */
+    private var expansionBudget: Int = EXPANSION_BUDGET
+
     internal fun attributeName(i: Int): String = attrList[i].name
 
     internal fun attributeValue(i: Int): String = attrList[i].value
@@ -84,8 +98,6 @@ internal class XmlPull(
         }
         return null
     }
-
-    private var pos: Int = 0
 
     internal fun next(): XmlEvent {
         attrList.clear()
@@ -148,18 +160,6 @@ internal class XmlPull(
         }
         pos = subset.end
     }
-
-    private val entities = HashMap<String, String>()
-
-    private var doctypeSeen = false
-
-    /**
-     * Characters still allowed to come from declared-entity expansion,
-     * shared by declaration and use, so amplification (billion laughs, or
-     * one big entity referenced many times) stays bounded. Once spent,
-     * references are left literal.
-     */
-    private var expansionBudget: Int = EXPANSION_BUDGET
 
     private fun skipSpaces() {
         while (pos < src.length && src[pos].isWhitespace()) {

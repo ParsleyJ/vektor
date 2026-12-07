@@ -94,6 +94,21 @@ private fun memberIdentity(member: KtDeclaration): String =
 
 private val factoryName: Regex = Regex("(?:from|parse|of|create|empty|decode)(?:[A-Z_].*)?")
 private val constantName: Regex = Regex("[A-Z][A-Z0-9_]*")
+private const val MODEL_PACKAGE = "com.parsleyj.vektor.core.model"
+private const val ATTRIBUTE_TYPE = "$MODEL_PACKAGE.Attribute"
+private const val AFFINE_COMPANION = "com.parsleyj.vektor.core.geometry.Affine.Companion"
+private val existingFactories: Set<String> =
+    setOf(
+        "$AFFINE_COMPANION.identity():Affine",
+        "$AFFINE_COMPANION.matrix(Float,Float,Float,Float,Float,Float):Affine",
+        "$AFFINE_COMPANION.rotate(Float,Float,Float):Affine",
+        "$AFFINE_COMPANION.scale(Float,Float):Affine",
+        "$AFFINE_COMPANION.skewX(Float):Affine",
+        "$AFFINE_COMPANION.skewY(Float):Affine",
+        "$AFFINE_COMPANION.translate(Float,Float):Affine",
+        "$MODEL_PACKAGE.NodeId.Companion.mint():NodeId",
+        "$MODEL_PACKAGE.SvgDocument.Companion.placeholder():SvgDocument",
+    )
 
 internal fun companionContents(source: Source): List<Finding> =
     source.psi
@@ -105,19 +120,50 @@ internal fun companionContents(source: Source): List<Finding> =
 private fun isConstantOrFactory(member: KtDeclaration): Boolean =
     when (member) {
         is KtProperty -> {
-            val namedConstant = member.name?.matches(constantName) == true && member.initializer != null
-            val constant = member.hasModifier(KtTokens.CONST_KEYWORD) || namedConstant
+            val constantNameOrType = member.name?.matches(constantName) == true || isAttributeDescriptor(member)
+            val constant = member.hasModifier(KtTokens.CONST_KEYWORD) || (member.initializer != null && constantNameOrType)
             !member.isVar && !member.hasDelegate() && member.getter == null && constant
         }
 
         is KtNamedFunction -> {
-            member.name?.matches(factoryName) == true
+            member.name?.matches(factoryName) == true || isExistingFactory(member)
         }
 
         else -> {
             false
         }
     }
+
+private fun isAttributeDescriptor(property: KtProperty): Boolean {
+    val type = property.typeReference?.typeElement as? KtUserType ?: return false
+    val name = type.referencedName ?: return false
+    val qualifier = type.qualifier
+    if (qualifier != null) {
+        return "${qualifier.text}.$name" == ATTRIBUTE_TYPE
+    }
+    val file = property.containingKtFile
+    val importedType =
+        file.importDirectives.firstOrNull {
+            !it.isAllUnder &&
+                (it.aliasName ?: importPath(it).substringAfterLast('.')) == name
+        }
+    return if (importedType != null) {
+        importPath(importedType) == ATTRIBUTE_TYPE
+    } else {
+        "${file.packageFqName.asString()}.$name" == ATTRIBUTE_TYPE
+    }
+}
+
+private fun isExistingFactory(function: KtNamedFunction): Boolean {
+    if (!function.hasModifier(KtTokens.PUBLIC_KEYWORD) || function.receiverTypeReference != null ||
+        function.typeParameters.isNotEmpty() || function.hasModifier(KtTokens.SUSPEND_KEYWORD)
+    ) {
+        return false
+    }
+    val name = function.fqName?.asString() ?: return false
+    val parameters = function.valueParameters.joinToString(",") { it.typeReference?.text.orEmpty() }
+    return function.valueParameters.none { it.isVarArg } && "$name($parameters):${function.typeReference?.text}" in existingFactories
+}
 
 internal fun reflectionImports(source: Source): List<Finding> =
     source.psi.importDirectives
