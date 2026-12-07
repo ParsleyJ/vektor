@@ -16,6 +16,7 @@ detekt = "2.0.0-alpha.6"
 junit = "4.13.2"
 ktlint = "1.8.0"
 koin = "4.2.1"
+konsist = "1.0.0-beta.1"
 kotlin = "2.4.21"
 ksp = "2.3.15"
 # Test mocks (ADR-0030). 3.6.x is the last line supporting Kotlin 2.4.x.
@@ -38,6 +39,8 @@ ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.re
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
+kotlin-compilerEmbeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-testExt-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-testExt" }
