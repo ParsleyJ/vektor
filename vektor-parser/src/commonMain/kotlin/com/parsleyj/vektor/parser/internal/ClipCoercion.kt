@@ -49,11 +49,15 @@ internal sealed interface ClipRefParse {
  */
 internal fun parseSvgClipRef(raw: String): ClipRefParse {
     val trimmed = raw.trim()
-    if (trimmed.equals("none", ignoreCase = true)) return ClipRefParse.None
+    if (trimmed.equals("none", ignoreCase = true)) {
+        return ClipRefParse.None
+    }
     val match = URL_PATTERN.matchEntire(trimmed) ?: return ClipRefParse.Invalid
     val ref = match.groups["ref"]?.value ?: return ClipRefParse.Invalid
     val trailing = match.groups["trailing"]?.value ?: ""
-    if (!ref.startsWith("#") || trailing.isNotBlank()) return ClipRefParse.Invalid
+    if (!ref.startsWith("#") || trailing.isNotBlank()) {
+        return ClipRefParse.Invalid
+    }
     return ClipRefParse.Ref(ref.substring(1))
 }
 
@@ -69,11 +73,17 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
  */
 internal fun parseSvgClip(raw: String): ClipValue? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed == "auto" || trimmed == "none") return ClipValue.Auto
-    if (!trimmed.startsWith("rect(") || !trimmed.endsWith(")")) return null
+    if (trimmed == "auto" || trimmed == "none") {
+        return ClipValue.Auto
+    }
+    if (!trimmed.startsWith("rect(") || !trimmed.endsWith(")")) {
+        return null
+    }
     val body = trimmed.substring("rect(".length, trimmed.length - 1).trim()
     val tokens = body.split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
-    if (tokens.size != 4) return null
+    if (tokens.size != 4) {
+        return null
+    }
     val edges = tokens.map { parseSvgClipEdge(it) ?: return null }
     return ClipValue.Rect(top = edges[0], right = edges[1], bottom = edges[2], left = edges[3])
 }

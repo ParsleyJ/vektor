@@ -27,22 +27,30 @@ import kotlin.math.PI
 internal fun parseSvgTransform(raw: String): Affine? {
     val scanner = TransformScanner(raw)
     scanner.skipWsp()
-    if (scanner.atEnd) return null
+    if (scanner.atEnd) {
+        return null
+    }
     var acc = Affine.identity()
     while (true) {
         val name = scanner.readFunctionName() ?: return null
         scanner.skipWsp()
-        if (!scanner.consume('(')) return null
+        if (!scanner.consume('(')) {
+            return null
+        }
         val args = scanner.readArguments() ?: return null
         acc *= transformFunction(name, args) ?: return null
         scanner.skipWsp()
-        if (scanner.atEnd) return acc
+        if (scanner.atEnd) {
+            return acc
+        }
         // Between calls: at most one comma; a trailing comma (or a
         // doubled one, which leaves the cursor on `,` where a function
         // name is expected) announces a call that never arrives → error.
         if (scanner.consume(',')) {
             scanner.skipWsp()
-            if (scanner.atEnd) return null
+            if (scanner.atEnd) {
+                return null
+            }
         }
     }
 }
@@ -126,7 +134,9 @@ private class TransformScanner(
         if (!atEnd && s[i] == ',') {
             i++
             skipWsp()
-            if (!atEnd && s[i] == ',') return false
+            if (!atEnd && s[i] == ',') {
+                return false
+            }
         }
         return true
     }
@@ -134,8 +144,14 @@ private class TransformScanner(
     /** Read a run of ASCII letters — a transform function name. */
     fun readFunctionName(): String? {
         val start = i
-        while (!atEnd && (s[i] in 'a'..'z' || s[i] in 'A'..'Z')) i++
-        return if (i == start) null else s.substring(start, i)
+        while (!atEnd && (s[i] in 'a'..'z' || s[i] in 'A'..'Z')) {
+            i++
+        }
+        return if (i == start) {
+            null
+        } else {
+            s.substring(start, i)
+        }
     }
 
     /**
@@ -147,14 +163,18 @@ private class TransformScanner(
         val args = mutableListOf<Float>()
         skipWsp()
         while (true) {
-            if (atEnd) return null
+            if (atEnd) {
+                return null
+            }
             if (s[i] == ')') {
                 i++
                 return args.takeIf { it.isNotEmpty() }
             }
             val value = readNumber() ?: return null
             args.add(value)
-            if (!skipCommaWsp()) return null
+            if (!skipCommaWsp()) {
+                return null
+            }
         }
     }
 
@@ -166,8 +186,12 @@ private class TransformScanner(
      */
     private fun readNumber(): Float? {
         val start = i
-        while (!atEnd && (s[i].isDigit() || s[i] in "+-.eE")) i++
-        if (i == start) return null
+        while (!atEnd && (s[i].isDigit() || s[i] in "+-.eE")) {
+            i++
+        }
+        if (i == start) {
+            return null
+        }
         return s.substring(start, i).toFloatOrNull()
     }
 }

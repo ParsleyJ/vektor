@@ -55,7 +55,9 @@ internal object ShapeProjection {
         node: SvgCircle,
         scope: ProjectionScope,
     ): PathLike? {
-        if (node.r <= 0f) return null
+        if (node.r <= 0f) {
+            return null
+        }
         return pathLike(
             node = node,
             style = node.style,
@@ -76,7 +78,9 @@ internal object ShapeProjection {
         node: SvgRect,
         scope: ProjectionScope,
     ): PathLike? {
-        if (node.width <= 0f || node.height <= 0f) return null
+        if (node.width <= 0f || node.height <= 0f) {
+            return null
+        }
         val rxIn = node.rx?.takeIf { it >= 0f }
         val ryIn = node.ry?.takeIf { it >= 0f }
         val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
@@ -111,7 +115,9 @@ internal object ShapeProjection {
     ): PathLike? {
         val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
         val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
-        if (rx <= 0f || ry <= 0f) return null
+        if (rx <= 0f || ry <= 0f) {
+            return null
+        }
         return pathLike(
             node = node,
             style = node.style,
@@ -181,12 +187,18 @@ internal object ShapeProjection {
         closed: Boolean,
         scope: ProjectionScope,
     ): PathLike? {
-        if (points.size < 2) return null
+        if (points.size < 2) {
+            return null
+        }
         val commands =
             buildList {
                 add(PathCommand.MoveTo(points[0].x, points[0].y))
-                for (i in 1 until points.size) add(PathCommand.LineTo(points[i].x, points[i].y))
-                if (closed) add(PathCommand.Close)
+                for (i in 1 until points.size) {
+                    add(PathCommand.LineTo(points[i].x, points[i].y))
+                }
+                if (closed) {
+                    add(PathCommand.Close)
+                }
             }
         // pointsGeometryBound is non-null here: points.size ≥ 2 ensures the list is non-empty.
         val bounds = checkNotNull(pointsGeometryBound(points)) { "pointsGeometryBound returned null for non-empty list" }
@@ -253,37 +265,54 @@ internal object ShapeProjection {
         val elementOpacity = resolved.opacity
         val fill = PaintProjection.projectFill(style, scope.doc, bounds, scope.onIssue, scope.visited)
         val stroke = PaintProjection.projectStroke(style, scope.doc, bounds, scope.onIssue, scope.visited, scope.parentCtm)
-        val fillPaints =
-            when (fill) {
-                ResolvedPaint.None -> false
-
-                is ResolvedPaint.Solid,
-                is ResolvedPaint.Linear,
-                is ResolvedPaint.Radial,
-                is ResolvedPaint.Pattern,
-                -> true
-            }
+        val fillPaints = hasFillPaint(fill)
         val composite = elementOpacity < 1f && (style.filter != null || (fillPaints && stroke != null))
         return PathLike(
             nodeId = node.nodeId,
             ctm = pivotedCtm(style, node.transform, scope.rootViewBox),
             path = path,
-            fill = if (composite) fill else PaintProjection.scaleAlpha(fill, elementOpacity),
+            fill =
+                if (composite) {
+                    fill
+                } else {
+                    PaintProjection.scaleAlpha(fill, elementOpacity)
+                },
             fillRule = resolved.fillRule,
-            stroke = if (composite) stroke else stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) },
+            stroke =
+                if (composite) {
+                    stroke
+                } else {
+                    stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) }
+                },
             bounds =
                 if (stroke != null) {
                     ShapeGeometry.strokeBounds(path, bounds, stroke.width, stroke.lineJoin, stroke.miterLimit)
                 } else {
                     bounds
                 },
-            opacity = if (composite) elementOpacity else 1f,
+            opacity =
+                if (composite) {
+                    elementOpacity
+                } else {
+                    1f
+                },
             clip = clipDefinition,
             visible = resolved.visibility == Visibility.Visible,
             paintOrder = resolved.paintOrder,
             blendMode = resolved.mixBlendMode,
         )
     }
+
+    private fun hasFillPaint(fill: ResolvedPaint): Boolean =
+        when (fill) {
+            ResolvedPaint.None -> false
+
+            is ResolvedPaint.Solid,
+            is ResolvedPaint.Linear,
+            is ResolvedPaint.Radial,
+            is ResolvedPaint.Pattern,
+            -> true
+        }
 }
 
 /**
@@ -322,16 +351,26 @@ internal fun effectiveStrokeWidth(style: Style): Float {
  * A file-level `internal fun` per house rules; no closure over mutable vars.
  */
 internal fun pointsGeometryBound(points: List<Point>): Rect? {
-    if (points.isEmpty()) return null
+    if (points.isEmpty()) {
+        return null
+    }
     var minX = points[0].x
     var minY = points[0].y
     var maxX = minX
     var maxY = minY
     for (p in points) {
-        if (p.x < minX) minX = p.x
-        if (p.x > maxX) maxX = p.x
-        if (p.y < minY) minY = p.y
-        if (p.y > maxY) maxY = p.y
+        if (p.x < minX) {
+            minX = p.x
+        }
+        if (p.x > maxX) {
+            maxX = p.x
+        }
+        if (p.y < minY) {
+            minY = p.y
+        }
+        if (p.y > maxY) {
+            maxY = p.y
+        }
     }
     return Rect(minX, minY, maxX - minX, maxY - minY)
 }

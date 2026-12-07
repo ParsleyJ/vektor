@@ -34,7 +34,12 @@ internal fun textElement(
 private fun listOrScalar(
     list: List<Float>,
     scalar: Float?,
-): String? = if (list.isNotEmpty()) numList(list) else scalar?.let(::num)
+): String? =
+    if (list.isNotEmpty()) {
+        numList(list)
+    } else {
+        scalar?.let(::num)
+    }
 
 private fun lengthAdjust(a: LengthAdjust): String? =
     when (a) {
@@ -98,7 +103,17 @@ private fun tspan(
             attr("textLength", t.textLength?.let(::length))
             attr("lengthAdjust", lengthAdjust(t.lengthAdjust))
         }
-    return runElement(if (t.href == null) "tspan" else "a", attrs, t.style, runs(t.runs, scope), scope)
+    return runElement(
+        if (t.href == null) {
+            "tspan"
+        } else {
+            "a"
+        },
+        attrs,
+        t.style,
+        runs(t.runs, scope),
+        scope,
+    )
 }
 
 private fun runElement(

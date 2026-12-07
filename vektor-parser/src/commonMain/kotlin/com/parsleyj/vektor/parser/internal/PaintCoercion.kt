@@ -68,20 +68,33 @@ internal val URL_PATTERN = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
  */
 internal fun parseSvgPaint(raw: String): PaintParse {
     val trimmed = raw.trim()
-    if (trimmed.equals("none", ignoreCase = true)) return PaintParse(Paint.None)
+    if (trimmed.equals("none", ignoreCase = true)) {
+        return PaintParse(Paint.None)
+    }
     // SVG 2 context paints (issue #186): sentinels resolved at the
     // shadow-tree boundary (marker/use expansion). Keywords are
     // case-sensitive per the SVG 2 <paint> grammar.
-    if (trimmed == "context-fill") return PaintParse(Paint.ContextFill)
-    if (trimmed == "context-stroke") return PaintParse(Paint.ContextStroke)
+    if (trimmed == "context-fill") {
+        return PaintParse(Paint.ContextFill)
+    }
+    if (trimmed == "context-stroke") {
+        return PaintParse(Paint.ContextStroke)
+    }
     if (trimmed.startsWith("url(")) {
         val match = URL_PATTERN.matchEntire(trimmed) ?: return PaintParse(null)
         val ref = match.groups["ref"]?.value ?: return PaintParse(null)
         val trailing = match.groups["trailing"]?.value ?: ""
-        if (!ref.startsWith("#")) return PaintParse(null)
+        if (!ref.startsWith("#")) {
+            return PaintParse(null)
+        }
         val id = ref.substring(1)
         val fallbackText = trailing.trim()
-        val fallback = if (fallbackText.isEmpty()) null else parseFallbackPaint(fallbackText)
+        val fallback =
+            if (fallbackText.isEmpty()) {
+                null
+            } else {
+                parseFallbackPaint(fallbackText)
+            }
         return PaintParse(Paint.Ref(id, fallback))
     }
     return when (val color = parseSvgColor(trimmed)) {
@@ -98,7 +111,9 @@ internal fun parseSvgPaint(raw: String): PaintParse {
  * (in which case the reference simply carries no fallback).
  */
 private fun parseFallbackPaint(text: String): Paint? {
-    if (text.equals("none", ignoreCase = true)) return Paint.None
+    if (text.equals("none", ignoreCase = true)) {
+        return Paint.None
+    }
     return when (val color = parseSvgColor(text)) {
         null -> null
         Color.CurrentColor -> Paint.CurrentColor
@@ -169,10 +184,16 @@ internal fun parseSvgSpreadMethod(raw: String): SpreadMethod? =
  */
 internal fun parseSvgPaintOrder(raw: String): ImmutableList<PaintOrderSlot>? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     val lower = trimmed.lowercase()
-    if (lower == "normal") return CANONICAL_PAINT_ORDER
-    if (lower == "inherit") return null
+    if (lower == "normal") {
+        return CANONICAL_PAINT_ORDER
+    }
+    if (lower == "inherit") {
+        return null
+    }
     val tokens = lower.split(Regex("\\s+")).filter { it.isNotEmpty() }
     val slots = mutableListOf<PaintOrderSlot>()
     // Only three valid keywords exist, so the unknown-token and duplicate guards
@@ -180,12 +201,16 @@ internal fun parseSvgPaintOrder(raw: String): ImmutableList<PaintOrderSlot>? {
     // token is necessarily either a duplicate or unknown and rejects the whole list.
     for (token in tokens) {
         val slot = paintOrderTokenToSlot(token) ?: return null
-        if (slot in slots) return null // duplicate
+        if (slot in slots) {
+            return null
+        } // duplicate
         slots.add(slot)
     }
     // Append missing canonical slots in FILL, STROKE, MARKERS order.
     for (canonical in CANONICAL_PAINT_ORDER) {
-        if (canonical !in slots) slots.add(canonical)
+        if (canonical !in slots) {
+            slots.add(canonical)
+        }
     }
     return slots.toPersistentList()
 }

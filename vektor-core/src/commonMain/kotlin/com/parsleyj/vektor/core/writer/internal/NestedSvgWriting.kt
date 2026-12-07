@@ -80,7 +80,12 @@ private fun nestedSvgContent(
 ): SvgG? {
     val single = g.children.singleOrNull()?.let(::asGroup) ?: return null
     val clipped = single.style.clipPath != null
-    val inner = if (clipped) clippedInner(single, viewport.size) else single
+    val inner =
+        if (clipped) {
+            clippedInner(single, viewport.size)
+        } else {
+            single
+        }
     val overflowClips = g.style.overflow != Overflow.VISIBLE && g.style.overflow != Overflow.AUTO
     val fit = viewport.viewBox?.let { viewBoxFit(it, viewport.size, viewport.preserveAspectRatio) } ?: Affine.identity()
     val shapeMatches = clipped == (viewport.sizeAuthored && overflowClips)
@@ -97,7 +102,9 @@ private fun clippedInner(
     clipGroup: SvgG,
     size: Size,
 ): SvgG? {
-    if (clipGroup.children.size != 2) return null
+    if (clipGroup.children.size != 2) {
+        return null
+    }
     val clip = asClipPath(clipGroup.children[0]) ?: return null
     val id = clip.id ?: return null
     val rect = clip.children.singleOrNull()?.let(::asRect) ?: return null
@@ -108,7 +115,11 @@ private fun clippedInner(
             clipGroup.style == Style(clipPath = ClipPathValue.Ref(id)) &&
             rect == expectedRect &&
             clip == expectedClip
-    return if (synthetic) asGroup(clipGroup.children[1]) else null
+    return if (synthetic) {
+        asGroup(clipGroup.children[1])
+    } else {
+        null
+    }
 }
 
 private fun asGroup(node: SvgNode): SvgG? =

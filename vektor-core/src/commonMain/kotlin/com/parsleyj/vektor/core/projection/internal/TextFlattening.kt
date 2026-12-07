@@ -291,11 +291,18 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.Tspan -> {
-                    if (run.style.display == Display.None) continue
+                    if (run.style.display == Display.None) {
+                        continue
+                    }
                     val childStyle = foldRunStyle(parentStyle, run.style)
                     val ownShift = run.style.baselineShift
                     val ownFontSize = childStyle.fontSize ?: parentStyle.fontSize ?: SvgInitialValues.FONT_SIZE
-                    val ownResolved = if (ownShift != null) resolveBaselineShift(ownShift, ownFontSize) else 0f
+                    val ownResolved =
+                        if (ownShift != null) {
+                            resolveBaselineShift(ownShift, ownFontSize)
+                        } else {
+                            0f
+                        }
                     // A tspan textLength opens its own adjustment group for the
                     // characters it covers (innermost wins, issue #200).
                     val childGroup =
@@ -327,7 +334,9 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.Tref -> {
-                    if (run.style.display == Display.None) continue
+                    if (run.style.display == Display.None) {
+                        continue
+                    }
                     if (run.href in resolving) {
                         onIssue.report(
                             SvgIssue(
@@ -340,14 +349,26 @@ internal object TextFlattening {
                     }
                     val target = doc.textById(run.href) ?: continue
                     val content = extractTextContent(target.runs, doc, resolving + run.href)
-                    if (content.isEmpty()) continue
+                    if (content.isEmpty()) {
+                        continue
+                    }
                     val trefStyle = foldRunStyle(parentStyle, run.style)
                     stack +=
                         CharPositioning(
                             x = run.x?.let { listOf(it) } ?: emptyList(),
                             y = run.y?.let { listOf(it) } ?: emptyList(),
-                            dx = if (run.dx != 0f) listOf(run.dx) else emptyList(),
-                            dy = if (run.dy != 0f) listOf(run.dy) else emptyList(),
+                            dx =
+                                if (run.dx != 0f) {
+                                    listOf(run.dx)
+                                } else {
+                                    emptyList()
+                                },
+                            dy =
+                                if (run.dy != 0f) {
+                                    listOf(run.dy)
+                                } else {
+                                    emptyList()
+                                },
                             rotate = emptyList(),
                         )
                     emitCharacters(content, trefStyle, stack, accumulatedShift, out, pathPlacement, currentGroup, href)
@@ -355,7 +376,9 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.TextPath -> {
-                    if (run.style.display == Display.None) continue
+                    if (run.style.display == Display.None) {
+                        continue
+                    }
                     val childStyle = foldRunStyle(parentStyle, run.style)
                     val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue)
                     flattenRunsPerChar(
@@ -383,8 +406,22 @@ internal object TextFlattening {
         CharPositioning(
             x = run.xList.ifEmpty { run.x?.let { listOf(it) } ?: emptyList() },
             y = run.yList.ifEmpty { run.y?.let { listOf(it) } ?: emptyList() },
-            dx = run.dxList.ifEmpty { if (run.dx != 0f) listOf(run.dx) else emptyList() },
-            dy = run.dyList.ifEmpty { if (run.dy != 0f) listOf(run.dy) else emptyList() },
+            dx =
+                run.dxList.ifEmpty {
+                    if (run.dx != 0f) {
+                        listOf(run.dx)
+                    } else {
+                        emptyList()
+                    }
+                },
+            dy =
+                run.dyList.ifEmpty {
+                    if (run.dy != 0f) {
+                        listOf(run.dy)
+                    } else {
+                        emptyList()
+                    }
+                },
             rotate = run.rotate,
         )
 
@@ -407,7 +444,9 @@ internal object TextFlattening {
         currentGroup: Int? = null,
         href: String? = null,
     ) {
-        if (content.isEmpty()) return
+        if (content.isEmpty()) {
+            return
+        }
         val runStyle = resolvedTextStyle(style)
         for (ch in content) {
             var xVal: Float? = null
@@ -417,10 +456,18 @@ internal object TextFlattening {
             var rotVal: Float? = null
             for (i in stack.indices.reversed()) {
                 val ctx = stack[i]
-                if (xVal == null) xVal = ctx.x.getOrNull(ctx.consumed)
-                if (yVal == null) yVal = ctx.y.getOrNull(ctx.consumed)
-                if (dxVal == null) dxVal = ctx.dx.getOrNull(ctx.consumed)
-                if (dyVal == null) dyVal = ctx.dy.getOrNull(ctx.consumed)
+                if (xVal == null) {
+                    xVal = ctx.x.getOrNull(ctx.consumed)
+                }
+                if (yVal == null) {
+                    yVal = ctx.y.getOrNull(ctx.consumed)
+                }
+                if (dxVal == null) {
+                    dxVal = ctx.dx.getOrNull(ctx.consumed)
+                }
+                if (dyVal == null) {
+                    dyVal = ctx.dy.getOrNull(ctx.consumed)
+                }
                 if (rotVal == null && ctx.rotate.isNotEmpty()) {
                     rotVal = ctx.rotate[minOf(ctx.consumed, ctx.rotate.size - 1)]
                 }
@@ -439,7 +486,9 @@ internal object TextFlattening {
                     lengthGroup = currentGroup,
                     href = href,
                 )
-            for (ctx in stack) ctx.consumed++
+            for (ctx in stack) {
+                ctx.consumed++
+            }
         }
     }
 
@@ -482,7 +531,9 @@ internal object TextFlattening {
         for (run in runs) {
             when (run) {
                 is SvgTextRun.Text -> {
-                    if (run.content.isEmpty()) continue
+                    if (run.content.isEmpty()) {
+                        continue
+                    }
                     out +=
                         ResolvedTextRun(
                             content = run.content,
@@ -502,9 +553,15 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.Tspan -> {
-                    if (run.style.display == Display.None) continue
-                    if (run.x != null) carry.x = run.x
-                    if (run.y != null) carry.y = run.y
+                    if (run.style.display == Display.None) {
+                        continue
+                    }
+                    if (run.x != null) {
+                        carry.x = run.x
+                    }
+                    if (run.y != null) {
+                        carry.y = run.y
+                    }
                     carry.dx += run.dx
                     carry.dy += run.dy
                     val childStyle = foldRunStyle(parentStyle, run.style)
@@ -513,7 +570,12 @@ internal object TextFlattening {
                     // contributes 0 (baseline adds nothing, does not reset).
                     val ownShift = run.style.baselineShift
                     val ownFontSize = childStyle.fontSize ?: parentStyle.fontSize ?: SvgInitialValues.FONT_SIZE
-                    val ownResolved = if (ownShift != null) resolveBaselineShift(ownShift, ownFontSize) else 0f
+                    val ownResolved =
+                        if (ownShift != null) {
+                            resolveBaselineShift(ownShift, ownFontSize)
+                        } else {
+                            0f
+                        }
                     flattenRuns(
                         run.runs,
                         childStyle,
@@ -529,7 +591,9 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.Tref -> {
-                    if (run.style.display == Display.None) continue
+                    if (run.style.display == Display.None) {
+                        continue
+                    }
                     if (run.href in resolving) {
                         onIssue.report(
                             SvgIssue(
@@ -542,9 +606,15 @@ internal object TextFlattening {
                     }
                     val target = doc.textById(run.href) ?: continue
                     val content = extractTextContent(target.runs, doc, resolving + run.href)
-                    if (content.isEmpty()) continue
-                    if (run.x != null) carry.x = run.x
-                    if (run.y != null) carry.y = run.y
+                    if (content.isEmpty()) {
+                        continue
+                    }
+                    if (run.x != null) {
+                        carry.x = run.x
+                    }
+                    if (run.y != null) {
+                        carry.y = run.y
+                    }
                     carry.dx += run.dx
                     carry.dy += run.dy
                     val trefStyle = foldRunStyle(parentStyle, run.style)
@@ -567,7 +637,9 @@ internal object TextFlattening {
                 }
 
                 is SvgTextRun.TextPath -> {
-                    if (run.style.display == Display.None) continue
+                    if (run.style.display == Display.None) {
+                        continue
+                    }
                     val childStyle = foldRunStyle(parentStyle, run.style)
                     val resolvedPlacement = resolveTextPathPlacement(run.href, run.startOffset, doc, onIssue)
                     flattenRuns(
@@ -745,7 +817,9 @@ private fun extractTextContent(
             }
 
             is SvgTextRun.Tref -> {
-                if (run.href in resolving) continue
+                if (run.href in resolving) {
+                    continue
+                }
                 val target = doc.textById(run.href) ?: continue
                 sb.append(extractTextContent(target.runs, doc, resolving + run.href))
             }

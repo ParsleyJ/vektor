@@ -118,7 +118,12 @@ internal object ShapeGeometry {
     fun mirroredEllipseRadius(
         value: Float?,
         fallback: Float?,
-    ): Float? = if (value == null || value < 0f) fallback?.takeIf { it > 0f } else value
+    ): Float? =
+        if (value == null || value < 0f) {
+            fallback?.takeIf { it > 0f }
+        } else {
+            value
+        }
 
     /**
      * Returns a new [Rect] expanded by [d] on all four sides (x − d, y − d,
@@ -204,10 +209,18 @@ private class MiterAccumulator(
         x: Float,
         y: Float,
     ) {
-        if (x < minX) minX = x
-        if (y < minY) minY = y
-        if (x > maxX) maxX = x
-        if (y > maxY) maxY = y
+        if (x < minX) {
+            minX = x
+        }
+        if (y < minY) {
+            minY = y
+        }
+        if (x > maxX) {
+            maxX = x
+        }
+        if (y > maxY) {
+            maxY = y
+        }
     }
 
     fun toRect(): Rect = Rect(minX, minY, maxX - minX, maxY - minY)
@@ -379,7 +392,9 @@ private fun processMiterJoin(
     val bisX = inTy + outTy
     val bisY = -(inTx + outTx)
     val bisLen = sqrt(bisX * bisX + bisY * bisY)
-    if (bisLen < EPSILON_JOIN_DEGENERATE) return // near-straight join — no miter spike
+    if (bisLen < EPSILON_JOIN_DEGENERATE) {
+        return
+    } // near-straight join — no miter spike
 
     // Half-angle α: the exterior half-angle at the join.
     // Each right-hand normal is a unit vector, so
@@ -388,10 +403,14 @@ private fun processMiterJoin(
     //   sinAlpha = bisLen / 2
     //   miterRatio = 1 / sinAlpha
     val sinAlpha = bisLen / 2f
-    if (sinAlpha < EPSILON_JOIN_DEGENERATE) return // degenerate (tangents anti-parallel)
+    if (sinAlpha < EPSILON_JOIN_DEGENERATE) {
+        return
+    } // degenerate (tangents anti-parallel)
 
     val miterRatio = 1f / sinAlpha
-    if (miterRatio > miterLimit) return // join beveled, no extra extent
+    if (miterRatio > miterLimit) {
+        return
+    } // join beveled, no extra extent
 
     val tipDist = hw * miterRatio
     val bisUnitX = bisX / bisLen
@@ -412,7 +431,9 @@ private fun lineEndTangent(
     val dx = x1 - x0
     val dy = y1 - y0
     val len = sqrt(dx * dx + dy * dy)
-    if (len < EPSILON_NEAR_ZERO) return null
+    if (len < EPSILON_NEAR_ZERO) {
+        return null
+    }
     return (dx / len) to (dy / len)
 }
 
@@ -435,7 +456,9 @@ private fun cubicStartTangent(
         dy = p3y - p0y
     }
     val len = sqrt(dx * dx + dy * dy)
-    if (len < EPSILON_NEAR_ZERO) return null
+    if (len < EPSILON_NEAR_ZERO) {
+        return null
+    }
     return (dx / len) to (dy / len)
 }
 
@@ -464,7 +487,9 @@ private fun cubicEndTangent(
         dy = p3y - p0y
     }
     val len = sqrt(dx * dx + dy * dy)
-    if (len < EPSILON_NEAR_ZERO) return null
+    if (len < EPSILON_NEAR_ZERO) {
+        return null
+    }
     return (dx / len) to (dy / len)
 }
 
@@ -480,7 +505,9 @@ private fun quadStartTangent(
     val dx = p1x - p0x
     val dy = p1y - p0y
     val len = sqrt(dx * dx + dy * dy)
-    if (len < EPSILON_NEAR_ZERO) return null
+    if (len < EPSILON_NEAR_ZERO) {
+        return null
+    }
     return (dx / len) to (dy / len)
 }
 
@@ -496,7 +523,9 @@ private fun quadEndTangent(
     val dx = p2x - p1x
     val dy = p2y - p1y
     val len = sqrt(dx * dx + dy * dy)
-    if (len < EPSILON_NEAR_ZERO) return null
+    if (len < EPSILON_NEAR_ZERO) {
+        return null
+    }
     return (dx / len) to (dy / len)
 }
 
@@ -509,7 +538,12 @@ private fun quadEndTangent(
  */
 private fun arcStartTangent(center: ArcCenter): Pair<Float, Float>? {
     val theta = center.theta1
-    val sign = if (center.deltaTheta >= 0f) 1f else -1f
+    val sign =
+        if (center.deltaTheta >= 0f) {
+            1f
+        } else {
+            -1f
+        }
     return arcTangentAt(center, theta, sign)
 }
 
@@ -518,7 +552,12 @@ private fun arcStartTangent(center: ArcCenter): Pair<Float, Float>? {
  */
 private fun arcEndTangent(center: ArcCenter): Pair<Float, Float>? {
     val theta = center.theta1 + center.deltaTheta
-    val sign = if (center.deltaTheta >= 0f) 1f else -1f
+    val sign =
+        if (center.deltaTheta >= 0f) {
+            1f
+        } else {
+            -1f
+        }
     return arcTangentAt(center, theta, sign)
 }
 
@@ -530,6 +569,8 @@ private fun arcTangentAt(
     val dx = sign * (-center.rx * sin(theta) * center.cosPhi - center.ry * cos(theta) * center.sinPhi)
     val dy = sign * (-center.rx * sin(theta) * center.sinPhi + center.ry * cos(theta) * center.cosPhi)
     val len = sqrt(dx * dx + dy * dy)
-    if (len < EPSILON_NEAR_ZERO) return null
+    if (len < EPSILON_NEAR_ZERO) {
+        return null
+    }
     return (dx / len) to (dy / len)
 }

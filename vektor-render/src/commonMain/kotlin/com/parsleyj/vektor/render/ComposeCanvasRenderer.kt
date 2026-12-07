@@ -72,7 +72,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         // ambientScale starts at 1f: the root fit is already composed into
         // each root Renderable's own ctm by `toCanvas` (see ToCanvas.kt), so
         // drawNode's node.ctm handling picks it up without a separate seed.
-        for (node in tree) drawNode(scope, node, textMeasurer, fontResolver, paths, ambientScale = 1f)
+        for (node in tree) {
+            drawNode(scope, node, textMeasurer, fontResolver, paths, ambientScale = 1f)
+        }
     }
 
     @Suppress("LongParameterList") // ADR-0026: resolver threaded beside textMeasurer
@@ -122,7 +124,9 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         node: ImageLike,
         paths: PathTranslator,
     ) {
-        if (!node.visible) return
+        if (!node.visible) {
+            return
+        }
         val bitmap =
             when (val source = node.source) {
                 is ImageRef.Unresolved -> {
@@ -220,7 +224,11 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.effect,
                             container.blendMode,
                             container.isolated,
-                            drawNodes = { nodes -> for (n in nodes) drawNode(this, n, textMeasurer, fontResolver, paths, childScale) },
+                            drawNodes = { nodes ->
+                                for (n in nodes) {
+                                    drawNode(this, n, textMeasurer, fontResolver, paths, childScale)
+                                }
+                            },
                         ) {
                             // Viewport background fill (issue #227): draw a filled rect
                             // covering the viewport before any content, when the root
@@ -340,9 +348,13 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         ambientScale: Float,
         srgbGradients: Boolean = false,
     ) {
-        if (!node.visible) return
+        if (!node.visible) {
+            return
+        }
         val stroke = node.stroke
-        if (node.fill == ResolvedPaint.None && stroke == null) return
+        if (node.fill == ResolvedPaint.None && stroke == null) {
+            return
+        }
 
         // Apply the per-node winding rule to a defensive COPY of the
         // translated path: structurally-equal PathData shares one cached

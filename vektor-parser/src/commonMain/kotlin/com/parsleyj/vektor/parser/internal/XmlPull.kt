@@ -77,7 +77,9 @@ internal class XmlPull(
     /** Look up an attribute by name on the current START event. */
     fun attribute(name: String): String? {
         for (i in 0 until attrList.size) {
-            if (attrList[i].name == name) return attrList[i].value
+            if (attrList[i].name == name) {
+                return attrList[i].value
+            }
         }
         return null
     }
@@ -135,7 +137,9 @@ internal class XmlPull(
                         pos += 2
                         val ne = readName()
                         skipSpaces()
-                        if (pos < src.length && src[pos] == '>') pos++
+                        if (pos < src.length && src[pos] == '>') {
+                            pos++
+                        }
                         event = XmlEvent.END
                         name = ne
                         return event
@@ -152,7 +156,9 @@ internal class XmlPull(
                             isSelfClose = true
                             pos++
                         }
-                        if (pos < src.length && src[pos] == '>') pos++
+                        if (pos < src.length && src[pos] == '>') {
+                            pos++
+                        }
                         event = XmlEvent.START
                         name = ne
                         selfClose = isSelfClose
@@ -185,7 +191,12 @@ internal class XmlPull(
 
     private fun skipUntil(needle: String) {
         val idx = src.indexOf(needle, pos)
-        pos = if (idx < 0) src.length else idx + needle.length
+        pos =
+            if (idx < 0) {
+                src.length
+            } else {
+                idx + needle.length
+            }
     }
 
     /**
@@ -196,9 +207,19 @@ internal class XmlPull(
      */
     private fun readDoctype() {
         // Only the first DOCTYPE is scanned, so repeated ones can't rescan to EOF each.
-        val bracket = if (doctypeSeen) -1 else findSubsetStart(src, pos + "<!DOCTYPE".length)
+        val bracket =
+            if (doctypeSeen) {
+                -1
+            } else {
+                findSubsetStart(src, pos + "<!DOCTYPE".length)
+            }
         doctypeSeen = true
-        val subset = if (bracket < 0) null else scanSubset(src, bracket + 1)
+        val subset =
+            if (bracket < 0) {
+                null
+            } else {
+                scanSubset(src, bracket + 1)
+            }
         if (subset == null) {
             // No internal subset, or an unterminated one: skip as before.
             skipUntil(">")
@@ -207,7 +228,9 @@ internal class XmlPull(
         for ((name, raw) in subset.entities) {
             // XML: the first declaration binds. Not yet bound while its own
             // value decodes, so a self-reference stays literal.
-            if (name !in entities) entities[name] = decodeEntities(raw)
+            if (name !in entities) {
+                entities[name] = decodeEntities(raw)
+            }
         }
         pos = subset.end
     }
@@ -225,14 +248,18 @@ internal class XmlPull(
     private var expansionBudget: Int = EXPANSION_BUDGET
 
     private fun skipSpaces() {
-        while (pos < src.length && src[pos].isWhitespace()) pos++
+        while (pos < src.length && src[pos].isWhitespace()) {
+            pos++
+        }
     }
 
     private fun readName(): String {
         val start = pos
         while (pos < src.length) {
             val c = src[pos]
-            if (c.isWhitespace() || c == '/' || c == '>' || c == '=') break
+            if (c.isWhitespace() || c == '/' || c == '>' || c == '=') {
+                break
+            }
             pos++
         }
         return src.substring(start, pos)
@@ -241,26 +268,41 @@ internal class XmlPull(
     private fun readAttributes() {
         while (true) {
             skipSpaces()
-            if (pos >= src.length) return
+            if (pos >= src.length) {
+                return
+            }
             val c = src[pos]
-            if (c == '/' || c == '>') return
+            if (c == '/' || c == '>') {
+                return
+            }
             val n = readName()
             skipSpaces()
             if (pos < src.length && src[pos] == '=') {
                 pos++
                 skipSpaces()
-                val quote = if (pos < src.length) src[pos] else ' '
+                val quote =
+                    if (pos < src.length) {
+                        src[pos]
+                    } else {
+                        ' '
+                    }
                 if (quote == '"' || quote == '\'') {
                     pos++
                     val vStart = pos
-                    while (pos < src.length && src[pos] != quote) pos++
+                    while (pos < src.length && src[pos] != quote) {
+                        pos++
+                    }
                     val raw = src.substring(vStart, pos)
-                    if (pos < src.length) pos++
+                    if (pos < src.length) {
+                        pos++
+                    }
                     attrList += XmlAttr(n, decodeEntities(raw))
                 } else {
                     // Unquoted — read to next whitespace, '/' or '>'.
                     val vStart = pos
-                    while (pos < src.length && !src[pos].isWhitespace() && src[pos] != '>' && src[pos] != '/') pos++
+                    while (pos < src.length && !src[pos].isWhitespace() && src[pos] != '>' && src[pos] != '/') {
+                        pos++
+                    }
                     attrList += XmlAttr(n, decodeEntities(src.substring(vStart, pos)))
                 }
             } else {
@@ -270,7 +312,9 @@ internal class XmlPull(
     }
 
     private fun decodeEntities(s: String): String {
-        if ('&' !in s) return s
+        if ('&' !in s) {
+            return s
+        }
         val out = StringBuilder(s.length)
         var i = 0
         while (i < s.length) {
@@ -284,7 +328,9 @@ internal class XmlPull(
                 }
                 val ent = s.substring(i + 1, semi)
                 val declared = entities[ent]?.takeIf { it.length <= expansionBudget }
-                if (declared != null) expansionBudget -= declared.length
+                if (declared != null) {
+                    expansionBudget -= declared.length
+                }
                 val replacement = NAMED_ENTITIES[ent] ?: declared ?: decodeCharRef(ent)
                 if (replacement != null) {
                     out.append(replacement)
@@ -325,7 +371,9 @@ private fun findReferenceEnd(
 }
 
 private fun decodeCharRef(ent: String): String? {
-    if (!ent.startsWith("#")) return null
+    if (!ent.startsWith("#")) {
+        return null
+    }
     val codeStr = ent.substring(1)
     val code =
         if (codeStr.startsWith("x") || codeStr.startsWith("X")) {
@@ -333,7 +381,9 @@ private fun decodeCharRef(ent: String): String? {
         } else {
             codeStr.toIntOrNull()
         } ?: return null
-    if (code !in 0..0x10FFFF) return null
+    if (code !in 0..0x10FFFF) {
+        return null
+    }
     return buildString {
         if (code <= 0xFFFF) {
             append(code.toChar())
@@ -383,7 +433,9 @@ private fun findSubsetStart(
         when (src[i]) {
             '"', '\'' -> {
                 val close = src.indexOf(src[i], i + 1)
-                if (close < 0) return -1
+                if (close < 0) {
+                    return -1
+                }
                 i = close
             }
 
@@ -414,21 +466,29 @@ private fun scanSubset(
         when {
             src[i] == ']' -> {
                 var j = i + 1
-                while (j < src.length && src[j].isWhitespace()) j++
-                if (j < src.length && src[j] == '>') return InternalSubset(found, j + 1)
+                while (j < src.length && src[j].isWhitespace()) {
+                    j++
+                }
+                if (j < src.length && src[j] == '>') {
+                    return InternalSubset(found, j + 1)
+                }
                 i++
             }
 
             src.startsWith("<!--", i) -> {
                 val close = src.indexOf("-->", i + 4)
-                if (close < 0) return null
+                if (close < 0) {
+                    return null
+                }
                 i = close + 3
             }
 
             src.startsWith("<!", i) || src.startsWith("<?", i) -> {
                 val tokens = ArrayList<DeclToken>()
                 i = scanDecl(src, i + 2, tokens)
-                if (i < 0) return null
+                if (i < 0) {
+                    return null
+                }
                 entityOf(tokens)?.let(found::add)
             }
 
@@ -456,7 +516,9 @@ private fun scanDecl(
 
             c == '"' || c == '\'' -> {
                 val close = src.indexOf(c, i + 1)
-                if (close < 0) return -1
+                if (close < 0) {
+                    return -1
+                }
                 out += DeclToken(src.substring(i + 1, close), quoted = true)
                 i = close + 1
             }
@@ -467,7 +529,9 @@ private fun scanDecl(
 
             else -> {
                 val start = i
-                while (i < src.length && !src[i].isWhitespace() && src[i] != '>' && src[i] != '"' && src[i] != '\'') i++
+                while (i < src.length && !src[i].isWhitespace() && src[i] != '>' && src[i] != '"' && src[i] != '\'') {
+                    i++
+                }
                 out += DeclToken(src.substring(start, i), quoted = false)
             }
         }
@@ -477,9 +541,13 @@ private fun scanDecl(
 
 /** `ENTITY name "value"` as a pair; parameter (`%`) and external (`SYSTEM`/`PUBLIC`) entities give null. */
 private fun entityOf(tokens: List<DeclToken>): Pair<String, String>? {
-    if (tokens.size < 3 || tokens[0].quoted || tokens[0].text != "ENTITY") return null
+    if (tokens.size < 3 || tokens[0].quoted || tokens[0].text != "ENTITY") {
+        return null
+    }
     val name = tokens[1]
     val value = tokens[2]
-    if (name.quoted || name.text == "%" || !value.quoted) return null
+    if (name.quoted || name.text == "%" || !value.quoted) {
+        return null
+    }
     return name.text to value.text
 }

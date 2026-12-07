@@ -152,9 +152,13 @@ private fun parseMeta(meta: String): DataUriMeta {
  */
 public class DataUriAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
-        if (!href.startsWith("data:")) return null
+        if (!href.startsWith("data:")) {
+            return null
+        }
         val comma = href.indexOf(',')
-        if (comma < 0) return null
+        if (comma < 0) {
+            return null
+        }
         val parsed = parseMeta(href.substring("data:".length, comma))
         val payload = href.substring(comma + 1)
         return if (parsed.isBase64) {
@@ -180,7 +184,9 @@ public class DataUriAssetResolver : AssetResolver {
         while (i < payload.length) {
             val c = payload[i]
             if (c == '%') {
-                if (i + 3 > payload.length) return null
+                if (i + 3 > payload.length) {
+                    return null
+                }
                 val hex = payload.substring(i + 1, i + 3)
                 val value = hex.toIntOrNull(16) ?: return null
                 out.add(value.toByte())
@@ -188,7 +194,9 @@ public class DataUriAssetResolver : AssetResolver {
             } else {
                 // Non-ASCII chars in a data URI body are author error;
                 // encode them as UTF-8 leniently.
-                for (b in c.toString().encodeToByteArray()) out.add(b)
+                for (b in c.toString().encodeToByteArray()) {
+                    out.add(b)
+                }
                 i++
             }
         }
@@ -392,7 +400,11 @@ private suspend fun resolveFeImagePrimitives(
             changed = true
             primitive.copy(image = ImageRef.Resolved(decoded.key, decoded.width, decoded.height))
         }
-    return if (changed) out.toPersistentList() else primitives
+    return if (changed) {
+        out.toPersistentList()
+    } else {
+        primitives
+    }
 }
 
 /**
@@ -419,10 +431,16 @@ private suspend fun resolveTileImages(
     val result =
         nodes.map { node ->
             val resolved = resolveTileNode(node, resolver, decoder, onIssue)
-            if (resolved !== node) changed = true
+            if (resolved !== node) {
+                changed = true
+            }
             resolved
         }
-    return if (changed) result.toPersistentList() else nodes
+    return if (changed) {
+        result.toPersistentList()
+    } else {
+        nodes
+    }
 }
 
 /**
@@ -449,7 +467,11 @@ private suspend fun resolveTileNode(
 
         is SvgContainer -> {
             val resolvedChildren = resolveTileImages(node.children, resolver, decoder, onIssue)
-            if (resolvedChildren !== node.children) node.withChildren(resolvedChildren) else node
+            if (resolvedChildren !== node.children) {
+                node.withChildren(resolvedChildren)
+            } else {
+                node
+            }
         }
 
         is SvgGraphic,

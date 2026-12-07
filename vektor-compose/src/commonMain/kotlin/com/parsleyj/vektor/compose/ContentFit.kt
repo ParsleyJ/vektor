@@ -64,7 +64,9 @@ internal fun composeContentFit(
     alignment: Alignment,
     layoutDirection: LayoutDirection,
 ): Affine {
-    if (viewBox == null) return Affine.identity()
+    if (viewBox == null) {
+        return Affine.identity()
+    }
     val sf =
         contentScale.computeScaleFactor(
             srcSize = Size(viewBox.width, viewBox.height),

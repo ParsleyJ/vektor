@@ -192,7 +192,9 @@ public open class VektorRasterizer internal constructor(
                 ),
             )
         }
-        if (fontResolver != null && measurer != null) reportUnresolvedFonts(tree, fontResolver, collector::report)
+        if (fontResolver != null && measurer != null) {
+            reportUnresolvedFonts(tree, fontResolver, collector::report)
+        }
         val fit = headlessContentFit(document, geo, density, resolveViewById(document, viewId))
         CanvasDrawScope().draw(
             density = density,

@@ -51,9 +51,24 @@ internal fun primitiveToSpec(
     // width, Y lengths by its height, non-axis lengths (blur σ,
     // displacement scale) by the spec diagonal √((w²+h²)/2) (SVG §7.10).
     val obb = ctx.primitiveUnits == FilterUnits.OBJECT_BOUNDING_BOX
-    val fx = if (obb) ctx.bbox.width else 1f
-    val fy = if (obb) ctx.bbox.height else 1f
-    val fDiag = if (obb) kotlin.math.sqrt((ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f) else 1f
+    val fx =
+        if (obb) {
+            ctx.bbox.width
+        } else {
+            1f
+        }
+    val fy =
+        if (obb) {
+            ctx.bbox.height
+        } else {
+            1f
+        }
+    val fDiag =
+        if (obb) {
+            kotlin.math.sqrt((ctx.bbox.width * ctx.bbox.width + ctx.bbox.height * ctx.bbox.height) / 2f)
+        } else {
+            1f
+        }
     return when (primitive) {
         is FilterPrimitive.GaussianBlur -> {
             RenderEffectSpec.Blur(radius = primitive.stdDeviation * fDiag)

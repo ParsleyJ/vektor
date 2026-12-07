@@ -15,8 +15,12 @@ internal fun degrees(rad: Float): Float {
     var down = guess
     var up = guess
     repeat(DEGREE_SEARCH_STEPS) {
-        if (down / HALF_TURN_DEG * PI.toFloat() == rad) return down
-        if (up / HALF_TURN_DEG * PI.toFloat() == rad) return up
+        if (down / HALF_TURN_DEG * PI.toFloat() == rad) {
+            return down
+        }
+        if (up / HALF_TURN_DEG * PI.toFloat() == rad) {
+            return up
+        }
         down = step(down, -1)
         up = step(up, 1)
     }
@@ -27,4 +31,12 @@ internal fun degrees(rad: Float): Float {
 private fun step(
     f: Float,
     dir: Int,
-): Float = Float.fromBits(f.toRawBits() + if (f >= 0f) dir else -dir)
+): Float =
+    Float.fromBits(
+        f.toRawBits() +
+            if (f >= 0f) {
+                dir
+            } else {
+                -dir
+            },
+    )

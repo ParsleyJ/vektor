@@ -38,7 +38,15 @@ public fun rgba(
  * Throws [IllegalArgumentException] if the value cannot be parsed.
  */
 public fun hex(value: String): Color =
-    requireNotNull(Color.parse(if (value.startsWith("#")) value else "#$value")) {
+    requireNotNull(
+        Color.parse(
+            if (value.startsWith("#")) {
+                value
+            } else {
+                "#$value"
+            },
+        ),
+    ) {
         "not a valid hex color: $value"
     }
 

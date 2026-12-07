@@ -151,7 +151,9 @@ internal object PaintProjection {
             -> Unit
         }
         val width = resolved.strokeWidth
-        if (width <= 0f) return null
+        if (width <= 0f) {
+            return null
+        }
         val alpha = resolvedStrokeAlpha(resolved)
         val resolvedPaint =
             projectPaint(
@@ -165,10 +167,17 @@ internal object PaintProjection {
             )
         // A stroke whose paint reference resolves to nothing paints
         // nothing — same as Paint.None.
-        if (resolvedPaint == ResolvedPaint.None) return null
+        if (resolvedPaint == ResolvedPaint.None) {
+            return null
+        }
         val rawDash = resolved.strokeDashArray
         // Odd-length → doubled (SVG spec); then any negative → empty; all-zero → empty.
-        val evenDash = if (rawDash.size % 2 == 1) (rawDash + rawDash).toPersistentList() else rawDash
+        val evenDash =
+            if (rawDash.size % 2 == 1) {
+                (rawDash + rawDash).toPersistentList()
+            } else {
+                rawDash
+            }
         val normalizedDash =
             when {
                 evenDash.any { it < 0f } -> persistentListOf()
@@ -289,7 +298,12 @@ internal object PaintProjection {
     fun scaleAlpha(
         stroke: ResolvedStroke,
         factor: Float,
-    ): ResolvedStroke = if (factor >= 1f) stroke else stroke.copy(paint = scaleAlpha(stroke.paint, factor))
+    ): ResolvedStroke =
+        if (factor >= 1f) {
+            stroke
+        } else {
+            stroke.copy(paint = scaleAlpha(stroke.paint, factor))
+        }
 
     /**
      * Resolve [Paint.CurrentColor] / [Color.CurrentColor] sentinels encountered
@@ -353,7 +367,11 @@ private fun nonScalingStrokeWidth(
         VectorEffect.NonScalingStroke -> {
             val det = parentCtm.a * parentCtm.d - parentCtm.b * parentCtm.c
             val scale = sqrt(kotlin.math.abs(det))
-            if (scale <= 0f) width else width / scale
+            if (scale <= 0f) {
+                width
+            } else {
+                width / scale
+            }
         }
     }
 
@@ -486,7 +504,9 @@ private fun resolvePaintServer(
             }
         }
     val stops = template.stops
-    if (stops.isEmpty()) return ResolvedPaint.None
+    if (stops.isEmpty()) {
+        return ResolvedPaint.None
+    }
     val resolvedStops =
         stops.map { stop ->
             val base =
@@ -496,7 +516,9 @@ private fun resolvePaintServer(
                 }
             ResolvedStop(stop.offset, base.copy(a = base.a * stop.stopOpacity))
         }
-    if (resolvedStops.size == 1) return gradientSolid(resolvedStops.single(), alpha)
+    if (resolvedStops.size == 1) {
+        return gradientSolid(resolvedStops.single(), alpha)
+    }
 
     val units = template.units ?: GradientUnits.OBJECT_BOUNDING_BOX
     val viewport = doc.root.viewBox

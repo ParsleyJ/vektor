@@ -37,7 +37,9 @@ private fun parseTextContent(
     ctx: ParseContext,
     startName: String,
 ): String {
-    if (ctx.pull.selfClose) return ""
+    if (ctx.pull.selfClose) {
+        return ""
+    }
     val sb = StringBuilder()
     var depth = 1
     while (ctx.pull.next() != XmlEvent.EOF) {
@@ -47,12 +49,16 @@ private fun parseTextContent(
             }
 
             XmlEvent.START -> {
-                if (!ctx.pull.selfClose) depth++
+                if (!ctx.pull.selfClose) {
+                    depth++
+                }
             }
 
             XmlEvent.END -> {
                 depth--
-                if (depth == 0) return sb.toString().trim()
+                if (depth == 0) {
+                    return sb.toString().trim()
+                }
             }
 
             XmlEvent.EOF -> {
@@ -116,7 +122,9 @@ internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
  * stylesheet that must be dropped without parsing.
  */
 private fun isCssStyleType(type: String?): Boolean {
-    if (type == null) return true
+    if (type == null) {
+        return true
+    }
     val trimmed = type.trim()
     return trimmed.isEmpty() || trimmed.equals("text/css", ignoreCase = true)
 }
@@ -134,7 +142,9 @@ internal fun parseMetadata(
     name: String,
 ): SvgMetadata {
     val id = ctx.readIdAttr()
-    if (ctx.pull.selfClose) return Build.metadata("", id = id)
+    if (ctx.pull.selfClose) {
+        return Build.metadata("", id = id)
+    }
     val contentStart = ctx.pull.scanOffset
     ctx.skipToMatchingEnd(name)
     // On EOF, eventOffset sits at end-of-input — the capture

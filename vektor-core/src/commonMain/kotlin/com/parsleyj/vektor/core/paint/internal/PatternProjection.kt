@@ -186,7 +186,9 @@ private fun projectTileRect(
     onIssue: IssueSink,
     visited: Set<String>,
 ): PathLike? {
-    if (node.width <= 0f || node.height <= 0f) return null
+    if (node.width <= 0f || node.height <= 0f) {
+        return null
+    }
     val rxIn = node.rx?.takeIf { it >= 0f }
     val ryIn = node.ry?.takeIf { it >= 0f }
     val rx = minOf(rxIn ?: ryIn ?: 0f, node.width / 2f)
@@ -206,7 +208,9 @@ private fun projectTileCircle(
     onIssue: IssueSink,
     visited: Set<String>,
 ): PathLike? {
-    if (node.r <= 0f) return null
+    if (node.r <= 0f) {
+        return null
+    }
     return tilePath(
         node,
         node.style,
@@ -226,7 +230,9 @@ private fun projectTileEllipse(
 ): PathLike? {
     val rx = ShapeGeometry.mirroredEllipseRadius(node.rx, fallback = node.ry) ?: return null
     val ry = ShapeGeometry.mirroredEllipseRadius(node.ry, fallback = node.rx) ?: return null
-    if (rx <= 0f || ry <= 0f) return null
+    if (rx <= 0f || ry <= 0f) {
+        return null
+    }
     return tilePath(
         node,
         node.style,
@@ -273,12 +279,18 @@ private fun projectTilePointChain(
     onIssue: IssueSink,
     visited: Set<String>,
 ): PathLike? {
-    if (points.size < 2) return null
+    if (points.size < 2) {
+        return null
+    }
     val commands =
         buildList {
             add(PathCommand.MoveTo(points[0].x, points[0].y))
-            for (i in 1 until points.size) add(PathCommand.LineTo(points[i].x, points[i].y))
-            if (closed) add(PathCommand.Close)
+            for (i in 1 until points.size) {
+                add(PathCommand.LineTo(points[i].x, points[i].y))
+            }
+            if (closed) {
+                add(PathCommand.Close)
+            }
         }
     val bounds = tilePointsBound(points) ?: return null
     return tilePath(node, style, PathData(commands.toPersistentList()), bounds, doc, onIssue, visited)
@@ -332,11 +344,26 @@ private fun tilePath(
         nodeId = node.nodeId,
         ctm = node.transform,
         path = path,
-        fill = if (composite) fill else PaintProjection.scaleAlpha(fill, elementOpacity),
+        fill =
+            if (composite) {
+                fill
+            } else {
+                PaintProjection.scaleAlpha(fill, elementOpacity)
+            },
         fillRule = resolved.fillRule,
-        stroke = if (composite) stroke else stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) },
+        stroke =
+            if (composite) {
+                stroke
+            } else {
+                stroke?.let { PaintProjection.scaleAlpha(it, elementOpacity) }
+            },
         bounds = finalBounds,
-        opacity = if (composite) elementOpacity else 1f,
+        opacity =
+            if (composite) {
+                elementOpacity
+            } else {
+                1f
+            },
     )
 }
 
@@ -345,7 +372,9 @@ private fun buildTileContainer(
     node: SvgContainer,
     children: List<Renderable>,
 ): Container? {
-    if (children.isEmpty()) return null
+    if (children.isEmpty()) {
+        return null
+    }
     val childBounds = unionMappedChildBounds(children)
     val opacity = node.style.resolved().opacity
     return Container(
@@ -394,14 +423,30 @@ private fun projectTileImage(node: SvgImage): ImageLike? {
         }
     val width =
         node.width ?: intrinsic?.let { (iw, ih) ->
-            node.height?.let { h -> if (ih > 0f) h * iw / ih else iw } ?: iw
+            node.height?.let { h ->
+                if (ih > 0f) {
+                    h * iw / ih
+                } else {
+                    iw
+                }
+            } ?: iw
         }
     val height =
         node.height ?: intrinsic?.let { (iw, ih) ->
-            node.width?.let { w -> if (iw > 0f) w * ih / iw else ih } ?: ih
+            node.width?.let { w ->
+                if (iw > 0f) {
+                    w * ih / iw
+                } else {
+                    ih
+                }
+            } ?: ih
         }
-    if (width == null || height == null) return null
-    if (width <= 0f || height <= 0f) return null
+    if (width == null || height == null) {
+        return null
+    }
+    if (width <= 0f || height <= 0f) {
+        return null
+    }
     val dst = Rect(node.x, node.y, width, height)
     return ImageLike(
         nodeId = node.nodeId,
@@ -415,16 +460,26 @@ private fun projectTileImage(node: SvgImage): ImageLike? {
 
 /** Axis-aligned bounding rect of a [Point] list; null when list is empty. */
 private fun tilePointsBound(points: List<Point>): Rect? {
-    if (points.isEmpty()) return null
+    if (points.isEmpty()) {
+        return null
+    }
     var minX = points[0].x
     var minY = points[0].y
     var maxX = minX
     var maxY = minY
     for (p in points) {
-        if (p.x < minX) minX = p.x
-        if (p.x > maxX) maxX = p.x
-        if (p.y < minY) minY = p.y
-        if (p.y > maxY) maxY = p.y
+        if (p.x < minX) {
+            minX = p.x
+        }
+        if (p.x > maxX) {
+            maxX = p.x
+        }
+        if (p.y < minY) {
+            minY = p.y
+        }
+        if (p.y > maxY) {
+            maxY = p.y
+        }
     }
     return Rect(minX, minY, maxX - minX, maxY - minY)
 }

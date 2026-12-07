@@ -34,7 +34,12 @@ internal actual fun gradientBrush(
         override fun createShader(size: Size): Shader {
             // srgbInterpolation (issue #229): luminance-mask content uses the
             // plain unpremul sRGB ramp the resvg mask oracle expects.
-            val stops = if (srgbInterpolation) gradient.srgbUnpremulStops() else gradient.linearLightStops()
+            val stops =
+                if (srgbInterpolation) {
+                    gradient.srgbUnpremulStops()
+                } else {
+                    gradient.linearLightStops()
+                }
             val skiaGradient =
                 skiaGradient(
                     colors = Array(stops.size) { stops[it].color.toColor4f() },

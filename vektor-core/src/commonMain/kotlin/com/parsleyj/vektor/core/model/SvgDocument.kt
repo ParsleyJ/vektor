@@ -39,7 +39,11 @@ public class SvgDocument internal constructor(
     internal val elementsById: Map<String, SvgNode> by lazy {
         buildMap {
             walk { node ->
-                node.id?.let { id -> if (id !in this) put(id, node) }
+                node.id?.let { id ->
+                    if (id !in this) {
+                        put(id, node)
+                    }
+                }
             }
         }
     }
@@ -49,14 +53,18 @@ public class SvgDocument internal constructor(
      * Returns `null` when [id] is not in this document.
      */
     public fun findById(id: NodeId): SvgNode? {
-        if (id == root.nodeId) return root
+        if (id == root.nodeId) {
+            return root
+        }
         val chain = pathFromRoot(id) ?: return null
         // Walk root→target using childIndexOf at each step.
         var node: SvgNode = root
         for (i in chain.size - 2 downTo 0) {
             val container = node.asContainerOrNull() ?: return null
             val idx = childIndexOf[chain[i]] ?: return null
-            if (idx !in 0 until container.children.size) return null
+            if (idx !in 0 until container.children.size) {
+                return null
+            }
             node = container.children[idx]
         }
         return node
@@ -376,7 +384,9 @@ public class SvgDocument internal constructor(
     ) {
         visit(node)
         if (node is SvgContainer) {
-            for (child in node.children) walkNode(child, visit)
+            for (child in node.children) {
+                walkNode(child, visit)
+            }
         }
     }
 
@@ -423,7 +433,9 @@ public class SvgDocument internal constructor(
             parent: PersistentMap.Builder<NodeId, NodeId>,
             childIndex: PersistentMap.Builder<NodeId, Int>,
         ) {
-            if (node !is SvgContainer) return
+            if (node !is SvgContainer) {
+                return
+            }
             node.children.forEachIndexed { i, child ->
                 parent[child.nodeId] = node.nodeId
                 childIndex[child.nodeId] = i
@@ -570,7 +582,9 @@ internal fun SvgDocument.replaceInternal(
  * a programming error).
  */
 private fun SvgDocument.pathFromRoot(targetId: NodeId): List<NodeId>? {
-    if (targetId == root.nodeId) return listOf(targetId)
+    if (targetId == root.nodeId) {
+        return listOf(targetId)
+    }
     val chain = mutableListOf(targetId)
     while (chain.last() != root.nodeId) {
         val next = parentOf[chain.last()] ?: return null
@@ -595,7 +609,9 @@ private fun SvgDocument.rebuildRoot(
     targetId: NodeId,
     replacement: SvgNode,
 ): SvgSvg {
-    if (targetId == root.nodeId) return replacement.asSvgOrError("root replacement")
+    if (targetId == root.nodeId) {
+        return replacement.asSvgOrError("root replacement")
+    }
     val chain = pathFromRoot(targetId) ?: error("broken parent chain to $targetId")
     // chain[0] == targetId, chain[last] == root.nodeId.
     // Resolve the container instance at each depth from root down.

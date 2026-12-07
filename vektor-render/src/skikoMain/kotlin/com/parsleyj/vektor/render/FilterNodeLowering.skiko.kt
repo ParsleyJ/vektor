@@ -405,7 +405,11 @@ internal fun skiaImageFilterFor(
                     )
                 // makeImage has no crop parameter: apply the subregion crop via
                 // an identity offset wrapper when one is authored.
-                if (crop != null) ImageFilter.makeOffset(0f, 0f, imageFilter, crop) else imageFilter
+                if (crop != null) {
+                    ImageFilter.makeOffset(0f, 0f, imageFilter, crop)
+                } else {
+                    imageFilter
+                }
             }
         }
 
@@ -425,7 +429,11 @@ internal fun skiaImageFilterFor(
                         dst = SkiaRect.makeXYWH(region.x, region.y, region.width, region.height),
                         mode = SamplingMode.LINEAR,
                     )
-                if (crop != null) ImageFilter.makeOffset(0f, 0f, imageFilter, crop) else imageFilter
+                if (crop != null) {
+                    ImageFilter.makeOffset(0f, 0f, imageFilter, crop)
+                } else {
+                    imageFilter
+                }
             }
         }
     }

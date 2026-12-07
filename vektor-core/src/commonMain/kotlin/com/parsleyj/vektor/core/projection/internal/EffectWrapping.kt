@@ -91,14 +91,20 @@ internal object EffectWrapping {
         scope: ProjectionScope,
         mode: ProjectionMode,
     ): Renderable? {
-        if (mode == ProjectionMode.ClipSilhouette) return shapeRenderable
+        if (mode == ProjectionMode.ClipSilhouette) {
+            return shapeRenderable
+        }
         val resolved = style.resolved()
         if (resolved.markerStart == null && resolved.markerMid == null && resolved.markerEnd == null) {
             return shapeRenderable
         }
-        if (pathLike == null) return shapeRenderable
+        if (pathLike == null) {
+            return shapeRenderable
+        }
         val markerRenderables = expandMarkers(style, pathLike.path, scope)
-        if (markerRenderables.isEmpty()) return shapeRenderable
+        if (markerRenderables.isEmpty()) {
+            return shapeRenderable
+        }
         val markersFirst =
             resolved.paintOrder.indexOf(PaintOrderSlot.MARKERS).let { markersIdx ->
                 val fillIdx = resolved.paintOrder.indexOf(PaintOrderSlot.FILL)
@@ -157,7 +163,9 @@ internal object EffectWrapping {
         mode: ProjectionMode,
     ): Renderable? {
         child ?: return null
-        if (mode == ProjectionMode.ClipSilhouette) return child
+        if (mode == ProjectionMode.ClipSilhouette) {
+            return child
+        }
         val childBounds = child.localBounds
         val maskSpec =
             when (
@@ -215,7 +223,9 @@ internal object EffectWrapping {
         mode: ProjectionMode,
     ): Renderable? {
         child ?: return null
-        if (mode == ProjectionMode.ClipSilhouette) return child
+        if (mode == ProjectionMode.ClipSilhouette) {
+            return child
+        }
         val childBounds = child.localBounds
         val effect =
             FilterProjection.project(

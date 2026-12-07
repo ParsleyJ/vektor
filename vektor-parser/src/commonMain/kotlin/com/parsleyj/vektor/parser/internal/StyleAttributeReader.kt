@@ -58,7 +58,9 @@ internal class StyleAttributeReader(
             // attribute must NOT set them. Skip them here; they remain in the
             // by-name lookup so the `style=""` path and the CSS cascade still
             // apply them.
-            if (handler.cssOnly) continue
+            if (handler.cssOnly) {
+                continue
+            }
             val raw = attribute(handler.cssName) ?: continue
             style = handler.apply(style, raw, "${handler.cssName}=\"$raw\"")
         }
@@ -118,7 +120,9 @@ internal class StyleAttributeReader(
             set(acc, null)
         } else {
             val parsed = parse(value)
-            if (parsed == null) warnUnparseable(described)
+            if (parsed == null) {
+                warnUnparseable(described)
+            }
             set(acc, parsed)
         }
     }
@@ -136,7 +140,9 @@ internal class StyleAttributeReader(
             set(acc, null)
         } else {
             val result = parseSvgPaint(value)
-            if (result.paint == null) warnUnparseable(described)
+            if (result.paint == null) {
+                warnUnparseable(described)
+            }
             set(acc, result.paint)
         }
     }
@@ -234,7 +240,9 @@ internal class StyleAttributeReader(
             set(acc, null)
         } else if (isBasicShapeClip(value)) {
             val parsed = parseSvgBasicShapeClip(value)
-            if (parsed == null) warnUnparseable(described)
+            if (parsed == null) {
+                warnUnparseable(described)
+            }
             set(acc, parsed)
         } else {
             when (val parsed = parseSvgClipRef(value)) {

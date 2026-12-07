@@ -66,7 +66,12 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val height = resolveViewportLength(heightAttr, parent?.height) ?: parent?.height
     val sizeAuthored = widthAttr != null || heightAttr != null
     val disabled = sizeAuthored && (width == null || height == null || width <= 0f || height <= 0f)
-    val viewport = if (width != null && height != null && width > 0f && height > 0f) Size(width, height) else null
+    val viewport =
+        if (width != null && height != null && width > 0f && height > 0f) {
+            Size(width, height)
+        } else {
+            null
+        }
     // Children resolve their own percentages against THIS viewport: the
     // viewBox when present, else the resolved size, else the parent's.
     val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
@@ -78,12 +83,21 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
                 common = common,
                 originX = originX,
                 originY = originY,
-                fit = if (viewBox != null && viewport != null) viewBoxFit(viewBox, viewport, par) else Affine.identity(),
+                fit =
+                    if (viewBox != null && viewport != null) {
+                        viewBoxFit(viewBox, viewport, par)
+                    } else {
+                        Affine.identity()
+                    },
                 viewport = viewport?.let { NestedSvgViewport(it, viewBox, par, sizeAuthored) },
             )
         }
     childViewport?.let { ctx.popViewport() }
-    return if (disabled) emptyList() else listOf(wrapper)
+    return if (disabled) {
+        emptyList()
+    } else {
+        listOf(wrapper)
+    }
 }
 
 /**
@@ -159,7 +173,9 @@ private fun resolveViewportLength(
     length: Length?,
     parentRef: Float?,
 ): Float? {
-    if (length == null) return null
+    if (length == null) {
+        return null
+    }
     if (length.unit == LengthUnit.PERCENT) {
         val ref = parentRef ?: return null
         return length.value / 100f * ref
@@ -214,10 +230,14 @@ private fun rootViewportSize(
     width: Length?,
     height: Length?,
 ): Size? {
-    if (viewBox != null) return Size(viewBox.width, viewBox.height)
+    if (viewBox != null) {
+        return Size(viewBox.width, viewBox.height)
+    }
     val w = width?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
     val h = height?.takeIf { it.unit != LengthUnit.PERCENT }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
-    if (w == null || h == null || w <= 0f || h <= 0f) return null
+    if (w == null || h == null || w <= 0f || h <= 0f) {
+        return null
+    }
     return Size(w, h)
 }
 

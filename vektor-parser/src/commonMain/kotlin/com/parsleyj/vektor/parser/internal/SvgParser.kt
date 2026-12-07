@@ -112,9 +112,16 @@ internal class SvgParser(
         // The root's data-* must be read while its START is current, i.e. before parseSvg.
         val rootData = ctx.readDataAttributes()
         val parsedRoot = parseSvg(ctx)
-        if (rootData.isNotEmpty()) ctx.dataAttrs[parsedRoot.nodeId] = rootData
+        if (rootData.isNotEmpty()) {
+            ctx.dataAttrs[parsedRoot.nodeId] = rootData
+        }
         val root = applyDataAttributes(ctx, parsedRoot)
-        val styled = if (ctx.css == CssPolicy.None) root else applyCssCascade(ctx, root)
+        val styled =
+            if (ctx.css == CssPolicy.None) {
+                root
+            } else {
+                applyCssCascade(ctx, root)
+            }
         // Conditional processing (issue #176): prune <switch> groups and
         // failing conditional elements AFTER the CSS cascade, BEFORE the document
         // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
@@ -124,7 +131,9 @@ internal class SvgParser(
 
     private fun advanceToFirstStart() {
         while (ctx.pull.next() != XmlEvent.EOF) {
-            if (ctx.pull.event == XmlEvent.START) return
+            if (ctx.pull.event == XmlEvent.START) {
+                return
+            }
         }
     }
 
@@ -173,7 +182,9 @@ internal fun applyCssCascade(
     root: SvgSvg,
 ): SvgSvg {
     val rules = ctx.cssRules
-    if (rules.isEmpty() && ctx.matchKeys.isEmpty()) return root
+    if (rules.isEmpty() && ctx.matchKeys.isEmpty()) {
+        return root
+    }
 
     // Collect the full cascade updates in a first structural walk, then apply.
     val updates = mutableListOf<NodeCascadeUpdate>()
@@ -191,7 +202,9 @@ internal fun applyCssCascade(
         out = updates,
     )
 
-    if (updates.isEmpty()) return root
+    if (updates.isEmpty()) {
+        return root
+    }
 
     var current = Build.document(root)
     for (update in updates) {
@@ -433,7 +446,12 @@ private fun collectCascadeUpdates(
         is SvgContainer -> {
             val key = collectStylableUpdates(node, rules, matchKeys, reader, warn, ancestors, precedingSibling, out)
             // Recurse into children, tracking ancestor stack and preceding-sibling key.
-            val childAncestors = if (key != null) listOf(key) + ancestors else ancestors
+            val childAncestors =
+                if (key != null) {
+                    listOf(key) + ancestors
+                } else {
+                    ancestors
+                }
             var prevSiblingKey: ElementMatchKey? = null
             for (child in node.children) {
                 collectCascadeUpdates(

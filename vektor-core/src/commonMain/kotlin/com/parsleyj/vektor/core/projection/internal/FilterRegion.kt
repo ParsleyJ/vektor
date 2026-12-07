@@ -38,7 +38,9 @@ internal fun resolveFilterRegion(
     bbox: Rect,
     viewport: Rect?,
 ): Rect? {
-    if (filter.x == null && filter.y == null && filter.width == null && filter.height == null) return null
+    if (filter.x == null && filter.y == null && filter.width == null && filter.height == null) {
+        return null
+    }
     return when (filter.filterUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
             Rect(
@@ -133,13 +135,28 @@ internal fun subComponent(
     length ?: return null
     return when (ctx.primitiveUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
-            val extent = if (horizontal) ctx.bbox.width else ctx.bbox.height
-            val origin = if (horizontal) ctx.bbox.x else ctx.bbox.y
+            val extent =
+                if (horizontal) {
+                    ctx.bbox.width
+                } else {
+                    ctx.bbox.height
+                }
+            val origin =
+                if (horizontal) {
+                    ctx.bbox.x
+                } else {
+                    ctx.bbox.y
+                }
             origin + obbFraction(length, 0f) * extent
         }
 
         FilterUnits.USER_SPACE_ON_USE -> {
-            val vp = if (horizontal) ctx.viewport?.width else ctx.viewport?.height
+            val vp =
+                if (horizontal) {
+                    ctx.viewport?.width
+                } else {
+                    ctx.viewport?.height
+                }
             length.resolve(LengthContext(viewportRefLength = vp ?: 0f, fontSize = 16f))
         }
     }

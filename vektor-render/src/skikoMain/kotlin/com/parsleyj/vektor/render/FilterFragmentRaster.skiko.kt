@@ -48,7 +48,9 @@ internal fun rasterizeFragment(
 ): Image? {
     val w = ceil(region.width * deviceScale).toInt().coerceAtMost(MAX_FRAGMENT_DIM)
     val h = ceil(region.height * deviceScale).toInt().coerceAtMost(MAX_FRAGMENT_DIM)
-    if (w <= 0 || h <= 0) return null
+    if (w <= 0 || h <= 0) {
+        return null
+    }
     val bitmap = ImageBitmap(w, h)
     val canvas = Canvas(bitmap)
     CanvasDrawScope().draw(

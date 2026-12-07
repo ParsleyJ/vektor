@@ -46,7 +46,9 @@ public fun PathData.pointAtLength(t: Float): Point {
     val flat = flatten(this)
     val total = flat.total()
     val sentinel = flat.startPointOrOrigin()
-    if (total <= 0f) return sentinel
+    if (total <= 0f) {
+        return sentinel
+    }
     val target = t.coerceIn(0f, 1f) * total
     return flat.pointAt(target, sentinel)
 }
@@ -87,7 +89,9 @@ public fun PathData.tangentAtLength(t: Float): Point {
     val flat = flatten(this)
     val total = flat.total()
     val sentinel = flat.startPointOrOrigin()
-    if (total <= 0f) return Point(1f, 0f)
+    if (total <= 0f) {
+        return Point(1f, 0f)
+    }
     val target = t.coerceIn(0f, 1f) * total
     return flat.frameAt(target, sentinel).tangent
 }
@@ -107,7 +111,9 @@ public fun PathData.frameAtLength(t: Float): PathFrame {
     val flat = flatten(this)
     val total = flat.total()
     val sentinel = flat.startPointOrOrigin()
-    if (total <= 0f) return PathFrame(sentinel, Point(1f, 0f))
+    if (total <= 0f) {
+        return PathFrame(sentinel, Point(1f, 0f))
+    }
     val target = t.coerceIn(0f, 1f) * total
     return flat.frameAt(target, sentinel)
 }
@@ -246,7 +252,9 @@ private class FlattenedPath {
         fallback: Point,
     ): PathFrame {
         val totalChords = chords.size / 4
-        if (totalChords == 0) return PathFrame(fallback, Point(1f, 0f))
+        if (totalChords == 0) {
+            return PathFrame(fallback, Point(1f, 0f))
+        }
         var running = 0f
         // Track the last non-zero chord direction for the past-end boundary.
         var lastDx = 0f
@@ -289,7 +297,12 @@ private class FlattenedPath {
         return PathFrame(lastPoint, tangent)
     }
 
-    fun startPointOrOrigin(): Point = if (hasMove) Point(firstMoveX, firstMoveY) else Point(0f, 0f)
+    fun startPointOrOrigin(): Point =
+        if (hasMove) {
+            Point(firstMoveX, firstMoveY)
+        } else {
+            Point(0f, 0f)
+        }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

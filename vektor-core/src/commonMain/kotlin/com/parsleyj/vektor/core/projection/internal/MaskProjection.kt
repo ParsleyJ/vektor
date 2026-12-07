@@ -113,13 +113,17 @@ internal object MaskProjection {
                 is MaskValue.Ref -> mask.id
             }
         val visited = scope.visited
-        if (refId in visited) return MaskResolution.None
+        if (refId in visited) {
+            return MaskResolution.None
+        }
         val maskNode = scope.doc.maskById(refId) ?: return MaskResolution.None
         val nextVisited = visited + refId
         val region = computeRegion(maskNode, targetBounds, fontSize)
         val contentCtm = computeContentCtm(maskNode.maskContentUnits, targetBounds)
         val renderables = lowerMaskChildren(maskNode, nextVisited, contentCtm, scope)
-        if (renderables.isEmpty()) return MaskResolution.Hidden
+        if (renderables.isEmpty()) {
+            return MaskResolution.Hidden
+        }
         val maskType = maskNode.style.maskType ?: maskTypeProp.resolvedDefault
         val spec = MaskSpec(content = renderables.toPersistentList(), region = region, maskType = maskType)
         return MaskResolution.Masked(spec)
@@ -170,7 +174,11 @@ internal object MaskProjection {
     ): Float {
         length ?: return default
         val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
-        return if (length.unit == LengthUnit.PERCENT) origin + resolved else origin + resolved * axisLength
+        return if (length.unit == LengthUnit.PERCENT) {
+            origin + resolved
+        } else {
+            origin + resolved * axisLength
+        }
     }
 
     /**
@@ -185,7 +193,11 @@ internal object MaskProjection {
     ): Float {
         length ?: return default
         val resolved = length.resolve(LengthContext(viewportRefLength = axisLength, fontSize = fontSize))
-        return if (length.unit == LengthUnit.PERCENT) resolved else resolved * axisLength
+        return if (length.unit == LengthUnit.PERCENT) {
+            resolved
+        } else {
+            resolved * axisLength
+        }
     }
 
     /**

@@ -22,7 +22,9 @@ internal fun parsePath(
 ): SvgPath {
     val d = ctx.readPathDataAttr()
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node = Build.path(d = d, style = common.style, transform = common.transform, id = common.id)
     ctx.record(node.nodeId, name, common)
     return node
@@ -36,7 +38,9 @@ internal fun parseCircle(
     val cy = ctx.readCoordAttr("cy", ViewportAxis.VERTICAL) ?: 0f
     val r = ctx.readCoordAttr("r", ViewportAxis.DIAGONAL) ?: 0f
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node = Build.circle(cx = cx, cy = cy, r = r, style = common.style, transform = common.transform, id = common.id)
     ctx.record(node.nodeId, name, common)
     return node
@@ -55,7 +59,9 @@ internal fun parseRect(
     val rx = ctx.readCoordAttr("rx", ViewportAxis.HORIZONTAL)
     val ry = ctx.readCoordAttr("ry", ViewportAxis.VERTICAL)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node =
         Build.rect(
             x = x,
@@ -86,7 +92,9 @@ internal fun parseEllipse(
     rx?.let { ctx.warnIfNegative("rx", it) }
     ry?.let { ctx.warnIfNegative("ry", it) }
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node =
         Build.ellipse(
             cx = cx,
@@ -110,7 +118,9 @@ internal fun parseLine(
     val x2 = ctx.readCoordAttr("x2", ViewportAxis.HORIZONTAL) ?: 0f
     val y2 = ctx.readCoordAttr("y2", ViewportAxis.VERTICAL) ?: 0f
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node =
         Build.line(
             x1 = x1,
@@ -131,7 +141,9 @@ internal fun parsePolygon(
 ): SvgPolygon {
     val points = readPointsAttr(ctx)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node =
         Build.polygon(
             points = points.toPersistentList(),
@@ -149,7 +161,9 @@ internal fun parsePolyline(
 ): SvgPolyline {
     val points = readPointsAttr(ctx)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     val node =
         Build.polyline(
             points = points.toPersistentList(),

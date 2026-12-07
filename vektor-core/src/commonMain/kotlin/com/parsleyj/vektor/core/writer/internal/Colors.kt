@@ -19,12 +19,19 @@ internal fun color(c: Color): String =
 
 private fun hexColor(c: Color.Resolved): String? {
     val bytes = listOf(c.r, c.g, c.b, c.a).map { exactByte(it) ?: return null }
-    val hex = if (c.a == 1f) bytes.take(3) else bytes
+    val hex =
+        if (c.a == 1f) {
+            bytes.take(3)
+        } else {
+            bytes
+        }
     return hex.joinToString("", prefix = "#") { it.toString(16).padStart(2, '0') }
 }
 
 private fun exactByte(channel: Float): Int? {
-    if (!channel.isFinite()) return null
+    if (!channel.isFinite()) {
+        return null
+    }
     val n = (channel * BYTE_MAX).roundToInt()
     return n.takeIf { it in 0..BYTE_MAX.toInt() && it / BYTE_MAX == channel }
 }

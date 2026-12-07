@@ -40,7 +40,12 @@ internal fun parseText(
             else -> LengthAdjust.SPACING
         }
     val common = ctx.readCommonStylable()
-    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, name)
+    val runs =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseTextRuns(ctx, name)
+        }
     val node =
         Build.text(
             x = xs.firstOrNull() ?: 0f,
@@ -77,7 +82,9 @@ private fun parseTextRuns(
         when (ctx.pull.event) {
             XmlEvent.TEXT -> {
                 val collapsed = collapseTextWhitespace(ctx.pull.text)
-                if (collapsed.isNotBlank()) runs += SvgTextRun.Text(collapsed)
+                if (collapsed.isNotBlank()) {
+                    runs += SvgTextRun.Text(collapsed)
+                }
             }
 
             XmlEvent.START -> {
@@ -104,7 +111,9 @@ private fun parseTextRuns(
                             "skipping <${ctx.pull.name}> inside <$parentName>",
                             source = ctx.currentLoc(),
                         )
-                        if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(ctx.pull.name)
+                        if (!ctx.pull.selfClose) {
+                            ctx.skipToMatchingEnd(ctx.pull.name)
+                        }
                     }
                 }
             }
@@ -139,7 +148,12 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
             else -> LengthAdjust.SPACING
         }
     val style = ctx.readStyleAttrs()
-    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "tspan")
+    val runs =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseTextRuns(ctx, "tspan")
+        }
     return SvgTextRun.Tspan(
         x = xs.firstOrNull(),
         y = ys.firstOrNull(),
@@ -173,7 +187,9 @@ private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
     val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
     val style = ctx.readStyleAttrs()
     val href = ctx.readHrefAttr()?.removePrefix("#") ?: ""
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd("tref")
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd("tref")
+    }
     return SvgTextRun.Tref(
         href = href,
         x = x,
@@ -210,7 +226,12 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
     ctx.pull.attribute("method")
     ctx.pull.attribute("spacing")
     val style = ctx.readStyleAttrs()
-    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "textPath")
+    val runs =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseTextRuns(ctx, "textPath")
+        }
     return SvgTextRun.TextPath(
         href = href,
         startOffset = startOffset,
@@ -236,7 +257,12 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
 private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
     val href = ctx.readHrefAttr()
     val style = ctx.readStyleAttrs()
-    val runs = if (ctx.pull.selfClose) emptyList() else parseTextRuns(ctx, "a")
+    val runs =
+        if (ctx.pull.selfClose) {
+            emptyList()
+        } else {
+            parseTextRuns(ctx, "a")
+        }
     return SvgTextRun.Tspan(
         x = null,
         y = null,
@@ -258,12 +284,18 @@ private fun collapseTextWhitespace(raw: String): String =
 
 /** Trim the WHOLE element's leading/trailing space (first/last literal run). */
 private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
-    if (runs.isEmpty()) return runs
+    if (runs.isEmpty()) {
+        return runs
+    }
     val out = runs.toMutableList()
     when (val first = out.first()) {
         is SvgTextRun.Text -> {
             val trimmed = first.content.trimStart()
-            if (trimmed.isEmpty()) out.removeAt(0) else out[0] = SvgTextRun.Text(trimmed)
+            if (trimmed.isEmpty()) {
+                out.removeAt(0)
+            } else {
+                out[0] = SvgTextRun.Text(trimmed)
+            }
         }
 
         is SvgTextRun.Tspan -> {
@@ -284,7 +316,9 @@ private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {
             Unit
         }
     }
-    if (out.isEmpty()) return out
+    if (out.isEmpty()) {
+        return out
+    }
     when (val last = out.last()) {
         is SvgTextRun.Text -> {
             val trimmed = last.content.trimEnd()

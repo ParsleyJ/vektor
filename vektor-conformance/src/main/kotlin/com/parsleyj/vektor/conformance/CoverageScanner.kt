@@ -96,7 +96,9 @@ private fun testSourceFiles(repoRoot: File): List<File> {
 private fun File.isUnderTestSourceSet(): Boolean {
     val segments = invariantSeparatorsPath.split('/')
     val srcIdx = segments.indexOf("src")
-    if (srcIdx < 0 || srcIdx + 1 >= segments.size) return false
+    if (srcIdx < 0 || srcIdx + 1 >= segments.size) {
+        return false
+    }
     return TEST_SOURCE_SET.matches(segments[srcIdx + 1])
 }
 
@@ -111,7 +113,9 @@ fun findRepoRoot(): File? {
     while (dir != null) {
         val hasSettings = File(dir, "settings.gradle.kts").isFile
         val hasCatalog = File(dir, "docs/conformance").isDirectory
-        if (hasSettings && hasCatalog) return dir
+        if (hasSettings && hasCatalog) {
+            return dir
+        }
         dir = dir.parentFile
     }
     return null

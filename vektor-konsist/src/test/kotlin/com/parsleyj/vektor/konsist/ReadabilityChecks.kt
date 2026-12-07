@@ -49,10 +49,12 @@ private val dataTableFiles: Set<String> =
     setOf(
         "$CORE_PATH/paint/internal/CssNamedColors.kt", // CSS named-color keywords and channel values.
         "$CORE_PATH/projection/internal/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
-        // Literal Kotlin source fragments used to generate builder twins.
-        "vektor-build-ksp/src/main/kotlin/com/parsleyj/vektor/buildksp/BuildTwinsProcessor.kt",
     )
 
+private const val BUILD_TWINS_PROCESSOR_PATH: String =
+    "vektor-build-ksp/src/main/kotlin/com/parsleyj/vektor/buildksp/BuildTwinsProcessor.kt"
+
+private val codeGenerationFunctions: Set<String> = setOf("append", "appendLine", "buildString")
 private val structuralNumbers: Set<Double> = setOf(0.0, 1.0, -1.0, 2.0, 0.5)
 
 internal fun magicLiterals(source: Source): List<Finding> {
@@ -62,7 +64,7 @@ internal fun magicLiterals(source: Source): List<Finding> {
     return source.psi.collectDescendantsOfType<KtExpression>().mapNotNull { literal ->
         val magic =
             when (literal) {
-                is KtStringTemplateExpression -> literal.entries.isNotEmpty() && !isDiagnosticMessage(source, literal)
+                is KtStringTemplateExpression -> literal.entries.isNotEmpty() && !isExemptStringArgument(source, literal)
                 is KtConstantExpression -> source.path !in geometryFiles && isMagicNumber(literal)
                 else -> false
             }
@@ -77,29 +79,67 @@ internal fun magicLiterals(source: Source): List<Finding> {
 private val diagnosticFunctions: Set<String> = setOf("error", "require", "check", "requireNotNull", "checkNotNull")
 private val exceptionName: Regex = Regex("(?:[A-Z].*)?(?:Exception|Error|Throwable)")
 
-private fun isDiagnosticMessage(
+private fun isExemptStringArgument(
     source: Source,
-    message: KtStringTemplateExpression,
+    literal: KtStringTemplateExpression,
 ): Boolean {
+    val diagnosticCall = stringArgumentCall(literal)
+    if (diagnosticCall != null && isDiagnosticCall(source, diagnosticCall)) {
+        return true
+    }
+    if (source.path != BUILD_TWINS_PROCESSOR_PATH) {
+        return false
+    }
+    val generationCall = stringArgumentCall(literal, includeIfBranches = true) ?: return false
+    val name = importedName(source, generationCall.calleeExpression?.text.orEmpty()).substringAfterLast('.')
+    return name in codeGenerationFunctions
+}
+
+private fun stringArgumentCall(
+    message: KtStringTemplateExpression,
+    includeIfBranches: Boolean = false,
+): KtCallElement? {
     val argument =
         message.parentsWithSelf
             .zipWithNext()
             .takeWhile { (child, parent) ->
                 when (parent) {
-                    is KtBinaryExpression -> parent.operationToken == KtTokens.PLUS
+                    is KtBinaryExpression -> {
+                        parent.operationToken == KtTokens.PLUS
+                    }
 
-                    is KtBlockExpression -> parent.statements.lastOrNull() == child && parent.parent is KtFunctionLiteral
+                    is KtBlockExpression -> {
+                        parent.statements.lastOrNull() == child &&
+                            (parent.parent is KtFunctionLiteral || (includeIfBranches && isIfBranch(parent.parent)))
+                    }
 
                     is KtParenthesizedExpression, is KtLambdaExpression, is KtFunctionLiteral,
                     is KtStringTemplateEntry, is KtStringTemplateExpression,
-                    -> true
+                    -> {
+                        true
+                    }
 
-                    else -> false
+                    is KtIfExpression -> {
+                        includeIfBranches && isIfBranch(child)
+                    }
+
+                    else -> {
+                        includeIfBranches && isIfBranch(parent)
+                    }
                 }
             }.lastOrNull()
             ?.second ?: message
-    val valueArgument = argument.parent as? KtValueArgument ?: return false
-    val call = valueArgument.getStrictParentOfType<KtCallElement>() ?: return false
+    val valueArgument = argument.parent as? KtValueArgument ?: return null
+    return valueArgument.getStrictParentOfType<KtCallElement>()
+}
+
+private fun isIfBranch(element: org.jetbrains.kotlin.com.intellij.psi.PsiElement): Boolean =
+    element.node.elementType == KtNodeTypes.THEN || element.node.elementType == KtNodeTypes.ELSE
+
+private fun isDiagnosticCall(
+    source: Source,
+    call: KtCallElement,
+): Boolean {
     val site = (call.parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression == call }
     val name = importedName(source, call.calleeExpression?.text.orEmpty())
     val qualifiedName = site?.let { "${it.receiverExpression.text}.$name" } ?: name

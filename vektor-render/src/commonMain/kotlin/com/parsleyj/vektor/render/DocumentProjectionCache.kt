@@ -85,7 +85,9 @@ internal class DocumentProjectionCache(
         key: DocProjectionKey,
         fontResolver: Any? = null,
     ): List<Renderable>? {
-        if (maxEntries == 0) return null
+        if (maxEntries == 0) {
+            return null
+        }
         return synchronized(lock) {
             val entry = touchEntry(key)?.takeIf { !it.dependsOnFonts || it.fontResolver == fontResolver }
             if (entry == null) {

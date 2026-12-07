@@ -44,10 +44,14 @@ internal fun parseCssFilterFunctions(
     warn: (String) -> Unit,
 ): ImmutableList<FilterPrimitive>? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
 
     val items = tokenizeFunctionList(trimmed)
-    if (items.isEmpty()) return null
+    if (items.isEmpty()) {
+        return null
+    }
 
     val primitives = mutableListOf<FilterPrimitive>()
     for ((name, args) in items) {
@@ -423,7 +427,9 @@ private fun resolveLengthToUserUnits(token: String): Float? {
  */
 private fun parseAmount(token: String): Float? {
     val trimmed = token.trim()
-    if (trimmed.isEmpty()) return null
+    if (trimmed.isEmpty()) {
+        return null
+    }
     return if (trimmed.endsWith("%")) {
         trimmed.dropLast(1).toFloatOrNull()?.div(100f)
     } else {
@@ -447,7 +453,9 @@ private fun parseOptionalAmount(
     context: String,
 ): Float? {
     val trimmed = args.trim()
-    if (trimmed.isEmpty()) return default
+    if (trimmed.isEmpty()) {
+        return default
+    }
     val value = parseAmount(trimmed)
     if (value == null) {
         warn("$context(): cannot parse amount '$trimmed'")

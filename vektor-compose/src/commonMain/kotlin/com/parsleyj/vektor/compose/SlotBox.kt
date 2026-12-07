@@ -85,7 +85,9 @@ internal fun SlotBox(
         val childConstraints = Constraints.fixed(placement.widthPx, placement.heightPx)
         val placeables = measurables.map { it.measure(childConstraints) }
         layout(placement.widthPx, placement.heightPx) {
-            for (placeable in placeables) placeable.place(0, 0)
+            for (placeable in placeables) {
+                placeable.place(0, 0)
+            }
         }
     }
 }

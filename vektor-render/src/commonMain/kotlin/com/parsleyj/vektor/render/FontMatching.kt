@@ -45,7 +45,9 @@ private class FamilyList(
             } else {
                 token.replace(whitespace, " ")
             }
-        if (name.isNotEmpty()) names += name
+        if (name.isNotEmpty()) {
+            names += name
+        }
         start = end + 1
     }
 }
@@ -75,13 +77,19 @@ internal fun matchFontFamily(
     resolver: FontResolver?,
 ): FontMatch {
     val names = raw?.let(::parseFontFamilyList).orEmpty()
-    if (resolver == null) return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), false)
+    if (resolver == null) {
+        return FontMatch(names.firstNotNullOfOrNull(::genericFontFamily) ?: FontFamily.Default, emptyList(), false)
+    }
     val missed = mutableListOf<String>()
     for (name in names) {
         val supplied = resolver.resolve(name, weight, style)
         val generic = genericFontFamily(name)
-        if (supplied != null) return FontMatch(supplied, missed, generic == null)
-        if (generic != null) return FontMatch(generic, missed, false)
+        if (supplied != null) {
+            return FontMatch(supplied, missed, generic == null)
+        }
+        if (generic != null) {
+            return FontMatch(generic, missed, false)
+        }
         missed += name
     }
     return FontMatch(FontFamily.Default, missed, false)

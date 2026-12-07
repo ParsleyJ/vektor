@@ -307,7 +307,7 @@ internal object FilterProjection {
             // sampling is not clipped by the layer rect. A disabled (in-error)
             // primitive applies no effect, so it needs no outset (issue #204).
             is RenderEffectSpec.ConvolveMatrix -> {
-                if (spec.disabled) Pair(0f, 0f) else Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
+                convolutionPadding(spec)
             }
 
             // Compositing ops combine inputs in place; each input's own spread
@@ -358,5 +358,12 @@ internal object FilterProjection {
             RenderEffectSpec.Tile -> {
                 Pair(0f, 0f)
             }
+        }
+
+    private fun convolutionPadding(spec: RenderEffectSpec.ConvolveMatrix): Pair<Float, Float> =
+        if (spec.disabled) {
+            Pair(0f, 0f)
+        } else {
+            Pair(spec.orderX.toFloat(), spec.orderY.toFloat())
         }
 }

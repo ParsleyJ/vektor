@@ -54,7 +54,9 @@ private val TEXT_DECORATION_KEYWORDS = listOf("underline", "overline", "line-thr
  */
 internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
     val s = raw.trim().lowercase()
-    if (s.isEmpty()) return null
+    if (s.isEmpty()) {
+        return null
+    }
 
     val hasKnownKeyword = TEXT_DECORATION_KEYWORDS.any { s.contains(it) }
 
@@ -66,11 +68,20 @@ internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
     for (token in tokens) {
         when (token) {
             "underline" -> underline = true
+
             "overline" -> overline = true
+
             "line-through" -> lineThrough = true
+
             "none" -> Unit
+
             "blink" -> Unit
-            else -> return if (hasKnownKeyword) TextDecoration.NONE else null
+
+            else -> return if (hasKnownKeyword) {
+                TextDecoration.NONE
+            } else {
+                null
+            }
         }
     }
 
@@ -103,8 +114,12 @@ internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
  */
 internal fun parseSvgLetterSpacing(raw: String): Float? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
-    if (trimmed.equals("normal", ignoreCase = true)) return 0f
+    if (trimmed.isEmpty()) {
+        return null
+    }
+    if (trimmed.equals("normal", ignoreCase = true)) {
+        return 0f
+    }
     val length = parseSvgLength(trimmed) ?: return null
     return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
 }
@@ -135,8 +150,12 @@ internal fun parseSvgLetterSpacing(raw: String): Float? {
  */
 internal fun parseSvgWordSpacing(raw: String): Float? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return null
-    if (trimmed.equals("normal", ignoreCase = true)) return 0f
+    if (trimmed.isEmpty()) {
+        return null
+    }
+    if (trimmed.equals("normal", ignoreCase = true)) {
+        return 0f
+    }
     val length = parseSvgLength(trimmed) ?: return null
     return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
 }

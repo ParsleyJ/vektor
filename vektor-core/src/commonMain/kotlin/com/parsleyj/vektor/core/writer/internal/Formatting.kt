@@ -16,7 +16,12 @@ import com.parsleyj.vektor.core.path.PathData
  * [NON_FINITE_MARK], and [serialize] drops and reports any attribute
  * holding it.
  */
-internal fun num(v: Float): String = if (v.isFinite()) v.toString().removeSuffix(".0") else NON_FINITE_MARK
+internal fun num(v: Float): String =
+    if (v.isFinite()) {
+        v.toString().removeSuffix(".0")
+    } else {
+        NON_FINITE_MARK
+    }
 
 /**
  * U+FFFF is not an XML character, so no valid value holds it; an authored
@@ -42,7 +47,12 @@ internal fun length(l: Length): String =
         }
 
 /** `matrix(...)`, or null for the identity (the attribute is then omitted). */
-internal fun transform(a: Affine): String? = if (a == Affine.identity()) null else matrix(a)
+internal fun transform(a: Affine): String? =
+    if (a == Affine.identity()) {
+        null
+    } else {
+        matrix(a)
+    }
 
 internal fun matrix(a: Affine): String = "matrix(${numList(listOf(a.a, a.b, a.c, a.d, a.e, a.f))})"
 
@@ -52,7 +62,9 @@ internal fun points(ps: List<Point>): String = ps.joinToString(" ") { "${num(it.
 
 /** The attribute value, or null for the default (`xMidYMid meet`), which is then omitted. */
 internal fun preserveAspectRatio(par: PreserveAspectRatio): String? {
-    if (par == PreserveAspectRatio.DEFAULT) return null
+    if (par == PreserveAspectRatio.DEFAULT) {
+        return null
+    }
     val align =
         when (par.align) {
             ParAlignment.NONE -> "none"
@@ -85,7 +97,17 @@ internal fun pathData(d: PathData): String =
     }
 
 private fun arc(c: PathCommand.ArcTo): String {
-    val large = if (c.largeArc) "1" else "0"
-    val sweep = if (c.sweep) "1" else "0"
+    val large =
+        if (c.largeArc) {
+            "1"
+        } else {
+            "0"
+        }
+    val sweep =
+        if (c.sweep) {
+            "1"
+        } else {
+            "0"
+        }
     return "A ${numList(listOf(c.rx, c.ry, degrees(c.xAxisRotation)))} $large $sweep ${num(c.x)} ${num(c.y)}"
 }

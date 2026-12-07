@@ -184,7 +184,12 @@ private fun resolveLayers(
             is MaskProjection.MaskResolution.Masked -> mask.spec
         }
     return ContainerLayers(
-        bounds = if (effect != null) FilterProjection.outsetBounds(childBounds, effect) else childBounds,
+        bounds =
+            if (effect != null) {
+                FilterProjection.outsetBounds(childBounds, effect)
+            } else {
+                childBounds
+            },
         clip = clipDefinition,
         effect = effect,
         mask = maskSpec,
@@ -264,5 +269,9 @@ private fun resolveViewportFill(
             onIssue = scope.onIssue,
             visited = emptySet(),
         )
-    return if (resolved == ResolvedPaint.None) null else resolved
+    return if (resolved == ResolvedPaint.None) {
+        null
+    } else {
+        resolved
+    }
 }

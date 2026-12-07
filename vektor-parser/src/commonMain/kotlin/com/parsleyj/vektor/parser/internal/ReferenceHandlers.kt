@@ -29,7 +29,9 @@ internal fun parseUse(
     val width = ctx.readAttr("width", ::parseSvgFloat)
     val height = ctx.readAttr("height", ::parseSvgFloat)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     if (rawHref == null) {
         ctx.recordIssue(
             Severity.Warning,
@@ -74,7 +76,9 @@ internal fun parseImage(
     val height = ctx.readAttr("height", ::parseSvgFloat)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
     val common = ctx.readCommonStylable()
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     if (rawHref == null) {
         ctx.recordIssue(
             Severity.Warning,

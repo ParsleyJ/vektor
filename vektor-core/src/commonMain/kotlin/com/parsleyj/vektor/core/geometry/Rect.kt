@@ -66,7 +66,9 @@ public data class Rect(
         val t = maxOf(y, other.y)
         val r = minOf(right, other.right)
         val b = minOf(bottom, other.bottom)
-        if (r <= l || b <= t) return null
+        if (r <= l || b <= t) {
+            return null
+        }
         return Rect(l, t, r - l, b - t)
     }
 

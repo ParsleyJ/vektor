@@ -26,7 +26,9 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
     // parseConvolveOrder already returns (3, 3, true) on any error path, so
     // orderX/orderY are safe to use as-is in subsequent parsing steps.
     val (orderX, orderY, orderInError) = parseConvolveOrder(ctx.pull.attribute("order"))
-    if (orderInError) inError = true
+    if (orderInError) {
+        inError = true
+    }
 
     // --- kernelMatrix ---
     val (kernel, kernelInError) =
@@ -35,7 +37,9 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
             orderX,
             orderY,
         )
-    if (kernelInError) inError = true
+    if (kernelInError) {
+        inError = true
+    }
 
     // --- divisor ---
     val divisorAttr = ctx.pull.attribute("divisor")
@@ -92,11 +96,17 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
  */
 private fun parseConvolveOrder(raw: String?): Triple<Int, Int, Boolean> {
     val tokens = tokenizeValues(raw)
-    if (tokens.isEmpty()) return Triple(3, 3, false)
+    if (tokens.isEmpty()) {
+        return Triple(3, 3, false)
+    }
     return when (tokens.size) {
         1 -> {
             val n = tokens[0].toIntOrNull()
-            if (n == null || n <= 0) Triple(3, 3, true) else Triple(n, n, false)
+            if (n == null || n <= 0) {
+                Triple(3, 3, true)
+            } else {
+                Triple(n, n, false)
+            }
         }
 
         2 -> {
@@ -129,15 +139,23 @@ private fun parseConvolveKernel(
     orderY: Int,
 ): Pair<List<Float>, Boolean> {
     val tokens = tokenizeValues(raw)
-    if (tokens.isEmpty()) return Pair(emptyList(), true)
+    if (tokens.isEmpty()) {
+        return Pair(emptyList(), true)
+    }
     val floats = mutableListOf<Float>()
     for (token in tokens) {
         val f = token.toFloatOrNull()
-        if (f == null) return Pair(floats, true)
+        if (f == null) {
+            return Pair(floats, true)
+        }
         floats += f
     }
     val expectedSize = orderX * orderY
-    return if (floats.size != expectedSize) Pair(floats, true) else Pair(floats, false)
+    return if (floats.size != expectedSize) {
+        Pair(floats, true)
+    } else {
+        Pair(floats, false)
+    }
 }
 
 /**
@@ -165,7 +183,11 @@ private fun resolveConvolveDivisor(
         // Present but unparseable — treat as absent and fall through.
     }
     val sum = kernel.sum()
-    return if (sum == 0f) 1f else sum
+    return if (sum == 0f) {
+        1f
+    } else {
+        sum
+    }
 }
 
 /**
@@ -182,7 +204,9 @@ private fun resolveConvolveTarget(
     onError: () -> Unit,
 ): Int {
     val default = order / 2
-    if (raw == null) return default
+    if (raw == null) {
+        return default
+    }
     val parsed = raw.toIntOrNull()
     return if (parsed == null || parsed < 0 || parsed >= order) {
         onError()

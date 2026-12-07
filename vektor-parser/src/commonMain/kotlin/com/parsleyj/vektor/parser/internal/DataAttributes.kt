@@ -27,7 +27,11 @@ internal fun ParseContext.readDataAttributes(): ImmutableMap<String, String> {
             entries[name.removePrefix(DATA_PREFIX)] = pull.attributeValue(i)
         }
     }
-    return if (entries.isEmpty()) persistentMapOf() else entries.toPersistentMap()
+    return if (entries.isEmpty()) {
+        persistentMapOf()
+    } else {
+        entries.toPersistentMap()
+    }
 }
 
 /**
@@ -43,10 +47,14 @@ internal fun applyDataAttributes(
     ctx: ParseContext,
     root: SvgSvg,
 ): SvgSvg {
-    if (ctx.dataAttrs.isEmpty()) return root
+    if (ctx.dataAttrs.isEmpty()) {
+        return root
+    }
     var doc = Build.document(root)
     for ((nodeId, map) in ctx.dataAttrs) {
-        if (doc.findById(nodeId) != null) doc = doc.set(nodeId, Attributes.Data, map)
+        if (doc.findById(nodeId) != null) {
+            doc = doc.set(nodeId, Attributes.Data, map)
+        }
     }
     return doc.root
 }

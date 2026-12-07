@@ -40,7 +40,9 @@ internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
     val result = mutableListOf<Float>()
     for (token in tokens) {
         val v = parseSvgNumber(token) ?: return null
-        if (v < 0f) return null
+        if (v < 0f) {
+            return null
+        }
         result.add(v)
     }
     return result.toPersistentList()

@@ -154,6 +154,8 @@ internal fun parseView(
     val id = ctx.readIdAttr()
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
-    if (!ctx.pull.selfClose) ctx.skipToMatchingEnd(name)
+    if (!ctx.pull.selfClose) {
+        ctx.skipToMatchingEnd(name)
+    }
     return Build.view(id = id, viewBox = viewBox, preserveAspectRatio = preserveAspectRatio)
 }

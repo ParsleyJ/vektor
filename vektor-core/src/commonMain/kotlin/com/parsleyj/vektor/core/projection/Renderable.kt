@@ -124,7 +124,9 @@ public fun List<Renderable>.walk(
  */
 public fun List<Renderable>.anyNode(predicate: (node: Renderable) -> Boolean): Boolean {
     for (node in this) {
-        if (predicate(node)) return true
+        if (predicate(node)) {
+            return true
+        }
         val found =
             when (node) {
                 is Container -> node.children.anyNode(predicate)
@@ -135,7 +137,9 @@ public fun List<Renderable>.anyNode(predicate: (node: Renderable) -> Boolean): B
                 is SlotMarker,
                 -> false
             }
-        if (found) return true
+        if (found) {
+            return true
+        }
     }
     return false
 }

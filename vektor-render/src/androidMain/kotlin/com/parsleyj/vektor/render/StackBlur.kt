@@ -21,7 +21,9 @@ internal fun stackBlurArgb(
     height: Int,
     radius: Int,
 ) {
-    if (radius <= 0 || width <= 0 || height <= 0) return
+    if (radius <= 0 || width <= 0 || height <= 0) {
+        return
+    }
     stackBlurArgbHorizontal(pixels, width, height, radius)
     stackBlurArgbVertical(pixels, width, height, radius)
 }
@@ -36,9 +38,13 @@ private fun stackBlurArgbHorizontal(
     val rowBuf = IntArray(width)
     for (y in 0 until height) {
         val base = y * width
-        for (i in 0 until width) rowBuf[i] = pixels[base + i]
+        for (i in 0 until width) {
+            rowBuf[i] = pixels[base + i]
+        }
         blurRow(rowBuf, width, radius, diameter)
-        for (i in 0 until width) pixels[base + i] = rowBuf[i]
+        for (i in 0 until width) {
+            pixels[base + i] = rowBuf[i]
+        }
     }
 }
 
@@ -51,9 +57,13 @@ private fun stackBlurArgbVertical(
     val diameter = 2 * radius + 1
     val colBuf = IntArray(height)
     for (x in 0 until width) {
-        for (i in 0 until height) colBuf[i] = pixels[i * width + x]
+        for (i in 0 until height) {
+            colBuf[i] = pixels[i * width + x]
+        }
         blurRow(colBuf, height, radius, diameter)
-        for (i in 0 until height) pixels[i * width + x] = colBuf[i]
+        for (i in 0 until height) {
+            pixels[i * width + x] = colBuf[i]
+        }
     }
 }
 
@@ -109,5 +119,7 @@ private fun blurRow(
         sumB += enteringPx and 0xFF
     }
 
-    for (i in 0 until len) row[i] = out[i]
+    for (i in 0 until len) {
+        row[i] = out[i]
+    }
 }

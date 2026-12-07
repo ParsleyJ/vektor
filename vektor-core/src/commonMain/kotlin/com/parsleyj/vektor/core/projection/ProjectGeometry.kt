@@ -262,7 +262,12 @@ internal class BasicShapesProjectGeometry(
         ctx: ProjectionContext,
         parentCtm: Affine,
         visited: Set<String>,
-    ): Renderable? = if (ctx.isSlot(node)) slotMarker(node, ctx, parentCtm, visited) else projectNode(node, ctx, parentCtm, visited)
+    ): Renderable? =
+        if (ctx.isSlot(node)) {
+            slotMarker(node, ctx, parentCtm, visited)
+        } else {
+            projectNode(node, ctx, parentCtm, visited)
+        }
 
     /**
      * Project [node] as a [SlotMarker]: the Compose adapter replaces
@@ -310,7 +315,9 @@ internal class BasicShapesProjectGeometry(
         // subtype narrowing), so `is SvgStylable` is the right idiom here —
         // it gates on capability (has a style) rather than dispatching over
         // the sealed SvgNode hierarchy.
-        if (node is SvgStylable && node.style.resolved().display == Display.None) return null
+        if (node is SvgStylable && node.style.resolved().display == Display.None) {
+            return null
+        }
         val scope = ProjectionScope(ctx, parentCtm, visited, lowering)
         return when (node) {
             // Definitional nodes: their content is reached only through
@@ -517,7 +524,9 @@ private fun projectText(
 ): TextLike? {
     val flattened = TextFlattening.flatten(node, scope.doc, scope.onIssue)
     val runs = flattened.runs
-    if (runs.isEmpty()) return null
+    if (runs.isEmpty()) {
+        return null
+    }
     val resolved = node.style.resolved()
     val anchor = Point(node.x, node.y)
     val estimate = TextFlattening.estimatedBounds(anchor, runs)

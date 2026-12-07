@@ -61,7 +61,12 @@ internal fun encodeFilter(filter: ImageFilter): ImageFilter = ImageFilter.makeCo
 private val SRGB_TO_LINEAR_LUT: ByteArray =
     ByteArray(256) { v ->
         val c = v / 255f
-        val lin = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+        val lin =
+            if (c <= 0.04045f) {
+                c / 12.92f
+            } else {
+                ((c + 0.055f) / 1.055f).pow(2.4f)
+            }
         (lin * 255f).roundToInt().coerceIn(0, 255).toByte()
     }
 
@@ -69,7 +74,12 @@ private val SRGB_TO_LINEAR_LUT: ByteArray =
 private val LINEAR_TO_SRGB_LUT: ByteArray =
     ByteArray(256) { v ->
         val c = v / 255f
-        val enc = if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1f / 2.4f) - 0.055f
+        val enc =
+            if (c <= 0.0031308f) {
+                c * 12.92f
+            } else {
+                1.055f * c.pow(1f / 2.4f) - 0.055f
+            }
         (enc * 255f).roundToInt().coerceIn(0, 255).toByte()
     }
 

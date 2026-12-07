@@ -49,7 +49,16 @@ internal fun styleAttributes(
 ): List<Pair<String, String>> {
     presentationProps
         .filter { it.get(style) != null && it.cssName !in WRITTEN_PROPERTIES }
-        .forEach { report("drops unsupported property '${it.cssName}'" + if (it.cssName in MARKER_PROPS) MARKER_NOTE else "") }
+        .forEach {
+            report(
+                "drops unsupported property '${it.cssName}'" +
+                    if (it.cssName in MARKER_PROPS) {
+                        MARKER_NOTE
+                    } else {
+                        ""
+                    },
+            )
+        }
     return buildList {
         strokeAndFill(style, report)
         attr("clip-path", style.clipPath?.let { clipPath(it, report) })
@@ -71,7 +80,9 @@ private fun url(
     property: String,
     report: (String) -> Unit,
 ): String? {
-    if (id.none { it == ')' || it.isWhitespace() }) return "url(#$id)"
+    if (id.none { it == ')' || it.isWhitespace() }) {
+        return "url(#$id)"
+    }
     report("drops '$property': its url() target id '$id' holds ')' or whitespace")
     return null
 }
@@ -86,7 +97,16 @@ private fun MutableList<Pair<String, String>>.strokeAndFill(
     attr("stroke-linecap", style.strokeLineCap?.name?.lowercase())
     attr("stroke-linejoin", style.strokeLineJoin?.name?.lowercase())
     attr("stroke-miterlimit", style.strokeMiterLimit?.let(::num))
-    attr("stroke-dasharray", style.strokeDashArray?.let { if (it.isEmpty()) "none" else numList(it) })
+    attr(
+        "stroke-dasharray",
+        style.strokeDashArray?.let {
+            if (it.isEmpty()) {
+                "none"
+            } else {
+                numList(it)
+            }
+        },
+    )
     attr("stroke-dashoffset", style.strokeDashOffset?.let(::num))
     attr("fill-opacity", style.fillOpacity?.let(::num))
     attr("stroke-opacity", style.strokeOpacity?.let(::num))

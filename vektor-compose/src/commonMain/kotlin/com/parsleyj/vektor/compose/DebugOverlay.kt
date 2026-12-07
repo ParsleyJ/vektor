@@ -145,7 +145,12 @@ public fun computeOverlay(
                     out +=
                         OverlayItem(
                             rect = abs.apply(node.localBounds),
-                            label = if (overlay.ids) node.nodeId.raw.toString() else null,
+                            label =
+                                if (overlay.ids) {
+                                    node.nodeId.raw.toString()
+                                } else {
+                                    null
+                                },
                             kind = OverlayKind.NodeBounds,
                         )
                 }
@@ -156,7 +161,12 @@ public fun computeOverlay(
                     out +=
                         OverlayItem(
                             rect = abs.apply(node.localBounds),
-                            label = if (overlay.ids) node.node.id ?: node.nodeId.raw.toString() else null,
+                            label =
+                                if (overlay.ids) {
+                                    node.node.id ?: node.nodeId.raw.toString()
+                                } else {
+                                    null
+                                },
                             kind = OverlayKind.SlotRegion,
                         )
                 }
@@ -170,7 +180,12 @@ public fun computeOverlay(
                     out +=
                         OverlayItem(
                             rect = abs.apply(node.localBounds),
-                            label = if (overlay.ids) node.nodeId.raw.toString() else null,
+                            label =
+                                if (overlay.ids) {
+                                    node.nodeId.raw.toString()
+                                } else {
+                                    null
+                                },
                             kind = OverlayKind.NodeBounds,
                         )
                 }
@@ -228,7 +243,9 @@ private fun drawOverlayLabel(
     color: Color,
 ) {
     val label = item.label ?: return
-    if (textMeasurer == null) return
+    if (textMeasurer == null) {
+        return
+    }
     val style = TextStyle(color = color, fontSize = 10.sp)
     val measured = textMeasurer.measure(label, style)
     val labelTopLeft = Offset(item.rect.x, item.rect.y)

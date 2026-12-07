@@ -136,7 +136,9 @@ internal sealed interface GradientTemplate {
                     gradientCoord(x2, 100f, ctx.refW, ctx.units),
                     gradientCoord(y2, 0f, ctx.refH, ctx.units),
                 )
-            if (from == to) return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+            if (from == to) {
+                return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+            }
             return ResolvedPaint.Linear(
                 from = from,
                 to = to,
@@ -181,7 +183,9 @@ internal sealed interface GradientTemplate {
                 )
                 return ResolvedPaint.None
             }
-            if (radius == 0f) return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+            if (radius == 0f) {
+                return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+            }
             val center =
                 Point(
                     gradientCoord(cx, 50f, ctx.refW, ctx.units),
@@ -205,7 +209,9 @@ internal sealed interface GradientTemplate {
             // Concentric equal circles cannot shade — degenerate like
             // r == 0, so the last stop pads everything.
             val focalRadius = (fr?.let { resolveGradientLength(it, ctx.refDiag, ctx.units) } ?: 0f).coerceAtLeast(0f)
-            if (focal == null && focalRadius == radius) return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+            if (focal == null && focalRadius == radius) {
+                return gradientSolid(ctx.resolvedStops.last(), ctx.alpha)
+            }
             return ResolvedPaint.Radial(
                 center = center,
                 radius = radius,
@@ -247,7 +253,9 @@ private fun mergeSharedInto(
     acc.units = acc.units ?: node.gradientUnits
     acc.gradientTransform = acc.gradientTransform ?: node.gradientTransform
     acc.spread = acc.spread ?: node.spreadMethod
-    if (acc.stops == null && node.stops.isNotEmpty()) acc.stops = node.stops
+    if (acc.stops == null && node.stops.isNotEmpty()) {
+        acc.stops = node.stops
+    }
     return node.href
 }
 
@@ -290,7 +298,9 @@ private class GradientChainAccumulator {
         val nextHref =
             when (node) {
                 is SvgLinearGradient -> {
-                    if (first) startIsLinear = true
+                    if (first) {
+                        startIsLinear = true
+                    }
                     x1 = x1 ?: node.x1
                     y1 = y1 ?: node.y1
                     x2 = x2 ?: node.x2
