@@ -55,7 +55,7 @@ class SvgGradientTest {
     ): ResolvedPaint {
         val issues = mutableListOf<SvgIssue>()
         val paint =
-            PaintProjection.resolvePaint(
+            PaintProjection.projectPaint(
                 paint = Paint.Ref(refId),
                 currentColor = black,
                 alpha = alpha,

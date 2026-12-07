@@ -45,7 +45,7 @@ import kotlin.test.assertTrue
 /**
  * Characterization tests pinning the **marker-branch contract** of the
  * three `when (node)` walks slated for the issue-25 collapse:
- * the paint-server target dispatch behind [PaintProjection.resolvePaint]
+ * the paint-server target dispatch behind [PaintProjection.projectPaint]
  * (Site B), its internal `mergeChain` href walk (Site C), and
  * [loadAssets]'s document walk (Site A).
  *
@@ -79,7 +79,7 @@ class MarkerWalkContractTest {
     ): Pair<ResolvedPaint, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
         val paint =
-            PaintProjection.resolvePaint(
+            PaintProjection.projectPaint(
                 paint = Paint.Ref(refId),
                 currentColor = black,
                 alpha = 1f,

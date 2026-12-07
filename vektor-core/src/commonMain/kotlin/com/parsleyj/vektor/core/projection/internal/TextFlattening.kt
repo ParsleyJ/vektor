@@ -680,12 +680,12 @@ internal object TextFlattening {
                 is Paint.Solid -> {
                     when (val c = p.color) {
                         is Color.Resolved -> c
-                        Color.CurrentColor -> PaintProjection.resolveColorForCurrentColor(resolved)
+                        Color.CurrentColor -> PaintProjection.projectColorForCurrentColor(resolved)
                     }
                 }
 
                 Paint.CurrentColor -> {
-                    PaintProjection.resolveColorForCurrentColor(resolved)
+                    PaintProjection.projectColorForCurrentColor(resolved)
                 }
 
                 is Paint.Ref -> {

@@ -38,7 +38,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * [PaintProjection.resolvePaint] — `url(#id)` paint references lower
+ * [PaintProjection.projectPaint] — `url(#id)` paint references lower
  * into renderer-ready [ResolvedPaint.Gradient] values: coordinate
  * resolution per gradientUnits, gradientTransform composition, `href`
  * template chains, and the spec's degenerate-case fallbacks.
@@ -58,7 +58,7 @@ class GradientResolutionTest {
     ): Pair<ResolvedPaint, List<SvgIssue>> {
         val issues = mutableListOf<SvgIssue>()
         val paint =
-            PaintProjection.resolvePaint(
+            PaintProjection.projectPaint(
                 paint = Paint.Ref(refId),
                 currentColor = TestColors.BLACK,
                 alpha = alpha,

@@ -142,8 +142,8 @@ Rendered-vs-ClipSilhouette rule. Together they:
 - expand `<use>` (`ExpandUses.kt`) and synthesize `<marker>` instances
   (ADR-0016),
 - resolve paints — one owner, `PaintProjection` in
-  `paint/internal/PaintProjection.kt`: `resolvePaint(paint, currentColor, …)` is
-  the single entry point (`resolveFill` / `resolveStroke` are its style-driven
+  `paint/internal/PaintProjection.kt`: `projectPaint(paint, currentColor, …)` is
+  the single entry point (`projectFill` / `projectStroke` are its style-driven
   façades), and `url(#id)` server lookup — gradients/patterns/`solidColor` — plus
   the `<paint>` fallback grammar are file-private helpers beneath it,
 - flatten text to positioned runs (`projection/internal/TextFlattening.kt`,
@@ -252,7 +252,7 @@ Things that appear everywhere and must be learned once:
 | CSS cascade | `vektor-parser/.../parser/internal/Css*.kt` — `CssStyleSheet.kt` (stylesheet + selector parsing), `CssSelectorModel.kt`, `CssCascade.kt` (specificity, matching, merge) (ADR-0011) |
 | Node types & lenses | `vektor-core/.../core/model/` (`SvgNode.kt`, `Shapes.kt`, …) |
 | Style values & cascade semantics | `vektor-core/.../core/style/` (`Style.kt`, `CascadeStyle.kt`) |
-| Paint resolution (gradients, patterns, fallback) | `vektor-core/.../core/paint/internal/PaintProjection.kt` — the one owner; entry point `PaintProjection.resolvePaint(…)`. Per-server-type lowering it calls: `paint/GradientResolution.kt`, `paint/PatternResolution.kt` (+ `internal/PatternProjection.kt`) |
+| Paint resolution (gradients, patterns, fallback) | `vektor-core/.../core/paint/internal/PaintProjection.kt` — the one owner; entry point `PaintProjection.projectPaint(…)`. Per-server-type lowering it calls: `paint/GradientResolution.kt`, `paint/PatternResolution.kt` (+ `internal/PatternProjection.kt`) |
 | Path math | `vektor-core/.../core/path/` (`PathData.kt`, `ArcGeometry.kt`, `PathLength.kt`) |
 | Projection engine | `vektor-core/.../core/projection/ProjectGeometry.kt` (the walk) + `projection/internal/{Shape,Image,Text,Container}Projection.kt` and `internal/EffectWrapping.kt` (the per-concern lowerings) |
 | Projection memo key & viewport cull | `vektor-core/.../core/projection/ProjectionCache.kt`, `DefsEpoch.kt`, `ViewportCulling.kt` |

@@ -229,10 +229,10 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
 
 /**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
- * container (issue #227) through the paint owner, [PaintProjection.resolvePaint].
+ * container (issue #227) through the paint owner, [PaintProjection.projectPaint].
  *
  * `viewport-fill` is a document-level paint with no element style and no element
- * bbox, so the three arguments the style-driven façades ([PaintProjection.resolveFill])
+ * bbox, so the three arguments the style-driven façades ([PaintProjection.projectFill])
  * would derive are supplied directly here:
  *
  * - `currentColor` = [SvgInitialValues.COLOR] (black). Defensive: the cascade
@@ -255,7 +255,7 @@ private fun resolveViewportFill(
     scope: ProjectionScope,
 ): ResolvedPaint? {
     val resolved =
-        PaintProjection.resolvePaint(
+        PaintProjection.projectPaint(
             paint = fill,
             currentColor = SvgInitialValues.COLOR,
             alpha = viewportFillOpacity,

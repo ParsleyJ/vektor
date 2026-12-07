@@ -47,7 +47,7 @@ Work the pipeline top to bottom; each stage has a test seam.
      `mirroredEllipseRadius(value, fallback)` at projection time — the model
      stores what was authored, projection resolves it.
    - Paint/style: `paint/internal/PaintProjection.kt` (the one paint owner —
-     entry point `PaintProjection.resolvePaint`; per-server-type lowering lives
+     entry point `PaintProjection.projectPaint`; per-server-type lowering lives
      in `paint/GradientResolution.kt` / `paint/PatternResolution.kt`).
    - Ask: does the *renderer* need to know, or can projection fully resolve it
      into existing `Renderable` fields? Prefer full resolution — the renderer
@@ -86,7 +86,7 @@ Everything in section A, plus:
    `elementsById` at *projection* time, never at render time (the renderer has
    no `SvgDocument`). Follow the paint-server dispatch inside
    `paint/internal/PaintProjection.kt` (the `resolvePaintServer` helper under
-   `PaintProjection.resolvePaint`) as the template.
+   `PaintProjection.projectPaint`) as the template.
 
 ## C. Prove it: which tests (ADR-0013 decision tree)
 

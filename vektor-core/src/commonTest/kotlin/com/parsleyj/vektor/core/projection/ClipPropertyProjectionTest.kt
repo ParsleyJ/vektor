@@ -26,7 +26,7 @@ import kotlin.test.assertNull
 /**
  * Projection contracts for the deprecated `clip="rect(…)"` property (MSK-3 #169).
  *
- * Tests drive [ClipProjection.resolveDeprecatedClip] directly (unit level) and
+ * Tests drive [ClipProjection.projectDeprecatedClip] directly (unit level) and
  * the full [BasicShapesProjectGeometry] pipeline (integration level).
  */
 class ClipPropertyProjectionTest {
@@ -34,7 +34,7 @@ class ClipPropertyProjectionTest {
     private val refBounds = Rect(8f, 8f, 64f, 64f)
 
     // =========================================================================
-    // resolveDeprecatedClip — unit-level geometry tests
+    // projectDeprecatedClip — unit-level geometry tests
     // =========================================================================
 
     /**
@@ -56,7 +56,7 @@ class ClipPropertyProjectionTest {
         val clip = ClipValue.Rect(top = offset, right = offset, bottom = offset, left = offset)
         val def =
             ClipProjection
-                .resolveDeprecatedClip(clip, refBounds)
+                .projectDeprecatedClip(clip, refBounds)
                 .let(::assertNotNull)
         assertEquals(1, def.children.size, "a rect clip must produce exactly one ClipChild")
         assertNull(def.intersect, "a standalone rect clip has no chained intersect")
@@ -87,7 +87,7 @@ class ClipPropertyProjectionTest {
             )
         val def =
             ClipProjection
-                .resolveDeprecatedClip(clip, refBounds)
+                .projectDeprecatedClip(clip, refBounds)
                 .let(::assertNotNull)
         val expected = ShapeGeometry.sharpRectPath(8f, 8f, 64f, 64f)
         assertEquals(
@@ -105,7 +105,7 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `clip auto produces no clip`() {
-        val result = ClipProjection.resolveDeprecatedClip(ClipValue.Auto, refBounds)
+        val result = ClipProjection.projectDeprecatedClip(ClipValue.Auto, refBounds)
         assertNull(result, "ClipValue.Auto must resolve to null (no clip); got $result")
     }
 
@@ -116,7 +116,7 @@ class ClipPropertyProjectionTest {
      */
     @Test
     fun `clip null produces no clip`() {
-        val result = ClipProjection.resolveDeprecatedClip(null, refBounds)
+        val result = ClipProjection.projectDeprecatedClip(null, refBounds)
         assertNull(result, "null clip must resolve to null (no clip); got $result")
     }
 
@@ -129,7 +129,7 @@ class ClipPropertyProjectionTest {
      * [ImageLike.clip] is the synthesised rect [ClipDefinition].
      *
      * The image is 64×64 at (8,8); `clip="rect(10,10,10,10)"` produces
-     * `sharpRectPath(18,18,44,44)` via [ClipProjection.resolveDeprecatedClip].
+     * `sharpRectPath(18,18,44,44)` via [ClipProjection.projectDeprecatedClip].
      */
     @Test
     fun `image with rect clip projects to ImageLike carrying the clip definition`() {

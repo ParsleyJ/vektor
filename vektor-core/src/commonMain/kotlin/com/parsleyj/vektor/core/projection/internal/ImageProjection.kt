@@ -57,7 +57,7 @@ internal object ImageProjection {
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
         // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
-        val deprecatedClip = ClipProjection.resolveDeprecatedClip(resolved.clip, dst, resolved.fontSize)
+        val deprecatedClip = ClipProjection.projectDeprecatedClip(resolved.clip, dst, resolved.fontSize)
         val clipDefinition =
             when {
                 clipPathDefinition != null && deprecatedClip != null -> {

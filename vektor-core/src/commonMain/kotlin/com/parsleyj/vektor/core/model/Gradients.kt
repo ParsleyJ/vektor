@@ -88,7 +88,7 @@ public sealed interface SvgGradient : SvgNode {
 /**
  * The `<linearGradient>` paint server: a definitional leaf node
  * referenced via `fill="url(#id)"` / `stroke="url(#id)"` and lowered
- * by [com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint]
+ * by [com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint]
  * at projection time. Never rendered directly.
  * Implements [SvgGradient], carrying the seven inheritance-bearing
  * fields shared with [SvgRadialGradient].

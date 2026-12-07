@@ -35,7 +35,7 @@ import kotlin.math.abs
  * [imageToSpec] (in `FilterPrimitiveLowering.kt`) is the actual call site —
  * `scope` is threaded through `buildGraph` and `primitiveToSpec` down to it.
  */
-internal fun resolveFragment(
+internal fun projectFragment(
     scope: ProjectionScope,
     id: String,
 ): ImmutableList<Renderable>? {

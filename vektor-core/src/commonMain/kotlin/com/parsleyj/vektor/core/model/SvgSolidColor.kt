@@ -21,7 +21,7 @@ import kotlinx.collections.immutable.persistentMapOf
  * Like every paint server (gradients, patterns) it projects to nothing
  * on its own; it is reached only when an element references it through a
  * `url(#id)` paint, where the paint owner
- * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.resolvePaint])
+ * ([com.parsleyj.vektor.core.paint.internal.PaintProjection.projectPaint])
  * collapses it to a single `Solid` paint (colour × opacity) — a degenerate
  * gradient.
  *
