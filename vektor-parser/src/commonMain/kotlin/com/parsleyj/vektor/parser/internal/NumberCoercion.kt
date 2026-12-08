@@ -31,12 +31,13 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
  */
 internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
 
+private const val LIST_SEPARATOR_PATTERN = "[\\s,]+"
+
 /**
  * Shared `<list-of-Ts>` separator run: commas and/or whitespace.
  *
  * Splits the whitespace-and/or-comma value lists (viewBox, points, dash-array).
  */
-private const val LIST_SEPARATOR_PATTERN = "[\\s,]+"
 internal val LIST_SEPARATORS: Regex = Regex(LIST_SEPARATOR_PATTERN)
 private const val WHITESPACE_PATTERN = "\\s+"
 internal val WHITESPACE_RUN: Regex = Regex(WHITESPACE_PATTERN)

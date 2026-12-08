@@ -61,6 +61,10 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
     return ClipRefParse.Ref(ref.substring(1))
 }
 
+private const val RECT_FUNCTION_PREFIX = "rect("
+private const val CLIP_EDGE_COUNT = 4
+private const val CLIP_LEFT_EDGE_INDEX = 3
+
 /**
  * Parse the deprecated `clip` property value (`auto` or
  * `rect(top, right, bottom, left)`) into a [ClipValue], or `null` on a
@@ -71,10 +75,6 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
  *
  * Note: `none` is accepted as a lenient synonym for `auto` (not strict CSS grammar).
  */
-private const val RECT_FUNCTION_PREFIX = "rect("
-private const val CLIP_EDGE_COUNT = 4
-private const val CLIP_LEFT_EDGE_INDEX = 3
-
 internal fun parseSvgClip(raw: String): ClipValue? {
     val trimmed = raw.trim().lowercase()
     if (trimmed == AUTO_KEYWORD || trimmed == NONE_KEYWORD) {

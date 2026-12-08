@@ -244,14 +244,14 @@ internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     return FilterSubregion(x = x, y = y, width = width, height = height)
 }
 
-/**
- * Split a whitespace/comma-separated filter attribute value into its tokens,
- * dropping empties; an absent value yields an empty list.
- */
 private const val FILTER_VALUE_SEPARATOR_PATTERN = "[ ,]+"
 internal val filterValueSeparators: Regex = Regex(FILTER_VALUE_SEPARATOR_PATTERN)
 private const val SRGB_KEYWORD = "sRGB"
 private const val FILTER_ELEMENT = "filter"
 
+/**
+ * Split a whitespace/comma-separated filter attribute value into its tokens,
+ * dropping empties; an absent value yields an empty list.
+ */
 internal fun tokenizeValues(raw: String?): List<String> =
     raw?.trim()?.split(filterValueSeparators)?.filter { it.isNotEmpty() } ?: emptyList()

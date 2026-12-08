@@ -33,6 +33,10 @@ internal data class PaintParse(
     val paint: Paint?,
 )
 
+internal const val URL_REFERENCE_GROUP: String = "ref"
+internal const val URL_TRAILING_GROUP: String = "trailing"
+private const val URL_REFERENCE_PATTERN = "^url\\((?<$URL_REFERENCE_GROUP>[^)]+)\\)(?<$URL_TRAILING_GROUP>.*)$"
+
 /**
  * Shared `url(<ref>)` reference microgrammar (paint and clip-path).
  *
@@ -44,9 +48,6 @@ internal data class PaintParse(
  * match `#id` with `startsWith("#")` and will correctly return null for that
  * unsupported form.
  */
-internal const val URL_REFERENCE_GROUP: String = "ref"
-internal const val URL_TRAILING_GROUP: String = "trailing"
-private const val URL_REFERENCE_PATTERN = "^url\\((?<$URL_REFERENCE_GROUP>[^)]+)\\)(?<$URL_TRAILING_GROUP>.*)$"
 internal val URL_PATTERN: Regex = Regex(URL_REFERENCE_PATTERN)
 
 private const val CONTEXT_FILL_KEYWORD = "context-fill"
