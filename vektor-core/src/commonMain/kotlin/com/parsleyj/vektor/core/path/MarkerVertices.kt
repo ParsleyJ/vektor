@@ -7,6 +7,8 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.atan2
 import kotlin.math.hypot
 
+private const val DEGREES_PER_HALF_TURN: Float = 180f
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Per-command marker vertices
 //
@@ -142,7 +144,7 @@ public fun orientAngleDegrees(
         is MarkerOrient.AutoStartReverse -> {
             val base = autoAngle(vertex, placement)
             when (placement) {
-                MarkerPlacement.START -> base + 180f
+                MarkerPlacement.START -> base + DEGREES_PER_HALF_TURN
 
                 MarkerPlacement.MID,
                 MarkerPlacement.END,
@@ -426,5 +428,5 @@ private fun autoAngle(
     if (dx == 0f && dy == 0f) {
         return 0f
     }
-    return atan2(dy, dx) * (180f / kotlin.math.PI.toFloat())
+    return atan2(dy, dx) * (DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat())
 }

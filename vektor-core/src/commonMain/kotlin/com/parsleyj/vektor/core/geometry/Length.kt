@@ -1,5 +1,12 @@
 package com.parsleyj.vektor.core.geometry
 
+private const val POINTS_PER_INCH: Float = 72f
+private const val PICAS_PER_INCH: Float = 6f
+private const val MM_PER_INCH: Float = 25.4f
+private const val CM_PER_INCH: Float = 2.54f
+internal const val PERCENT_SCALE: Float = 100f
+private const val CSS_REFERENCE_DPI: Float = 96f
+
 /**
  * The unit a [Length] is expressed in.
  *
@@ -73,7 +80,7 @@ public data class Length(
 public data class LengthContext(
     val viewportRefLength: Float,
     val fontSize: Float,
-    val dpi: Float = 96f,
+    val dpi: Float = CSS_REFERENCE_DPI,
 )
 
 /**
@@ -86,12 +93,12 @@ public data class LengthContext(
 public fun Length.resolve(ctx: LengthContext): Float =
     when (unit) {
         LengthUnit.USER, LengthUnit.PX -> value
-        LengthUnit.PT -> value * (ctx.dpi / 72f)
-        LengthUnit.PC -> value * (ctx.dpi / 6f)
-        LengthUnit.MM -> value * (ctx.dpi / 25.4f)
-        LengthUnit.CM -> value * (ctx.dpi / 2.54f)
+        LengthUnit.PT -> value * (ctx.dpi / POINTS_PER_INCH)
+        LengthUnit.PC -> value * (ctx.dpi / PICAS_PER_INCH)
+        LengthUnit.MM -> value * (ctx.dpi / MM_PER_INCH)
+        LengthUnit.CM -> value * (ctx.dpi / CM_PER_INCH)
         LengthUnit.IN -> value * ctx.dpi
         LengthUnit.EM -> value * ctx.fontSize
         LengthUnit.EX -> value * ctx.fontSize * 0.5f
-        LengthUnit.PERCENT -> value / 100f * ctx.viewportRefLength
+        LengthUnit.PERCENT -> value / PERCENT_SCALE * ctx.viewportRefLength
     }

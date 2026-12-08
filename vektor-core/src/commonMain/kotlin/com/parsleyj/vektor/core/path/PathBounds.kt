@@ -10,6 +10,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** Coefficient of the middle control points in a cubic Bezier's power-basis expansion. */
+internal const val CUBIC_CONTROL_COEFFICIENT: Float = 3f
+
+/** Coefficient of `a * c` in the quadratic discriminant `b*b - 4*a*c`. */
+private const val DISCRIMINANT_COEFFICIENT: Float = 4f
+
 /**
  * Compute a COVERING axis-aligned bounding box for [data] in path-local
  * space, or `null` when the path has no geometry (no commands, or only
@@ -200,7 +206,7 @@ private fun cubicAxisExtrema(
     p2: Float,
     p3: Float,
 ): FloatArray {
-    val a = p3 - 3f * p2 + 3f * p1 - p0
+    val a = p3 - CUBIC_CONTROL_COEFFICIENT * p2 + CUBIC_CONTROL_COEFFICIENT * p1 - p0
     val b = 2f * (p2 - 2f * p1 + p0)
     val c = p1 - p0
     return solveQuadratic(a, b, c)
@@ -249,7 +255,7 @@ private fun solveQuadratic(
         }
         return floatArrayOf(t)
     }
-    val discriminant = b * b - 4f * a * c
+    val discriminant = b * b - DISCRIMINANT_COEFFICIENT * a * c
     if (discriminant < 0f) {
         return floatArrayOf()
     }
@@ -275,7 +281,7 @@ private fun evalCubic(
     t: Float,
 ): Float {
     val mt = 1f - t
-    return mt * mt * mt * p0 + 3f * mt * mt * t * p1 + 3f * mt * t * t * p2 + t * t * t * p3
+    return mt * mt * mt * p0 + CUBIC_CONTROL_COEFFICIENT * mt * mt * t * p1 + CUBIC_CONTROL_COEFFICIENT * mt * t * t * p2 + t * t * t * p3
 }
 
 /** Evaluates the quadratic Bézier component at parameter t. */

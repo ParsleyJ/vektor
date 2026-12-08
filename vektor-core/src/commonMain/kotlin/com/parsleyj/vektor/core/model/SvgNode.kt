@@ -14,6 +14,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
 
+/** SVG default `markerWidth` and `markerHeight` in user units, per the SVG 1.1 marker defaults. */
+private const val SVG_DEFAULT_MARKER_SIZE: Float = 3f
+
 /**
  * The sealed root of the in-memory SVG node hierarchy.
  *
@@ -624,8 +627,8 @@ public data class SvgMarker internal constructor(
     override val children: ImmutableList<SvgNode>,
     val refX: Length = Length(0f, LengthUnit.USER),
     val refY: Length = Length(0f, LengthUnit.USER),
-    val markerWidth: Length = Length(3f, LengthUnit.USER),
-    val markerHeight: Length = Length(3f, LengthUnit.USER),
+    val markerWidth: Length = Length(SVG_DEFAULT_MARKER_SIZE, LengthUnit.USER),
+    val markerHeight: Length = Length(SVG_DEFAULT_MARKER_SIZE, LengthUnit.USER),
     val markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH,
     val orient: MarkerOrient = MarkerOrient.Angle(0f),
     val viewBox: Rect? = null,

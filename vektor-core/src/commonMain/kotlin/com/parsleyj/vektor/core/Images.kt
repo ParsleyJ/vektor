@@ -30,6 +30,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.io.encoding.Base64
 
+private const val DATA_URI_SCHEME: String = "data:"
+private const val BASE64_TOKEN: String = "base64"
+private const val PERCENT_ESCAPE_LENGTH: Int = 3
+private const val HEX_RADIX: Int = 16
+
+/** Leading character of a same-document reference such as `#id`. */
+internal const val FRAGMENT_PREFIX: String = "#"
+
 /**
  * The `<image href="...">` reference, in one of its two lifecycle
  * states. The parser always produces [Unresolved]; the [loadAssets]
@@ -127,7 +135,7 @@ private fun parseMeta(meta: String): DataUriMeta {
             ?.trim()
             ?.lowercase()
             .orEmpty()
-    val isBase64 = parts.drop(1).any { it.trim().lowercase() == "base64" }
+    val isBase64 = parts.drop(1).any { it.trim().lowercase() == BASE64_TOKEN }
     return DataUriMeta(mediaType, isBase64)
 }
 
@@ -152,14 +160,14 @@ private fun parseMeta(meta: String): DataUriMeta {
  */
 public class DataUriAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
-        if (!href.startsWith("data:")) {
+        if (!href.startsWith(DATA_URI_SCHEME)) {
             return null
         }
         val comma = href.indexOf(',')
         if (comma < 0) {
             return null
         }
-        val parsed = parseMeta(href.substring("data:".length, comma))
+        val parsed = parseMeta(href.substring(DATA_URI_SCHEME.length, comma))
         val payload = href.substring(comma + 1)
         return if (parsed.isBase64) {
             try {
@@ -184,13 +192,13 @@ public class DataUriAssetResolver : AssetResolver {
         while (i < payload.length) {
             val c = payload[i]
             if (c == '%') {
-                if (i + 3 > payload.length) {
+                if (i + PERCENT_ESCAPE_LENGTH > payload.length) {
                     return null
                 }
-                val hex = payload.substring(i + 1, i + 3)
-                val value = hex.toIntOrNull(16) ?: return null
+                val hex = payload.substring(i + 1, i + PERCENT_ESCAPE_LENGTH)
+                val value = hex.toIntOrNull(HEX_RADIX) ?: return null
                 out.add(value.toByte())
-                i += 3
+                i += PERCENT_ESCAPE_LENGTH
             } else {
                 // Non-ASCII chars in a data URI body are author error;
                 // encode them as UTF-8 leniently.
@@ -300,7 +308,7 @@ public suspend fun loadAssets(
             is SvgFilter -> {
                 if (node.primitives.any {
                         it is FilterPrimitive.Image && it.image is ImageRef.Unresolved && it.href.isNotEmpty() &&
-                            !it.href.startsWith("#")
+                            !it.href.startsWith(FRAGMENT_PREFIX)
                     }
                 ) {
                     pendingFilters += node
@@ -384,7 +392,7 @@ private suspend fun resolveFeImagePrimitives(
             if (primitive !is FilterPrimitive.Image ||
                 primitive.image !is ImageRef.Unresolved ||
                 primitive.href.isEmpty() ||
-                primitive.href.startsWith("#")
+                primitive.href.startsWith(FRAGMENT_PREFIX)
             ) {
                 return@map primitive
             }

@@ -31,6 +31,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
 
+private const val DEGREES_PER_HALF_TURN: Double = 180.0
+
 /**
  * `<marker>` expansion (#185, increment 4): synthesises the per-vertex marker
  * symbol instances for one marker-bearing shape, ready to be projected as
@@ -257,7 +259,7 @@ internal object MarkerProjection {
 
             for (vertex in placementVertices) {
                 val angleDeg = orientAngleDegrees(vertex, placement, marker.orient)
-                val angleRad = angleDeg * (PI / 180.0).toFloat()
+                val angleRad = angleDeg * (PI / DEGREES_PER_HALF_TURN).toFloat()
 
                 // Build the outer CTM: translate(vertex.point) · rotate(angle) · scale(unitsScale)
                 // · (viewBox fit, when present) · translate(-refX, -refY) anchoring (refX, refY)

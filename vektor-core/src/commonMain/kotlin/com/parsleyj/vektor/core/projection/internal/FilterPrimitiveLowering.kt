@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.projection.internal
 
+import com.parsleyj.vektor.core.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
@@ -249,7 +250,7 @@ private fun imageToSpec(
     scope: ProjectionScope,
 ): RenderEffectSpec {
     val href = primitive.href
-    if (href.startsWith("#")) {
+    if (href.startsWith(FRAGMENT_PREFIX)) {
         val content = projectFragment(scope, href.drop(1))
         return if (content == null || content.isEmpty()) {
             onIssue.report(

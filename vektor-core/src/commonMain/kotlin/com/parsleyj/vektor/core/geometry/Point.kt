@@ -2,6 +2,12 @@ package com.parsleyj.vektor.core.geometry
 
 import kotlin.jvm.JvmInline
 
+/** Bit width of each packed coordinate half: the X half sits above the Y half. */
+private const val PACKED_HALF_BITS: Int = 32
+
+/** Mask selecting the low 32 bits of a packed [Long]. */
+private const val LOW_HALF_MASK: Long = 0xFFFFFFFFL
+
 /**
  * A 2D point in user-space coordinates.
  *
@@ -19,7 +25,7 @@ public value class Point(
     public val packed: Long,
 ) {
     /** The X coordinate, recovered from the high 32 bits of [packed]. */
-    public val x: Float get() = Float.fromBits((packed ushr 32).toInt())
+    public val x: Float get() = Float.fromBits((packed ushr PACKED_HALF_BITS).toInt())
 
     /** The Y coordinate, recovered from the low 32 bits of [packed]. */
     public val y: Float get() = Float.fromBits(packed.toInt())
@@ -37,7 +43,7 @@ public fun Point(
     x: Float,
     y: Float,
 ): Point {
-    val hi = (x.toRawBits().toLong() and 0xFFFFFFFFL) shl 32
-    val lo = y.toRawBits().toLong() and 0xFFFFFFFFL
+    val hi = (x.toRawBits().toLong() and LOW_HALF_MASK) shl PACKED_HALF_BITS
+    val lo = y.toRawBits().toLong() and LOW_HALF_MASK
     return Point(hi or lo)
 }

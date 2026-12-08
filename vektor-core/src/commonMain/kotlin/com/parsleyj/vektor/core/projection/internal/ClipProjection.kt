@@ -19,6 +19,7 @@ import com.parsleyj.vektor.core.model.SvgSolidColor
 import com.parsleyj.vektor.core.model.SvgStylable
 import com.parsleyj.vektor.core.model.SvgTitle
 import com.parsleyj.vektor.core.model.SvgView
+import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.path.internal.ShapeGeometry
@@ -97,7 +98,7 @@ internal object ClipProjection {
         clipPath: ClipPathValue?,
         targetBounds: Rect,
         strokeWidth: Float = 0f,
-        fontSize: Float = 16f,
+        fontSize: Float = DEFAULT_FONT_SIZE,
     ): ClipResolution = resolveWithVisited(scope, clipPath, targetBounds, scope.visited, strokeWidth, fontSize)
 
     /**
@@ -115,7 +116,7 @@ internal object ClipProjection {
     internal fun projectDeprecatedClip(
         clip: ClipValue?,
         refBounds: Rect,
-        fontSize: Float = 16f,
+        fontSize: Float = DEFAULT_FONT_SIZE,
     ): ClipDefinition? {
         if (clip == null) {
             return null
@@ -140,7 +141,7 @@ internal object ClipProjection {
         targetBounds: Rect,
         visited: Set<String>,
         strokeWidth: Float = 0f,
-        fontSize: Float = 16f,
+        fontSize: Float = DEFAULT_FONT_SIZE,
     ): ClipResolution {
         val doc = scope.doc
         val refId =

@@ -3,39 +3,72 @@
  */
 package com.parsleyj.vektor.core.paint.internal
 
+import com.parsleyj.vektor.core.geometry.PERCENT_SCALE
 import com.parsleyj.vektor.core.paint.Color
+
+private const val HEX_RADIX: Int = 16
+private const val HEX_NIBBLE_BITS: Int = 4
+private const val NIBBLE_TO_BYTE_SCALE: Int = 17
+private const val HEX_LENGTH_RGB: Int = 3
+private const val HEX_LENGTH_RGBA: Int = 4
+private const val HEX_LENGTH_RRGGBB: Int = 6
+private const val HEX_LENGTH_RRGGBBAA: Int = 8
+private const val CHANNEL_MAX: Float = 255f
+private const val CHANNEL_ARG_COUNT: Int = 3
+private const val CHANNEL_ALPHA_ARG_COUNT: Int = 4
+private const val DEGREES_PER_TURN: Float = 360f
+private const val DEGREES_PER_HALF_TURN: Float = 180f
+private const val DEGREES_PER_GRAD: Float = 0.9f
+private const val ONE_THIRD: Float = 1f / 3f
+private const val TWO_THIRDS: Float = 2f / 3f
+private const val ONE_SIXTH: Float = 1f / 6f
+private const val HUE_SECTORS: Float = 6f
+private const val ANGLE_UNIT_DEG: String = "deg"
+private const val ANGLE_UNIT_RAD: String = "rad"
+private const val ANGLE_UNIT_TURN: String = "turn"
+private const val ANGLE_UNIT_GRAD: String = "grad"
 
 internal fun parseHex(s: String): Color.Resolved? {
     val hex = s.substring(1)
     return when (hex.length) {
-        3 -> {
+        HEX_LENGTH_RGB -> {
             val r = hexNibble(hex[0]) ?: return null
             val g = hexNibble(hex[1]) ?: return null
             val b = hexNibble(hex[2]) ?: return null
-            Color.Resolved((r * 17) / 255f, (g * 17) / 255f, (b * 17) / 255f, 1f)
+            Color.Resolved(
+                (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                (b * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                1f,
+            )
         }
 
-        4 -> {
+        HEX_LENGTH_RGBA -> {
             val r = hexNibble(hex[0]) ?: return null
             val g = hexNibble(hex[1]) ?: return null
             val b = hexNibble(hex[2]) ?: return null
             val a = hexNibble(hex[3]) ?: return null
-            Color.Resolved((r * 17) / 255f, (g * 17) / 255f, (b * 17) / 255f, (a * 17) / 255f)
+            Color.Resolved(
+                (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                (b * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+                (a * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
+            )
         }
 
-        6 -> {
+        HEX_LENGTH_RRGGBB -> {
             val r = hexByte(hex[0], hex[1]) ?: return null
             val g = hexByte(hex[2], hex[3]) ?: return null
             val b = hexByte(hex[4], hex[5]) ?: return null
-            Color.Resolved(r / 255f, g / 255f, b / 255f, 1f)
+            Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, 1f)
         }
 
-        8 -> {
+        HEX_LENGTH_RRGGBBAA -> {
             val r = hexByte(hex[0], hex[1]) ?: return null
             val g = hexByte(hex[2], hex[3]) ?: return null
             val b = hexByte(hex[4], hex[5]) ?: return null
             val a = hexByte(hex[6], hex[7]) ?: return null
-            Color.Resolved(r / 255f, g / 255f, b / 255f, a / 255f)
+            Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, a / CHANNEL_MAX)
         }
 
         else -> {
@@ -45,7 +78,7 @@ internal fun parseHex(s: String): Color.Resolved? {
 }
 
 /** One hex digit (`0-9a-fA-F`) to its 0..15 value, or null. */
-internal fun hexNibble(c: Char): Int? = c.digitToIntOrNull(16)
+internal fun hexNibble(c: Char): Int? = c.digitToIntOrNull(HEX_RADIX)
 
 /** A two-hex-digit byte ([hi] high nibble, [lo] low) to its 0..255 value, or null. */
 internal fun hexByte(
@@ -54,7 +87,7 @@ internal fun hexByte(
 ): Int? {
     val h = hexNibble(hi) ?: return null
     val l = hexNibble(lo) ?: return null
-    return (h shl 4) or l
+    return (h shl HEX_NIBBLE_BITS) or l
 }
 
 internal fun parseRgb(
@@ -64,9 +97,9 @@ internal fun parseRgb(
     val args = parseFunctionArgs(s, commaOnly = true) ?: return null
     val expected =
         if (alpha) {
-            4
+            CHANNEL_ALPHA_ARG_COUNT
         } else {
-            3
+            CHANNEL_ARG_COUNT
         }
     if (args.size != expected) {
         return null
@@ -90,9 +123,9 @@ internal fun parseHsl(
     val args = parseFunctionArgs(s, commaOnly = false) ?: return null
     val expected =
         if (alpha) {
-            4
+            CHANNEL_ALPHA_ARG_COUNT
         } else {
-            3
+            CHANNEL_ARG_COUNT
         }
     if (args.size != expected) {
         return null
@@ -138,14 +171,14 @@ internal fun parseFunctionArgs(
 
 internal fun parseColorChannel(arg: String): Float? =
     if (arg.endsWith("%")) {
-        arg.dropLast(1).toFloatOrNull()?.let { it / 100f }
+        arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
     } else {
-        arg.toFloatOrNull()?.let { it / 255f }
+        arg.toFloatOrNull()?.let { it / CHANNEL_MAX }
     }
 
 internal fun parseAlpha(arg: String): Float? =
     if (arg.endsWith("%")) {
-        arg.dropLast(1).toFloatOrNull()?.let { it / 100f }
+        arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
     } else {
         arg.toFloatOrNull()
     }
@@ -154,16 +187,22 @@ internal fun parsePercent(arg: String): Float? {
     if (!arg.endsWith("%")) {
         return null
     }
-    return arg.dropLast(1).toFloatOrNull()?.let { it / 100f }
+    return arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
 }
 
 internal fun parseHue(arg: String): Float? {
     val numStr =
         when {
-            arg.endsWith("deg") -> arg.dropLast(3)
-            arg.endsWith("rad") -> return arg.dropLast(3).toFloatOrNull()?.let { it * 180f / kotlin.math.PI.toFloat() }
-            arg.endsWith("turn") -> return arg.dropLast(4).toFloatOrNull()?.let { it * 360f }
-            arg.endsWith("grad") -> return arg.dropLast(4).toFloatOrNull()?.let { it * 0.9f }
+            arg.endsWith(ANGLE_UNIT_DEG) -> arg.removeSuffix(ANGLE_UNIT_DEG)
+
+            arg.endsWith(ANGLE_UNIT_RAD) -> return arg.removeSuffix(ANGLE_UNIT_RAD).toFloatOrNull()?.let {
+                it * DEGREES_PER_HALF_TURN / kotlin.math.PI.toFloat()
+            }
+
+            arg.endsWith(ANGLE_UNIT_TURN) -> return arg.removeSuffix(ANGLE_UNIT_TURN).toFloatOrNull()?.let { it * DEGREES_PER_TURN }
+
+            arg.endsWith(ANGLE_UNIT_GRAD) -> return arg.removeSuffix(ANGLE_UNIT_GRAD).toFloatOrNull()?.let { it * DEGREES_PER_GRAD }
+
             else -> arg
         }
     return numStr.toFloatOrNull()
@@ -180,7 +219,7 @@ private fun hslToRgb(
     sat: Float,
     light: Float,
 ): Rgb {
-    val h = (((hueDeg % 360f) + 360f) % 360f) / 360f
+    val h = (((hueDeg % DEGREES_PER_TURN) + DEGREES_PER_TURN) % DEGREES_PER_TURN) / DEGREES_PER_TURN
     val q =
         if (light < 0.5f) {
             light * (1f + sat)
@@ -188,9 +227,9 @@ private fun hslToRgb(
             light + sat - light * sat
         }
     val p = 2f * light - q
-    val r = hueToChannel(p, q, h + 1f / 3f)
+    val r = hueToChannel(p, q, h + ONE_THIRD)
     val g = hueToChannel(p, q, h)
-    val b = hueToChannel(p, q, h - 1f / 3f)
+    val b = hueToChannel(p, q, h - ONE_THIRD)
     return Rgb(red = r, green = g, blue = b)
 }
 
@@ -207,9 +246,9 @@ internal fun hueToChannel(
         t -= 1f
     }
     return when {
-        t < 1f / 6f -> p + (q - p) * 6f * t
+        t < ONE_SIXTH -> p + (q - p) * HUE_SECTORS * t
         t < 1f / 2f -> q
-        t < 2f / 3f -> p + (q - p) * (2f / 3f - t) * 6f
+        t < TWO_THIRDS -> p + (q - p) * (TWO_THIRDS - t) * HUE_SECTORS
         else -> p
     }
 }

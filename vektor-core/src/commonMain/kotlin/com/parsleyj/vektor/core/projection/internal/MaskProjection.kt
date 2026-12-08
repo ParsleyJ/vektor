@@ -10,6 +10,7 @@ import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskUnits
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.withTransform
+import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
 import com.parsleyj.vektor.core.projection.MaskSpec
 import com.parsleyj.vektor.core.projection.ProjectionMode
 import com.parsleyj.vektor.core.projection.ProjectionScope
@@ -105,7 +106,7 @@ internal object MaskProjection {
         scope: ProjectionScope,
         mask: MaskValue?,
         targetBounds: Rect,
-        fontSize: Float = 16f,
+        fontSize: Float = DEFAULT_FONT_SIZE,
     ): MaskResolution {
         val refId =
             when (mask) {
@@ -138,10 +139,10 @@ internal object MaskProjection {
         targetBounds: Rect,
         fontSize: Float,
     ): Rect {
-        val defaultX = targetBounds.x - 0.1f * targetBounds.width
-        val defaultY = targetBounds.y - 0.1f * targetBounds.height
-        val defaultW = 1.2f * targetBounds.width
-        val defaultH = 1.2f * targetBounds.height
+        val defaultX = targetBounds.x - DEFAULT_REGION_INSET * targetBounds.width
+        val defaultY = targetBounds.y - DEFAULT_REGION_INSET * targetBounds.height
+        val defaultW = DEFAULT_REGION_SIZE * targetBounds.width
+        val defaultH = DEFAULT_REGION_SIZE * targetBounds.height
         return when (maskNode.maskUnits) {
             MaskUnits.OBJECT_BOUNDING_BOX -> {
                 val rx = resolveRegionLengthObb(maskNode.x, targetBounds.width, targetBounds.x, defaultX, fontSize)

@@ -21,8 +21,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
-/** Default `font-size` for em/ex lengths in gradient and pattern coordinates. */
+/** Default `font-size` (the CSS initial value) for em/ex lengths in gradient, pattern and filter coordinates. */
 internal const val DEFAULT_FONT_SIZE: Float = 16f
+
+/** SVG default end point of a linear gradient (`x2`), as a percentage of the reference length. */
+private const val DEFAULT_GRADIENT_END_PERCENT: Float = 100f
+
+/** SVG default radial centre and radius, as a percentage of the reference length. */
+private const val DEFAULT_GRADIENT_CENTER_PERCENT: Float = 50f
 
 /**
  * The shared resolution facts the paint owner's server pass
@@ -144,7 +150,7 @@ internal sealed interface GradientTemplate {
                 )
             val to =
                 Point(
-                    gradientCoord(x2, 100f, ctx.refW, ctx.units),
+                    gradientCoord(x2, DEFAULT_GRADIENT_END_PERCENT, ctx.refW, ctx.units),
                     gradientCoord(y2, 0f, ctx.refH, ctx.units),
                 )
             if (from == to) {
@@ -183,7 +189,7 @@ internal sealed interface GradientTemplate {
          * radius`) → Solid of the last stop.
          */
         internal fun resolveRadial(ctx: GradientResolveContext): ResolvedPaint {
-            val radius = gradientCoord(r, 50f, ctx.refDiag, ctx.units)
+            val radius = gradientCoord(r, DEFAULT_GRADIENT_CENTER_PERCENT, ctx.refDiag, ctx.units)
             if (radius < 0f) {
                 ctx.onIssue.report(
                     SvgIssue(
@@ -199,8 +205,8 @@ internal sealed interface GradientTemplate {
             }
             val center =
                 Point(
-                    gradientCoord(cx, 50f, ctx.refW, ctx.units),
-                    gradientCoord(cy, 50f, ctx.refH, ctx.units),
+                    gradientCoord(cx, DEFAULT_GRADIENT_CENTER_PERCENT, ctx.refW, ctx.units),
+                    gradientCoord(cy, DEFAULT_GRADIENT_CENTER_PERCENT, ctx.refH, ctx.units),
                 )
             // fx/fy default to the CENTER (not a fixed percentage).
             val focal =

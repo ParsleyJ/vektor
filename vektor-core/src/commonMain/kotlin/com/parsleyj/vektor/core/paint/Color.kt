@@ -5,6 +5,13 @@ import com.parsleyj.vektor.core.paint.internal.parseHex
 import com.parsleyj.vektor.core.paint.internal.parseHsl
 import com.parsleyj.vektor.core.paint.internal.parseRgb
 
+private const val CURRENT_COLOR_KEYWORD: String = "currentColor"
+private const val HEX_COLOR_PREFIX: String = "#"
+private const val RGB_FUNCTION_PREFIX: String = "rgb("
+private const val RGBA_FUNCTION_PREFIX: String = "rgba("
+private const val HSL_FUNCTION_PREFIX: String = "hsl("
+private const val HSLA_FUNCTION_PREFIX: String = "hsla("
+
 /**
  * A paint color, either an explicit RGBA quadruple or a deferred
  * reference to the surrounding element's `color` property.
@@ -60,23 +67,23 @@ public sealed interface Color {
             if (trimmed.isEmpty()) {
                 return null
             }
-            if (trimmed.equals("currentColor", ignoreCase = true)) {
+            if (trimmed.equals(CURRENT_COLOR_KEYWORD, ignoreCase = true)) {
                 return CurrentColor
             }
-            if (trimmed.startsWith("#")) {
+            if (trimmed.startsWith(HEX_COLOR_PREFIX)) {
                 return parseHex(trimmed)
             }
             val lower = trimmed.lowercase()
-            if (lower.startsWith("rgba(")) {
+            if (lower.startsWith(RGBA_FUNCTION_PREFIX)) {
                 return parseRgb(lower, alpha = true)
             }
-            if (lower.startsWith("rgb(")) {
+            if (lower.startsWith(RGB_FUNCTION_PREFIX)) {
                 return parseRgb(lower, alpha = false)
             }
-            if (lower.startsWith("hsla(")) {
+            if (lower.startsWith(HSLA_FUNCTION_PREFIX)) {
                 return parseHsl(lower, alpha = true)
             }
-            if (lower.startsWith("hsl(")) {
+            if (lower.startsWith(HSL_FUNCTION_PREFIX)) {
                 return parseHsl(lower, alpha = false)
             }
             return CssNamedColors.all[lower]

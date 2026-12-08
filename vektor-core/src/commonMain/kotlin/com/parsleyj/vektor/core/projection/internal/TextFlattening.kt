@@ -37,6 +37,9 @@ import kotlinx.collections.immutable.toPersistentList
 private const val SUB_FRACTION = 0.333f
 private const val SUPER_FRACTION = 0.333f
 
+/** Estimated text box height in em: the 2 em ascent plus the matching 2 em descent. */
+private const val ESTIMATED_TEXT_HEIGHT_EM: Float = 4f
+
 /**
  * Resolve a [BaselineShift] to an upward-positive user-unit scalar using
  * [fontSize] as the declaring element's computed font size.
@@ -199,7 +202,7 @@ internal object TextFlattening {
             anchor.x - width,
             anchor.y - 2f * maxFont,
             2f * width,
-            4f * maxFont,
+            ESTIMATED_TEXT_HEIGHT_EM * maxFont,
         )
     }
 

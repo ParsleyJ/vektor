@@ -18,6 +18,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 
+/** Gaussian blur extent in standard deviations: the blur reaches three sigma on each side. */
+private const val BLUR_EXTENT_SIGMAS: Float = 3f
+
 /**
  * Lower an `feImage` fragment reference (issue #214) to projected
  * renderables: looks [id] up in [scope]'s document, guards recursion through
@@ -218,7 +221,7 @@ internal object FilterProjection {
                     is RenderEffectSpec.Turbulence,
                     is RenderEffectSpec.ImageRaster,
                     is RenderEffectSpec.ImageFragment,
-                    -> Pair(0.1f * bounds.width, 0.1f * bounds.height)
+                    -> Pair(DEFAULT_REGION_INSET * bounds.width, DEFAULT_REGION_INSET * bounds.height)
 
                     else -> spreadPadding(node.op)
                 }
@@ -265,11 +268,11 @@ internal object FilterProjection {
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
             is RenderEffectSpec.Blur -> {
-                Pair(3f * spec.radius, 3f * spec.radius)
+                Pair(BLUR_EXTENT_SIGMAS * spec.radius, BLUR_EXTENT_SIGMAS * spec.radius)
             }
 
             is RenderEffectSpec.DropShadow -> {
-                Pair(abs(spec.dx) + 3f * spec.radius, abs(spec.dy) + 3f * spec.radius)
+                Pair(abs(spec.dx) + BLUR_EXTENT_SIGMAS * spec.radius, abs(spec.dy) + BLUR_EXTENT_SIGMAS * spec.radius)
             }
 
             // Generator (feFlood, issue #202): fills the SVG default filter
