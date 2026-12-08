@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
+import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallElement
@@ -15,12 +16,14 @@ import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDestructuringDeclaration
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtEnumEntry
+import org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtForExpression
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
 import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtLoopExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -52,10 +55,12 @@ private val dataTableFiles: Set<String> =
         "$CORE_PATH/projection/internal/FilterTransferTables.kt", // Spec-formula coefficients for transfer functions.
     )
 
-private const val BUILD_TWINS_PROCESSOR_PATH: String =
+internal const val BUILD_TWINS_PROCESSOR_PATH: String =
     "vektor-build-ksp/src/main/kotlin/com/parsleyj/vektor/buildksp/BuildTwinsProcessor.kt"
 
 private val codeGenerationFunctions: Set<String> = setOf("append", "appendLine", "buildString")
+private val codeGenerationInitializers: Set<String> =
+    setOf("process/scopeImports", "process/twinImports", "detachedSignature/block", "detachedForm/args")
 private val structuralNumbers: Set<Double> = setOf(0.0, 1.0, -1.0, 2.0, 0.5)
 
 internal fun magicLiterals(source: Source): List<Finding> {
@@ -65,11 +70,11 @@ internal fun magicLiterals(source: Source): List<Finding> {
     return source.psi.collectDescendantsOfType<KtExpression>().mapNotNull { literal ->
         val magic =
             when (literal) {
-                is KtStringTemplateExpression -> literal.entries.isNotEmpty() && !isExemptStringArgument(source, literal)
+                is KtStringTemplateExpression -> !isFormattingString(literal) && !isExemptStringUsage(source, literal)
                 is KtConstantExpression -> source.path !in geometryFiles && isMagicNumber(literal)
                 else -> false
             }
-        if (!magic || literal.parentsWithSelf.any(::literalExemption)) {
+        if (!magic || literal.parentsWithSelf.any(::literalExemption) || isExemptInlineData(source, literal)) {
             null
         } else {
             Finding(literal, "unnamed-literal")
@@ -80,26 +85,76 @@ internal fun magicLiterals(source: Source): List<Finding> {
 private val diagnosticFunctions: Set<String> = setOf("error", "require", "check", "requireNotNull", "checkNotNull")
 private val exceptionName: Regex = Regex("(?:[A-Z].*)?(?:Exception|Error|Throwable)")
 
-private fun isExemptStringArgument(
+private fun isFormattingString(literal: KtStringTemplateExpression): Boolean {
+    val fixedText =
+        literal.entries.joinToString("") { entry ->
+            when (entry) {
+                is KtLiteralStringTemplateEntry -> entry.text
+                is KtEscapeStringTemplateEntry -> entry.unescapedValue
+                else -> ""
+            }
+        }
+    if (literal.hasInterpolation()) {
+        return fixedText.all { it.isWhitespace() || it in "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~" }
+    }
+    if (fixedText.all(Char::isWhitespace)) {
+        return true
+    }
+    val argument = literal.parent as? KtValueArgument ?: return false
+    val call = argument.getStrictParentOfType<KtCallElement>() ?: return false
+    return when (call.calleeExpression?.text) {
+        "joinToString", "joinTo" -> {
+            argument.isArgument(call, "separator", if (call.calleeExpression?.text == "joinTo") 1 else 0) &&
+                fixedText.all { it.isWhitespace() || it in ",:;|./-" }
+        }
+
+        "removeSurrounding" -> {
+            fixedText == "\"" || fixedText == "'"
+        }
+
+        else -> {
+            false
+        }
+    }
+}
+
+private fun isExemptStringUsage(
     source: Source,
     literal: KtStringTemplateExpression,
 ): Boolean {
-    val diagnosticCall = stringArgumentCall(literal)
-    if (diagnosticCall != null && isDiagnosticCall(source, diagnosticCall)) {
+    val argument = stringArgument(literal)
+    val call = argument?.getStrictParentOfType<KtCallElement>()
+    if (argument != null && call != null && isDiagnosticArgument(source, call, argument)) {
         return true
     }
     if (source.path != BUILD_TWINS_PROCESSOR_PATH) {
         return false
     }
-    val generationCall = stringArgumentCall(literal, includeIfBranches = true) ?: return false
-    val name = importedName(source, generationCall.calleeExpression?.text.orEmpty()).substringAfterLast('.')
-    return name in codeGenerationFunctions
+    val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
+    val property = literal.getStrictParentOfType<KtProperty>()?.name
+    if ("$function/$property" in codeGenerationInitializers && literal.getStrictParentOfType<KtStringTemplateExpression>() == null) {
+        return true
+    }
+    val generationArgument = stringArgument(literal, includeIfBranches = true) ?: return false
+    val generationCall = generationArgument.getStrictParentOfType<KtCallElement>() ?: return false
+    val name = generationCall.calleeExpression?.text
+    return name in codeGenerationFunctions ||
+        (name == "write" && generationArgument.isArgument(generationCall, "header", 3)) ||
+        (function == "paramText" && name == "Regex" && generationArgument.isArgument(generationCall, "pattern", 0)) ||
+        (name == "info" && (generationCall.parent as? KtQualifiedExpression)?.receiverExpression?.text == "logger") ||
+        (name == "location" && generationArgument.isArgument(generationCall, "what", 1))
 }
 
-private fun stringArgumentCall(
+private fun KtValueArgument.isArgument(
+    call: KtCallElement,
+    name: String,
+    index: Int,
+): Boolean = getArgumentName()?.asName?.asString()?.let { it == name } ?: (call.valueArguments.getOrNull(index) == this)
+
+private fun stringArgument(
     message: KtStringTemplateExpression,
     includeIfBranches: Boolean = false,
-): KtCallElement? {
+): KtValueArgument? {
     val argument =
         message.parentsWithSelf
             .zipWithNext()
@@ -130,22 +185,79 @@ private fun stringArgumentCall(
                 }
             }.lastOrNull()
             ?.second ?: message
-    val valueArgument = argument.parent as? KtValueArgument ?: return null
-    return valueArgument.getStrictParentOfType<KtCallElement>()
+    return argument.parent as? KtValueArgument
 }
 
 private fun isIfBranch(element: PsiElement): Boolean =
     element.node.elementType == KtNodeTypes.THEN || element.node.elementType == KtNodeTypes.ELSE
 
-private fun isDiagnosticCall(
+private fun isDiagnosticArgument(
     source: Source,
     call: KtCallElement,
+    argument: KtValueArgument,
 ): Boolean {
     val site = (call.parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression == call }
     val name = importedName(source, call.calleeExpression?.text.orEmpty())
     val qualifiedName = site?.let { "${it.receiverExpression.text}.$name" } ?: name
-    return qualifiedName.removePrefix("kotlin.") in diagnosticFunctions ||
-        exceptionName.matches(qualifiedName.substringAfterLast('.'))
+    if (qualifiedName.removePrefix("kotlin.") in diagnosticFunctions || exceptionName.matches(qualifiedName.substringAfterLast('.'))) {
+        return true
+    }
+    val projectName =
+        if ('.' in qualifiedName) {
+            qualifiedName
+        } else {
+            source.psi.importDirectives
+                .firstOrNull { !it.isAllUnder && it.aliasName == null && importPath(it).substringAfterLast('.') == name }
+                ?.let(::importPath) ?: "${source.psi.packageFqName.asString()}.$name"
+        }
+    return when (projectName) {
+        "com.parsleyj.vektor.conformance.schemaError" -> argument.isArgument(call, "message", 0)
+        "com.parsleyj.vektor.core.SvgIssue" -> argument.isArgument(call, "message", 1)
+        else -> false
+    }
+}
+
+private fun isExemptInlineData(
+    source: Source,
+    literal: KtExpression,
+): Boolean {
+    val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
+    return when (source.path) {
+        "vektor-build/src/commonMain/kotlin/com/parsleyj/vektor/Build.kt" -> {
+            // KSP copies these two default expressions verbatim into generated public functions.
+            val parameter = literal.getStrictParentOfType<KtParameter>()
+            function == "marker" && parameter?.name in setOf("markerWidth", "markerHeight") &&
+                parameter?.defaultValue?.text == "Length(3f, LengthUnit.USER)" && literal.text == "3f"
+        }
+
+        "vektor-conformance/src/main/kotlin/com/parsleyj/vektor/conformance/CoverageScanner.kt" -> {
+            when (function) {
+                "isUnderTestSourceSet" -> literal.text == "\"src\""
+                "findRepoRoot" -> literal.text == "\".\""
+                else -> literal.getStrictParentOfType<KtProperty>()?.name == "PRUNED_DIRS" && literal is KtStringTemplateExpression
+            }
+        }
+
+        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/ComposeInterop.kt" -> {
+            function == "toComposeMatrix" &&
+                literal.getStrictParentOfType<KtArrayAccessExpression>()?.indexExpressions?.contains(literal) == true
+        }
+
+        "vektor-render/src/commonMain/kotlin/com/parsleyj/vektor/render/TextLayoutVertical.kt" -> {
+            function == "isUprightInVerticalText" && literal is KtConstantExpression &&
+                (literal.parent as? KtBinaryExpression)?.operationToken == KtTokens.RANGE
+        }
+
+        "vektor-compose/src/commonMain/kotlin/com/parsleyj/vektor/compose/DebugOverlay.kt" -> {
+            val property = literal.getStrictParentOfType<KtProperty>()
+            literal is KtConstantExpression && property?.typeReference?.text == "Color" &&
+                (property.initializer as? KtCallExpression)?.calleeExpression?.text == "Color"
+        }
+
+        else -> {
+            false
+        }
+    }
 }
 
 private fun literalExemption(parent: PsiElement): Boolean =

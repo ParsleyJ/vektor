@@ -24,7 +24,6 @@ private const val EXCLUDED_FILE_PREFIX: String = "_"
 
 private const val META_TABLE: String = "meta"
 private const val REQ_TABLE: String = "req"
-private const val QUOTE_MARK: String = "\""
 
 private const val KEY_CHAPTER: String = "chapter"
 private const val KEY_TITLE: String = "title"
@@ -165,7 +164,7 @@ private val TomlNode.dequotedName: String
     get() =
         when (this) {
             is TomlInlineTable -> name
-            is TomlTable -> name.removeSurrounding(QUOTE_MARK)
+            is TomlTable -> name.removeSurrounding("\"")
             else -> schemaError("not a table-shaped node: ${this::class.simpleName}")
         }
 

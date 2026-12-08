@@ -6,28 +6,6 @@ import com.parsleyj.vektor.core.paint.ResolvedPaint
 import com.parsleyj.vektor.core.paint.ResolvedStop
 import kotlin.math.pow
 
-/** Bit shifts that place each 8-bit ARGB channel in a packed pixel. */
-internal const val ARGB_ALPHA_SHIFT: Int = 24
-internal const val ARGB_RED_SHIFT: Int = 16
-internal const val ARGB_GREEN_SHIFT: Int = 8
-
-/** Mask that keeps the low 8 bits of a channel after its shift. */
-internal const val CHANNEL_MASK: Int = 0xFF
-
-/** Largest 8-bit channel value, used to normalise channels to `[0, 1]`. */
-internal const val CHANNEL_MAX: Float = 255f
-
-/** sRGB transfer-function coefficients (IEC 61966-2-1), shared by the linear-light lerps. */
-internal const val SRGB_LINEAR_THRESHOLD: Float = 0.04045f
-internal const val SRGB_ENCODE_THRESHOLD: Float = 0.0031308f
-internal const val SRGB_LINEAR_SLOPE: Float = 12.92f
-internal const val SRGB_OFFSET: Float = 0.055f
-internal const val SRGB_SCALE: Float = 1.055f
-internal const val SRGB_GAMMA: Float = 2.4f
-
-/** Degrees in a half turn, used to convert a rotation in radians to degrees. */
-internal const val HALF_TURN_DEGREES: Float = 180f
-
 /** Minimum stop-offset gap below which two adjacent gradient stops are
  *  considered identical and no interpolated spans are inserted between them. */
 private const val STOP_OFFSET_MERGE_EPSILON = 1e-4f

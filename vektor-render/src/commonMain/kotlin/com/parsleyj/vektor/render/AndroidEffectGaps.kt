@@ -10,7 +10,7 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.forEachNode
 
-/** SVG filter primitive element names reported for effects the Android backend cannot draw. */
+// SVG element names used when reporting filter primitives dropped by the Android backend.
 private const val FE_TURBULENCE: String = "feTurbulence"
 private const val FE_GAUSSIAN_BLUR: String = "feGaussianBlur"
 private const val FE_DROP_SHADOW: String = "feDropShadow"
@@ -37,7 +37,7 @@ private const val FE_IMAGE: String = "feImage"
 // touches the Android runtime. Each arm mirrors a dispatch site in
 // RenderWithEffect.android.kt and disappears as issues #197–#204 close.
 
-/** `RenderEffect`-capable Android API level (`Build.VERSION_CODES.S`) — mirrors [planAndroidEffect]. */
+/** First Android API level with `RenderEffect` (`Build.VERSION_CODES.S`). */
 internal const val RENDER_EFFECT_MIN_API: Int = 31
 
 /**
@@ -59,7 +59,7 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
  *   the whole element on BOTH platforms (SVG §15.18), and the σ/radius ≤ 0
  *   disable guards pass the source through per spec — neither is reported.
  *
- * Returns distinct primitive names (`FE_TURBULENCE`, …) in graph order.
+ * Returns distinct SVG element names (`feTurbulence`, …) in graph order.
  * Pure: no Android runtime types in or out.
  */
 internal fun androidDroppedFilterPrimitives(
