@@ -6,6 +6,8 @@ import com.parsleyj.vektor.core.model.SvgMetadata
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.parser.CssPolicy
 
+private const val CSS_MEDIA_TYPE = "text/css"
+
 // Document-metadata handlers (#266, split from ElementHandlers.kt):
 // `<title>`, `<desc>`, `<metadata>`, and the `<style>` block — the elements
 // that carry text or markup rather than geometry.
@@ -98,7 +100,7 @@ internal fun handleStyle(ctx: ParseContext): List<SvgNode> =
 
         CssPolicy.Inline -> {
             val typeAttr = ctx.pull.attribute("type")
-            val text = parseTextContent(ctx, "style")
+            val text = parseTextContent(ctx, STYLE_ELEMENT)
             if (!isCssStyleType(typeAttr)) {
                 // Non-CSS MIME type — drop without parsing, no issue recorded.
                 emptyList()
@@ -126,7 +128,7 @@ private fun isCssStyleType(type: String?): Boolean {
         return true
     }
     val trimmed = type.trim()
-    return trimmed.isEmpty() || trimmed.equals("text/css", ignoreCase = true)
+    return trimmed.isEmpty() || trimmed.equals(CSS_MEDIA_TYPE, ignoreCase = true)
 }
 
 /**

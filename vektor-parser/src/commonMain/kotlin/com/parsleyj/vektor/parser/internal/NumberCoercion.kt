@@ -31,12 +31,28 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
  */
 internal fun parseSvgFloat(raw: String): Float? = raw.trim().toFloatOrNull()
 
+private const val LIST_SEPARATOR_PATTERN = "[\\s,]+"
+
 /**
  * Shared `<list-of-Ts>` separator run: commas and/or whitespace.
  *
  * Splits the whitespace-and/or-comma value lists (viewBox, points, dash-array).
  */
-internal val LIST_SEPARATORS: Regex = Regex("[\\s,]+")
+internal val LIST_SEPARATORS: Regex = Regex(LIST_SEPARATOR_PATTERN)
+private const val WHITESPACE_PATTERN = "\\s+"
+internal val WHITESPACE_RUN: Regex = Regex(WHITESPACE_PATTERN)
+
+internal const val PERCENT_SCALE: Float = 100f
+internal const val PERCENT_SUFFIX: String = "%"
+internal const val DEGREES_PER_HALF_TURN: Float = 180f
+internal const val DEGREES_PER_TURN: Float = 360f
+internal const val DEGREES_PER_GRAD: Float = 0.9f
+private const val DOUBLE_DEGREES_PER_HALF_TURN = 180.0
+internal const val ANGLE_UNIT_DEG: String = "deg"
+internal const val ANGLE_UNIT_RAD: String = "rad"
+internal const val ANGLE_UNIT_GRAD: String = "grad"
+internal const val ANGLE_UNIT_TURN: String = "turn"
+private const val PX_SUFFIX = "px"
 
 /**
  * Parse a presentation-attribute number that may carry a `px` suffix.
@@ -55,7 +71,7 @@ internal val LIST_SEPARATORS: Regex = Regex("[\\s,]+")
 internal fun parseSvgNumber(raw: String): Float? {
     val trimmed = raw.trim()
     val s =
-        if (trimmed.endsWith("px")) {
+        if (trimmed.endsWith(PX_SUFFIX)) {
             trimmed.dropLast(2)
         } else {
             trimmed
@@ -83,9 +99,9 @@ internal fun parseSvgNumber(raw: String): Float? {
 internal fun parseSvgOpacity(raw: String): Float? {
     val trimmed = raw.trim()
     val value: Float =
-        if (trimmed.endsWith("%")) {
+        if (trimmed.endsWith(PERCENT_SUFFIX)) {
             val num = trimmed.dropLast(1).toFloatOrNull() ?: return null
-            num / 100f
+            num / PERCENT_SCALE
         } else {
             trimmed.toFloatOrNull() ?: return null
         }
@@ -112,10 +128,10 @@ internal fun parseSvgAngle(raw: String): Float? {
     val (numStr, unit) = splitAngleUnit(trimmed)
     val num = numStr.toFloatOrNull() ?: return null
     return when (unit.lowercase()) {
-        "", "deg" -> num
-        "rad" -> (num * 180.0 / kotlin.math.PI).toFloat()
-        "grad" -> num * 0.9f
-        "turn" -> num * 360f
+        "", ANGLE_UNIT_DEG -> num
+        ANGLE_UNIT_RAD -> (num * DOUBLE_DEGREES_PER_HALF_TURN / kotlin.math.PI).toFloat()
+        ANGLE_UNIT_GRAD -> num * DEGREES_PER_GRAD
+        ANGLE_UNIT_TURN -> num * DEGREES_PER_TURN
         else -> null
     }
 }

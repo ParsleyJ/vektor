@@ -3,6 +3,13 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.geometry.Affine
 import kotlin.math.PI
 
+private const val MATRIX_ARGUMENT_COUNT = 6
+private const val MATRIX_D_INDEX = 3
+private const val MATRIX_TRANSLATE_X_INDEX = 4
+private const val MATRIX_TRANSLATE_Y_INDEX = 5
+private const val ROTATE_ABOUT_POINT_ARGUMENT_COUNT = 3
+private const val NUMBER_SIGN_DECIMAL_AND_EXPONENT = "+-.eE"
+
 /**
  * Parse the SVG `transform=` attribute mini-language into a single
  * composed [Affine].
@@ -66,8 +73,20 @@ private fun transformFunction(
     when (name) {
         "matrix" -> {
             when (args.size) {
-                6 -> Affine.matrix(args[0], args[1], args[2], args[3], args[4], args[5])
-                else -> null
+                MATRIX_ARGUMENT_COUNT -> {
+                    Affine.matrix(
+                        args[0],
+                        args[1],
+                        args[2],
+                        args[MATRIX_D_INDEX],
+                        args[MATRIX_TRANSLATE_X_INDEX],
+                        args[MATRIX_TRANSLATE_Y_INDEX],
+                    )
+                }
+
+                else -> {
+                    null
+                }
             }
         }
 
@@ -90,7 +109,7 @@ private fun transformFunction(
         "rotate" -> {
             when (args.size) {
                 1 -> Affine.rotate(degreesToRadians(args[0]))
-                3 -> Affine.rotate(degreesToRadians(args[0]), args[1], args[2])
+                ROTATE_ABOUT_POINT_ARGUMENT_COUNT -> Affine.rotate(degreesToRadians(args[0]), args[1], args[2])
                 else -> null
             }
         }
@@ -114,7 +133,7 @@ private fun transformFunction(
         }
     }
 
-private fun degreesToRadians(degrees: Float): Float = degrees / 180f * PI.toFloat()
+private fun degreesToRadians(degrees: Float): Float = degrees / DEGREES_PER_HALF_TURN * PI.toFloat()
 
 /**
  * Minimal cursor over a transform-attribute string. All `read*` methods
@@ -186,7 +205,7 @@ private class TransformScanner(
      */
     private fun readNumber(): Float? {
         val start = i
-        while (!atEnd && (s[i].isDigit() || s[i] in "+-.eE")) {
+        while (!atEnd && (s[i].isDigit() || s[i] in NUMBER_SIGN_DECIMAL_AND_EXPONENT)) {
             i++
         }
         if (i == start) {

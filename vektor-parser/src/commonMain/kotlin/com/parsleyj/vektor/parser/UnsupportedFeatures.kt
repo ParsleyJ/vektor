@@ -3,6 +3,7 @@ package com.parsleyj.vektor.parser
 import com.parsleyj.vektor.core.SvgIssue
 
 private const val UNKNOWN_ELEMENT_PREFIX = "skipping unsupported element <"
+private const val ELEMENT_FEATURE_PREFIX = "element:"
 
 /**
  * Probes a parsed asset against VeKTor's supported scope, answering
@@ -56,7 +57,7 @@ private fun featureOf(issue: SvgIssue): String? {
                     .substringBefore('>')
                     .substringBefore(' ')
                     .trim()
-            "element:$tag"
+            "$ELEMENT_FEATURE_PREFIX$tag"
         }
 
         else -> {

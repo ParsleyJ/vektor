@@ -73,7 +73,7 @@ internal class SvgParser(
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. Matched against each element's
     // `systemLanguage` at conditional-processing prune time (issue #176).
-    systemLanguages: List<String> = listOf("en"),
+    systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
 ) {
     private val ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
 
@@ -101,7 +101,7 @@ internal class SvgParser(
      */
     internal fun parse(): ParseResult {
         advanceToFirstStart()
-        if (ctx.pull.event != XmlEvent.START || ctx.pull.name != "svg") {
+        if (ctx.pull.event != XmlEvent.START || ctx.pull.name != SVG_ELEMENT) {
             ctx.recordIssue(
                 Severity.Error,
                 "expected root <svg>, got ${ctx.describeCurrent()}",

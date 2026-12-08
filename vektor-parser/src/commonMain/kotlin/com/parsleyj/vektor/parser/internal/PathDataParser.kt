@@ -6,6 +6,14 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
 
+private const val CUBIC_ARGUMENT_COUNT = 6
+private const val SMOOTH_CUBIC_ARGUMENT_COUNT = 4
+private const val QUADRATIC_ARGUMENT_COUNT = 4
+private const val CUBIC_SECOND_CONTROL_Y = 3
+private const val CUBIC_END_X = 4
+private const val CUBIC_END_Y = 5
+private const val TWO_PAIR_END_Y = 3
+
 /**
  * Result of parsing a `d` attribute: the [data] recovered and whether
  * the source was [complete] — `false` when a malformed token, a bad
@@ -162,7 +170,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
             }
 
             'C', 'c' -> {
-                val n = scanner.readNumbers(6) ?: return pathPrefix(out)
+                val n = scanner.readNumbers(CUBIC_ARGUMENT_COUNT) ?: return pathPrefix(out)
                 val bx =
                     if (relative) {
                         cx
@@ -178,9 +186,9 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 val x1 = bx + n[0]
                 val y1 = by + n[1]
                 val x2 = bx + n[2]
-                val y2 = by + n[3]
-                cx = bx + n[4]
-                cy = by + n[5]
+                val y2 = by + n[CUBIC_SECOND_CONTROL_Y]
+                cx = bx + n[CUBIC_END_X]
+                cy = by + n[CUBIC_END_Y]
                 out += PathCommand.CubicTo(x1, y1, x2, y2, cx, cy)
                 reflX = x2
                 reflY = y2
@@ -189,7 +197,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
             }
 
             'S', 's' -> {
-                val n = scanner.readNumbers(4) ?: return pathPrefix(out)
+                val n = scanner.readNumbers(SMOOTH_CUBIC_ARGUMENT_COUNT) ?: return pathPrefix(out)
                 val x1 =
                     if (prevCubic) {
                         2f * cx - reflX
@@ -217,7 +225,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 val x2 = bx + n[0]
                 val y2 = by + n[1]
                 cx = bx + n[2]
-                cy = by + n[3]
+                cy = by + n[TWO_PAIR_END_Y]
                 out += PathCommand.CubicTo(x1, y1, x2, y2, cx, cy)
                 reflX = x2
                 reflY = y2
@@ -226,7 +234,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
             }
 
             'Q', 'q' -> {
-                val n = scanner.readNumbers(4) ?: return pathPrefix(out)
+                val n = scanner.readNumbers(QUADRATIC_ARGUMENT_COUNT) ?: return pathPrefix(out)
                 val bx =
                     if (relative) {
                         cx
@@ -242,7 +250,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                 val x1 = bx + n[0]
                 val y1 = by + n[1]
                 cx = bx + n[2]
-                cy = by + n[3]
+                cy = by + n[TWO_PAIR_END_Y]
                 out += PathCommand.QuadTo(x1, y1, cx, cy)
                 reflX = x1
                 reflY = y1
@@ -315,7 +323,7 @@ internal fun parseSvgPathData(raw: String): PathDataParse {
                     PathCommand.ArcTo(
                         rx = rx,
                         ry = ry,
-                        xAxisRotation = rotDeg / 180f * PI.toFloat(),
+                        xAxisRotation = rotDeg / DEGREES_PER_HALF_TURN * PI.toFloat(),
                         largeArc = largeArc,
                         sweep = sweep,
                         x = cx,

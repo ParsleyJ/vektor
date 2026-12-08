@@ -281,6 +281,89 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-07 exempts complete XML delimiters only in the writer append chain`() {
+        val source =
+            fixture(
+                """
+                fun appendNode(sb: StringBuilder, other: StringBuilder) {
+                    sb
+                        .append('x')
+                        .append("=\"")
+                    sb.append("/>")
+                    sb.append("</")
+                    sb.append("<>")
+                    other.append("/>")
+                }
+                fun elsewhere(sb: StringBuilder) = sb.append("</")
+                """,
+            )
+        assertEquals(
+            listOf("\"<>\"", "\"/>\"", "\"</\""),
+            magicLiterals(source.copy(path = "$CORE_WRITER_PATH/Xml.kt")).map { it.element.text },
+        )
+        assertEquals(6, magicLiterals(source).size)
+    }
+
+    @Test
+    public fun `K-07 exempts parser dispatch names only in their declared rows`() {
+        val source =
+            fixture(
+                """
+                val elementHandlersList = listOf(
+                    ElementHandler(name = "svg", label = "root"),
+                    decorate(ElementHandler(name = "nested")),
+                )
+                val otherHandler = ElementHandler(name = "rect")
+                """,
+            )
+        assertEquals(
+            listOf("\"root\"", "\"nested\"", "\"rect\""),
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/ElementHandlers.kt")).map { it.element.text },
+        )
+        assertEquals(4, magicLiterals(source).size)
+    }
+
+    @Test
+    public fun `K-07 exempts parser attribute names and diagnostic messages but not values or lookups`() {
+        val source =
+            fixture(
+                """
+                fun parse(ctx: ParseContext, key: String) {
+                    ctx.readAttr(name = "href", default = "fallback")
+                    ctx.readAttr("data-${'$'}key")
+                    other.readAttr("id")
+                    ctx.recordIssue(element = "use", message = "missing href")
+                    if (key == "href") return
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"fallback\"", "\"data-\$key\"", "\"id\"", "\"use\"", "\"href\""),
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/ReferenceHandlers.kt")).map { it.element.text },
+        )
+        assertEquals(7, magicLiterals(source).size)
+    }
+
+    @Test
+    public fun `K-07 exempts decoder spelling mappings but not comparisons or unrelated branches`() {
+        val source =
+            fixture(
+                """
+                fun parseSvgLineCap(token: String) = when (token) {
+                    "butt" -> LineCap.BUTT
+                    "alias" -> LineCap.ROUND
+                    else -> if (token == "square") LineCap.SQUARE else null
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"alias\"", "\"square\""),
+            magicLiterals(source.copy(path = "$PARSER_INTERNAL_PATH/StrokeCoercion.kt")).map { it.element.text },
+        )
+        assertEquals(3, magicLiterals(source).size)
+    }
+
+    @Test
     public fun `K-11 allows same-type data and value arithmetic`() {
         val source =
             fixture(

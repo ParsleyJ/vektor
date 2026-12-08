@@ -5,6 +5,9 @@ import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.LightSource
 import com.parsleyj.vektor.core.paint.Color
 
+internal const val DIFFUSE_LIGHTING_ELEMENT: String = "feDiffuseLighting"
+internal const val SPECULAR_LIGHTING_ELEMENT: String = "feSpecularLighting"
+
 // Lighting filter-primitive handlers (#266, split from ElementHandlers.kt):
 // the `<feDiffuseLighting>` / `<feSpecularLighting>` pair and the light-source
 // children (`feDistantLight` / `fePointLight` / `feSpotLight`) they consume.
@@ -47,9 +50,9 @@ internal fun parseFeLighting(
             parseLightSourceChildren(
                 ctx,
                 if (diffuse) {
-                    "feDiffuseLighting"
+                    DIFFUSE_LIGHTING_ELEMENT
                 } else {
-                    "feSpecularLighting"
+                    SPECULAR_LIGHTING_ELEMENT
                 },
             )
         }

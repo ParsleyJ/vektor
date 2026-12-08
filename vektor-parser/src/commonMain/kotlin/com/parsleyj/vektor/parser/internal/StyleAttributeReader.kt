@@ -423,7 +423,7 @@ internal class StyleAttributeReader(
     ) = StyleDeclHandler(cssName) { acc, value, described ->
         if (isInherit(value)) {
             set(acc, null)
-        } else if (value.trim().startsWith("url(")) {
+        } else if (value.trim().startsWith(CSS_URL_PREFIX)) {
             when (val parsed = parseSvgClipRef(value)) {
                 is ClipRefParse.Ref -> {
                     set(acc, FilterValue.Ref(parsed.id))
@@ -438,7 +438,7 @@ internal class StyleAttributeReader(
                     set(acc, null)
                 }
             }
-        } else if (value.trim() == "none") {
+        } else if (value.trim() == NONE_KEYWORD) {
             set(acc, null)
         } else {
             val primitives = parseCssFilterFunctions(value, warn)
@@ -457,7 +457,7 @@ internal class StyleAttributeReader(
 }
 
 /** The `inherit` keyword unsets a property (case-sensitive, lowercase per SVG). */
-internal fun isInherit(raw: String): Boolean = raw.trim() == "inherit"
+internal fun isInherit(raw: String): Boolean = raw.trim() == INHERIT_KEYWORD
 
 /**
  * Fold [decls] onto [base], coercing each value through the [reader]'s

@@ -8,6 +8,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+private const val COLOR_MATRIX_COEFFICIENT_COUNT = 20
+
 // Colour-channel filter-primitive handlers (#266, split from
 // ElementHandlers.kt): the `fe*` primitives that rewrite pixels channel by
 // channel — `feColorMatrix` and `feComponentTransfer` with its `feFunc*`
@@ -77,7 +79,7 @@ internal fun parseFeColorMatrix(ctx: ParseContext): FilterPrimitive.ColorMatrix 
 }
 
 private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Matrix {
-    if (tokens.size != 20) {
+    if (tokens.size != COLOR_MATRIX_COEFFICIENT_COUNT) {
         return ColorMatrixType.Matrix(identity20)
     }
     val floats = tokens.map { it.toFloatOrNull() }

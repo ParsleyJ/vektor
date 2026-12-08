@@ -49,17 +49,21 @@ internal sealed interface ClipRefParse {
  */
 internal fun parseSvgClipRef(raw: String): ClipRefParse {
     val trimmed = raw.trim()
-    if (trimmed.equals("none", ignoreCase = true)) {
+    if (trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
         return ClipRefParse.None
     }
     val match = URL_PATTERN.matchEntire(trimmed) ?: return ClipRefParse.Invalid
-    val ref = match.groups["ref"]?.value ?: return ClipRefParse.Invalid
-    val trailing = match.groups["trailing"]?.value ?: ""
-    if (!ref.startsWith("#") || trailing.isNotBlank()) {
+    val ref = match.groups[URL_REFERENCE_GROUP]?.value ?: return ClipRefParse.Invalid
+    val trailing = match.groups[URL_TRAILING_GROUP]?.value ?: ""
+    if (!ref.startsWith(FRAGMENT_PREFIX) || trailing.isNotBlank()) {
         return ClipRefParse.Invalid
     }
     return ClipRefParse.Ref(ref.substring(1))
 }
+
+private const val RECT_FUNCTION_PREFIX = "rect("
+private const val CLIP_EDGE_COUNT = 4
+private const val CLIP_LEFT_EDGE_INDEX = 3
 
 /**
  * Parse the deprecated `clip` property value (`auto` or
@@ -73,23 +77,23 @@ internal fun parseSvgClipRef(raw: String): ClipRefParse {
  */
 internal fun parseSvgClip(raw: String): ClipValue? {
     val trimmed = raw.trim().lowercase()
-    if (trimmed == "auto" || trimmed == "none") {
+    if (trimmed == AUTO_KEYWORD || trimmed == NONE_KEYWORD) {
         return ClipValue.Auto
     }
-    if (!trimmed.startsWith("rect(") || !trimmed.endsWith(")")) {
+    if (!trimmed.startsWith(RECT_FUNCTION_PREFIX) || !trimmed.endsWith(')')) {
         return null
     }
-    val body = trimmed.substring("rect(".length, trimmed.length - 1).trim()
-    val tokens = body.split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
-    if (tokens.size != 4) {
+    val body = trimmed.substring(RECT_FUNCTION_PREFIX.length, trimmed.length - 1).trim()
+    val tokens = body.split(LIST_SEPARATORS).filter { it.isNotEmpty() }
+    if (tokens.size != CLIP_EDGE_COUNT) {
         return null
     }
     val edges = tokens.map { parseSvgClipEdge(it) ?: return null }
-    return ClipValue.Rect(top = edges[0], right = edges[1], bottom = edges[2], left = edges[3])
+    return ClipValue.Rect(top = edges[0], right = edges[1], bottom = edges[2], left = edges[CLIP_LEFT_EDGE_INDEX])
 }
 
 private fun parseSvgClipEdge(token: String): ClipEdge? =
-    if (token == "auto") {
+    if (token == AUTO_KEYWORD) {
         ClipEdge.Auto
     } else {
         parseSvgLength(token)?.let { ClipEdge.Offset(it) }

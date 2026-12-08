@@ -15,6 +15,12 @@ import com.parsleyj.vektor.core.model.SvgStop
 import com.parsleyj.vektor.core.paint.Color
 import kotlinx.collections.immutable.toPersistentList
 
+private const val STOP_ELEMENT = "stop"
+private const val STOP_COLOR_PROPERTY = "stop-color"
+private const val STOP_OPACITY_PROPERTY = "stop-opacity"
+private const val SOLID_COLOR_PROPERTY = "solid-color"
+private const val SOLID_OPACITY_PROPERTY = "solid-opacity"
+
 // Paint-server handlers (#266, split from ElementHandlers.kt): the definitional
 // elements resolved through `url(#id)` — `<linearGradient>`, `<radialGradient>`
 // and their `<stop>` children, `<pattern>`, and `<solidColor>`.
@@ -108,7 +114,7 @@ internal fun parsePattern(ctx: ParseContext): SvgPattern {
     val patternUnits = ctx.readAttr("patternUnits", ::parseSvgPatternUnits)
     val patternContentUnits = ctx.readAttr("patternContentUnits", ::parseSvgPatternContentUnits)
     val patternTransform = ctx.readAttr("patternTransform", ::parseSvgTransform)
-    val href = ctx.readHrefAttr()?.removePrefix("#")
+    val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX)
     val id = ctx.readIdAttr()
     val tile: List<SvgNode> =
         if (ctx.pull.selfClose) {
@@ -155,7 +161,7 @@ private fun readGradientCommonAttrs(ctx: ParseContext): GradientCommonAttrs =
         units = ctx.readAttr("gradientUnits", ::parseSvgGradientUnits),
         transform = ctx.readAttr("gradientTransform", ::parseSvgTransform),
         spread = ctx.readAttr("spreadMethod", ::parseSvgSpreadMethod),
-        href = ctx.readHrefAttr()?.removePrefix("#"),
+        href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX),
         // Feeds stop-color="currentColor" resolution at the
         // definition site (the cascade rewrites the sentinel).
         color = ctx.readAttr("color", ::parseSvgColor),
@@ -176,10 +182,10 @@ private fun parseGradientStops(
         when (ctx.pull.event) {
             XmlEvent.START -> {
                 when (ctx.pull.name) {
-                    "stop" -> {
+                    STOP_ELEMENT -> {
                         stops += parseStop(ctx, floor = stops.lastOrNull()?.offset ?: 0f)
                         if (!ctx.pull.selfClose) {
-                            ctx.skipToMatchingEnd("stop")
+                            ctx.skipToMatchingEnd(STOP_ELEMENT)
                         }
                     }
 
@@ -230,8 +236,8 @@ private fun parseStop(
     val offset = ctx.readAttr("offset", ::parseSvgOpacity) ?: 0f
     val style =
         StopStyleAccumulator(
-            color = ctx.readAttr("stop-color", ::parseSvgColor),
-            opacity = ctx.readAttr("stop-opacity", ::parseSvgOpacity),
+            color = ctx.readAttr(STOP_COLOR_PROPERTY, ::parseSvgColor),
+            opacity = ctx.readAttr(STOP_OPACITY_PROPERTY, ::parseSvgOpacity),
         )
     ctx.pull.attribute("style")?.let { styleRaw ->
         for (decl in parseStyleDeclarations(styleRaw)) {
@@ -271,8 +277,8 @@ private class StopStyleAccumulator(
         decl: StyleDeclaration,
     ) {
         when (decl.property) {
-            "stop-color" -> color = ctx.coerceDecl("stop-color", decl.value, ::parseSvgColor) ?: color
-            "stop-opacity" -> opacity = ctx.coerceDecl("stop-opacity", decl.value, ::parseSvgOpacity) ?: opacity
+            STOP_COLOR_PROPERTY -> color = ctx.coerceDecl(STOP_COLOR_PROPERTY, decl.value, ::parseSvgColor) ?: color
+            STOP_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(STOP_OPACITY_PROPERTY, decl.value, ::parseSvgOpacity) ?: opacity
             else -> Unit
         }
     }
@@ -306,8 +312,8 @@ internal fun parseSolidColor(
     val id = ctx.readIdAttr()
     val acc =
         SolidColorStyleAccumulator(
-            color = ctx.readAttr("solid-color", ::parseSvgColor),
-            opacity = ctx.readAttr("solid-opacity", ::parseSvgOpacity),
+            color = ctx.readAttr(SOLID_COLOR_PROPERTY, ::parseSvgColor),
+            opacity = ctx.readAttr(SOLID_OPACITY_PROPERTY, ::parseSvgOpacity),
         )
     ctx.pull.attribute("style")?.let { styleRaw ->
         for (decl in parseStyleDeclarations(styleRaw)) {
@@ -345,8 +351,8 @@ private class SolidColorStyleAccumulator(
         decl: StyleDeclaration,
     ) {
         when (decl.property) {
-            "solid-color" -> color = ctx.coerceDecl("solid-color", decl.value, ::parseSvgColor) ?: color
-            "solid-opacity" -> opacity = ctx.coerceDecl("solid-opacity", decl.value, ::parseSvgOpacity) ?: opacity
+            SOLID_COLOR_PROPERTY -> color = ctx.coerceDecl(SOLID_COLOR_PROPERTY, decl.value, ::parseSvgColor) ?: color
+            SOLID_OPACITY_PROPERTY -> opacity = ctx.coerceDecl(SOLID_OPACITY_PROPERTY, decl.value, ::parseSvgOpacity) ?: opacity
             else -> Unit
         }
     }

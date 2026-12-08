@@ -302,7 +302,7 @@ internal fun matchAndMerge(
 
     return CascadeResult(
         style = style,
-        transform = nodeLevelAcc["transform"],
+        transform = nodeLevelAcc[TRANSFORM_PROPERTY],
         geometry = coerceGeometryUpdates(nodeLevelAcc),
     )
 }

@@ -9,6 +9,13 @@ import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.LengthAdjust
 import kotlinx.collections.immutable.toPersistentList
 
+private const val TSPAN_ELEMENT = "tspan"
+private const val TREF_ELEMENT = "tref"
+private const val TEXT_PATH_ELEMENT = "textPath"
+internal const val ANCHOR_ELEMENT: String = "a"
+private const val REPEATED_SPACES_PATTERN = " {2,}"
+private val repeatedSpaces: Regex = Regex(REPEATED_SPACES_PATTERN)
+
 // Text handlers (#266, split from ElementHandlers.kt): `<text>` and the
 // text-run cluster it recurses through — `<tspan>`, `<tref>`, `<textPath>`,
 // the inline `<a>` — plus the whitespace collapse and edge trim.
@@ -89,19 +96,19 @@ private fun parseTextRuns(
 
             XmlEvent.START -> {
                 when (ctx.pull.name) {
-                    "tspan" -> {
+                    TSPAN_ELEMENT -> {
                         runs += parseTspan(ctx)
                     }
 
-                    "a" -> {
+                    ANCHOR_ELEMENT -> {
                         runs += parseInlineAnchor(ctx)
                     }
 
-                    "tref" -> {
+                    TREF_ELEMENT -> {
                         runs += parseTref(ctx)
                     }
 
-                    "textPath" -> {
+                    TEXT_PATH_ELEMENT -> {
                         runs += parseTextPath(ctx)
                     }
 
@@ -152,7 +159,7 @@ private fun parseTspan(ctx: ParseContext): SvgTextRun.Tspan {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, "tspan")
+            parseTextRuns(ctx, TSPAN_ELEMENT)
         }
     return SvgTextRun.Tspan(
         x = xs.firstOrNull(),
@@ -186,9 +193,9 @@ private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
     val dx = ctx.readAttr("dx", ::parseSvgFirstNumber) ?: 0f
     val dy = ctx.readAttr("dy", ::parseSvgFirstNumber) ?: 0f
     val style = ctx.readStyleAttrs()
-    val href = ctx.readHrefAttr()?.removePrefix("#") ?: ""
+    val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
     if (!ctx.pull.selfClose) {
-        ctx.skipToMatchingEnd("tref")
+        ctx.skipToMatchingEnd(TREF_ELEMENT)
     }
     return SvgTextRun.Tref(
         href = href,
@@ -218,7 +225,7 @@ private fun parseTref(ctx: ParseContext): SvgTextRun.Tref {
  * ignores them too).
  */
 private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
-    val href = ctx.readHrefAttr()?.removePrefix("#") ?: ""
+    val href = ctx.readHrefAttr()?.removePrefix(FRAGMENT_PREFIX) ?: ""
     val startOffset =
         ctx.readAttr("startOffset", ::parseSvgLength) ?: Length(0f, LengthUnit.USER)
     // Consume and ignore: side/method/spacing are not currently supported.
@@ -230,7 +237,7 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, "textPath")
+            parseTextRuns(ctx, TEXT_PATH_ELEMENT)
         }
     return SvgTextRun.TextPath(
         href = href,
@@ -261,7 +268,7 @@ private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseTextRuns(ctx, "a")
+            parseTextRuns(ctx, ANCHOR_ELEMENT)
         }
     return SvgTextRun.Tspan(
         x = null,
@@ -280,7 +287,7 @@ private fun collapseTextWhitespace(raw: String): String =
         .replace("\n", "")
         .replace("\r", "")
         .replace('\t', ' ')
-        .replace(Regex(" {2,}"), " ")
+        .replace(repeatedSpaces, " ")
 
 /** Trim the WHOLE element's leading/trailing space (first/last literal run). */
 private fun trimRunEdges(runs: List<SvgTextRun>): List<SvgTextRun> {

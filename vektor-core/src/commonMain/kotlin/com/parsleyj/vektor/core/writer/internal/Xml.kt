@@ -80,19 +80,17 @@ private fun appendNode(
                 sb
                     .append(' ')
                     .append(name)
-                    .append('=')
-                    .append('"')
+                    .append("=\"")
                     .append(escapeAttribute(xmlChars(value, node.name, name, scope)))
                     .append('"')
             }
             if (node.children.isEmpty()) {
-                sb.append('/').append('>')
+                sb.append("/>")
             } else {
                 sb.append('>')
                 node.children.forEach { appendNode(sb, it, node.name, scope) }
                 sb
-                    .append('<')
-                    .append('/')
+                    .append("</")
                     .append(node.name)
                     .append('>')
             }

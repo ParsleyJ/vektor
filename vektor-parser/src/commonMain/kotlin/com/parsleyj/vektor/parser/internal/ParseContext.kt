@@ -90,7 +90,7 @@ internal class ParseContext(
     // call sites that omit it compile unchanged. The user-facing system
     // languages against which `systemLanguage` conditionals are matched at
     // prune time (issue #176).
-    internal val systemLanguages: List<String> = listOf("en"),
+    internal val systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
 ) {
     internal val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
@@ -426,7 +426,7 @@ internal class ParseContext(
     internal fun readClassAttr(): List<String> =
         pull
             .attribute("class")
-            ?.split(Regex("\\s+"))
+            ?.split(WHITESPACE_RUN)
             ?.filter { it.isNotEmpty() }
             ?: emptyList()
 
@@ -547,7 +547,7 @@ internal class ParseContext(
                             sqrt((viewport.width * viewport.width + viewport.height * viewport.height) / 2f)
                         }
                     }
-                length.value / 100f * ref
+                length.value / PERCENT_SCALE * ref
             }
 
             else -> {
@@ -723,7 +723,7 @@ internal class ParseContext(
      * element Info issue on that path.
      */
     internal fun parseStartTag(): List<SvgNode> {
-        if (pull.name == "style") {
+        if (pull.name == STYLE_ELEMENT) {
             return handleStyle(this)
         }
         val handler = elementHandlers[pull.name] ?: return handleUnknownStart()
@@ -743,7 +743,7 @@ internal class ParseContext(
     private fun readConditionalTokens(name: String): PersistentList<String>? {
         val raw = pull.attribute(name) ?: return null
         return raw
-            .split(Regex("\\s+"))
+            .split(WHITESPACE_RUN)
             .filter { it.isNotEmpty() }
             .toPersistentList()
     }

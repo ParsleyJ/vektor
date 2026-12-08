@@ -102,7 +102,6 @@ internal fun styleAttributes(
 private val MARKER_PROPS = setOf(markerStartProp, markerMidProp, markerEndProp)
 private const val MARKER_NOTE = " (its <marker> is not written)"
 private const val CSS_URL_FUNCTION: String = "url"
-internal const val NONE_KEYWORD: String = "none"
 private const val CONTEXT_FILL_KEYWORD: String = "context-fill"
 private const val CONTEXT_STROKE_KEYWORD: String = "context-stroke"
 

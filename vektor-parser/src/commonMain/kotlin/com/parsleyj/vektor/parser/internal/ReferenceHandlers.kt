@@ -42,7 +42,7 @@ internal fun parseUse(
     }
     val node =
         Build.use(
-            href = rawHref.removePrefix("#"),
+            href = rawHref.removePrefix(FRAGMENT_PREFIX),
             x = x,
             y = y,
             width = width,

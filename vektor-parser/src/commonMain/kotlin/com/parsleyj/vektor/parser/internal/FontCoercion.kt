@@ -7,6 +7,17 @@ import com.parsleyj.vektor.core.style.FontStretch
 import com.parsleyj.vektor.core.style.FontStyle
 import com.parsleyj.vektor.core.style.FontVariant
 
+private const val XX_SMALL_FONT_SIZE = DEFAULT_FONT_SIZE * 3f / 5f
+private const val X_SMALL_FONT_SIZE = DEFAULT_FONT_SIZE * 3f / 4f
+private const val SMALL_FONT_SIZE = DEFAULT_FONT_SIZE * 8f / 9f
+private const val LARGE_FONT_SIZE = DEFAULT_FONT_SIZE * 6f / 5f
+private const val X_LARGE_FONT_SIZE = DEFAULT_FONT_SIZE * 3f / 2f
+private const val XX_LARGE_FONT_SIZE = DEFAULT_FONT_SIZE * 2f
+private const val NORMAL_FONT_WEIGHT = 400
+private const val BOLD_FONT_WEIGHT = 700
+private const val LIGHTER_FALLBACK_WEIGHT = 300
+private const val MAX_FONT_WEIGHT = 1000
+
 // Font coercers (#269, split from AttributeCoercion.kt): the font-*
 // presentation attributes.
 
@@ -40,19 +51,19 @@ internal fun parseSvgFontSize(raw: String): Float? {
     val keyword =
         when (raw.trim()) {
             // CSS absolute-size keywords, scaled from medium = 16.
-            "xx-small" -> 16f * 3f / 5f
+            "xx-small" -> XX_SMALL_FONT_SIZE
 
-            "x-small" -> 16f * 3f / 4f
+            "x-small" -> X_SMALL_FONT_SIZE
 
-            "small" -> 16f * 8f / 9f
+            "small" -> SMALL_FONT_SIZE
 
-            "medium" -> 16f
+            "medium" -> DEFAULT_FONT_SIZE
 
-            "large" -> 16f * 6f / 5f
+            "large" -> LARGE_FONT_SIZE
 
-            "x-large" -> 16f * 3f / 2f
+            "x-large" -> X_LARGE_FONT_SIZE
 
-            "xx-large" -> 16f * 2f
+            "xx-large" -> XX_LARGE_FONT_SIZE
 
             else -> null
         }
@@ -62,7 +73,7 @@ internal fun parseSvgFontSize(raw: String): Float? {
     val length = parseSvgLength(raw) ?: return null
     return length
         .resolve(
-            LengthContext(viewportRefLength = 16f, fontSize = 16f),
+            LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE),
         ).let {
             if (it > 0f) {
                 it
@@ -76,25 +87,25 @@ internal fun parseSvgFontSize(raw: String): Float? {
 internal fun parseSvgFontWeight(raw: String): Int? =
     when (val t = raw.trim()) {
         "normal" -> {
-            400
+            NORMAL_FONT_WEIGHT
         }
 
         "bold" -> {
-            700
+            BOLD_FONT_WEIGHT
         }
 
         // bolder/lighter need the parent weight; approximate from normal.
         "bolder" -> {
-            700
+            BOLD_FONT_WEIGHT
         }
 
         "lighter" -> {
-            300
+            LIGHTER_FALLBACK_WEIGHT
         }
 
         else -> {
             t.toFloatOrNull()?.toInt()?.let {
-                if (it in 1..1000) {
+                if (it in 1..MAX_FONT_WEIGHT) {
                     it
                 } else {
                     null
@@ -136,12 +147,12 @@ internal fun parseSvgFontStretch(raw: String): FontStretch? {
     if (trimmed.isEmpty()) {
         return null
     }
-    if (trimmed.endsWith("%")) {
+    if (trimmed.endsWith(PERCENT_SUFFIX)) {
         val pct = trimmed.dropLast(1).toFloatOrNull() ?: return null
         if (!pct.isFinite() || pct < 0f) {
             return null
         }
-        return FontStretch.Percentage(fraction = pct / 100f)
+        return FontStretch.Percentage(fraction = pct / PERCENT_SCALE)
     }
     return when (trimmed.lowercase()) {
         "normal" -> FontStretch.Normal

@@ -44,12 +44,12 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
         }
     // color-interpolation-filters (issue #196 F5): only an explicit sRGB
     // opts out of the linearRGB SVG default (`auto` = linearRGB).
-    val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != "sRGB"
+    val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != SRGB_KEYWORD
     val primitives =
         if (ctx.pull.selfClose) {
             emptyList()
         } else {
-            parseFilterPrimitives(ctx, "filter")
+            parseFilterPrimitives(ctx, FILTER_ELEMENT)
         }
     return Build.filter(
         id,
@@ -107,10 +107,10 @@ internal val filterPrimitiveHandlersList: List<FilterPrimitiveHandler> =
         FilterPrimitiveHandler("feMerge", consumesOwnChildren = true) { ctx -> parseFeMerge(ctx) },
         FilterPrimitiveHandler("feDisplacementMap") { ctx -> parseFeDisplacementMap(ctx) },
         FilterPrimitiveHandler("feTile") { ctx -> parseFeTile(ctx) },
-        FilterPrimitiveHandler("feDiffuseLighting", consumesOwnChildren = true) { ctx ->
+        FilterPrimitiveHandler(DIFFUSE_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx ->
             parseFeLighting(ctx, diffuse = true)
         },
-        FilterPrimitiveHandler("feSpecularLighting", consumesOwnChildren = true) { ctx ->
+        FilterPrimitiveHandler(SPECULAR_LIGHTING_ELEMENT, consumesOwnChildren = true) { ctx ->
             parseFeLighting(ctx, diffuse = false)
         },
         FilterPrimitiveHandler("feTurbulence") { ctx -> parseFeTurbulence(ctx) },
@@ -244,8 +244,14 @@ internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     return FilterSubregion(x = x, y = y, width = width, height = height)
 }
 
+private const val FILTER_VALUE_SEPARATOR_PATTERN = "[ ,]+"
+internal val filterValueSeparators: Regex = Regex(FILTER_VALUE_SEPARATOR_PATTERN)
+private const val SRGB_KEYWORD = "sRGB"
+private const val FILTER_ELEMENT = "filter"
+
 /**
  * Split a whitespace/comma-separated filter attribute value into its tokens,
  * dropping empties; an absent value yields an empty list.
  */
-internal fun tokenizeValues(raw: String?): List<String> = raw?.trim()?.split(Regex("[ ,]+"))?.filter { it.isNotEmpty() } ?: emptyList()
+internal fun tokenizeValues(raw: String?): List<String> =
+    raw?.trim()?.split(filterValueSeparators)?.filter { it.isNotEmpty() } ?: emptyList()

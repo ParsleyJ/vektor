@@ -6,6 +6,10 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 
+private const val VIEW_BOX_COMPONENT_COUNT = 4
+private const val VIEW_BOX_HEIGHT_INDEX = 3
+private const val DEFER_ASPECT_RATIO_KEYWORD = "defer"
+
 // Document-geometry coercers (#269, split from AttributeCoercion.kt):
 // viewBox, preserveAspectRatio, points lists.
 
@@ -19,13 +23,13 @@ import com.parsleyj.vektor.core.geometry.Rect
  */
 internal fun parseSvgViewBox(raw: String): Rect? {
     val parts = raw.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
-    if (parts.size != 4) {
+    if (parts.size != VIEW_BOX_COMPONENT_COUNT) {
         return null
     }
     val x = parts[0].toFloatOrNull() ?: return null
     val y = parts[1].toFloatOrNull() ?: return null
     val w = parts[2].toFloatOrNull() ?: return null
-    val h = parts[3].toFloatOrNull() ?: return null
+    val h = parts[VIEW_BOX_HEIGHT_INDEX].toFloatOrNull() ?: return null
     return Rect(x, y, w, h)
 }
 
@@ -52,7 +56,7 @@ internal fun parseSvgViewBox(raw: String): Rect? {
  * @return The parsed [PreserveAspectRatio], or `null` on parse failure.
  */
 internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
-    val tokens = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val tokens = raw.trim().split(WHITESPACE_RUN).filter { it.isNotEmpty() }
     if (tokens.isEmpty()) {
         return null
     }
@@ -60,7 +64,7 @@ internal fun parseSvgPreserveAspectRatio(raw: String): PreserveAspectRatio? {
     var index = 0
 
     // Consume optional leading "defer" token silently (semantics unimplemented).
-    if (tokens[index] == "defer") {
+    if (tokens[index] == DEFER_ASPECT_RATIO_KEYWORD) {
         index++
         if (index >= tokens.size) {
             return null
