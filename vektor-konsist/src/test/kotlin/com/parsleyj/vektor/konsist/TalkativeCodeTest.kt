@@ -350,6 +350,30 @@ public class ReviewRuleTest {
             nondeterministicGlobals(source).filter { it.reason == "global-reference" }.map { it.element.text },
         )
     }
+
+    @Test
+    public fun `K-17 flags unseeded random sources but keeps seeded randomness injected`() {
+        val source =
+            fixture(
+                """
+            import java.security.SecureRandom
+            import java.util.concurrent.ThreadLocalRandom
+
+            fun draw(values: MutableList<Int>, seed: Long) {
+                values.shuffle()
+                java.util.Random()
+                java.util.Random(seed)
+                SecureRandom()
+                ThreadLocalRandom.current()
+                values.shuffle(java.util.Random(seed))
+            }
+            """,
+            )
+        assertEquals(
+            listOf("shuffle", "Random", "SecureRandom", "ThreadLocalRandom"),
+            nondeterministicGlobals(source).filter { it.reason == "global-reference" }.map { it.element.text },
+        )
+    }
 }
 
 internal data class Source(

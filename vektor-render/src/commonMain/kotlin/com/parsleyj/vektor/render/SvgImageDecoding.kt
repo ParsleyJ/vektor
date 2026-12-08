@@ -12,7 +12,6 @@ import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.concurrent.Volatile
 import kotlin.math.ceil
-import kotlin.text.CharacterCodingException
 
 /**
  * An [ImageDecoder] that decodes SVG documents referenced by `<image>`

@@ -78,20 +78,33 @@ private val ambientSources: Set<String> =
         "TimeSource.Monotonic",
         "Instant.now",
         "Math.random",
+        "SecureRandom",
+        "ThreadLocalRandom",
     )
 private val ambientRandomMethod: Regex = Regex("(?:.*\\.)?Random(?:\\.(?:Default|Companion))?\\.next\\w*")
-private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random")
+private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random", "shuffle")
 
 internal fun nondeterministicGlobals(source: Source): List<Finding> =
-    forbiddenReferences(source, forbiddenCall = ::usesDefaultRandomExtension, forbidden = ::usesAmbientSource)
+    forbiddenReferences(source, forbiddenCall = ::usesAmbientRandomCall, forbidden = ::usesAmbientSource)
 
 private fun usesAmbientSource(name: String): Boolean =
     ambientSources.any { name == it || name.endsWith(".$it") } || ambientRandomMethod.matches(name)
+
+private fun usesAmbientRandomCall(
+    name: String,
+    call: KtCallExpression,
+): Boolean = usesDefaultRandomExtension(name, call) || usesUnseededRandomConstructor(name, call)
 
 private fun usesDefaultRandomExtension(
     name: String,
     call: KtCallExpression,
 ): Boolean = name.substringAfterLast('.') in defaultRandomExtensions && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
+
+// A zero-argument Random() constructor draws its seed from an ambient source; Random(seed) stays injected.
+private fun usesUnseededRandomConstructor(
+    name: String,
+    call: KtCallExpression,
+): Boolean = name.substringAfterLast('.') == "Random" && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
 
 private fun forbiddenReferences(
     source: Source,
