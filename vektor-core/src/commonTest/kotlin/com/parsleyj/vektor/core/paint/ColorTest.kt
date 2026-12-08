@@ -173,7 +173,7 @@ class ColorTest {
     /** @covers SVG11.12.2.06 */
     @Test
     fun `every named color parses`() {
-        for ((name, _) in CssNamedColors.all) {
+        for (name in CssNamedColors.all.keys) {
             val parsed = Color.parse(name)
             assertTrue(parsed is Color.Resolved, "named color $name failed to parse: $parsed")
         }

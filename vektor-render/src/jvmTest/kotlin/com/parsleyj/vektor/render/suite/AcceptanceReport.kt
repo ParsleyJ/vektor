@@ -64,7 +64,9 @@ private class FeatureAccumulator {
 fun acceptanceReport(entries: Map<String, EntryPolicy>): AcceptanceReport {
     val byFeature = sortedMapOf<String, FeatureAccumulator>()
     var skipped = 0
-    for ((path, policy) in entries) {
+    for (entry in entries.entries) {
+        val path = entry.key
+        val policy = entry.value
         when (policy) {
             is EntryPolicy.Skip -> {
                 skipped++
@@ -83,7 +85,7 @@ fun acceptanceReport(entries: Map<String, EntryPolicy>): AcceptanceReport {
         }
     }
     return AcceptanceReport(
-        perFeature = byFeature.map { (feature, acc) -> FeatureTally(feature, acc.passed, acc.inScope) },
+        perFeature = byFeature.map { entry -> FeatureTally(entry.key, entry.value.passed, entry.value.inScope) },
         skipped = skipped,
     )
 }

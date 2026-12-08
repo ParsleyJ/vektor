@@ -20,12 +20,14 @@ class TextParseTest {
     @Test
     public fun `empty family lists inherit and nonempty declarations survive`() =
         runTest {
-            for ((raw, declared) in listOf(
+            for (case in listOf(
                 ", ," to null,
                 "'', '   ', &quot;&quot;" to null,
                 "', '" to "', '",
                 "'', serif" to "'', serif",
             )) {
+                val raw = case.first
+                val declared = case.second
                 val doc = VektorParser.parse("""<svg font-family="monospace"><text font-family="$raw">Hi</text></svg>""").doc
                 assertEquals(declared, assertIs<SvgText>(doc.root.children.single()).style.fontFamily, raw)
             }

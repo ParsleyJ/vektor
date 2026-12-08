@@ -28,7 +28,7 @@ internal class FontMatchingTest {
 
     @Test
     internal fun `without a resolver the walk skips named entries until a generic`() {
-        for ((raw, family) in listOf(
+        for (case in listOf(
             "Arial, serif" to FontFamily.Serif,
             "Arial, 'Foo Bar', monospace, serif" to FontFamily.Monospace,
             "serif, Arial" to FontFamily.Serif,
@@ -43,8 +43,9 @@ internal class FontMatchingTest {
             "' serif '" to FontFamily.Serif,
             "\"'serif'\"" to FontFamily.Serif,
         )) {
+            val raw = case.first
             val match = match(raw, null)
-            assertSame(family, match.family, raw)
+            assertSame(case.second, match.family, raw)
             assertTrue(match.missed.isEmpty(), raw)
             assertFalse(match.stoppedOnNamed, raw)
         }
@@ -62,11 +63,11 @@ internal class FontMatchingTest {
 
     @Test
     internal fun `generic stops the walk whether pinned or not`() {
-        for ((known, expected) in listOf("serif" to FontFamily.Monospace, "Brand" to FontFamily.Serif)) {
-            val rec = RecordingResolver(known)
+        for (case in listOf("serif" to FontFamily.Monospace, "Brand" to FontFamily.Serif)) {
+            val rec = RecordingResolver(case.first)
             val result = match("Missing, serif, Brand", rec)
             assertEquals(listOf("Missing", "serif"), rec.calls.map { it.first })
-            assertSame(expected, result.family)
+            assertSame(case.second, result.family)
             assertFalse(result.stoppedOnNamed)
             assertEquals(listOf("Missing"), result.missed)
         }
@@ -90,7 +91,9 @@ internal class FontMatchingTest {
                 )
             val faces = listOf("400, normal", "400, normal", "400, normal", "700, normal", "700, italic")
             assertEquals(faces.size, issues.size)
-            for ((i, raw) in listOf("Brand", "Brand, serif", "Brand, sans-serif", "Brand", "Brand").withIndex()) {
+            for (expected in listOf("Brand", "Brand, serif", "Brand, sans-serif", "Brand", "Brand").withIndex()) {
+                val i = expected.index
+                val raw = expected.value
                 val face = faces[i]
                 assertEquals(Severity.Warning, issues[i].severity)
                 assertNull(issues[i].source)
@@ -135,7 +138,11 @@ internal class FontMatchingTest {
             style: FontStyle,
         ): FontFamily? {
             calls += Triple(family, weight, style)
-            return FontFamily.Monospace.takeIf { family == known }
+            return if (family == known) {
+                FontFamily.Monospace
+            } else {
+                null
+            }
         }
     }
 }

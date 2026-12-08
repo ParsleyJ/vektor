@@ -212,7 +212,7 @@ class FeComponentTransferProjectionTest {
                 }
             }
         val pg = BasicShapesProjectGeometry()
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapper = assertIs<Container>(rootContainer.children.single())
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a ComponentTransfer effect")
         assertIs<RenderEffectSpec.ComponentTransfer>(effect.singleOp)
@@ -246,7 +246,7 @@ private fun resolveTableR(fn: TransferFunction): ImmutableList<Int> =
 private fun resolveEffect(primitive: FilterPrimitive.ComponentTransfer): RenderEffectSpec.ComponentTransfer {
     val doc = docWithComponentTransfer(primitive)
     val pg = BasicShapesProjectGeometry()
-    val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+    val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
     val wrapper =
         assertIs<Container>(
             rootContainer.children.single(),
@@ -286,7 +286,7 @@ private fun assertLutEntry(
 }
 
 /** Convenience: project [doc] using [BasicShapesProjectGeometry] with no viewport. */
-private operator fun BasicShapesProjectGeometry.invoke(
+private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     isSlot: (SvgNode) -> Boolean,
     onIssue: com.parsleyj.vektor.core.IssueSink,

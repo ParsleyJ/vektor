@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Opacity": `fill-opacity` / `stroke-opacity` per channel vs whole-element `opacity`. */
-internal val OPACITY_SVG =
+internal val OPACITY_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <rect x="0" y="0" width="200" height="100" fill="#F5A623"/>
@@ -35,7 +35,7 @@ internal val OPACITY_SVG =
     """.trimIndent()
 
 /** "Blend modes & isolation": `mix-blend-mode` over a gradient backdrop, with and without `isolation`. */
-internal val BLEND_MODE_SVG =
+internal val BLEND_MODE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>

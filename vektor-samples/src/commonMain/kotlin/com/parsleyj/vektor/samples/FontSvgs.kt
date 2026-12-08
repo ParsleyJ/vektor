@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Font family, size, weight, style": generic families plus weight/style/variant/stretch/kerning. */
-internal val FONT_PROPERTIES_SVG =
+internal val FONT_PROPERTIES_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130">
   <text x="10" y="16" font-family="serif" font-size="14" fill="#333333">serif family</text>
@@ -28,7 +28,7 @@ internal val FONT_PROPERTIES_SVG =
     """.trimIndent()
 
 /** "Baseline shift": `baseline-shift` super and sub for exponents and subscripts. */
-internal val FONT_BASELINE_SVG =
+internal val FONT_BASELINE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130">
   <text x="10" y="40" font-family="sans-serif" font-size="22" fill="#333333">H<tspan baseline-shift="sub">2</tspan>O</text>

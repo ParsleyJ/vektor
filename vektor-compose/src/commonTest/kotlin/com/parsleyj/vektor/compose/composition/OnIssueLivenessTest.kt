@@ -101,7 +101,7 @@ class OnIssueLivenessTest {
             val listA = mutableListOf<SvgIssue>()
             val listB = mutableListOf<SvgIssue>()
             val gate = CompletableDeferred<Unit>()
-            val useB = mutableStateOf(false)
+            val useB = mutableStateOf(value = false)
             setContent {
                 val document = remember { oneImageDoc("test://gated") }
                 val resolver = remember { GatedNullResolver(gate) }

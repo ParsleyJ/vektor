@@ -255,7 +255,7 @@ class SlotDispatchTest {
     @Test
     fun pointer_input_flows_to_the_slot() =
         runComposeUiTest {
-            var clicked by mutableStateOf(false)
+            var clicked by mutableStateOf(value = false)
             setContent {
                 val resolver =
                     remember {
@@ -409,7 +409,7 @@ class SlotDispatchTest {
     @Test
     fun keys_driven_behaviour_change_projects_the_slot() =
         runComposeUiTest {
-            val on = mutableStateOf(false)
+            val on = mutableStateOf(value = false)
             setContent {
                 // `keys = on.value` rebuilds the resolver when the matcher's
                 // decision flips, the idiomatic re-key the typed API documents.

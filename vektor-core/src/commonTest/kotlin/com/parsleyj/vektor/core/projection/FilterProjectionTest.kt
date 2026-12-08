@@ -49,7 +49,7 @@ class FilterProjectionTest {
 
     /** Project [doc] and return the single root [Container]'s direct children. */
     private fun children(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val root = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         return root.children
     }
 
@@ -176,7 +176,7 @@ class FilterProjectionTest {
             }
         // The root svg projects to a Container; its child must be
         // a wrapping Container (not a PathLike) carrying the effect.
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapperOrLeaf = rootContainer.children.single()
         val wrapper =
             assertIs<Container>(
@@ -209,7 +209,7 @@ class FilterProjectionTest {
             }
         val root =
             assertIs<Container>(
-                pg(doc, { false }) { issues += it }.single(),
+                pg.projectUnculled(doc, { false }) { issues += it }.single(),
             )
         val group = assertIs<Container>(root.children.single())
         assertNull(
@@ -250,7 +250,7 @@ class FilterProjectionTest {
  * Convenience: run [pg] with no viewport (no cull) while collecting issues.
  * The trailing-lambda call sites convert to [IssueSink] (a fun interface).
  */
-private operator fun BasicShapesProjectGeometry.invoke(
+private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     isSlot: (SvgNode) -> Boolean,
     onIssue: IssueSink,

@@ -97,7 +97,7 @@ data class Manifest(
  */
 fun loadManifest(path: Path): Manifest {
     require(Files.exists(path)) { "manifest file not found: $path" }
-    val text = Files.readString(path)
+    val text: String = Files.readString(path)
     return parseManifest(text)
 }
 

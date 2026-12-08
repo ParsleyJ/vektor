@@ -130,7 +130,7 @@ private fun CustomExampleBody(example: CustomExample) {
  */
 @Composable
 private fun SourceSection(source: String) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(value = false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = if (expanded) "▾ Hide source" else "▸ Show source",

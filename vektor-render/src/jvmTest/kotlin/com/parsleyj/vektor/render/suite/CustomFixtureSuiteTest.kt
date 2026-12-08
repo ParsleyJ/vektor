@@ -44,7 +44,12 @@ class CustomFixtureSuiteTest {
     }
 
     companion object {
-        private val CUSTOM_ROOT: Path = Path.of("test-resources/custom-fixtures")
+        private val CUSTOM_ROOT: Path =
+            Path.of("test-resources/custom-fixtures").also { root ->
+                require(root.exists()) {
+                    "custom fixtures missing at $root (working dir = ${Path.of("").toAbsolutePath()})"
+                }
+            }
 
         private val CUSTOM_MANIFEST =
             Manifest(
@@ -52,12 +57,5 @@ class CustomFixtureSuiteTest {
                     "view/view-inert.svg" to EntryPolicy.Pass(score = 90f),
                 ),
             )
-
-        init {
-            require(CUSTOM_ROOT.exists()) {
-                "custom fixtures missing at $CUSTOM_ROOT " +
-                    "(working dir = ${Path.of("").toAbsolutePath()})"
-            }
-        }
     }
 }

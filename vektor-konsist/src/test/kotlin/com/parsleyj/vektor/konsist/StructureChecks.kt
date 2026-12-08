@@ -215,5 +215,13 @@ internal fun reflectionImports(source: Source): List<Finding> =
         .filter { directive ->
             val path = importPath(directive)
             val packages = setOf("kotlin.reflect", "java.lang.reflect")
-            packages.any { path == it || path.startsWith("$it.") }
+            packages.any { path == it || path.startsWith("$it.") } && !isJvmParityReflection(source, path)
         }.map { Finding(it, "reflection-import") }
+
+private fun isJvmParityReflection(
+    source: Source,
+    path: String,
+): Boolean =
+    // The test compares compiled JVM method signatures, not the behavior of domain objects.
+    source.path == "vektor-build/src/jvmTest/kotlin/com/parsleyj/vektor/BuildDslParityTest.kt" &&
+        path in setOf("java.lang.reflect.Method", "java.lang.reflect.Modifier")

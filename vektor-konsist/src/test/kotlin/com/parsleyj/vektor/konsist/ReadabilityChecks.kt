@@ -93,11 +93,48 @@ internal fun magicLiterals(source: Source): List<Finding> {
                     false
                 }
             }
-        if (!magic || literal.parentsWithSelf.any(::literalExemption) || isExemptInlineData(source, literal)) {
+        if (!magic || literal.parentsWithSelf.any(::literalExemption) || isExemptInlineData(source, literal) ||
+            isTestFixtureLiteral(source, literal)
+        ) {
             null
         } else {
             Finding(literal, "unnamed-literal")
         }
+    }
+}
+
+private val svgFixtureMarkup: Regex = Regex("</?[A-Za-z][A-Za-z0-9:_-]*(?=[\\s/>])")
+private val expectedValueAssertions: Set<String> =
+    setOf("assertEquals", "assertNotEquals", "assertContentEquals", "assertSame", "assertNotSame")
+
+private fun isTestFixtureLiteral(
+    source: Source,
+    literal: KtExpression,
+): Boolean {
+    if (!source.isTestSource) {
+        return false
+    }
+    if (literal is KtStringTemplateExpression && svgFixtureMarkup.containsMatchIn(literal.text)) {
+        return true
+    }
+    val value = literal.parentsWithSelf.takeWhile { it == literal || it is KtPrefixExpression || it is KtParenthesizedExpression }.last()
+    val argument = value.parent as? KtValueArgument ?: return false
+    val call = argument.getStrictParentOfType<KtCallElement>() ?: return false
+    val name = call.calleeExpression?.text ?: return false
+    val receiver = qualifiedSite(call)?.receiverExpression?.text
+    val qualified = importedName(source, name)
+    val assertion = qualified.substringAfterLast('.')
+    if (assertion !in expectedValueAssertions || !argument.isArgument(call, "expected", 0)) {
+        return false
+    }
+    // Only the expected value is fixture data; keep checking actual expressions and harness logic.
+    return if (receiver != null) {
+        receiver == "kotlin.test"
+    } else {
+        qualified == "kotlin.test.$assertion" ||
+            source.psi.importDirectives.any {
+                importPath(it) == "kotlin.test.$assertion" || (it.isAllUnder && importPath(it) == "kotlin.test")
+            }
     }
 }
 
@@ -324,7 +361,9 @@ private fun stringArgument(
     val argument =
         message.parentsWithSelf
             .zipWithNext()
-            .takeWhile { (child, parent) ->
+            .takeWhile { link ->
+                val child = link.first
+                val parent = link.second
                 when (parent) {
                     is KtBinaryExpression -> {
                         parent.operationToken == KtTokens.PLUS
@@ -362,7 +401,7 @@ private fun isDiagnosticArgument(
     call: KtCallElement,
     argument: KtValueArgument,
 ): Boolean {
-    val site = (call.parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression == call }
+    val site = qualifiedSite(call)
     val name = importedName(source, call.calleeExpression?.text.orEmpty())
     val qualifiedName = site?.let { "${it.receiverExpression.text}.$name" } ?: name
     if (qualifiedName.removePrefix("kotlin.") in diagnosticFunctions || exceptionName.matches(qualifiedName.substringAfterLast('.'))) {
@@ -623,9 +662,16 @@ private fun isBoolean(decl: KtCallableDeclaration): Boolean {
 internal fun controlFlowBlocks(source: Source): List<Finding> {
     val branches =
         source.psi.collectDescendantsOfType<KtIfExpression>().flatMap { expr ->
+            val otherwise = expr.`else`
+            val elseBody =
+                if (otherwise is KtIfExpression) {
+                    null
+                } else {
+                    otherwise
+                }
             listOfNotNull(
                 blockFinding(expr.then, "if", expr.condition),
-                blockFinding(expr.`else`?.takeUnless { it is KtIfExpression }, "else", expr.condition),
+                blockFinding(elseBody, "else", expr.condition),
             )
         }
     val loops =

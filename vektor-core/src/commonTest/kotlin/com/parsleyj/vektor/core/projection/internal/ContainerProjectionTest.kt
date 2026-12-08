@@ -79,7 +79,7 @@ class ContainerProjectionTest {
 
         assertEquals(0.4f, result.opacity)
         assertEquals(BlendMode.Multiply, result.blendMode)
-        assertEquals(true, result.isolated)
+        assertEquals(expected = true, actual = result.isolated)
     }
 
     @Test

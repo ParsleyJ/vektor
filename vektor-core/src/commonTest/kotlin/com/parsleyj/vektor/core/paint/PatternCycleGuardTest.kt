@@ -41,7 +41,9 @@ class PatternCycleGuardTest {
                 style = Style(fill = Paint.Ref("pat")),
             )
         val doc = docWithPattern(tileChildren = listOf(innerRect))
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertIs<ResolvedPaint.Pattern>(
             paint,
@@ -103,7 +105,9 @@ class PatternCycleGuardTest {
                 ),
             )
 
-        val (paint, issues) = resolvePat(doc, refId = "a")
+        val resolution = resolvePat(doc, refId = "a")
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertIs<ResolvedPaint.Pattern>(
             paint,

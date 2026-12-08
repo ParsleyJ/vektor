@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Markers": marker-start/mid/end with `orient="auto"`, plus the two `markerUnits` modes. */
-internal val MARKERS_SVG =
+internal val MARKERS_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <defs>

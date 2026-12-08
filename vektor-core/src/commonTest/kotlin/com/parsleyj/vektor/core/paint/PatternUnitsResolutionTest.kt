@@ -39,7 +39,7 @@ class PatternUnitsResolutionTest {
                 // patternUnits null → defaults to objectBoundingBox
             )
         val bounds = Rect(10f, 20f, 40f, 30f)
-        val (paint, _) = resolvePat(doc, bounds = bounds)
+        val paint = resolvePat(doc, bounds = bounds).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
                 paint,
@@ -62,7 +62,7 @@ class PatternUnitsResolutionTest {
                 width = Length(0.5f, LengthUnit.USER),
                 height = Length(0.25f, LengthUnit.USER),
             )
-        val (paint, _) = resolvePat(doc, bounds = bounds)
+        val paint = resolvePat(doc, bounds = bounds).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
                 paint,
@@ -82,7 +82,7 @@ class PatternUnitsResolutionTest {
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
                 patternTransform = translate,
             )
-        val (paint, _) = resolvePat(doc)
+        val paint = resolvePat(doc).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
                 paint,
@@ -112,7 +112,7 @@ class PatternUnitsResolutionTest {
                 patternContentUnits = PatternContentUnits.OBJECT_BOUNDING_BOX,
                 tileChildren = listOf(tileChild),
             )
-        val (paint, _) = resolvePat(doc, bounds = bounds)
+        val paint = resolvePat(doc, bounds = bounds).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
                 paint,

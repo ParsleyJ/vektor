@@ -34,12 +34,14 @@ class RasterizeToPngTest {
     @Test
     fun `rasterizeToPng emits a valid PNG of the rasterized bitmap`() {
         val doc = greenCircleDocForPng()
-        val (bitmap, pngBytes) =
+        val raster =
             runBlocking {
                 val bmp = VektorRasterizer.rasterize(doc, IntSize(100, 100), background = Color.White).bitmap
                 val bytes = VektorRasterizer.rasterizeToPng(doc, IntSize(100, 100), background = Color.White)
                 bmp to bytes
             }
+        val bitmap = raster.first
+        val pngBytes = raster.second
 
         assertTrue(pngBytes.size > PNG_HEADER.size, "PNG output too short: ${pngBytes.size} bytes")
         for (i in PNG_HEADER.indices) {

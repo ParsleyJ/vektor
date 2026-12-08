@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Stroke width & line caps": `butt` / `round` / `square` against reference lines. */
-internal val STROKE_CAPS_SVG =
+internal val STROKE_CAPS_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <line x1="40" y1="25" x2="160" y2="25" stroke="#4A90D9" stroke-width="14" stroke-linecap="butt"/>
@@ -24,7 +24,7 @@ internal val STROKE_CAPS_SVG =
     """.trimIndent()
 
 /** "Dash array & offset": `stroke-dasharray` patterns and a non-zero `stroke-dashoffset`. */
-internal val STROKE_DASH_SVG =
+internal val STROKE_DASH_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <line x1="20" y1="20" x2="180" y2="20" stroke="#4A90D9" stroke-width="6" stroke-dasharray="8 4"/>
@@ -35,7 +35,7 @@ internal val STROKE_DASH_SVG =
     """.trimIndent()
 
 /** "Line joins & miter limit": `miter` / `round` / `bevel` plus a low `stroke-miterlimit`. */
-internal val STROKE_JOINS_SVG =
+internal val STROKE_JOINS_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <polyline points="20,75 40,25 60,75" fill="none" stroke="#4A90D9" stroke-width="12" stroke-linejoin="miter"/>

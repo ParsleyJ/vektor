@@ -22,12 +22,20 @@ class ParserBindingTest {
     fun `parse builds SvgParser through the injected factory`() =
         runTest {
             val factory = mock<SvgParserFactory>()
-            every { factory.create(any(), any(), any(), any(), any()) } calls { (xml: String) ->
-                SvgParser(xml, false, UnknownPolicy.Drop)
+            every { factory.create(any(), any(), any(), any(), any()) } calls { arguments ->
+                SvgParser(arguments.arg<String>(0), strict = false, unknown = UnknownPolicy.Drop)
             }
             val src = """<svg viewBox="0 0 10 10"></svg>"""
             VektorParser(factory).parse(src)
-            verify { factory.create(src, false, UnknownPolicy.Drop, CssPolicy.Inline, listOf("en")) }
+            verify {
+                factory.create(
+                    src,
+                    strict = false,
+                    unknown = UnknownPolicy.Drop,
+                    css = CssPolicy.Inline,
+                    systemLanguages = listOf("en"),
+                )
+            }
         }
 
     @Test

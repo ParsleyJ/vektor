@@ -118,7 +118,7 @@ private fun buildReport(
         }
         if (result.danglingMarkers.isNotEmpty()) {
             appendLine("- @covers markers naming UNKNOWN ids (typo / stale id):")
-            result.danglingMarkers.forEach { (id, refs) -> appendLine("    $id  at ${refs.joinToString()}") }
+            result.danglingMarkers.forEach { entry -> appendLine("    ${entry.key}  at ${entry.value.joinToString()}") }
         }
         if (result.markedBacklog.isNotEmpty()) {
             appendLine("- backlog requirements that have a test — GRADUATE them to implemented:")

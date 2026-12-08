@@ -27,8 +27,8 @@ class FeImageDebugProbe {
     @Test
     fun `dump actual renders for feImage fixtures`() {
         if (System.getenv("RUN_FEIMAGE_DEBUG") == null) return
-        val suiteRoot = Path.of("test-resources/resvg-suite/tests")
-        val outDir = Path.of("build/feimage-debug")
+        val suiteRoot: Path = Path.of("test-resources/resvg-suite/tests")
+        val outDir: Path = Path.of("build/feimage-debug")
         Files.createDirectories(outDir)
         val fixtures =
             listOf(

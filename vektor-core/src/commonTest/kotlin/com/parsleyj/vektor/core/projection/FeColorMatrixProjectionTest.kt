@@ -296,7 +296,7 @@ class FeColorMatrixProjectionTest {
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapper = assertIs<Container>(rootContainer.children.single())
         val effect = assertNotNull(wrapper.effect, "wrapper must carry a ColorMatrix effect")
         assertIs<RenderEffectSpec.ColorMatrix>(effect.singleOp)
@@ -337,7 +337,7 @@ private fun docWithColorMatrix(type: ColorMatrixType): SvgDocument =
 /** Project [doc] and unwrap the [RenderEffectSpec.ColorMatrix.matrix] from the wrapper Container. */
 private fun resolveMatrix(doc: SvgDocument): kotlinx.collections.immutable.ImmutableList<Float> {
     val pg = BasicShapesProjectGeometry()
-    val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+    val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
     val wrapper =
         assertIs<Container>(
             rootContainer.children.single(),
@@ -363,7 +363,7 @@ private fun assertFloatEquals(
 }
 
 /** Convenience: project [doc] using [BasicShapesProjectGeometry] with no viewport. */
-private operator fun BasicShapesProjectGeometry.invoke(
+private fun BasicShapesProjectGeometry.projectUnculled(
     doc: com.parsleyj.vektor.core.model.SvgDocument,
     isSlot: (SvgNode) -> Boolean,
     onIssue: com.parsleyj.vektor.core.IssueSink,

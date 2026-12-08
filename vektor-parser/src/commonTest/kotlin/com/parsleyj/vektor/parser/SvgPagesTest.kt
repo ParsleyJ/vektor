@@ -163,7 +163,12 @@ class SvgPagesTest {
             assertTrue("<g id=\"p1\"" in written.svg, written.svg)
             val reparsed = VektorParser.parse(written.svg).doc
             val clipIds = mutableListOf<String>()
-            reparsed.walk { node -> node.id?.takeIf { it.startsWith("__vektor-nested-svg-viewport-") }?.let(clipIds::add) }
+            reparsed.walk { node ->
+                val id = node.id
+                if (id != null && id.startsWith("__vektor-nested-svg-viewport-")) {
+                    clipIds.add(id)
+                }
+            }
             assertEquals(clipIds.distinct(), clipIds, "synthetic clip ids stay unique")
             assertEquals(20f, clipRectOf(reparsed, "p2").width, "p2 still clips by its own rect")
         }

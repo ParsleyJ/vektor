@@ -86,7 +86,7 @@ private val branchSpellings: Map<String, Set<String>> =
         "RenderingCoercion/parseSvgVisibility" to setOf("collapse"),
         "RenderingCoercion/parseSvgImageRendering" to setOf("auto", "optimizequality", "high-quality", "optimizespeed", "crisp-edges"),
         "RenderingCoercion/parseSvgShapeRendering" to setOf("auto", "optimizespeed"),
-        "TextCoercion/parseSvgBaselineShift" to setOf("baseline", "sub", "super", "inherit"),
+        "TextCoercion/parseSvgBaselineShift" to setOf("baseline", "sub", "super"),
         "TextCoercion/parseSvgWritingMode" to setOf("lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl"),
         "TextCoercion/parseSvgDominantBaseline" to setOf("text-top", "text-bottom"),
         "TextCoercion/parseSvgAlignmentBaseline" to setOf("text-top", "text-bottom"),
@@ -108,12 +108,13 @@ internal fun isParserInlineSpelling(
     val entry = condition?.parent as? KtWhenEntry
     if (entry != null && spelling != null) {
         val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
+        val expression = entry.expression?.text
         val modelName =
-            entry.expression
-                ?.text
-                ?.takeIf { it.matches(modelMapping) }
-                ?.substringAfter('.')
-                ?.substringBefore('(')
+            if (expression != null && expression.matches(modelMapping)) {
+                expression.substringAfter('.').substringBefore('(')
+            } else {
+                null
+            }
         if (file in decodingFiles && modelName != null && spelling.replace("-", "").equals(modelName.replace("_", ""), ignoreCase = true)) {
             return true
         }
@@ -137,7 +138,11 @@ private fun isParserNameArgument(
     val elementNameParameter =
         when (file) {
             "ContainerHandlers", "DefinitionalHandlers" -> {
-                "parentName".takeIf { receiver == "ctx" && callee == "parseContainer" }
+                if (receiver == "ctx" && callee == "parseContainer") {
+                    "parentName"
+                } else {
+                    null
+                }
             }
 
             "GradientPatternHandlers" -> {
@@ -149,7 +154,11 @@ private fun isParserNameArgument(
             }
 
             "MetadataHandlers" -> {
-                "startName".takeIf { receiver == null && callee == "parseTextContent" }
+                if (receiver == null && callee == "parseTextContent") {
+                    "startName"
+                } else {
+                    null
+                }
             }
 
             else -> {
@@ -302,9 +311,14 @@ internal fun isParserInlineDiagnostic(
     }
 }
 
-private fun Source.parserFile(): String? =
-    path
-        .takeIf { it.startsWith("$PARSER_INTERNAL_PATH/") && it.endsWith(".kt") }
-        ?.removePrefix("$PARSER_INTERNAL_PATH/")
-        ?.removeSuffix(".kt")
-        ?.takeIf { '/' !in it }
+private fun Source.parserFile(): String? {
+    if (!path.startsWith("$PARSER_INTERNAL_PATH/") || !path.endsWith(".kt")) {
+        return null
+    }
+    val file = path.removePrefix("$PARSER_INTERNAL_PATH/").removeSuffix(".kt")
+    return if ('/' !in file) {
+        file
+    } else {
+        null
+    }
+}

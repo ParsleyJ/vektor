@@ -233,7 +233,9 @@ private fun ContentScaleSwitcher(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for ((label, scale) in CONTENT_SCALE_OPTIONS) {
+        for (option in CONTENT_SCALE_OPTIONS) {
+            val label = option.first
+            val scale = option.second
             val isSelected = scale === selected
             val background =
                 if (isSelected) {

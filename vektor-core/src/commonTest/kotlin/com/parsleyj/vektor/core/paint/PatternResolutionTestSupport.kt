@@ -76,6 +76,11 @@ internal fun docWithPattern(
     return svgDocOf(pat, refRect, viewBox = Rect(0f, 0f, 200f, 100f))
 }
 
+internal data class PatternResolution(
+    val paint: ResolvedPaint,
+    val issues: List<SvgIssue>,
+)
+
 /**
  * Resolve `url(#[refId])` from [doc] against [bounds] and collect issues.
  */
@@ -85,7 +90,7 @@ internal fun resolvePat(
     bounds: Rect = Rect(10f, 20f, 40f, 30f),
     alpha: Float = 1f,
     visited: Set<String> = emptySet(),
-): Pair<ResolvedPaint, List<SvgIssue>> {
+): PatternResolution {
     val issues = IssueRecorder()
     val paint =
         PaintProjection.projectPaint(
@@ -95,5 +100,5 @@ internal fun resolvePat(
             bounds = bounds,
             references = ReferenceResolution(doc, visited, issues),
         )
-    return paint to issues.issues
+    return PatternResolution(paint, issues.issues)
 }

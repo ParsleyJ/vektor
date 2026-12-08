@@ -5,7 +5,7 @@ import androidx.compose.ui.window.ComposeViewport
 import com.parsleyj.vektor.samples.App
 
 @OptIn(ExperimentalComposeUiApi::class)
-fun main() {
+public fun main() {
     ComposeViewport {
         App()
     }

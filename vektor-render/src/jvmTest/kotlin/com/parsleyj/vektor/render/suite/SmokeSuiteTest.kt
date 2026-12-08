@@ -44,7 +44,12 @@ class SmokeSuiteTest {
     }
 
     companion object {
-        private val SMOKE_ROOT: Path = Path.of("test-resources/smoke")
+        private val SMOKE_ROOT: Path =
+            Path.of("test-resources/smoke").also { root ->
+                require(root.exists()) {
+                    "smoke fixtures missing at $root (working dir = ${Path.of("").toAbsolutePath()})"
+                }
+            }
 
         private val SMOKE_MANIFEST =
             Manifest(
@@ -61,11 +66,5 @@ class SmokeSuiteTest {
                     "gradient-16x16.svg" to EntryPolicy.Fail(),
                 ),
             )
-
-        init {
-            require(SMOKE_ROOT.exists()) {
-                "smoke fixtures missing at $SMOKE_ROOT (working dir = ${Path.of("").toAbsolutePath()})"
-            }
-        }
     }
 }

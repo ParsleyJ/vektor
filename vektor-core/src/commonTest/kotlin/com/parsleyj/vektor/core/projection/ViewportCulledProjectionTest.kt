@@ -181,7 +181,7 @@ class ViewportCulledProjectionTest {
         // The core assertion: B must be absent when culling works.
         val leafBPresent = nodeIds.any { it == leafB.nodeId }
         assertEquals(
-            false,
+            expected = false,
             leafBPresent,
             "leaf B (cx=170, fully outside viewport x=[0,80)) must NOT appear in projected output. " +
                 "FAILS now: isCulled stub always returns false, so B is projected.",
@@ -339,7 +339,7 @@ class ViewportCulledProjectionTest {
         // Gate: X must be absent after step 1 (it was culled under viewport A).
         val xAbsentInStep1 = step1Ids.none { it == nodeX.nodeId }
         assertEquals(
-            true,
+            expected = true,
             xAbsentInStep1,
             "step 1 (viewport A): node X (cx=150) must be absent — it is outside viewport x=[0,80). " +
                 "FAILS now: isCulled stub always returns false, so X is projected.",

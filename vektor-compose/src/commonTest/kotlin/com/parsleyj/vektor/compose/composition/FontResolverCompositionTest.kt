@@ -50,7 +50,7 @@ internal class FontResolverCompositionTest {
     public fun `Vektor reports a miss once`() =
         runComposeUiTest {
             val doc = document("Missing")
-            val alternate = mutableStateOf(false)
+            val alternate = mutableStateOf(value = false)
             val issues = mutableListOf<SvgIssue>()
             setContent {
                 Vektor(
@@ -212,7 +212,11 @@ internal class FontResolverCompositionTest {
             style: FontStyle,
         ): FontFamily? {
             calls += Triple(family, weight, style)
-            return FontFamily.Monospace.takeIf { family == "Brand" }
+            return if (family == "Brand") {
+                FontFamily.Monospace
+            } else {
+                null
+            }
         }
     }
 }

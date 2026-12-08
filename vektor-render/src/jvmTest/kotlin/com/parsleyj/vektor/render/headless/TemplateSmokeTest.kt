@@ -149,7 +149,7 @@ private fun swapTemplate(
 
 /** A [FontResolver] over the bundled OFL Noto Sans face, as FontResolverRenderTest builds it. */
 private fun cardResolver(): FontResolver {
-    val bytes = Files.readAllBytes(Path.of("test-resources/resvg-suite/fonts/NotoSans-Regular.ttf"))
+    val bytes: ByteArray = Files.readAllBytes(Path.of("test-resources/resvg-suite/fonts/NotoSans-Regular.ttf"))
     val sans = FontFamily(Font(identity = "NotoSans-Regular.ttf", data = bytes))
     return fontResolverOf(mapOf("Noto Sans" to sans))
 }

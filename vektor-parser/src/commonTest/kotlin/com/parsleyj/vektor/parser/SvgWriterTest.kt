@@ -15,12 +15,18 @@ import kotlin.test.assertTrue
 /** The document's tree with every `NodeId` blanked: parses mint fresh ids (ADR-0027 §5). */
 internal fun SvgDocument.structure(): String = root.toString().replace(Regex("NodeId\\(raw=-?\\d+\\)"), "NodeId")
 
-/** Parse [xml], write it, parse the output again; returns (first parse, written text, second parse). */
-private suspend fun roundTrip(xml: String): Triple<SvgDocument, String, SvgDocument> {
+private data class RoundTrip(
+    val original: SvgDocument,
+    val written: String,
+    val reparsed: SvgDocument,
+)
+
+/** Parse [xml], write it, and parse the output again. */
+private suspend fun roundTrip(xml: String): RoundTrip {
     val first = VektorParser.parse(xml).doc
     val written = writeSvg(first)
     assertEquals(emptyList(), written.issues, "unexpected writer issues")
-    return Triple(first, written.svg, VektorParser.parse(written.svg).doc)
+    return RoundTrip(first, written.svg, VektorParser.parse(written.svg).doc)
 }
 
 private val TEMPLATE =
@@ -60,21 +66,21 @@ class SvgWriterTest {
     @Test
     fun `a template parses back to an equal document`() =
         runTest {
-            val (first, _, second) = roundTrip(TEMPLATE)
-            assertEquals(first.structure(), second.structure())
+            val result = roundTrip(TEMPLATE)
+            assertEquals(result.original.structure(), result.reparsed.structure())
         }
 
     @Test
     fun `writing twice gives the same text`() =
         runTest {
-            val (_, written, second) = roundTrip(TEMPLATE)
-            assertEquals(written, writeSvg(second).svg)
+            val result = roundTrip(TEMPLATE)
+            assertEquals(result.written, writeSvg(result.reparsed).svg)
         }
 
     @Test
     fun `data attributes are written in document order`() =
         runTest {
-            val (_, written, _) = roundTrip("""<svg><rect id="r" data-z="1" data-a="2" data-m="3"/></svg>""")
+            val written = roundTrip("""<svg><rect id="r" data-z="1" data-a="2" data-m="3"/></svg>""").written
             assertTrue("""data-z="1" data-a="2" data-m="3"""" in written, written)
         }
 
@@ -91,21 +97,22 @@ class SvgWriterTest {
     @Test
     fun `ids transforms and styles are written as attributes`() =
         runTest {
-            val (_, written, _) =
+            val written =
                 roundTrip(
                     """<svg><g id="layer" transform="translate(10 20)" style="fill: #ff0000; stroke-width: 2"/></svg>""",
-                )
+                ).written
             assertTrue("""<g id="layer" transform="matrix(1 0 0 1 10 20)" fill="#ff0000" stroke-width="2"/>""" in written, written)
         }
 
     @Test
     fun `special characters are escaped`() =
         runTest {
-            val (first, written, second) =
+            val result =
                 roundTrip("""<svg><text data-q="a &lt; &quot;b&quot; &amp; c">x &lt; y &amp; z</text></svg>""")
+            val written = result.written
             assertTrue("""data-q="a &lt; &quot;b&quot; &amp; c"""" in written, written)
             assertTrue("x &lt; y &amp; z" in written, written)
-            assertEquals(first.structure(), second.structure())
+            assertEquals(result.original.structure(), result.reparsed.structure())
         }
 
     @Test
@@ -142,8 +149,8 @@ class SvgWriterTest {
     @Test
     fun `arc rotations read back to the same radians`() =
         runTest {
-            val (first, _, second) = roundTrip("""<svg><path d="M0 0 A 5 3 19 0 1 10 0 A 5 3 41 1 0 20 0"/></svg>""")
-            assertEquals(first.structure(), second.structure())
+            val result = roundTrip("""<svg><path d="M0 0 A 5 3 19 0 1 10 0 A 5 3 41 1 0 20 0"/></svg>""")
+            assertEquals(result.original.structure(), result.reparsed.structure())
         }
 
     @Test

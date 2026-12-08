@@ -83,7 +83,9 @@ class DensityPaddingRasterizeTest {
                 50 to 97,
                 18 to 50, // just inside the 20px left margin
             )
-        for ((x, y) in edgeSamples) {
+        for (sample in edgeSamples) {
+            val x = sample.first
+            val y = sample.second
             val px = pixels[x, y]
             assertTrue(
                 px.red > 0.85f && px.green > 0.85f && px.blue > 0.85f,
