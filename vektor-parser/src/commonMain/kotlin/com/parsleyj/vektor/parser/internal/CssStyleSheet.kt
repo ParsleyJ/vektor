@@ -1,5 +1,12 @@
 package com.parsleyj.vektor.parser.internal
 
+private const val MEDIA_AT_RULE = "@media"
+private const val BLOCK_COMMENT_END = "*/"
+private const val IMPORTANT_SUFFIX = "!important"
+private const val CHILD_COMBINATOR = ">"
+private const val ADJACENT_SIBLING_COMBINATOR = "+"
+private const val UNIVERSAL_SELECTOR = "*"
+
 // =============================================================================
 // CSS stylesheet parser
 // =============================================================================
@@ -45,7 +52,7 @@ internal fun parseStyleSheet(
         }
         val selectorText = stripped.substring(pos, openBrace).trim()
         pos = openBrace + 1
-        if (selectorText.startsWith("@")) {
+        if (selectorText.startsWith('@')) {
             // Nested at-rule: find the matching closing brace, counting depth.
             val mediaBody = extractBraceBody(stripped, pos)
             pos = mediaBody.second
@@ -113,7 +120,7 @@ private fun extractBraceBody(
  * forward-compatibility).
  */
 private fun resolveMediaType(atRule: String): MediaType {
-    val keyword = atRule.removePrefix("@media").trim().lowercase()
+    val keyword = atRule.removePrefix(MEDIA_AT_RULE).trim().lowercase()
     return when (keyword) {
         "screen" -> MediaType.Screen
 
@@ -147,7 +154,7 @@ private fun stripCssComments(text: String): String {
     var i = 0
     while (i < text.length) {
         if (i + 1 < text.length && text[i] == '/' && text[i + 1] == '*') {
-            val end = text.indexOf("*/", i + 2)
+            val end = text.indexOf(BLOCK_COMMENT_END, i + 2)
             i =
                 if (end < 0) {
                     text.length
@@ -179,10 +186,10 @@ private fun parseCssDeclarations(block: String): List<CssDeclaration> {
             continue
         }
         val rawValue = chunk.substring(colonIdx + 1).trim()
-        val important = rawValue.endsWith("!important")
+        val important = rawValue.endsWith(IMPORTANT_SUFFIX)
         val value =
             if (important) {
-                rawValue.dropLast("!important".length).trim()
+                rawValue.dropLast(IMPORTANT_SUFFIX.length).trim()
             } else {
                 rawValue
             }
@@ -233,11 +240,11 @@ private fun parseComplexSelector(selector: String): CssSelector? {
     while (i < tokens.size) {
         val token = tokens[i]
         when {
-            token == ">" -> {
+            token == CHILD_COMBINATOR -> {
                 pendingCombinator = CssCombinator.Child
             }
 
-            token == "+" -> {
+            token == ADJACENT_SIBLING_COMBINATOR -> {
                 pendingCombinator = CssCombinator.AdjacentSibling
             }
 
@@ -357,7 +364,7 @@ private fun parseCssCompoundSelector(selector: String): CssCompoundSelector? {
     if (selector.isEmpty()) {
         return null
     }
-    if (selector == "*") {
+    if (selector == UNIVERSAL_SELECTOR) {
         return CssCompoundSelector(listOf(UniversalSelector))
     }
 

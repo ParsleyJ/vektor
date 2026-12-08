@@ -4,6 +4,9 @@ import com.parsleyj.vektor.core.model.ConvolveEdgeMode
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import kotlinx.collections.immutable.toPersistentList
 
+private const val TRUE_KEYWORD = "true"
+private const val DEFAULT_CONVOLVE_ORDER = 3
+
 // feConvolveMatrix handlers (#266, split from ElementHandlers.kt): the
 // `<feConvolveMatrix>` primitive and the four attribute resolvers its
 // in-error rules (SVG §15.18) need — order, kernelMatrix, divisor, target.
@@ -62,7 +65,7 @@ internal fun parseFeConvolveMatrix(ctx: ParseContext): FilterPrimitive.ConvolveM
         }
 
     // --- preserveAlpha ---
-    val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == "true"
+    val preserveAlpha = ctx.pull.attribute("preserveAlpha")?.trim() == TRUE_KEYWORD
 
     val io = filterIoAttrs(ctx)
     val subregion = filterSubregionAttrs(ctx)
@@ -111,13 +114,13 @@ private class ConvolveKernel(
 private fun parseConvolveOrder(raw: String?): ConvolveOrder {
     val tokens = tokenizeValues(raw)
     if (tokens.isEmpty()) {
-        return ConvolveOrder(x = 3, y = 3, inError = false)
+        return ConvolveOrder(x = DEFAULT_CONVOLVE_ORDER, y = DEFAULT_CONVOLVE_ORDER, inError = false)
     }
     return when (tokens.size) {
         1 -> {
             val n = tokens[0].toIntOrNull()
             if (n == null || n <= 0) {
-                ConvolveOrder(x = 3, y = 3, inError = true)
+                ConvolveOrder(x = DEFAULT_CONVOLVE_ORDER, y = DEFAULT_CONVOLVE_ORDER, inError = true)
             } else {
                 ConvolveOrder(x = n, y = n, inError = false)
             }
@@ -127,14 +130,14 @@ private fun parseConvolveOrder(raw: String?): ConvolveOrder {
             val nx = tokens[0].toIntOrNull()
             val ny = tokens[1].toIntOrNull()
             if (nx == null || ny == null || nx <= 0 || ny <= 0) {
-                ConvolveOrder(x = 3, y = 3, inError = true)
+                ConvolveOrder(x = DEFAULT_CONVOLVE_ORDER, y = DEFAULT_CONVOLVE_ORDER, inError = true)
             } else {
                 ConvolveOrder(x = nx, y = ny, inError = false)
             }
         }
 
         else -> {
-            ConvolveOrder(x = 3, y = 3, inError = true)
+            ConvolveOrder(x = DEFAULT_CONVOLVE_ORDER, y = DEFAULT_CONVOLVE_ORDER, inError = true)
         }
     }
 }

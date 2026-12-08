@@ -83,6 +83,15 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   including the scoped writer warning and document-validation helpers. Name
   SVG defaults, unit conversions, limits and tolerances by purpose; preserve
   units, numeric types and serialized bytes.
+
+  In the writer's `Xml.kt`, keep `="`, `/>` and `</` whole in the `appendNode`
+  append chain. In the parser, `ParserLiteralSites.kt` scopes exemptions to
+  direct element and CSS handler rows, named XML reads in the handlers, and
+  literal-to-model decoder mappings (or explicitly listed dispatch branches).
+  It also scopes the predefined XML entities, SVG feature URIs, CSS geometry
+  property names, length suffixes, CSS filter matrix coefficients and inline
+  diagnostics to their declaration or message sites. Defaults, computed names,
+  ordinary comparisons and non-message diagnostic arguments still get checked.
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.

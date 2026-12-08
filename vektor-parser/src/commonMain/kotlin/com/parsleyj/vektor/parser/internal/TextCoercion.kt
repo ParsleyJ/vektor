@@ -12,6 +12,11 @@ import com.parsleyj.vektor.core.style.TextDecoration
 import com.parsleyj.vektor.core.style.UnicodeBidi
 import com.parsleyj.vektor.core.style.WritingMode
 
+private const val UNDERLINE_KEYWORD = "underline"
+private const val OVERLINE_KEYWORD = "overline"
+private const val LINE_THROUGH_KEYWORD = "line-through"
+private const val BLINK_KEYWORD = "blink"
+
 // Text coercers (#269, split from AttributeCoercion.kt): anchoring,
 // decoration, spacing, baselines, writing direction.
 
@@ -25,7 +30,7 @@ internal fun parseSvgTextAnchor(raw: String): TextAnchor? =
     }
 
 /** Valid `text-decoration` keyword tokens (including vestigial `blink`). */
-private val TEXT_DECORATION_KEYWORDS = listOf("underline", "overline", "line-through", "none", "blink")
+private val TEXT_DECORATION_KEYWORDS = listOf(UNDERLINE_KEYWORD, OVERLINE_KEYWORD, LINE_THROUGH_KEYWORD, NONE_KEYWORD, BLINK_KEYWORD)
 
 /**
  * Parse a `text-decoration` attribute value into a [TextDecoration].
@@ -60,22 +65,22 @@ internal fun parseSvgTextDecoration(raw: String): TextDecoration? {
 
     val hasKnownKeyword = TEXT_DECORATION_KEYWORDS.any { s.contains(it) }
 
-    val tokens = s.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val tokens = s.split(WHITESPACE_RUN).filter { it.isNotEmpty() }
     var underline = false
     var overline = false
     var lineThrough = false
 
     for (token in tokens) {
         when (token) {
-            "underline" -> underline = true
+            UNDERLINE_KEYWORD -> underline = true
 
-            "overline" -> overline = true
+            OVERLINE_KEYWORD -> overline = true
 
-            "line-through" -> lineThrough = true
+            LINE_THROUGH_KEYWORD -> lineThrough = true
 
-            "none" -> Unit
+            NONE_KEYWORD -> Unit
 
-            "blink" -> Unit
+            BLINK_KEYWORD -> Unit
 
             else -> return if (hasKnownKeyword) {
                 TextDecoration.NONE
@@ -117,11 +122,11 @@ internal fun parseSvgLetterSpacing(raw: String): Float? {
     if (trimmed.isEmpty()) {
         return null
     }
-    if (trimmed.equals("normal", ignoreCase = true)) {
+    if (trimmed.equals(NORMAL_KEYWORD, ignoreCase = true)) {
         return 0f
     }
     val length = parseSvgLength(trimmed) ?: return null
-    return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+    return length.resolve(LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE))
 }
 
 /**
@@ -153,11 +158,11 @@ internal fun parseSvgWordSpacing(raw: String): Float? {
     if (trimmed.isEmpty()) {
         return null
     }
-    if (trimmed.equals("normal", ignoreCase = true)) {
+    if (trimmed.equals(NORMAL_KEYWORD, ignoreCase = true)) {
         return 0f
     }
     val length = parseSvgLength(trimmed) ?: return null
-    return length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f))
+    return length.resolve(LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE))
 }
 
 /**
@@ -204,17 +209,17 @@ internal fun parseSvgBaselineShift(raw: String): BaselineShift? {
             BaselineShift.Super
         }
 
-        "inherit" -> {
+        INHERIT_KEYWORD -> {
             null
         }
 
         else -> {
-            if (lower.endsWith("%")) {
+            if (lower.endsWith(PERCENT_SUFFIX)) {
                 val num = lower.dropLast(1).toFloatOrNull() ?: return null
-                BaselineShift.Percentage(num / 100f)
+                BaselineShift.Percentage(num / PERCENT_SCALE)
             } else {
                 val length = parseSvgLength(trimmed) ?: return null
-                BaselineShift.Length(length.resolve(LengthContext(viewportRefLength = 16f, fontSize = 16f)))
+                BaselineShift.Length(length.resolve(LengthContext(viewportRefLength = DEFAULT_FONT_SIZE, fontSize = DEFAULT_FONT_SIZE)))
             }
         }
     }

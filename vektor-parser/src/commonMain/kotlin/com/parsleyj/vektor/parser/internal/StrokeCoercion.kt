@@ -33,7 +33,7 @@ import kotlinx.collections.immutable.toPersistentList
  */
 internal fun parseSvgDashArray(raw: String): ImmutableList<Float>? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed.equals("none", ignoreCase = true)) {
+    if (trimmed.isEmpty() || trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
         return persistentListOf()
     }
     val tokens = trimmed.split(LIST_SEPARATORS).filter { it.isNotEmpty() }

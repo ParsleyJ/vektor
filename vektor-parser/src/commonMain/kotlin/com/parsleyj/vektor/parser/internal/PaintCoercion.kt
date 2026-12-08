@@ -44,7 +44,13 @@ internal data class PaintParse(
  * match `#id` with `startsWith("#")` and will correctly return null for that
  * unsupported form.
  */
-internal val URL_PATTERN: Regex = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$")
+internal const val URL_REFERENCE_GROUP: String = "ref"
+internal const val URL_TRAILING_GROUP: String = "trailing"
+private const val URL_REFERENCE_PATTERN = "^url\\((?<$URL_REFERENCE_GROUP>[^)]+)\\)(?<$URL_TRAILING_GROUP>.*)$"
+internal val URL_PATTERN: Regex = Regex(URL_REFERENCE_PATTERN)
+
+private const val CONTEXT_FILL_KEYWORD = "context-fill"
+private const val CONTEXT_STROKE_KEYWORD = "context-stroke"
 
 /**
  * Parse a paint-valued attribute (`fill` / `stroke`) into a [PaintParse].
@@ -68,23 +74,23 @@ internal val URL_PATTERN: Regex = Regex("^url\\((?<ref>[^)]+)\\)(?<trailing>.*)$
  */
 internal fun parseSvgPaint(raw: String): PaintParse {
     val trimmed = raw.trim()
-    if (trimmed.equals("none", ignoreCase = true)) {
+    if (trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
         return PaintParse(Paint.None)
     }
     // SVG 2 context paints (issue #186): sentinels resolved at the
     // shadow-tree boundary (marker/use expansion). Keywords are
     // case-sensitive per the SVG 2 <paint> grammar.
-    if (trimmed == "context-fill") {
+    if (trimmed == CONTEXT_FILL_KEYWORD) {
         return PaintParse(Paint.ContextFill)
     }
-    if (trimmed == "context-stroke") {
+    if (trimmed == CONTEXT_STROKE_KEYWORD) {
         return PaintParse(Paint.ContextStroke)
     }
-    if (trimmed.startsWith("url(")) {
+    if (trimmed.startsWith(CSS_URL_PREFIX)) {
         val match = URL_PATTERN.matchEntire(trimmed) ?: return PaintParse(null)
-        val ref = match.groups["ref"]?.value ?: return PaintParse(null)
-        val trailing = match.groups["trailing"]?.value ?: ""
-        if (!ref.startsWith("#")) {
+        val ref = match.groups[URL_REFERENCE_GROUP]?.value ?: return PaintParse(null)
+        val trailing = match.groups[URL_TRAILING_GROUP]?.value ?: ""
+        if (!ref.startsWith(FRAGMENT_PREFIX)) {
             return PaintParse(null)
         }
         val id = ref.substring(1)
@@ -111,7 +117,7 @@ internal fun parseSvgPaint(raw: String): PaintParse {
  * (in which case the reference simply carries no fallback).
  */
 private fun parseFallbackPaint(text: String): Paint? {
-    if (text.equals("none", ignoreCase = true)) {
+    if (text.equals(NONE_KEYWORD, ignoreCase = true)) {
         return Paint.None
     }
     return when (val color = parseSvgColor(text)) {
@@ -188,13 +194,13 @@ internal fun parseSvgPaintOrder(raw: String): ImmutableList<PaintOrderSlot>? {
         return null
     }
     val lower = trimmed.lowercase()
-    if (lower == "normal") {
+    if (lower == NORMAL_KEYWORD) {
         return CANONICAL_PAINT_ORDER
     }
-    if (lower == "inherit") {
+    if (lower == INHERIT_KEYWORD) {
         return null
     }
-    val tokens = lower.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val tokens = lower.split(WHITESPACE_RUN).filter { it.isNotEmpty() }
     val slots = mutableListOf<PaintOrderSlot>()
     // Only three valid keywords exist, so the unknown-token and duplicate guards
     // below transitively cap the result at exactly three distinct slots: a 4th

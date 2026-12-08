@@ -6,6 +6,9 @@ import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.paint.Color
 
+private const val STITCH_TILES_KEYWORD = "stitch"
+private const val FRACTAL_NOISE_KEYWORD = "fractalNoise"
+
 // Source filter-primitive handlers (#266, split from ElementHandlers.kt):
 // the `fe*` primitives whose output is synthesized rather than read out of a
 // graph input — `feFlood`, `feDropShadow` (which shares the flood colour
@@ -93,8 +96,8 @@ internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
     val fy = baseFrequency.getOrNull(1) ?: fx
     val numOctaves = ctx.readAttr("numOctaves", ::parseSvgFloat)?.toInt() ?: 1
     val seed = ctx.readAttr("seed", ::parseSvgFloat) ?: 0f
-    val stitchTiles = ctx.pull.attribute("stitchTiles")?.trim() == "stitch"
-    val fractalNoise = ctx.pull.attribute("type")?.trim() == "fractalNoise"
+    val stitchTiles = ctx.pull.attribute("stitchTiles")?.trim() == STITCH_TILES_KEYWORD
+    val fractalNoise = ctx.pull.attribute("type")?.trim() == FRACTAL_NOISE_KEYWORD
     return FilterPrimitive.Turbulence(
         baseFrequencyX = maxOf(fx, 0f),
         baseFrequencyY = maxOf(fy, 0f),

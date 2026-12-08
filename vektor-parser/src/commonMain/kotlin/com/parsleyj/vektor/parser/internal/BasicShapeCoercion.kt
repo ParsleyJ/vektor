@@ -9,6 +9,15 @@ import com.parsleyj.vektor.core.style.GeometryBox
 import com.parsleyj.vektor.core.style.ShapeRadius
 import kotlinx.collections.immutable.toPersistentList
 
+private const val SHAPE_POSITION_KEYWORD = "at"
+private const val INSET_ROUND_KEYWORD = "round"
+private const val EVEN_ODD_FILL_KEYWORD = "evenodd"
+private const val NON_ZERO_FILL_KEYWORD = "nonzero"
+private const val CENTER_PERCENT = 50f
+private const val MAX_INSET_EDGES = 4
+private const val LEFT_INSET_INDEX = 3
+private const val COMMA_SEPARATOR = ","
+
 // CSS basic-shape clip coercers (#269, split from AttributeCoercion.kt):
 // clip-path shape functions (circle/ellipse/inset/polygon/path).
 
@@ -99,7 +108,7 @@ private fun parseGeometryBox(after: String): GeometryBox? =
  */
 private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
     val tokens = tokeniseShapeArgs(body)
-    val atIdx = tokens.indexOfFirst { it.equals("at", ignoreCase = true) }
+    val atIdx = tokens.indexOfFirst { it.equals(SHAPE_POSITION_KEYWORD, ignoreCase = true) }
     val radius: ShapeRadius
     var idx: Int
     when {
@@ -138,8 +147,8 @@ private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
         cx = parseSvgLength(tokens[idx++]) ?: return null
         cy = parseSvgLength(tokens[idx++]) ?: return null
     } else {
-        cx = Length(50f, LengthUnit.PERCENT)
-        cy = Length(50f, LengthUnit.PERCENT)
+        cx = Length(CENTER_PERCENT, LengthUnit.PERCENT)
+        cy = Length(CENTER_PERCENT, LengthUnit.PERCENT)
     }
     if (idx != tokens.size) {
         return null
@@ -153,7 +162,7 @@ private fun parseBasicShapeCircle(body: String): BasicShape.Circle? {
  */
 private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
     val tokens = tokeniseShapeArgs(body)
-    val atIdx = tokens.indexOfFirst { it.equals("at", ignoreCase = true) }
+    val atIdx = tokens.indexOfFirst { it.equals(SHAPE_POSITION_KEYWORD, ignoreCase = true) }
     val rx: ShapeRadius
     val ry: ShapeRadius
     val cx: Length
@@ -163,15 +172,15 @@ private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
             0 -> {
                 rx = ShapeRadius.ClosestSide
                 ry = ShapeRadius.ClosestSide
-                cx = Length(50f, LengthUnit.PERCENT)
-                cy = Length(50f, LengthUnit.PERCENT)
+                cx = Length(CENTER_PERCENT, LengthUnit.PERCENT)
+                cy = Length(CENTER_PERCENT, LengthUnit.PERCENT)
             }
 
             2 -> {
                 rx = parseShapeRadius(tokens[0]) ?: return null
                 ry = parseShapeRadius(tokens[1]) ?: return null
-                cx = Length(50f, LengthUnit.PERCENT)
-                cy = Length(50f, LengthUnit.PERCENT)
+                cx = Length(CENTER_PERCENT, LengthUnit.PERCENT)
+                cy = Length(CENTER_PERCENT, LengthUnit.PERCENT)
             }
 
             else -> {
@@ -211,7 +220,7 @@ private fun parseBasicShapeEllipse(body: String): BasicShape.Ellipse? {
  */
 private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
     val tokens = tokeniseShapeArgs(body)
-    val roundIdx = tokens.indexOfFirst { it.equals("round", ignoreCase = true) }
+    val roundIdx = tokens.indexOfFirst { it.equals(INSET_ROUND_KEYWORD, ignoreCase = true) }
     val edgeTokens =
         if (roundIdx < 0) {
             tokens
@@ -225,7 +234,7 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
             tokens.subList(roundIdx + 1, tokens.size)
         }
 
-    if (edgeTokens.isEmpty() || edgeTokens.size > 4) {
+    if (edgeTokens.isEmpty() || edgeTokens.size > MAX_INSET_EDGES) {
         return null
     }
     val lengths = edgeTokens.map { parseSvgLength(it) ?: return null }
@@ -243,8 +252,8 @@ private fun parseBasicShapeInset(body: String): BasicShape.Inset? {
             top
         }
     val left =
-        if (lengths.size > 3) {
-            lengths[3]
+        if (lengths.size == MAX_INSET_EDGES) {
+            lengths[LEFT_INSET_INDEX]
         } else {
             right
         }
@@ -288,30 +297,30 @@ private fun parseBasicShapePolygon(body: String): BasicShape.Polygon? {
     var rule = FillRule.NonZero
     var rest = trimmed
     val lcTrimmed = trimmed.lowercase()
-    if (lcTrimmed.startsWith("evenodd")) {
+    if (lcTrimmed.startsWith(EVEN_ODD_FILL_KEYWORD)) {
         rule = FillRule.EvenOdd
         rest =
             trimmed
-                .substring("evenodd".length)
+                .substring(EVEN_ODD_FILL_KEYWORD.length)
                 .trimStart()
-                .removePrefix(",")
+                .removePrefix(COMMA_SEPARATOR)
                 .trimStart()
-    } else if (lcTrimmed.startsWith("nonzero")) {
+    } else if (lcTrimmed.startsWith(NON_ZERO_FILL_KEYWORD)) {
         rest =
             trimmed
-                .substring("nonzero".length)
+                .substring(NON_ZERO_FILL_KEYWORD.length)
                 .trimStart()
-                .removePrefix(",")
+                .removePrefix(COMMA_SEPARATOR)
                 .trimStart()
     }
 
     if (rest.isEmpty()) {
         return null
     }
-    val pointPairs = rest.split(",")
+    val pointPairs = rest.split(',')
     val points = mutableListOf<Pair<Length, Length>>()
     for (pair in pointPairs) {
-        val parts = pair.trim().split(LIST_SEPARATORS_WS).filter { it.isNotEmpty() }
+        val parts = pair.trim().split(WHITESPACE_RUN).filter { it.isNotEmpty() }
         if (parts.size != 2) {
             return null
         }
@@ -338,20 +347,20 @@ private fun parseBasicShapePath(body: String): BasicShape.Path? {
     var rule = FillRule.NonZero
     var rest = trimmed
     val lcTrimmed = trimmed.lowercase()
-    if (lcTrimmed.startsWith("evenodd")) {
+    if (lcTrimmed.startsWith(EVEN_ODD_FILL_KEYWORD)) {
         rule = FillRule.EvenOdd
         rest =
             trimmed
-                .substring("evenodd".length)
+                .substring(EVEN_ODD_FILL_KEYWORD.length)
                 .trim()
-                .removePrefix(",")
+                .removePrefix(COMMA_SEPARATOR)
                 .trim()
-    } else if (lcTrimmed.startsWith("nonzero")) {
+    } else if (lcTrimmed.startsWith(NON_ZERO_FILL_KEYWORD)) {
         rest =
             trimmed
-                .substring("nonzero".length)
+                .substring(NON_ZERO_FILL_KEYWORD.length)
                 .trim()
-                .removePrefix(",")
+                .removePrefix(COMMA_SEPARATOR)
                 .trim()
     }
 
@@ -364,7 +373,7 @@ private fun parseBasicShapePath(body: String): BasicShape.Path? {
                 rest.removeSurrounding("\"")
             }
         }
-    if (dStr == rest && (rest.startsWith("'") || rest.startsWith("\""))) {
+    if (dStr == rest && (rest.startsWith('\'') || rest.startsWith('"'))) {
         return null
     }
     if (dStr == rest) {
@@ -401,6 +410,4 @@ private fun parseShapeRadius(token: String): ShapeRadius? =
  * (commas are treated as whitespace between coordinate pairs for
  * everything except polygon, which handles its own comma splitting).
  */
-private val LIST_SEPARATORS_WS = Regex("[\\s]+")
-
-private fun tokeniseShapeArgs(body: String): List<String> = body.trim().split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
+private fun tokeniseShapeArgs(body: String): List<String> = body.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }

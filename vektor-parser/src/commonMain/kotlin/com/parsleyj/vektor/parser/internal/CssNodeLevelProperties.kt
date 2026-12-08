@@ -2,6 +2,8 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.style.Style
 
+internal const val TRANSFORM_PROPERTY: String = "transform"
+
 // Node-level CSS write channel (#293, split from CssStyleSheet.kt): the
 // cascade outcome plus the typed geometry updates it coerces once.
 
@@ -179,7 +181,7 @@ private class CoercedRadius(
 
 /** Coerce an `rx`/`ry` value, mapping the `auto` keyword to a null radius. */
 private fun coerceRadius(raw: String): CoercedRadius? =
-    if (raw.trim() == "auto") {
+    if (raw.trim() == AUTO_KEYWORD) {
         CoercedRadius(null)
     } else {
         parseSvgNumber(raw)?.let(::CoercedRadius)
@@ -196,7 +198,7 @@ private fun coerceRadius(raw: String): CoercedRadius? =
  */
 internal val NODE_LEVEL_CSS_PROPERTIES: Set<String> =
     setOf(
-        "transform",
+        TRANSFORM_PROPERTY,
         // Geometry properties (Stage 2):
         "x",
         "y",

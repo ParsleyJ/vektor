@@ -14,6 +14,8 @@ import com.parsleyj.vektor.core.model.SvgMarker
 import com.parsleyj.vektor.core.model.SvgMask
 import com.parsleyj.vektor.core.model.SvgView
 
+private const val DEFAULT_MARKER_SIZE = 3f
+
 // Definitional handlers (#266, split from ElementHandlers.kt): the elements
 // that define something resolved elsewhere by id — `<clipPath>`, `<mask>`,
 // `<marker>`, `<view>`.
@@ -111,8 +113,8 @@ internal fun parseMarker(ctx: ParseContext): SvgMarker {
     // warn-free length/viewport reads — must complete before parseContainer advances
     val refX = ctx.readLengthAttr("refX") ?: Length(0f, LengthUnit.USER)
     val refY = ctx.readLengthAttr("refY") ?: Length(0f, LengthUnit.USER)
-    val markerWidth = ctx.readLengthAttr("markerWidth") ?: Length(3f, LengthUnit.USER)
-    val markerHeight = ctx.readLengthAttr("markerHeight") ?: Length(3f, LengthUnit.USER)
+    val markerWidth = ctx.readLengthAttr("markerWidth") ?: Length(DEFAULT_MARKER_SIZE, LengthUnit.USER)
+    val markerHeight = ctx.readLengthAttr("markerHeight") ?: Length(DEFAULT_MARKER_SIZE, LengthUnit.USER)
     val viewBox = readViewBoxAttr(ctx)
     val preserveAspectRatio = readPreserveAspectRatioAttr(ctx)
     return ctx.parseContainer("marker") { children, common ->

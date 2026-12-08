@@ -12,6 +12,17 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
 
+private const val FILTER_FUNCTION_PATTERN = """([\w-]+)\(([^)]*)\)"""
+private const val CSS_REFERENCE_DPI = 96f
+private const val DROP_SHADOW_LENGTHS_WITH_BLUR = 3
+private const val GRAYSCALE_FUNCTION = "grayscale"
+private const val SEPIA_FUNCTION = "sepia"
+private const val SATURATE_FUNCTION = "saturate"
+private const val BRIGHTNESS_FUNCTION = "brightness"
+private const val CONTRAST_FUNCTION = "contrast"
+private const val INVERT_FUNCTION = "invert"
+private const val OPACITY_FUNCTION = "opacity"
+
 /**
  * Desugar a CSS `<filter-function-list>` string into an ordered
  * [ImmutableList] of [FilterPrimitive]s, or `null` on any parse failure.
@@ -76,7 +87,7 @@ internal fun parseCssFilterFunctions(
  * that [raw] contains no function tokens; the caller treats this as a failed
  * parse.
  */
-private val FILTER_FUNCTION_REGEX = Regex("""([\w-]+)\(([^)]*)\)""")
+private val FILTER_FUNCTION_REGEX = Regex(FILTER_FUNCTION_PATTERN)
 
 private fun tokenizeFunctionList(raw: String): List<Pair<String, String>> {
     val matches = FILTER_FUNCTION_REGEX.findAll(raw)
@@ -97,15 +108,15 @@ private fun desugarFilterFunction(
             desugarBlur(args, warn)
         }
 
-        "grayscale" -> {
+        GRAYSCALE_FUNCTION -> {
             desugarGrayscale(args, warn)
         }
 
-        "sepia" -> {
+        SEPIA_FUNCTION -> {
             desugarSepia(args, warn)
         }
 
-        "saturate" -> {
+        SATURATE_FUNCTION -> {
             desugarSaturate(args, warn)
         }
 
@@ -113,19 +124,19 @@ private fun desugarFilterFunction(
             desugarHueRotate(args, warn)
         }
 
-        "brightness" -> {
+        BRIGHTNESS_FUNCTION -> {
             desugarBrightness(args, warn)
         }
 
-        "contrast" -> {
+        CONTRAST_FUNCTION -> {
             desugarContrast(args, warn)
         }
 
-        "invert" -> {
+        INVERT_FUNCTION -> {
             desugarInvert(args, warn)
         }
 
-        "opacity" -> {
+        OPACITY_FUNCTION -> {
             desugarOpacity(args, warn)
         }
 
@@ -160,7 +171,7 @@ private fun desugarBlur(
         if (trimmed.isEmpty()) {
             0f
         } else {
-            val firstToken = trimmed.split(Regex("\\s+")).first()
+            val firstToken = trimmed.split(WHITESPACE_RUN).first()
             val resolved = resolveLengthToUserUnits(firstToken)
             if (resolved == null) {
                 warn("blur(): cannot parse length '$firstToken'")
@@ -180,7 +191,7 @@ private fun desugarGrayscale(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "grayscale") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = GRAYSCALE_FUNCTION) ?: return null
     val clamped = a.coerceIn(0f, 1f)
     return FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(grayscaleMatrix(clamped)))
 }
@@ -194,7 +205,7 @@ private fun desugarSepia(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "sepia") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = SEPIA_FUNCTION) ?: return null
     val clamped = a.coerceIn(0f, 1f)
     return FilterPrimitive.ColorMatrix(ColorMatrixType.Matrix(sepiaMatrix(clamped)))
 }
@@ -208,7 +219,7 @@ private fun desugarSaturate(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ColorMatrix? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "saturate") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = SATURATE_FUNCTION) ?: return null
     return FilterPrimitive.ColorMatrix(ColorMatrixType.Saturate(a))
 }
 
@@ -243,7 +254,7 @@ private fun desugarBrightness(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "brightness") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = BRIGHTNESS_FUNCTION) ?: return null
     val fn = TransferFunction.Linear(slope = a, intercept = 0f)
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
 }
@@ -257,7 +268,7 @@ private fun desugarContrast(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "contrast") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = CONTRAST_FUNCTION) ?: return null
     val fn = TransferFunction.Linear(slope = a, intercept = (1f - a) / 2f)
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
 }
@@ -271,7 +282,7 @@ private fun desugarInvert(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "invert") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = INVERT_FUNCTION) ?: return null
     val clamped = a.coerceIn(0f, 1f)
     val fn = TransferFunction.Table(persistentListOf(clamped, 1f - clamped))
     return FilterPrimitive.ComponentTransfer(r = fn, g = fn, b = fn, a = TransferFunction.Identity)
@@ -286,7 +297,7 @@ private fun desugarOpacity(
     args: String,
     warn: (String) -> Unit,
 ): FilterPrimitive.ComponentTransfer? {
-    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = "opacity") ?: return null
+    val a = parseOptionalAmount(args, default = 1f, warn = warn, context = OPACITY_FUNCTION) ?: return null
     val clamped = a.coerceIn(0f, 1f)
     val aFn = TransferFunction.Table(persistentListOf(0f, clamped))
     return FilterPrimitive.ComponentTransfer(
@@ -318,7 +329,7 @@ private fun desugarDropShadow(
     warn: (String) -> Unit,
 ): FilterPrimitive.DropShadow? {
     // Split on commas or whitespace, preserving all tokens.
-    val tokens = args.trim().split(Regex("[,\\s]+")).filter { it.isNotEmpty() }
+    val tokens = args.trim().split(LIST_SEPARATORS).filter { it.isNotEmpty() }
     if (tokens.size < 2) {
         warn("drop-shadow(): need at least dx and dy; got '$args'")
         return null
@@ -344,7 +355,7 @@ private fun desugarDropShadow(
             return null
         }
     val blur =
-        if (lengths.size >= 3) {
+        if (lengths.size >= DROP_SHADOW_LENGTHS_WITH_BLUR) {
             resolveLengthToUserUnits(lengths[2]) ?: run {
                 warn("drop-shadow(): cannot parse blur '${lengths[2]}'")
                 return null
@@ -393,7 +404,7 @@ private fun parseDropShadowColor(tokens: List<String>): Color.Resolved {
  * CSS filter-function length arguments where no layout context is available.
  * Relative units (`em`, `ex`, `%`) resolve to 0 against this context.
  */
-private val FILTER_LENGTH_CTX = LengthContext(viewportRefLength = 0f, fontSize = 0f, dpi = 96f)
+private val FILTER_LENGTH_CTX = LengthContext(viewportRefLength = 0f, fontSize = 0f, dpi = CSS_REFERENCE_DPI)
 
 /**
  * Parse a CSS `<length>` token to user units at 96 dpi.
@@ -432,8 +443,8 @@ private fun parseAmount(token: String): Float? {
     if (trimmed.isEmpty()) {
         return null
     }
-    return if (trimmed.endsWith("%")) {
-        trimmed.dropLast(1).toFloatOrNull()?.div(100f)
+    return if (trimmed.endsWith(PERCENT_SUFFIX)) {
+        trimmed.dropLast(1).toFloatOrNull()?.div(PERCENT_SCALE)
     } else {
         trimmed.toFloatOrNull()
     }
@@ -488,15 +499,28 @@ private fun parseCssAngle(token: String): Float? {
     val trimmed = token.trim()
     return when {
         // Check longer suffixes first so "grad" is not shadowed by "rad".
-        trimmed.endsWith("grad") -> trimmed.dropLast(4).toFloatOrNull()?.let { it * 0.9f }
+        trimmed.endsWith(ANGLE_UNIT_GRAD) -> {
+            trimmed.removeSuffix(ANGLE_UNIT_GRAD).toFloatOrNull()?.let { it * DEGREES_PER_GRAD }
+        }
 
-        trimmed.endsWith("turn") -> trimmed.dropLast(4).toFloatOrNull()?.let { it * 360f }
+        trimmed.endsWith(ANGLE_UNIT_TURN) -> {
+            trimmed.removeSuffix(ANGLE_UNIT_TURN).toFloatOrNull()?.let { it * DEGREES_PER_TURN }
+        }
 
-        trimmed.endsWith("deg") -> trimmed.dropLast(3).toFloatOrNull()
+        trimmed.endsWith(ANGLE_UNIT_DEG) -> {
+            trimmed.removeSuffix(ANGLE_UNIT_DEG).toFloatOrNull()
+        }
 
-        trimmed.endsWith("rad") -> trimmed.dropLast(3).toFloatOrNull()?.let { it * (180f / PI.toFloat()) }
+        trimmed.endsWith(ANGLE_UNIT_RAD) -> {
+            trimmed.removeSuffix(ANGLE_UNIT_RAD).toFloatOrNull()?.let {
+                it *
+                    (DEGREES_PER_HALF_TURN / PI.toFloat())
+            }
+        }
 
-        else -> trimmed.toFloatOrNull()
+        else -> {
+            trimmed.toFloatOrNull()
+        }
     }
 }
 

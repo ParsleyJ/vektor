@@ -1,5 +1,27 @@
 package com.parsleyj.vektor.parser.internal
 
+private const val INITIAL_ATTRIBUTE_CAPACITY = 8
+private const val DOCTYPE_OPEN = "<!DOCTYPE"
+private const val DECLARATION_OPEN = "<!"
+private const val DECLARATION_END = ">"
+private const val PROCESSING_INSTRUCTION_OPEN = "<?"
+private const val PROCESSING_INSTRUCTION_END = "?>"
+private const val COMMENT_OPEN = "<!--"
+private const val COMMENT_END = "-->"
+private const val CDATA_OPEN = "<![CDATA["
+private const val CDATA_END = "]]>"
+private const val HEX_RADIX = 16
+private const val MAX_UNICODE_CODE_POINT = 0x10FFFF
+private const val MAX_BMP_CODE_POINT = 0xFFFF
+private const val FIRST_SUPPLEMENTARY_CODE_POINT = 0x10000
+private const val SURROGATE_PAYLOAD_BITS = 10
+private const val SURROGATE_PAYLOAD_MASK = 0x3FF
+private const val HIGH_SURROGATE_BASE = 0xD800
+private const val LOW_SURROGATE_BASE = 0xDC00
+private const val ENTITY_DECLARATION_KEYWORD = "ENTITY"
+private const val ENTITY_DECLARATION_MIN_TOKENS = 3
+private const val PARAMETER_ENTITY_MARKER = "%"
+
 /**
  * The set of events emitted by [XmlPull].
  *
@@ -68,7 +90,7 @@ internal class XmlPull(
      */
     internal val scanOffset: Int get() = pos
 
-    private val attrList = ArrayList<XmlAttr>(8)
+    private val attrList = ArrayList<XmlAttr>(INITIAL_ATTRIBUTE_CAPACITY)
     internal val attributeCount: Int get() = attrList.size
 
     private var pos: Int = 0
@@ -135,7 +157,7 @@ internal class XmlPull(
             if (doctypeSeen) {
                 -1
             } else {
-                findSubsetStart(src, pos + "<!DOCTYPE".length)
+                findSubsetStart(src, pos + DOCTYPE_OPEN.length)
             }
         doctypeSeen = true
         val subset =
@@ -146,7 +168,7 @@ internal class XmlPull(
             }
         if (subset == null) {
             // No internal subset, or an unterminated one: skip as before.
-            skipUntil(">")
+            skipUntil(DECLARATION_END)
             return
         }
         for (entry in subset.entities) {
@@ -268,12 +290,12 @@ internal class XmlPull(
             }
             return when (src.getOrNull(pos + 1)) {
                 '?' -> {
-                    skipUntil("?>")
+                    skipUntil(PROCESSING_INSTRUCTION_END)
                     null
                 }
 
                 '!' -> {
-                    if (src.startsWith("<![CDATA[", pos)) {
+                    if (src.startsWith(CDATA_OPEN, pos)) {
                         readCdataEvent()
                     } else {
                         skipDeclaration()
@@ -293,26 +315,26 @@ internal class XmlPull(
 
         private fun skipDeclaration() {
             when {
-                src.startsWith("<!--", pos) -> {
-                    pos += 4
-                    skipUntil("-->")
+                src.startsWith(COMMENT_OPEN, pos) -> {
+                    pos += COMMENT_OPEN.length
+                    skipUntil(COMMENT_END)
                 }
 
-                src.startsWith("<!DOCTYPE", pos) -> {
+                src.startsWith(DOCTYPE_OPEN, pos) -> {
                     readDoctype()
                 }
 
                 else -> {
                     // Other declaration: skip.
-                    skipUntil(">")
+                    skipUntil(DECLARATION_END)
                 }
             }
         }
 
         private fun readCdataEvent(): XmlEvent {
             eventOffset = pos
-            pos += 9
-            val end = src.indexOf("]]>", pos)
+            pos += CDATA_OPEN.length
+            val end = src.indexOf(CDATA_END, pos)
             text =
                 if (end < 0) {
                     val t = src.substring(pos)
@@ -320,7 +342,7 @@ internal class XmlPull(
                     t
                 } else {
                     val t = src.substring(pos, end)
-                    pos = end + 3
+                    pos = end + CDATA_END.length
                     t
                 }
             event = XmlEvent.TEXT
@@ -405,26 +427,26 @@ private fun findReferenceEnd(
 }
 
 private fun decodeCharRef(ent: String): String? {
-    if (!ent.startsWith("#")) {
+    if (!ent.startsWith('#')) {
         return null
     }
     val codeStr = ent.substring(1)
     val code =
-        if (codeStr.startsWith("x") || codeStr.startsWith("X")) {
-            codeStr.substring(1).toIntOrNull(16)
+        if (codeStr.startsWith('x') || codeStr.startsWith('X')) {
+            codeStr.substring(1).toIntOrNull(HEX_RADIX)
         } else {
             codeStr.toIntOrNull()
         } ?: return null
-    if (code !in 0..0x10FFFF) {
+    if (code !in 0..MAX_UNICODE_CODE_POINT) {
         return null
     }
     return buildString {
-        if (code <= 0xFFFF) {
+        if (code <= MAX_BMP_CODE_POINT) {
             append(code.toChar())
         } else {
-            val n = code - 0x10000
-            append(((n shr 10) + 0xD800).toChar())
-            append(((n and 0x3FF) + 0xDC00).toChar())
+            val n = code - FIRST_SUPPLEMENTARY_CODE_POINT
+            append(((n shr SURROGATE_PAYLOAD_BITS) + HIGH_SURROGATE_BASE).toChar())
+            append(((n and SURROGATE_PAYLOAD_MASK) + LOW_SURROGATE_BASE).toChar())
         }
     }
 }
@@ -520,15 +542,15 @@ private fun scanSubset(
                 i++
             }
 
-            src.startsWith("<!--", i) -> {
-                val close = src.indexOf("-->", i + 4)
+            src.startsWith(COMMENT_OPEN, i) -> {
+                val close = src.indexOf(COMMENT_END, i + COMMENT_OPEN.length)
                 if (close < 0) {
                     return null
                 }
-                i = close + 3
+                i = close + COMMENT_END.length
             }
 
-            src.startsWith("<!", i) || src.startsWith("<?", i) -> {
+            src.startsWith(DECLARATION_OPEN, i) || src.startsWith(PROCESSING_INSTRUCTION_OPEN, i) -> {
                 val tokens = ArrayList<DeclToken>()
                 i = scanDecl(src, i + 2, tokens)
                 if (i < 0) {
@@ -586,12 +608,12 @@ private fun scanDecl(
 
 /** `ENTITY name "value"` as a pair; parameter (`%`) and external (`SYSTEM`/`PUBLIC`) entities give null. */
 private fun entityOf(tokens: List<DeclToken>): Pair<String, String>? {
-    if (tokens.size < 3 || tokens[0].quoted || tokens[0].text != "ENTITY") {
+    if (tokens.size < ENTITY_DECLARATION_MIN_TOKENS || tokens[0].quoted || tokens[0].text != ENTITY_DECLARATION_KEYWORD) {
         return null
     }
     val name = tokens[1]
     val value = tokens[2]
-    if (name.quoted || name.text == "%" || !value.quoted) {
+    if (name.quoted || name.text == PARAMETER_ENTITY_MARKER || !value.quoted) {
         return null
     }
     return name.text to value.text

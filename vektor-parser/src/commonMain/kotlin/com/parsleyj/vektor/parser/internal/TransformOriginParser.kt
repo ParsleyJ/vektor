@@ -4,6 +4,8 @@ import com.parsleyj.vektor.core.geometry.LengthUnit
 import com.parsleyj.vektor.core.style.OriginComponent
 import com.parsleyj.vektor.core.style.TransformOrigin
 
+private const val ORIGIN_COMPONENTS_WITH_Z = 3
+
 /**
  * Parse a CSS/SVG `transform-origin` value string into a [TransformOrigin],
  * or return `null` for any invalid input.
@@ -29,7 +31,7 @@ import com.parsleyj.vektor.core.style.TransformOrigin
  * this layer.
  */
 internal fun parseSvgTransformOrigin(raw: String): TransformOrigin? {
-    val tokens = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val tokens = raw.trim().split(WHITESPACE_RUN).filter { it.isNotEmpty() }
     return when (tokens.size) {
         0 -> null
 
@@ -37,7 +39,7 @@ internal fun parseSvgTransformOrigin(raw: String): TransformOrigin? {
 
         2 -> parseTwoTokens(tokens[0], tokens[1])
 
-        3 -> parseTwoTokens(tokens[0], tokens[1])
+        ORIGIN_COMPONENTS_WITH_Z -> parseTwoTokens(tokens[0], tokens[1])
 
         // z token ignored
         else -> null
@@ -96,7 +98,7 @@ private fun classifyToken(token: String): TokenResult? {
             val length = parseSvgLength(token) ?: return null
             val component =
                 if (length.unit == LengthUnit.PERCENT) {
-                    OriginComponent.Percent(length.value / 100f)
+                    OriginComponent.Percent(length.value / PERCENT_SCALE)
                 } else {
                     OriginComponent.Len(length)
                 }

@@ -8,6 +8,8 @@ import com.parsleyj.vektor.core.style.BlendMode
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+private const val MERGE_NODE_ELEMENT = "feMergeNode"
+
 // Compositing filter-primitive handlers (#266, split from ElementHandlers.kt):
 // the `fe*` primitives that combine or re-sample nodes of the filter graph —
 // `feBlend`, `feComposite`, `feMerge`, `feDisplacementMap`, `feTile`.
@@ -83,7 +85,7 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
         when (ctx.pull.event) {
             XmlEvent.START -> {
                 val childName = ctx.pull.name
-                if (childName == "feMergeNode") {
+                if (childName == MERGE_NODE_ELEMENT) {
                     nodeInputs +=
                         ctx.pull
                             .attribute("in")

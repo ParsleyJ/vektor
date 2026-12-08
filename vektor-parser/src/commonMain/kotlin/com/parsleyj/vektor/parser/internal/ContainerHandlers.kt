@@ -22,6 +22,8 @@ import com.parsleyj.vektor.viewportG
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 
+private const val NESTED_VIEWPORT_CLIP_ID_PREFIX = "__vektor-nested-svg-viewport-"
+
 // Container handlers (#266, split from ElementHandlers.kt): the grouping and
 // viewport-establishing elements — root/nested `<svg>`, `<g>`, `<a>`,
 // `<switch>`, `<defs>`, `<symbol>` — plus the nested-`<svg>` lowering helpers.
@@ -77,7 +79,7 @@ internal fun parseNestedSvg(ctx: ParseContext): List<SvgNode> {
     val childViewport = viewBox?.let { Size(it.width, it.height) } ?: viewport
     childViewport?.let(ctx::pushViewport)
     val wrapper =
-        ctx.parseContainer("svg") { children, common ->
+        ctx.parseContainer(SVG_ELEMENT) { children, common ->
             buildNestedSvgWrapper(
                 children = children,
                 common = common,
@@ -146,7 +148,7 @@ private fun buildNestedSvgWrapper(
         )
     }
     val clipRect = Build.rect(x = 0f, y = 0f, width = viewport.size.width, height = viewport.size.height)
-    val clipId = "__vektor-nested-svg-viewport-${clipRect.nodeId}"
+    val clipId = "$NESTED_VIEWPORT_CLIP_ID_PREFIX${clipRect.nodeId}"
     val clipNode = Build.clipPath(children = persistentListOf(clipRect), id = clipId)
     val viewportG =
         Build.g(
@@ -178,9 +180,9 @@ private fun resolveViewportLength(
     }
     if (length.unit == LengthUnit.PERCENT) {
         val ref = parentRef ?: return null
-        return length.value / 100f * ref
+        return length.value / PERCENT_SCALE * ref
     }
-    return length.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+    return length.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
 }
 
 /**
@@ -203,7 +205,7 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
     val rootViewport = rootViewportSize(viewBox, width, height)
     rootViewport?.let(ctx::pushViewport)
     val svg =
-        ctx.parseContainer("svg") { children, common ->
+        ctx.parseContainer(SVG_ELEMENT) { children, common ->
             Build.svg(
                 viewBox,
                 children,
@@ -241,7 +243,7 @@ private fun rootViewportSize(
                 } else {
                     null
                 }
-            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
     val h =
         height
             ?.let {
@@ -250,7 +252,7 @@ private fun rootViewportSize(
                 } else {
                     null
                 }
-            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = 16f))
+            }?.resolve(LengthContext(viewportRefLength = 0f, fontSize = DEFAULT_FONT_SIZE))
     if (w == null || h == null || w <= 0f || h <= 0f) {
         return null
     }
@@ -277,7 +279,7 @@ internal fun parseAnchor(ctx: ParseContext): SvgG {
     // <a> is a supported element; no issue is recorded for a present or
     // absent href (contrast with <use>/<image> which warn on a MISSING href).
     val href = ctx.readHrefAttr()
-    return ctx.parseContainer("a") { children, common ->
+    return ctx.parseContainer(ANCHOR_ELEMENT) { children, common ->
         Build.g(children, common.style, common.transform, common.id, href)
     }
 }

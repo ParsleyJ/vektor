@@ -60,7 +60,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 private const val USE_VIEWPORT_CLIP_PREFIX: String = "__vektor-use-viewport-"
-private const val USE_CYCLE_SEPARATOR: String = " -> "
 
 /**
  * Pipeline stage 1: rewrite the document so every `<use>` reference
@@ -227,7 +226,7 @@ internal class InliningExpandUses : ExpandUses {
             onIssue.report(
                 SvgIssue(
                     Severity.Error,
-                    "use cycle: ${stack.joinToString(USE_CYCLE_SEPARATOR)}$USE_CYCLE_SEPARATOR$refId; dropping the repeating <use>",
+                    "use cycle: ${stack.joinToString(" -> ")} -> $refId; dropping the repeating <use>",
                     source = null,
                 ),
             )
