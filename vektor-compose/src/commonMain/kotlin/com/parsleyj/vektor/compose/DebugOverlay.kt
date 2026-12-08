@@ -21,13 +21,6 @@ import com.parsleyj.vektor.core.projection.SlotMarker
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.walk
 
-/** Overlay colours as ARGB, one per kind of highlight drawn by the debug overlay. */
-private const val NODE_BOUNDS_ARGB: Int = 0xCCE91E63.toInt()
-private const val SLOT_REGION_STROKE_ARGB: Int = 0xFF00BCD4.toInt()
-private const val SLOT_REGION_FILL_ARGB: Int = 0x1A00BCD4.toInt()
-private const val LABEL_BACKING_ARGB: Int = 0x66000000.toInt()
-private const val FLASH_HIGHLIGHT_ARGB: Int = 0xFFFFEB3B.toInt()
-
 /** Font size of overlay labels, in scaled pixels. */
 private const val LABEL_FONT_SIZE_SP: Int = 10
 
@@ -40,12 +33,11 @@ private const val SLOT_REGION_STROKE_WIDTH: Float = 1.5f
 /** Nanoseconds in one millisecond, to convert the flash fade from milliseconds to frame time. */
 internal const val NANOS_PER_MILLI: Long = 1_000_000L
 
-private val NodeBoundsColor = Color(NODE_BOUNDS_ARGB)
-private val SlotRegionStrokeColor = Color(SLOT_REGION_STROKE_ARGB)
-private val SlotRegionFillColor = Color(SLOT_REGION_FILL_ARGB)
-private val LabelBackingColor = Color(LABEL_BACKING_ARGB)
-
-private val FlashHighlightColor = Color(FLASH_HIGHLIGHT_ARGB)
+private val NodeBoundsColor: Color = Color(0xCCE91E63.toInt())
+private val SlotRegionStrokeColor: Color = Color(0xFF00BCD4.toInt())
+private val SlotRegionFillColor: Color = Color(0x1A00BCD4.toInt())
+private val LabelBackingColor: Color = Color(0x66000000.toInt())
+private val FlashHighlightColor: Color = Color(0xFFFFEB3B.toInt())
 
 /**
  * Opt-in toggle set for the debug/inspector overlay drawn on top of the rendered SVG.

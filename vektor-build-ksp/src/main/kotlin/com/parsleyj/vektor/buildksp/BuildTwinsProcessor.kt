@@ -16,9 +16,19 @@ import com.google.devtools.ksp.symbol.NonExistLocation
 import java.io.File
 
 private const val TWIN = "com.parsleyj.vektor.build.DslTwin"
-private const val DETACHED = "com.parsleyj.vektor.build.DetachedBlock"
 private const val PACKAGE = "com.parsleyj.vektor.build"
 private const val BUILD_PACKAGE = "com.parsleyj.vektor"
+private const val DETACHED_ANNOTATION = "DetachedBlock"
+private const val DETACHED = "$PACKAGE.$DETACHED_ANNOTATION"
+private const val COLLECTED_PARAMETER_ARG = "param"
+private const val FRESH_SCOPE_ARG = "scope"
+private const val GENERATE_TWIN_ARG = "twin"
+private const val TWIN_OPT_OUT = "false"
+private const val BLOCK_PARAMETER = "block"
+private const val CONTEXT_TYPE_PREFIX = "context("
+private const val IMPORT_PREFIX = "import "
+private const val DETACHED_FILE = "BuildDetached"
+private const val TWIN_FILE = "BuildDslTwins"
 
 // Twins share the BuildDslKt JVM facade with the hand-written BuildDsl.kt, so moving them into
 // a generated file does not move their JVM ABI.
@@ -68,26 +78,26 @@ internal class BuildTwinsProcessor(
             return emptyList()
         }
         val sources = (twinned + detached).mapNotNull { it.containingFile }.distinct()
-        val sourceImports = sources.flatMap { File(it.filePath).readLines() }.filter { it.startsWith("import ") }
+        val sourceImports = sources.flatMap { File(it.filePath).readLines() }.filter { it.startsWith(IMPORT_PREFIX) }
 
         val detachedForms = detached.map { it to detachedSignature(it) }
         // Scopes are named only as annotation strings in Build.kt, which does not import them.
-        val scopeImports = detached.map { "import $PACKAGE.${argument(it, "scope")}" }
+        val scopeImports = detached.map { "import $PACKAGE.${argument(it, FRESH_SCOPE_ARG)}" }
         write(
             sources,
             BUILD_PACKAGE,
-            "BuildDetached",
+            DETACHED_FILE,
             "@file:kotlin.jvm.JvmName(\"BuildDetachedKt\")\n\n",
             imports(sourceImports + scopeImports, BUILD_PACKAGE),
-            detachedForms.joinToString("\n") { detachedForm(it.second, argument(it.first, "param")) },
+            detachedForms.joinToString("\n") { detachedForm(it.second, argument(it.first, COLLECTED_PARAMETER_ARG)) },
         )
 
-        val detachedTwins = detachedForms.filter { argument(it.first, "twin") != "false" }.map { it.second }
+        val detachedTwins = detachedForms.filter { argument(it.first, GENERATE_TWIN_ARG) != TWIN_OPT_OUT }.map { it.second }
         val twinImports = sourceImports + "import com.parsleyj.vektor.Build" + detachedTwins.map { "import $BUILD_PACKAGE.${it.name}" }
         write(
             sources,
             PACKAGE,
-            "BuildDslTwins",
+            TWIN_FILE,
             JVM_FACADE,
             imports(twinImports, PACKAGE),
             (twinned.map(::signature) + detachedTwins).joinToString("\n") { twin(it) },
@@ -138,9 +148,9 @@ internal class BuildTwinsProcessor(
     /** The factory's signature with the collected list parameter swapped for a trailing `block`. */
     private fun detachedSignature(fn: KSFunctionDeclaration): Signature {
         val sig = signature(fn)
-        val param = argument(fn, "param")
+        val param = argument(fn, COLLECTED_PARAMETER_ARG)
         require(sig.params.any { it.first == param }) { "Build.${sig.name} has no parameter `$param` to collect into" }
-        val block = "block" to "context(${argument(fn, "scope")}) () -> Unit"
+        val block = BLOCK_PARAMETER to "context(${argument(fn, FRESH_SCOPE_ARG)}) () -> Unit"
         return Signature(sig.name, sig.params.filterNot { it.first == param } + block, sig.ret)
     }
 
@@ -152,7 +162,7 @@ internal class BuildTwinsProcessor(
             sig.params
                 .last()
                 .second
-                .removePrefix("context(")
+                .removePrefix(CONTEXT_TYPE_PREFIX)
                 .substringBefore(')')
         val args = sig.params.dropLast(1).joinToString("") { "${it.first} = ${it.first}, " } + "$param = inner.${param}Snapshot()"
         logger.info("detached Build.${sig.name}")
@@ -182,7 +192,7 @@ internal class BuildTwinsProcessor(
             sig.params.forEach {
                 append("    ${it.first}: ${it.second}")
                     .append(
-                        if (it.first == "block" && '=' !in it.second) {
+                        if (it.first == BLOCK_PARAMETER && '=' !in it.second) {
                             " = {}"
                         } else {
                             ""
@@ -211,7 +221,7 @@ private fun argument(
     name: String,
 ): String =
     fn.annotations
-        .first { it.shortName.asString() == "DetachedBlock" }
+        .first { it.shortName.asString() == DETACHED_ANNOTATION }
         .arguments
         .firstOrNull { it.name?.asString() == name }
         ?.value
@@ -223,7 +233,7 @@ private fun imports(
     ownPackage: String,
 ): List<String> =
     lines
-        .filterNot { it.removePrefix("import ").substringBeforeLast('.') == ownPackage }
+        .filterNot { it.removePrefix(IMPORT_PREFIX).substringBeforeLast('.') == ownPackage }
         .distinct()
         .sorted()
 

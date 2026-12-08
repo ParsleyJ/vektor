@@ -18,12 +18,6 @@ import com.parsleyj.vektor.core.style.FontStyle as SvgFontStyle
 /** Pattern for a run of whitespace, collapsed to one space in family names. */
 private const val WHITESPACE_RUN_PATTERN: String = "\\s+"
 
-/** Characters that quote a family name in a `font-family` list. */
-private const val QUOTE_CHARS: String = "\"'"
-private const val DOUBLE_QUOTE: String = "\""
-private const val SINGLE_QUOTE: String = "'"
-private const val SINGLE_SPACE: String = " "
-
 /** Generic family keywords and their platform fallbacks. */
 private const val GENERIC_SERIF: String = "serif"
 private const val GENERIC_SANS_SERIF: String = "sans-serif"
@@ -56,11 +50,12 @@ private class FamilyList(
 
     private fun finish(end: Int) {
         val token = raw.substring(start, end).trim()
+        val first = token.firstOrNull()
         val name =
-            if (token.length >= 2 && token.first() == token.last() && token.first() in QUOTE_CHARS) {
-                token.removeSurrounding(DOUBLE_QUOTE).removeSurrounding(SINGLE_QUOTE).trim()
+            if (token.length >= 2 && first == token.last() && (first == '"' || first == '\'')) {
+                token.removeSurrounding("\"").removeSurrounding("'").trim()
             } else {
-                token.replace(whitespace, SINGLE_SPACE)
+                token.replace(whitespace, " ")
             }
         if (name.isNotEmpty()) {
             names += name

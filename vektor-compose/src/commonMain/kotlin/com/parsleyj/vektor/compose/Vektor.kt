@@ -41,9 +41,6 @@ import com.parsleyj.vektor.parser.ParseResult
 import com.parsleyj.vektor.parser.UnknownPolicy
 import com.parsleyj.vektor.render.reportUnresolvedFonts
 
-/** Separator between a document title and its description in the accessibility label. */
-private const val TITLE_DESCRIPTION_SEPARATOR: String = ". "
-
 /**
  * The shared stable instance backing every composable `assetResolver` default.
  *
@@ -181,7 +178,7 @@ public fun Vektor(
                 val t = document.title
                 val d = document.description
                 when {
-                    t != null && d != null -> t + TITLE_DESCRIPTION_SEPARATOR + d
+                    t != null && d != null -> "$t. $d"
                     t != null -> t
                     d != null -> d
                     else -> null

@@ -43,18 +43,32 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   property keeps `ImmutableList<Pair<Length, Length>>`. A named vertex type
   would change the public constructor, property and generated data-class API.
 - **K-07:** Exempt numeric `0`, `1`, `-1`, `2`, `0.5` (including numeric suffixes
-  and equivalent bases), `""`, `const val` initializers, enum entries, annotation
+  and equivalent bases), `const val` initializers, enum entries, annotation
   values and `@Preview` declarations. Character and Boolean literals are out of
-  scope for K-07. Exempt inline string messages passed to `error`, `require`,
+  scope for K-07. Keep whitespace, punctuation-only template formatting (such
+  as `"$file:$line"`), simple punctuation join separators and quote delimiters in
+  `removeSurrounding` inline. Exempt inline string messages passed to `error`, `require`,
   `check`, `requireNotNull`, `checkNotNull` or exception constructors (recognized
-  by names ending in `Exception`, `Error` or `Throwable`).
+  by names ending in `Exception`, `Error` or `Throwable`), and only the `message`
+  argument of the project's `schemaError` and `SvgIssue`.
   Numeric-only geometry exceptions: `ArcGeometry.kt` for SVG endpoint-to-center
   formulas; `ArcToCubic.kt` for arc-to-Bézier conversion; `ShapeGeometry.kt` for
   parametric primitive geometry. See `geometryFiles` for exact paths.
   The `dataTableFiles` allowlist exempts string and numeric literals in
   `CssNamedColors.kt` (CSS color table) and `FilterTransferTables.kt`
-  (spec-formula coefficients). In `BuildTwinsProcessor.kt`, only code-generation
-  strings passed to `append`, `appendLine` or `buildString` are exempt.
+  (spec-formula coefficients). `isExemptInlineData` also lists the specific
+  coverage-scanner paths, Compose matrix indices, vertical-text Unicode ranges
+  and debug palette declarations that read better inline. The two `Build.marker`
+  size defaults stay inline because KSP copies their source expressions verbatim.
+  In `BuildTwinsProcessor.kt`, generated Kotlin fragments, the signature-reader
+  pattern and generator diagnostics stay inline at the scoped sites in the check;
+  processor configuration, annotation keys and numeric literals are still checked.
+
+  **Core and parser conventions:** Name SVG/XML/CSS vocabulary by role and share
+  it within a module when parsing or emitting the same token. Keep structural
+  characters and diagnostic prose inline. Name SVG defaults, unit conversions,
+  limits and tolerances by purpose; preserve units, numeric types and serialized
+  bytes. Keep specification tables together, with comments for non-obvious values.
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.

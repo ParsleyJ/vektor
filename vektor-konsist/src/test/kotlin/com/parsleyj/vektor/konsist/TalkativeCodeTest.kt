@@ -196,6 +196,53 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-07 leaves formatting and project diagnostic messages inline`() {
+        val source =
+            fixture(
+                """
+                package com.parsleyj.vektor.conformance
+                import com.parsleyj.vektor.core.SvgIssue as Issue
+
+                fun inspect(name: String, line: Int, names: List<String>) {
+                    val location = "${'$'}name:${'$'}line"
+                    val list = names.joinToString(separator = ", ")
+                    val quoted = name.removeSurrounding("\"")
+                    schemaError("Invalid location: ${'$'}location")
+                    Issue(message = "Missing name: " + "${'$'}name", severity = severity, source = "svg")
+                    other.schemaError("not a catalog error")
+                    val token = "url(${'$'}name)"
+                    if (name == "%") return
+                    val slug = "${'$'}{name.removePrefix("svg")}"
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"%\"", "\"not a catalog error\"", "\"svg\"", "\"svg\"", "\"url(\$name)\""),
+            magicLiterals(source).map { it.element.text }.sorted(),
+        )
+    }
+
+    @Test
+    public fun `K-07 exempts generated Kotlin only in its processor`() {
+        val source =
+            fixture(
+                """
+                fun process(pkg: String) {
+                    val scopeImports = listOf("import ${'$'}pkg.Scope")
+                    write(header = "@file:kotlin.jvm.JvmName(\"BuildDetachedKt\")\n\n")
+                    val threshold = 42
+                    val suffix = "configured"
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"configured\"", "42"),
+            magicLiterals(source.copy(path = BUILD_TWINS_PROCESSOR_PATH)).map { it.element.text }.sorted(),
+        )
+        assertEquals(4, magicLiterals(source).size)
+    }
+
+    @Test
     public fun `K-11 allows same-type data and value arithmetic`() {
         val source =
             fixture(
