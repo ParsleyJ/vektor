@@ -49,11 +49,18 @@ import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.StyleAccumulator
 import com.parsleyj.vektor.core.style.StyleProp
+import com.parsleyj.vektor.core.style.displayProp
+import com.parsleyj.vektor.core.style.fillProp
+import com.parsleyj.vektor.core.style.opacityProp
 import com.parsleyj.vektor.core.style.presentationProps
+import com.parsleyj.vektor.core.style.strokeProp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+
+private const val USE_VIEWPORT_CLIP_PREFIX: String = "__vektor-use-viewport-"
+private const val USE_CYCLE_SEPARATOR: String = " -> "
 
 /**
  * Pipeline stage 1: rewrite the document so every `<use>` reference
@@ -220,7 +227,7 @@ internal class InliningExpandUses : ExpandUses {
             onIssue.report(
                 SvgIssue(
                     Severity.Error,
-                    "use cycle: ${stack.joinToString(" -> ")} -> $refId; dropping the repeating <use>",
+                    "use cycle: ${stack.joinToString(USE_CYCLE_SEPARATOR)}$USE_CYCLE_SEPARATOR$refId; dropping the repeating <use>",
                     source = null,
                 ),
             )
@@ -288,7 +295,7 @@ internal class InliningExpandUses : ExpandUses {
                 // already on the use chains through the synthetic
                 // definition's own style.
                 if (box != null && target.style.overflow != Overflow.VISIBLE) {
-                    val clipId = "__vektor-use-viewport-${use.nodeId}"
+                    val clipId = "$USE_VIEWPORT_CLIP_PREFIX${use.nodeId}"
                     val clipRect =
                         SvgRect(
                             nodeId = NodeId.mint(),
@@ -713,7 +720,7 @@ internal fun Style.foldUseLayer(use: Style): Style {
     for (row in presentationProps) {
         when (row.cssName) {
             // Specials: bespoke fold semantics, kept explicit (see the KDoc above).
-            "fill", "stroke", "opacity", "display" -> Unit
+            fillProp.cssName, strokeProp.cssName, opacityProp.cssName, displayProp.cssName -> Unit
 
             else -> foldGenericRow(row, this, use, acc)
         }

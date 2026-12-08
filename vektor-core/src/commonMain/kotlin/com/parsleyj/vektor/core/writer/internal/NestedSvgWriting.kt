@@ -53,11 +53,11 @@ internal fun nestedSvgElement(
 ): XmlNode.Element? {
     val inner = nestedSvgContent(g, viewport)
     if (inner == null) {
-        scope.unsupported("svg", g.id, "no longer matches its nested <svg> lowering; written as <g>")
+        scope.unsupported(SVG_ELEMENT, g.id, "no longer matches its nested <svg> lowering; written as <g>")
         return null
     }
     return element(
-        "svg",
+        SVG_ELEMENT,
         g,
         scope,
         buildList {

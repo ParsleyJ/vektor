@@ -64,11 +64,25 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   pattern and generator diagnostics stay inline at the scoped sites in the check;
   processor configuration, annotation keys and numeric literals are still checked.
 
-  **Core and parser conventions:** Name SVG/XML/CSS vocabulary by role and share
-  it within a module when parsing or emitting the same token. Keep structural
-  characters and diagnostic prose inline. Name SVG defaults, unit conversions,
-  limits and tolerances by purpose; preserve units, numeric types and serialized
-  bytes. Keep specification tables together, with comments for non-obvious values.
+  **Core and parser conventions:** `vektor-core` owns the writer-side spelling
+  of SVG/XML/CSS vocabulary. Use `StyleProps.kt` for CSS presentation names,
+  core's internal declarations for tokens used across core (such as `#` in
+  fragment references), and writer-internal names for tokens shared only by
+  writer code. The writer and parser are separate Kotlin modules: the parser
+  cannot import core's `internal` vocabulary. Follow the same wire spelling in
+  the parser's own internal dispatch or decoding table; keep any reusable
+  parser-side name there, without publishing vocabulary or bypassing visibility.
+
+  K-07 leaves spellings inline at the declaration site when a constant would
+  only echo the name: the `cssName` field of top-level `StyleProp` rows, direct
+  XML name arguments to writer builders, and the explicit spelling mappings in
+  the writer's unit, alignment, spread, shape-rendering, dropped-element and
+  XML escape tables. These exemptions are scoped to the exact core files and
+  syntax; attribute values, computed names, and ordinary string comparisons
+  still get checked. Structural characters and diagnostic prose stay inline,
+  including the scoped writer warning and document-validation helpers. Name
+  SVG defaults, unit conversions, limits and tolerances by purpose; preserve
+  units, numeric types and serialized bytes.
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.

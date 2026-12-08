@@ -145,6 +145,7 @@ private const val ARC_SEGMENTS_MAX = 1024
 
 /** Floats per flattened chord in the packed `chords` list: x0, y0, x1, y1. */
 private const val FLOATS_PER_CHORD: Int = 4
+private const val CHORD_END_Y_OFFSET: Int = 3
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Chord accumulator
@@ -192,7 +193,7 @@ private class FlattenedPath {
             val x0 = chords[i]
             val y0 = chords[i + 1]
             val x1 = chords[i + 2]
-            val y1 = chords[i + 3]
+            val y1 = chords[i + CHORD_END_Y_OFFSET]
             sum += hypot(x1 - x0, y1 - y0)
             i += FLOATS_PER_CHORD
         }
@@ -215,7 +216,7 @@ private class FlattenedPath {
             val x0 = chords[base]
             val y0 = chords[base + 1]
             val x1 = chords[base + 2]
-            val y1 = chords[base + 3]
+            val y1 = chords[base + CHORD_END_Y_OFFSET]
             val chordLen = hypot(x1 - x0, y1 - y0)
             // Skip zero-length chords to avoid division by zero.
             if (chordLen == 0f) {
@@ -268,7 +269,7 @@ private class FlattenedPath {
             val x0 = chords[base]
             val y0 = chords[base + 1]
             val x1 = chords[base + 2]
-            val y1 = chords[base + 3]
+            val y1 = chords[base + CHORD_END_Y_OFFSET]
             val chordLen = hypot(x1 - x0, y1 - y0)
             if (chordLen == 0f) {
                 i++

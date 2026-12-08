@@ -70,11 +70,11 @@ internal fun imageElement(
     when (val href = img.href) {
         is ImageRef.Unresolved -> {
             element(
-                "image",
+                IMAGE_ELEMENT,
                 img,
                 scope,
                 buildList {
-                    attr("xlink:href", href.href)
+                    attr(XLINK_HREF_ATTRIBUTE, href.href)
                     attr("x", num(img.x))
                     attr("y", num(img.y))
                     attr("width", img.width?.let(::num))
@@ -86,7 +86,9 @@ internal fun imageElement(
         }
 
         is ImageRef.Resolved -> {
-            scope.unsupported("image", img.id, "has a resolved asset with no markup form; element dropped")
+            scope.unsupported(IMAGE_ELEMENT, img.id, "has a resolved asset with no markup form; element dropped")
             null
         }
     }
+
+private const val IMAGE_ELEMENT: String = "image"

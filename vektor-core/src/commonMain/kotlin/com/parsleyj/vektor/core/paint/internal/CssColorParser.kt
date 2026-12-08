@@ -13,6 +13,10 @@ private const val HEX_LENGTH_RGB: Int = 3
 private const val HEX_LENGTH_RGBA: Int = 4
 private const val HEX_LENGTH_RRGGBB: Int = 6
 private const val HEX_LENGTH_RRGGBBAA: Int = 8
+private const val SHORT_HEX_ALPHA_INDEX: Int = 3
+private const val HEX_GREEN_BYTE_START: Int = 2
+private const val HEX_BLUE_BYTE_START: Int = 4
+private const val HEX_ALPHA_BYTE_START: Int = 6
 private const val CHANNEL_MAX: Float = 255f
 private const val CHANNEL_ARG_COUNT: Int = 3
 private const val CHANNEL_ALPHA_ARG_COUNT: Int = 4
@@ -27,6 +31,10 @@ private const val ANGLE_UNIT_DEG: String = "deg"
 private const val ANGLE_UNIT_RAD: String = "rad"
 private const val ANGLE_UNIT_TURN: String = "turn"
 private const val ANGLE_UNIT_GRAD: String = "grad"
+private const val PERCENT_SUFFIX: String = "%"
+private const val ARGUMENT_WHITESPACE_PATTERN: String = "\\s+"
+private val ARGUMENT_WHITESPACE: Regex = Regex(ARGUMENT_WHITESPACE_PATTERN)
+private const val ALPHA_ARG_INDEX: Int = 3
 
 internal fun parseHex(s: String): Color.Resolved? {
     val hex = s.substring(1)
@@ -47,7 +55,7 @@ internal fun parseHex(s: String): Color.Resolved? {
             val r = hexNibble(hex[0]) ?: return null
             val g = hexNibble(hex[1]) ?: return null
             val b = hexNibble(hex[2]) ?: return null
-            val a = hexNibble(hex[3]) ?: return null
+            val a = hexNibble(hex[SHORT_HEX_ALPHA_INDEX]) ?: return null
             Color.Resolved(
                 (r * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
                 (g * NIBBLE_TO_BYTE_SCALE) / CHANNEL_MAX,
@@ -58,16 +66,16 @@ internal fun parseHex(s: String): Color.Resolved? {
 
         HEX_LENGTH_RRGGBB -> {
             val r = hexByte(hex[0], hex[1]) ?: return null
-            val g = hexByte(hex[2], hex[3]) ?: return null
-            val b = hexByte(hex[4], hex[5]) ?: return null
+            val g = hexByteAt(hex, HEX_GREEN_BYTE_START) ?: return null
+            val b = hexByteAt(hex, HEX_BLUE_BYTE_START) ?: return null
             Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, 1f)
         }
 
         HEX_LENGTH_RRGGBBAA -> {
             val r = hexByte(hex[0], hex[1]) ?: return null
-            val g = hexByte(hex[2], hex[3]) ?: return null
-            val b = hexByte(hex[4], hex[5]) ?: return null
-            val a = hexByte(hex[6], hex[7]) ?: return null
+            val g = hexByteAt(hex, HEX_GREEN_BYTE_START) ?: return null
+            val b = hexByteAt(hex, HEX_BLUE_BYTE_START) ?: return null
+            val a = hexByteAt(hex, HEX_ALPHA_BYTE_START) ?: return null
             Color.Resolved(r / CHANNEL_MAX, g / CHANNEL_MAX, b / CHANNEL_MAX, a / CHANNEL_MAX)
         }
 
@@ -76,6 +84,11 @@ internal fun parseHex(s: String): Color.Resolved? {
         }
     }
 }
+
+private fun hexByteAt(
+    hex: String,
+    start: Int,
+): Int? = hexByte(hex[start], hex[start + 1])
 
 /** One hex digit (`0-9a-fA-F`) to its 0..15 value, or null. */
 internal fun hexNibble(c: Char): Int? = c.digitToIntOrNull(HEX_RADIX)
@@ -109,7 +122,7 @@ internal fun parseRgb(
     val b = parseColorChannel(args[2]) ?: return null
     val a =
         if (alpha) {
-            parseAlpha(args[3]) ?: return null
+            parseAlpha(args[ALPHA_ARG_INDEX]) ?: return null
         } else {
             1f
         }
@@ -135,7 +148,7 @@ internal fun parseHsl(
     val light = parsePercent(args[2]) ?: return null
     val a =
         if (alpha) {
-            parseAlpha(args[3]) ?: return null
+            parseAlpha(args[ALPHA_ARG_INDEX]) ?: return null
         } else {
             1f
         }
@@ -160,7 +173,7 @@ internal fun parseFunctionArgs(
         if (commaOnly || inner.contains(',')) {
             inner.split(',').map { it.trim() }
         } else {
-            inner.split(Regex("\\s+"))
+            inner.split(ARGUMENT_WHITESPACE)
         }
     return if (args.all { arg -> arg.isNotEmpty() }) {
         args
@@ -170,21 +183,21 @@ internal fun parseFunctionArgs(
 }
 
 internal fun parseColorChannel(arg: String): Float? =
-    if (arg.endsWith("%")) {
+    if (arg.endsWith(PERCENT_SUFFIX)) {
         arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
     } else {
         arg.toFloatOrNull()?.let { it / CHANNEL_MAX }
     }
 
 internal fun parseAlpha(arg: String): Float? =
-    if (arg.endsWith("%")) {
+    if (arg.endsWith(PERCENT_SUFFIX)) {
         arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }
     } else {
         arg.toFloatOrNull()
     }
 
 internal fun parsePercent(arg: String): Float? {
-    if (!arg.endsWith("%")) {
+    if (!arg.endsWith(PERCENT_SUFFIX)) {
         return null
     }
     return arg.dropLast(1).toFloatOrNull()?.let { it / PERCENT_SCALE }

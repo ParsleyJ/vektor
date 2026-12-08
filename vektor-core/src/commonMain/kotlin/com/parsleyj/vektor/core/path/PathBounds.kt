@@ -10,7 +10,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Coefficient of the middle control points in a cubic Bezier's power-basis expansion. */
+/** Binomial coefficient for the two interior terms of a cubic Bézier. */
 internal const val CUBIC_CONTROL_COEFFICIENT: Float = 3f
 
 /** Coefficient of `a * c` in the quadratic discriminant `b*b - 4*a*c`. */

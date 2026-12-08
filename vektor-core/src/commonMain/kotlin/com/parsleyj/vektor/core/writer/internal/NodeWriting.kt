@@ -46,7 +46,7 @@ private fun svgElement(
     scope: WriteScope,
 ): XmlNode.Element =
     element(
-        "svg",
+        SVG_ELEMENT,
         svg,
         scope,
         buildList {
@@ -250,11 +250,11 @@ internal fun element(
 ): XmlNode.Element {
     val all =
         buildList {
-            attr("id", node.id)
+            attr(ID_ATTRIBUTE, node.id)
             addAll(attributes)
             attr("transform", transform(node.transform))
             style?.let { addAll(styleAttributes(it) { what -> scope.unsupported(name, node.id, what) }) }
-            node.data.forEach { attr("data-${it.key}", it.value) }
+            node.data.forEach { attr("$DATA_ATTRIBUTE_PREFIX${it.key}", it.value) }
         }
     return XmlNode.Element(name, all, children)
 }
@@ -265,13 +265,15 @@ private fun groupElement(
 ): XmlNode.Element =
     g.viewport?.let { nestedSvgElement(g, it, scope) } ?: element(
         if (g.href == null) {
-            "g"
+            GROUP_ELEMENT
         } else {
-            "a"
+            ANCHOR_ELEMENT
         },
         g,
         scope,
-        buildList { attr("xlink:href", g.href) },
+        buildList { attr(XLINK_HREF_ATTRIBUTE, g.href) },
         g.style,
         children(g.children, scope),
     )
+
+private const val GROUP_ELEMENT: String = "g"

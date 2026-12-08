@@ -243,6 +243,44 @@ public class ReviewRuleTest {
     }
 
     @Test
+    public fun `K-07 exempts spelling at writer name sites but not values or lookups`() {
+        val source =
+            fixture(
+                """
+                fun write(key: String) {
+                    attr(name = "stroke-width", value = "custom")
+                    attr("data-${'$'}key", "other")
+                    XmlNode.Element("svg", children = emptyList())
+                    other.attr("server", 42)
+                    if (key == "svg") return
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"custom\"", "\"data-\$key\"", "\"other\"", "\"server\"", "42", "\"svg\""),
+            magicLiterals(source.copy(path = "$CORE_WRITER_PATH/NodeWriting.kt")).map { it.element.text },
+        )
+        assertEquals(8, magicLiterals(source).size)
+    }
+
+    @Test
+    public fun `K-07 exempts only the CSS name field of core style descriptors`() {
+        val source =
+            fixture(
+                """
+                val fillProp = StyleProp(cssName = "fill", resolvedDefault = "none")
+                val label = "fill"
+                fun local() { val strokeProp = StyleProp(cssName = "stroke", resolvedDefault = 42) }
+                """,
+            )
+        assertEquals(
+            listOf("\"none\"", "\"fill\"", "\"stroke\"", "42"),
+            magicLiterals(source.copy(path = CORE_STYLE_PROPS_PATH)).map { it.element.text },
+        )
+        assertEquals(5, magicLiterals(source).size)
+    }
+
+    @Test
     public fun `K-11 allows same-type data and value arithmetic`() {
         val source =
             fixture(

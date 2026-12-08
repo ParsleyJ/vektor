@@ -40,7 +40,7 @@ internal class WriteScope {
             if (id == null) {
                 "<$element>"
             } else {
-                "<$element id=\"$id\">"
+                "<$element $ID_ATTRIBUTE=\"$id\">"
             }
         issues += SvgIssue(Severity.Warning, "writeSvg: $label $what", source = null)
     }
@@ -66,7 +66,7 @@ private fun appendNode(
 ) {
     when (node) {
         is XmlNode.Text -> {
-            sb.append(escapeText(xmlChars(node.content, parent, "text", scope)))
+            sb.append(escapeText(xmlChars(node.content, parent, TEXT_LABEL, scope)))
         }
 
         is XmlNode.Element -> {
@@ -80,23 +80,30 @@ private fun appendNode(
                 sb
                     .append(' ')
                     .append(name)
-                    .append("=\"")
+                    .append('=')
+                    .append('"')
                     .append(escapeAttribute(xmlChars(value, node.name, name, scope)))
                     .append('"')
             }
             if (node.children.isEmpty()) {
-                sb.append("/>")
+                sb.append('/').append('>')
             } else {
                 sb.append('>')
                 node.children.forEach { appendNode(sb, it, node.name, scope) }
-                sb.append("</").append(node.name).append('>')
+                sb
+                    .append('<')
+                    .append('/')
+                    .append(node.name)
+                    .append('>')
             }
         }
     }
 }
 
 /** `data-` keys are non-empty and ASCII-only: letters, digits, `.`, `_`, `-` (ADR-0027 §2). */
-private val DATA_KEY = Regex("[A-Za-z0-9._-]+")
+private const val DATA_KEY_PATTERN: String = "[A-Za-z0-9._-]+"
+private val DATA_KEY = Regex(DATA_KEY_PATTERN)
+private const val TEXT_LABEL: String = "text"
 
 private fun writable(
     element: String,
@@ -106,8 +113,12 @@ private fun writable(
 ): Boolean {
     val problem =
         when {
-            name.startsWith("data-") && !DATA_KEY.matches(name.removePrefix("data-")) -> "is not an ASCII XML name"
+            name.startsWith(
+                DATA_ATTRIBUTE_PREFIX,
+            ) && !DATA_KEY.matches(name.removePrefix(DATA_ATTRIBUTE_PREFIX)) -> "is not an ASCII XML name"
+
             NON_FINITE_MARK in value -> "holds a non-finite number"
+
             else -> null
         }
     problem?.let { scope.unsupported(element, null, "drops attribute '$name': it $it") }
@@ -149,7 +160,7 @@ private fun xmlChars(
 private fun XmlNode.name(): String =
     when (this) {
         is XmlNode.Element -> name
-        is XmlNode.Text -> "text"
+        is XmlNode.Text -> TEXT_LABEL
     }
 
 internal fun escapeText(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

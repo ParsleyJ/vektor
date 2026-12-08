@@ -1,11 +1,11 @@
 package com.parsleyj.vektor.core.projection.internal
 
-import com.parsleyj.vektor.core.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.ImageRef
 import com.parsleyj.vektor.core.IssueSink
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.LightSource
@@ -13,6 +13,9 @@ import com.parsleyj.vektor.core.model.TransferFunction
 import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.projection.ProjectionScope
 import com.parsleyj.vektor.core.projection.RenderEffectSpec
+
+/** Upper bound of SVG's feSpecularLighting specularExponent. */
+private const val MAX_SPECULAR_EXPONENT: Float = 128f
 
 // Primitive lowering (#293, split from FilterProjection.kt): one
 // FilterPrimitive to one RenderEffectSpec, including the feImage raster /
@@ -203,7 +206,7 @@ internal fun primitiveToSpec(
                 RenderEffectSpec.SpecularLighting(
                     surfaceScale = primitive.surfaceScale,
                     specularConstant = primitive.specularConstant,
-                    specularExponent = primitive.specularExponent.coerceAtMost(128f),
+                    specularExponent = primitive.specularExponent.coerceAtMost(MAX_SPECULAR_EXPONENT),
                     lightingColor = primitive.lightingColor,
                     light = scaleLight(light, fx, fy, fDiag),
                 )
@@ -251,7 +254,7 @@ private fun imageToSpec(
 ): RenderEffectSpec {
     val href = primitive.href
     if (href.startsWith(FRAGMENT_PREFIX)) {
-        val content = projectFragment(scope, href.drop(1))
+        val content = projectFragment(scope, href.removePrefix(FRAGMENT_PREFIX))
         return if (content == null || content.isEmpty()) {
             onIssue.report(
                 SvgIssue(Severity.Warning, "feImage href '$href' does not reference a renderable element; primitive disabled", null),

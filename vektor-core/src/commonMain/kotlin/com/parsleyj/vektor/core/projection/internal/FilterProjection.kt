@@ -221,7 +221,7 @@ internal object FilterProjection {
                     is RenderEffectSpec.Turbulence,
                     is RenderEffectSpec.ImageRaster,
                     is RenderEffectSpec.ImageFragment,
-                    -> Pair(DEFAULT_REGION_INSET * bounds.width, DEFAULT_REGION_INSET * bounds.height)
+                    -> Pair(DEFAULT_REGION_OUTSET * bounds.width, DEFAULT_REGION_OUTSET * bounds.height)
 
                     else -> spreadPadding(node.op)
                 }

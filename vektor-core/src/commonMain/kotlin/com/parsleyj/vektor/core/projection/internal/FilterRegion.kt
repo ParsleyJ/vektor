@@ -11,8 +11,10 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
 import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
 
-/** SVG default filter and mask region inset (-10%) and size (120%) as fractions of the bounding box. */
-internal const val DEFAULT_REGION_INSET: Float = 0.1f
+/** How far the default filter and mask regions extend past each side of the bounding box. */
+internal const val DEFAULT_REGION_OUTSET: Float = 0.1f
+
+/** Default filter and mask region width and height relative to the bounding box. */
 internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 
 // Filter region and units (#293, split from FilterProjection.kt): the
@@ -50,8 +52,8 @@ internal fun resolveFilterRegion(
     return when (filter.filterUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
             Rect(
-                x = bbox.x + obbFraction(filter.x, -DEFAULT_REGION_INSET) * bbox.width,
-                y = bbox.y + obbFraction(filter.y, -DEFAULT_REGION_INSET) * bbox.height,
+                x = bbox.x + obbFraction(filter.x, -DEFAULT_REGION_OUTSET) * bbox.width,
+                y = bbox.y + obbFraction(filter.y, -DEFAULT_REGION_OUTSET) * bbox.height,
                 width = obbFraction(filter.width, DEFAULT_REGION_SIZE) * bbox.width,
                 height = obbFraction(filter.height, DEFAULT_REGION_SIZE) * bbox.height,
             )
@@ -63,10 +65,10 @@ internal fun resolveFilterRegion(
             Rect(
                 x =
                     filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
-                        ?: (bbox.x - DEFAULT_REGION_INSET * bbox.width),
+                        ?: (bbox.x - DEFAULT_REGION_OUTSET * bbox.width),
                 y =
                     filter.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
-                        ?: (bbox.y - DEFAULT_REGION_INSET * bbox.height),
+                        ?: (bbox.y - DEFAULT_REGION_OUTSET * bbox.height),
                 width =
                     filter.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
                         ?: (DEFAULT_REGION_SIZE * bbox.width),
@@ -108,8 +110,8 @@ internal fun resolveSubregion(
         inheritedDefault
             ?: ctx.region
             ?: Rect(
-                ctx.bbox.x - DEFAULT_REGION_INSET * ctx.bbox.width,
-                ctx.bbox.y - DEFAULT_REGION_INSET * ctx.bbox.height,
+                ctx.bbox.x - DEFAULT_REGION_OUTSET * ctx.bbox.width,
+                ctx.bbox.y - DEFAULT_REGION_OUTSET * ctx.bbox.height,
                 DEFAULT_REGION_SIZE * ctx.bbox.width,
                 DEFAULT_REGION_SIZE * ctx.bbox.height,
             )

@@ -2,6 +2,7 @@ package com.parsleyj.vektor.core.writer.internal
 
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.SvgText
 import com.parsleyj.vektor.core.model.SvgTextRun
 import com.parsleyj.vektor.core.style.LengthAdjust
@@ -68,7 +69,7 @@ private fun listOrScalar(
 private fun lengthAdjust(a: LengthAdjust): String? =
     when (a) {
         LengthAdjust.SPACING -> null
-        LengthAdjust.SPACING_AND_GLYPHS -> "spacingAndGlyphs"
+        LengthAdjust.SPACING_AND_GLYPHS -> SPACING_AND_GLYPHS_KEYWORD
     }
 
 private fun runs(
@@ -92,7 +93,7 @@ private fun run(
         is SvgTextRun.Tref -> {
             val attrs =
                 buildList {
-                    attr("xlink:href", "#${r.href}")
+                    attr(XLINK_HREF_ATTRIBUTE, "$FRAGMENT_PREFIX${r.href}")
                     attr("x", r.x?.let(::num))
                     attr("y", r.y?.let(::num))
                     attr(
@@ -124,7 +125,7 @@ private fun run(
         is SvgTextRun.TextPath -> {
             val attrs =
                 buildList {
-                    attr("xlink:href", "#${r.href}")
+                    attr(XLINK_HREF_ATTRIBUTE, "$FRAGMENT_PREFIX${r.href}")
                     attr(
                         "startOffset",
                         r.startOffset
@@ -148,7 +149,7 @@ private fun tspan(
 ): XmlNode.Element {
     val attrs =
         buildList {
-            attr("xlink:href", t.href)
+            attr(XLINK_HREF_ATTRIBUTE, t.href)
             attr("x", listOrScalar(t.xList, t.x))
             attr("y", listOrScalar(t.yList, t.y))
             attr(
@@ -183,9 +184,9 @@ private fun tspan(
         }
     return runElement(
         if (t.href == null) {
-            "tspan"
+            TSPAN_ELEMENT
         } else {
-            "a"
+            ANCHOR_ELEMENT
         },
         attrs,
         t.style,
@@ -204,3 +205,6 @@ private fun runElement(
     val styleAttrs = styleAttributes(style) { what -> scope.unsupported(name, null, what) }
     return XmlNode.Element(name, attributes + styleAttrs, children)
 }
+
+private const val TSPAN_ELEMENT: String = "tspan"
+private const val SPACING_AND_GLYPHS_KEYWORD: String = "spacingAndGlyphs"

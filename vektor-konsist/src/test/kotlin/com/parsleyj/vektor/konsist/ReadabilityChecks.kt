@@ -35,12 +35,22 @@ import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.KtWhenEntry
 import org.jetbrains.kotlin.psi.KtWhileExpressionBase
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 private const val CORE_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core"
+internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/StyleProps.kt"
+internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal"
+
+private val writerMarkupFiles: Set<String> =
+    setOf("DefsWriting.kt", "NestedSvgWriting.kt", "NodeWriting.kt", "ShapeWriting.kt", "StyleWriting.kt", "TextWriting.kt")
+        .mapTo(mutableSetOf()) { "$CORE_WRITER_PATH/$it" }
+private val markupName: Regex = Regex("[A-Za-z_][A-Za-z0-9_.-]*(?::[A-Za-z_][A-Za-z0-9_.-]*)?")
+private val cssPropertyName: Regex = Regex("[a-z]+(?:-[a-z]+)*")
+private val xmlEntity: Regex = Regex("&(?:amp|lt|gt|quot|#(?:9|10|13));")
 
 private val geometryFiles: Set<String> =
     setOf(
@@ -122,6 +132,9 @@ private fun isExemptStringUsage(
     source: Source,
     literal: KtStringTemplateExpression,
 ): Boolean {
+    if (source.path.startsWith("$CORE_PATH/") && (isInlineVocabulary(source, literal) || isCoreInlineDiagnostic(source, literal))) {
+        return true
+    }
     val argument = stringArgument(literal)
     val call = argument?.getStrictParentOfType<KtCallElement>()
     if (argument != null && call != null && isDiagnosticArgument(source, call, argument)) {
@@ -143,6 +156,124 @@ private fun isExemptStringUsage(
         (function == "paramText" && name == "Regex" && generationArgument.isArgument(generationCall, "pattern", 0)) ||
         (name == "info" && (generationCall.parent as? KtQualifiedExpression)?.receiverExpression?.text == "logger") ||
         (name == "location" && generationArgument.isArgument(generationCall, "what", 1))
+}
+
+// These sites are spelling tables: an extra declaration would just repeat the wire name.
+private fun isInlineVocabulary(
+    source: Source,
+    literal: KtStringTemplateExpression,
+): Boolean {
+    if (source.path == "$CORE_WRITER_PATH/Xml.kt" && isXmlEscapeEntry(literal)) {
+        return true
+    }
+    if (literal.entries.singleOrNull() !is KtLiteralStringTemplateEntry) {
+        return false
+    }
+    val name = literal.entries.single().text
+    val argument = literal.parent as? KtValueArgument
+    val call = argument?.parent?.parent as? KtCallExpression
+    val callee = call?.calleeExpression?.text
+    if (source.path == CORE_STYLE_PROPS_PATH && callee == "StyleProp" && argument != null && call != null) {
+        val row = call.parent as? KtProperty
+        return row?.isTopLevel == true && row.name?.endsWith("Prop") == true &&
+            argument.isArgument(call, "cssName", 0) && cssPropertyName.matches(name)
+    }
+    if (source.path in writerMarkupFiles && argument != null && call != null && markupName.matches(name)) {
+        val receiver = (call.parent as? KtDotQualifiedExpression)?.receiverExpression?.text
+        val isXmlNameCall =
+            when (callee) {
+                "attr", "XmlAttribute", "element", "runElement" -> receiver == null
+                "Element" -> receiver == "XmlNode"
+                else -> false
+            }
+        if (isXmlNameCall && argument.isArgument(call, "name", 0)) {
+            return true
+        }
+    }
+    val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
+    val entry = literal.parent as? KtWhenEntry ?: return false
+    if (entry.expression != literal) {
+        return false
+    }
+    val modelName =
+        entry.conditions
+            .singleOrNull()
+            ?.text
+            ?.substringAfterLast('.') ?: return false
+    return when (source.path) {
+        "$CORE_WRITER_PATH/Formatting.kt" -> function in setOf("length", "preserveAspectRatio") && name.echoes(modelName)
+        "$CORE_WRITER_PATH/DefsWriting.kt" -> function == "spreadMethod" && name.echoes(modelName)
+        "$CORE_WRITER_PATH/StyleWriting.kt" -> function == "shapeRendering" && name.echoes(modelName)
+        "$CORE_WRITER_PATH/NodeWriting.kt" -> function == "dropped" && name.echoes(modelName.removePrefix("is Svg"))
+        else -> false
+    }
+}
+
+private fun isXmlEscapeEntry(literal: KtStringTemplateExpression): Boolean {
+    val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
+    val argument = literal.parent as? KtValueArgument ?: return false
+    val call = argument.parent.parent as? KtCallExpression ?: return false
+    return function in setOf("escapeText", "escapeAttribute") && call.calleeExpression?.text == "replace" &&
+        (
+            (argument.isArgument(call, "oldValue", 0) && literal.text in setOf("\"&\"", "\"<\"", "\">\"", "\"\\\"\"")) ||
+                (
+                    argument.isArgument(call, "newValue", 1) && literal.entries
+                        .singleOrNull()
+                        ?.text
+                        ?.let(xmlEntity::matches) == true
+                )
+        )
+}
+
+private fun String.echoes(modelName: String): Boolean = equals(modelName.replace("_", ""), ignoreCase = true)
+
+private fun isCoreInlineDiagnostic(
+    source: Source,
+    literal: KtStringTemplateExpression,
+): Boolean {
+    val function = literal.getStrictParentOfType<KtNamedFunction>()
+    if (source.path == "$CORE_PATH/model/SvgPages.kt" && function?.name == "unknownPage" && function.bodyExpression == literal) {
+        return true
+    }
+    if (source.path == "$CORE_WRITER_PATH/Xml.kt" && function?.name == "writable") {
+        val entry = literal.parent as? KtWhenEntry
+        if (entry?.expression == literal && entry.getStrictParentOfType<KtProperty>()?.name == "problem") {
+            return true
+        }
+    }
+    val argument = stringArgument(literal) ?: return false
+    val call = argument.getStrictParentOfType<KtCallExpression>() ?: return false
+    val callee = call.calleeExpression?.text
+    return when (source.path) {
+        "$CORE_PATH/model/SvgDocument.kt", "$CORE_PATH/model/SvgPages.kt" -> {
+            when (callee) {
+                "asContainerOrError", "asSvgOrError" -> argument.isArgument(call, "where", 0)
+                "unknownPage" -> argument.isArgument(call, "what", 0)
+                else -> false
+            }
+        }
+
+        in writerMarkupFiles, "$CORE_WRITER_PATH/Xml.kt" -> {
+            when (callee) {
+                "unsupported" -> {
+                    (call.parent as? KtDotQualifiedExpression)?.receiverExpression?.text == "scope" &&
+                        argument.isArgument(call, "what", 2)
+                }
+
+                "report" -> {
+                    source.path == "$CORE_WRITER_PATH/StyleWriting.kt" && argument.isArgument(call, "message", 0)
+                }
+
+                else -> {
+                    false
+                }
+            }
+        }
+
+        else -> {
+            false
+        }
+    }
 }
 
 private fun KtValueArgument.isArgument(
