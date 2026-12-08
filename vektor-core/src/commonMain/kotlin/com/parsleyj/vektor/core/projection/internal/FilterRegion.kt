@@ -3,11 +3,17 @@ package com.parsleyj.vektor.core.projection.internal
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthContext
 import com.parsleyj.vektor.core.geometry.LengthUnit
+import com.parsleyj.vektor.core.geometry.PERCENT_SCALE
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.resolve
 import com.parsleyj.vektor.core.model.FilterSubregion
 import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
+import com.parsleyj.vektor.core.paint.DEFAULT_FONT_SIZE
+
+/** SVG default filter and mask region inset (-10%) and size (120%) as fractions of the bounding box. */
+internal const val DEFAULT_REGION_INSET: Float = 0.1f
+internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 
 // Filter region and units (#293, split from FilterProjection.kt): the
 // per-filter length-resolution context plus the SVG 15.7.2 filter-region
@@ -44,10 +50,10 @@ internal fun resolveFilterRegion(
     return when (filter.filterUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
             Rect(
-                x = bbox.x + obbFraction(filter.x, -0.1f) * bbox.width,
-                y = bbox.y + obbFraction(filter.y, -0.1f) * bbox.height,
-                width = obbFraction(filter.width, 1.2f) * bbox.width,
-                height = obbFraction(filter.height, 1.2f) * bbox.height,
+                x = bbox.x + obbFraction(filter.x, -DEFAULT_REGION_INSET) * bbox.width,
+                y = bbox.y + obbFraction(filter.y, -DEFAULT_REGION_INSET) * bbox.height,
+                width = obbFraction(filter.width, DEFAULT_REGION_SIZE) * bbox.width,
+                height = obbFraction(filter.height, DEFAULT_REGION_SIZE) * bbox.height,
             )
         }
 
@@ -55,10 +61,18 @@ internal fun resolveFilterRegion(
             val vpW = viewport?.width ?: bbox.width
             val vpH = viewport?.height ?: bbox.height
             Rect(
-                x = filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: (bbox.x - 0.1f * bbox.width),
-                y = filter.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: (bbox.y - 0.1f * bbox.height),
-                width = filter.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: (1.2f * bbox.width),
-                height = filter.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: (1.2f * bbox.height),
+                x =
+                    filter.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (bbox.x - DEFAULT_REGION_INSET * bbox.width),
+                y =
+                    filter.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (bbox.y - DEFAULT_REGION_INSET * bbox.height),
+                width =
+                    filter.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (DEFAULT_REGION_SIZE * bbox.width),
+                height =
+                    filter.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE))
+                        ?: (DEFAULT_REGION_SIZE * bbox.height),
             )
         }
     }
@@ -74,7 +88,7 @@ private fun obbFraction(
 ): Float =
     when {
         length == null -> default
-        length.unit == LengthUnit.PERCENT -> length.value / 100f
+        length.unit == LengthUnit.PERCENT -> length.value / PERCENT_SCALE
         else -> length.value
     }
 
@@ -94,10 +108,10 @@ internal fun resolveSubregion(
         inheritedDefault
             ?: ctx.region
             ?: Rect(
-                ctx.bbox.x - 0.1f * ctx.bbox.width,
-                ctx.bbox.y - 0.1f * ctx.bbox.height,
-                1.2f * ctx.bbox.width,
-                1.2f * ctx.bbox.height,
+                ctx.bbox.x - DEFAULT_REGION_INSET * ctx.bbox.width,
+                ctx.bbox.y - DEFAULT_REGION_INSET * ctx.bbox.height,
+                DEFAULT_REGION_SIZE * ctx.bbox.width,
+                DEFAULT_REGION_SIZE * ctx.bbox.height,
             )
     return when (ctx.primitiveUnits) {
         FilterUnits.OBJECT_BOUNDING_BOX -> {
@@ -113,10 +127,10 @@ internal fun resolveSubregion(
             val vpW = ctx.viewport?.width ?: ctx.bbox.width
             val vpH = ctx.viewport?.height ?: ctx.bbox.height
             Rect(
-                x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: fallback.x,
-                y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: fallback.y,
-                width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = 16f)) ?: fallback.width,
-                height = sub.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = 16f)) ?: fallback.height,
+                x = sub.x?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.x,
+                y = sub.y?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.y,
+                width = sub.width?.resolve(LengthContext(viewportRefLength = vpW, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.width,
+                height = sub.height?.resolve(LengthContext(viewportRefLength = vpH, fontSize = DEFAULT_FONT_SIZE)) ?: fallback.height,
             )
         }
     }
@@ -157,7 +171,7 @@ internal fun subComponent(
                 } else {
                     ctx.viewport?.height
                 }
-            length.resolve(LengthContext(viewportRefLength = vp ?: 0f, fontSize = 16f))
+            length.resolve(LengthContext(viewportRefLength = vp ?: 0f, fontSize = DEFAULT_FONT_SIZE))
         }
     }
 }

@@ -143,6 +143,9 @@ private const val ARC_MAX_RADS_PER_CHORD = (PI / 512.0).toFloat()
 private const val ARC_SEGMENTS_MIN = 8
 private const val ARC_SEGMENTS_MAX = 1024
 
+/** Floats per flattened chord in the packed `chords` list: x0, y0, x1, y1. */
+private const val FLOATS_PER_CHORD: Int = 4
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Chord accumulator
 // ─────────────────────────────────────────────────────────────────────────────
@@ -191,7 +194,7 @@ private class FlattenedPath {
             val x1 = chords[i + 2]
             val y1 = chords[i + 3]
             sum += hypot(x1 - x0, y1 - y0)
-            i += 4
+            i += FLOATS_PER_CHORD
         }
         return sum
     }
@@ -206,9 +209,9 @@ private class FlattenedPath {
     ): Point {
         var running = 0f
         var i = 0
-        val totalChords = chords.size / 4
+        val totalChords = chords.size / FLOATS_PER_CHORD
         while (i < totalChords) {
-            val base = i * 4
+            val base = i * FLOATS_PER_CHORD
             val x0 = chords[base]
             val y0 = chords[base + 1]
             val x1 = chords[base + 2]
@@ -230,7 +233,7 @@ private class FlattenedPath {
             i++
         }
         // Target >= total: return the last vertex (t=1 boundary).
-        return if (chords.size >= 4) {
+        return if (chords.size >= FLOATS_PER_CHORD) {
             Point(chords[chords.size - 2], chords[chords.size - 1])
         } else {
             fallback
@@ -251,7 +254,7 @@ private class FlattenedPath {
         target: Float,
         fallback: Point,
     ): PathFrame {
-        val totalChords = chords.size / 4
+        val totalChords = chords.size / FLOATS_PER_CHORD
         if (totalChords == 0) {
             return PathFrame(fallback, Point(1f, 0f))
         }
@@ -261,7 +264,7 @@ private class FlattenedPath {
         var lastDy = 0f
         var i = 0
         while (i < totalChords) {
-            val base = i * 4
+            val base = i * FLOATS_PER_CHORD
             val x0 = chords[base]
             val y0 = chords[base + 1]
             val x1 = chords[base + 2]
@@ -400,8 +403,8 @@ private fun flattenCubic(
         val mu3 = mu2 * mu
         val u2 = u * u
         val u3 = u2 * u
-        val nx = mu3 * px0 + 3f * mu2 * u * pc1x + 3f * mu * u2 * pc2x + u3 * px1
-        val ny = mu3 * py0 + 3f * mu2 * u * pc1y + 3f * mu * u2 * pc2y + u3 * py1
+        val nx = mu3 * px0 + CUBIC_CONTROL_COEFFICIENT * mu2 * u * pc1x + CUBIC_CONTROL_COEFFICIENT * mu * u2 * pc2x + u3 * px1
+        val ny = mu3 * py0 + CUBIC_CONTROL_COEFFICIENT * mu2 * u * pc1y + CUBIC_CONTROL_COEFFICIENT * mu * u2 * pc2y + u3 * py1
         out.addChord(prevX, prevY, nx, ny)
         prevX = nx
         prevY = ny
