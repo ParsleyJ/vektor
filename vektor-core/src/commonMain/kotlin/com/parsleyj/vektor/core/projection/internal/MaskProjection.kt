@@ -139,8 +139,8 @@ internal object MaskProjection {
         targetBounds: Rect,
         fontSize: Float,
     ): Rect {
-        val defaultX = targetBounds.x - DEFAULT_REGION_INSET * targetBounds.width
-        val defaultY = targetBounds.y - DEFAULT_REGION_INSET * targetBounds.height
+        val defaultX = targetBounds.x - DEFAULT_REGION_OUTSET * targetBounds.width
+        val defaultY = targetBounds.y - DEFAULT_REGION_OUTSET * targetBounds.height
         val defaultW = DEFAULT_REGION_SIZE * targetBounds.width
         val defaultH = DEFAULT_REGION_SIZE * targetBounds.height
         return when (maskNode.maskUnits) {

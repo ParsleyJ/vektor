@@ -11,6 +11,19 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.path.PathCommand
 import com.parsleyj.vektor.core.path.PathData
 
+private const val WHOLE_NUMBER_SUFFIX: String = ".0"
+private const val PERCENT_SUFFIX: String = "%"
+private const val MATRIX_FUNCTION: String = "matrix"
+private const val PAR_SLICE_KEYWORD: String = "slice"
+private const val ARC_FLAG_SET: String = "1"
+private const val ARC_FLAG_CLEAR: String = "0"
+private const val MOVE_TO_COMMAND: String = "M"
+private const val LINE_TO_COMMAND: String = "L"
+private const val CUBIC_TO_COMMAND: String = "C"
+private const val QUAD_TO_COMMAND: String = "Q"
+private const val ARC_TO_COMMAND: String = "A"
+private const val CLOSE_COMMAND: String = "Z"
+
 /**
  * A number that reads back to the same [Float] (ADR-0027 §3). A non-finite value has no SVG form: it becomes
  * [NON_FINITE_MARK], and [serialize] drops and reports any attribute
@@ -18,7 +31,7 @@ import com.parsleyj.vektor.core.path.PathData
  */
 internal fun num(v: Float): String =
     if (v.isFinite()) {
-        v.toString().removeSuffix(".0")
+        v.toString().removeSuffix(WHOLE_NUMBER_SUFFIX)
     } else {
         NON_FINITE_MARK
     }
@@ -43,7 +56,7 @@ internal fun length(l: Length): String =
             LengthUnit.IN -> "in"
             LengthUnit.EM -> "em"
             LengthUnit.EX -> "ex"
-            LengthUnit.PERCENT -> "%"
+            LengthUnit.PERCENT -> PERCENT_SUFFIX
         }
 
 /** `matrix(...)`, or null for the identity (the attribute is then omitted). */
@@ -54,7 +67,7 @@ internal fun transform(a: Affine): String? =
         matrix(a)
     }
 
-internal fun matrix(a: Affine): String = "matrix(${numList(listOf(a.a, a.b, a.c, a.d, a.e, a.f))})"
+internal fun matrix(a: Affine): String = "$MATRIX_FUNCTION(${numList(listOf(a.a, a.b, a.c, a.d, a.e, a.f))})"
 
 internal fun viewBox(r: Rect): String = numList(listOf(r.x, r.y, r.width, r.height))
 
@@ -67,7 +80,7 @@ internal fun preserveAspectRatio(par: PreserveAspectRatio): String? {
     }
     val align =
         when (par.align) {
-            ParAlignment.NONE -> "none"
+            ParAlignment.NONE -> NONE_KEYWORD
             ParAlignment.XMIN_YMIN -> "xMinYMin"
             ParAlignment.XMID_YMIN -> "xMidYMin"
             ParAlignment.XMAX_YMIN -> "xMaxYMin"
@@ -80,34 +93,34 @@ internal fun preserveAspectRatio(par: PreserveAspectRatio): String? {
         }
     return when (par.meetOrSlice) {
         MeetOrSlice.MEET -> align
-        MeetOrSlice.SLICE -> "$align slice"
+        MeetOrSlice.SLICE -> "$align $PAR_SLICE_KEYWORD"
     }
 }
 
 internal fun pathData(d: PathData): String =
     d.commands.joinToString(" ") { c ->
         when (c) {
-            is PathCommand.MoveTo -> "M ${num(c.x)} ${num(c.y)}"
-            is PathCommand.LineTo -> "L ${num(c.x)} ${num(c.y)}"
-            is PathCommand.CubicTo -> "C ${numList(listOf(c.x1, c.y1, c.x2, c.y2, c.x, c.y))}"
-            is PathCommand.QuadTo -> "Q ${numList(listOf(c.x1, c.y1, c.x, c.y))}"
+            is PathCommand.MoveTo -> "$MOVE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
+            is PathCommand.LineTo -> "$LINE_TO_COMMAND ${num(c.x)} ${num(c.y)}"
+            is PathCommand.CubicTo -> "$CUBIC_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x2, c.y2, c.x, c.y))}"
+            is PathCommand.QuadTo -> "$QUAD_TO_COMMAND ${numList(listOf(c.x1, c.y1, c.x, c.y))}"
             is PathCommand.ArcTo -> arc(c)
-            is PathCommand.Close -> "Z"
+            is PathCommand.Close -> CLOSE_COMMAND
         }
     }
 
 private fun arc(c: PathCommand.ArcTo): String {
     val large =
         if (c.largeArc) {
-            "1"
+            ARC_FLAG_SET
         } else {
-            "0"
+            ARC_FLAG_CLEAR
         }
     val sweep =
         if (c.sweep) {
-            "1"
+            ARC_FLAG_SET
         } else {
-            "0"
+            ARC_FLAG_CLEAR
         }
-    return "A ${numList(listOf(c.rx, c.ry, degrees(c.xAxisRotation)))} $large $sweep ${num(c.x)} ${num(c.y)}"
+    return "$ARC_TO_COMMAND ${numList(listOf(c.rx, c.ry, degrees(c.xAxisRotation)))} $large $sweep ${num(c.x)} ${num(c.y)}"
 }

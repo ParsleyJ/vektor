@@ -1,19 +1,24 @@
 package com.parsleyj.vektor.core.writer.internal
 
+import com.parsleyj.vektor.core.internal.CURRENT_COLOR_KEYWORD
 import com.parsleyj.vektor.core.paint.Color
+import com.parsleyj.vektor.core.paint.HEX_COLOR_PREFIX
+import com.parsleyj.vektor.core.paint.RGBA_FUNCTION_PREFIX
 import kotlin.math.roundToInt
 
 private const val BYTE_MAX = 255f
+private const val HEX_RADIX: Int = 16
+private const val RGB_CHANNEL_COUNT: Int = 3
 
 /** `#rrggbb[aa]` when every channel is an exact byte, else `rgba(...)` (ADR-0027 §3). */
 internal fun color(c: Color): String =
     when (c) {
         is Color.CurrentColor -> {
-            "currentColor"
+            CURRENT_COLOR_KEYWORD
         }
 
         is Color.Resolved -> {
-            hexColor(c) ?: "rgba(${num(c.r * BYTE_MAX)}, ${num(c.g * BYTE_MAX)}, ${num(c.b * BYTE_MAX)}, ${num(c.a)})"
+            hexColor(c) ?: "$RGBA_FUNCTION_PREFIX${num(c.r * BYTE_MAX)}, ${num(c.g * BYTE_MAX)}, ${num(c.b * BYTE_MAX)}, ${num(c.a)})"
         }
     }
 
@@ -21,11 +26,11 @@ private fun hexColor(c: Color.Resolved): String? {
     val bytes = listOf(c.r, c.g, c.b, c.a).map { exactByte(it) ?: return null }
     val hex =
         if (c.a == 1f) {
-            bytes.take(3)
+            bytes.take(RGB_CHANNEL_COUNT)
         } else {
             bytes
         }
-    return hex.joinToString("", prefix = "#") { it.toString(16).padStart(2, '0') }
+    return hex.joinToString("", prefix = HEX_COLOR_PREFIX) { it.toString(HEX_RADIX).padStart(2, '0') }
 }
 
 private fun exactByte(channel: Float): Int? {

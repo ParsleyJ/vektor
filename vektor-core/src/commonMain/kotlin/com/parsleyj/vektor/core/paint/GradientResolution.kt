@@ -27,8 +27,11 @@ internal const val DEFAULT_FONT_SIZE: Float = 16f
 /** SVG default end point of a linear gradient (`x2`), as a percentage of the reference length. */
 private const val DEFAULT_GRADIENT_END_PERCENT: Float = 100f
 
-/** SVG default radial centre and radius, as a percentage of the reference length. */
+/** SVG default radial centre coordinates, as a percentage of the reference lengths. */
 private const val DEFAULT_GRADIENT_CENTER_PERCENT: Float = 50f
+
+/** SVG default radial radius, as a percentage of the normalized viewport diagonal. */
+private const val DEFAULT_GRADIENT_RADIUS_PERCENT: Float = 50f
 
 /**
  * The shared resolution facts the paint owner's server pass
@@ -189,7 +192,7 @@ internal sealed interface GradientTemplate {
          * radius`) → Solid of the last stop.
          */
         internal fun resolveRadial(ctx: GradientResolveContext): ResolvedPaint {
-            val radius = gradientCoord(r, DEFAULT_GRADIENT_CENTER_PERCENT, ctx.refDiag, ctx.units)
+            val radius = gradientCoord(r, DEFAULT_GRADIENT_RADIUS_PERCENT, ctx.refDiag, ctx.units)
             if (radius < 0f) {
                 ctx.onIssue.report(
                     SvgIssue(

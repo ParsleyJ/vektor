@@ -13,6 +13,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+private const val SOURCE_GRAPHIC_INPUT: String = "SourceGraphic"
+private const val SOURCE_ALPHA_INPUT: String = "SourceAlpha"
+private const val BACKGROUND_IMAGE_INPUT: String = "BackgroundImage"
+private const val BACKGROUND_ALPHA_INPUT: String = "BackgroundAlpha"
+private const val FILL_PAINT_INPUT: String = "FillPaint"
+private const val STROKE_PAINT_INPUT: String = "StrokePaint"
+
 // Filter graph building (#293, split from FilterProjection.kt): the ordered
 // FilterNodeSpec list, its effective-subregion defaults, and the Filter
 // Effects 9.4 `in`/`result` name resolution.
@@ -147,15 +154,15 @@ private fun resolveInput(
             defaultInput(index)
         }
 
-        "SourceGraphic" -> {
+        SOURCE_GRAPHIC_INPUT -> {
             FilterInputSpec.SourceGraphic
         }
 
-        "SourceAlpha" -> {
+        SOURCE_ALPHA_INPUT -> {
             FilterInputSpec.SourceAlpha
         }
 
-        "BackgroundImage", "BackgroundAlpha" -> {
+        BACKGROUND_IMAGE_INPUT, BACKGROUND_ALPHA_INPUT -> {
             // ADR-0017: enable-background is wontfix. Filter Effects L1
             // removed these keywords entirely, so per §9.4 the reference is
             // "non-existent" and treated as if `in` were unspecified — the
@@ -171,7 +178,7 @@ private fun resolveInput(
             defaultInput(index)
         }
 
-        "FillPaint", "StrokePaint" -> {
+        FILL_PAINT_INPUT, STROKE_PAINT_INPUT -> {
             onIssue.report(
                 SvgIssue(
                     Severity.Warning,

@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core
 
+import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgCircle
@@ -34,9 +35,6 @@ private const val DATA_URI_SCHEME: String = "data:"
 private const val BASE64_TOKEN: String = "base64"
 private const val PERCENT_ESCAPE_LENGTH: Int = 3
 private const val HEX_RADIX: Int = 16
-
-/** Leading character of a same-document reference such as `#id`. */
-internal const val FRAGMENT_PREFIX: String = "#"
 
 /**
  * The `<image href="...">` reference, in one of its two lifecycle

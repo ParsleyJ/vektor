@@ -417,7 +417,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
         // here and resolved explicitly — see the class doc for why.
         for (row in presentationProps) {
             when (row.cssName) {
-                "fill", "stroke", "opacity", "color", "viewport-fill" -> Unit
+                fillProp.cssName, strokeProp.cssName, opacityProp.cssName, colorProp.cssName, viewportFillProp.cssName -> Unit
                 else -> mergeGenericRow(row, own, inherited, acc)
             }
         }

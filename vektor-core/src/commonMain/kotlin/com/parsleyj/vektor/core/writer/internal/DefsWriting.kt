@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.core.writer.internal
 
+import com.parsleyj.vektor.core.internal.FRAGMENT_PREFIX
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.model.GradientUnits
 import com.parsleyj.vektor.core.model.MaskContentUnits
@@ -79,7 +80,7 @@ internal fun useElement(
         u,
         scope,
         buildList {
-            attr("xlink:href", "#${u.href}")
+            attr(XLINK_HREF_ATTRIBUTE, "$FRAGMENT_PREFIX${u.href}")
             attr("x", num(u.x))
             attr("y", num(u.y))
             attr("width", u.width?.let(::num))
@@ -142,7 +143,7 @@ private fun gradientAttributes(g: SvgGradient): List<XmlAttribute> =
         )
         attr("gradientTransform", g.gradientTransform?.let(::matrix))
         attr("spreadMethod", g.spreadMethod?.let(::spreadMethod))
-        attr("xlink:href", g.href?.let { "#$it" })
+        attr(XLINK_HREF_ATTRIBUTE, g.href?.let { "$FRAGMENT_PREFIX$it" })
         attr("color", g.color?.let(::color))
     }
 
