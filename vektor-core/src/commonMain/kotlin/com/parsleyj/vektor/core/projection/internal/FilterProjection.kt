@@ -48,7 +48,7 @@ internal fun projectFragment(
         )
         return null
     }
-    val target = scope.doc.elementsById[id] ?: return null
+    val target = scope.doc.nodeById(id) ?: return null
     val lowered = scope.lower(target, scope.visited + id, ProjectionMode.Rendered) ?: return null
     return persistentListOf(lowered)
 }

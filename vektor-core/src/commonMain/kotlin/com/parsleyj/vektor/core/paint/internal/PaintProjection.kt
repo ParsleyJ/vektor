@@ -435,7 +435,7 @@ private fun resolvePaintServer(
         return ResolvedPaint.None
     }
     val template =
-        when (val target = doc.elementsById[refId]) {
+        when (val target = doc.nodeById(refId)) {
             // Branch on the SvgGradient marker: both gradient leaves
             // (linear, radial) take the same merge-chain path.
             is SvgGradient -> {

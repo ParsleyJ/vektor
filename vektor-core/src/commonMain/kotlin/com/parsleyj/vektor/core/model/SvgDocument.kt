@@ -26,27 +26,23 @@ public class SvgDocument internal constructor(
     public val root: SvgSvg,
     internal val parentOf: PersistentMap<NodeId, NodeId>,
     internal val childIndexOf: PersistentMap<NodeId, Int>,
+    internal val svgIdLazy: Lazy<Map<String, NodeId>>,
 ) {
     /**
-     * Every node with a non-null SVG string `id`, in document order;
-     * the FIRST occurrence of a duplicated id wins (SVG ids are
-     * unique by contract — duplicates are author error). Built lazily
-     * on first reference resolution and cached for the document's
-     * lifetime (documents are immutable; mutations mint new documents,
-     * each with its own index). This is the single resolution surface
+     * Every SVG string `id` in the document, mapped to the [NodeId] of the node
+     * carrying it; the FIRST occurrence of a duplicated id wins (SVG ids are
+     * unique by contract — duplicates are author error). Built lazily on first
+     * reference resolution and cached for the document's lifetime. Documents are
+     * immutable: an edit mints a new document whose index is carried over when
+     * the edit cannot change which NodeId an id maps to, and rebuilt otherwise.
+     * Resolve to a node through [nodeById]; this is the single resolution surface
      * for every `url(#id)` / `href="#id"` reference form.
      */
-    internal val elementsById: Map<String, SvgNode> by lazy {
-        buildMap {
-            walk { node ->
-                node.id?.let { id ->
-                    if (id !in this) {
-                        put(id, node)
-                    }
-                }
-            }
-        }
-    }
+    internal val elementsById: Map<String, NodeId>
+        get() = svgIdLazy.value
+
+    /** The node carrying SVG id [svgId] under the same first-occurrence-wins rule as [elementsById]. */
+    internal fun nodeById(svgId: String): SvgNode? = elementsById[svgId]?.let { findById(it) }
 
     /**
      * Look up a node by its [NodeId]. O(depth-of-node) when present.
@@ -76,7 +72,7 @@ public class SvgDocument internal constructor(
      * first occurrence in document order. O(1) after the first call
      * (lazy index, cached per document instance).
      */
-    public fun getElementById(svgId: String): SvgNode? = elementsById[svgId]
+    public fun getElementById(svgId: String): SvgNode? = nodeById(svgId)
 
     /**
      * The `<clipPath>` carrying [svgId], or `null` when no node has that id
@@ -86,7 +82,7 @@ public class SvgDocument internal constructor(
      * resolution (shares the cached [getElementById] index).
      */
     internal fun clipPathById(svgId: String): SvgClipPath? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgClipPath -> target
 
             // Every non-clipPath node (and a missing id) resolves to null.
@@ -127,7 +123,7 @@ public class SvgDocument internal constructor(
      * Mirrors [clipPathById].
      */
     internal fun maskById(svgId: String): SvgMask? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgMask -> target
 
             // Every non-mask node (and a missing id) resolves to null.
@@ -167,7 +163,7 @@ public class SvgDocument internal constructor(
      * document's lifetime). Mirrors [maskById] / [clipPathById].
      */
     internal fun markerById(svgId: String): SvgMarker? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgMarker -> target
 
             // Every non-marker node (and a missing id) resolves to null.
@@ -204,7 +200,7 @@ public class SvgDocument internal constructor(
      * [clipPathById] / [gradientById].
      */
     internal fun filterById(svgId: String): SvgFilter? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgFilter -> target
 
             // Every non-filter node (and a missing id) resolves to null.
@@ -240,7 +236,7 @@ public class SvgDocument internal constructor(
      * distinction.
      */
     internal fun gradientById(svgId: String): SvgGradient? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgLinearGradient,
             is SvgRadialGradient,
             -> target
@@ -269,7 +265,7 @@ public class SvgDocument internal constructor(
      * mirrors [gradientById]. O(1) after the first reference resolution.
      */
     internal fun patternById(svgId: String): SvgPattern? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgPattern -> target
 
             // Every non-pattern node (and a missing id) resolves to null.
@@ -294,7 +290,7 @@ public class SvgDocument internal constructor(
      * [clipPathById] / [gradientById].
      */
     internal fun textById(svgId: String): SvgText? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgText -> target
 
             // Every non-text node (and a missing id) resolves to null.
@@ -341,7 +337,7 @@ public class SvgDocument internal constructor(
      * non-path id resolves to `null` here.
      */
     internal fun pathById(svgId: String): SvgPath? =
-        when (val target = elementsById[svgId]) {
+        when (val target = nodeById(svgId)) {
             is SvgPath -> target
 
             // Every non-path node (and a missing id) resolves to null. SvgPath
@@ -412,9 +408,12 @@ public class SvgDocument internal constructor(
          * Wrap [root] in an [SvgDocument], building the parent and
          * child-index maps by walking the tree once.
          */
-        internal fun fromRoot(root: SvgSvg): SvgDocument {
+        internal fun fromRoot(
+            root: SvgSvg,
+            svgIds: Lazy<Map<String, NodeId>>? = null,
+        ): SvgDocument {
             val (parent, childIndex) = indexSubtree(root)
-            return SvgDocument(root, parent, childIndex)
+            return SvgDocument(root, parent, childIndex, svgIds ?: lazy { svgIdIndexOf(root) })
         }
     }
 }
@@ -470,8 +469,15 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
     val updated = attr.set(node, value)
     val newRoot = rebuildRoot(id, updated)
     // set preserves every NodeId and the tree shape, so parentOf
-    // and childIndexOf are reusable as-is — no reindex.
-    return SvgDocument(newRoot, parentOf, childIndexOf)
+    // and childIndexOf are reusable as-is — no reindex. The id index is
+    // shared too unless the edit changed this node's SVG id.
+    val svgIds =
+        if (updated.id == node.id) {
+            svgIdLazy
+        } else {
+            lazy { svgIdIndexOf(newRoot) }
+        }
+    return SvgDocument(newRoot, parentOf, childIndexOf, svgIds)
 }
 
 /** Resolves an SVG `id="..."` string to its [NodeId], throwing when absent. */
@@ -520,7 +526,8 @@ internal fun SvgDocument.appendInternal(
     val newChildren = parent.children.asPersistent().add(child)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    return SvgDocument.fromRoot(newRoot)
+    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = emptyList(), added = svgIdEntriesOf(child), newRoot = newRoot)
+    return SvgDocument.fromRoot(newRoot, svgIds)
 }
 
 /**
@@ -539,10 +546,12 @@ internal fun SvgDocument.removeInternal(nodeId: NodeId): SvgDocument {
         (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
             .asContainerOrError("parent of $nodeId is not a container: $parentId")
     val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
+    val removed = svgIdEntriesOf(parent.children[idx])
     val newChildren = parent.children.asPersistent().removeAt(idx)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    return SvgDocument.fromRoot(newRoot)
+    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = removed, added = emptyList(), newRoot = newRoot)
+    return SvgDocument.fromRoot(newRoot, svgIds)
 }
 
 /**
@@ -566,10 +575,12 @@ internal fun SvgDocument.replaceInternal(
         (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
             .asContainerOrError("parent of $nodeId is not a container: $parentId")
     val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
+    val removed = svgIdEntriesOf(parent.children[idx])
     val newChildren = parent.children.asPersistent().set(idx, new)
     val newParent = parent.withChildren(newChildren)
     val newRoot = rebuildRoot(parentId, newParent)
-    return SvgDocument.fromRoot(newRoot)
+    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = removed, added = svgIdEntriesOf(new), newRoot = newRoot)
+    return SvgDocument.fromRoot(newRoot, svgIds)
 }
 
 /**
@@ -609,11 +620,13 @@ private fun SvgDocument.detachForMove(nodeId: NodeId): SvgDocument {
         (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
             .asContainerOrError("parent of $nodeId is not a container: $parentId")
     val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
+    val removed = svgIdEntriesOf(parent.children[idx])
     val newRoot = rebuildRoot(parentId, parent.withChildren(parent.children.asPersistent().removeAt(idx)))
+    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = removed, added = emptyList(), newRoot = newRoot)
     val indices = childIndexOf.builder()
     indices.remove(nodeId)
     parent.children.drop(idx + 1).forEachIndexed { offset, sibling -> indices[sibling.nodeId] = idx + offset }
-    return SvgDocument(newRoot, parentOf.remove(nodeId), indices.build())
+    return SvgDocument(newRoot, parentOf.remove(nodeId), indices.build(), svgIds)
 }
 
 /**
@@ -638,10 +651,11 @@ private fun SvgDocument.insertChildInternal(
     }
     val newChildren = parent.children.asPersistent().add(index, child)
     val newRoot = rebuildRoot(parentId, parent.withChildren(newChildren))
+    val svgIds = carriedSvgIdIndex(svgIdLazy, removed = emptyList(), added = svgIdEntriesOf(child), newRoot = newRoot)
     val indices = childIndexOf.builder()
     parent.children.drop(index).forEachIndexed { offset, sibling -> indices[sibling.nodeId] = index + offset + 1 }
     indices[child.nodeId] = index
-    return SvgDocument(newRoot, parentOf.put(child.nodeId, parentId), indices.build())
+    return SvgDocument(newRoot, parentOf.put(child.nodeId, parentId), indices.build(), svgIds)
 }
 
 /**
