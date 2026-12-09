@@ -25,6 +25,9 @@ git tag and any artifact publishing happen separately.
   `VektorPipeline.renderTree(document, ...)` and `VektorPipeline.toCanvas(tree, fit)`
   (the `companion object Default`) instead; the other parameters are unchanged
   (#272, ADR-0030).
+- **Content bounds moved to `VektorPipeline`** — replace `document.intrinsicBounds()`
+  with `VektorPipeline.intrinsicBounds(document)` or call it on an injected pipeline
+  to measure that pipeline's projection (ADR-0030).
 
 ### Fixed
 

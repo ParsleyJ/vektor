@@ -36,7 +36,7 @@ Rulings by ParsleyJ (#272 grill, 2026-12-05/06):
    public-API change.
 3. **One public class per module.**
    - parser: `parse`
-   - core pipeline: `renderTree`, `toCanvas`
+   - core pipeline: `renderTree`, `intrinsicBounds`, `toCanvas`
    - renderer: `rasterize`, `rasterizeTo`, `rasterizeToPng`, `rasterizeSvg`,
      `rasterizeSvgTo`, `prepareSvg`, `prepareSvgUnloaded`, and the former
      `SvgRenderer.draw` (now `VektorRasterizer.draw`)
@@ -76,6 +76,10 @@ Chosen by the implementing head (ParsleyJ may overrule):
   `0.0.0-SNAPSHOT` and unpublished.
 - **Slicing:** parser first (with this ADR and the Mokkery probe), then core,
   then render; `withModuleOverride` goes in the last slice.
+
+`VektorPipeline.intrinsicBounds(document)` replaces the former document extension.
+It measures the tree from the receiving pipeline's `renderTree`, so bounds use
+the same injected stages as rendering. The extension is removed without a shim.
 
 ### Per-call state
 

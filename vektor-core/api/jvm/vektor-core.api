@@ -143,6 +143,7 @@ public final class com/parsleyj/vektor/core/SvgWriterKt {
 
 public class com/parsleyj/vektor/core/VektorPipeline {
 	public static final field Default Lcom/parsleyj/vektor/core/VektorPipeline$Default;
+	public final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/geometry/Rect;
 	public final fun renderTree (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public static synthetic fun renderTree$default (Lcom/parsleyj/vektor/core/VektorPipeline;Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/core/geometry/Rect;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
 	public final fun toCanvas (Ljava/util/List;Lcom/parsleyj/vektor/core/geometry/Affine;)Ljava/util/List;
@@ -3074,10 +3075,6 @@ public final class com/parsleyj/vektor/core/projection/RenderEffectSpec$Turbulen
 	public final fun getStitchTiles ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/parsleyj/vektor/core/projection/RenderTreeKt {
-	public static final fun intrinsicBounds (Lcom/parsleyj/vektor/core/model/SvgDocument;)Lcom/parsleyj/vektor/core/geometry/Rect;
 }
 
 public abstract interface class com/parsleyj/vektor/core/projection/Renderable {

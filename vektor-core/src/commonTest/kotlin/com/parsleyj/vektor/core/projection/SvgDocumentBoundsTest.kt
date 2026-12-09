@@ -3,10 +3,12 @@ package com.parsleyj.vektor.core.projection
 import com.parsleyj.vektor.Build
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.VektorPipeline
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.paint.Paint
-import com.parsleyj.vektor.core.projection.intrinsicBounds
+import com.parsleyj.vektor.core.style.InheritingCascadeStyle
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.testsupport.TestColors
 import com.parsleyj.vektor.testsupport.assertCloseTo
@@ -14,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Tests for [SvgDocument.intrinsicBounds] — the tight document content
+ * Tests for [VektorPipeline.intrinsicBounds] — the tight document content
  * bounds in user (viewBox) space introduced by issue #76.
  *
  * Contract: returns the union of every projected, stroke-aware node box
@@ -34,7 +36,7 @@ class SvgDocumentBoundsTest {
     @Test
     fun `intrinsicBounds - empty document returns Rect 0 0 0 0`() {
         val doc = SvgDocument.placeholder()
-        assertEquals(Rect(0f, 0f, 0f, 0f), doc.intrinsicBounds())
+        assertEquals(Rect(0f, 0f, 0f, 0f), VektorPipeline.intrinsicBounds(doc))
     }
 
     // ---- one-shape doc, no stroke → tight shape box ----------------------------
@@ -61,7 +63,7 @@ class SvgDocumentBoundsTest {
                 }
             }
 
-        val bounds = doc.intrinsicBounds()
+        val bounds = VektorPipeline.intrinsicBounds(doc)
 
         assertCloseTo(10f, bounds.x, epsilon = 1e-3f, message = "left")
         assertCloseTo(20f, bounds.y, epsilon = 1e-3f, message = "top")
@@ -107,7 +109,7 @@ class SvgDocumentBoundsTest {
                 }
             }
 
-        val bounds = doc.intrinsicBounds()
+        val bounds = VektorPipeline.intrinsicBounds(doc)
         val hw = 2f // strokeWidth / 2
 
         // Each edge must be at least hw outset from the geometry (may be further
@@ -153,11 +155,30 @@ class SvgDocumentBoundsTest {
                 }
             }
 
-        val bounds = doc.intrinsicBounds()
+        val bounds = VektorPipeline.intrinsicBounds(doc)
 
         assertCloseTo(0f, bounds.x, epsilon = 1e-3f, message = "left (union)")
         assertCloseTo(0f, bounds.y, epsilon = 1e-3f, message = "top (union)")
         assertCloseTo(30f, bounds.right, epsilon = 1e-3f, message = "right (union)")
         assertCloseTo(10f, bounds.bottom, epsilon = 1e-3f, message = "bottom (union)")
+    }
+
+    @Test
+    fun `intrinsicBounds measures the geometry projected by the injected pipeline`() {
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                    rect(x = 10f, y = 20f, width = 30f, height = 40f)
+                }
+            }
+        val geometry = BasicShapesProjectGeometry()
+        val shift = Affine.translate(40f, 60f)
+        val shiftedGeometry =
+            ProjectGeometry { document, isSlot, viewport, onIssue ->
+                geometry(document, isSlot, viewport, onIssue).map { it.withCtm(shift * it.ctm) }
+            }
+        val pipeline = VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), shiftedGeometry, RootFitToCanvas())
+
+        assertEquals(Rect(50f, 80f, 30f, 40f), pipeline.intrinsicBounds(doc))
     }
 }
