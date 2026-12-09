@@ -203,6 +203,53 @@ class SvgReorderTest {
         assertNull(doc.indexInParent(c.nodeId))
     }
 
+    @Test
+    fun `move between nested parents of different depth keeps every slot consistent`() {
+        val inner = Build.g(children = persistentListOf<SvgNode>(a))
+        val outer = Build.g(children = persistentListOf<SvgNode>(inner))
+        val doc = documentOf(outer, b)
+        val moved = doc.move(a.nodeId, outer.nodeId, 1)
+        assertEquals(outer.nodeId, moved.parentOf(a.nodeId)?.nodeId)
+        assertEquals(1, moved.indexInParent(a.nodeId))
+        assertEquals(0, moved.indexInParent(inner.nodeId))
+        val back = moved.move(b.nodeId, inner.nodeId, 0)
+        assertEquals(listOf(outer.nodeId), back.rootIds())
+        assertEquals(inner.nodeId, back.parentOf(b.nodeId)?.nodeId)
+        assertEquals(0, back.indexInParent(b.nodeId))
+        assertEquals(1, back.indexInParent(a.nodeId))
+    }
+
+    @Test
+    fun `reorder wrappers act on a child of a nested parent and leave the outer parent alone`() {
+        val inner = Build.g(children = persistentListOf<SvgNode>(a, b, c))
+        val outer = Build.g(children = persistentListOf<SvgNode>(inner))
+        val doc = documentOf(outer)
+        val moved = doc.bringToFront(a.nodeId)
+        val movedInner = assertIs<SvgG>(moved.findById(inner.nodeId))
+        val movedOuter = assertIs<SvgG>(moved.findById(outer.nodeId))
+        assertEquals(listOf(b.nodeId, c.nodeId, a.nodeId), movedInner.children.map { it.nodeId })
+        assertEquals(listOf(inner.nodeId), movedOuter.children.map { it.nodeId })
+    }
+
+    @Test
+    fun `unknown ids are rejected by move and the reorder wrappers`() {
+        val doc = documentOf(a)
+        assertFailsWith<IllegalArgumentException> { doc.move(c.nodeId, doc.root.nodeId, 0) }
+        assertFailsWith<IllegalArgumentException> { doc.move(a.nodeId, c.nodeId, 0) }
+        assertFailsWith<IllegalArgumentException> { doc.bringToFront(c.nodeId) }
+        assertFailsWith<IllegalArgumentException> { doc.raise(c.nodeId) }
+    }
+
+    @Test
+    fun `getElementById still resolves a node after it moves`() {
+        val tagged = Build.circle(cx = 1f, cy = 0f, r = 1f, id = "tagged")
+        val g = Build.g(children = persistentListOf<SvgNode>(b))
+        val doc = documentOf(tagged, g)
+        val moved = doc.move(tagged.nodeId, g.nodeId, 0)
+        assertSame(tagged, assertNotNull(moved.getElementById("tagged")))
+        assertEquals(g.nodeId, moved.parentOf(tagged.nodeId)?.nodeId)
+    }
+
     private fun documentOf(vararg children: SvgNode): SvgDocument =
         Build.document(Build.svg(viewBox = null, children = persistentListOf(*children)))
 

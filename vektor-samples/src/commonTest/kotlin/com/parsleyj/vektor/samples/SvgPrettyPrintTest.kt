@@ -59,4 +59,34 @@ class SvgPrettyPrintTest {
         val once = buildPlaygroundDocument().toSvgSource()
         assertEquals(once, prettyPrintSvg(once))
     }
+
+    @Test
+    fun `adjacent tspans inside text stay on one line unchanged`() {
+        val svg = "<svg><text><tspan>a</tspan><tspan>b</tspan></text></svg>"
+        assertEquals("<svg>\n  <text><tspan>a</tspan><tspan>b</tspan></text>\n</svg>", prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun `whitespace-only tspan and whitespace runs inside text are kept`() {
+        val svg = "<svg><text><tspan>a</tspan><tspan> </tspan> b</text></svg>"
+        assertEquals("<svg>\n  <text><tspan>a</tspan><tspan> </tspan> b</text>\n</svg>", prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun `textPath subtree stays on one line unchanged`() {
+        val svg = "<svg><text><textPath href=\"#p\"><tspan>x</tspan></textPath></text></svg>"
+        assertEquals("<svg>\n  <text><textPath href=\"#p\"><tspan>x</tspan></textPath></text>\n</svg>", prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun `title and desc are emitted verbatim`() {
+        val svg = "<svg><title>T <b/> x</title><desc> d </desc></svg>"
+        assertEquals("<svg>\n  <title>T <b/> x</title>\n  <desc> d </desc>\n</svg>", prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun `character data elements are idempotent`() {
+        val once = prettyPrintSvg("<svg><g><text><tspan> </tspan><tspan>b</tspan></text></g><desc> d </desc></svg>")
+        assertEquals(once, prettyPrintSvg(once))
+    }
 }

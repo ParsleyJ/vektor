@@ -66,8 +66,8 @@ internal class PathTranslator {
 
     /**
      * Materialize a [ClipDefinition] as one Compose [Path]: the UNION of
-     * each child's fill region (its path under its ctm and clip-rule,
-     * intersected with the child's own chained clip), finally intersected
+     * each child's fill region (its path and clip-rule, intersected with the
+     * child's own chained clip in local space, then mapped by its ctm), finally intersected
      * with the definition's chained clip. Path booleans via
      * [Path.combine] give TRUE geometric set operations — overlapping
      * children and even-odd rules compose correctly, unlike subpath
@@ -85,7 +85,9 @@ internal class PathTranslator {
     internal fun buildClipRegion(definition: ClipDefinition): Path {
         var union: Path? = null
         for (child in definition.children) {
-            val shaped =
+            // The chained clip lives in the child's local space, like its path:
+            // intersect there, then map the result through the child's ctm.
+            val local =
                 Path().apply {
                     addPath(translate(child.path))
                     fillType =
@@ -93,12 +95,12 @@ internal class PathTranslator {
                             FillRule.NonZero -> PathFillType.NonZero
                             FillRule.EvenOdd -> PathFillType.EvenOdd
                         }
-                    transform(child.ctm.toComposeMatrix())
                 }
             val childRegion =
-                child.intersect?.let { chained ->
-                    Path.combine(PathOperation.Intersect, shaped, buildClipRegion(chained))
-                } ?: shaped
+                child.intersect
+                    ?.let { chained -> Path.combine(PathOperation.Intersect, local, buildClipRegion(chained)) }
+                    ?: local
+            childRegion.transform(child.ctm.toComposeMatrix())
             union = union?.let { Path.combine(PathOperation.Union, it, childRegion) } ?: childRegion
         }
         // The projection never emits an empty children list, but an empty

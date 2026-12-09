@@ -5,21 +5,31 @@ private const val CLOSE_TAG_PREFIX: String = "</"
 private const val DECLARATION_PREFIX: String = "<!"
 private const val PROCESSING_PREFIX: String = "<?"
 private const val SELF_CLOSING_SUFFIX: String = "/>"
+private const val OPEN_TAG_PREFIX: String = "<"
+private const val TAG_NAME_EXTRA_CHARS: String = ":_-."
+private const val TAG_TEXT: String = "text"
+private const val TAG_TSPAN: String = "tspan"
+private const val TAG_TEXT_PATH: String = "textPath"
+private const val TAG_TITLE: String = "title"
+private const val TAG_DESC: String = "desc"
+private val VERBATIM_TAG_NAMES: Set<String> = setOf(TAG_TEXT, TAG_TSPAN, TAG_TEXT_PATH, TAG_TITLE, TAG_DESC)
 
 private enum class TokenKind { OPEN, CLOSE, EMPTY, TEXT }
 
 private class SvgToken(
     val kind: TokenKind,
     val raw: String,
+    val name: String,
 )
 
 /**
  * Re-indents one-line SVG text from the writer, one element per line, two spaces per level.
  *
  * Pure text work, safe because the writer escapes `<` and `>` in text and attribute values, so
- * every raw `<` starts a tag. An element with non-blank text as a direct child (such as `<text>`)
- * is emitted verbatim on one line, so its character data is never altered. Blank text between
- * tags is formatting and is dropped, which makes the function idempotent.
+ * every raw `<` starts a tag. Character-data elements (`text`, `tspan`, `textPath`, `title`, `desc`)
+ * are emitted verbatim: the whole subtree on one line, whitespace-only runs included, so their
+ * character data is never altered. An element with non-blank direct text is verbatim too. Blank
+ * text between markup-only elements is formatting and is dropped, which makes the function idempotent.
  */
 internal fun prettyPrintSvg(svg: String): String {
     val tokens = tokenizeSvg(svg)
@@ -66,15 +76,15 @@ private fun tokenizeSvg(svg: String): List<SvgToken> {
     while (pos < svg.length) {
         val start = svg.indexOf('<', pos)
         if (start < 0) {
-            tokens += SvgToken(TokenKind.TEXT, svg.substring(pos))
+            tokens += SvgToken(TokenKind.TEXT, svg.substring(pos), "")
             break
         }
         if (start > pos) {
-            tokens += SvgToken(TokenKind.TEXT, svg.substring(pos, start))
+            tokens += SvgToken(TokenKind.TEXT, svg.substring(pos, start), "")
         }
         val end = tagEnd(svg, start)
         val raw = svg.substring(start, end + 1)
-        tokens += SvgToken(tagKind(raw), raw)
+        tokens += SvgToken(tagKind(raw), raw, tagName(raw))
         pos = end + 1
     }
     return tokens
@@ -107,6 +117,13 @@ private fun tagEnd(
     return svg.lastIndex
 }
 
+/** The element name of a tag such as `<text x="1">` or `</tspan>`; empty for declarations. */
+private fun tagName(raw: String): String =
+    raw
+        .removePrefix(CLOSE_TAG_PREFIX)
+        .removePrefix(OPEN_TAG_PREFIX)
+        .takeWhile { it.isLetterOrDigit() || it in TAG_NAME_EXTRA_CHARS }
+
 private fun tagKind(raw: String): TokenKind =
     when {
         raw.startsWith(CLOSE_TAG_PREFIX) -> {
@@ -123,16 +140,19 @@ private fun tagKind(raw: String): TokenKind =
     }
 
 /**
- * The index of the close tag matching the open tag at [openIndex] when it has non-blank text as
- * a direct child, or null when its children are all markup and it can be indented.
+ * The index of the close tag matching the open tag at [openIndex] when that element is verbatim
+ * (a character-data element by name, or one with non-blank direct text), or null when it can be
+ * indented.
  */
 private fun verbatimEnd(
     tokens: List<SvgToken>,
     openIndex: Int,
 ): Int? {
-    if (tokens[openIndex].kind != TokenKind.OPEN) {
+    val opening = tokens[openIndex]
+    if (opening.kind != TokenKind.OPEN) {
         return null
     }
+    val byName = opening.name in VERBATIM_TAG_NAMES
     var depth = 0
     var hasText = false
     for (index in openIndex until tokens.size) {
@@ -157,17 +177,17 @@ private fun verbatimEnd(
             }
         }
         if (depth == 0) {
-            return closeIfText(index, hasText)
+            return closeIfVerbatim(index, byName || hasText)
         }
     }
-    return closeIfText(tokens.lastIndex, hasText)
+    return closeIfVerbatim(tokens.lastIndex, byName || hasText)
 }
 
-private fun closeIfText(
+private fun closeIfVerbatim(
     closeIndex: Int,
-    hasText: Boolean,
+    verbatim: Boolean,
 ): Int? {
-    if (!hasText) {
+    if (!verbatim) {
         return null
     }
     return closeIndex

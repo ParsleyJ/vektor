@@ -38,9 +38,9 @@ private fun collectSvgIdEntries(
  * The id index of a document whose subtree [removed] was replaced by the subtree [added] at the
  * same position (a removal passes no [added], an append passes no [removed]).
  *
- * Ids are re-pointed in place when both subtrees carry the same ids in the same order, which is
- * the case for a replacement with the same ids and for id-free subtrees. Any other change falls
- * back to a fresh lazy index over [newRoot].
+ * Ids are re-pointed in place only when [removed] and [added] carry the same ids in the same order:
+ * a replacement with the same ids, or an edit touching only id-free subtrees. Any other change,
+ * including appending, removing or moving an id-bearing subtree, rebuilds lazily over [newRoot].
  */
 internal fun carriedSvgIdIndex(
     old: Lazy<Map<String, NodeId>>,

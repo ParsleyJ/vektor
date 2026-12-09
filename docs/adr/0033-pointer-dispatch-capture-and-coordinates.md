@@ -15,13 +15,17 @@ pointer input in document space. Its tap hook (`onLinkActivate`) reports only
 1. `Vektor` (both overloads) takes `onPointerEvent: ((SvgPointerEvent) -> Unit)?
    = null`, after `onLinkActivate`. `null` attaches no pointer input at all, so
    the canvas-only fast path is unchanged.
-2. `SvgPointerEvent(kind, pointerId, position, hit, scrollDelta, shift)` reports
+2. `SvgPointerEvent(kind, pointerId, position, viewBox, hit, scrollDelta, shift)` reports
    `kind` as `Down`, `Move`, `Up`, `Cancel` or `Scroll`. `pointerId` is Compose's
    `PointerId.value`, so concurrent pointers stay apart.
 3. Coordinates. `position` is the pointer in document user space: the container's
    pixel point mapped through the inverse of `composeContentFit` (the same fit
-   the canvas draws with). `hit` is `prepared.tree.hitTest(position)`, so a
-   `null` viewBox gives the identity fit, and an empty document has no hit.
+   the canvas draws with). `viewBox` is the document-space rectangle that fit was
+   built from, taken from the same scene the event was dispatched with, so a
+   consumer reads `position` against the event's own `viewBox`, even when the
+   document changed and the prepared tree has not caught up yet. A `null` viewBox
+   gives the identity fit, and `viewBox` is then the canvas rectangle in pixels.
+   `hit` is `prepared.tree.hitTest(position)`, and an empty document has no hit.
 4. Capture. A `Down` captures the node it landed on, per pointer id. `Move` and
    `Up` of a pressed pointer report that captured node even after the pointer
    leaves it. `Scroll` uses a fresh hit test. A `Move` whose pointer is not
@@ -40,11 +44,11 @@ pointer input in document space. Its tap hook (`onLinkActivate`) reports only
 
 ## Ceilings
 
-- Positions are relative to the canvas. Padding passed through the caller's
-  `modifier` does not shift document coordinates: the pointer input sits after the
-  padding, so the raw pixel offset is relative to the padded box, while `position`
-  is the canvas point. Pinned by `padding on the caller modifier does not shift the
-  document position` in `PointerDispatchTest`.
+- `position` is in document user space, not pixels. Padding passed through the
+  caller's `modifier` does not shift it: the pointer input sits after the padding,
+  so the pixel offset it is mapped from is already canvas-relative. Pinned by
+  `padding on the caller modifier does not shift the document position` in
+  `PointerDispatchTest`.
 - `Cancel` is part of the API but the Compose adapter does not synthesize it yet.
   Raw pointer events carry no cancel signal.
 - `scrollDelta` is the raw wheel delta, not converted into document units.

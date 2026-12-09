@@ -48,8 +48,9 @@ git tag and any artifact publishing happen separately.
   `childNodes` for typed child access (#396, ADR-0031).
 - **Pointer events in Compose** — `Vektor` accepts `onPointerEvent` and reports
   `SvgPointerEvent`s (`Down`, `Move`, `Up`, `Cancel`, `Scroll`) in document coordinates,
-  with pointer capture per pointer id (ADR-0033).
-
+  with pointer capture per pointer id (ADR-0033). Each event carries the `viewBox` its
+  `position` was mapped through, so a handler reads `position` against that viewBox
+  rather than one from a later composition.
 - **App-supplied fonts** — pass a `FontResolver` to Compose or headless rasterization
   to match `font-family` entries in order. Unresolved named families that fall back
   to a generic or default face produce a prepare-time warning. Without a resolver

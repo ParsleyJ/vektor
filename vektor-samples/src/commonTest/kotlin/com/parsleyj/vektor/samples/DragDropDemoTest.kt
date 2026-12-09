@@ -116,6 +116,7 @@ class DragDropDemoTest {
             kind = kind,
             pointerId = pointerId,
             position = position,
+            viewBox = fullViewBox(),
             hit = hit,
             scrollDelta = Point(0f, 0f),
             shift = false,
