@@ -10,6 +10,7 @@ import com.parsleyj.vektor.build.moveTo
 import com.parsleyj.vektor.build.path
 import com.parsleyj.vektor.build.rect
 import com.parsleyj.vektor.build.svg
+import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.paint.Paint
@@ -150,6 +151,33 @@ class ClipRenderTest {
         assertBlue(px[16, 32], "ring band")
         assertWhite(px[32, 32], "even-odd hole")
         assertWhite(px[4, 32], "outside the outer ring")
+    }
+
+    @Test
+    fun `clip child chained clip is mapped through the child transform`() {
+        // Clip child: rect [0,32]^2 translated by (16,16) lands on [16,48]^2.
+        // Its own clip-path is a [0,16]^2 square in the child's local space,
+        // so the visible part is [16,32]^2 on the page.
+        val doc =
+            Build.document {
+                svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                    clipPath(id = "corner") { rect(x = 0f, y = 0f, width = 16f, height = 16f) }
+                    clipPath(id = "c") {
+                        rect(
+                            x = 0f,
+                            y = 0f,
+                            width = 32f,
+                            height = 32f,
+                            style = Style(clipPath = ClipPathValue.Ref("corner")),
+                            transform = Affine.translate(16f, 16f),
+                        )
+                    }
+                    rect(x = 0f, y = 0f, width = 64f, height = 64f, style = blue.copy(clipPath = ClipPathValue.Ref("c")))
+                }
+            }
+        val px = RenderTestSupport.rasterizeToPixels(doc)
+        assertBlue(px[24, 24], "inside the child's chained square, under its translate")
+        assertWhite(px[40, 40], "inside the translated child, outside its chained square")
     }
 
     private fun assertBlue(

@@ -26,7 +26,8 @@ import kotlin.test.assertTrue
  * Contract pinned:
  * - each child's path is mapped through its [ClipChild.ctm];
  * - multiple children compose by UNION;
- * - a child's chained [ClipChild.intersect] intersects that child;
+ * - a child's chained [ClipChild.intersect] intersects that child in its
+ *   local space, and the result is then mapped through its ctm;
  * - the definition's chained [ClipDefinition.intersect] intersects the
  *   whole region;
  * - empty `children` returns a non-null empty [Path] (clips everything).
@@ -89,6 +90,37 @@ class ClipRegionTest {
                             ClipDefinition(
                                 persistentListOf(
                                     rectChild(10f, 10f, 20f, 20f, Affine.identity()),
+                                ),
+                            ),
+                    ),
+                ),
+            )
+
+        val region = PathTranslator().buildClipRegion(def)
+
+        assertBounds(region, left = 10f, top = 10f, right = 20f, bottom = 20f)
+    }
+
+    @Test
+    fun `child chained intersect is mapped through the child ctm`() {
+        // Child rect [0,20]x[0,20] in its local space, with a chained clip
+        // [0,10]x[0,10] ALSO in the child's local space (the ClipChild
+        // contract: intersect lives where path does). Under translate(10,10)
+        // the overlap [0,10]^2 lands at [10,20]x[10,20]. Intersecting the
+        // ctm-mapped child against the untransformed chain would be empty.
+        val def =
+            ClipDefinition(
+                persistentListOf(
+                    rectChild(
+                        0f,
+                        0f,
+                        20f,
+                        20f,
+                        Affine.translate(10f, 10f),
+                        intersect =
+                            ClipDefinition(
+                                persistentListOf(
+                                    rectChild(0f, 0f, 10f, 10f, Affine.identity()),
                                 ),
                             ),
                     ),

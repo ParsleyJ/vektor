@@ -594,14 +594,34 @@ internal fun SvgDocument.moveInternal(
     val target = requireNotNull(findById(parentId)) { "parent $parentId not in document" }
     require(target.asContainerOrNull() != null) { "parent $parentId is not a container" }
     require(pathFromRoot(parentId)?.contains(nodeId) != true) { "cannot move $nodeId into its own subtree" }
-    return removeInternal(nodeId).insertChildInternal(parentId, index, node)
+    return detachForMove(nodeId).insertChildInternal(parentId, index, node)
+}
+
+/**
+ * Take the node at [nodeId] out of its parent for [moveInternal], updating the
+ * index maps in one pass over the old parent's children instead of re-indexing
+ * the whole tree: the siblings after its old slot shift down by one, its own
+ * entry goes, and its subtree keeps its entries. Only reached from [moveInternal].
+ */
+private fun SvgDocument.detachForMove(nodeId: NodeId): SvgDocument {
+    val parentId = parentOf[nodeId] ?: error("no parent for $nodeId")
+    val parent =
+        (findById(parentId) ?: error("parent of $nodeId is not a container: $parentId"))
+            .asContainerOrError("parent of $nodeId is not a container: $parentId")
+    val idx = childIndexOf[nodeId] ?: error("no childIndex for $nodeId")
+    val newRoot = rebuildRoot(parentId, parent.withChildren(parent.children.asPersistent().removeAt(idx)))
+    val indices = childIndexOf.builder()
+    indices.remove(nodeId)
+    parent.children.drop(idx + 1).forEachIndexed { offset, sibling -> indices[sibling.nodeId] = idx + offset }
+    return SvgDocument(newRoot, parentOf.remove(nodeId), indices.build())
 }
 
 /**
  * Insert [child] at [index] among the children of the container at [parentId],
- * re-indexing the inserted subtree. Only reached from [moveInternal], which has
- * already validated the target, so a missing or non-container parent is a
- * programming error here, not a caller error.
+ * updating the index maps in one pass over that parent's children: the siblings
+ * from [index] on shift up by one and [child] gets its new entry. Only reached
+ * from [moveInternal], which has already validated the target, so a missing or
+ * non-container parent is a programming error here, not a caller error.
  *
  * @throws IllegalArgumentException when [index] is outside `0..size`.
  */
@@ -618,7 +638,10 @@ private fun SvgDocument.insertChildInternal(
     }
     val newChildren = parent.children.asPersistent().add(index, child)
     val newRoot = rebuildRoot(parentId, parent.withChildren(newChildren))
-    return SvgDocument.fromRoot(newRoot)
+    val indices = childIndexOf.builder()
+    parent.children.drop(index).forEachIndexed { offset, sibling -> indices[sibling.nodeId] = index + offset + 1 }
+    indices[child.nodeId] = index
+    return SvgDocument(newRoot, parentOf.put(child.nodeId, parentId), indices.build())
 }
 
 /**
