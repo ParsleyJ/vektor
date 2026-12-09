@@ -1,13 +1,10 @@
 package com.parsleyj.vektor.render
 
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.MaskType
@@ -58,17 +55,16 @@ internal actual fun renderWithMask(
     drawMaskContent: DrawScope.() -> Unit,
     drawMaskedContent: DrawScope.() -> Unit,
 ) {
-    val geom = effectLayerGeometry(region)
+    // Offscreen bitmaps are allocated at device resolution (see deviceEffectLayerGeometry).
+    val geom = deviceEffectLayerGeometry(scope, region)
     val w = geom.bitmapWidth
     val h = geom.bitmapHeight
-    val recordDx = geom.recordDx
-    val recordDy = geom.recordDy
 
     // Step 1: render masked content into an offscreen bitmap.
-    val maskedBitmap = recordIntoOffscreenBitmap(scope, w, h, recordDx, recordDy) { drawMaskedContent() }
+    val maskedBitmap = recordIntoOffscreenBitmap(scope, geom) { drawMaskedContent() }
 
     // Step 2: render mask content into an offscreen bitmap.
-    val maskBitmap = recordIntoOffscreenBitmap(scope, w, h, recordDx, recordDy) { drawMaskContent() }
+    val maskBitmap = recordIntoOffscreenBitmap(scope, geom) { drawMaskContent() }
 
     // Step 2b: derive mask coverage from the mask bitmap.
     val maskAndroidBitmap = maskBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
@@ -124,7 +120,7 @@ internal actual fun renderWithMask(
             val maskedAndroidBitmap = maskedBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
             val resultCanvas = android.graphics.Canvas(maskedAndroidBitmap)
             resultCanvas.drawBitmap(lumaBitmap, 0f, 0f, dstInPaint)
-            compositeAndroidBitmapAt(scope, region, maskedAndroidBitmap)
+            compositeAndroidBitmapAt(scope, geom, maskedAndroidBitmap)
         }
 
         MaskType.ALPHA -> {
@@ -132,50 +128,43 @@ internal actual fun renderWithMask(
             val maskedAndroidBitmap = maskedBitmap.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, MUTABLE_COPY)
             val resultCanvas = android.graphics.Canvas(maskedAndroidBitmap)
             resultCanvas.drawBitmap(maskAndroidBitmap, 0f, 0f, dstInPaint)
-            compositeAndroidBitmapAt(scope, region, maskedAndroidBitmap)
+            compositeAndroidBitmapAt(scope, geom, maskedAndroidBitmap)
         }
     }
 }
 
 /**
- * Record [draw] into a fresh [ImageBitmap] of [w] × [h] pixels, with a
- * `translate([recordDx], [recordDy])` applied so that content at local-space
- * origin maps to bitmap-pixel (0,0). Inherits [scope]'s density and layout
- * direction so text/px scaling is consistent with the host draw scope.
+ * Record [draw] into a fresh [ImageBitmap] at device resolution (see
+ * [drawEffectLayerContent]). Inherits [scope]'s density and layout direction so
+ * text/px scaling is consistent with the host draw scope.
  *
  * A file-level `private fun` (not a local fun) per house rules.
  */
 private fun recordIntoOffscreenBitmap(
     scope: DrawScope,
-    w: Int,
-    h: Int,
-    recordDx: Float,
-    recordDy: Float,
+    geom: EffectLayerGeometry,
     draw: DrawScope.() -> Unit,
 ): ImageBitmap {
-    val bitmap = ImageBitmap(w, h, ImageBitmapConfig.Argb8888)
-    CanvasDrawScope().draw(
-        density = scope.drawContext.density,
-        layoutDirection = scope.layoutDirection,
-        canvas = Canvas(bitmap),
-        size = Size(w.toFloat(), h.toFloat()),
-    ) {
-        translate(recordDx, recordDy) { draw() }
-    }
+    val bitmap = ImageBitmap(geom.bitmapWidth, geom.bitmapHeight, ImageBitmapConfig.Argb8888)
+    drawEffectLayerContent(scope, geom, Canvas(bitmap), draw)
     return bitmap
 }
 
 /**
- * Draw [bitmap] into [scope] translated to the [region] origin (bitmap-local
- * coordinates start at (0,0) but represent content at ([region].x, [region].y)).
+ * Draw [bitmap] (device-resolution pixels) into [scope] at the region's layout
+ * position, scaling it back by the inverse device scale (see [EffectLayerGeometry]).
  *
  * A file-level `private fun` (not a local fun) per house rules.
  */
 private fun compositeAndroidBitmapAt(
     scope: DrawScope,
-    region: Rect,
+    geom: EffectLayerGeometry,
     bitmap: android.graphics.Bitmap,
 ) {
-    scope.drawContext.canvas.nativeCanvas
-        .drawBitmap(bitmap, region.x, region.y, null)
+    val nativeCanvas = scope.drawContext.canvas.nativeCanvas
+    nativeCanvas.save()
+    nativeCanvas.translate(geom.compositeDx, geom.compositeDy)
+    nativeCanvas.scale(1f / geom.scaleX, 1f / geom.scaleY)
+    nativeCanvas.drawBitmap(bitmap, 0f, 0f, null)
+    nativeCanvas.restore()
 }
