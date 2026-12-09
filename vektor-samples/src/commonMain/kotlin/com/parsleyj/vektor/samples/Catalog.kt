@@ -540,6 +540,45 @@ internal object Catalog {
                         ),
                     ),
             ),
+            ExampleGroup(
+                name = "Editable surface",
+                entries =
+                    persistentListOf(
+                        CustomExample(
+                            title = "Drag and drop",
+                            description =
+                                "Press a shape to select it and raise it with bringToFront, then drag it. Each " +
+                                    "move writes one translate to the node with set(), and the selected shape " +
+                                    "keeps its instance while the others are left untouched.",
+                            content = { DragDropDemo() },
+                        ),
+                        CustomExample(
+                            title = "Transform handles",
+                            description =
+                                "Select a shape to get eight resize handles and a rotate handle drawn in the same " +
+                                    "document. Corners scale about the opposite corner (shift keeps the aspect), " +
+                                    "edges stretch one axis, the round handle rotates about the centre, and the body " +
+                                    "moves the shape; each gesture writes one transform matrix.",
+                            content = { TransformHandlesDemo() },
+                        ),
+                        CustomExample(
+                            title = "Mini editor",
+                            description =
+                                "Drag, transform handles, add, delete, duplicate and colour swatches on one canvas. " +
+                                    "Each gesture, add, delete, duplicate or fill is one undo step, recorded as an " +
+                                    "immutable document snapshot, so undo and redo restore the scene.",
+                            content = { MiniEditorDemo() },
+                        ),
+                        CustomExample(
+                            title = "Pan and zoom viewer",
+                            description =
+                                "Drag to pan, scroll to zoom about the pointer, and pinch two pointers about their " +
+                                    "midpoint. Each change rewrites only the root viewBox with set(), so the scene " +
+                                    "nodes keep their instances while the view moves.",
+                            content = { PanZoomDemo() },
+                        ),
+                    ),
+            ),
         )
 
     /**

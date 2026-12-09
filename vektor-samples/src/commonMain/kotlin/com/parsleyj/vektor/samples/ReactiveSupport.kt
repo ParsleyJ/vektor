@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
@@ -66,11 +67,15 @@ internal fun SvgDocument.sharedNodeCount(previous: SvgDocument): Int {
     return nodeList().count { node -> previousById[node.nodeId] === node }
 }
 
-/** The shared canvas frame of the reactive demos, drawing [doc] at a fixed height. */
+/**
+ * The shared canvas frame of the reactive demos, drawing [doc] at a fixed height. [onPointerEvent]
+ * receives the pointer input over the document when given (the editable demos use it).
+ */
 @Composable
 internal fun ReactiveCanvas(
     doc: SvgDocument,
     modifier: Modifier = Modifier.fillMaxWidth(),
+    onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
 ) {
     Box(
         modifier =
@@ -79,7 +84,7 @@ internal fun ReactiveCanvas(
                 .border(REACTIVE_BORDER_WIDTH_DP.dp, MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
-        Vektor(document = doc, modifier = Modifier.fillMaxSize())
+        Vektor(document = doc, modifier = Modifier.fillMaxSize(), onPointerEvent = onPointerEvent)
     }
 }
 
