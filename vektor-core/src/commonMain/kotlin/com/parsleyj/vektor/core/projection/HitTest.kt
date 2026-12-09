@@ -36,7 +36,8 @@ public fun List<Renderable>.hitTest(point: Point): NodeId? =
  *   the stroke band is a round-ended distance test, not the exact stroke outline.
  * - A [ClipDefinition] on a node must also admit the point. Masks and filters are
  *   ignored, so a point inside a masked area still hits.
- * - A [Container]'s [Container.viewportRect] and clip gate its whole subtree.
+ * - A [Container]'s clip gates its whole subtree. Its viewport rectangle does not, because the
+ *   painter never clips to it.
  * - Text hits on the glyph-less [TextLike.localBounds]: it does not measure glyphs.
  */
 public fun List<Renderable>.hitTestAll(point: Point): List<NodeId> {

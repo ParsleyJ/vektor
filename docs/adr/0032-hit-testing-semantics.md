@@ -31,8 +31,10 @@ measurer in core.
 4. Clips: a node's `ClipDefinition` must admit the point. Its children are a
    union, each mapped through its own `ctm`, and the chained `intersect` is
    applied on top. A clip with no children admits nothing.
-5. Containers are never returned. A container's `viewportRect` and `clip` gate
-   its whole subtree. A hit inside a child returns that child.
+5. Containers are never returned. A container's `clip` gates its whole subtree.
+   Its `viewportRect` does not: the painter fills the viewport but never clips to
+   it, so hit testing follows what is painted. A hit inside a child returns that
+   child.
 6. `<use>` expands to geometry carrying the `<use>`'s `NodeId`, so a hit on it
    resolves to the `<use>`.
 

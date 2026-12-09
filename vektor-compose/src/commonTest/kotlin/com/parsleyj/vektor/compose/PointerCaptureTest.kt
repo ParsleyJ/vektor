@@ -70,4 +70,12 @@ class PointerCaptureTest {
         assertFalse(capture.isCaptured(pointerId = 1L))
         assertNull(capture.onCancel(pointerId = 1L))
     }
+
+    @Test
+    fun `a hover move after a lost Up releases the stale capture and reports the node under the pointer`() {
+        val capture = PointerCapture()
+        capture.onDown(pointerId = 1L, hit = nodeA)
+        assertEquals(nodeB, capture.onHover(pointerId = 1L) { nodeB })
+        assertFalse(capture.isCaptured(pointerId = 1L))
+    }
 }

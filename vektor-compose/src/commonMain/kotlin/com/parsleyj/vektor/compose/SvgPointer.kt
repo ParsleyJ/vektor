@@ -120,6 +120,18 @@ internal class PointerCapture {
     /** Whether [pointerId] went down and has not been released yet. */
     internal fun isCaptured(pointerId: Long): Boolean = capturedNodes.containsKey(pointerId)
 
+    /**
+     * A move of a pointer that is not pressed is hover. Any capture still held for [pointerId] is stale
+     * (its Up was lost), so it is released, and the node under the pointer is reported.
+     */
+    internal fun onHover(
+        pointerId: Long,
+        hitAtPointer: () -> NodeId?,
+    ): NodeId? {
+        capturedNodes.remove(pointerId)
+        return hitAtPointer()
+    }
+
     private fun release(
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
@@ -184,11 +196,11 @@ internal fun rememberSvgPointerModifier(
 /**
  * Attaches pointer dispatch to this container: converts raw Compose pointer events into
  * [SvgPointerEvent]s and passes each to [emit]. Events are not consumed, so overlays above the canvas
- * keep working. The exceptions are the Scroll events and the drag moves of a captured pointer, which are
- * consumed so an enclosing scrollable does not move while the document is being dragged.
+ * keep working. A Scroll or a drag Move of a pressed pointer is consumed only when it reports a node,
+ * so an enclosing scrollable does not move while the document is being dragged or scrolled over content.
  *
- * The positions are the container's local pixels. Padding passed through the caller's modifier shifts
- * them, because the canvas fills the padded box.
+ * Document positions do not depend on padding passed through the caller's modifier: the pointer frame is
+ * the canvas, so the raw pixel offset is relative to the padded box while the document position is not.
  */
 internal fun Modifier.svgPointerInput(
     scene: State<PointerScene>,
@@ -244,8 +256,7 @@ private fun dispatchPointerEvent(
 }
 
 /**
- * Emits the event(s) for one pointer [change]. A scroll event consumes its change; a drag move of a
- * captured pointer consumes its change.
+ * Emits the event(s) for one pointer [change], applying the consumption policy of [consumesPointerChange].
  */
 private fun dispatchChange(
     change: PointerInputChange,
@@ -259,20 +270,41 @@ private fun dispatchChange(
     val hitAtPointer: () -> NodeId? = { frame.tree.hitTest(position) }
     if (scroll) {
         val delta = change.scrollDelta
-        emit(svgPointerEvent(SvgPointerKind.Scroll, pointerId, position, hitAtPointer(), frame.shift, Point(delta.x, delta.y)))
-        change.consume()
+        val hit = hitAtPointer()
+        emit(svgPointerEvent(SvgPointerKind.Scroll, pointerId, position, hit, frame.shift, Point(delta.x, delta.y)))
+        if (consumesPointerChange(SvgPointerKind.Scroll, hit, change.pressed)) {
+            change.consume()
+        }
     } else if (change.changedToDownIgnoreConsumed()) {
         emit(svgPointerEvent(SvgPointerKind.Down, pointerId, position, capture.onDown(pointerId, hitAtPointer()), frame.shift))
     } else if (change.changedToUpIgnoreConsumed()) {
         emit(svgPointerEvent(SvgPointerKind.Up, pointerId, position, capture.onUp(pointerId, hitAtPointer), frame.shift))
     } else if (change.positionChangedIgnoreConsumed()) {
-        val dragging = capture.isCaptured(pointerId) && change.pressed
-        emit(svgPointerEvent(SvgPointerKind.Move, pointerId, position, capture.onMove(pointerId, hitAtPointer), frame.shift))
-        if (dragging) {
+        val hit =
+            if (change.pressed) {
+                capture.onMove(pointerId, hitAtPointer)
+            } else {
+                capture.onHover(pointerId, hitAtPointer)
+            }
+        emit(svgPointerEvent(SvgPointerKind.Move, pointerId, position, hit, frame.shift))
+        if (consumesPointerChange(SvgPointerKind.Move, hit, change.pressed)) {
             change.consume()
         }
     }
 }
+
+/**
+ * Whether the raw change behind a [kind] event with reported [node] is consumed, so an enclosing
+ * scrollable does not act on it. Only a scroll over a node, or a drag of a pressed pointer over a node,
+ * is consumed. A press over empty space captures nothing, so its drag moves pass through.
+ */
+internal fun consumesPointerChange(
+    kind: SvgPointerKind,
+    node: NodeId?,
+    pressed: Boolean,
+): Boolean =
+    node != null &&
+        (kind == SvgPointerKind.Scroll || (kind == SvgPointerKind.Move && pressed))
 
 private fun svgPointerEvent(
     kind: SvgPointerKind,

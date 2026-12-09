@@ -81,11 +81,11 @@ internal fun slotHits(
     local: Point,
 ): Boolean = containsClosed(node.bounds, local)
 
-/** Whether a group's viewport rectangle and clip both admit [local]; failing either hides its subtree. */
+/**
+ * Whether a group's clip admits [local]; failing it hides the subtree. The viewport rectangle does not
+ * gate hits: the painter fills it but never clips to it, so what is painted outside it stays hittable.
+ */
 internal fun containerAccepts(
     node: Container,
     local: Point,
-): Boolean {
-    val viewport = node.viewportRect
-    return (viewport == null || containsClosed(viewport, local)) && clipAccepts(node.clip, local)
-}
+): Boolean = clipAccepts(node.clip, local)
