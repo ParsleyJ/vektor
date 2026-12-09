@@ -82,13 +82,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class OnIssueLivenessTest {
-    private fun oneImageDoc(href: String): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img")
-            }
-        }
-
     // CHARACTERIZATION (issue #50, load channel): an asset load held in
     // flight across an onIssue swap (A→B) delivers its completion Warning
     // to the LIVE callback (B), and not to the stale A. Pins the
@@ -109,7 +102,12 @@ class OnIssueLivenessTest {
                     document = document,
                     modifier = Modifier.size(100.dp),
                     assetResolver = resolver,
-                    onIssue = if (useB.value) { i -> listB += i } else { i -> listA += i },
+                    onIssue =
+                        if (useB.value) {
+                            { i -> listB += i }
+                        } else {
+                            { i -> listA += i }
+                        },
                 )
             }
             // The load is launched and blocked on the gate; swap the
@@ -167,6 +165,13 @@ class OnIssueLivenessTest {
                 issues.any { it.severity == Severity.Warning && "did not resolve" in it.message },
                 "the asset load's Warning must reach the mount onIssue; got $issues",
             )
+        }
+
+    private fun oneImageDoc(href: String): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                image(href = href, x = 0f, y = 0f, width = 100f, height = 100f, id = "img")
+            }
         }
 }
 

@@ -276,13 +276,6 @@ class GradientParseTest {
     //      the §2 contract: defaults, CSS precedence (style overrides presentation,
     //      keep-prior on malformed), funnel phrasings/severities, and per-stop counts.
 
-    /** A `<stop>`'s single, fully-resolved colour/opacity, for terse pin assertions. */
-    private fun singleStop(result: ParseResult): SvgStop =
-        assertIs<SvgLinearGradient>(
-            result.doc.root.children
-                .single(),
-        ).stops.single()
-
     @Test
     fun `stop with no colour or opacity defaults to opaque black at full opacity`() =
         runTest {
@@ -452,4 +445,11 @@ class GradientParseTest {
                 "one warning per malformed presentation surface; got ${result.issues}",
             )
         }
+
+    /** A `<stop>`'s single, fully-resolved colour/opacity, for terse pin assertions. */
+    private fun singleStop(result: ParseResult): SvgStop =
+        assertIs<SvgLinearGradient>(
+            result.doc.root.children
+                .single(),
+        ).stops.single()
 }

@@ -143,11 +143,6 @@ class SvgPathTest {
 
     // ---- projection ------------------------------------------------------------
 
-    private fun projectSingle(doc: SvgDocument): PathLike {
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
-        return assertIs<PathLike>(root.children.single())
-    }
-
     @Test
     fun `projection passes the PathData reference through untouched`() {
         val doc =
@@ -274,10 +269,6 @@ class SvgPathTest {
         assertEquals(Rect(-2f, -2f, 14f, 4f), projectSingle(doc).bounds)
     }
 
-    // ---- mutation -------------------------------------------------------------
-
-    // (see `custom context-parameter helpers compose into the dsl`)
-
     @Test
     fun `D lens swaps path data preserving nodeId`() {
         var pathId: NodeId? = null
@@ -297,6 +288,15 @@ class SvgPathTest {
         val path = assertIs<SvgPath>(updated.root.children.single())
         assertSame(newData, path.d)
         assertEquals(id, path.nodeId)
+    }
+
+    // ---- mutation -------------------------------------------------------------
+
+    // (see `custom context-parameter helpers compose into the dsl`)
+
+    private fun projectSingle(doc: SvgDocument): PathLike {
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        return assertIs<PathLike>(root.children.single())
     }
 }
 

@@ -39,40 +39,6 @@ class ComposeContentFitTest {
 
     private val epsilon = 1e-4f
 
-    private fun assertAffine(
-        a: Float,
-        b: Float,
-        c: Float,
-        d: Float,
-        e: Float,
-        f: Float,
-        actual: Affine,
-        label: String = "",
-    ) {
-        val pfx = if (label.isEmpty()) "" else "[$label] "
-        assertClose(a, actual.a, "${pfx}a")
-        assertClose(b, actual.b, "${pfx}b")
-        assertClose(c, actual.c, "${pfx}c")
-        assertClose(d, actual.d, "${pfx}d")
-        assertClose(e, actual.e, "${pfx}e")
-        assertClose(f, actual.f, "${pfx}f")
-    }
-
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        message: String,
-    ) {
-        if (abs(expected - actual) > epsilon) {
-            fail(
-                "$message: expected <$expected> close to <$actual> within <$epsilon>" +
-                    " (diff=${abs(expected - actual)})",
-            )
-        }
-    }
-
-    // ---- null viewBox ---------------------------------------------------------------
-
     @Test
     fun `null viewBox returns identity affine`() {
         val fit =
@@ -85,8 +51,6 @@ class ComposeContentFitTest {
             )
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f, actual = fit, label = "null viewBox")
     }
-
-    // ---- Fixture A: viewBox 0,0,100x50 into 200x200 --------------------------------
 
     // ContentScale.Fit: sf = min(2, 4) = (2, 2)
     // Center.align(IntSize(200,100), IntSize(200,200), LTR) = IntOffset(0, 50)
@@ -104,6 +68,8 @@ class ComposeContentFitTest {
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = 0f, f = 50f, actual = fit, label = "Fit+Center")
     }
 
+    // ---- null viewBox ---------------------------------------------------------------
+
     // ContentScale.Crop: sf = max(2, 4) = (4, 4)
     // Center.align(IntSize(400,200), IntSize(200,200), LTR) = IntOffset(-100, 0)
     // e = -100 - 0*4 = -100; f = 0 - 0*4 = 0
@@ -119,6 +85,8 @@ class ComposeContentFitTest {
             )
         assertAffine(a = 4f, b = 0f, c = 0f, d = 4f, e = -100f, f = 0f, actual = fit, label = "Crop+Center")
     }
+
+    // ---- Fixture A: viewBox 0,0,100x50 into 200x200 --------------------------------
 
     // ContentScale.FillBounds: sf = (200/100, 200/50) = (2, 4), non-uniform
     // Center.align(IntSize(200,200), IntSize(200,200), LTR) = IntOffset(0, 0)
@@ -169,8 +137,6 @@ class ComposeContentFitTest {
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 50f, f = 75f, actual = fit, label = "None+Center+LTR")
     }
 
-    // ---- Fixture B: FillWidth ≠ Fit probe (viewBox 0,0,100x50 → canvas 300x100) ---
-
     // ContentScale.FillWidth: sf = (300/100, 300/100) = (3, 3) — uniform to width
     // Center.align(IntSize(300,150), IntSize(300,100), LTR) = IntOffset(0, -25)
     // e = 0 - 0*3 = 0; f = -25 - 0*3 = -25
@@ -205,7 +171,7 @@ class ComposeContentFitTest {
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = 50f, f = 0f, actual = fit, label = "Fit+Center+B")
     }
 
-    // ---- RTL layout direction -------------------------------------------------------
+    // ---- Fixture B: FillWidth ≠ Fit probe (viewBox 0,0,100x50 → canvas 300x100) ---
 
     // ContentScale.None + TopStart in RTL:
     //   In RTL "start" is the right edge.
@@ -225,8 +191,6 @@ class ComposeContentFitTest {
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 100f, f = 0f, actual = fit, label = "None+TopStart+RTL")
     }
 
-    // ---- Non-zero viewBox origin -------------------------------------------------------
-
     // viewBox = Rect(10, 20, 100, 50), canvas = Size(200, 200)
     // ViewBox size is still 100×50 — same scale factors as Fixture A.
     // ContentScale.Fit + Center: sf = (2, 2)
@@ -243,5 +207,46 @@ class ComposeContentFitTest {
                 layoutDirection = LayoutDirection.Ltr,
             )
         assertAffine(a = 2f, b = 0f, c = 0f, d = 2f, e = -20f, f = 10f, actual = fit, label = "non-zero-origin")
+    }
+
+    // ---- RTL layout direction -------------------------------------------------------
+
+    private fun assertAffine(
+        a: Float,
+        b: Float,
+        c: Float,
+        d: Float,
+        e: Float,
+        f: Float,
+        actual: Affine,
+        label: String = "",
+    ) {
+        val pfx =
+            if (label.isEmpty()) {
+                ""
+            } else {
+                "[$label] "
+            }
+        assertClose(a, actual.a, "${pfx}a")
+        assertClose(b, actual.b, "${pfx}b")
+        assertClose(c, actual.c, "${pfx}c")
+        assertClose(d, actual.d, "${pfx}d")
+        assertClose(e, actual.e, "${pfx}e")
+        assertClose(f, actual.f, "${pfx}f")
+    }
+
+    // ---- Non-zero viewBox origin -------------------------------------------------------
+
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        message: String,
+    ) {
+        if (abs(expected - actual) > epsilon) {
+            fail(
+                "$message: expected <$expected> close to <$actual> within <$epsilon>" +
+                    " (diff=${abs(expected - actual)})",
+            )
+        }
     }
 }

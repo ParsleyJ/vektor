@@ -42,31 +42,6 @@ class SvgGradientTest {
     private val blue = Color.Resolved(0f, 0f, 1f, 1f)
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
-    /** A 200×100 viewBox doc holding [block]'s nodes, for resolution tests. */
-    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
-        }
-
-    private fun resolve(
-        doc: SvgDocument,
-        refId: String = "g",
-        bounds: Rect = Rect(10f, 20f, 40f, 30f),
-        alpha: Float = 1f,
-    ): ResolvedPaint {
-        val issues = mutableListOf<SvgIssue>()
-        val paint =
-            PaintProjection.projectPaint(
-                paint = Paint.Ref(refId),
-                currentColor = black,
-                alpha = alpha,
-                bounds = bounds,
-                references = ReferenceResolution(doc, emptySet(), { issues += it }),
-            )
-        assertTrue(issues.isEmpty(), "unexpected issues: $issues")
-        return paint
-    }
-
     @Test
     fun `both gradient nodes are SvgGradient`() {
         val linear = Build.linearGradient(id = "lin")
@@ -157,6 +132,31 @@ class SvgGradientTest {
         // userSpaceOnUse + the base's translate compose into the shader matrix;
         // the translate(5,0) inherited from the base must be present.
         assertEquals(transform, g.transform, "gradientTransform + userSpace units inherited across types")
+    }
+
+    /** A 200×100 viewBox doc holding [block]'s nodes, for resolution tests. */
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+        }
+
+    private fun resolve(
+        doc: SvgDocument,
+        refId: String = "g",
+        bounds: Rect = Rect(10f, 20f, 40f, 30f),
+        alpha: Float = 1f,
+    ): ResolvedPaint {
+        val issues = mutableListOf<SvgIssue>()
+        val paint =
+            PaintProjection.projectPaint(
+                paint = Paint.Ref(refId),
+                currentColor = black,
+                alpha = alpha,
+                bounds = bounds,
+                references = ReferenceResolution(doc, emptySet(), { issues += it }),
+            )
+        assertTrue(issues.isEmpty(), "unexpected issues: $issues")
+        return paint
     }
 }
 

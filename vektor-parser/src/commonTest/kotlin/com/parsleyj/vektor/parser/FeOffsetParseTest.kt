@@ -19,18 +19,6 @@ import kotlin.test.assertTrue
 class FeOffsetParseTest {
     // ---- Helpers --------------------------------------------------------
 
-    private suspend fun parseSingleOffset(svg: String): FilterPrimitive.Offset {
-        val result = VektorParser.parse(svg)
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return assertIs<FilterPrimitive.Offset>(filter.primitives.single())
-    }
-
-    // ---- dx and dy present -----------------------------------------------
-
     /**
      * `<feOffset dx="20" dy="40"/>` must parse to `Offset(dx=20f, dy=40f)`.
      */
@@ -44,6 +32,8 @@ class FeOffsetParseTest {
             assertFloatEquals(20f, offset.dx, message = "dx must be 20")
             assertFloatEquals(40f, offset.dy, message = "dy must be 40")
         }
+
+    // ---- dx and dy present -----------------------------------------------
 
     /**
      * `<feOffset/>` (no attributes) → `Offset(dx=0f, dy=0f)` per SVG §15.10
@@ -112,6 +102,16 @@ class FeOffsetParseTest {
             assertFloatEquals(0f, offsetDyOnly.dx, message = "absent dx must default to 0")
             assertFloatEquals(50f, offsetDyOnly.dy, message = "dy must be 50")
         }
+
+    private suspend fun parseSingleOffset(svg: String): FilterPrimitive.Offset {
+        val result = VektorParser.parse(svg)
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return assertIs<FilterPrimitive.Offset>(filter.primitives.single())
+    }
 }
 
 // ---------------------------------------------------------------------------

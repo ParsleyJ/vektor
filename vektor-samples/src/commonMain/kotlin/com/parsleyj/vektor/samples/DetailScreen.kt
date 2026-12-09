@@ -29,6 +29,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.Vektor
 
+private const val DETAIL_BODY_INSET_DP = 16
+private const val DETAIL_SECTION_GAP_DP = 16
+private const val TOP_BAR_INSET_DP = 4
+private const val TOP_BAR_TITLE_GAP_DP = 8
+private const val SVG_PREVIEW_HEIGHT_DP = 280
+private const val SOURCE_TOGGLE_INSET_DP = 8
+private const val SOURCE_PANEL_MAX_HEIGHT_DP = 240
+private const val SOURCE_PANEL_INSET_DP = 8
+
 /**
  * The detail view for one [Example]: a top bar (back button + title) over
  * the entry's body. Branches exhaustively on the sealed [Example]:
@@ -50,8 +59,8 @@ internal fun DetailScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(DETAIL_BODY_INSET_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(DETAIL_SECTION_GAP_DP.dp),
         ) {
             when (example) {
                 is SvgExample -> SvgExampleBody(example)
@@ -72,7 +81,7 @@ private fun DetailTopBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .padding(horizontal = TOP_BAR_INSET_DP.dp, vertical = TOP_BAR_INSET_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) {
@@ -81,7 +90,7 @@ private fun DetailTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = TOP_BAR_TITLE_GAP_DP.dp),
             )
         }
     }
@@ -97,7 +106,7 @@ private fun SvgExampleBody(example: SvgExample) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(280.dp)
+                .height(SVG_PREVIEW_HEIGHT_DP.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
@@ -133,14 +142,19 @@ private fun SourceSection(source: String) {
     var expanded by remember { mutableStateOf(value = false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = if (expanded) "▾ Hide source" else "▸ Show source",
+            text =
+                if (expanded) {
+                    "▾ Hide source"
+                } else {
+                    "▸ Show source"
+                },
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .clickable { expanded = !expanded }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = SOURCE_TOGGLE_INSET_DP.dp),
         )
         if (expanded) {
             Surface(
@@ -153,10 +167,10 @@ private fun SourceSection(source: String) {
                     fontFamily = FontFamily.Monospace,
                     modifier =
                         Modifier
-                            .heightIn(max = 240.dp)
+                            .heightIn(max = SOURCE_PANEL_MAX_HEIGHT_DP.dp)
                             .verticalScroll(rememberScrollState())
                             .horizontalScroll(rememberScrollState())
-                            .padding(8.dp),
+                            .padding(SOURCE_PANEL_INSET_DP.dp),
                 )
             }
         }

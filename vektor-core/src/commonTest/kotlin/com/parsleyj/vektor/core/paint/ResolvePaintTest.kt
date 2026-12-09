@@ -56,101 +56,6 @@ class ResolvePaintTest {
     // Convenience colours
     private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
 
-    /** Project a single rect with [style] and return the [PathLike]. */
-    private fun projectRect(style: Style): PathLike {
-        val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
-                }
-            }
-        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
-        return pathLikeOf(root.children.single())
-    }
-
-    /** Project a single circle with [style] and return the [PathLike]. */
-    private fun projectCircle(style: Style): PathLike {
-        val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    circle(cx = 0f, cy = 0f, r = 1f, style = style)
-                }
-            }
-        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
-        return pathLikeOf(root.children.single())
-    }
-
-    /** Narrow to [Container] without a cast, per the sealed-hierarchy house rule. */
-    private fun containerOf(node: Renderable): Container =
-        when (node) {
-            is Container -> node
-
-            is PathLike,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> fail("expected a Container, got ${node::class.simpleName}")
-        }
-
-    /** Narrow to [PathLike] without a cast, per the sealed-hierarchy house rule. */
-    private fun pathLikeOf(node: Renderable): PathLike =
-        when (node) {
-            is PathLike -> node
-
-            is Container,
-            is ImageLike,
-            is TextLike,
-            is SlotMarker,
-            -> fail("expected a PathLike, got ${node::class.simpleName}")
-        }
-
-    /** Narrow to [ResolvedPaint.Solid] without a cast. */
-    private fun solidOf(paint: ResolvedPaint): ResolvedPaint.Solid =
-        when (paint) {
-            is ResolvedPaint.Solid -> paint
-
-            ResolvedPaint.None,
-            is ResolvedPaint.Linear,
-            is ResolvedPaint.Radial,
-            is ResolvedPaint.Pattern,
-            -> fail("expected ResolvedPaint.Solid, got $paint")
-        }
-
-    /** Narrow to [ResolvedPaint.Linear] without a cast. */
-    private fun linearOf(paint: ResolvedPaint): ResolvedPaint.Linear =
-        when (paint) {
-            is ResolvedPaint.Linear -> paint
-
-            ResolvedPaint.None,
-            is ResolvedPaint.Radial,
-            is ResolvedPaint.Solid,
-            is ResolvedPaint.Pattern,
-            -> fail("expected ResolvedPaint.Linear, got $paint")
-        }
-
-    /** Project one rect that references a defs linear gradient by [refId]. */
-    private fun projectRectWithGradient(
-        style: Style,
-        refId: String,
-    ): PathLike {
-        val doc =
-            Build.document {
-                svg(viewBox = null) {
-                    defs {
-                        linearGradient(id = refId) {
-                            stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
-                            stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
-                        }
-                    }
-                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
-                }
-            }
-        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
-        return pathLikeOf(root.children.single())
-    }
-
-    // ========== RESOLVE FILL ==================================================
-
     @Test
     fun `Solid fill with fillOpacity and opacity premultiplied into color alpha`() {
         // fill=Solid(red a=1), fillOpacity=0.5, opacity=0.5 → leaf.fill == Solid(red a=0.25)
@@ -267,6 +172,8 @@ class ResolvePaintTest {
         assertEquals(green.b, fill.color.b, "b must resolve to green.b")
     }
 
+    // ========== RESOLVE FILL ==================================================
+
     /** @covers SVG11.11.3.02 */
     @Test
     fun `fillRule unset defaults to NonZero`() {
@@ -288,8 +195,6 @@ class ResolvePaintTest {
             "explicitly set EvenOdd fillRule must be preserved",
         )
     }
-
-    // ========== RESOLVE STROKE ================================================
 
     @Test
     fun `no stroke set anywhere yields null stroke`() {
@@ -387,6 +292,8 @@ class ResolvePaintTest {
         val leaf = projectCircle(style)
         assertNull(leaf.stroke, "strokeWidth=-2 must resolve to null (non-positive = no stroke)")
     }
+
+    // ========== RESOLVE STROKE ================================================
 
     @Test
     fun `even-length dash array is preserved unchanged`() {
@@ -519,8 +426,6 @@ class ResolvePaintTest {
         assertEquals(green.b, paint.color.b, "b must match green.b")
     }
 
-    // ========== BOUNDS OUTSET =================================================
-
     @Test
     fun `bounds are outset by half strokeWidth when stroked`() {
         // rect 10..40 × 10..30, strokeWidth=4 → bounds Rect(8, 8, 34, 24)
@@ -549,8 +454,6 @@ class ResolvePaintTest {
         )
     }
 
-    // ========== PIPELINE E2E ==================================================
-
     @Test
     fun `renderTree with inheriting cascade delivers fill to leaf`() {
         // VektorPipeline.renderTree(Build.document { svg(style fill=red) { circle(unset) } })
@@ -574,5 +477,102 @@ class ResolvePaintTest {
         assertEquals(0f, fill.color.g, "fill color must be red (g=0)")
         assertEquals(0f, fill.color.b, "fill color must be red (b=0)")
         assertCloseTo(1f, fill.color.a, message = "fill alpha must be 1 (no opacity reduction)")
+    }
+
+    /** Project a single rect with [style] and return the [PathLike]. */
+    private fun projectRect(style: Style): PathLike {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+                }
+            }
+        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
+        return pathLikeOf(root.children.single())
+    }
+
+    /** Project a single circle with [style] and return the [PathLike]. */
+    private fun projectCircle(style: Style): PathLike {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    circle(cx = 0f, cy = 0f, r = 1f, style = style)
+                }
+            }
+        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
+        return pathLikeOf(root.children.single())
+    }
+
+    /** Narrow to [Container] without a cast, per the sealed-hierarchy house rule. */
+    private fun containerOf(node: Renderable): Container =
+        when (node) {
+            is Container -> node
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> fail("expected a Container, got ${node::class.simpleName}")
+        }
+
+    /** Narrow to [PathLike] without a cast, per the sealed-hierarchy house rule. */
+    private fun pathLikeOf(node: Renderable): PathLike =
+        when (node) {
+            is PathLike -> node
+
+            is Container,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> fail("expected a PathLike, got ${node::class.simpleName}")
+        }
+
+    // ========== BOUNDS OUTSET =================================================
+
+    /** Narrow to [ResolvedPaint.Solid] without a cast. */
+    private fun solidOf(paint: ResolvedPaint): ResolvedPaint.Solid =
+        when (paint) {
+            is ResolvedPaint.Solid -> paint
+
+            ResolvedPaint.None,
+            is ResolvedPaint.Linear,
+            is ResolvedPaint.Radial,
+            is ResolvedPaint.Pattern,
+            -> fail("expected ResolvedPaint.Solid, got $paint")
+        }
+
+    /** Narrow to [ResolvedPaint.Linear] without a cast. */
+    private fun linearOf(paint: ResolvedPaint): ResolvedPaint.Linear =
+        when (paint) {
+            is ResolvedPaint.Linear -> paint
+
+            ResolvedPaint.None,
+            is ResolvedPaint.Radial,
+            is ResolvedPaint.Solid,
+            is ResolvedPaint.Pattern,
+            -> fail("expected ResolvedPaint.Linear, got $paint")
+        }
+
+    // ========== PIPELINE E2E ==================================================
+
+    /** Project one rect that references a defs linear gradient by [refId]. */
+    private fun projectRectWithGradient(
+        style: Style,
+        refId: String,
+    ): PathLike {
+        val doc =
+            Build.document {
+                svg(viewBox = null) {
+                    defs {
+                        linearGradient(id = refId) {
+                            stop(0f, Color.Resolved(1f, 0f, 0f, 1f))
+                            stop(1f, Color.Resolved(0f, 0f, 1f, 1f))
+                        }
+                    }
+                    rect(x = 10f, y = 10f, width = 30f, height = 20f, style = style)
+                }
+            }
+        val root = containerOf(pg(doc, { false }, null, NoopIssueSink).single())
+        return pathLikeOf(root.children.single())
     }
 }

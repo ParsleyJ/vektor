@@ -20,18 +20,6 @@ import kotlin.test.assertTrue
 class FeFloodParseTest {
     // ---- Helper ---------------------------------------------------------------
 
-    private suspend fun parseSingleFlood(svg: String): FilterPrimitive.Flood {
-        val result = VektorParser.parse(svg)
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return assertIs<FilterPrimitive.Flood>(filter.primitives.single())
-    }
-
-    // ---- Default: no attributes → opaque black -------------------------------
-
     /**
      * `<feFlood/>` with no attributes must default to
      * [Color.Resolved](0,0,0,1) and opacity 1 — the SVG default (§15.12 lacuna).
@@ -48,7 +36,7 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodOpacity, message = "default flood-opacity must be 1")
         }
 
-    // ---- Named color ------------------------------------------------------------
+    // ---- Default: no attributes → opaque black -------------------------------
 
     /**
      * `<feFlood flood-color="seagreen"/>` must parse to the CSS named color
@@ -77,7 +65,7 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodColor.a, message = "seagreen: alpha must be 1 (fully opaque)")
         }
 
-    // ---- Hex color -------------------------------------------------------------
+    // ---- Named color ------------------------------------------------------------
 
     /**
      * `<feFlood flood-color="#008000"/>` must parse to
@@ -100,7 +88,7 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodColor.a, message = "hex #008000: alpha must be 1")
         }
 
-    // ---- HSLA color with baked alpha -------------------------------------------
+    // ---- Hex color -------------------------------------------------------------
 
     /**
      * `<feFlood flood-color="hsla(120,100%,25%,0.5)"/>` must parse to
@@ -128,7 +116,7 @@ class FeFloodParseTest {
             )
         }
 
-    // ---- currentColor → black ------------------------------------------------
+    // ---- HSLA color with baked alpha -------------------------------------------
 
     /**
      * `<feFlood flood-color="currentColor"/>` must fall back to opaque black
@@ -149,7 +137,7 @@ class FeFloodParseTest {
             )
         }
 
-    // ---- Decimal flood-opacity -------------------------------------------------
+    // ---- currentColor → black ------------------------------------------------
 
     /**
      * `<feFlood flood-opacity="0.5"/>` must parse to floodOpacity=0.5.
@@ -164,7 +152,7 @@ class FeFloodParseTest {
             assertCloseTo(0.5f, f.floodOpacity, message = "flood-opacity=\"0.5\" must parse to 0.5f")
         }
 
-    // ---- Percentage flood-opacity ---------------------------------------------
+    // ---- Decimal flood-opacity -------------------------------------------------
 
     /**
      * `<feFlood flood-opacity="50%"/>` must parse to floodOpacity=0.5.
@@ -179,7 +167,7 @@ class FeFloodParseTest {
             assertCloseTo(0.5f, f.floodOpacity, message = "flood-opacity=\"50%\" must parse to 0.5f")
         }
 
-    // ---- flood-opacity > 1 is clamped ---------------------------------------
+    // ---- Percentage flood-opacity ---------------------------------------------
 
     /**
      * `<feFlood flood-opacity="1.5"/>` with no color override must clamp to 1.0.
@@ -194,7 +182,7 @@ class FeFloodParseTest {
             assertCloseTo(1f, f.floodOpacity, message = "flood-opacity=\"1.5\" must clamp to 1.0")
         }
 
-    // ---- Absent flood-opacity → 1 -------------------------------------------
+    // ---- flood-opacity > 1 is clamped ---------------------------------------
 
     /**
      * `<feFlood/>` with no `flood-opacity` attribute must default to 1.
@@ -205,6 +193,18 @@ class FeFloodParseTest {
             val f = parseSingleFlood("""<svg><filter id="f"><feFlood/></filter></svg>""")
             assertCloseTo(1f, f.floodOpacity, message = "absent flood-opacity must default to 1f")
         }
+
+    // ---- Absent flood-opacity → 1 -------------------------------------------
+
+    private suspend fun parseSingleFlood(svg: String): FilterPrimitive.Flood {
+        val result = VektorParser.parse(svg)
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return assertIs<FilterPrimitive.Flood>(filter.primitives.single())
+    }
 }
 
 // ---------------------------------------------------------------------------

@@ -33,78 +33,6 @@ class RenderableWalkTest {
     private val emptyPath = PathData(persistentListOf())
     private val anyFill: ResolvedPaint = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
-    private fun leafPath(ctm: Affine = Affine.identity()): PathLike =
-        PathLike(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            path = emptyPath,
-            fill = anyFill,
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = Rect(0f, 0f, 10f, 10f),
-        )
-
-    private fun leafImage(ctm: Affine = Affine.identity()): ImageLike =
-        ImageLike(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            source = ImageRef.Unresolved("about:blank"),
-            dst = Rect(0f, 0f, 10f, 10f),
-        )
-
-    private fun textStyle(): ResolvedTextStyle =
-        ResolvedTextStyle(
-            fontFamily = null,
-            fontSize = 12f,
-            fontWeight = 400,
-            fontStyle = FontStyle.NORMAL,
-            textAnchor = TextAnchor.START,
-            fill = Color.Resolved(0f, 0f, 0f, 1f),
-        )
-
-    private fun leafText(ctm: Affine = Affine.identity()): TextLike =
-        TextLike(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            anchor = Point(0f, 0f),
-            runs = persistentListOf(ResolvedTextRun(content = "x", style = textStyle())),
-            textAnchor = TextAnchor.START,
-            localBounds = Rect(0f, 0f, 10f, 10f),
-        )
-
-    private fun leafSlot(ctm: Affine = Affine.identity()): SlotMarker =
-        SlotMarker(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            bounds = Rect(0f, 0f, 10f, 10f),
-            node = SvgCircle(nodeId = NodeId.mint(), cx = 0f, cy = 0f, r = 1f),
-            underlyingKind = SlotUnderlyingKind.Geometry,
-        )
-
-    private fun container(
-        children: ImmutableList<Renderable>,
-        ctm: Affine = Affine.identity(),
-        mask: MaskSpec? = null,
-    ): Container =
-        Container(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            children = children,
-            bounds = Rect(0f, 0f, 10f, 10f),
-            mask = mask,
-        )
-
-    private fun variantName(node: Renderable): String =
-        when (node) {
-            is PathLike -> "PathLike"
-            is Container -> "Container"
-            is ImageLike -> "ImageLike"
-            is TextLike -> "TextLike"
-            is SlotMarker -> "SlotMarker"
-        }
-
-    // ---- T1: depth-first, document order, parent before children, all five variants ----
-
     @Test
     fun `walk visits depth-first in document order with parent before its own children`() {
         val pathLeaf = leafPath()
@@ -143,8 +71,6 @@ class RenderableWalkTest {
         )
     }
 
-    // ---- T2: absolute ctm composition across nested containers, roots seed from parentCtm ----
-
     @Test
     fun `walk composes absolute ctm across nested containers starting from the given parentCtm`() {
         val leaf = leafPath(ctm = Affine.translate(1f, 1f))
@@ -165,8 +91,6 @@ class RenderableWalkTest {
         assertEquals(expectedLeafAbs, absByNode[leaf.nodeId], "abs = parent0 * ... * node.ctm all the way down")
     }
 
-    // ---- T3: walk never descends into mask content ----
-
     @Test
     fun `walk does not descend into mask content`() {
         val maskChild = leafSlot()
@@ -181,8 +105,6 @@ class RenderableWalkTest {
         assertTrue(ordinaryChild in visited, "walk must still visit the container's ordinary children")
         assertFalse(maskChild in visited, "walk must never descend into Container.mask.content")
     }
-
-    // ---- T4: anyNode short-circuits on first match ----
 
     @Test
     fun `anyNode returns true on the first matching node`() {
@@ -212,8 +134,6 @@ class RenderableWalkTest {
         assertEquals(listOf<Renderable>(n0, n1), tested, "anyNode must short-circuit: n2 (after the match) must never be tested")
     }
 
-    // ---- T5: anyNode finds nested matches; false with no match ----
-
     @Test
     fun `anyNode finds a match nested inside a container`() {
         val target = leafPath()
@@ -222,6 +142,8 @@ class RenderableWalkTest {
 
         assertTrue(root.anyNode { it.nodeId == target.nodeId }, "anyNode must descend into Container.children to find a nested match")
     }
+
+    // ---- T1: depth-first, document order, parent before children, all five variants ----
 
     @Test
     fun `anyNode tests every node in an all-leaf tree and returns false when none match`() {
@@ -237,8 +159,6 @@ class RenderableWalkTest {
         assertEquals(root, tested, "anyNode must test every node of an all-leaf tree before concluding there is no match")
         assertFalse(found, "anyNode must return false when no node satisfies the predicate")
     }
-
-    // ---- T6: anyNode never descends into mask content ----
 
     @Test
     fun `anyNode does not descend into mask content`() {
@@ -259,7 +179,7 @@ class RenderableWalkTest {
         assertFalse(found, "anyNode must never search inside Container.mask.content, so it cannot match the hidden node")
     }
 
-    // ---- T7: forEachNode descends mask content only when opted in ----
+    // ---- T2: absolute ctm composition across nested containers, roots seed from parentCtm ----
 
     @Test
     fun `forEachNode does not visit mask content by default but always visits ordinary children`() {
@@ -276,6 +196,8 @@ class RenderableWalkTest {
         assertTrue(ordinaryChild in visited, "forEachNode must always visit ordinary Container.children")
     }
 
+    // ---- T3: walk never descends into mask content ----
+
     @Test
     fun `forEachNode visits mask content when descendMaskContent is true`() {
         val maskChild = leafSlot()
@@ -290,4 +212,82 @@ class RenderableWalkTest {
         assertTrue(maskChild in visited, "forEachNode(descendMaskContent = true) must visit mask content")
         assertTrue(ordinaryChild in visited, "children must always be visited regardless of descendMaskContent")
     }
+
+    // ---- T4: anyNode short-circuits on first match ----
+
+    private fun leafPath(ctm: Affine = Affine.identity()): PathLike =
+        PathLike(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            path = emptyPath,
+            fill = anyFill,
+            fillRule = FillRule.NonZero,
+            stroke = null,
+            bounds = Rect(0f, 0f, 10f, 10f),
+        )
+
+    private fun leafImage(ctm: Affine = Affine.identity()): ImageLike =
+        ImageLike(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            source = ImageRef.Unresolved("about:blank"),
+            dst = Rect(0f, 0f, 10f, 10f),
+        )
+
+    // ---- T5: anyNode finds nested matches; false with no match ----
+
+    private fun textStyle(): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = 12f,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
+            fill = Color.Resolved(0f, 0f, 0f, 1f),
+        )
+
+    private fun leafText(ctm: Affine = Affine.identity()): TextLike =
+        TextLike(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            anchor = Point(0f, 0f),
+            runs = persistentListOf(ResolvedTextRun(content = "x", style = textStyle())),
+            textAnchor = TextAnchor.START,
+            localBounds = Rect(0f, 0f, 10f, 10f),
+        )
+
+    // ---- T6: anyNode never descends into mask content ----
+
+    private fun leafSlot(ctm: Affine = Affine.identity()): SlotMarker =
+        SlotMarker(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            bounds = Rect(0f, 0f, 10f, 10f),
+            node = SvgCircle(nodeId = NodeId.mint(), cx = 0f, cy = 0f, r = 1f),
+            underlyingKind = SlotUnderlyingKind.Geometry,
+        )
+
+    // ---- T7: forEachNode descends mask content only when opted in ----
+
+    private fun container(
+        children: ImmutableList<Renderable>,
+        ctm: Affine = Affine.identity(),
+        mask: MaskSpec? = null,
+    ): Container =
+        Container(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            children = children,
+            bounds = Rect(0f, 0f, 10f, 10f),
+            mask = mask,
+        )
+
+    private fun variantName(node: Renderable): String =
+        when (node) {
+            is PathLike -> "PathLike"
+            is Container -> "Container"
+            is ImageLike -> "ImageLike"
+            is TextLike -> "TextLike"
+            is SlotMarker -> "SlotMarker"
+        }
 }

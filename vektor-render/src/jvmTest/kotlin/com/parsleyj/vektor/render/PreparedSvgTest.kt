@@ -56,22 +56,6 @@ class PreparedSvgTest {
 
     private val green = VektorColor.Resolved(0f, 1f, 0f, 1f)
 
-    /** A one-shape doc: a centred green circle in a 100×100 viewBox. */
-    private fun greenCircleDoc(circleId: String? = null): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(
-                    cx = 50f,
-                    cy = 50f,
-                    r = 30f,
-                    style = Style(fill = Paint.Solid(green)),
-                    id = circleId,
-                )
-            }
-        }
-
-    // ---- T1: prepareSvg projects the loaded document ------------------------
-
     @Test
     fun `prepareSvg produces the non-empty viewBox-space projection of the document`() {
         val doc = greenCircleDoc()
@@ -91,7 +75,7 @@ class PreparedSvgTest {
         assertEquals(doc.root.viewBox, prepared.viewBox, "prepared viewBox must be the resolved root's viewBox")
     }
 
-    // ---- T2: prepareSvgUnloaded projects synchronously, no asset load -------
+    // ---- T1: prepareSvg projects the loaded document ------------------------
 
     @Test
     fun `prepareSvgUnloaded produces the synchronous projection of the unloaded document`() {
@@ -108,7 +92,7 @@ class PreparedSvgTest {
         assertEquals(doc.root.viewBox, prepared.viewBox, "prepared viewBox must be the root's viewBox")
     }
 
-    // ---- T2b: isSlot flows through the seam into projection -----------------
+    // ---- T2: prepareSvgUnloaded projects synchronously, no asset load -------
 
     @Test
     fun `prepareSvg threads isSlot into projection so matched nodes become slot markers`() {
@@ -127,7 +111,7 @@ class PreparedSvgTest {
         )
     }
 
-    // ---- T3: PreparedSvg.draw renders the tree (pixel pin) ------------------
+    // ---- T2b: isSlot flows through the seam into projection -----------------
 
     @Test
     fun `draw maps the tree by fit and renders the shape into the canvas`() {
@@ -152,7 +136,7 @@ class PreparedSvgTest {
         )
     }
 
-    // ---- T4: canvasTree(fit) is the toCanvas projection ---------------------
+    // ---- T3: PreparedSvg.draw renders the tree (pixel pin) ------------------
 
     @Test
     fun `canvasTree applies fit and equals the tree's toCanvas projection`() {
@@ -169,6 +153,22 @@ class PreparedSvgTest {
             "canvasTree(fit) must equal VektorPipeline.toCanvas(tree, fit)",
         )
     }
+
+    // ---- T4: canvasTree(fit) is the toCanvas projection ---------------------
+
+    /** A one-shape doc: a centred green circle in a 100×100 viewBox. */
+    private fun greenCircleDoc(circleId: String? = null): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(
+                    cx = 50f,
+                    cy = 50f,
+                    r = 30f,
+                    style = Style(fill = Paint.Solid(green)),
+                    id = circleId,
+                )
+            }
+        }
 
     // ---- helpers ------------------------------------------------------------
 

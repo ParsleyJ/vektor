@@ -165,7 +165,12 @@ private fun isParserNameArgument(
                 null
             }
         }
-    val elementNameIndex = if (receiver == null) 1 else 0
+    val elementNameIndex =
+        if (receiver == null) {
+            1
+        } else {
+            0
+        }
     if (elementNameParameter != null && argument.isArgument(call, elementNameParameter, elementNameIndex)) {
         return true
     }
@@ -194,7 +199,15 @@ private fun isParserNameArgument(
     if (table != property.initializer || table.calleeExpression?.text != "listOf") {
         return false
     }
-    return argument.isArgument(call, if (file == "StyleAttributeReader") "cssName" else "name", 0) &&
+    return argument.isArgument(
+        call,
+        if (file == "StyleAttributeReader") {
+            "cssName"
+        } else {
+            "name"
+        },
+        0,
+    ) &&
         when (file) {
             "ElementHandlers" -> property.isTopLevel && property.name == "elementHandlersList" && callee == "ElementHandler"
             "FilterHandlers" -> property.isTopLevel && property.name == "filterPrimitiveHandlersList" && callee == "FilterPrimitiveHandler"

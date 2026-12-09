@@ -46,21 +46,6 @@ class ShapeProjectionTest {
     private val pg = BasicShapesProjectGeometry()
     private val k = BasicShapesProjectGeometry.KAPPA
 
-    private fun projectSingle(block: context(ContainerScope) () -> Unit): PathLike {
-        val doc = Build.document { svg(viewBox = null) { block() } }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
-        assertEquals(1, root.children.size, "expected exactly one projected leaf")
-        return root.children[0] as? PathLike ?: fail("child should be a PathLike")
-    }
-
-    private fun projectNothing(block: context(ContainerScope) () -> Unit) {
-        val doc = Build.document { svg(viewBox = null) { block() } }
-        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
-        assertEquals(0, root.children.size, "expected no projected leaves")
-    }
-
-    // ---- rect -----------------------------------------------------------
-
     /** @covers SVG11.9.2.09 */
     @Test
     fun `sharp rect projects to a 4-corner closed path`() {
@@ -110,6 +95,8 @@ class ShapeProjectionTest {
         assertEquals(PathCommand.Close, c[9])
         assertEquals(Rect(0f, 0f, 100f, 60f), leaf.bounds)
     }
+
+    // ---- rect -----------------------------------------------------------
 
     /** @covers SVG11.9.2.07, SVG11.9.2.08 */
     @Test
@@ -163,8 +150,6 @@ class ShapeProjectionTest {
         projectNothing { rect(x = 0f, y = 0f, width = 10f, height = -1f) }
     }
 
-    // ---- ellipse --------------------------------------------------------
-
     @Test
     fun `ellipse projects to the 4-cubic approximation`() {
         val leaf = projectSingle { ellipse(cx = 50f, cy = 40f, rx = 20f, ry = 10f) }
@@ -201,7 +186,7 @@ class ShapeProjectionTest {
         projectNothing { ellipse(cx = 0f, cy = 0f, rx = 10f, ry = 0f) }
     }
 
-    // ---- ellipse SVG2 negative-radius auto-mirroring ----------------------
+    // ---- ellipse --------------------------------------------------------
 
     /**
      * SVG2 §10.4: a negative radius value is invalid. When one radius is
@@ -238,6 +223,8 @@ class ShapeProjectionTest {
         assertEquals(Rect(20f, 20f, 160f, 160f), leaf.bounds)
     }
 
+    // ---- ellipse SVG2 negative-radius auto-mirroring ----------------------
+
     @Test
     fun `ellipse with both radii negative projects to nothing`() {
         // negative-rx-and-ry-attributes.svg: rx=-80 ry=-60
@@ -245,8 +232,6 @@ class ShapeProjectionTest {
         // resvg score 100 (blank-vs-blank) confirms this.
         projectNothing { ellipse(cx = 90f, cy = 100f, rx = -80f, ry = -60f) }
     }
-
-    // ---- line -----------------------------------------------------------
 
     @Test
     fun `line projects to MoveTo plus LineTo with endpoint AABB bounds`() {
@@ -260,8 +245,6 @@ class ShapeProjectionTest {
         )
         assertEquals(Rect(10f, 10f, 20f, 40f), leaf.bounds)
     }
-
-    // ---- polygon / polyline ----------------------------------------------
 
     @Test
     fun `polygon projects to a closed point chain`() {
@@ -281,6 +264,8 @@ class ShapeProjectionTest {
         assertEquals(Rect(0f, 0f, 10f, 8f), leaf.bounds)
     }
 
+    // ---- line -----------------------------------------------------------
+
     @Test
     fun `polyline projects to an open point chain`() {
         val leaf =
@@ -297,13 +282,13 @@ class ShapeProjectionTest {
         )
     }
 
+    // ---- polygon / polyline ----------------------------------------------
+
     @Test
     fun `points lists with fewer than two points project to nothing`() {
         projectNothing { polygon(points = persistentListOf(Point(1f, 1f))) }
         projectNothing { polyline(points = persistentListOf()) }
     }
-
-    // ---- paint resolution -------------------------------------------------
 
     @Test
     fun `unset fill resolves to the initial solid black`() {
@@ -340,7 +325,7 @@ class ShapeProjectionTest {
         )
     }
 
-    // ---- a11y nodes --------------------------------------------------------
+    // ---- paint resolution -------------------------------------------------
 
     /** @covers SVG11.5.4.01 */
     @Test
@@ -366,5 +351,20 @@ class ShapeProjectionTest {
         doc.walk { walked.add(it) }
         assertTrue(walked.contains(t), "title should be reachable via walk()")
         assertEquals(t, doc.findById(t.nodeId))
+    }
+
+    // ---- a11y nodes --------------------------------------------------------
+
+    private fun projectSingle(block: context(ContainerScope) () -> Unit): PathLike {
+        val doc = Build.document { svg(viewBox = null) { block() } }
+        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        assertEquals(1, root.children.size, "expected exactly one projected leaf")
+        return root.children[0] as? PathLike ?: fail("child should be a PathLike")
+    }
+
+    private fun projectNothing(block: context(ContainerScope) () -> Unit) {
+        val doc = Build.document { svg(viewBox = null) { block() } }
+        val root = pg(doc, { false }, null, NoopIssueSink).single() as Container
+        assertEquals(0, root.children.size, "expected no projected leaves")
     }
 }

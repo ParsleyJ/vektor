@@ -55,7 +55,13 @@ internal class FontResolverCompositionTest {
             setContent {
                 Vektor(
                     doc,
-                    Modifier.size(if (alternate.value) 61.dp else 60.dp),
+                    Modifier.size(
+                        if (alternate.value) {
+                            61.dp
+                        } else {
+                            60.dp
+                        },
+                    ),
                     fontResolver = remember { RecordingResolver() },
                     onIssue = issues::add,
                 )
@@ -176,12 +182,6 @@ internal class FontResolverCompositionTest {
         }
     }
 
-    private companion object {
-        /** Solid-red 8×8 PNG. */
-        const val RED_PNG: String =
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
-    }
-
     private fun nestedImageDocument(): SvgDocument {
         val inner =
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"60\" viewBox=\"0 0 60 60\">" +
@@ -202,6 +202,12 @@ internal class FontResolverCompositionTest {
         }
 
     private fun List<SvgIssue>.fontWarnings(): List<SvgIssue> = filter { it.severity == Severity.Warning && "font-family" in it.message }
+
+    private companion object {
+        /** Solid-red 8×8 PNG. */
+        const val RED_PNG: String =
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC"
+    }
 
     private class RecordingResolver : FontResolver {
         internal val calls = mutableListOf<Triple<String, FontWeight, FontStyle>>()

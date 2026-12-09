@@ -40,6 +40,8 @@ class ImageAssetsTest {
 
     // ---- DataUriAssetResolver --------------------------------------------------
 
+    private val pg = BasicShapesProjectGeometry()
+
     @Test
     fun `base64 data uri round-trips to the encoded bytes`() =
         runTest {
@@ -108,17 +110,6 @@ class ImageAssetsTest {
             assertEquals(0x89.toByte(), bytes[0]) // PNG magic byte survives
         }
 
-    @Test
-    fun `chain returns the first non-null resolution`() =
-        runTest {
-            val never = AssetResolver { null }
-            val bytes = "hit".encodeToByteArray()
-            val always = AssetResolver { bytes }
-            assertSame(bytes, never.chain(always).resolve("x"))
-            assertSame(bytes, always.chain(never).resolve("x"))
-            assertNull(never.chain(never).resolve("x"))
-        }
-
     // ---- loadAssets -------------------------------------------------------------
 
     /**
@@ -133,17 +124,16 @@ class ImageAssetsTest {
         val bytes: ByteArray,
     ) : ImageRef.CustomKey
 
-    private fun stubDecoder(
-        width: Int = 8,
-        height: Int = 8,
-    ) = object : ImageDecoder {
-        var calls = 0
-
-        override suspend fun decode(bytes: ByteArray): DecodedImage? {
-            calls++
-            return DecodedImage(width, height, StubKey(bytes))
+    @Test
+    fun `chain returns the first non-null resolution`() =
+        runTest {
+            val never = AssetResolver { null }
+            val bytes = "hit".encodeToByteArray()
+            val always = AssetResolver { bytes }
+            assertSame(bytes, never.chain(always).resolve("x"))
+            assertSame(bytes, always.chain(never).resolve("x"))
+            assertNull(never.chain(never).resolve("x"))
         }
-    }
 
     @Test
     fun `loadAssets resolves a data-uri image in place`() =
@@ -266,13 +256,6 @@ class ImageAssetsTest {
 
     // ---- projection ---------------------------------------------------------------
 
-    private val pg = BasicShapesProjectGeometry()
-
-    private fun resolvedImage(
-        width: Int = 8,
-        height: Int = 8,
-    ): ImageRef.Resolved = ImageRef.Resolved(StubKey(ByteArray(0)), width, height)
-
     @Test
     fun `a resolved image projects to an ImageLike with the declared dst`() {
         lateinit var node: SvgImage
@@ -358,12 +341,6 @@ class ImageAssetsTest {
         assertEquals(1, root.children.size, "only the rect renders")
         assertTrue(issues.isNotEmpty())
     }
-
-    // ---- tile <image> asset loading (STR-7 / #187) ---------------------------------
-    //
-    // The tests below pin that loadAssets reaches a tile SvgImage: doc.walk()
-    // recurses into SvgPattern.tile, and tile nodes are reachable by NodeId for
-    // the in-place attribute update.
 
     @Test
     fun `loadAssets resolves an image inside a pattern tile`() =
@@ -462,4 +439,27 @@ class ImageAssetsTest {
             )
             assertEquals(1, decoder.calls, "decoder must be called once for the nested tile image")
         }
+
+    // ---- tile <image> asset loading (STR-7 / #187) ---------------------------------
+    //
+    // The tests below pin that loadAssets reaches a tile SvgImage: doc.walk()
+    // recurses into SvgPattern.tile, and tile nodes are reachable by NodeId for
+    // the in-place attribute update.
+
+    private fun stubDecoder(
+        width: Int = 8,
+        height: Int = 8,
+    ) = object : ImageDecoder {
+        var calls = 0
+
+        override suspend fun decode(bytes: ByteArray): DecodedImage? {
+            calls++
+            return DecodedImage(width, height, StubKey(bytes))
+        }
+    }
+
+    private fun resolvedImage(
+        width: Int = 8,
+        height: Int = 8,
+    ): ImageRef.Resolved = ImageRef.Resolved(StubKey(ByteArray(0)), width, height)
 }

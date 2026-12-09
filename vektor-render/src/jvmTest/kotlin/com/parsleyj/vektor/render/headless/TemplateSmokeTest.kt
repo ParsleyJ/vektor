@@ -141,7 +141,11 @@ private fun swapTemplate(
     swapText: Boolean = true,
 ): SvgDocument {
     val newTitle =
-        if (swapText) doc.set("text-title", SvgText.Runs, persistentListOf(SvgTextRun.Text("Swapped Title"))) else doc
+        if (swapText) {
+            doc.set("text-title", SvgText.Runs, persistentListOf(SvgTextRun.Text("Swapped Title")))
+        } else {
+            doc
+        }
     val bgStyle = newTitle.get("color-bg", Attributes.Style)
     val newColor = newTitle.set("color-bg", Attributes.Style, bgStyle.copy(fill = Paint.Solid(PaintColor.Resolved(0.2f, 0.65f, 0.35f, 1f))))
     return newColor.set("photo-main", SvgImage.Href, ImageRef.Unresolved(YELLOW_PNG_DATA_URI))

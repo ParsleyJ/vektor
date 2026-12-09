@@ -28,7 +28,11 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
         val body = clause.catchBody as? KtBlockExpression
         val isBroad = importedName(source, type).substringAfterLast('.') in setOf("Exception", "Throwable")
         listOfNotNull(
-            if (body != null && body.statements.isEmpty()) Finding(clause, "empty-catch", type) else null,
+            if (body != null && body.statements.isEmpty()) {
+                Finding(clause, "empty-catch", type)
+            } else {
+                null
+            },
             if (isBroad && source.path !in broadCatchBoundaries && !isNestedSvgParseBoundary(source, clause, type)) {
                 Finding(clause, "broad-catch", type)
             } else {

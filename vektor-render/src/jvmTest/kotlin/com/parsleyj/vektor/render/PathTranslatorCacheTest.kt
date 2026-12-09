@@ -14,11 +14,6 @@ import kotlin.test.assertSame
  * evicts the coldest entry.
  */
 class PathTranslatorCacheTest {
-    private fun pathDataAt(x: Float): PathData =
-        PathData(
-            persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
-        )
-
     @Test
     fun `same path data yields the same translated instance`() {
         val translator = PathTranslator()
@@ -56,4 +51,9 @@ class PathTranslatorCacheTest {
         translator.translate(pathDataAt(9999f))
         assertSame(warmPath, translator.translate(keptWarm), "hit must refresh recency")
     }
+
+    private fun pathDataAt(x: Float): PathData =
+        PathData(
+            persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
+        )
 }

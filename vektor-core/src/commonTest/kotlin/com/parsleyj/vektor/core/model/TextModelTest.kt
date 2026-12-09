@@ -99,12 +99,6 @@ class TextModelTest {
 
     // ---- projection flattening ----------------------------------------------------
 
-    private fun projectText(doc: SvgDocument): TextLike {
-        val cascaded = cascade(doc, NoopIssueSink)
-        val root = assertIs<Container>(pg(cascaded, { false }, null, NoopIssueSink).single())
-        return assertIs<TextLike>(root.children.single())
-    }
-
     @Test
     fun `tspan tree flattens in document order with folded styles`() {
         val doc =
@@ -231,5 +225,11 @@ class TextModelTest {
                 .single()
                 .style.textAnchor == TextAnchor.MIDDLE,
         )
+    }
+
+    private fun projectText(doc: SvgDocument): TextLike {
+        val cascaded = cascade(doc, NoopIssueSink)
+        val root = assertIs<Container>(pg(cascaded, { false }, null, NoopIssueSink).single())
+        return assertIs<TextLike>(root.children.single())
     }
 }

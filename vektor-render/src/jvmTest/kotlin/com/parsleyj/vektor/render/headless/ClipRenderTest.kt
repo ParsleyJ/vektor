@@ -29,23 +29,6 @@ import kotlin.test.assertTrue
 class ClipRenderTest {
     private val blue = Style(fill = Paint.Solid(TestColors.BLUE))
 
-    private fun assertBlue(
-        px: androidx.compose.ui.graphics.Color,
-        where: String,
-    ) {
-        assertTrue(px.blue > 0.8f && px.red < 0.2f, "$where: expected blue, got $px")
-    }
-
-    private fun assertWhite(
-        px: androidx.compose.ui.graphics.Color,
-        where: String,
-    ) {
-        assertTrue(
-            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
-            "$where: expected untouched white, got $px",
-        )
-    }
-
     @Test
     fun `rect clipped by a circle keeps only the disc`() {
         val doc =
@@ -167,5 +150,22 @@ class ClipRenderTest {
         assertBlue(px[16, 32], "ring band")
         assertWhite(px[32, 32], "even-odd hole")
         assertWhite(px[4, 32], "outside the outer ring")
+    }
+
+    private fun assertBlue(
+        px: androidx.compose.ui.graphics.Color,
+        where: String,
+    ) {
+        assertTrue(px.blue > 0.8f && px.red < 0.2f, "$where: expected blue, got $px")
+    }
+
+    private fun assertWhite(
+        px: androidx.compose.ui.graphics.Color,
+        where: String,
+    ) {
+        assertTrue(
+            px.red > 0.95f && px.green > 0.95f && px.blue > 0.95f,
+            "$where: expected untouched white, got $px",
+        )
     }
 }

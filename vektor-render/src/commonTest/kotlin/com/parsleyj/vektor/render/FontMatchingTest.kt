@@ -76,7 +76,9 @@ internal class FontMatchingTest {
     @Test
     internal fun `map resolver matches trimmed keys without case sensitivity`() {
         val resolver = fontResolverOf(mapOf(" Brand " to FontFamily.Cursive))
-        for (name in listOf("brand", "BRAND")) assertSame(FontFamily.Cursive, match(name, resolver).family)
+        for (name in listOf("brand", "BRAND")) {
+            assertSame(FontFamily.Cursive, match(name, resolver).family)
+        }
     }
 
     @Test

@@ -10,19 +10,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 
 class AffineTest {
-    private fun assertAffineClose(
-        expected: Affine,
-        actual: Affine,
-        epsilon: Float = 1e-4f,
-    ) {
-        assertCloseTo(expected.a, actual.a, epsilon, message = "a")
-        assertCloseTo(expected.b, actual.b, epsilon, message = "b")
-        assertCloseTo(expected.c, actual.c, epsilon, message = "c")
-        assertCloseTo(expected.d, actual.d, epsilon, message = "d")
-        assertCloseTo(expected.e, actual.e, epsilon, message = "e")
-        assertCloseTo(expected.f, actual.f, epsilon, message = "f")
-    }
-
     @Test
     fun `identity is the identity matrix`() {
         assertEquals(Affine(1f, 0f, 0f, 1f, 0f, 0f), Affine.identity())
@@ -169,5 +156,18 @@ class AffineTest {
         val r = (PI / 2).toFloat()
         val composed = Affine.translate(10f, 20f) * Affine.rotate(r) * Affine.translate(-10f, -20f)
         assertAffineClose(composed, Affine.rotate(r, 10f, 20f))
+    }
+
+    private fun assertAffineClose(
+        expected: Affine,
+        actual: Affine,
+        epsilon: Float = 1e-4f,
+    ) {
+        assertCloseTo(expected.a, actual.a, epsilon, message = "a")
+        assertCloseTo(expected.b, actual.b, epsilon, message = "b")
+        assertCloseTo(expected.c, actual.c, epsilon, message = "c")
+        assertCloseTo(expected.d, actual.d, epsilon, message = "d")
+        assertCloseTo(expected.e, actual.e, epsilon, message = "e")
+        assertCloseTo(expected.f, actual.f, epsilon, message = "f")
     }
 }

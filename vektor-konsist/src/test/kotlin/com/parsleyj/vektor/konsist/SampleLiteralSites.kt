@@ -1,0 +1,215 @@
+package com.parsleyj.vektor.konsist
+
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBinaryExpression
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtConstantExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtLambdaArgument
+import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtPrefixExpression
+import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression
+import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
+import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
+
+internal const val SAMPLE_PATH: String = "vektor-samples/src/commonMain/kotlin/com/parsleyj/vektor/samples"
+internal const val DESKTOP_LAUNCHER_PATH: String = "desktopApp/src/main/kotlin/com/parsleyj/vektor/main.kt"
+
+private val svgRoot = Regex("^<svg(?=\\s|>)")
+private val artworkCalls =
+    setOf(
+        "Rect",
+        "Point",
+        "Length",
+        "rect",
+        "ellipse",
+        "circle",
+        "line",
+        "arcTo",
+        "moveTo",
+        "lineTo",
+        "cubicTo",
+        "image",
+        "text",
+        "use",
+        "solid",
+        "stroked",
+    )
+
+internal fun isInlineSampleContent(
+    path: String,
+    literal: KtExpression,
+): Boolean {
+    if (path.substringBeforeLast('/') != SAMPLE_PATH && path != DESKTOP_LAUNCHER_PATH) {
+        return false
+    }
+    val function = literal.getStrictParentOfType<KtNamedFunction>()?.name
+    return when (literal) {
+        is KtStringTemplateExpression -> isSampleCopy(path, function, literal)
+        is KtConstantExpression -> isSampleArtworkNumber(path, function, literal)
+        else -> false
+    }
+}
+
+private fun isSampleCopy(
+    path: String,
+    function: String?,
+    literal: KtStringTemplateExpression,
+): Boolean {
+    if (path.endsWith("Svgs.kt")) {
+        return isSampleMarkup(literal)
+    }
+    if (literal.getStrictParentOfType<KtStringTemplateExpression>() != null) {
+        return false
+    }
+    if (path == "$SAMPLE_PATH/DemoDocument.kt" && function == "buildInitialDocument" && isSvgText(literal)) {
+        return true
+    }
+    if (path == "$SAMPLE_PATH/InteractiveDemos.kt" && isScaleOptionLabel(literal)) {
+        return true
+    }
+    val argument = stringArgument(literal, includeIfBranches = true) ?: return false
+    val call = argument.getStrictParentOfType<KtCallExpression>() ?: return false
+    val name = call.calleeExpression?.text
+    return when (path) {
+        "$SAMPLE_PATH/Catalog.kt" -> {
+            if (literal.getStrictParentOfType<KtProperty>()?.name != "groups") {
+                return false
+            }
+            when (name) {
+                "ExampleGroup" -> argument.isArgument(call, "name", 0)
+                "SvgExample", "CustomExample" -> argument.isArgument(call, "title", 0) || argument.isArgument(call, "description", 1)
+                else -> false
+            }
+        }
+
+        "$SAMPLE_PATH/CatalogScreen.kt" -> {
+            function == "ExampleRow" && name == "Text" && argument.isArgument(call, "text", 0)
+        }
+
+        "$SAMPLE_PATH/DetailScreen.kt" -> {
+            function in setOf("DetailTopBar", "SourceSection") && name == "Text" && argument.isArgument(call, "text", 0)
+        }
+
+        "$SAMPLE_PATH/InteractiveDemos.kt" -> {
+            when (function) {
+                "PainterApiDemo" -> {
+                    name == "Image" && argument.isArgument(call, "contentDescription", 1)
+                }
+
+                "SlotDispatchDemo", "ReactiveMutationDemo", "SlotDemoButton" -> {
+                    name in setOf("Text", "BasicText") && argument.isArgument(call, "text", 0)
+                }
+
+                else -> {
+                    false
+                }
+            }
+        }
+
+        "$SAMPLE_PATH/DemoDocument.kt" -> {
+            function == "buildInitialDocument" && name == "title" && argument.isArgument(call, "text", 0) && call.isInArtworkDocument()
+        }
+
+        DESKTOP_LAUNCHER_PATH -> {
+            function == "main" && name == "Window" && argument.getArgumentName()?.asName?.asString() == "title"
+        }
+
+        else -> {
+            false
+        }
+    }
+}
+
+private fun isSampleMarkup(literal: KtStringTemplateExpression): Boolean {
+    val trim = literal.parent as? KtDotQualifiedExpression ?: return false
+    val property = trim.parent as? KtProperty ?: return false
+    val call = trim.selectorExpression as? KtCallExpression ?: return false
+    if (!property.isTopLevel || property.name?.endsWith("_SVG") != true || property.initializer != trim ||
+        trim.receiverExpression != literal || call.text != "trimIndent()" || literal.hasInterpolation() ||
+        !literal.text.startsWith("\"\"\"")
+    ) {
+        return false
+    }
+    val markup = literal.text.removeSurrounding("\"\"\"").trim()
+    return svgRoot.containsMatchIn(markup) && markup.endsWith("</svg>")
+}
+
+private fun isScaleOptionLabel(literal: KtStringTemplateExpression): Boolean {
+    val row = literal.parent as? KtBinaryExpression ?: return false
+    return row.left == literal && row.operationReference.text == "to" && row.right?.text?.startsWith("ContentScale.") == true &&
+        row.getStrictParentOfType<KtProperty>()?.name == "CONTENT_SCALE_OPTIONS"
+}
+
+private fun isSvgText(literal: KtStringTemplateExpression): Boolean {
+    val prefix = literal.parent as? KtPrefixExpression ?: return false
+    val call = prefix.getStrictParentOfType<KtLambdaArgument>()?.parent as? KtCallExpression ?: return false
+    return prefix.operationToken == KtTokens.PLUS && call.calleeExpression?.text in setOf("text", "tspan") &&
+        call.isInArtworkDocument()
+}
+
+private fun isSampleArtworkNumber(
+    path: String,
+    function: String?,
+    literal: KtConstantExpression,
+): Boolean {
+    val isInitialScene = path == "$SAMPLE_PATH/DemoDocument.kt" && function == "buildInitialDocument"
+    val isDashScene = path == "$SAMPLE_PATH/DashRevealSample.kt" && function == "buildDashRevealDocument"
+    if (!isInitialScene && !isDashScene) {
+        return false
+    }
+    val prefix = literal.parent as? KtPrefixExpression
+    val value =
+        if (prefix?.operationToken == KtTokens.MINUS) {
+            prefix
+        } else {
+            literal
+        }
+    val argument = value.parent as? KtValueArgument ?: return false
+    val call = argument.getStrictParentOfType<KtCallExpression>() ?: return false
+    val name = call.calleeExpression?.text
+    val receiver = qualifiedSite(call)?.receiverExpression?.text
+    if (isDashScene) {
+        val property = literal.getStrictParentOfType<KtProperty>()?.name
+        return when (property) {
+            "strokeColor" -> receiver == "Color" && name == "Resolved"
+            "baseStyle" -> name == "Style" && argument.getArgumentName()?.asName?.asString() == "strokeWidth"
+            else -> name in setOf("Rect", "moveTo", "cubicTo", "lineTo") && call.isInArtworkDocument()
+        }
+    }
+    if (!call.isInArtworkDocument()) {
+        return false
+    }
+    return when (receiver) {
+        "Affine" -> {
+            name in setOf("rotate", "translate")
+        }
+
+        "Color" -> {
+            name == "Resolved"
+        }
+
+        null -> {
+            name in artworkCalls ||
+                (name == "Style" && argument.getArgumentName()?.asName?.asString() in setOf("fontSize", "opacity")) ||
+                (
+                    name == "persistentListOf" &&
+                        (call.parent as? KtValueArgument)?.getArgumentName()?.asName?.asString() == "dash" &&
+                        call.getStrictParentOfType<KtCallExpression>()?.calleeExpression?.text == "stroked"
+                )
+        }
+
+        else -> {
+            false
+        }
+    }
+}
+
+private fun KtCallExpression.isInArtworkDocument(): Boolean =
+    parentsWithSelf.filterIsInstance<KtLambdaArgument>().any {
+        val call = it.parent as? KtCallExpression
+        call?.calleeExpression?.text == "document" && qualifiedSite(call)?.receiverExpression?.text == "Build"
+    }

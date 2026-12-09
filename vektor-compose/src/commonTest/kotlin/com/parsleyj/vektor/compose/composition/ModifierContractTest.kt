@@ -75,13 +75,6 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
 class ModifierContractTest {
     private val red = VektorColor.Resolved(1f, 0f, 0f, 1f)
 
-    private fun oneShapeDoc(id: String): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(red)), id = id)
-            }
-        }
-
     // The caller modifier attaches to the SAME node regardless of
     // `hasSlots`. With `wrapContentSize()` the tagged node measures to its
     // intrinsic content size; a bare Canvas (no-slot) has none (0×0) while
@@ -205,6 +198,13 @@ class ModifierContractTest {
                 "a stable no-slot mount composes the sibling exactly once; got ${sibling.count}",
             )
         }
+
+    private fun oneShapeDoc(id: String): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(red)), id = id)
+            }
+        }
 }
 
 /** Recomposition tally; `@Stable` so the holder stays skip-eligible. */
@@ -227,6 +227,13 @@ private fun ContractSibling(counter: ContractRecompositionCounter) {
 private fun contractTagSlot(
     matchId: String,
     tag: String,
-): SlotResolver = slotResolver { node -> if (node.id == matchId) contractSlotContent(tag) else null }
+): SlotResolver =
+    slotResolver { node ->
+        if (node.id == matchId) {
+            contractSlotContent(tag)
+        } else {
+            null
+        }
+    }
 
 private fun contractSlotContent(tag: String): @Composable (SlotInfo) -> Unit = { _ -> Box(Modifier.fillMaxSize().testTag(tag)) }

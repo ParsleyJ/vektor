@@ -17,9 +17,6 @@ import kotlin.test.assertNull
  * fast path when no list engages.
  */
 class PerCharacterFlatteningTest {
-    private fun doc(text: com.parsleyj.vektor.core.model.SvgText) =
-        Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))
-
     @Test
     fun `no lists anywhere keeps whole-run flattening`() {
         val text =
@@ -182,4 +179,7 @@ class PerCharacterFlatteningTest {
         assertNull(runs[3].x, "the tspan's second character flows from the pen")
         assertEquals(List(4) { 15f }, runs.map { it.rotate }, "single rotate value persists across all chars")
     }
+
+    private fun doc(text: com.parsleyj.vektor.core.model.SvgText) =
+        Build.document(Build.svg(viewBox = null, children = persistentListOf(text)))
 }

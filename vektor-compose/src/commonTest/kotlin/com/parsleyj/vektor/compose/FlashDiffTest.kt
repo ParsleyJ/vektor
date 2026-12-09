@@ -50,98 +50,9 @@ class FlashDiffTest {
                 .Resolved(0f, 0f, 0f, 1f),
         )
 
-    /**
-     * Builds the shared fitted canvas tree.
-     *
-     * Returns a [FlashFixture] so tests can reference individual node ids without
-     * re-walking the list.
-     */
-    private fun makeTree(): FlashFixture {
-        val shapeAId = NodeId.mint()
-        val shapeBId = NodeId.mint()
-        val containerId = NodeId.mint()
-        val slotId = NodeId.mint()
-
-        val shapeA =
-            PathLike(
-                nodeId = shapeAId,
-                ctm = Affine.identity(),
-                path = emptyPath,
-                fill = anyFill,
-                fillRule = FillRule.NonZero,
-                stroke = null,
-                bounds = Rect(0f, 0f, 30f, 15f),
-            )
-
-        // shapeB has ctm=translate(5,5) inside container ctm=translate(10,20).
-        // Composed absolute rect: translate(15,25) applied to (0,0,20,10) → Rect(15,25,20,10).
-        val shapeB =
-            PathLike(
-                nodeId = shapeBId,
-                ctm = Affine.translate(5f, 5f),
-                path = emptyPath,
-                fill = anyFill,
-                fillRule = FillRule.NonZero,
-                stroke = null,
-                bounds = Rect(0f, 0f, 20f, 10f),
-            )
-
-        val container =
-            Container(
-                nodeId = containerId,
-                ctm = Affine.translate(10f, 20f),
-                children = persistentListOf(shapeA, shapeB),
-                bounds = Rect(0f, 0f, 30f, 20f),
-            )
-
-        val slotSourceNode = Build.circle(cx = 60f, cy = 70f, r = 10f, id = "slot1")
-        val slotMarker =
-            SlotMarker(
-                nodeId = slotId,
-                ctm = Affine.identity(),
-                bounds = Rect(50f, 50f, 40f, 40f),
-                node = slotSourceNode,
-                underlyingKind = SlotUnderlyingKind.Geometry,
-            )
-
-        val tree: List<Renderable> = listOf(container, slotMarker)
-        return FlashFixture(
-            tree = tree,
-            containerId = containerId,
-            shapeAId = shapeAId,
-            shapeBId = shapeBId,
-            slotId = slotId,
-        )
-    }
-
-    // ---- epsilon rect-close helpers ------------------------------------------
-
     private val epsilon = 1e-4f
 
-    private fun assertRectClose(
-        expected: Rect,
-        actual: Rect,
-        label: String,
-    ) {
-        assertFloatClose(expected.x, actual.x, "$label.x")
-        assertFloatClose(expected.y, actual.y, "$label.y")
-        assertFloatClose(expected.width, actual.width, "$label.width")
-        assertFloatClose(expected.height, actual.height, "$label.height")
-    }
-
-    private fun assertFloatClose(
-        expected: Float,
-        actual: Float,
-        label: String,
-    ) {
-        val diff = abs(expected - actual)
-        assertTrue(
-            diff <= epsilon,
-            "$label: expected <$expected> but got <$actual> (diff=$diff, epsilon=$epsilon)",
-        )
-    }
-
-    // ---- T1: overlaySnapshot keys every node by nodeId ----------------------
+    // ---- epsilon rect-close helpers ------------------------------------------
 
     /**
      * [overlaySnapshot] must return a map whose keys are exactly the nodeIds of every
@@ -189,8 +100,6 @@ class FlashDiffTest {
         assertRectClose(Rect(50f, 50f, 40f, 40f), rectSlot, "slotMarker composed rect")
     }
 
-    // ---- T2: flashDiff flags a node whose rect changed ----------------------
-
     /**
      * When the same [NodeId] key is present in both [prev] and [curr] but with a
      * DIFFERENT [Rect] value, [flashDiff] must include that id in its result.
@@ -208,8 +117,6 @@ class FlashDiffTest {
             "flashDiff must include a node whose rect changed; id=$id not found in result=$diff",
         )
     }
-
-    // ---- T3: flashDiff does not flag an unchanged node ----------------------
 
     /**
      * When a [NodeId] key maps to the EXACT-SAME [Rect] in both [prev] and [curr],
@@ -233,7 +140,7 @@ class FlashDiffTest {
         )
     }
 
-    // ---- T4: flashDiff flags a new node ------------------------------------
+    // ---- T1: overlaySnapshot keys every node by nodeId ----------------------
 
     /**
      * When a [NodeId] is present in [curr] but ABSENT from [prev], [flashDiff]
@@ -258,7 +165,7 @@ class FlashDiffTest {
         )
     }
 
-    // ---- T5: flashDiff handles a removed node --------------------------------
+    // ---- T2: flashDiff flags a node whose rect changed ----------------------
 
     /**
      * When a [NodeId] is present in [prev] but ABSENT from [curr], [flashDiff]
@@ -282,7 +189,7 @@ class FlashDiffTest {
         )
     }
 
-    // ---- T6: flashDiff on empty prev flags all curr nodes ------------------
+    // ---- T3: flashDiff does not flag an unchanged node ----------------------
 
     /**
      * When [prev] is empty (initial state — first mount), [flashDiff] must return
@@ -309,7 +216,7 @@ class FlashDiffTest {
         )
     }
 
-    // ---- T7: flashAlpha ramps from 1f to 0f over fadeMillis ----------------
+    // ---- T4: flashDiff flags a new node ------------------------------------
 
     /**
      * [flashAlpha] must:
@@ -382,6 +289,99 @@ class FlashDiffTest {
             1f,
             beforeStart,
             "flashAlpha with now < start must clamp to 1f; got $beforeStart",
+        )
+    }
+
+    // ---- T5: flashDiff handles a removed node --------------------------------
+
+    /**
+     * Builds the shared fitted canvas tree.
+     *
+     * Returns a [FlashFixture] so tests can reference individual node ids without
+     * re-walking the list.
+     */
+    private fun makeTree(): FlashFixture {
+        val shapeAId = NodeId.mint()
+        val shapeBId = NodeId.mint()
+        val containerId = NodeId.mint()
+        val slotId = NodeId.mint()
+
+        val shapeA =
+            PathLike(
+                nodeId = shapeAId,
+                ctm = Affine.identity(),
+                path = emptyPath,
+                fill = anyFill,
+                fillRule = FillRule.NonZero,
+                stroke = null,
+                bounds = Rect(0f, 0f, 30f, 15f),
+            )
+
+        // shapeB has ctm=translate(5,5) inside container ctm=translate(10,20).
+        // Composed absolute rect: translate(15,25) applied to (0,0,20,10) → Rect(15,25,20,10).
+        val shapeB =
+            PathLike(
+                nodeId = shapeBId,
+                ctm = Affine.translate(5f, 5f),
+                path = emptyPath,
+                fill = anyFill,
+                fillRule = FillRule.NonZero,
+                stroke = null,
+                bounds = Rect(0f, 0f, 20f, 10f),
+            )
+
+        val container =
+            Container(
+                nodeId = containerId,
+                ctm = Affine.translate(10f, 20f),
+                children = persistentListOf(shapeA, shapeB),
+                bounds = Rect(0f, 0f, 30f, 20f),
+            )
+
+        val slotSourceNode = Build.circle(cx = 60f, cy = 70f, r = 10f, id = "slot1")
+        val slotMarker =
+            SlotMarker(
+                nodeId = slotId,
+                ctm = Affine.identity(),
+                bounds = Rect(50f, 50f, 40f, 40f),
+                node = slotSourceNode,
+                underlyingKind = SlotUnderlyingKind.Geometry,
+            )
+
+        val tree: List<Renderable> = listOf(container, slotMarker)
+        return FlashFixture(
+            tree = tree,
+            containerId = containerId,
+            shapeAId = shapeAId,
+            shapeBId = shapeBId,
+            slotId = slotId,
+        )
+    }
+
+    // ---- T6: flashDiff on empty prev flags all curr nodes ------------------
+
+    private fun assertRectClose(
+        expected: Rect,
+        actual: Rect,
+        label: String,
+    ) {
+        assertFloatClose(expected.x, actual.x, "$label.x")
+        assertFloatClose(expected.y, actual.y, "$label.y")
+        assertFloatClose(expected.width, actual.width, "$label.width")
+        assertFloatClose(expected.height, actual.height, "$label.height")
+    }
+
+    // ---- T7: flashAlpha ramps from 1f to 0f over fadeMillis ----------------
+
+    private fun assertFloatClose(
+        expected: Float,
+        actual: Float,
+        label: String,
+    ) {
+        val diff = abs(expected - actual)
+        assertTrue(
+            diff <= epsilon,
+            "$label: expected <$expected> but got <$actual> (diff=$diff, epsilon=$epsilon)",
         )
     }
 }

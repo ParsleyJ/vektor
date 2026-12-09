@@ -47,14 +47,6 @@ import kotlin.test.assertTrue
 class FilterProjectionTest {
     private val pg = BasicShapesProjectGeometry()
 
-    /** Project [doc] and return the single root [Container]'s direct children. */
-    private fun children(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
-        return root.children
-    }
-
-    // ---- definitional skip ---------------------------------------------------
-
     /** @covers SVG11.15.3.03 */
     @Test
     fun `filter element emits no direct renderables`() {
@@ -74,7 +66,7 @@ class FilterProjectionTest {
         assertIs<PathLike>(kids.single())
     }
 
-    // ---- AC5: container carries the blur effect ------------------------------
+    // ---- definitional skip ---------------------------------------------------
 
     @Test
     fun `g with blur filter projects to a Container with a Blur effect`() {
@@ -101,6 +93,8 @@ class FilterProjectionTest {
         assertEquals(3f, blur.radius, "blur radius must equal stdDeviation")
     }
 
+    // ---- AC5: container carries the blur effect ------------------------------
+
     @Test
     fun `g without filter has null effect`() {
         val doc =
@@ -115,8 +109,6 @@ class FilterProjectionTest {
         val group = assertIs<Container>(kids.single())
         assertNull(group.effect, "no filter on the <g> means effect must be null")
     }
-
-    // ---- AC5: container carries the drop-shadow effect ----------------------
 
     @Test
     fun `g with drop-shadow filter projects to a Container with a DropShadow effect`() {
@@ -152,7 +144,7 @@ class FilterProjectionTest {
         assertEquals(0.8f, shadow.color.a, absoluteTolerance = 0.01f)
     }
 
-    // ---- AC5b: filtered leaf wraps in a Container ---------------------------
+    // ---- AC5: container carries the drop-shadow effect ----------------------
 
     /** @covers SVG11.15.4.01 */
     @Test
@@ -194,7 +186,7 @@ class FilterProjectionTest {
         assertIs<PathLike>(wrapper.children.single())
     }
 
-    // ---- Lenient runtime: unresolvable filter ref ---------------------------
+    // ---- AC5b: filtered leaf wraps in a Container ---------------------------
 
     @Test
     fun `unresolvable filter ref leaves effect null and reports an issue`() {
@@ -222,7 +214,7 @@ class FilterProjectionTest {
         )
     }
 
-    // ---- filter does not inherit --------------------------------------------
+    // ---- Lenient runtime: unresolvable filter ref ---------------------------
 
     @Test
     fun `child element does not inherit parent filter`() {
@@ -243,6 +235,14 @@ class FilterProjectionTest {
             child.style.filter,
             "filter is non-inherited; the child circle must have null filter after cascade",
         )
+    }
+
+    // ---- filter does not inherit --------------------------------------------
+
+    /** Project [doc] and return the single root [Container]'s direct children. */
+    private fun children(doc: SvgDocument): List<Renderable> {
+        val root = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
+        return root.children
     }
 }
 

@@ -25,34 +25,6 @@ import kotlin.test.assertTrue
  * same reason). 200×60 viewBox at 1:1 pixels.
  */
 class TextRenderTest {
-    /** Count pixels inside the box whose colour satisfies [predicate]. */
-    private fun PixelMap.countWhere(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-        predicate: (Color) -> Boolean,
-    ): Int {
-        var matches = 0
-        for (y in y0 until y1) {
-            for (x in x0 until x1) {
-                if (predicate(this[x, y])) matches++
-            }
-        }
-        return matches
-    }
-
-    /** Count pixels darker than 0.5 luma inside the box. */
-    private fun PixelMap.inkIn(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): Int =
-        countWhere(x0, y0, x1, y1) { c ->
-            0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f
-        }
-
     @Test
     fun `text draws ink at the anchored baseline`() {
         val doc =
@@ -70,17 +42,6 @@ class TextRenderTest {
         val below = px.inkIn(8, 41, 80, 60)
         assertTrue(above > below * 2, "most ink above the baseline; got above=$above below=$below")
     }
-
-    private fun anchorDoc(anchor: TextAnchor): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
-                text(
-                    x = 100f,
-                    y = 40f,
-                    style = Style(fontSize = 24f, textAnchor = anchor),
-                ) { +"mmmm" }
-            }
-        }
 
     /** @covers SVG11.10.9.1.02 */
     @Test
@@ -147,26 +108,6 @@ class TextRenderTest {
             }
         assertEquals(0, RenderTestSupport.rasterizeToPixels(doc, RenderTestSupport.WIDE_CANVAS).inkIn(0, 0, 200, 60))
     }
-
-    // =========================================================================
-    // direction: RTL anchor-flip tests (TXT-3 #190)
-    //
-    // Canvas: 200×60 viewBox. Anchor x=100 (vertical midline).
-    // Text: "AB" at fontSize=24, text-anchor=START.
-    //
-    // Zone layout:
-    //   left zone  = x ∈  [0,  99]  — left  of anchor
-    //   right zone = x ∈ [101, 200] — right of anchor
-    //
-    // LTR + START: glyph advances rightward from x=100 → ink falls in the
-    //   right zone. LEFT zone must be empty. (Guard: direction-independent.)
-    //
-    // RTL + START: in RTL writing mode the "start" edge is on the RIGHT and
-    //   the glyph cluster extends LEFTWARD from x=100 → ink falls in the left
-    //   zone, right zone must be empty. A TextLayout that ignored direction
-    //   would render the RTL run identically to LTR (ink on the right), breaking
-    //   the `right zone == 0` assertion.
-    // =========================================================================
 
     /**
      * Guard: LTR with START anchor places ink strictly to the right of the
@@ -243,4 +184,65 @@ class TextRenderTest {
                 "got ${px.inkIn(0, 0, 99, 60)} ink pixels in [0,99]",
         )
     }
+
+    /** Count pixels inside the box whose colour satisfies [predicate]. */
+    private fun PixelMap.countWhere(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+        predicate: (Color) -> Boolean,
+    ): Int {
+        var matches = 0
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                if (predicate(this[x, y])) {
+                    matches++
+                }
+            }
+        }
+        return matches
+    }
+
+    // =========================================================================
+    // direction: RTL anchor-flip tests (TXT-3 #190)
+    //
+    // Canvas: 200×60 viewBox. Anchor x=100 (vertical midline).
+    // Text: "AB" at fontSize=24, text-anchor=START.
+    //
+    // Zone layout:
+    //   left zone  = x ∈  [0,  99]  — left  of anchor
+    //   right zone = x ∈ [101, 200] — right of anchor
+    //
+    // LTR + START: glyph advances rightward from x=100 → ink falls in the
+    //   right zone. LEFT zone must be empty. (Guard: direction-independent.)
+    //
+    // RTL + START: in RTL writing mode the "start" edge is on the RIGHT and
+    //   the glyph cluster extends LEFTWARD from x=100 → ink falls in the left
+    //   zone, right zone must be empty. A TextLayout that ignored direction
+    //   would render the RTL run identically to LTR (ink on the right), breaking
+    //   the `right zone == 0` assertion.
+    // =========================================================================
+
+    /** Count pixels darker than 0.5 luma inside the box. */
+    private fun PixelMap.inkIn(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int =
+        countWhere(x0, y0, x1, y1) { c ->
+            0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f
+        }
+
+    private fun anchorDoc(anchor: TextAnchor): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 200f, 60f)) {
+                text(
+                    x = 100f,
+                    y = 40f,
+                    style = Style(fontSize = 24f, textAnchor = anchor),
+                ) { +"mmmm" }
+            }
+        }
 }

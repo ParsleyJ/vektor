@@ -27,8 +27,6 @@ import kotlin.test.assertTrue
  * viewBox at 64×64 px over white; samples stay ≥3px from edges.
  */
 class GradientRenderTest {
-    private fun user(value: Float) = Length(value, LengthUnit.USER)
-
     @Test
     fun `linear gradient interpolates between endpoint colors`() {
         val doc =
@@ -140,27 +138,6 @@ class GradientRenderTest {
         )
     }
 
-    private fun spreadDoc(spread: SpreadMethod): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                defs {
-                    linearGradient(
-                        id = "g",
-                        x1 = user(24f),
-                        y1 = user(0f),
-                        x2 = user(40f),
-                        y2 = user(0f),
-                        gradientUnits = GradientUnits.USER_SPACE_ON_USE,
-                        spreadMethod = spread,
-                    ) {
-                        stop(0f, TestColors.RED)
-                        stop(1f, TestColors.BLUE)
-                    }
-                }
-                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
-            }
-        }
-
     @Test
     fun `pad and repeat spreads diverge beyond the gradient vector`() {
         val pad = RenderTestSupport.rasterizeToPixels(spreadDoc(SpreadMethod.PAD))
@@ -258,4 +235,27 @@ class GradientRenderTest {
         assertTrue(px[56, 32].blue > 0.7f, "right border stroke ≈ blue end; got ${px[56, 32]}")
         assertTrue(px[32, 32].red > 0.95f && px[32, 32].green > 0.95f, "center unfilled; got ${px[32, 32]}")
     }
+
+    private fun user(value: Float) = Length(value, LengthUnit.USER)
+
+    private fun spreadDoc(spread: SpreadMethod): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                defs {
+                    linearGradient(
+                        id = "g",
+                        x1 = user(24f),
+                        y1 = user(0f),
+                        x2 = user(40f),
+                        y2 = user(0f),
+                        gradientUnits = GradientUnits.USER_SPACE_ON_USE,
+                        spreadMethod = spread,
+                    ) {
+                        stop(0f, TestColors.RED)
+                        stop(1f, TestColors.BLUE)
+                    }
+                }
+                rect(x = 0f, y = 0f, width = 64f, height = 64f, style = Style(fill = Paint.Ref("g")))
+            }
+        }
 }

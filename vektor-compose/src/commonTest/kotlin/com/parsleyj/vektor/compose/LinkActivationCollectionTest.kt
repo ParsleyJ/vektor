@@ -33,27 +33,6 @@ import kotlin.test.assertTrue
  * [ResolvedTextRun.href] within a [TextLike].
  */
 class LinkActivationCollectionTest {
-    private fun leafPath(bounds: Rect): PathLike =
-        PathLike(
-            nodeId = NodeId.mint(),
-            ctm = Affine.identity(),
-            path = PathData(persistentListOf()),
-            fill = ResolvedPaint.None,
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = bounds,
-        )
-
-    private fun textStyle(): ResolvedTextStyle =
-        ResolvedTextStyle(
-            fontFamily = null,
-            fontSize = 12f,
-            fontWeight = 400,
-            fontStyle = FontStyle.NORMAL,
-            textAnchor = TextAnchor.START,
-            fill = Color.Resolved(0f, 0f, 0f, 1f),
-        )
-
     @Test
     fun `a container anchor produces one LinkActivation at its own bounds`() {
         val bounds = Rect(10f, 20f, 30f, 40f)
@@ -199,4 +178,25 @@ class LinkActivationCollectionTest {
 
         assertTrue(root.collectLinks().isEmpty(), "a TextLike with every run's href null must contribute no LinkActivation")
     }
+
+    private fun leafPath(bounds: Rect): PathLike =
+        PathLike(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            path = PathData(persistentListOf()),
+            fill = ResolvedPaint.None,
+            fillRule = FillRule.NonZero,
+            stroke = null,
+            bounds = bounds,
+        )
+
+    private fun textStyle(): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = 12f,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
+            fill = Color.Resolved(0f, 0f, 0f, 1f),
+        )
 }

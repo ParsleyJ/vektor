@@ -56,7 +56,14 @@ class SvgImageDecodingTest {
             """<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
                 <image x="5" y="5" width="10" height="10" href="self.svg"/>
             </svg>"""
-        val resolver = AssetResolver { href -> if (href == "self.svg") selfRef.encodeToByteArray() else null }
+        val resolver =
+            AssetResolver { href ->
+                if (href == "self.svg") {
+                    selfRef.encodeToByteArray()
+                } else {
+                    null
+                }
+            }
         val bitmap =
             runBlocking {
                 VektorRasterizer

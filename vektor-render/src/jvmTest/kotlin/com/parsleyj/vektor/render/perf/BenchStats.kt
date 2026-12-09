@@ -12,7 +12,11 @@ fun median(samples: List<Double>): Double {
     require(samples.isNotEmpty()) { "median requires a non-empty sample" }
     val sorted = samples.sorted()
     val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2.0
+    return if (sorted.size % 2 == 1) {
+        sorted[mid]
+    } else {
+        (sorted[mid - 1] + sorted[mid]) / 2.0
+    }
 }
 
 /**
@@ -29,10 +33,14 @@ fun percentile(
     require(samples.isNotEmpty()) { "percentile requires a non-empty sample" }
     require(p in 0.0..100.0) { "percentile p must be in 0..100; got $p" }
     val sorted = samples.sorted()
-    if (sorted.size == 1) return sorted[0]
+    if (sorted.size == 1) {
+        return sorted[0]
+    }
     val rank = (p / 100.0) * (sorted.size - 1)
     val lo = floor(rank).toInt()
     val hi = ceil(rank).toInt()
-    if (lo == hi) return sorted[lo]
+    if (lo == hi) {
+        return sorted[lo]
+    }
     return sorted[lo] + (sorted[hi] - sorted[lo]) * (rank - lo)
 }

@@ -27,30 +27,6 @@ import kotlin.test.assertTrue
  * the assertion machinery can stay focused on the Style fields.
  */
 class PresentationAttributesParseTest {
-    private suspend fun parseCircleStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
-        assertEquals(
-            1,
-            result.doc.root.children.size,
-            "expected one child; issues: ${result.issues}",
-        )
-        return (result.doc.root.children[0] as SvgCircle).style
-    }
-
-    private suspend fun parseRectStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
-        assertEquals(
-            1,
-            result.doc.root.children.size,
-            "expected one child; issues: ${result.issues}",
-        )
-        return (result.doc.root.children[0] as SvgRect).style
-    }
-
-    // =========================================================================
-    // Full presentation-attribute round-trip
-    // =========================================================================
-
     /** @covers SVG11.6.3.01, SVG11.6.4.01, SVG11.6.4.02 */
     @Test
     fun `all 13 presentation attributes on a rect are parsed into correct Style fields`() =
@@ -102,10 +78,6 @@ class PresentationAttributesParseTest {
             assertNotNull(style.color)
         }
 
-    // =========================================================================
-    // style="" attribute overrides presentation attributes
-    // =========================================================================
-
     /** @covers SVG11.6.4.05 */
     @Test
     fun `style attribute fill overrides presentation attribute fill`() =
@@ -119,6 +91,10 @@ class PresentationAttributesParseTest {
             assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
         }
 
+    // =========================================================================
+    // Full presentation-attribute round-trip
+    // =========================================================================
+
     @Test
     fun `last declaration in a style attribute wins for duplicate properties`() =
         runTest {
@@ -127,6 +103,10 @@ class PresentationAttributesParseTest {
             assertIs<Paint.Solid>(fill)
             assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
         }
+
+    // =========================================================================
+    // style="" attribute overrides presentation attributes
+    // =========================================================================
 
     /** @covers SVG11.6.6.03 */
     @Test
@@ -140,10 +120,6 @@ class PresentationAttributesParseTest {
             assertEquals(5f, style.strokeWidth)
             assertEquals(0.8f, style.opacity)
         }
-
-    // =========================================================================
-    // Unknown property in style attribute
-    // =========================================================================
 
     @Test
     fun `unknown property in style attribute records a warning and leaves other props intact`() =
@@ -161,10 +137,6 @@ class PresentationAttributesParseTest {
             assertEquals(Color.Resolved(0f, 0f, 1f, 1f), fill.color)
         }
 
-    // =========================================================================
-    // inherit keyword
-    // =========================================================================
-
     @Test
     fun `fill inherit as presentation attribute leaves fill unset`() =
         runTest {
@@ -173,12 +145,20 @@ class PresentationAttributesParseTest {
             assertNull(style.fill)
         }
 
+    // =========================================================================
+    // Unknown property in style attribute
+    // =========================================================================
+
     @Test
     fun `stroke inherit in style declaration leaves stroke unset`() =
         runTest {
             val style = parseCircleStyle("""<circle r="1" style="stroke: inherit"/>""")
             assertNull(style.stroke)
         }
+
+    // =========================================================================
+    // inherit keyword
+    // =========================================================================
 
     @Test
     fun `Inherit with capital I is not the inherit keyword and warns`() =
@@ -194,10 +174,6 @@ class PresentationAttributesParseTest {
             // fails to parse as a paint, so fill stays unset (null via warning path).
             assertNull(circle.style.fill)
         }
-
-    // =========================================================================
-    // url() paint-server fallback
-    // =========================================================================
 
     @Test
     fun `url with fallback in fill attribute captures the fallback paint`() =
@@ -216,10 +192,6 @@ class PresentationAttributesParseTest {
             )
         }
 
-    // =========================================================================
-    // Bad-unit / bad-value warnings
-    // =========================================================================
-
     @Test
     fun `stroke-width with em unit records a warning and leaves strokeWidth unset`() =
         runTest {
@@ -231,6 +203,10 @@ class PresentationAttributesParseTest {
             val circle = result.doc.root.children[0] as SvgCircle
             assertNull(circle.style.strokeWidth)
         }
+
+    // =========================================================================
+    // url() paint-server fallback
+    // =========================================================================
 
     @Test
     fun `stroke-dasharray with negative element records a warning and leaves it unset`() =
@@ -245,7 +221,7 @@ class PresentationAttributesParseTest {
         }
 
     // =========================================================================
-    // Absent attributes stay unset — regression guard
+    // Bad-unit / bad-value warnings
     // =========================================================================
 
     @Test
@@ -268,10 +244,6 @@ class PresentationAttributesParseTest {
             assertNull(style.color)
         }
 
-    // =========================================================================
-    // Smoke: pre-existing fill forms still work after wiring the new readers
-    // =========================================================================
-
     @Test
     fun `fill red named color still parses correctly`() =
         runTest {
@@ -281,12 +253,20 @@ class PresentationAttributesParseTest {
             assertEquals(Color.Resolved(1f, 0f, 0f, 1f), fill.color)
         }
 
+    // =========================================================================
+    // Absent attributes stay unset — regression guard
+    // =========================================================================
+
     @Test
     fun `fill none still parses to Paint None`() =
         runTest {
             val style = parseCircleStyle("""<circle r="1" fill="none"/>""")
             assertEquals(Paint.None, style.fill)
         }
+
+    // =========================================================================
+    // Smoke: pre-existing fill forms still work after wiring the new readers
+    // =========================================================================
 
     @Test
     fun `fill currentColor still parses to Paint CurrentColor`() =
@@ -318,4 +298,24 @@ class PresentationAttributesParseTest {
             assertEquals(Color.Resolved(0f, 0f, 1f, 1f), rootStyle.color)
             assertEquals(2f, rootStyle.strokeWidth)
         }
+
+    private suspend fun parseCircleStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        assertEquals(
+            1,
+            result.doc.root.children.size,
+            "expected one child; issues: ${result.issues}",
+        )
+        return (result.doc.root.children[0] as SvgCircle).style
+    }
+
+    private suspend fun parseRectStyle(svgBody: String): com.parsleyj.vektor.core.style.Style {
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        assertEquals(
+            1,
+            result.doc.root.children.size,
+            "expected one child; issues: ${result.issues}",
+        )
+        return (result.doc.root.children[0] as SvgRect).style
+    }
 }

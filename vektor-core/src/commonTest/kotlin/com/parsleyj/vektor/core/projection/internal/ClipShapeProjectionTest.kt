@@ -39,31 +39,6 @@ class ClipShapeProjectionTest {
      */
     private val targetBounds = Rect(20f, 20f, 160f, 160f)
 
-    /**
-     * Resolve a [ClipPathValue.Shape] via the current [ClipProjection.project]
-     * entry point. Builds a scope over an empty [SvgDocument] (no `<clipPath>`
-     * elements needed) whose lowering fails the test if ever invoked — shapes
-     * synthesise clip geometry without a lowering pass over SVG children.
-     */
-    private fun resolveShape(shape: ClipPathValue.Shape): ClipProjection.ClipResolution {
-        val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
-        val scope = projectionTestScope(doc)
-        return ClipProjection.project(scope, clipPath = shape, targetBounds = targetBounds)
-    }
-
-    /**
-     * Unwrap a [ClipProjection.ClipResolution.Clipped] or fail with a
-     * descriptive message.
-     */
-    private fun ClipProjection.ClipResolution.requireClipped(): ClipDefinition =
-        when (this) {
-            ClipProjection.ClipResolution.None -> fail("expected Clipped but got None")
-            ClipProjection.ClipResolution.Hidden -> fail("expected Clipped but got Hidden")
-            is ClipProjection.ClipResolution.Clipped -> definition
-        }
-
-    // ---- single-child invariant ---------------------------------------------
-
     @Test
     fun `a shape clip produces a single-child ClipDefinition with identity ctm`() {
         val circle =
@@ -81,8 +56,6 @@ class ClipShapeProjectionTest {
         assertEquals(Affine.identity(), def.children.single().ctm, "basic-shape clips are in target user space — ctm is identity")
         assertNull(def.intersect, "a standalone basic-shape clip has no chained intersect")
     }
-
-    // ---- circle() border-box ------------------------------------------------
 
     @Test
     fun `circle with border-box synthesises an ellipse-path clip with closest-side radius`() {
@@ -109,6 +82,8 @@ class ClipShapeProjectionTest {
         )
     }
 
+    // ---- single-child invariant ---------------------------------------------
+
     @Test
     fun `circle with explicit percentage radius resolves against the border box`() {
         // circle(25% at 50% 50%) on a 160x160 box: radius = 25% of diagonal / sqrt(2)?
@@ -134,7 +109,7 @@ class ClipShapeProjectionTest {
         assertEquals(100f, moveTo.y, "MoveTo y must be cy = 100")
     }
 
-    // ---- circle() stroke-box ------------------------------------------------
+    // ---- circle() border-box ------------------------------------------------
 
     @Test
     fun `circle with stroke-box outsets the reference box by half the stroke width`() {
@@ -172,8 +147,6 @@ class ClipShapeProjectionTest {
         )
     }
 
-    // ---- inset() ------------------------------------------------------------
-
     @Test
     fun `inset with round radius synthesises a rounded rect clip`() {
         // inset(10% round 5px) on a (20,20,160,160) box:
@@ -204,6 +177,8 @@ class ClipShapeProjectionTest {
         assertEquals(36f, moveTo.y, "inset rounded-rect must start at y")
     }
 
+    // ---- circle() stroke-box ------------------------------------------------
+
     @Test
     fun `inset with no round synthesises a sharp rect clip`() {
         // inset(0px) on the (20,20,160,160) target box → rect matches the box.
@@ -228,7 +203,7 @@ class ClipShapeProjectionTest {
         assertEquals(PathCommand.MoveTo(20f, 20f), cmds[0], "sharp inset rect starts at box top-left")
     }
 
-    // ---- polygon() ----------------------------------------------------------
+    // ---- inset() ------------------------------------------------------------
 
     @Test
     fun `polygon synthesises a closed line chain carrying its fill rule`() {
@@ -259,8 +234,6 @@ class ClipShapeProjectionTest {
         assertEquals(PathCommand.Close, cmds[3])
     }
 
-    // ---- path() -------------------------------------------------------------
-
     @Test
     fun `path shape emits the parsed PathData verbatim as the clip`() {
         // A simple triangle path in user coordinates — already absolute, no resolution needed.
@@ -288,7 +261,7 @@ class ClipShapeProjectionTest {
         assertEquals(pathData, child.path, "path() shape must emit the PathData verbatim — no coordinate transformation")
     }
 
-    // ---- view-box resolution ------------------------------------------------
+    // ---- polygon() ----------------------------------------------------------
 
     /**
      * `circle() view-box` on a 200×200 viewport: [ClipProjection.project]
@@ -321,7 +294,7 @@ class ClipShapeProjectionTest {
         )
     }
 
-    // ---- fixture geometry regression guards ---------------------------------
+    // ---- path() -------------------------------------------------------------
 
     /**
      * Regression guard for the stroke-box resvg fixture geometry.
@@ -363,6 +336,8 @@ class ClipShapeProjectionTest {
         assertEquals(expected, child.path, "stroke-box outsets 120×120 rect by hw=10 → ref-box 140×140; closest-side from centre = 70")
     }
 
+    // ---- view-box resolution ------------------------------------------------
+
     /**
      * Regression guard for the view-box resvg fixture geometry.
      *
@@ -400,4 +375,29 @@ class ClipShapeProjectionTest {
             "view-box circle resolves closest-side against 200×200 viewport → r=100, independent of targetBounds",
         )
     }
+
+    // ---- fixture geometry regression guards ---------------------------------
+
+    /**
+     * Resolve a [ClipPathValue.Shape] via the current [ClipProjection.project]
+     * entry point. Builds a scope over an empty [SvgDocument] (no `<clipPath>`
+     * elements needed) whose lowering fails the test if ever invoked — shapes
+     * synthesise clip geometry without a lowering pass over SVG children.
+     */
+    private fun resolveShape(shape: ClipPathValue.Shape): ClipProjection.ClipResolution {
+        val doc = Build.document { svg(viewBox = null) { rect(x = 0f, y = 0f, width = 1f, height = 1f) } }
+        val scope = projectionTestScope(doc)
+        return ClipProjection.project(scope, clipPath = shape, targetBounds = targetBounds)
+    }
+
+    /**
+     * Unwrap a [ClipProjection.ClipResolution.Clipped] or fail with a
+     * descriptive message.
+     */
+    private fun ClipProjection.ClipResolution.requireClipped(): ClipDefinition =
+        when (this) {
+            ClipProjection.ClipResolution.None -> fail("expected Clipped but got None")
+            ClipProjection.ClipResolution.Hidden -> fail("expected Clipped but got Hidden")
+            is ClipProjection.ClipResolution.Clipped -> definition
+        }
 }

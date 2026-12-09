@@ -61,16 +61,6 @@ import kotlin.test.assertTrue
 class ExpandUsesTest {
     private val expand = InliningExpandUses()
 
-    private fun red() = Paint.Solid(TestColors.RED)
-
-    private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
-        val issues = mutableListOf<SvgIssue>()
-        val out = expand(doc) { issues += it }
-        return out to issues
-    }
-
-    // ---- shape targets -------------------------------------------------------
-
     /** @covers SVG11.5.6.01 */
     @Test
     fun `use of a shape inlines a clone carrying the use NodeId`() {
@@ -106,6 +96,8 @@ class ExpandUsesTest {
         assertEquals(red(), clone.style.fill, "use's fill fills the target's unset gap")
         assertEquals(2f, clone.style.strokeWidth, "the target's own value wins over the use's")
     }
+
+    // ---- shape targets -------------------------------------------------------
 
     @Test
     fun `use and target opacities multiply`() {
@@ -146,8 +138,6 @@ class ExpandUsesTest {
             clone.transform,
         )
     }
-
-    // ---- container targets ---------------------------------------------------
 
     /** @covers SVG11.5.6.06 */
     @Test
@@ -192,7 +182,7 @@ class ExpandUsesTest {
         assertEquals(Affine.translate(10f, 0f) * Affine.translate(1f, 0f), clone.transform)
     }
 
-    // ---- symbol --------------------------------------------------------------
+    // ---- container targets ---------------------------------------------------
 
     /** @covers SVG11.5.6.05 */
     @Test
@@ -240,7 +230,7 @@ class ExpandUsesTest {
         assertEquals(1, root.children.size, "only the rect renders; the symbol is definitional")
     }
 
-    // ---- lenient corners -----------------------------------------------------
+    // ---- symbol --------------------------------------------------------------
 
     @Test
     fun `unresolved href reports a warning and drops the node`() {
@@ -278,6 +268,8 @@ class ExpandUsesTest {
         assertEquals(2, out.root.children.size)
     }
 
+    // ---- lenient corners -----------------------------------------------------
+
     @Test
     fun `use of a non-renderable target reports and drops`() {
         val doc =
@@ -289,8 +281,6 @@ class ExpandUsesTest {
         assertEquals(1, out.root.children.size, "only the clipPath definition remains")
         assertTrue(issues.any { it.severity == Severity.Warning }, "got $issues")
     }
-
-    // ---- pipeline integration ------------------------------------------------
 
     @Test
     fun `renderTree expands uses and surfaces issues through onIssue`() {
@@ -323,7 +313,7 @@ class ExpandUsesTest {
         assertEquals(1, clip.children.size, "the expanded use is a valid shape clip child")
     }
 
-    // ---- overflow: viewport-clip gate (#183) ---------------------------
+    // ---- pipeline integration ------------------------------------------------
 
     /**
      * `<symbol>` with `style = Style(overflow = Overflow.VISIBLE)` (directly
@@ -415,6 +405,8 @@ class ExpandUsesTest {
         )
     }
 
+    // ---- overflow: viewport-clip gate (#183) ---------------------------
+
     /**
      * `<symbol>` with no overflow set in its style (null) must synthesize the
      * viewport clipPath by default (null → HIDDEN → clips).
@@ -450,5 +442,13 @@ class ExpandUsesTest {
             wrapper.children[0],
             "unset overflow: first wrapper child must be the synthesized clipPath",
         )
+    }
+
+    private fun red() = Paint.Solid(TestColors.RED)
+
+    private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
+        val issues = mutableListOf<SvgIssue>()
+        val out = expand(doc) { issues += it }
+        return out to issues
     }
 }

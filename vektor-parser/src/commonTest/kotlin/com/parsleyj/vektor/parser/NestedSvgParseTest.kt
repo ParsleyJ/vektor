@@ -26,12 +26,6 @@ import com.parsleyj.vektor.core.geometry.Rect as GeomRect
  * viewport via the parse-time viewport stack.
  */
 class NestedSvgParseTest {
-    private fun outerOf(result: ParseResult): SvgG =
-        assertIs<SvgG>(
-            result.doc.root.children
-                .single(),
-        )
-
     /** @covers SVG11.7.9.01 */
     @Test
     fun `nested svg with authored size lowers to clip plus translate wrapper`() =
@@ -222,4 +216,10 @@ class NestedSvgParseTest {
             assertEquals("inner-svg", outer.id, "the wrapper keeps the authored id")
             assertTrue(outer.children.isNotEmpty(), "even an empty nested svg keeps its synthetic viewport group")
         }
+
+    private fun outerOf(result: ParseResult): SvgG =
+        assertIs<SvgG>(
+            result.doc.root.children
+                .single(),
+        )
 }

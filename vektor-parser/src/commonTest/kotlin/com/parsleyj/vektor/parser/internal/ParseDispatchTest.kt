@@ -189,13 +189,21 @@ private fun driveToStart(
     while (true) {
         val event = ctx.pull.next()
         when (event) {
-            XmlEvent.START -> if (ctx.pull.name == target) return
+            XmlEvent.START -> {
+                if (ctx.pull.name == target) {
+                    return
+                }
+            }
 
             XmlEvent.END,
             XmlEvent.TEXT,
-            -> Unit
+            -> {
+                Unit
+            }
 
-            XmlEvent.EOF -> fail("reached EOF before finding START <$target>")
+            XmlEvent.EOF -> {
+                fail("reached EOF before finding START <$target>")
+            }
         }
     }
 }

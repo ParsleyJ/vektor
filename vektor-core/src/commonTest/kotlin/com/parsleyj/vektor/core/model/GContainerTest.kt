@@ -49,25 +49,6 @@ class GContainerTest {
     private val pg = BasicShapesProjectGeometry()
     private val cascade = InheritingCascadeStyle()
 
-    /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
-    private fun stylable(node: SvgNode): SvgStylable =
-        when (node) {
-            is SvgStylable -> node
-
-            is SvgFilter,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgSolidColor,
-            is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
-        }
-
-    // ---- Build DSL --------------------------------------------------------
-
     @Test
     fun `dsl builds a g with transform style and children`() {
         val t = Affine.translate(10f, 0f)
@@ -88,6 +69,8 @@ class GContainerTest {
         assertIs<SvgRect>(g.children[1])
     }
 
+    // ---- Build DSL --------------------------------------------------------
+
     @Test
     fun `dsl g returns the node for id capture`() {
         var captured: SvgG? = null
@@ -100,8 +83,6 @@ class GContainerTest {
         val g = assertIs<SvgG>(doc.root.children.single())
         assertEquals(g.nodeId, captured?.nodeId)
     }
-
-    // ---- Projection -------------------------------------------------------
 
     @Test
     fun `nested g projects to nested containers with node-local ctms`() {
@@ -125,6 +106,8 @@ class GContainerTest {
         val leaf = assertIs<PathLike>(inner.children.single())
         assertEquals(Affine.identity(), leaf.ctm, "untransformed leaf stays identity")
     }
+
+    // ---- Projection -------------------------------------------------------
 
     @Test
     fun `container bounds union children mapped through their ctms`() {
@@ -157,8 +140,6 @@ class GContainerTest {
         assertEquals(0, g.children.size)
     }
 
-    // ---- Cascade through the group -----------------------------------------
-
     @Test
     fun `child inherits fill set on the g`() {
         val doc =
@@ -174,6 +155,8 @@ class GContainerTest {
         val child = stylable(g.children.single())
         assertEquals(Paint.Solid(TestColors.RED), child.style.fill)
     }
+
+    // ---- Cascade through the group -----------------------------------------
 
     @Test
     fun `currentColor resolves across the g boundary`() {
@@ -191,8 +174,6 @@ class GContainerTest {
         val child = stylable(g.children.single())
         assertEquals(Paint.Solid(TestColors.RED), child.style.fill)
     }
-
-    // ---- Mutation API -------------------------------------------------------
 
     @Test
     fun `set reaches a node inside a nested g and preserves structure`() {
@@ -221,6 +202,8 @@ class GContainerTest {
         )
     }
 
+    // ---- Mutation API -------------------------------------------------------
+
     @Test
     fun `g transform is mutable via its lens`() {
         var gId: NodeId? = null
@@ -235,4 +218,21 @@ class GContainerTest {
         val updated = doc.set(id, Attributes.Transform, t)
         assertEquals(t, assertIs<SvgG>(updated.root.children.single()).transform)
     }
+
+    /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
 }

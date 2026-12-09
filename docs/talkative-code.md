@@ -26,7 +26,7 @@ from its main source set, so K-01 applies there.
 | K-04 | In | In | Shared fixtures and demo APIs should state their read-only collection contract. |
 | K-05 | In | In | Module-visible fixtures and demo contracts need named fields; private tuples retain the kit exemption. |
 | K-06 | Review | Review | Domain absence needs semantic review; a deliberately nullable fixture does not model a domain state. |
-| K-07 | In, except fixture data | In | The kit exempts fixtures. Inline XML payloads and direct expected literals in recognized `kotlin.test` value assertions stay inline; operational literals (including thresholds and timeouts) still count. Review fixture sites the syntax check cannot recognize. |
+| K-07 | Out | In | The kit exempts test fixtures. VeKTor treats literals in `src/test`, `src/*Test` and `src/testFixtures` as fixture data. Main sources, including `vektor-test-support`, samples and apps, are still checked. |
 | K-08 | In | In | Positional destructuring of domain objects risks silently swapping values in assertions as well as application code. |
 | K-09 | In | In | Positive Boolean names and explicit guards make both tests and demos readable. |
 | K-10 | In | In | Brace layout applies to every conditional and loop regardless of source set. |
@@ -82,7 +82,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `removeSurrounding` inline. Exempt inline string messages passed to `error`, `require`,
   `check`, `requireNotNull`, `checkNotNull` or exception constructors (recognized
   by names ending in `Exception`, `Error` or `Throwable`), and only the `message`
-  argument of the project's `schemaError` and `SvgIssue`.
+  argument of the project's `schemaError` and `SvgIssue`. The shared assertion
+  helpers in `vektor-test-support` may keep failure messages inline at their
+  scoped `message` arguments; expected values and other literals remain checked.
   Numeric-only geometry exceptions: `ArcGeometry.kt` for SVG endpoint-to-center
   formulas; `ArcToCubic.kt` for arc-to-Bézier conversion; `ShapeGeometry.kt` for
   parametric primitive geometry. See `geometryFiles` for exact paths.
@@ -124,6 +126,15 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   property names, length suffixes, CSS filter matrix coefficients and inline
   diagnostics to their declaration or message sites. Defaults, computed names,
   ordinary comparisons and non-message diagnostic arguments still get checked.
+
+  **Samples and apps:** `SampleLiteralSites.kt` keeps the example itself intact:
+  complete raw SVG in top-level `*_SVG` payloads in the samples' `*Svgs.kt`
+  files; direct geometry, paint and SVG text in the two programmatic scenes
+  (including the dash scene's base stroke); and display copy at the named
+  catalog, Compose label/accessibility and desktop window title sites. Name
+  operational literals such as IDs and references, animation timing, navigation
+  keys and layout settings. These are syntax- and path-scoped exemptions, not a
+  waiver for sample or app files.
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.
@@ -140,8 +151,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `ExpandUses`, `ProjectGeometry`, `ToCanvas` and `CascadeStyle` retain
   their operator modifiers for source compatibility with existing DSL and
   projection calls.
-- **K-12/K-13:** Nested types and enum entries are outside member ranking;
-  protected methods sort with non-private methods. The companion check accepts
+- **K-12/K-13:** Preserve the relative order of properties and `init` blocks
+  when moving other members. Nested types and enum entries are outside member
+  ranking; protected methods sort with non-private methods. The companion check accepts
   `const val`, initialized uppercase `val` without custom getters/delegates,
   and initialized, non-delegated `val` with no custom getter and an explicit
   `com.parsleyj.vektor.core.model.Attribute` type. These descriptors are

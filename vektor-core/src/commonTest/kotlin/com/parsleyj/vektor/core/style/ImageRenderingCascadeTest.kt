@@ -23,12 +23,6 @@ import kotlin.test.assertIs
 class ImageRenderingCascadeTest {
     private val cascade = InheritingCascadeStyle()
 
-    /**
-     * A trivially-resolvable resolved image ref — no real bytes needed,
-     * cascade does not touch [ImageRef].
-     */
-    private fun stubRef(): ImageRef.Resolved = ImageRef.Resolved(object : ImageRef.CustomKey {}, 8, 8)
-
     @Test
     fun `image-rendering is inherited so a child image under a pixelated parent resolves to pixelated`() {
         // A parent <svg> with imageRendering=Pixelated MUST push that value
@@ -90,4 +84,10 @@ class ImageRenderingCascadeTest {
                 "got ${imgNode.style.imageRendering}",
         )
     }
+
+    /**
+     * A trivially-resolvable resolved image ref — no real bytes needed,
+     * cascade does not touch [ImageRef].
+     */
+    private fun stubRef(): ImageRef.Resolved = ImageRef.Resolved(object : ImageRef.CustomKey {}, 8, 8)
 }

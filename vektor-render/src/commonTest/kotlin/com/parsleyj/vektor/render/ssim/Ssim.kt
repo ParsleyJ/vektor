@@ -128,6 +128,8 @@ private fun buildGaussianWindow(): FloatArray {
             sum += w
         }
     }
-    for (i in window.indices) window[i] /= sum
+    for (i in window.indices) {
+        window[i] /= sum
+    }
     return window
 }

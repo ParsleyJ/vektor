@@ -106,7 +106,9 @@ class PathTranslatorConcurrencyTest {
         start.countDown()
         pool.shutdown()
         val finished = pool.awaitTermination(120, TimeUnit.SECONDS)
-        if (!finished) pool.shutdownNow()
+        if (!finished) {
+            pool.shutdownNow()
+        }
         assertTrue(
             finished,
             "concurrent rasterize deadlocked/spun (classic shared-HashMap resize livelock) — " +

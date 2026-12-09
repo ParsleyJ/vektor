@@ -379,12 +379,6 @@ class StyleParserTest {
     // parseSvgPaint
     // =========================================================================
 
-    // Helper: unwrap a Paint.Solid without !!
-    private fun solidColorOf(paint: Paint): Color {
-        assertIs<Paint.Solid>(paint)
-        return paint.color
-    }
-
     @Test
     fun `none keyword returns Paint None`() {
         val result = parseSvgPaint("none")
@@ -462,5 +456,11 @@ class StyleParserTest {
     fun `garbage string returns null paint`() {
         val result = parseSvgPaint("not-a-paint")
         assertNull(result.paint)
+    }
+
+    // Helper: unwrap a Paint.Solid without !!
+    private fun solidColorOf(paint: Paint): Color {
+        assertIs<Paint.Solid>(paint)
+        return paint.color
     }
 }

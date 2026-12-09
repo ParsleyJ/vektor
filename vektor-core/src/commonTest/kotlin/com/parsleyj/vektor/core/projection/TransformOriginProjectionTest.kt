@@ -62,39 +62,6 @@ class TransformOriginProjectionTest {
     // Helpers
     // =========================================================================
 
-    private fun radians(degrees: Float): Float = degrees / 180f * PI.toFloat()
-
-    private fun assertAffineEquals(
-        expected: Affine,
-        actual: Affine,
-        message: String = "",
-    ) {
-        val prefix = if (message.isEmpty()) "" else "$message — "
-        assertTrue(
-            abs(expected.a - actual.a) <= eps &&
-                abs(expected.b - actual.b) <= eps &&
-                abs(expected.c - actual.c) <= eps &&
-                abs(expected.d - actual.d) <= eps &&
-                abs(expected.e - actual.e) <= eps &&
-                abs(expected.f - actual.f) <= eps,
-            "${prefix}expected $expected but got $actual (tolerance=$eps)",
-        )
-    }
-
-    /**
-     * Apply [affine] to [point] and return the result.
-     * Named helper so there are no local funs in the tests.
-     */
-    private fun applyAffine(
-        affine: Affine,
-        point: Point,
-    ): Point = affine.apply(point)
-
-    // =========================================================================
-    // T1 — center origin must pivot about the viewBox center, not the
-    //      element bbox center
-    // =========================================================================
-
     @Test
     fun `rotate with center origin pivots about viewBox center`() {
         // viewBox 0 0 200 200.
@@ -150,11 +117,6 @@ class TransformOriginProjectionTest {
         )
     }
 
-    // =========================================================================
-    // T1b — em pivot lengths resolve against the element's cascaded font-size
-    //       (issue #234), not the fixed CSS-medium 16.
-    // =========================================================================
-
     @Test
     fun `em length origin resolves against the cascaded font-size`() {
         // viewBox 0 0 200 200; element fontSize=32.
@@ -193,10 +155,6 @@ class TransformOriginProjectionTest {
         )
     }
 
-    // =========================================================================
-    // T2 — regression lock: null transform-origin == 0 0 == no-op
-    // =========================================================================
-
     @Test
     fun `zero zero default leaves ctm equal to node transform`() {
         // No transform-origin set → null → initial 0 0.
@@ -228,7 +186,8 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T3 — percentage origin must resolve against the viewBox, not the bbox
+    // T1 — center origin must pivot about the viewBox center, not the
+    //      element bbox center
     // =========================================================================
 
     @Test
@@ -287,7 +246,8 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T4 — length origin resolves against the viewBox origin, not bbox.min
+    // T1b — em pivot lengths resolve against the element's cascaded font-size
+    //       (issue #234), not the fixed CSS-medium 16.
     // =========================================================================
 
     @Test
@@ -347,7 +307,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T5 — regression lock: plain shape, no transform-origin
+    // T2 — regression lock: null transform-origin == 0 0 == no-op
     // =========================================================================
 
     @Test
@@ -378,8 +338,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T6 — discriminating: keyword origin on an off-center element must
-    //      pivot about the viewBox corner, not the element bbox corner
+    // T3 — percentage origin must resolve against the viewBox, not the bbox
     // =========================================================================
 
     @Test
@@ -441,8 +400,7 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T7 — 100% 100% on an off-center element resolves to viewBox max,
-    //      not the bbox max corner
+    // T4 — length origin resolves against the viewBox origin, not bbox.min
     // =========================================================================
 
     @Test
@@ -500,4 +458,51 @@ class TransformOriginProjectionTest {
             "corner (10,10) under 100%%-origin rotate(90°) about viewBox max (100,100) must land at (190,10); got $corner",
         )
     }
+
+    // =========================================================================
+    // T5 — regression lock: plain shape, no transform-origin
+    // =========================================================================
+
+    private fun radians(degrees: Float): Float = degrees / 180f * PI.toFloat()
+
+    // =========================================================================
+    // T6 — discriminating: keyword origin on an off-center element must
+    //      pivot about the viewBox corner, not the element bbox corner
+    // =========================================================================
+
+    private fun assertAffineEquals(
+        expected: Affine,
+        actual: Affine,
+        message: String = "",
+    ) {
+        val prefix =
+            if (message.isEmpty()) {
+                ""
+            } else {
+                "$message — "
+            }
+        assertTrue(
+            abs(expected.a - actual.a) <= eps &&
+                abs(expected.b - actual.b) <= eps &&
+                abs(expected.c - actual.c) <= eps &&
+                abs(expected.d - actual.d) <= eps &&
+                abs(expected.e - actual.e) <= eps &&
+                abs(expected.f - actual.f) <= eps,
+            "${prefix}expected $expected but got $actual (tolerance=$eps)",
+        )
+    }
+
+    // =========================================================================
+    // T7 — 100% 100% on an off-center element resolves to viewBox max,
+    //      not the bbox max corner
+    // =========================================================================
+
+    /**
+     * Apply [affine] to [point] and return the result.
+     * Named helper so there are no local funs in the tests.
+     */
+    private fun applyAffine(
+        affine: Affine,
+        point: Point,
+    ): Point = affine.apply(point)
 }

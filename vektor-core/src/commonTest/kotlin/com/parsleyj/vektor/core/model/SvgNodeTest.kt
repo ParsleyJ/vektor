@@ -35,14 +35,6 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class SvgNodeTest {
-    private fun makeCircle(
-        cx: Float = 0f,
-        cy: Float = 0f,
-        r: Float = 1f,
-        fill: Paint? = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-        transform: Affine = Affine.identity(),
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = fill), transform)
-
     @Test
     fun `SvgCircle stores its fields`() {
         val fill = Paint.Solid(Color.Resolved(0f, 1f, 0f, 1f))
@@ -155,11 +147,6 @@ class SvgNodeTest {
         assertEquals(c0.nodeId, c3.nodeId)
     }
 
-    // --- Issue #20: shared `Attributes.Style` / `Attributes.Transform` lenses ---
-    // These specify the cross-cutting lenses that replace the 30 per-companion
-    // Style/Transform declarations. Their set side routes through the
-    // `withStyle`/`withTransform` rewriters.
-
     @Test
     fun `Attributes Style lens reads and copy-writes preserving NodeId`() {
         val s1 = Style(fill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)))
@@ -173,6 +160,11 @@ class SvgNodeTest {
         // The cross-cutting set must not disturb identity.
         assertEquals(c.nodeId, updated.nodeId)
     }
+
+    // --- Issue #20: shared `Attributes.Style` / `Attributes.Transform` lenses ---
+    // These specify the cross-cutting lenses that replace the 30 per-companion
+    // Style/Transform declarations. Their set side routes through the
+    // `withStyle`/`withTransform` rewriters.
 
     @Test
     fun `Attributes Style lens preserves the concrete subtype across set`() {
@@ -262,4 +254,12 @@ class SvgNodeTest {
         val innerCircle = assertIs<SvgCircle>(g.children.single())
         assertEquals(innerCircleId, innerCircle.nodeId)
     }
+
+    private fun makeCircle(
+        cx: Float = 0f,
+        cy: Float = 0f,
+        r: Float = 1f,
+        fill: Paint? = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+        transform: Affine = Affine.identity(),
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = fill), transform)
 }

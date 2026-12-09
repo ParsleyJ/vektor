@@ -31,32 +31,6 @@ import kotlin.test.assertEquals
  * skiko `actual` reports nothing — not because the document is trivial.
  */
 class EffectDegradationSkikoTest {
-    /** A red rect filtered by `feGaussianBlur → feOffset`: two Android gaps, zero Skiko gaps. */
-    private fun degradingOnAndroidDoc(): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                filter(
-                    id = "blur-then-shift",
-                    primitives =
-                        persistentListOf(
-                            FilterPrimitive.GaussianBlur(stdDeviation = 2f),
-                            FilterPrimitive.Offset(dx = 4f, dy = 4f),
-                        ),
-                )
-                rect(
-                    x = 20f,
-                    y = 20f,
-                    width = 20f,
-                    height = 20f,
-                    style =
-                        Style(
-                            fill = Paint.Solid(TestColors.RED),
-                            filter = FilterValue.Ref("blur-then-shift"),
-                        ),
-                )
-            }
-        }
-
     @Test
     fun `prepareSvg reports no effect degradation on the skiko path`() {
         val issues = mutableListOf<SvgIssue>()
@@ -88,4 +62,30 @@ class EffectDegradationSkikoTest {
             "sanity check on the fixture: Android drops the collapsed blur and stubs the offset",
         )
     }
+
+    /** A red rect filtered by `feGaussianBlur → feOffset`: two Android gaps, zero Skiko gaps. */
+    private fun degradingOnAndroidDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                filter(
+                    id = "blur-then-shift",
+                    primitives =
+                        persistentListOf(
+                            FilterPrimitive.GaussianBlur(stdDeviation = 2f),
+                            FilterPrimitive.Offset(dx = 4f, dy = 4f),
+                        ),
+                )
+                rect(
+                    x = 20f,
+                    y = 20f,
+                    width = 20f,
+                    height = 20f,
+                    style =
+                        Style(
+                            fill = Paint.Solid(TestColors.RED),
+                            filter = FilterValue.Ref("blur-then-shift"),
+                        ),
+                )
+            }
+        }
 }

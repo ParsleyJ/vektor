@@ -34,11 +34,6 @@ import kotlin.test.assertSame
  * below is what removes the cross-render sharing the clobber depended on.
  */
 class RendererPerDrawCacheTest {
-    private fun pathDataAt(x: Float): PathData =
-        PathData(
-            persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
-        )
-
     /**
      * Pin #1 — no process-wide shared translator/cache.
      *
@@ -92,4 +87,9 @@ class RendererPerDrawCacheTest {
             "two PathTranslator instances must not share a process-wide cache",
         )
     }
+
+    private fun pathDataAt(x: Float): PathData =
+        PathData(
+            persistentListOf(PathCommand.MoveTo(x, 0f), PathCommand.LineTo(x, 1f)),
+        )
 }

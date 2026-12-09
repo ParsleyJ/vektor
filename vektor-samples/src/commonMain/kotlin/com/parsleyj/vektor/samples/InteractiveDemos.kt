@@ -39,6 +39,14 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 
+private const val DEMO_CONTROL_GAP_DP = 12
+private const val INTERACTIVE_CANVAS_HEIGHT_DP = 220
+private const val PAINTER_CANVAS_HEIGHT_DP = 140
+private const val DEBUG_CANVAS_HEIGHT_DP = 260
+private const val SCALE_OPTION_GAP_DP = 8
+private const val SCALE_OPTION_CORNER_RADIUS_DP = 8
+private const val SCALE_OPTION_VERTICAL_INSET_DP = 8
+
 /**
  * **Content scale** demo: a [ContentScaleSwitcher] over a wide, fixed-height
  * canvas rendering the basic-shapes document. The frame's aspect ratio
@@ -49,13 +57,13 @@ import com.parsleyj.vektor.set
 internal fun ContentScaleDemo() {
     val doc = remember { buildInitialDocument().doc }
     var contentScale by remember { mutableStateOf<ContentScale>(ContentScale.Fit) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp)) {
         ContentScaleSwitcher(selected = contentScale, onSelect = { contentScale = it })
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(INTERACTIVE_CANVAS_HEIGHT_DP.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
@@ -80,7 +88,7 @@ internal fun PainterApiDemo() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(140.dp)
+                .height(PAINTER_CANVAS_HEIGHT_DP.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
@@ -115,14 +123,14 @@ internal fun SlotDispatchDemo() {
             }
         }
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(INTERACTIVE_CANVAS_HEIGHT_DP.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
@@ -151,14 +159,14 @@ internal fun ReactiveMutationDemo() {
     var doc by remember { mutableStateOf(initial.doc) }
     val circleId = initial.circleId
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(DEMO_CONTROL_GAP_DP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(INTERACTIVE_CANVAS_HEIGHT_DP.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline),
             contentAlignment = Alignment.Center,
         ) {
@@ -190,7 +198,7 @@ internal fun DebugOverlayDemo() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(DEBUG_CANVAS_HEIGHT_DP.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {
@@ -231,7 +239,7 @@ private fun ContentScaleSwitcher(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(SCALE_OPTION_GAP_DP.dp),
     ) {
         for (option in CONTENT_SCALE_OPTIONS) {
             val label = option.first
@@ -251,7 +259,7 @@ private fun ContentScaleSwitcher(
                 }
             Surface(
                 color = background,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(SCALE_OPTION_CORNER_RADIUS_DP.dp),
                 modifier =
                     Modifier
                         .weight(1f)
@@ -265,7 +273,7 @@ private fun ContentScaleSwitcher(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = SCALE_OPTION_VERTICAL_INSET_DP.dp),
                 )
             }
         }

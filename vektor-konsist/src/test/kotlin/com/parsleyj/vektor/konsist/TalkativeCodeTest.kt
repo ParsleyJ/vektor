@@ -41,7 +41,13 @@ private const val THREAD_LOCAL_SOURCE = "ThreadLocalRandom"
 public class TalkativeCodeTest {
     @Test
     public fun `K-01 explicit visibility and types`(): Unit =
-        verify("K-01") { source -> if (source.isTestSource) emptyList() else explicitSignatures(source) }
+        verify("K-01") { source ->
+            if (source.isTestSource) {
+                emptyList()
+            } else {
+                explicitSignatures(source)
+            }
+        }
 
     @Test
     public fun `K-02 explicit null and interop handling`(): Unit = verify("K-02", ::nullBoundaries)
@@ -233,7 +239,7 @@ public class ReviewRuleTest {
     }
 
     @Test
-    public fun `K-07 exempts fixture data but checks test harness logic`() {
+    public fun `K-07 exempts test source sets but checks production and demos`() {
         val source =
             fixture(
                 """
@@ -244,8 +250,82 @@ public class ReviewRuleTest {
                 }
                 """,
             )
-        assertEquals(listOf("60"), magicLiterals(source.copy(path = "vektor-render/src/jvmTest/kotlin/Probe.kt")).map { it.element.text })
-        assertEquals(3, magicLiterals(source).size)
+        val testPaths =
+            listOf(
+                "vektor-konsist/src/test/kotlin/Probe.kt",
+                "vektor-render/src/jvmTest/kotlin/Probe.kt",
+                "vektor-render/src/testFixtures/kotlin/Probe.kt",
+            )
+        for (path in testPaths) {
+            assertTrue(magicLiterals(source.copy(path = path)).isEmpty(), path)
+        }
+        val mainPaths =
+            listOf(
+                "vektor-render/src/commonMain/kotlin/Probe.kt",
+                "vektor-test-support/src/jvmMain/kotlin/Probe.kt",
+                "vektor-samples/src/commonMain/kotlin/Probe.kt",
+                "androidApp/src/main/kotlin/Probe.kt",
+                "desktopApp/src/main/kotlin/Probe.kt",
+                "webApp/src/webMain/kotlin/Probe.kt",
+            )
+        for (path in mainPaths) {
+            assertEquals(listOf("42", "\"<svg/>\"", "60"), magicLiterals(source.copy(path = path)).map { it.element.text }, path)
+        }
+    }
+
+    @Test
+    public fun `K-07 leaves catalog and launcher copy inline only at display arguments`() {
+        val catalog =
+            fixture(
+                """
+                object Catalog {
+                    val groups = ExampleGroup(name = "Basics", entries = listOf(
+                        SvgExample(title = "Circle", description = "One " + "shape", svg = "<svg/>"),
+                    ))
+                    val other = ExampleGroup(name = "Flagged", entries = emptyList())
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"<svg/>\"", "\"Flagged\""),
+            magicLiterals(catalog.copy(path = "$SAMPLE_PATH/Catalog.kt")).map { it.element.text },
+        )
+        val launcher = fixture("fun main() = Window(title = \"VeKTor\", state = state(\"custom-id\"))")
+        assertEquals(listOf("\"custom-id\""), magicLiterals(launcher.copy(path = DESKTOP_LAUNCHER_PATH)).map { it.element.text })
+        assertEquals(2, magicLiterals(launcher.copy(path = "androidApp/src/main/kotlin/Probe.kt")).size)
+    }
+
+    @Test
+    public fun `K-07 leaves complete catalog markup inline only in SVG payload declarations`() {
+        val quotes = "\"\"\""
+        val markup = "$quotes<svg><circle/></svg>$quotes"
+        val source = fixture("val CIRCLE_SVG = $markup.trimIndent()\nval unrelated = $markup.trimIndent()")
+        assertEquals(listOf(markup), magicLiterals(source.copy(path = "$SAMPLE_PATH/ShapesSvgs.kt")).map { it.element.text })
+        assertEquals(2, magicLiterals(source.copy(path = "$SAMPLE_PATH/App.kt")).size)
+    }
+
+    @Test
+    public fun `K-07 leaves the pictured SVG geometry inline but flags operational values in the same scene`() {
+        val source =
+            fixture(
+                """
+                fun buildInitialDocument() {
+                    circle(r = 24f)
+                    Build.document {
+                        circle(r = 18f, style = solid(0.2f, 0.3f, 0.7f).copy())
+                        clipPath(id = "external-id") { rect(y = -8f, width = 90f) }
+                        text(x = 75f) { +"Example label" }
+                        circle(r = clamp(13f))
+                        schedule(delayMillis = 200)
+                    }
+                }
+                """,
+            )
+        assertEquals(
+            listOf("24f", "\"external-id\"", "13f", "200"),
+            magicLiterals(source.copy(path = "$SAMPLE_PATH/DemoDocument.kt")).map { it.element.text },
+        )
+        assertEquals(12, magicLiterals(source).size)
     }
 
     @Test
@@ -601,7 +681,12 @@ private fun verify(
         return
     }
 
-    val lines = if (baseline.exists()) baseline.readLines() else emptyList()
+    val lines =
+        if (baseline.exists()) {
+            baseline.readLines()
+        } else {
+            emptyList()
+        }
     val expected = lines.toSet()
     assertEquals(expected.sorted(), lines, "$rule baseline must be sorted with no duplicate keys")
     val added = findings.keys - expected

@@ -30,18 +30,6 @@ import kotlin.test.assertTrue
  * the parse-only a11y elements (`title`, `desc`, `metadata`).
  */
 class BasicShapesParseTest {
-    private suspend fun parseSingleChild(svgBody: String): SvgNode {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
-        assertEquals(
-            1,
-            result.doc.root.children.size,
-            "expected one parsed child; issues: ${result.issues}",
-        )
-        return result.doc.root.children[0]
-    }
-
-    // ---- rect -----------------------------------------------------------
-
     @Test
     fun `parses rect geometry and fill`() =
         runTest {
@@ -61,6 +49,8 @@ class BasicShapesParseTest {
             )
         }
 
+    // ---- rect -----------------------------------------------------------
+
     @Test
     fun `rect x y default to zero and missing radii stay unset`() =
         runTest {
@@ -73,11 +63,6 @@ class BasicShapesParseTest {
             assertEquals(3f, rect.rx)
             assertNull(rect.ry)
         }
-
-    // ---- float-attr funnel (readFloatAttr → readAttr), issue #34 -------------
-    // cx/cy/x/y/r/rx/ry etc. are read through the folded float funnel. After
-    // folding they (a) keep the same unset/default fallback and one warning,
-    // (b) emit the canonical phrasing, and (c) honour `inherit` with no warning.
 
     // Pin set A: malformed float attr falls back to its default and warns once.
     @Test
@@ -93,6 +78,11 @@ class BasicShapesParseTest {
                 "exactly one cx warning expected; got ${result.issues}",
             )
         }
+
+    // ---- float-attr funnel (readFloatAttr → readAttr), issue #34 -------------
+    // cx/cy/x/y/r/rx/ry etc. are read through the folded float funnel. After
+    // folding they (a) keep the same unset/default fallback and one warning,
+    // (b) emit the canonical phrasing, and (c) honour `inherit` with no warning.
 
     @Test
     fun `malformed rect x falls back to zero and records exactly one warning naming x`() =
@@ -163,8 +153,6 @@ class BasicShapesParseTest {
             assertEquals("""negative width="-50%"; element will not render""", warnings[0].message)
         }
 
-    // ---- ellipse / line ---------------------------------------------------
-
     @Test
     fun `parses ellipse geometry`() =
         runTest {
@@ -177,6 +165,8 @@ class BasicShapesParseTest {
             assertEquals(20f, ellipse.rx)
             assertEquals(10f, ellipse.ry)
         }
+
+    // ---- ellipse / line ---------------------------------------------------
 
     @Test
     fun `parses line endpoints`() =
@@ -191,8 +181,6 @@ class BasicShapesParseTest {
             assertEquals(4f, line.y2)
         }
 
-    // ---- polygon / polyline ------------------------------------------------
-
     @Test
     fun `parses polygon points with mixed comma and whitespace separators`() =
         runTest {
@@ -205,6 +193,8 @@ class BasicShapesParseTest {
                 polygon.points,
             )
         }
+
+    // ---- polygon / polyline ------------------------------------------------
 
     @Test
     fun `parses polyline points`() =
@@ -252,8 +242,6 @@ class BasicShapesParseTest {
             assertEquals(0, polygon.points.size)
         }
 
-    // ---- paint forms ---------------------------------------------------------
-
     @Test
     fun `fill none parses to Paint None`() =
         runTest {
@@ -263,6 +251,8 @@ class BasicShapesParseTest {
                 )
             assertEquals<Paint?>(Paint.None, rect.style.fill)
         }
+
+    // ---- paint forms ---------------------------------------------------------
 
     @Test
     fun `fill currentColor parses to Paint CurrentColor`() =
@@ -289,14 +279,14 @@ class BasicShapesParseTest {
             )
         }
 
-    // ---- a11y elements ----------------------------------------------------------
-
     @Test
     fun `parses title text content`() =
         runTest {
             val title = assertIs<SvgTitle>(parseSingleChild("""<title>Simple case</title>"""))
             assertEquals("Simple case", title.text)
         }
+
+    // ---- a11y elements ----------------------------------------------------------
 
     @Test
     fun `parses desc text content trimmed`() =
@@ -363,4 +353,14 @@ class BasicShapesParseTest {
                 kinds,
             )
         }
+
+    private suspend fun parseSingleChild(svgBody: String): SvgNode {
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        assertEquals(
+            1,
+            result.doc.root.children.size,
+            "expected one parsed child; issues: ${result.issues}",
+        )
+        return result.doc.root.children[0]
+    }
 }

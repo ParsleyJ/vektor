@@ -35,38 +35,6 @@ import kotlin.test.assertTrue
  * overlapping diagonals uncrowd). Extent is the metric that tracks spacing.
  */
 class LetterSpacingRenderTest {
-    /**
-     * Horizontal inked EXTENT (rightmost inked x − leftmost inked x) in
-     * [x0..x1) × [y0..y1); `0` if the region has no ink. This captures how
-     * far the glyph run spreads — the quantity letter-spacing actually
-     * changes — whereas an inked-column COUNT stays roughly constant under
-     * spacing (the gaps it inserts are whitespace, not ink).
-     */
-    private fun PixelMap.inkedExtent(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): Int {
-        var minX = Int.MAX_VALUE
-        var maxX = Int.MIN_VALUE
-        for (x in x0 until x1) {
-            for (y in y0 until y1) {
-                val c = this[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    break
-                }
-            }
-        }
-        return if (maxX < minX) 0 else maxX - minX
-    }
-
-    // =========================================================================
-    // Advance widens: positive letter-spacing spreads glyphs further apart
-    // =========================================================================
-
     /** @covers SVG11.10.11.01 */
     @Test
     fun `positive letter-spacing yields a strictly wider inked extent than zero spacing`() {
@@ -119,7 +87,7 @@ class LetterSpacingRenderTest {
     }
 
     // =========================================================================
-    // Pen advances between runs: run 2 starts further right with positive spacing
+    // Advance widens: positive letter-spacing spreads glyphs further apart
     // =========================================================================
 
     @Test
@@ -173,7 +141,7 @@ class LetterSpacingRenderTest {
     }
 
     // =========================================================================
-    // Negative narrows: negative letter-spacing compresses the glyph extent
+    // Pen advances between runs: run 2 starts further right with positive spacing
     // =========================================================================
 
     @Test
@@ -226,6 +194,46 @@ class LetterSpacingRenderTest {
     }
 
     // =========================================================================
+    // Negative narrows: negative letter-spacing compresses the glyph extent
+    // =========================================================================
+
+    /**
+     * Horizontal inked EXTENT (rightmost inked x − leftmost inked x) in
+     * [x0..x1) × [y0..y1); `0` if the region has no ink. This captures how
+     * far the glyph run spreads — the quantity letter-spacing actually
+     * changes — whereas an inked-column COUNT stays roughly constant under
+     * spacing (the gaps it inserts are whitespace, not ink).
+     */
+    private fun PixelMap.inkedExtent(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int {
+        var minX = Int.MAX_VALUE
+        var maxX = Int.MIN_VALUE
+        for (x in x0 until x1) {
+            for (y in y0 until y1) {
+                val c = this[x, y]
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                    if (x < minX) {
+                        minX = x
+                    }
+                    if (x > maxX) {
+                        maxX = x
+                    }
+                    break
+                }
+            }
+        }
+        return if (maxX < minX) {
+            0
+        } else {
+            maxX - minX
+        }
+    }
+
+    // =========================================================================
     // Helpers
     // =========================================================================
 
@@ -243,7 +251,9 @@ class LetterSpacingRenderTest {
         for (x in x1 - 1 downTo x0) {
             for (y in y0 until y1) {
                 val c = px[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) return x
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                    return x
+                }
             }
         }
         return x0

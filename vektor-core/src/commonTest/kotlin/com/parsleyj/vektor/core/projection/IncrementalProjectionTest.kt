@@ -80,22 +80,17 @@ class IncrementalProjectionTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Run [doc] through a fresh [BasicShapesProjectGeometry] (default
-     * pass-through cache) by constructor so the full cascade/expand pipeline
-     * runs — identical to [VektorPipeline.renderTree] but uses an inline
-     * projector we can also pass a counting cache to.
+     * Width of the sibling array in the SKIP fixture. The skip test asserts
+     * that miss count is independent of this value.
      */
-    private fun projectWith(
-        cache: ProjectionCache,
-        doc: SvgDocument,
-    ): List<Renderable> =
-        VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(cache), RootFitToCanvas()).renderTree(doc)
+    private val skipFixtureWidth = 10
 
     /**
-     * Project [doc] with the cache-disabled (maxEntries=0) projector —
-     * the "fresh/no-memo" reference used in differential tests.
+     * Expected miss count on the second pass after a single-leaf mutation:
+     * root + g-group + changed leaf = 3 spine nodes. Unchanged siblings (W-1
+     * of them) must be cache hits.
      */
-    private fun projectFresh(doc: SvgDocument): List<Renderable> = projectWith(ProjectionCache(maxEntries = 0), doc)
+    private val expectedMissesAfterSingleLeafMutation = 3
 
     // -------------------------------------------------------------------------
     // (3c) Differential correctness — AC-4
@@ -103,6 +98,13 @@ class IncrementalProjectionTest {
     // Projecting WITH the cache must return the same tree as projecting with
     // the zero-capacity (no-memo) cache. These are the master guard.
     // -------------------------------------------------------------------------
+
+    /**
+     * Expected miss count for a flat (depth=1) single-leaf mutation:
+     * root SvgSvg (always entered) + the changed leaf = 2.
+     * All other N-1 leaves are unchanged siblings → cache hits.
+     */
+    private val expectedMissesForFlatMutation = 2
 
     @Test
     fun `differential - cached and fresh projections are equal for a simple doc`() {
@@ -170,6 +172,24 @@ class IncrementalProjectionTest {
         )
     }
 
+    // -------------------------------------------------------------------------
+    // (3a) SKIP via miss counter — AC-2
+    //
+    // Fixture: a depth-2 spine (root svg > g-group > leaf) plus W wide
+    // siblings at the leaf's parent. After warm-up, reset misses, mutate
+    // one leaf, re-project. Expect miss count == spine depth (2: g + leaf)
+    // NOT total nodes (W + 2).
+    //
+    // D = 2 (the g-container and the mutated leaf both get re-projected)
+    // The root SvgSvg node is always re-entered (it is the walk root), so
+    // total misses on the second pass should be D + 1 == 3, independent of W.
+    //
+    // NOTE: confirm the exact constant below against the fixture depth.
+    // The spine from root to the mutated leaf is:
+    //   SvgSvg (root, always entered) → SvgG (rebuilt) → SvgCircle (changed)
+    // = 3 nodes rebuilt on the spine; every sibling SvgCircle should HIT.
+    // -------------------------------------------------------------------------
+
     @Test
     fun `differential - cached and fresh projections are equal for a doc with clip-path`() {
         val doc =
@@ -189,37 +209,6 @@ class IncrementalProjectionTest {
             "cached and fresh projections must be equal for a clip-path doc",
         )
     }
-
-    // -------------------------------------------------------------------------
-    // (3a) SKIP via miss counter — AC-2
-    //
-    // Fixture: a depth-2 spine (root svg > g-group > leaf) plus W wide
-    // siblings at the leaf's parent. After warm-up, reset misses, mutate
-    // one leaf, re-project. Expect miss count == spine depth (2: g + leaf)
-    // NOT total nodes (W + 2).
-    //
-    // D = 2 (the g-container and the mutated leaf both get re-projected)
-    // The root SvgSvg node is always re-entered (it is the walk root), so
-    // total misses on the second pass should be D + 1 == 3, independent of W.
-    //
-    // NOTE: confirm the exact constant below against the fixture depth.
-    // The spine from root to the mutated leaf is:
-    //   SvgSvg (root, always entered) → SvgG (rebuilt) → SvgCircle (changed)
-    // = 3 nodes rebuilt on the spine; every sibling SvgCircle should HIT.
-    // -------------------------------------------------------------------------
-
-    /**
-     * Width of the sibling array in the SKIP fixture. The skip test asserts
-     * that miss count is independent of this value.
-     */
-    private val skipFixtureWidth = 10
-
-    /**
-     * Expected miss count on the second pass after a single-leaf mutation:
-     * root + g-group + changed leaf = 3 spine nodes. Unchanged siblings (W-1
-     * of them) must be cache hits.
-     */
-    private val expectedMissesAfterSingleLeafMutation = 3
 
     @Test
     fun `SKIP - single leaf mutation causes only spine-depth misses not O N`() {
@@ -303,15 +292,6 @@ class IncrementalProjectionTest {
         )
     }
 
-    // -------------------------------------------------------------------------
-    // (3b) Reference reuse — AC-3
-    //
-    // Fixture: root svg with two children (a g-group holding a mutated leaf
-    // + the leaf-under-test-for-reuse). After warm-up, capture the sibling's
-    // projected Renderable. Mutate the OTHER sibling. Re-project. Assert the
-    // unchanged sibling's Renderable is the same instance (===).
-    // -------------------------------------------------------------------------
-
     @Test
     fun `reference reuse - unchanged sibling subtree Renderable is === across re-projection`() {
         val cache = ProjectionCache()
@@ -356,6 +336,15 @@ class IncrementalProjectionTest {
                 "FAILS at scaffold: the pass-through cache always creates new instances.",
         )
     }
+
+    // -------------------------------------------------------------------------
+    // (3b) Reference reuse — AC-3
+    //
+    // Fixture: root svg with two children (a g-group holding a mutated leaf
+    // + the leaf-under-test-for-reuse). After warm-up, capture the sibling's
+    // projected Renderable. Mutate the OTHER sibling. Re-project. Assert the
+    // unchanged sibling's Renderable is the same instance (===).
+    // -------------------------------------------------------------------------
 
     @Test
     fun `reference reuse - unchanged nested container subtree is === across re-projection`() {
@@ -414,22 +403,6 @@ class IncrementalProjectionTest {
         )
     }
 
-    // -------------------------------------------------------------------------
-    // (3d) Definition-change invalidation — AC-5
-    //
-    // A gradient definition is in a SEPARATE subtree from the referencing
-    // shape. After warm-up, replace the gradient node (new identity → new
-    // defsEpoch). The referencing shape's subtree ref is UNCHANGED (different
-    // branch of the tree), so a subtree-ref-only cache would return stale
-    // output. The invalidation test asserts the output reflects the new
-    // definition.
-    //
-    // Strategy: use doc.replace(gradientNodeId, freshGradientWithNewStops) so
-    // the gradient gets a new NodeId → its identity changes → defsEpoch bumps.
-    // The referencing rect's subtree ref is untouched. A correct implementation
-    // re-projects the rect; a broken one (constant defsEpoch=0) returns stale.
-    // -------------------------------------------------------------------------
-
     @Test
     fun `defsEpoch invalidation - gradient fill change is reflected after definition replacement`() {
         val cache = ProjectionCache()
@@ -484,6 +457,22 @@ class IncrementalProjectionTest {
         )
     }
 
+    // -------------------------------------------------------------------------
+    // (3d) Definition-change invalidation — AC-5
+    //
+    // A gradient definition is in a SEPARATE subtree from the referencing
+    // shape. After warm-up, replace the gradient node (new identity → new
+    // defsEpoch). The referencing shape's subtree ref is UNCHANGED (different
+    // branch of the tree), so a subtree-ref-only cache would return stale
+    // output. The invalidation test asserts the output reflects the new
+    // definition.
+    //
+    // Strategy: use doc.replace(gradientNodeId, freshGradientWithNewStops) so
+    // the gradient gets a new NodeId → its identity changes → defsEpoch bumps.
+    // The referencing rect's subtree ref is untouched. A correct implementation
+    // re-projects the rect; a broken one (constant defsEpoch=0) returns stale.
+    // -------------------------------------------------------------------------
+
     @Test
     fun `defsEpoch invalidation - clip-path definition change is reflected after definition replacement`() {
         val cache = ProjectionCache()
@@ -531,25 +520,6 @@ class IncrementalProjectionTest {
         )
     }
 
-    // -------------------------------------------------------------------------
-    // (3e) 60fps surrogate — count-based — AC-6
-    //
-    // Large flat fixture: N children directly under the root svg (no nesting).
-    // After warm-up, mutate ONE child. Expect miss count ≤ D + C where:
-    //   D = spine depth for a flat doc (root is always re-entered = 1)
-    //   C = small constant (the changed node itself = 1)
-    // So for a flat doc: expected = 2 (root + changed leaf).
-    //
-    // Additionally checks that N=100 and N=1000 produce the same miss count.
-    // -------------------------------------------------------------------------
-
-    /**
-     * Expected miss count for a flat (depth=1) single-leaf mutation:
-     * root SvgSvg (always entered) + the changed leaf = 2.
-     * All other N-1 leaves are unchanged siblings → cache hits.
-     */
-    private val expectedMissesForFlatMutation = 2
-
     @Test
     fun `60fps surrogate - flat 100-child doc - single mutation causes bounded misses`() {
         val cache = ProjectionCache()
@@ -577,6 +547,18 @@ class IncrementalProjectionTest {
                 "FLAG FOR GREEN: confirm the constant $expectedMissesForFlatMutation.",
         )
     }
+
+    // -------------------------------------------------------------------------
+    // (3e) 60fps surrogate — count-based — AC-6
+    //
+    // Large flat fixture: N children directly under the root svg (no nesting).
+    // After warm-up, mutate ONE child. Expect miss count ≤ D + C where:
+    //   D = spine depth for a flat doc (root is always re-entered = 1)
+    //   C = small constant (the changed node itself = 1)
+    // So for a flat doc: expected = 2 (root + changed leaf).
+    //
+    // Additionally checks that N=100 and N=1000 produce the same miss count.
+    // -------------------------------------------------------------------------
 
     @Test
     fun `60fps surrogate - flat 1000-child doc - miss count same as 100-child doc`() {
@@ -614,4 +596,22 @@ class IncrementalProjectionTest {
                 "This proves the count is O(depth), not O(N).",
         )
     }
+
+    /**
+     * Run [doc] through a fresh [BasicShapesProjectGeometry] (default
+     * pass-through cache) by constructor so the full cascade/expand pipeline
+     * runs — identical to [VektorPipeline.renderTree] but uses an inline
+     * projector we can also pass a counting cache to.
+     */
+    private fun projectWith(
+        cache: ProjectionCache,
+        doc: SvgDocument,
+    ): List<Renderable> =
+        VektorPipeline(InliningExpandUses(), InheritingCascadeStyle(), BasicShapesProjectGeometry(cache), RootFitToCanvas()).renderTree(doc)
+
+    /**
+     * Project [doc] with the cache-disabled (maxEntries=0) projector —
+     * the "fresh/no-memo" reference used in differential tests.
+     */
+    private fun projectFresh(doc: SvgDocument): List<Renderable> = projectWith(ProjectionCache(maxEntries = 0), doc)
 }

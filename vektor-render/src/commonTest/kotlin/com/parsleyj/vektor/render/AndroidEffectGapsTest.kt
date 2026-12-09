@@ -249,7 +249,11 @@ private fun graphOf(vararg ops: RenderEffectSpec): FilterGraphSpec =
             ops
                 .mapIndexed { index, op ->
                     val input =
-                        if (index == 0) FilterInputSpec.SourceGraphic else FilterInputSpec.Node(index - 1)
+                        if (index == 0) {
+                            FilterInputSpec.SourceGraphic
+                        } else {
+                            FilterInputSpec.Node(index - 1)
+                        }
                     FilterNodeSpec(op = op, inputs = persistentListOf(input))
                 }.toPersistentList(),
     )

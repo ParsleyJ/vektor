@@ -123,11 +123,33 @@ private class MemberOrder {
 
 private fun memberRank(member: KtDeclaration): Int? =
     when (member) {
-        is KtObjectDeclaration -> if (member.isCompanion()) 4 else null
-        is KtProperty, is KtAnonymousInitializer -> 0
-        is KtSecondaryConstructor -> 1
-        is KtNamedFunction -> if (member.hasModifier(KtTokens.PRIVATE_KEYWORD)) 3 else 2
-        else -> null
+        is KtObjectDeclaration -> {
+            if (member.isCompanion()) {
+                4
+            } else {
+                null
+            }
+        }
+
+        is KtProperty, is KtAnonymousInitializer -> {
+            0
+        }
+
+        is KtSecondaryConstructor -> {
+            1
+        }
+
+        is KtNamedFunction -> {
+            if (member.hasModifier(KtTokens.PRIVATE_KEYWORD)) {
+                3
+            } else {
+                2
+            }
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun memberIdentity(member: KtDeclaration): String =

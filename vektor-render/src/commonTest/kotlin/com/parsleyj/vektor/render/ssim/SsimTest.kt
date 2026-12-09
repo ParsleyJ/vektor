@@ -61,16 +61,6 @@ class SsimTest {
         assertTrue(mid > high, "mid-noise SSIM ($mid) should exceed high-noise SSIM ($high)")
     }
 
-    /** [base] perturbed by alternating-sign noise of amplitude [amp], clamped to 0..1. */
-    private fun withNoise(
-        base: FloatArray,
-        amp: Float,
-    ): FloatArray =
-        FloatArray(base.size) { idx ->
-            val sign = if (idx % 2 == 0) 1f else -1f
-            (base[idx] + amp * sign).coerceIn(0f, 1f)
-        }
-
     @Test
     fun `mismatched array sizes raise`() {
         val w = 16
@@ -92,11 +82,40 @@ class SsimTest {
     fun `output is clamped to 0 to 100`() {
         val w = 16
         val h = 16
-        val a = FloatArray(w * h) { if (it % 2 == 0) 1f else 0f }
-        val b = FloatArray(w * h) { if (it % 2 == 0) 0f else 1f }
+        val a =
+            FloatArray(w * h) {
+                if (it % 2 == 0) {
+                    1f
+                } else {
+                    0f
+                }
+            }
+        val b =
+            FloatArray(w * h) {
+                if (it % 2 == 0) {
+                    0f
+                } else {
+                    1f
+                }
+            }
         val score = ssim(a, b, w, h)
         assertTrue(score in 0f..100f, "score $score must be in [0, 100]")
     }
+
+    /** [base] perturbed by alternating-sign noise of amplitude [amp], clamped to 0..1. */
+    private fun withNoise(
+        base: FloatArray,
+        amp: Float,
+    ): FloatArray =
+        FloatArray(base.size) { idx ->
+            val sign =
+                if (idx % 2 == 0) {
+                    1f
+                } else {
+                    -1f
+                }
+            (base[idx] + amp * sign).coerceIn(0f, 1f)
+        }
 }
 
 private fun assertCloseTo(
