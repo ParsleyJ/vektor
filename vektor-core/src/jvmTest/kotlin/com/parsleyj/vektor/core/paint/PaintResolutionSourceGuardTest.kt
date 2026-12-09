@@ -68,9 +68,13 @@ private fun readSourceFile(relativePath: String): String? {
     var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
     while (dir != null) {
         val candidate = File(dir, relativePath)
-        if (candidate.isFile) return candidate.readText()
+        if (candidate.isFile) {
+            return candidate.readText()
+        }
         val nested = File(dir, "vektor-core/$relativePath")
-        if (nested.isFile) return nested.readText()
+        if (nested.isFile) {
+            return nested.readText()
+        }
         dir = dir.parentFile
     }
     return null

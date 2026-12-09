@@ -135,8 +135,12 @@ private fun isClassLoaded(name: String): Boolean {
     val frontier = ArrayDeque(roots)
     while (frontier.isNotEmpty()) {
         val cl = frontier.removeFirst()
-        if (!seen.add(cl)) continue
-        if (findLoadedClassMethod.invoke(cl, name) != null) return true
+        if (!seen.add(cl)) {
+            continue
+        }
+        if (findLoadedClassMethod.invoke(cl, name) != null) {
+            return true
+        }
         cl.parent?.let { frontier.add(it) }
     }
     return false

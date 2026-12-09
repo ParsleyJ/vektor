@@ -94,7 +94,7 @@ class CssFilterFunctionsProjectionTest {
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
                 rootContainer.children.single(),
@@ -138,7 +138,7 @@ class CssFilterFunctionsProjectionTest {
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
                 rootContainer.children.single(),
@@ -204,7 +204,7 @@ class CssFilterFunctionsProjectionTest {
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
                 rootContainer.children.single(),
@@ -254,7 +254,7 @@ class CssFilterFunctionsProjectionTest {
                     )
                 }
             }
-        val rootContainer = assertIs<Container>(pg(doc, { false }, NoopIssueSink).single())
+        val rootContainer = assertIs<Container>(pg.projectUnculled(doc, { false }, NoopIssueSink).single())
         val wrapper =
             assertIs<Container>(
                 rootContainer.children.single(),
@@ -277,7 +277,7 @@ private fun assertTrue(
 }
 
 /** Convenience: project [doc] with no viewport cull. */
-private operator fun BasicShapesProjectGeometry.invoke(
+private fun BasicShapesProjectGeometry.projectUnculled(
     doc: com.parsleyj.vektor.core.model.SvgDocument,
     isSlot: (SvgNode) -> Boolean,
     onIssue: com.parsleyj.vektor.core.IssueSink,

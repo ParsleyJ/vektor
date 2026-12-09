@@ -40,22 +40,6 @@ import kotlin.test.assertTrue
 class SvgDocumentTest {
     private val blackFill = Paint.Solid(Color.Resolved(0f, 0f, 0f, 1f))
 
-    private fun detachedCircle(
-        cx: Float = 0f,
-        cy: Float = 0f,
-        r: Float = 1f,
-    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = blackFill))
-
-    private fun svgRoot(
-        vararg children: SvgNode,
-        viewBox: Rect? = null,
-    ): SvgSvg =
-        SvgSvg(
-            nodeId = NodeId.mint(),
-            viewBox = viewBox,
-            children = persistentListOf(*children),
-        )
-
     @Test
     fun `placeholder produces an empty document`() {
         val doc = SvgDocument.placeholder()
@@ -242,13 +226,6 @@ class SvgDocumentTest {
         assertTrue(updated.findById(a.nodeId) is SvgCircle)
     }
 
-    // --- Characterization tests for issue #23 (exhaustive-`when` refactor) ---
-    // These pin the CURRENT behaviour of every call site the refactor touches
-    // so the behaviour-preserving rewrite (replacing `as?`/`as` sealed casts
-    // with exhaustive `when`s) cannot change it. They are expected to PASS
-    // against the current code — their value is as a regression guard for the
-    // GREEN refactor.
-
     @Test
     fun `rebuildRoot preserves SvgSvg root type and identity-shape through set`() {
         // Pins that the root-narrowing surface (today `as SvgSvg`, after the
@@ -286,6 +263,13 @@ class SvgDocumentTest {
         assertEquals(2, newGroup.children.size)
         assertSame(added, newDoc.findById(added.nodeId))
     }
+
+    // --- Characterization tests for issue #23 (exhaustive-`when` refactor) ---
+    // These pin the CURRENT behaviour of every call site the refactor touches
+    // so the behaviour-preserving rewrite (replacing `as?`/`as` sealed casts
+    // with exhaustive `when`s) cannot change it. They are expected to PASS
+    // against the current code — their value is as a regression guard for the
+    // GREEN refactor.
 
     @Test
     fun `append into a non-container leaf throws current contract`() {
@@ -418,4 +402,20 @@ class SvgDocumentTest {
             }
         assertNull(doc.findById(NodeId.mint()))
     }
+
+    private fun detachedCircle(
+        cx: Float = 0f,
+        cy: Float = 0f,
+        r: Float = 1f,
+    ): SvgCircle = SvgCircle(NodeId.mint(), cx, cy, r, Style(fill = blackFill))
+
+    private fun svgRoot(
+        vararg children: SvgNode,
+        viewBox: Rect? = null,
+    ): SvgSvg =
+        SvgSvg(
+            nodeId = NodeId.mint(),
+            viewBox = viewBox,
+            children = persistentListOf(*children),
+        )
 }

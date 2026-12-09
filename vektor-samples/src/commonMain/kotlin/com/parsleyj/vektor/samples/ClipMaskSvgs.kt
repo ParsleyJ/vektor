@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Clip path": `clipPathUnits` userSpaceOnUse vs objectBoundingBox. */
-internal val CLIP_PATH_SVG =
+internal val CLIP_PATH_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -33,7 +33,7 @@ internal val CLIP_PATH_SVG =
     """.trimIndent()
 
 /** "Mask (luminance)": a white-to-black gradient mask fading the fill out. */
-internal val MASK_LUMINANCE_SVG =
+internal val MASK_LUMINANCE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -50,7 +50,7 @@ internal val MASK_LUMINANCE_SVG =
     """.trimIndent()
 
 /** "Mask (alpha)": `mask-type="alpha"` coverage from three fill-opacity bands. */
-internal val MASK_ALPHA_SVG =
+internal val MASK_ALPHA_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>

@@ -22,16 +22,6 @@ import kotlin.test.fail
  * resolved fill, same CTM contribution from a `transform` attribute.
  */
 class AnchorProjectionTest {
-    /**
-     * Parse [xml], run the full pipeline (expand uses → cascade style →
-     * project geometry), and return the single root [Container].
-     */
-    private suspend fun projectRootContainer(xml: String): Container {
-        val doc = VektorParser.parse(xml).doc
-        val tree = VektorPipeline.renderTree(doc)
-        return tree.single() as? Container ?: fail("expected a single root Container, got: $tree")
-    }
-
     @Test
     fun `anchor wrapped shape projects identically to group wrapped shape`() =
         runTest {
@@ -161,4 +151,14 @@ class AnchorProjectionTest {
                 "the resolved fill must be SVG named-colour 'green' = #008000",
             )
         }
+
+    /**
+     * Parse [xml], run the full pipeline (expand uses → cascade style →
+     * project geometry), and return the single root [Container].
+     */
+    private suspend fun projectRootContainer(xml: String): Container {
+        val doc = VektorParser.parse(xml).doc
+        val tree = VektorPipeline.renderTree(doc)
+        return tree.single() as? Container ?: fail("expected a single root Container, got: $tree")
+    }
 }

@@ -42,35 +42,6 @@ class SemanticsContentDescriptionTest {
     // Fixtures — file-level private helpers (house rules: no local functions)
     // -------------------------------------------------------------------------
 
-    private fun docWithTitle(title: String): com.parsleyj.vektor.core.model.SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                title(title)
-            }
-        }
-
-    private fun docWithTitleAndDesc(
-        title: String,
-        desc: String,
-    ): com.parsleyj.vektor.core.model.SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                title(title)
-                desc(desc)
-            }
-        }
-
-    private fun docWithoutTitle(): com.parsleyj.vektor.core.model.SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 0f, y = 0f, width = 10f, height = 10f)
-            }
-        }
-
-    // -------------------------------------------------------------------------
-    // T1 — default mode derives contentDescription from root <title>
-    // -------------------------------------------------------------------------
-
     @Test
     fun default_derives_contentDescription_from_root_title() =
         runComposeUiTest {
@@ -86,10 +57,6 @@ class SemanticsContentDescriptionTest {
             onNodeWithTag("vektor")
                 .assertContentDescriptionEquals("A diagram")
         }
-
-    // -------------------------------------------------------------------------
-    // T2 — default mode combines title + desc: "$title. $description"
-    // -------------------------------------------------------------------------
 
     @Test
     fun default_combines_title_and_desc_with_dot_separator() =
@@ -107,10 +74,6 @@ class SemanticsContentDescriptionTest {
             onNodeWithTag("vektor")
                 .assertContentDescriptionEquals("A diagram. Detailed.")
         }
-
-    // -------------------------------------------------------------------------
-    // T3 — explicit contentDescription overrides the document's title
-    // -------------------------------------------------------------------------
 
     @Test
     fun explicit_contentDescription_overrides_document_title() =
@@ -130,14 +93,7 @@ class SemanticsContentDescriptionTest {
         }
 
     // -------------------------------------------------------------------------
-    // T4 — empty string disables semantics (ruling C: decorative opt-out)
-    //
-    // A correctness net: the empty-string disable path must suppress the
-    // node's semantics entirely rather than introducing an empty-string
-    // semantics entry.
-    //
-    // The key-absence matcher is: SemanticsMatcher.keyNotDefined(
-    //   SemanticsProperties.ContentDescription)
+    // T1 — default mode derives contentDescription from root <title>
     // -------------------------------------------------------------------------
 
     @Test
@@ -158,10 +114,7 @@ class SemanticsContentDescriptionTest {
         }
 
     // -------------------------------------------------------------------------
-    // T5 — no title + no contentDescription param → node has no contentDescription
-    //
-    // Same correctness net as T4: the impl must not invent semantics when
-    // neither source nor override is supplied.
+    // T2 — default mode combines title + desc: "$title. $description"
     // -------------------------------------------------------------------------
 
     @Test
@@ -181,13 +134,7 @@ class SemanticsContentDescriptionTest {
         }
 
     // -------------------------------------------------------------------------
-    // T6 (optional) — string overload forwards contentDescription
-    //
-    // Uses a minimal inline SVG that contains a <title> element; the derived
-    // description should equal "X" in default mode.  Because the string
-    // overload goes through a `produceState` parse, the test follows the
-    // safety protocol from VektorSvgOverloadTest: single waitForIdle() after
-    // mount, then waitUntil to poll for the semantics to appear.
+    // T3 — explicit contentDescription overrides the document's title
     // -------------------------------------------------------------------------
 
     @Test
@@ -213,6 +160,59 @@ class SemanticsContentDescriptionTest {
             }
             onNodeWithTag("vektor")
                 .assertContentDescriptionEquals("X")
+        }
+
+    // -------------------------------------------------------------------------
+    // T4 — empty string disables semantics (ruling C: decorative opt-out)
+    //
+    // A correctness net: the empty-string disable path must suppress the
+    // node's semantics entirely rather than introducing an empty-string
+    // semantics entry.
+    //
+    // The key-absence matcher is: SemanticsMatcher.keyNotDefined(
+    //   SemanticsProperties.ContentDescription)
+    // -------------------------------------------------------------------------
+
+    private fun docWithTitle(title: String): com.parsleyj.vektor.core.model.SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                title(title)
+            }
+        }
+
+    // -------------------------------------------------------------------------
+    // T5 — no title + no contentDescription param → node has no contentDescription
+    //
+    // Same correctness net as T4: the impl must not invent semantics when
+    // neither source nor override is supplied.
+    // -------------------------------------------------------------------------
+
+    private fun docWithTitleAndDesc(
+        title: String,
+        desc: String,
+    ): com.parsleyj.vektor.core.model.SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                title(title)
+                desc(desc)
+            }
+        }
+
+    // -------------------------------------------------------------------------
+    // T6 (optional) — string overload forwards contentDescription
+    //
+    // Uses a minimal inline SVG that contains a <title> element; the derived
+    // description should equal "X" in default mode.  Because the string
+    // overload goes through a `produceState` parse, the test follows the
+    // safety protocol from VektorSvgOverloadTest: single waitForIdle() after
+    // mount, then waitUntil to poll for the semantics to appear.
+    // -------------------------------------------------------------------------
+
+    private fun docWithoutTitle(): com.parsleyj.vektor.core.model.SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 0f, y = 0f, width = 10f, height = 10f)
+            }
         }
 }
 

@@ -29,45 +29,6 @@ class ArcToCubicTest {
         }
     }
 
-    /**
-     * Assert every dense sample of the cubic chain for [arc] (starting
-     * at ([x0], [y0])) lies on the circle of radius [r] centered at
-     * ([cx], [cy]) within tolerance, and report the segment count.
-     */
-    private fun assertCircularFidelity(
-        x0: Float,
-        y0: Float,
-        arc: PathCommand.ArcTo,
-        cx: Float,
-        cy: Float,
-        r: Float,
-    ): List<PathCommand.CubicTo> {
-        val cubics = arcToCubics(x0, y0, arc)
-        assertTrue(cubics.isNotEmpty(), "expected cubic segments")
-        var px = x0
-        var py = y0
-        val tolerance = TOLERANCE_RATIO * r
-        for (cubic in cubics) {
-            val seg = Cubic(px, py, cubic)
-            for (k in 0..SAMPLES) {
-                val (sx, sy) = seg.at(k / SAMPLES.toFloat())
-                val radial = sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy))
-                assertTrue(
-                    abs(radial - r) <= tolerance,
-                    "sample $k of $cubic strays ${abs(radial - r)} from the circle (tolerance $tolerance)",
-                )
-            }
-            px = cubic.x
-            py = cubic.y
-        }
-        val last = cubics.last()
-        assertTrue(
-            last.x == arc.x && last.y == arc.y,
-            "chain must land exactly on the authored endpoint; got (${last.x}, ${last.y})",
-        )
-        return cubics
-    }
-
     @Test
     fun `quarter circle emits one faithful cubic`() {
         // (10,0) → (0,10) on the unit-10 circle at the origin, sweeping
@@ -176,7 +137,9 @@ class ArcToCubicTest {
         for (cubic in cubics) {
             val seg = Cubic(px, py, cubic)
             for (k in 0..SAMPLES) {
-                val (sx, sy) = seg.at(k / SAMPLES.toFloat())
+                val point = seg.at(k / SAMPLES.toFloat())
+                val sx = point.first
+                val sy = point.second
                 // Untranslate, unrotate, normalize by radii: must sit on
                 // the unit circle.
                 val dx = sx - center.cx
@@ -197,13 +160,54 @@ class ArcToCubicTest {
     @Test
     fun `degenerate radii emit no cubics`() {
         assertTrue(
-            arcToCubics(0f, 0f, PathCommand.ArcTo(0f, 10f, 0f, false, true, 20f, 5f)).isEmpty(),
+            arcToCubics(0f, 0f, PathCommand.ArcTo(0f, 10f, 0f, largeArc = false, sweep = true, x = 20f, y = 5f)).isEmpty(),
             "zero radius lowers to a straight line (no cubics)",
         )
         assertTrue(
-            arcToCubics(5f, 5f, PathCommand.ArcTo(10f, 10f, 0f, false, true, 5f, 5f)).isEmpty(),
+            arcToCubics(5f, 5f, PathCommand.ArcTo(10f, 10f, 0f, largeArc = false, sweep = true, x = 5f, y = 5f)).isEmpty(),
             "coincident endpoints draw nothing",
         )
+    }
+
+    /**
+     * Assert every dense sample of the cubic chain for [arc] (starting
+     * at ([x0], [y0])) lies on the circle of radius [r] centered at
+     * ([cx], [cy]) within tolerance, and report the segment count.
+     */
+    private fun assertCircularFidelity(
+        x0: Float,
+        y0: Float,
+        arc: PathCommand.ArcTo,
+        cx: Float,
+        cy: Float,
+        r: Float,
+    ): List<PathCommand.CubicTo> {
+        val cubics = arcToCubics(x0, y0, arc)
+        assertTrue(cubics.isNotEmpty(), "expected cubic segments")
+        var px = x0
+        var py = y0
+        val tolerance = TOLERANCE_RATIO * r
+        for (cubic in cubics) {
+            val seg = Cubic(px, py, cubic)
+            for (k in 0..SAMPLES) {
+                val point = seg.at(k / SAMPLES.toFloat())
+                val sx = point.first
+                val sy = point.second
+                val radial = sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy))
+                assertTrue(
+                    abs(radial - r) <= tolerance,
+                    "sample $k of $cubic strays ${abs(radial - r)} from the circle (tolerance $tolerance)",
+                )
+            }
+            px = cubic.x
+            py = cubic.y
+        }
+        val last = cubics.last()
+        assertTrue(
+            last.x == arc.x && last.y == arc.y,
+            "chain must land exactly on the authored endpoint; got (${last.x}, ${last.y})",
+        )
+        return cubics
     }
 
     private companion object {

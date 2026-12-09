@@ -19,16 +19,6 @@ import kotlin.test.assertTrue
  * attributes, and feImage href retention.
  */
 class FilterHeavyPrimitivesParseTest {
-    private suspend fun firstPrimitive(inner: String): FilterPrimitive {
-        val result = VektorParser.parse("""<svg><filter id="f">$inner</filter></svg>""")
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return filter.primitives.single()
-    }
-
     @Test
     fun `feDiffuseLighting parses constants color and distant light`() =
         runTest {
@@ -154,4 +144,14 @@ class FilterHeavyPrimitivesParseTest {
                 )
             assertTrue(!srgb.colorInterpolationLinear, "authored sRGB opts out of the linear working space")
         }
+
+    private suspend fun firstPrimitive(inner: String): FilterPrimitive {
+        val result = VektorParser.parse("""<svg><filter id="f">$inner</filter></svg>""")
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return filter.primitives.single()
+    }
 }

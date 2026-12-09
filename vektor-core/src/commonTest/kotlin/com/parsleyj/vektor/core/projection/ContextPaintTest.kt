@@ -21,16 +21,6 @@ class ContextPaintTest {
     private val red = Paint.Solid(Color.Resolved(1f, 0f, 0f, 1f))
     private val blue = Paint.Solid(Color.Resolved(0f, 0f, 1f, 1f))
 
-    private fun rect(style: Style) =
-        SvgRect(
-            nodeId = NodeId.mint(),
-            x = 0f,
-            y = 0f,
-            width = 10f,
-            height = 10f,
-            style = style,
-        )
-
     @Test
     fun `context sentinels substitute with the supplied paints throughout the subtree`() {
         val tree =
@@ -79,4 +69,14 @@ class ContextPaintTest {
         assertEquals(blue, folded.fill, "fill=context-stroke must take the use's STROKE")
         assertEquals(red, folded.stroke, "stroke=context-fill must take the use's FILL")
     }
+
+    private fun rect(style: Style) =
+        SvgRect(
+            nodeId = NodeId.mint(),
+            x = 0f,
+            y = 0f,
+            width = 10f,
+            height = 10f,
+            style = style,
+        )
 }

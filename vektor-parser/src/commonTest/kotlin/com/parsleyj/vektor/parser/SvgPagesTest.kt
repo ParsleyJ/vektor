@@ -40,6 +40,12 @@ class SvgPagesTest {
             </svg>
         </svg>"""
 
+    private val twoClippedPages =
+        """<svg viewBox="0 0 100 100">
+            <svg data-page="p1" id="p1" width="10" height="10"><rect width="50" height="50"/></svg>
+            <svg data-page="p2" id="p2" width="20" height="20"><rect width="50" height="50"/></svg>
+        </svg>"""
+
     @Test
     fun `pages lists data-page nested svgs in document order`() =
         runTest {
@@ -147,12 +153,6 @@ class SvgPagesTest {
             assertEquals(first.pages.map { it.node.viewport }, second.pages.map { it.node.viewport })
         }
 
-    private val twoClippedPages =
-        """<svg viewBox="0 0 100 100">
-            <svg data-page="p1" id="p1" width="10" height="10"><rect width="50" height="50"/></svg>
-            <svg data-page="p2" id="p2" width="20" height="20"><rect width="50" height="50"/></svg>
-        </svg>"""
-
     @Test
     fun `edited clip rect is reported and written as g without breaking the sibling page clip`() =
         runTest {
@@ -163,7 +163,12 @@ class SvgPagesTest {
             assertTrue("<g id=\"p1\"" in written.svg, written.svg)
             val reparsed = VektorParser.parse(written.svg).doc
             val clipIds = mutableListOf<String>()
-            reparsed.walk { node -> node.id?.takeIf { it.startsWith("__vektor-nested-svg-viewport-") }?.let(clipIds::add) }
+            reparsed.walk { node ->
+                val id = node.id
+                if (id != null && id.startsWith("__vektor-nested-svg-viewport-")) {
+                    clipIds.add(id)
+                }
+            }
             assertEquals(clipIds.distinct(), clipIds, "synthetic clip ids stay unique")
             assertEquals(20f, clipRectOf(reparsed, "p2").width, "p2 still clips by its own rect")
         }

@@ -29,51 +29,6 @@ import kotlin.test.assertTrue
  * edited data, not a stale cached marker.
  */
 class SlotCollectionTest {
-    private fun slotSourceNode(id: String): SvgNode = Build.circle(cx = 1f, cy = 1f, r = 1f, id = id)
-
-    private fun marker(
-        bounds: Rect,
-        ctm: Affine = Affine.identity(),
-        id: String = "slot",
-    ): SlotMarker =
-        SlotMarker(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            bounds = bounds,
-            node = slotSourceNode(id),
-            underlyingKind = SlotUnderlyingKind.Geometry,
-        )
-
-    private fun ancestor(
-        ctm: Affine,
-        children: List<Renderable>,
-        bounds: Rect,
-    ): Container =
-        Container(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            children = persistentListOf(*children.toTypedArray()),
-            bounds = bounds,
-        )
-
-    /** A resolver whose `content` always resolves to a (never-invoked) composable. */
-    private fun resolverAlwaysProvidingContent(): SlotResolver =
-        SlotResolver(
-            keys = Unit,
-            matches = { true },
-            content = { { _ -> } },
-        )
-
-    /** A resolver whose `content` always disagrees with `matches` and returns null. */
-    private fun resolverWithNoContent(): SlotResolver =
-        SlotResolver(
-            keys = Unit,
-            matches = { true },
-            content = { null },
-        )
-
-    // ---- T8: nested marker placed at its absolute ctm ----
-
     @Test
     fun `collectSlots places a nested marker at its absolute ctm`() {
         val bounds = Rect(0f, 0f, 5f, 5f)
@@ -96,8 +51,6 @@ class SlotCollectionTest {
         assertTrue(issues.isEmpty(), "a successfully resolved slot must report no issues")
     }
 
-    // ---- T9: resolver returning no content warns and drops the slot ----
-
     @Test
     fun `collectSlots warns and produces no PlacedSlot when the resolver returns no content`() {
         val missingContentMarker = marker(bounds = Rect(0f, 0f, 5f, 5f), id = "no-content")
@@ -115,8 +68,6 @@ class SlotCollectionTest {
             "the warning must name the affected node id so the blank slot is diagnosable",
         )
     }
-
-    // ---- T10: dropped skew is warned; pure translate/scale/rotate is not ----
 
     @Test
     fun `collectSlots emits a PlacedSlot and a skew warning when the absolute ctm has non-trivial skew`() {
@@ -148,8 +99,6 @@ class SlotCollectionTest {
         assertEquals(1, placed.size)
         assertTrue(issues.isEmpty(), "a placement with no skew component must report no issues")
     }
-
-    // ---- ADR-0025: a data-matching slot reports the edited data, not a stale marker ----
 
     @Test
     fun `collectSlots reports the node data after a data edit that changes the matched value`() {
@@ -186,4 +135,55 @@ class SlotCollectionTest {
             "the slot must see the edited data, not the cached marker",
         )
     }
+
+    // ---- T8: nested marker placed at its absolute ctm ----
+
+    private fun slotSourceNode(id: String): SvgNode = Build.circle(cx = 1f, cy = 1f, r = 1f, id = id)
+
+    // ---- T9: resolver returning no content warns and drops the slot ----
+
+    private fun marker(
+        bounds: Rect,
+        ctm: Affine = Affine.identity(),
+        id: String = "slot",
+    ): SlotMarker =
+        SlotMarker(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            bounds = bounds,
+            node = slotSourceNode(id),
+            underlyingKind = SlotUnderlyingKind.Geometry,
+        )
+
+    // ---- T10: dropped skew is warned; pure translate/scale/rotate is not ----
+
+    private fun ancestor(
+        ctm: Affine,
+        children: List<Renderable>,
+        bounds: Rect,
+    ): Container =
+        Container(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            children = persistentListOf(*children.toTypedArray()),
+            bounds = bounds,
+        )
+
+    /** A resolver whose `content` always resolves to a (never-invoked) composable. */
+    private fun resolverAlwaysProvidingContent(): SlotResolver =
+        SlotResolver(
+            keys = Unit,
+            matches = { true },
+            content = { { _ -> } },
+        )
+
+    // ---- ADR-0025: a data-matching slot reports the edited data, not a stale marker ----
+
+    /** A resolver whose `content` always disagrees with `matches` and returns null. */
+    private fun resolverWithNoContent(): SlotResolver =
+        SlotResolver(
+            keys = Unit,
+            matches = { true },
+            content = { null },
+        )
 }

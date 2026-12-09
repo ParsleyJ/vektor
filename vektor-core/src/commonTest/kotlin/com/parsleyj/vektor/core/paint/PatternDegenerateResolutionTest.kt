@@ -29,7 +29,9 @@ class PatternDegenerateResolutionTest {
     @Test
     fun `missing url ref resolves to None with a Warning`() {
         val doc = SvgDocument.fromRoot(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf()))
-        val (paint, issues) = resolvePat(doc, refId = "nope")
+        val resolution = resolvePat(doc, refId = "nope")
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertEquals(ResolvedPaint.None, paint, "missing url(#nope) must resolve to None")
         assertEquals(
@@ -46,7 +48,9 @@ class PatternDegenerateResolutionTest {
                 width = Length(0f, LengthUnit.USER),
                 height = Length(10f, LengthUnit.USER),
             )
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertEquals(ResolvedPaint.None, paint, "zero width must resolve to None")
         assertTrue(
@@ -62,7 +66,9 @@ class PatternDegenerateResolutionTest {
                 width = Length(10f, LengthUnit.USER),
                 height = Length(0f, LengthUnit.USER),
             )
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertEquals(ResolvedPaint.None, paint, "zero height must resolve to None")
         assertTrue(
@@ -80,7 +86,9 @@ class PatternDegenerateResolutionTest {
                 width = null,
                 height = Length(10f, LengthUnit.USER),
             )
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertEquals(ResolvedPaint.None, paint, "absent width must resolve to None")
         assertTrue(
@@ -102,7 +110,9 @@ class PatternDegenerateResolutionTest {
                 height = Length(10f, LengthUnit.USER),
                 patternTransform = singular,
             )
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertEquals(
             ResolvedPaint.None,

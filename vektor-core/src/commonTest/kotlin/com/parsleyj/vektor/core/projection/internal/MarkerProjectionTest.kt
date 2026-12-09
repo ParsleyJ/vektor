@@ -79,87 +79,6 @@ class MarkerProjectionTest {
             ),
         )
 
-    /**
-     * Build a document with a `<defs>` block containing a `<marker id="m">`
-     * that has a small `<rect>` child. The marker uses [markerUnits] (default
-     * STROKE_WIDTH).
-     */
-    private fun docWithMarker(markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH) =
-        Build.document {
-            svg(viewBox = viewport) {
-                defs {
-                    marker(
-                        id = "m",
-                        markerUnits = markerUnits,
-                        markerWidth =
-                            com.parsleyj.vektor.core.geometry.Length(
-                                3f,
-                                com.parsleyj.vektor.core.geometry.LengthUnit.USER,
-                            ),
-                        markerHeight =
-                            com.parsleyj.vektor.core.geometry.Length(
-                                3f,
-                                com.parsleyj.vektor.core.geometry.LengthUnit.USER,
-                            ),
-                    ) {
-                        rect(x = 0f, y = 0f, width = 3f, height = 3f)
-                    }
-                }
-            }
-        }
-
-    /**
-     * Build a document with a `<marker id="m">` that carries a `viewBox`
-     * (`0 0 10 10`) fitted into a 6×6 viewport (fit scale 0.6) with the
-     * reference point at the arrowhead tip (`refX=9, refY=5`). Mirrors the
-     * samples' `#arrow` marker — the fixture that exposes the viewBox
-     * refX/refY anchoring order.
-     */
-    private fun docWithViewBoxMarker() =
-        Build.document {
-            svg(viewBox = viewport) {
-                defs {
-                    marker(
-                        id = "m",
-                        refX = Length(9f, LengthUnit.USER),
-                        refY = Length(5f, LengthUnit.USER),
-                        markerWidth = Length(6f, LengthUnit.USER),
-                        markerHeight = Length(6f, LengthUnit.USER),
-                        markerUnits = MarkerUnits.STROKE_WIDTH,
-                        orient = MarkerOrient.Angle(0f),
-                        viewBox = Rect(0f, 0f, 10f, 10f),
-                    ) {
-                        rect(x = 0f, y = 0f, width = 10f, height = 10f)
-                    }
-                }
-            }
-        }
-
-    /**
-     * A [ResolvedStyle] with only [markerStart] set to "m".
-     */
-    private fun styleWithMarkerStart(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerStart = "m", strokeWidth = strokeWidth))
-
-    /**
-     * A [ResolvedStyle] with only [markerEnd] set to "m".
-     */
-    private fun styleWithMarkerEnd(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerEnd = "m", strokeWidth = strokeWidth))
-
-    /**
-     * A [ResolvedStyle] with only [markerMid] set to "m".
-     */
-    private fun styleWithMarkerMid(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerMid = "m", strokeWidth = strokeWidth))
-
-    /**
-     * A [ResolvedStyle] with all three marker properties set to "m".
-     */
-    private fun styleWithAllMarkers(strokeWidth: Float = 1f) =
-        ResolvedStyle(Style(markerStart = "m", markerMid = "m", markerEnd = "m", strokeWidth = strokeWidth))
-
-    // =========================================================================
-    // T1 — marker-start only: L-path produces exactly 1 instance (start vertex)
-    // =========================================================================
-
     /** @covers SVG11.11.6.2.09, SVG11.11.6.3.01 */
     @Test
     fun `marker-start only on 3-vertex path produces exactly 1 instance`() {
@@ -177,10 +96,6 @@ class MarkerProjectionTest {
         assertEquals(1, result.size, "marker-start on 3-vertex path must produce exactly 1 instance (the start vertex)")
         assertIs<SvgG>(result.single(), "the synthesised instance must be an SvgG")
     }
-
-    // =========================================================================
-    // T2 — marker-end only: L-path produces exactly 1 instance (end vertex)
-    // =========================================================================
 
     /** @covers SVG11.11.6.3.02 */
     @Test
@@ -200,10 +115,6 @@ class MarkerProjectionTest {
         assertIs<SvgG>(result.single(), "the synthesised instance must be an SvgG")
     }
 
-    // =========================================================================
-    // T3a — marker-mid only: 3-vertex path produces exactly 1 mid instance
-    // =========================================================================
-
     @Test
     fun `marker-mid only on 3-vertex path produces exactly 1 mid instance`() {
         val doc = docWithMarker()
@@ -220,12 +131,6 @@ class MarkerProjectionTest {
         assertEquals(1, result.size, "marker-mid on 3-vertex path must produce exactly 1 instance (the interior vertex at (10,0))")
         assertIs<SvgG>(result.single(), "the synthesised instance must be an SvgG")
     }
-
-    // =========================================================================
-    // T3b — marker-mid only: 2-vertex path produces 0 instances (no interior vertex)
-    // Regression guard: a naive implementation might wrongly place MID on an
-    // endpoint; correct behaviour is empty output when there is no interior vertex.
-    // =========================================================================
 
     /** @covers SVG11.11.6.3.03 */
     @Test
@@ -248,10 +153,6 @@ class MarkerProjectionTest {
         )
     }
 
-    // =========================================================================
-    // T4 — all three markers: 3-vertex path produces exactly 3 instances
-    // =========================================================================
-
     @Test
     fun `all three markers on 3-vertex path produce exactly 3 instances`() {
         val doc = docWithMarker()
@@ -272,10 +173,6 @@ class MarkerProjectionTest {
         )
         result.forEach { assertIs<SvgG>(it, "every synthesised instance must be an SvgG") }
     }
-
-    // =========================================================================
-    // T5 — CTM placement: start-vertex instance transform translates to (0,0)
-    // =========================================================================
 
     @Test
     fun `marker-start instance transform is non-identity and encodes vertex position`() {
@@ -323,6 +220,10 @@ class MarkerProjectionTest {
         )
     }
 
+    // =========================================================================
+    // T1 — marker-start only: L-path produces exactly 1 instance (start vertex)
+    // =========================================================================
+
     @Test
     fun `marker-end instance transform encodes end vertex position`() {
         val doc = docWithMarker()
@@ -357,13 +258,7 @@ class MarkerProjectionTest {
     }
 
     // =========================================================================
-    // T5b — viewBox refX/refY anchoring: the marker's (refX, refY) content point
-    // must map to the vertex under the instance CTM, regardless of markerUnits
-    // scale. Guards the fitAffine/anchor-translate ORDER (resvg parity): the
-    // anchor translate is applied to the already-fitted content (left of
-    // fitAffine). The earlier order (right of fitAffine) left the anchor at
-    // (refX·sx·(1-sx), refY·sy·(1-sy)) — an offset that grew with strokeWidth,
-    // drifting arrowheads off their vertices.
+    // T2 — marker-end only: L-path produces exactly 1 instance (end vertex)
     // =========================================================================
 
     @Test
@@ -391,13 +286,7 @@ class MarkerProjectionTest {
     }
 
     // =========================================================================
-    // T5c — overflow clip box space (#232): for a viewBox marker the clip box
-    // returned by expandTagged must be expressed in CONTENT (viewBox) space —
-    // the pre-image of the viewport box under the viewBox fit — because the
-    // caller attaches it with an identity ClipChild CTM under the instance CTM
-    // (which ends in fitAffine). The pre-#232 code returned the raw viewport
-    // box [0, 0, markerWidth, markerHeight], which the container CTM then
-    // pushed through fitAffine a second time (mis-scaled/mis-positioned clip).
+    // T3a — marker-mid only: 3-vertex path produces exactly 1 mid instance
     // =========================================================================
 
     @Test
@@ -442,6 +331,12 @@ class MarkerProjectionTest {
         assertEquals(20f, clipBox.height, absoluteTolerance = 0.001f, message = "clip height must be the viewBox height (content space)")
     }
 
+    // =========================================================================
+    // T3b — marker-mid only: 2-vertex path produces 0 instances (no interior vertex)
+    // Regression guard: a naive implementation might wrongly place MID on an
+    // endpoint; correct behaviour is empty output when there is no interior vertex.
+    // =========================================================================
+
     /** @covers SVG11.11.6.2.08 */
     @Test
     fun `no-viewBox marker clip box stays the raw viewport box`() {
@@ -465,7 +360,7 @@ class MarkerProjectionTest {
     }
 
     // =========================================================================
-    // T6 — markerUnits scaling: STROKE_WIDTH=4 vs USER_SPACE_ON_USE differ in scale
+    // T4 — all three markers: 3-vertex path produces exactly 3 instances
     // =========================================================================
 
     /** @covers SVG11.11.6.2.01 */
@@ -515,7 +410,7 @@ class MarkerProjectionTest {
     }
 
     // =========================================================================
-    // T7 — recursion guard: already-visited marker id → emptyList() + issue emitted
+    // T5 — CTM placement: start-vertex instance transform translates to (0,0)
     // =========================================================================
 
     @Test
@@ -542,11 +437,6 @@ class MarkerProjectionTest {
             "the cycle-guard issue severity must be Error or Warning, was ${issue.severity}",
         )
     }
-
-    // =========================================================================
-    // T8 — fresh NodeIds: start and end instances from the same marker have distinct
-    //      child NodeIds after reident — no id collision across placements.
-    // =========================================================================
 
     @Test
     fun `start and end instances from the same marker have distinct child NodeIds`() {
@@ -585,6 +475,116 @@ class MarkerProjectionTest {
                 "collision on: $intersection",
         )
     }
+
+    // =========================================================================
+    // T5b — viewBox refX/refY anchoring: the marker's (refX, refY) content point
+    // must map to the vertex under the instance CTM, regardless of markerUnits
+    // scale. Guards the fitAffine/anchor-translate ORDER (resvg parity): the
+    // anchor translate is applied to the already-fitted content (left of
+    // fitAffine). The earlier order (right of fitAffine) left the anchor at
+    // (refX·sx·(1-sx), refY·sy·(1-sy)) — an offset that grew with strokeWidth,
+    // drifting arrowheads off their vertices.
+    // =========================================================================
+
+    /**
+     * Build a document with a `<defs>` block containing a `<marker id="m">`
+     * that has a small `<rect>` child. The marker uses [markerUnits] (default
+     * STROKE_WIDTH).
+     */
+    private fun docWithMarker(markerUnits: MarkerUnits = MarkerUnits.STROKE_WIDTH) =
+        Build.document {
+            svg(viewBox = viewport) {
+                defs {
+                    marker(
+                        id = "m",
+                        markerUnits = markerUnits,
+                        markerWidth =
+                            com.parsleyj.vektor.core.geometry.Length(
+                                3f,
+                                com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                            ),
+                        markerHeight =
+                            com.parsleyj.vektor.core.geometry.Length(
+                                3f,
+                                com.parsleyj.vektor.core.geometry.LengthUnit.USER,
+                            ),
+                    ) {
+                        rect(x = 0f, y = 0f, width = 3f, height = 3f)
+                    }
+                }
+            }
+        }
+
+    // =========================================================================
+    // T5c — overflow clip box space (#232): for a viewBox marker the clip box
+    // returned by expandTagged must be expressed in CONTENT (viewBox) space —
+    // the pre-image of the viewport box under the viewBox fit — because the
+    // caller attaches it with an identity ClipChild CTM under the instance CTM
+    // (which ends in fitAffine). The pre-#232 code returned the raw viewport
+    // box [0, 0, markerWidth, markerHeight], which the container CTM then
+    // pushed through fitAffine a second time (mis-scaled/mis-positioned clip).
+    // =========================================================================
+
+    /**
+     * Build a document with a `<marker id="m">` that carries a `viewBox`
+     * (`0 0 10 10`) fitted into a 6×6 viewport (fit scale 0.6) with the
+     * reference point at the arrowhead tip (`refX=9, refY=5`). Mirrors the
+     * samples' `#arrow` marker — the fixture that exposes the viewBox
+     * refX/refY anchoring order.
+     */
+    private fun docWithViewBoxMarker() =
+        Build.document {
+            svg(viewBox = viewport) {
+                defs {
+                    marker(
+                        id = "m",
+                        refX = Length(9f, LengthUnit.USER),
+                        refY = Length(5f, LengthUnit.USER),
+                        markerWidth = Length(6f, LengthUnit.USER),
+                        markerHeight = Length(6f, LengthUnit.USER),
+                        markerUnits = MarkerUnits.STROKE_WIDTH,
+                        orient = MarkerOrient.Angle(0f),
+                        viewBox = Rect(0f, 0f, 10f, 10f),
+                    ) {
+                        rect(x = 0f, y = 0f, width = 10f, height = 10f)
+                    }
+                }
+            }
+        }
+
+    /**
+     * A [ResolvedStyle] with only [markerStart] set to "m".
+     */
+    private fun styleWithMarkerStart(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerStart = "m", strokeWidth = strokeWidth))
+
+    // =========================================================================
+    // T6 — markerUnits scaling: STROKE_WIDTH=4 vs USER_SPACE_ON_USE differ in scale
+    // =========================================================================
+
+    /**
+     * A [ResolvedStyle] with only [markerEnd] set to "m".
+     */
+    private fun styleWithMarkerEnd(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerEnd = "m", strokeWidth = strokeWidth))
+
+    // =========================================================================
+    // T7 — recursion guard: already-visited marker id → emptyList() + issue emitted
+    // =========================================================================
+
+    /**
+     * A [ResolvedStyle] with only [markerMid] set to "m".
+     */
+    private fun styleWithMarkerMid(strokeWidth: Float = 1f) = ResolvedStyle(Style(markerMid = "m", strokeWidth = strokeWidth))
+
+    // =========================================================================
+    // T8 — fresh NodeIds: start and end instances from the same marker have distinct
+    //      child NodeIds after reident — no id collision across placements.
+    // =========================================================================
+
+    /**
+     * A [ResolvedStyle] with all three marker properties set to "m".
+     */
+    private fun styleWithAllMarkers(strokeWidth: Float = 1f) =
+        ResolvedStyle(Style(markerStart = "m", markerMid = "m", markerEnd = "m", strokeWidth = strokeWidth))
 
     // =========================================================================
     // Private helper: collect all NodeIds in a subtree (including the root node).

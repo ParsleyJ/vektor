@@ -65,13 +65,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class SlotDispatchTest {
-    private fun oneShapeDoc(id: String): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(TestColors.RED)), id = id)
-            }
-        }
-
     // 1 — the slot lands where its source node sits.
     @Test
     fun slot_renders_at_matched_node_position() =
@@ -255,7 +248,7 @@ class SlotDispatchTest {
     @Test
     fun pointer_input_flows_to_the_slot() =
         runComposeUiTest {
-            var clicked by mutableStateOf(false)
+            var clicked by mutableStateOf(value = false)
             setContent {
                 val resolver =
                     remember {
@@ -366,6 +359,38 @@ class SlotDispatchTest {
             )
         }
 
+    // 12 — CHARACTERIZATION (issue #46, Desync 1): a behaviour-changing
+    // matcher paired with a changing `keys` re-projects, so the slot appears
+    // once the matcher starts accepting the node. Pins the re-key contract;
+    // see the calibration note above for why this is not a RED driver.
+    @Test
+    fun keys_driven_behaviour_change_projects_the_slot() =
+        runComposeUiTest {
+            val on = mutableStateOf(value = false)
+            setContent {
+                // `keys = on.value` rebuilds the resolver when the matcher's
+                // decision flips, the idiomatic re-key the typed API documents.
+                val resolver =
+                    remember(on.value) {
+                        slotResolver(keys = on.value) { node ->
+                            if (on.value && node.id == "target") {
+                                @Composable { _: SlotInfo -> Box(Modifier.fillMaxSize().testTag("slot")) }
+                            } else {
+                                null
+                            }
+                        }
+                    }
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize(), slotResolver = resolver)
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("slot").assertDoesNotExist()
+            on.value = true
+            waitForIdle()
+            onNodeWithTag("slot").assertExists()
+        }
+
     // ───────────────────────────────────────────────────────────────────
     // Issue #46 — the slot fast-path/overlay desync.
     //
@@ -401,38 +426,6 @@ class SlotDispatchTest {
     //  • #14 pins the fix itself: the null-content branch reports a Warning
     //    instead of being silently swallowed (`?.let`).
     // ───────────────────────────────────────────────────────────────────
-
-    // 12 — CHARACTERIZATION (issue #46, Desync 1): a behaviour-changing
-    // matcher paired with a changing `keys` re-projects, so the slot appears
-    // once the matcher starts accepting the node. Pins the re-key contract;
-    // see the calibration note above for why this is not a RED driver.
-    @Test
-    fun keys_driven_behaviour_change_projects_the_slot() =
-        runComposeUiTest {
-            val on = mutableStateOf(false)
-            setContent {
-                // `keys = on.value` rebuilds the resolver when the matcher's
-                // decision flips, the idiomatic re-key the typed API documents.
-                val resolver =
-                    remember(on.value) {
-                        slotResolver(keys = on.value) { node ->
-                            if (on.value && node.id == "target") {
-                                @Composable { _: SlotInfo -> Box(Modifier.fillMaxSize().testTag("slot")) }
-                            } else {
-                                null
-                            }
-                        }
-                    }
-                Box(Modifier.size(100.dp).testTag("canvas")) {
-                    Vektor(oneShapeDoc("target"), Modifier.fillMaxSize(), slotResolver = resolver)
-                }
-            }
-            waitForIdle()
-            onNodeWithTag("slot").assertDoesNotExist()
-            on.value = true
-            waitForIdle()
-            onNodeWithTag("slot").assertExists()
-        }
 
     // 13 — CHARACTERIZATION (issue #46, acceptance #3): a stable matcher
     // (stable `keys`) keeps the slot present and singular across a sequence
@@ -499,20 +492,6 @@ class SlotDispatchTest {
             )
         }
 
-    // ───────────────────────────────────────────────────────────────────
-    // Issue #48 — surface dropped skew on slot placement via onIssue.
-    //
-    // A slot is placed through Modifier.graphicsLayer, whose scope exposes
-    // only translate/scale/rotation — there is no skew/shear term. So when
-    // a placed slot's absolute CTM carries a non-trivial skew (an ancestor
-    // SVG transform shears it), the skew is structurally dropped: the slot
-    // is placed UNSHEARED. The change is purely ADDITIVE — it does not
-    // re-introduce the shear (impossible here) but emits a Warning SvgIssue
-    // so the dropped skew is diagnosable instead of silent. Non-skew slots
-    // are unchanged (epsilon-gated), so they must NOT produce a false
-    // positive. The two tests below pin both halves.
-    // ───────────────────────────────────────────────────────────────────
-
     // 15 — issue #48: a slot whose ancestor chain applies a non-trivial
     // skew is still PLACED (graphicsLayer cannot shear, so the placement is
     // unsheared and the slot exists), and the dropped skew is surfaced as a
@@ -548,6 +527,20 @@ class SlotDispatchTest {
             )
         }
 
+    // ───────────────────────────────────────────────────────────────────
+    // Issue #48 — surface dropped skew on slot placement via onIssue.
+    //
+    // A slot is placed through Modifier.graphicsLayer, whose scope exposes
+    // only translate/scale/rotation — there is no skew/shear term. So when
+    // a placed slot's absolute CTM carries a non-trivial skew (an ancestor
+    // SVG transform shears it), the skew is structurally dropped: the slot
+    // is placed UNSHEARED. The change is purely ADDITIVE — it does not
+    // re-introduce the shear (impossible here) but emits a Warning SvgIssue
+    // so the dropped skew is diagnosable instead of silent. Non-skew slots
+    // are unchanged (epsilon-gated), so they must NOT produce a false
+    // positive. The two tests below pin both halves.
+    // ───────────────────────────────────────────────────────────────────
+
     // 16 — CHARACTERIZATION (issue #48): a slot with NO skew on its ancestor
     // chain (translate-only placement) must NOT emit a skew Warning — the
     // epsilon gate has no false positive. Green both before and after the
@@ -572,6 +565,13 @@ class SlotDispatchTest {
                 issues.none { it.severity == Severity.Warning && "skew" in it.message },
                 "a slot with no skew on its ancestor chain must not emit a skew Warning; got $issues",
             )
+        }
+
+    private fun oneShapeDoc(id: String): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 20f, y = 30f, width = 40f, height = 40f, style = Style(fill = Paint.Solid(TestColors.RED)), id = id)
+            }
         }
 }
 
@@ -607,7 +607,14 @@ private fun CountingSlot(
 private fun resolverFor(
     matchId: String,
     content: @Composable (SlotInfo) -> Unit,
-): SlotResolver = slotResolver { node -> if (node.id == matchId) content else null }
+): SlotResolver =
+    slotResolver { node ->
+        if (node.id == matchId) {
+            content
+        } else {
+            null
+        }
+    }
 
 private fun tagSlot(
     matchId: String,

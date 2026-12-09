@@ -32,54 +32,6 @@ class StrokeRenderTest {
     // ---- fixtures ------------------------------------------------------
 
     /**
-     * Solid red stroke, fill=none, strokeWidth=8, default cap/join.
-     * viewBox 0 0 64 64; rect x=16 y=16 w=32 h=32.
-     */
-    private fun redStrokeNoFillDoc() =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                rect(
-                    x = 16f,
-                    y = 16f,
-                    width = 32f,
-                    height = 32f,
-                    style =
-                        Style(
-                            fill = Paint.None,
-                            stroke = Paint.Solid(TestColors.RED),
-                            strokeWidth = 8f,
-                        ),
-                )
-            }
-        }
-
-    /**
-     * Solid red stroke at 50% opacity, fill=none, strokeWidth=8.
-     * Over a white background, alpha-blending yields
-     * composited red ≈ 1.0, green ≈ 0.5, blue ≈ 0.5.
-     */
-    private fun redStrokeHalfOpacityDoc() =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
-                rect(
-                    x = 16f,
-                    y = 16f,
-                    width = 32f,
-                    height = 32f,
-                    style =
-                        Style(
-                            fill = Paint.None,
-                            stroke = Paint.Solid(TestColors.RED),
-                            strokeWidth = 8f,
-                            strokeOpacity = 0.5f,
-                        ),
-                )
-            }
-        }
-
-    // ---- tests ---------------------------------------------------------
-
-    /**
      * The top-edge midpoint (32, 16) sits at the geometric center of the
      * stroke band (y 12..20). Fill is [Paint.None], so the rendered color
      * must come entirely from the stroke.
@@ -108,6 +60,8 @@ class StrokeRenderTest {
             "expected white background at interior center (32,32) with fill=none, got $px",
         )
     }
+
+    // ---- tests ---------------------------------------------------------
 
     /**
      * The pixel at (32, 8) is well outside the rect and outside the
@@ -158,4 +112,50 @@ class StrokeRenderTest {
             message = "blue channel at half-opacity stroke midpoint (32,16)",
         )
     }
+
+    /**
+     * Solid red stroke, fill=none, strokeWidth=8, default cap/join.
+     * viewBox 0 0 64 64; rect x=16 y=16 w=32 h=32.
+     */
+    private fun redStrokeNoFillDoc() =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                rect(
+                    x = 16f,
+                    y = 16f,
+                    width = 32f,
+                    height = 32f,
+                    style =
+                        Style(
+                            fill = Paint.None,
+                            stroke = Paint.Solid(TestColors.RED),
+                            strokeWidth = 8f,
+                        ),
+                )
+            }
+        }
+
+    /**
+     * Solid red stroke at 50% opacity, fill=none, strokeWidth=8.
+     * Over a white background, alpha-blending yields
+     * composited red ≈ 1.0, green ≈ 0.5, blue ≈ 0.5.
+     */
+    private fun redStrokeHalfOpacityDoc() =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 64f, 64f)) {
+                rect(
+                    x = 16f,
+                    y = 16f,
+                    width = 32f,
+                    height = 32f,
+                    style =
+                        Style(
+                            fill = Paint.None,
+                            stroke = Paint.Solid(TestColors.RED),
+                            strokeWidth = 8f,
+                            strokeOpacity = 0.5f,
+                        ),
+                )
+            }
+        }
 }

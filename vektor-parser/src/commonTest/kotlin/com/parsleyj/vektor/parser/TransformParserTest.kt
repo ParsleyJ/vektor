@@ -20,26 +20,6 @@ import kotlin.test.assertTrue
 class TransformParserTest {
     private val eps = 1e-5f
 
-    private fun assertAffineEquals(
-        expected: Affine,
-        actual: Affine?,
-    ) {
-        val got = assertNotNull(actual, "expected $expected, got null")
-        assertTrue(
-            abs(expected.a - got.a) <= eps &&
-                abs(expected.b - got.b) <= eps &&
-                abs(expected.c - got.c) <= eps &&
-                abs(expected.d - got.d) <= eps &&
-                abs(expected.e - got.e) <= eps &&
-                abs(expected.f - got.f) <= eps,
-            "expected $expected, got $got",
-        )
-    }
-
-    private fun radians(degrees: Float): Float = degrees / 180f * PI.toFloat()
-
-    // ---- single functions -------------------------------------------------
-
     /** @covers SVG11.7.6.03 */
     @Test
     fun `matrix maps positional args onto a b c d e f`() {
@@ -54,6 +34,8 @@ class TransformParserTest {
     fun `translate with one arg defaults ty to zero`() {
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)"))
     }
+
+    // ---- single functions -------------------------------------------------
 
     @Test
     fun `translate with two args`() {
@@ -98,8 +80,6 @@ class TransformParserTest {
         assertAffineEquals(Affine.skewY(radians(30f)), parseSvgTransform("skewY(30)"))
     }
 
-    // ---- composition ------------------------------------------------------
-
     /** @covers SVG11.7.6.01 */
     @Test
     fun `chained transforms compose with the leftmost outermost`() {
@@ -117,6 +97,8 @@ class TransformParserTest {
         assertTrue(abs(p.x - 12f) <= eps && abs(p.y - 2f) <= eps, "expected (12, 2), got $p")
     }
 
+    // ---- composition ------------------------------------------------------
+
     /** @covers SVG11.7.5.01 */
     @Test
     fun `three-deep chain composes in order`() {
@@ -125,8 +107,6 @@ class TransformParserTest {
             parseSvgTransform("translate(5 6) scale(2) skewX(45)"),
         )
     }
-
-    // ---- separator tolerance ----------------------------------------------
 
     @Test
     fun `commas and whitespace are interchangeable between args`() {
@@ -145,12 +125,12 @@ class TransformParserTest {
         assertEquals(expected, parseSvgTransform("  translate(10)   scale(2)  "))
     }
 
+    // ---- separator tolerance ----------------------------------------------
+
     @Test
     fun `whitespace between function name and paren is tolerated`() {
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate (10)"))
     }
-
-    // ---- number forms -----------------------------------------------------
 
     @Test
     fun `scientific notation signs and bare fractions parse`() {
@@ -159,17 +139,19 @@ class TransformParserTest {
         assertEquals(Affine.translate(3f, 0f), parseSvgTransform("translate(+3)"))
     }
 
-    // ---- whole-attribute error policy ---------------------------------------
-
     @Test
     fun `unknown function invalidates the whole attribute`() {
         assertNull(parseSvgTransform("translate(10) rote(45)"))
     }
 
+    // ---- number forms -----------------------------------------------------
+
     @Test
     fun `valid prefix is not kept on a later error`() {
         assertNull(parseSvgTransform("scale(2) garbage"))
     }
+
+    // ---- whole-attribute error policy ---------------------------------------
 
     @Test
     fun `wrong arg counts invalidate`() {
@@ -205,13 +187,6 @@ class TransformParserTest {
         assertNull(parseSvgTransform("skewx(45)"))
     }
 
-    // ---- CharCursor-base characterization pins (issue #38) ----------------------
-    //
-    // These lock the shared-cursor primitives (skipWsp / atEnd / consume) and
-    // the transform-side forks (longest-run readNumber, doubled-comma error)
-    // across the behaviour-preserving extraction of CharCursor. They must stay
-    // green and mirror the path-side pins where the policies deliberately fork.
-
     @Test
     fun `leading whitespace before the first function is skipped`() {
         // skipWsp at scan start, isolated from the trailing/inter-function cases.
@@ -224,6 +199,13 @@ class TransformParserTest {
         // as a missing trailing call.
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)   \t\n "))
     }
+
+    // ---- CharCursor-base characterization pins (issue #38) ----------------------
+    //
+    // These lock the shared-cursor primitives (skipWsp / atEnd / consume) and
+    // the transform-side forks (longest-run readNumber, doubled-comma error)
+    // across the behaviour-preserving extraction of CharCursor. They must stay
+    // green and mirror the path-side pins where the policies deliberately fork.
 
     @Test
     fun `a packed signed token inside args is one invalid token`() {
@@ -240,4 +222,22 @@ class TransformParserTest {
         // path parser splits it) and fails validation.
         assertNull(parseSvgTransform("translate(1.5.5)"))
     }
+
+    private fun assertAffineEquals(
+        expected: Affine,
+        actual: Affine?,
+    ) {
+        val got = assertNotNull(actual, "expected $expected, got null")
+        assertTrue(
+            abs(expected.a - got.a) <= eps &&
+                abs(expected.b - got.b) <= eps &&
+                abs(expected.c - got.c) <= eps &&
+                abs(expected.d - got.d) <= eps &&
+                abs(expected.e - got.e) <= eps &&
+                abs(expected.f - got.f) <= eps,
+            "expected $expected, got $got",
+        )
+    }
+
+    private fun radians(degrees: Float): Float = degrees / 180f * PI.toFloat()
 }

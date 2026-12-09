@@ -1,5 +1,6 @@
 package com.parsleyj.vektor.konsist
 
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
@@ -27,7 +28,11 @@ internal fun exceptionHandlers(source: Source): List<Finding> =
         val body = clause.catchBody as? KtBlockExpression
         val isBroad = importedName(source, type).substringAfterLast('.') in setOf("Exception", "Throwable")
         listOfNotNull(
-            if (body != null && body.statements.isEmpty()) Finding(clause, "empty-catch", type) else null,
+            if (body != null && body.statements.isEmpty()) {
+                Finding(clause, "empty-catch", type)
+            } else {
+                null
+            },
             if (isBroad && source.path !in broadCatchBoundaries && !isNestedSvgParseBoundary(source, clause, type)) {
                 Finding(clause, "broad-catch", type)
             } else {
@@ -59,12 +64,17 @@ private fun isNestedSvgParseBoundary(
         (clause.catchBody as? KtBlockExpression)?.statements?.singleOrNull()?.text == "return null"
 }
 
-private val coroutineNames: Set<String> = setOf("GlobalScope", "runBlocking", "Dispatchers")
-
 internal fun coroutineGlobals(source: Source): List<Finding> =
     forbiddenReferences(source) { name ->
-        name.substringAfterLast('.') in coroutineNames || name.startsWith("kotlinx.coroutines.Dispatchers.")
+        val simpleName = name.substringAfterLast('.')
+        simpleName == "GlobalScope" || simpleName == "Dispatchers" || name.startsWith("kotlinx.coroutines.Dispatchers.") ||
+            (simpleName == "runBlocking" && !source.isTestSource)
     }
+
+private const val SECURE_RANDOM = "SecureRandom"
+private const val THREAD_LOCAL_RANDOM = "ThreadLocalRandom"
+private const val SHUFFLE = "shuffle"
+private const val RANDOM = "Random"
 
 private val ambientSources: Set<String> =
     setOf(
@@ -78,11 +88,11 @@ private val ambientSources: Set<String> =
         "TimeSource.Monotonic",
         "Instant.now",
         "Math.random",
-        "SecureRandom",
-        "ThreadLocalRandom",
+        SECURE_RANDOM,
+        THREAD_LOCAL_RANDOM,
     )
 private val ambientRandomMethod: Regex = Regex("(?:.*\\.)?Random(?:\\.(?:Default|Companion))?\\.next\\w*")
-private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random", "shuffle")
+private val defaultRandomExtensions: Set<String> = setOf("shuffled", "random", SHUFFLE)
 
 internal fun nondeterministicGlobals(source: Source): List<Finding> =
     forbiddenReferences(source, forbiddenCall = ::usesAmbientRandomCall, forbidden = ::usesAmbientSource)
@@ -104,7 +114,7 @@ private fun usesDefaultRandomExtension(
 private fun usesUnseededRandomConstructor(
     name: String,
     call: KtCallExpression,
-): Boolean = name.substringAfterLast('.') == "Random" && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
+): Boolean = name.substringAfterLast('.') == RANDOM && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
 
 private fun forbiddenReferences(
     source: Source,
@@ -118,29 +128,39 @@ private fun forbiddenReferences(
     val names =
         source.psi.collectDescendantsOfType<KtNameReferenceExpression> { !it.isInsideImport() }.mapNotNull { reference ->
             val name = importedName(source, reference.getReferencedName())
-            val qualified = reference.parent as? KtQualifiedExpression
+            val qualified = qualifiedSite(reference)
             val receiver = qualified?.receiverExpression?.text.orEmpty()
             val qualifiedName =
-                if (receiver.isNotEmpty() && qualified?.selectorExpression == reference) {
+                if (receiver.isNotEmpty()) {
                     "${importedName(source, receiver)}.$name"
                 } else {
                     null
                 }
             // Qualified calls have the reference inside the selector's call expression.
-            val call = (reference.parent as? KtCallExpression)?.takeIf { it.calleeExpression == reference }
-            val callSite = call?.parent as? KtQualifiedExpression
-            val receiverName = callSite?.takeIf { it.selectorExpression == call }?.receiverExpression?.text
+            val parentCall = reference.parent as? KtCallExpression
+            val call =
+                if (parentCall?.calleeExpression == reference) {
+                    parentCall
+                } else {
+                    null
+                }
+            val receiverName = call?.let(::qualifiedSite)?.receiverExpression?.text
             val qualifiedCall = receiverName?.let { "${importedName(source, it)}.$name" }
             val callable = reference.parent as? KtCallableReferenceExpression
             val callableName =
-                callable
-                    ?.takeIf { it.callableReference == reference }
-                    ?.receiverExpression
-                    ?.text
-                    ?.let { "${importedName(source, it)}.$name" }
+                if (callable?.callableReference == reference) {
+                    callable.receiverExpression?.text?.let { "${importedName(source, it)}.$name" }
+                } else {
+                    null
+                }
             val matchedName =
-                listOfNotNull(qualifiedName, qualifiedCall, callableName, name).firstOrNull(forbidden)
-                    ?: name.takeIf { call != null && forbiddenCall(it, call) }
+                listOfNotNull(qualifiedName, qualifiedCall, callableName, name).firstOrNull(forbidden) ?: if (
+                    call != null && forbiddenCall(name, call)
+                ) {
+                    name
+                } else {
+                    null
+                }
             if (matchedName != null) {
                 Finding(reference, "global-reference", matchedName)
             } else {
@@ -148,4 +168,13 @@ private fun forbiddenReferences(
             }
         }
     return imports + names
+}
+
+internal fun qualifiedSite(selector: PsiElement): KtQualifiedExpression? {
+    val site = selector.parent as? KtQualifiedExpression ?: return null
+    return if (site.selectorExpression == selector) {
+        site
+    } else {
+        null
+    }
 }

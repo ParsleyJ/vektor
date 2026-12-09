@@ -40,39 +40,6 @@ class DebugOverlayDrawTest {
     // ---- shared document builders -------------------------------------------
 
     /**
-     * A document with two circles each carrying an SVG `id`, and no slots —
-     * takes the FAST PATH (no BoxWithConstraints).
-     */
-    private fun noSlotDoc(): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(cx = 25f, cy = 25f, r = 15f, id = "circleA")
-                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
-            }
-        }
-
-    /**
-     * A document with a rect carrying id "slot1" and a second circle — the
-     * rect will be claimed by the slot resolver, taking the SLOT PATH.
-     */
-    private fun slotDoc(): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 10f, y = 10f, width = 40f, height = 40f, id = "slot1")
-                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
-            }
-        }
-
-    /**
-     * A [com.parsleyj.vektor.compose.SlotResolver] that matches the node
-     * whose SVG `id` equals "slot1" and provides an empty composable in its
-     * place. File-level factory so its identity is stable once `remember`ed.
-     */
-    private fun slot1Resolver() = slotResolver { node -> if (node.id == "slot1") ({ _: SlotInfo -> }) else null }
-
-    // ---- T1: fast-path (no slots) overlay smoke -----------------------------
-
-    /**
      * Mount a no-slot document with all overlay flags on.
      * The fast path (no [androidx.compose.foundation.layout.BoxWithConstraints])
      * must compose and settle without throwing.
@@ -92,8 +59,6 @@ class DebugOverlayDrawTest {
             waitForIdle()
             onNodeWithTag("vektor").assertExists()
         }
-
-    // ---- T2: slot-path overlay smoke ----------------------------------------
 
     /**
      * Mount a slotted document with a resolver + all overlay flags on.
@@ -115,5 +80,47 @@ class DebugOverlayDrawTest {
             }
             waitForIdle()
             onNodeWithTag("vektor").assertExists()
+        }
+
+    /**
+     * A document with two circles each carrying an SVG `id`, and no slots —
+     * takes the FAST PATH (no BoxWithConstraints).
+     */
+    private fun noSlotDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(cx = 25f, cy = 25f, r = 15f, id = "circleA")
+                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
+            }
+        }
+
+    // ---- T1: fast-path (no slots) overlay smoke -----------------------------
+
+    /**
+     * A document with a rect carrying id "slot1" and a second circle — the
+     * rect will be claimed by the slot resolver, taking the SLOT PATH.
+     */
+    private fun slotDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 10f, y = 10f, width = 40f, height = 40f, id = "slot1")
+                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
+            }
+        }
+
+    // ---- T2: slot-path overlay smoke ----------------------------------------
+
+    /**
+     * A [com.parsleyj.vektor.compose.SlotResolver] that matches the node
+     * whose SVG `id` equals "slot1" and provides an empty composable in its
+     * place. File-level factory so its identity is stable once `remember`ed.
+     */
+    private fun slot1Resolver() =
+        slotResolver { node ->
+            if (node.id == "slot1") {
+                ({ _: SlotInfo -> })
+            } else {
+                null
+            }
         }
 }

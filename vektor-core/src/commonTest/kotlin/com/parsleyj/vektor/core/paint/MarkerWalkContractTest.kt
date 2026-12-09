@@ -67,30 +67,11 @@ class MarkerWalkContractTest {
     private val blue = Color.Resolved(0f, 0f, 1f, 1f)
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
-    /** A 200x100 viewBox doc holding the declared [block]. */
-    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
-        }
-
-    private fun resolve(
-        doc: SvgDocument,
-        refId: String = "g",
-        bounds: Rect = Rect(10f, 20f, 40f, 30f),
-    ): Pair<ResolvedPaint, List<SvgIssue>> {
-        val issues = mutableListOf<SvgIssue>()
-        val paint =
-            PaintProjection.projectPaint(
-                paint = Paint.Ref(refId),
-                currentColor = black,
-                alpha = 1f,
-                bounds = bounds,
-                references = ReferenceResolution(doc, emptySet(), { issues += it }),
-            )
-        return paint to issues
-    }
-
-    // ---- Site B: paint-server target dispatch -----------------------------------
+    /** An 8x8 PNG data URI (top half red, bottom half blue). */
+    private val pngDataUri =
+        "data:image/png;base64," +
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8" +
+            "CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
 
     @Test
     fun `resolvePaintServer resolves a linearGradient target`() {
@@ -111,6 +92,8 @@ class MarkerWalkContractTest {
         assertEquals(red, g.stops[0].color)
         assertEquals(blue, g.stops[1].color)
     }
+
+    // ---- Site B: paint-server target dispatch -----------------------------------
 
     @Test
     fun `resolvePaintServer resolves a radialGradient target`() {
@@ -182,8 +165,6 @@ class MarkerWalkContractTest {
         )
     }
 
-    // ---- Site C: mergeChain href walk -------------------------------------------
-
     @Test
     fun `mergeChain inherits stops across a linear-to-linear href chain`() {
         // Drives mergeChain's kept-split SvgLinearGradient arm plus the
@@ -201,6 +182,8 @@ class MarkerWalkContractTest {
         assertEquals(red, g.stops[0].color)
         assertEquals(blue, g.stops[1].color)
     }
+
+    // ---- Site C: mergeChain href walk -------------------------------------------
 
     @Test
     fun `mergeChain reads radial geometry on a radial-to-radial href chain`() {
@@ -240,24 +223,6 @@ class MarkerWalkContractTest {
             }
         val (paint, _) = resolve(d)
         assertEquals(ResolvedPaint.None, paint, "chain terminates at the rect; no stops -> None")
-    }
-
-    // ---- Site A: loadAssets document walk ---------------------------------------
-
-    /** An 8x8 PNG data URI (top half red, bottom half blue). */
-    private val pngDataUri =
-        "data:image/png;base64," +
-            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAF0lEQVR4nGP4z8" +
-            "CAFWEXJU+CqoZhlwAA6TA/wcv07EsAAAAASUVORK5CYII="
-
-    /** Decoder stub: reports a fixed size for any byte payload. */
-    private class StubKey : ImageRef.CustomKey
-
-    private fun stubDecoder(
-        width: Int = 8,
-        height: Int = 8,
-    ) = object : ImageDecoder {
-        override suspend fun decode(bytes: ByteArray): DecodedImage? = DecodedImage(width, height, StubKey())
     }
 
     @Test
@@ -304,6 +269,8 @@ class MarkerWalkContractTest {
             assertEquals(2, outGradient.stops.size, "the gradient still carries its stops")
         }
 
+    // ---- Site A: loadAssets document walk ---------------------------------------
+
     @Test
     fun `loadAssets is a no-op for a document with no images regardless of node mix`() =
         runTest {
@@ -328,4 +295,37 @@ class MarkerWalkContractTest {
                 "no <image> -> structural-sharing contract returns the same document",
             )
         }
+
+    /** Decoder stub: reports a fixed size for any byte payload. */
+    private class StubKey : ImageRef.CustomKey
+
+    /** A 200x100 viewBox doc holding the declared [block]. */
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+        }
+
+    private fun resolve(
+        doc: SvgDocument,
+        refId: String = "g",
+        bounds: Rect = Rect(10f, 20f, 40f, 30f),
+    ): Pair<ResolvedPaint, List<SvgIssue>> {
+        val issues = mutableListOf<SvgIssue>()
+        val paint =
+            PaintProjection.projectPaint(
+                paint = Paint.Ref(refId),
+                currentColor = black,
+                alpha = 1f,
+                bounds = bounds,
+                references = ReferenceResolution(doc, emptySet(), { issues += it }),
+            )
+        return paint to issues
+    }
+
+    private fun stubDecoder(
+        width: Int = 8,
+        height: Int = 8,
+    ) = object : ImageDecoder {
+        override suspend fun decode(bytes: ByteArray): DecodedImage? = DecodedImage(width, height, StubKey())
+    }
 }

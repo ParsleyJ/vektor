@@ -47,7 +47,9 @@ class PatternTileProjectionTest {
                 height = Length(10f, LengthUnit.USER),
                 tileChildren = listOf(tileR, tileC),
             )
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertTrue(issues.isEmpty(), "clean pattern must not warn; got $issues")
         val pattern =
@@ -73,7 +75,7 @@ class PatternTileProjectionTest {
                 height = Length(10f, LengthUnit.USER),
                 tileChildren = listOf(tileChild),
             )
-        val (paint, _) = resolvePat(doc)
+        val paint = resolvePat(doc).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
                 paint,
@@ -94,7 +96,7 @@ class PatternTileProjectionTest {
                 height = Length(15f, LengthUnit.USER),
                 patternUnits = PatternUnits.USER_SPACE_ON_USE,
             )
-        val (paint, _) = resolvePat(doc)
+        val paint = resolvePat(doc).paint
         val pattern =
             assertIs<ResolvedPaint.Pattern>(
                 paint,
@@ -129,7 +131,9 @@ class PatternTileProjectionTest {
                 tileChildren = listOf(tileImage),
             )
 
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         // FAILS at current code: projectTileChild returns null for SvgImage,
         // so tile is empty → resolvePattern may still return Pattern but tile.size == 0.
@@ -188,7 +192,9 @@ class PatternTileProjectionTest {
                 tileChildren = listOf(tileImage),
             )
 
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertTrue(issues.isEmpty(), "no issues expected; got $issues")
         val pattern =
@@ -235,7 +241,9 @@ class PatternTileProjectionTest {
                 tileChildren = listOf(tileRect),
             )
 
-        val (paint, issues) = resolvePat(doc)
+        val resolution = resolvePat(doc)
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         // This PASSES at current code already (shape tiles work) and must keep passing.
         // It locks: tileRect = Rect(0,0,10,10) and transform = Affine.identity().

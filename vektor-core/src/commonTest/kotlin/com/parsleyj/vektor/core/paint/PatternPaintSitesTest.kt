@@ -178,7 +178,9 @@ class PatternPaintSitesTest {
                     children = persistentListOf(innerPat, outerPat, refRect),
                 ),
             )
-        val (paint, issues) = resolvePat(doc, refId = "outer")
+        val resolution = resolvePat(doc, refId = "outer")
+        val paint = resolution.paint
+        val issues = resolution.issues
 
         assertTrue(issues.isEmpty(), "nested non-cyclic pattern must not warn; got $issues")
         val outerPattern =
@@ -245,7 +247,7 @@ class PatternPaintSitesTest {
                     )
                 }
 
-        val (paint1, _) = resolvePat(doc)
+        val paint1 = resolvePat(doc).paint
         val tileRect1 =
             assertIs<ResolvedPaint.Pattern>(
                 paint1,
@@ -262,7 +264,7 @@ class PatternPaintSitesTest {
             )
         val mutatedDoc = doc.replace(patternNode.nodeId, updatedPattern)
 
-        val (paint2, _) = resolvePat(mutatedDoc)
+        val paint2 = resolvePat(mutatedDoc).paint
         val tileRect2 =
             assertIs<ResolvedPaint.Pattern>(
                 paint2,

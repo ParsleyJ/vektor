@@ -34,65 +34,6 @@ import kotlin.test.assertTrue
 class TextLengthAndBaselineLayoutTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
-    /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        epsilon: Float = 1e-2f,
-        message: String = "",
-    ) {
-        assertTrue(
-            abs(expected - actual) <= epsilon,
-            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
-        )
-    }
-
-    private fun style(
-        fontSize: Float = 24f,
-        dominantBaseline: DominantBaseline = DominantBaseline.AUTO,
-        alignmentBaseline: AlignmentBaseline = AlignmentBaseline.BASELINE,
-    ): ResolvedTextStyle =
-        ResolvedTextStyle(
-            fontFamily = null,
-            fontSize = fontSize,
-            fontWeight = 400,
-            fontStyle = FontStyle.NORMAL,
-            textAnchor = TextAnchor.START,
-            fill = black,
-            dominantBaseline = dominantBaseline,
-            alignmentBaseline = alignmentBaseline,
-        )
-
-    private fun run(
-        content: String,
-        x: Float? = null,
-        lengthGroup: Int? = null,
-        style: ResolvedTextStyle = style(),
-    ): ResolvedTextRun = ResolvedTextRun(content, x, null, 0f, 0f, style = style, lengthGroup = lengthGroup)
-
-    private fun textNode(
-        vararg runs: ResolvedTextRun,
-        lengthGroups: List<TextLengthGroup> = emptyList(),
-    ): TextLike =
-        TextLike(
-            nodeId = NodeId.mint(),
-            ctm = Affine.identity(),
-            anchor = Point(ANCHOR_X, ANCHOR_Y),
-            runs = persistentListOf(*runs),
-            textAnchor = TextAnchor.START,
-            localBounds = Rect(ANCHOR_X, ANCHOR_Y, 0f, 0f),
-            opacity = 1f,
-            lengthGroups = persistentListOf(*lengthGroups.toTypedArray()),
-        )
-
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
-
-    /** The pen x AFTER [placed]'s adjusted advance (start + width·scaleX). */
-    private fun endOf(placed: PlacedRun): Float =
-        placed.penX +
-            placed.layout.size.width
-                .toFloat() * placed.scaleX
-
     /** @covers SVG11.10.4.06 */
     @Test
     fun `spacing distributes the textLength delta over the inter-glyph gaps and hits the target extent`() {
@@ -332,6 +273,65 @@ class TextLengthAndBaselineLayoutTest {
 
         assertClose(ANCHOR_Y, placed.penY, message = "AUTO/BASELINE = the pre-#195 alphabetic pen")
     }
+
+    /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        epsilon: Float = 1e-2f,
+        message: String = "",
+    ) {
+        assertTrue(
+            abs(expected - actual) <= epsilon,
+            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
+        )
+    }
+
+    private fun style(
+        fontSize: Float = 24f,
+        dominantBaseline: DominantBaseline = DominantBaseline.AUTO,
+        alignmentBaseline: AlignmentBaseline = AlignmentBaseline.BASELINE,
+    ): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = fontSize,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
+            fill = black,
+            dominantBaseline = dominantBaseline,
+            alignmentBaseline = alignmentBaseline,
+        )
+
+    private fun run(
+        content: String,
+        x: Float? = null,
+        lengthGroup: Int? = null,
+        style: ResolvedTextStyle = style(),
+    ): ResolvedTextRun = ResolvedTextRun(content, x, null, 0f, 0f, style = style, lengthGroup = lengthGroup)
+
+    private fun textNode(
+        vararg runs: ResolvedTextRun,
+        lengthGroups: List<TextLengthGroup> = emptyList(),
+    ): TextLike =
+        TextLike(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            anchor = Point(ANCHOR_X, ANCHOR_Y),
+            runs = persistentListOf(*runs),
+            textAnchor = TextAnchor.START,
+            localBounds = Rect(ANCHOR_X, ANCHOR_Y, 0f, 0f),
+            opacity = 1f,
+            lengthGroups = persistentListOf(*lengthGroups.toTypedArray()),
+        )
+
+    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
+
+    /** The pen x AFTER [placed]'s adjusted advance (start + width·scaleX). */
+    private fun endOf(placed: PlacedRun): Float =
+        placed.penX +
+            placed.layout.size.width
+                .toFloat() * placed.scaleX
 
     private companion object {
         const val ANCHOR_X = 10f

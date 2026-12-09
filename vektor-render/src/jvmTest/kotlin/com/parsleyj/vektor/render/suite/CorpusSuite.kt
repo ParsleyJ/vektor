@@ -63,7 +63,12 @@ internal fun runCorpusSuite(
             result.scores
                 .sortedBy { it.score - it.floor }
                 .joinToString("\n  ") {
-                    val mark = if (it.score < it.floor) "BELOW" else "ok   "
+                    val mark =
+                        if (it.score < it.floor) {
+                            "BELOW"
+                        } else {
+                            "ok   "
+                        }
                     String.format(Locale.ROOT, "%s  %6.2f  (floor %5.1f)  %s", mark, it.score, it.floor, it.relPath)
                 }
         println(

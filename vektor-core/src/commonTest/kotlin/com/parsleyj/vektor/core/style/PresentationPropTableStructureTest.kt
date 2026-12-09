@@ -46,11 +46,11 @@ class PresentationPropTableStructureTest {
         val resolved = ResolvedStyle(Style())
         assertEquals(
             presentationProps.map { it.cssName }.toSet(),
-            resolvedAccessors.keys,
+            RESOLVED_ACCESSORS.keys,
             "every row must have exactly one ResolvedStyle accessor in this test's map",
         )
         for (row in presentationProps) {
-            val accessor = resolvedAccessors.getValue(row.cssName)
+            val accessor = RESOLVED_ACCESSORS.getValue(row.cssName)
             assertEquals(
                 row.resolvedDefault,
                 accessor(resolved),
@@ -60,7 +60,7 @@ class PresentationPropTableStructureTest {
     }
 
     private companion object {
-        val resolvedAccessors: Map<String, (ResolvedStyle) -> Any?> =
+        val RESOLVED_ACCESSORS: Map<String, (ResolvedStyle) -> Any?> =
             mapOf(
                 "fill" to { it.fill },
                 "stroke" to { it.stroke },

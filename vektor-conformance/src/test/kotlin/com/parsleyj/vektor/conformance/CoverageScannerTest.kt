@@ -14,18 +14,6 @@ class CoverageScannerTest {
     private val coversTag = "@" + "covers"
     private val coversComment = "// " + "covers:"
 
-    private fun tempRoot(): File = Files.createTempDirectory("conf-scan").toFile()
-
-    private fun write(
-        root: File,
-        relPath: String,
-        content: String,
-    ) {
-        val f = File(root, relPath)
-        f.parentFile.mkdirs()
-        f.writeText(content)
-    }
-
     @Test
     fun `extracts multiple ids from a KDoc covers tag in a test source set`() {
         val root = tempRoot()
@@ -127,5 +115,17 @@ class CoverageScannerTest {
         val result = evaluateCoverage(listOf(req), markers)
 
         assertTrue(result.ok, "a covered implemented requirement must pass")
+    }
+
+    private fun tempRoot(): File = Files.createTempDirectory("conf-scan").toFile()
+
+    private fun write(
+        root: File,
+        relPath: String,
+        content: String,
+    ) {
+        val f = File(root, relPath)
+        f.parentFile.mkdirs()
+        f.writeText(content)
     }
 }

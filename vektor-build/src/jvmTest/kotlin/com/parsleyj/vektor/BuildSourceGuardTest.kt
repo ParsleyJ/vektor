@@ -66,9 +66,13 @@ private fun findSourceFile(fileName: String): String? {
     while (dir != null) {
         for (relPath in relPaths) {
             val direct = File(dir, relPath)
-            if (direct.isFile) return direct.readText()
+            if (direct.isFile) {
+                return direct.readText()
+            }
             val nested = File(dir, "vektor-build/$relPath")
-            if (nested.isFile) return nested.readText()
+            if (nested.isFile) {
+                return nested.readText()
+            }
         }
         dir = dir.parentFile
     }

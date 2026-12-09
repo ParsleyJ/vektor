@@ -65,25 +65,6 @@ class CascadeStyleTest {
     // Convenience colours
     private val green = Color.Resolved(0f, 0.5f, 0f, 1f)
 
-    /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
-    private fun stylable(node: SvgNode): SvgStylable =
-        when (node) {
-            is SvgStylable -> node
-
-            is SvgFilter,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgSolidColor,
-            is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
-        }
-
-    // ---- Replacement inheritance: fill ----------------------------------------
-
     /** @covers SVG11.6.4.07, SVG11.6.14.01 */
     @Test
     fun `child with unset fill inherits parent fill`() {
@@ -100,6 +81,8 @@ class CascadeStyleTest {
             "child should inherit parent's red fill",
         )
     }
+
+    // ---- Replacement inheritance: fill ----------------------------------------
 
     @Test
     fun `child explicit fill wins over parent fill`() {
@@ -149,15 +132,6 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Opacity: non-inheriting compositing alpha ------------------------------
-    //
-    // SEMANTIC MIGRATION: the cascade baked the ancestor
-    // opacity product into each descendant's opacity — exact only while no
-    // container could hold overlapping siblings. With <g>, group opacity is
-    // true compositing alpha: the cascade keeps each node's OWN value, the
-    // projection routes it onto the Renderable, and the renderer saveLayers.
-    // (OpacityCompositingTest covers the projection/renderer half.)
-
     /** @covers SVG11.6.14.02 */
     @Test
     fun `child with unset opacity resolves to 1 regardless of parent`() {
@@ -174,6 +148,15 @@ class CascadeStyleTest {
             "opacity does not inherit; the parent's stays on the parent for compositing",
         )
     }
+
+    // ---- Opacity: non-inheriting compositing alpha ------------------------------
+    //
+    // SEMANTIC MIGRATION: the cascade baked the ancestor
+    // opacity product into each descendant's opacity — exact only while no
+    // container could hold overlapping siblings. With <g>, group opacity is
+    // true compositing alpha: the cascade keeps each node's OWN value, the
+    // projection routes it onto the Renderable, and the renderer saveLayers.
+    // (OpacityCompositingTest covers the projection/renderer half.)
 
     @Test
     fun `parent and child each keep their own opacity`() {
@@ -203,8 +186,6 @@ class CascadeStyleTest {
         assertEquals(1f, child.style.opacity)
     }
 
-    // ---- currentColor resolution -----------------------------------------------
-
     @Test
     fun `fill=CurrentColor resolves to the element's own cascaded color`() {
         // svg(color=red) { circle(fill=CurrentColor) } → circle fill == Paint.Solid(TestColors.RED)
@@ -220,6 +201,8 @@ class CascadeStyleTest {
             "fill=currentColor must resolve to the element's own cascaded color",
         )
     }
+
+    // ---- currentColor resolution -----------------------------------------------
 
     @Test
     fun `fill=CurrentColor resolves against element's OWN color when overriding parent color`() {
@@ -258,8 +241,6 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Root seeding from Style.INITIAL -----------------------------------------
-
     @Test
     fun `root with no style set has all fields populated from Style INITIAL after cascade`() {
         val doc = svgDoc()
@@ -281,7 +262,7 @@ class CascadeStyleTest {
         assertEquals(Style.INITIAL.color, rootStyle.color, "color must be populated")
     }
 
-    // ---- Copy-on-write: structural sharing ------------------------------------
+    // ---- Root seeding from Style.INITIAL -----------------------------------------
 
     @Test
     fun `fully-populated child node with no CurrentColor is preserved as same instance`() {
@@ -334,6 +315,8 @@ class CascadeStyleTest {
             "child must be the same instance when style is already fully populated",
         )
     }
+
+    // ---- Copy-on-write: structural sharing ------------------------------------
 
     @Test
     fun `sibling that needs no cascade is preserved while needing sibling is rebuilt`() {
@@ -415,8 +398,6 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Gradient stop currentColor ---------------------------------------------
-
     @Test
     fun `gradient stop currentColor resolves at the definition site`() {
         // resvg pins the DEFINITION-site color (the gradient's ancestor
@@ -436,6 +417,8 @@ class CascadeStyleTest {
         assertEquals(green, grad.stops[0].stopColor, "currentColor rewritten to the cascaded color")
         assertEquals(TestColors.BLUE, grad.stops[1].stopColor, "concrete stop colors untouched")
     }
+
+    // ---- Gradient stop currentColor ---------------------------------------------
 
     @Test
     fun `gradient element's own color attribute wins for its stops`() {
@@ -477,8 +460,6 @@ class CascadeStyleTest {
         assertSame(original, out.root.children.single(), "no rewrite, no rebuild")
     }
 
-    // ---- currentColor on stroke (gap: no stroke unit test existed) ---------------
-
     @Test
     fun `stroke currentColor resolves to the elements cascaded color`() {
         // svg(color=RED) { circle(stroke=CurrentColor, strokeWidth=1) }
@@ -501,7 +482,7 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Two-level color inheritance through a g element -----------------------
+    // ---- currentColor on stroke (gap: no stroke unit test existed) ---------------
 
     @Test
     fun `color inherited through a g into a grandchild currentColor fill`() {
@@ -523,7 +504,7 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Uniform stage shape: accepts an IssueSink, reports nothing -------------
+    // ---- Two-level color inheritance through a g element -----------------------
 
     @Test
     fun `cascade accepts an IssueSink and reports no issues`() {
@@ -547,7 +528,7 @@ class CascadeStyleTest {
         )
     }
 
-    // ---- Document validity post-cascade ----------------------------------------
+    // ---- Uniform stage shape: accepts an IssueSink, reports nothing -------------
 
     @Test
     fun `post-cascade document is still walkable and index is intact`() {
@@ -573,6 +554,25 @@ class CascadeStyleTest {
         val found = out.findById(circleId)
         assertEquals(circleId, found?.nodeId, "findById must find the cascaded child by NodeId")
     }
+
+    // ---- Document validity post-cascade ----------------------------------------
+
+    /** Narrow to [SvgStylable] without a cast, per the sealed-hierarchy house rule. */
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
 }
 
 // ---- Test-local helpers ---

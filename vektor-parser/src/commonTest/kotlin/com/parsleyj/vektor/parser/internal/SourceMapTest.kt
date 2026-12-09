@@ -41,9 +41,9 @@ class SourceMapTest {
 
     @Test
     fun `sourceLocFor pins current line and column behaviour`() {
-        for ((label, xml, posToExpected) in table) {
-            val (pos, expected) = posToExpected
-            assertEquals(expected, sourceLocFor(xml, pos), label)
+        for (case in table) {
+            val posToExpected = case.third
+            assertEquals(posToExpected.second, sourceLocFor(case.second, posToExpected.first), case.first)
         }
     }
 }

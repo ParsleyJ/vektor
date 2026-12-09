@@ -19,18 +19,6 @@ import kotlin.test.assertTrue
 class FeColorMatrixParseTest {
     // ---- Helpers --------------------------------------------------------
 
-    private suspend fun parseSingleColorMatrix(svg: String): FilterPrimitive.ColorMatrix {
-        val result = VektorParser.parse(svg)
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
-    }
-
-    // ---- type=matrix (20 values) ----------------------------------------
-
     @Test
     fun `feColorMatrix type matrix parses 20 values into Matrix`() =
         runTest {
@@ -58,6 +46,8 @@ class FeColorMatrixParseTest {
             assertEquals(1f, matrixType.values[4], "values[4] (Rbias) must be 1f (maps any R to 1)")
             assertEquals(1f, matrixType.values[18], "values[18] (Aa) must be 1f")
         }
+
+    // ---- type=matrix (20 values) ----------------------------------------
 
     @Test
     fun `feColorMatrix type matrix with too few values falls back to identity`() =
@@ -116,8 +106,6 @@ class FeColorMatrixParseTest {
             assertIsIdentityMatrix(matrixType)
         }
 
-    // ---- type=saturate ---------------------------------------------------
-
     @Test
     fun `feColorMatrix type saturate parses single scalar`() =
         runTest {
@@ -141,6 +129,8 @@ class FeColorMatrixParseTest {
             assertEquals(0.5f, sat.s, absoluteTolerance = 0.0001f, message = "saturate s must be 0.5")
         }
 
+    // ---- type=saturate ---------------------------------------------------
+
     /** @covers SVG11.15.10.05 */
     @Test
     fun `feColorMatrix type saturate without coefficient defaults to one`() =
@@ -161,8 +151,6 @@ class FeColorMatrixParseTest {
                 )
             assertEquals(1f, sat.s, absoluteTolerance = 0.0001f, message = "default saturate s must be 1")
         }
-
-    // ---- type=hueRotate ---------------------------------------------------
 
     @Test
     fun `feColorMatrix type hueRotate parses degrees`() =
@@ -187,6 +175,8 @@ class FeColorMatrixParseTest {
             assertEquals(90f, hr.degrees, absoluteTolerance = 0.0001f, message = "hueRotate degrees must be 90")
         }
 
+    // ---- type=hueRotate ---------------------------------------------------
+
     @Test
     fun `feColorMatrix type hueRotate without angle defaults to zero`() =
         runTest {
@@ -206,8 +196,6 @@ class FeColorMatrixParseTest {
                 )
             assertEquals(0f, hr.degrees, absoluteTolerance = 0.0001f, message = "default hueRotate degrees must be 0")
         }
-
-    // ---- type=luminanceToAlpha -------------------------------------------
 
     @Test
     fun `feColorMatrix type luminanceToAlpha parses with no values`() =
@@ -230,7 +218,7 @@ class FeColorMatrixParseTest {
             )
         }
 
-    // ---- defaults and unknown type ----------------------------------------
+    // ---- type=luminanceToAlpha -------------------------------------------
 
     /** @covers SVG11.15.10.01 */
     @Test
@@ -256,6 +244,8 @@ class FeColorMatrixParseTest {
             )
         }
 
+    // ---- defaults and unknown type ----------------------------------------
+
     @Test
     fun `feColorMatrix with invalid type falls back to identity matrix`() =
         runTest {
@@ -275,6 +265,16 @@ class FeColorMatrixParseTest {
             val matrixType = assertIs<ColorMatrixType.Matrix>(cm.type)
             assertIsIdentityMatrix(matrixType)
         }
+
+    private suspend fun parseSingleColorMatrix(svg: String): FilterPrimitive.ColorMatrix {
+        val result = VektorParser.parse(svg)
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return assertIs<FilterPrimitive.ColorMatrix>(filter.primitives.single())
+    }
 }
 
 // ---------------------------------------------------------------------------

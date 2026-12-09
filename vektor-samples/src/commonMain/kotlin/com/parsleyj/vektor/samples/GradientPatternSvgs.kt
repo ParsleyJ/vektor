@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Linear gradient": multi-stop `<linearGradient>` plus `spreadMethod="reflect"`. */
-internal val GRADIENT_LINEAR_SVG =
+internal val GRADIENT_LINEAR_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -33,7 +33,7 @@ internal val GRADIENT_LINEAR_SVG =
     """.trimIndent()
 
 /** "Radial gradient": `<radialGradient>` with an off-center focal point (`fx`/`fy`). */
-internal val GRADIENT_RADIAL_SVG =
+internal val GRADIENT_RADIAL_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -48,7 +48,7 @@ internal val GRADIENT_RADIAL_SVG =
     """.trimIndent()
 
 /** "Pattern fill": a repeating `<pattern>` tile (`patternUnits="userSpaceOnUse"`). */
-internal val PATTERN_TILE_SVG =
+internal val PATTERN_TILE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>

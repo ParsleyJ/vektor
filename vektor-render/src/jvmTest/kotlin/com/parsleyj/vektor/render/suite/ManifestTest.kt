@@ -39,7 +39,7 @@ class ManifestTest {
         val policy = manifest.policyFor("shapes/rect.svg")
         assertIs<EntryPolicy.Pass>(policy)
         assertEquals(90f, policy.score)
-        assertEquals(false, policy.textHeavy)
+        assertEquals(expected = false, actual = policy.textHeavy)
         assertEquals(emptyMap(), policy.perTarget)
     }
 
@@ -109,7 +109,7 @@ class ManifestTest {
         val policy = manifest.policyFor("text/sample.svg")
         assertIs<EntryPolicy.Pass>(policy)
         assertEquals(90f, policy.score)
-        assertEquals(true, policy.textHeavy)
+        assertEquals(expected = true, actual = policy.textHeavy)
         assertEquals(88f, policy.perTarget["android"])
         assertEquals(80f, policy.perTarget["web"])
         assertEquals(90f, policy.perTarget["jvm"])
@@ -181,7 +181,7 @@ class ManifestTest {
      */
     @Test
     fun `Fail sentinel fires when fixture score exceeds the floor`() {
-        val smokeRoot = Path.of("test-resources/smoke")
+        val smokeRoot: Path = Path.of("test-resources/smoke")
         val manifest =
             Manifest(
                 mapOf(

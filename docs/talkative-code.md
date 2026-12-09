@@ -1,10 +1,42 @@
 # Talkative Code in VeKTor
 
-The agent-facing rules live in `.claude/rules/talkative-*.md`. For these rules,
-domain code means `main` and `*Main` Kotlin sources in vektor-core, vektor-build,
-vektor-build-ksp, vektor-parser, vektor-render, vektor-compose and
-vektor-conformance. This includes platform actuals and the KSP processor, but
-excludes tests, samples, apps, build logic and generated KSP output.
+The agent-facing rules live in `.claude/rules/talkative-*.md`. Konsist scans
+`src/main`, `src/*Main`, `src/test`, `src/*Test` and `src/testFixtures` in
+vektor-core, vektor-build, vektor-build-ksp, vektor-parser, vektor-render,
+vektor-compose, vektor-conformance, vektor-konsist, vektor-test-support,
+vektor-samples, androidApp, desktopApp and webApp. This includes platform actuals,
+the KSP processor, and the conformance and test harnesses. Generated outputs
+(including KSP) and vendored submodules live outside these authored roots.
+Gradle build logic and the Swift iOS launcher are outside the Kotlin source-set
+scan. The Kotlin/Native sample sources are included.
+
+## Rule scope for tests, samples and demo apps
+
+The kit's core spec and Kotlin appendix govern applicability. A demo remains
+runnable application code: it teaches the same contracts as the library. Rules
+cover test helpers and harnesses as well as tests unless noted below. In
+particular, `vektor-test-support` publishes shared contracts to other modules
+from its main source set, so K-01 applies there.
+
+| Rule | Tests | Samples / demo apps | Scope reason |
+| --- | --- | --- | --- |
+| K-01 | Out | In | `CLAUDE.md` exempts test source sets from explicit API: test methods are framework entry points, not exported API. |
+| K-02 | In | In | Null assertions and untyped Java boundaries can fail in any code; test assertions can unwrap explicitly. |
+| K-03 | In | In | A literal flag obscures intent just as much at a test or demo call site. |
+| K-04 | In | In | Shared fixtures and demo APIs should state their read-only collection contract. |
+| K-05 | In | In | Module-visible fixtures and demo contracts need named fields; private tuples retain the kit exemption. |
+| K-06 | Review | Review | Domain absence needs semantic review; a deliberately nullable fixture does not model a domain state. |
+| K-07 | Out | In | The kit exempts test fixtures. VeKTor treats literals in `src/test`, `src/*Test` and `src/testFixtures` as fixture data. Main sources, including `vektor-test-support`, samples and apps, are still checked. |
+| K-08 | In | In | Positional destructuring of domain objects risks silently swapping values in assertions as well as application code. |
+| K-09 | In | In | Positive Boolean names and explicit guards make both tests and demos readable. |
+| K-10 | In | In | Brace layout applies to every conditional and loop regardless of source set. |
+| K-11 | In | In | Named domain operations help tests and demos stay readable; standard value operators keep their exemptions. |
+| K-12 | In | In | Predictable member order helps readers find test state and demo entry points. |
+| K-13 | In | In | Test and demo companions need the same separation of constants/factories from operations. |
+| K-14 | In, except JVM parity inspection | In | Domain and demo logic should remain statically analyzable. `BuildDslParityTest` inspects compiled JVM signatures as the subject of the test; only its `Method` and `Modifier` imports are exempt. |
+| K-15 | In | In | Empty/broad catches can hide test failures; the kit permits broader catches only at genuine outer application boundaries. |
+| K-16 | In, except `runBlocking` | In | The kit's `runBlocking` ban is production-only; tests may bridge a synchronous runner to suspending code. Unscoped work and ambient dispatchers still hinder repeatable tests. |
+| K-17 | In | In | Tests and demos should use injected time, randomness and IDs for reproducible behavior. |
 
 Kotlin 2.4.21 does not have Kotlin 2.5's name-based destructuring. Access domain
 properties explicitly. Map iteration (`for ((key, value) in map)`), Map.Entry
@@ -50,7 +82,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `removeSurrounding` inline. Exempt inline string messages passed to `error`, `require`,
   `check`, `requireNotNull`, `checkNotNull` or exception constructors (recognized
   by names ending in `Exception`, `Error` or `Throwable`), and only the `message`
-  argument of the project's `schemaError` and `SvgIssue`.
+  argument of the project's `schemaError` and `SvgIssue`. The shared assertion
+  helpers in `vektor-test-support` may keep failure messages inline at their
+  scoped `message` arguments; expected values and other literals remain checked.
   Numeric-only geometry exceptions: `ArcGeometry.kt` for SVG endpoint-to-center
   formulas; `ArcToCubic.kt` for arc-to-Bézier conversion; `ShapeGeometry.kt` for
   parametric primitive geometry. See `geometryFiles` for exact paths.
@@ -92,6 +126,15 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   property names, length suffixes, CSS filter matrix coefficients and inline
   diagnostics to their declaration or message sites. Defaults, computed names,
   ordinary comparisons and non-message diagnostic arguments still get checked.
+
+  **Samples and apps:** `SampleLiteralSites.kt` keeps the example itself intact:
+  complete raw SVG in top-level `*_SVG` payloads in the samples' `*Svgs.kt`
+  files; direct geometry, paint and SVG text in the two programmatic scenes
+  (including the dash scene's base stroke); and display copy at the named
+  catalog, Compose label/accessibility and desktop window title sites. Name
+  operational literals such as IDs and references, animation timing, navigation
+  keys and layout settings. These are syntax- and path-scoped exemptions, not a
+  waiver for sample or app files.
 - **K-08:** Exempt recognizable map/entry and private pair forms using explicit
   types, common factories and file-local bindings. When the type cannot be
   recognized, use property access rather than adding a broad exclusion.
@@ -108,8 +151,9 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   `ExpandUses`, `ProjectGeometry`, `ToCanvas` and `CascadeStyle` retain
   their operator modifiers for source compatibility with existing DSL and
   projection calls.
-- **K-12/K-13:** Nested types and enum entries are outside member ranking;
-  protected methods sort with non-private methods. The companion check accepts
+- **K-12/K-13:** Preserve the relative order of properties and `init` blocks
+  when moving other members. Nested types and enum entries are outside member
+  ranking; protected methods sort with non-private methods. The companion check accepts
   `const val`, initialized uppercase `val` without custom getters/delegates,
   and initialized, non-delegated `val` with no custom getter and an explicit
   `com.parsleyj.vektor.core.model.Attribute` type. These descriptors are
@@ -125,17 +169,23 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
   may translate parser exceptions to an unresolved image (`null`); the parser
   has no single documented exception for this boundary. Invalid UTF-8 is
   handled separately as `CharacterCodingException`. Empty catches still fail.
-  No boundary exceptions for K-14, K-16 or K-17. Add exceptions only for genuine
-  boundaries and put a reason beside each exact path.
+   Apart from the JVM parity inspection above, there are no K-14 boundary
+   exceptions. K-16 and K-17 have no boundary exceptions. Add exceptions only
+   for genuine boundaries and put a reason beside each exact path.
 - **K-17:** Ban `Clock.System`, `System.currentTimeMillis()`, `System.nanoTime()`,
   `TimeSource.Monotonic`, `Instant.now()`, `Random.Default`, `Random.Companion`,
-  `Random.next*`, `Math.random()`, `UUID.randomUUID()`, `Uuid.random()` and
-  zero-argument `shuffled()`/`random()`. Pass an injected `Random` to collection
-  operations that need one.
+   `Random.next*`, `Math.random()`, `UUID.randomUUID()`, `Uuid.random()`,
+   zero-argument `shuffle()`/`shuffled()`/`random()`, unseeded `Random()`,
+   `SecureRandom` and `ThreadLocalRandom`. Pass an injected `Random` to
+   collection operations that need one.
 
 ## Baseline workflow
 
-Run `./gradlew :vektor-konsist:test` to check the baselines. Both new findings
+Run `./gradlew :vektor-konsist:test` to check the baselines. Main source sets in
+the five published libraries, vektor-build-ksp and vektor-conformance must stay
+baseline-free; findings there fail even in regeneration mode. Test sources,
+test-only support, samples and their demo launchers may carry the migration debt.
+Both new findings
 and stale entries fail the test. Keys combine the repo-relative path, enclosing
 declarations, the finding kind, a fingerprint of relevant syntax and an
 occurrence number for duplicates. Line numbers appear in diagnostics only.

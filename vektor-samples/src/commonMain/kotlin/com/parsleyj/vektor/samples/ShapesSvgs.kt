@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Rectangles": sharp and rounded (`rx`/`ry`) corners, filled and outlined. */
-internal val SHAPES_RECT_SVG =
+internal val SHAPES_RECT_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <rect x="12" y="20" width="48" height="60" fill="#4A90D9"/>
@@ -22,7 +22,7 @@ internal val SHAPES_RECT_SVG =
     """.trimIndent()
 
 /** "Circle, ellipse & lines": one each of `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>`. */
-internal val SHAPES_BASIC_SVG =
+internal val SHAPES_BASIC_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <circle cx="30" cy="30" r="22" fill="#4A90D9"/>
@@ -34,7 +34,7 @@ internal val SHAPES_BASIC_SVG =
     """.trimIndent()
 
 /** "Path commands": a single `<path>` exercising M L C Q A Z. */
-internal val SHAPES_PATH_SVG =
+internal val SHAPES_PATH_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <path d="M 20 60

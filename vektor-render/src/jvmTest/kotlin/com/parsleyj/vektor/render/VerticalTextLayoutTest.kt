@@ -27,33 +27,6 @@ import kotlin.test.assertTrue
 class VerticalTextLayoutTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
-    private fun style(
-        fontSize: Float = 24f,
-        anchor: TextAnchor = TextAnchor.START,
-    ): ResolvedTextStyle =
-        ResolvedTextStyle(
-            fontFamily = null,
-            fontSize = fontSize,
-            fontWeight = 400,
-            fontStyle = FontStyle.NORMAL,
-            textAnchor = anchor,
-            fill = black,
-        )
-
-    private fun node(vararg runs: ResolvedTextRun): TextLike =
-        TextLike(
-            nodeId = NodeId.mint(),
-            ctm = Affine.identity(),
-            anchor = Point(100f, 30f),
-            runs = persistentListOf(*runs),
-            textAnchor = TextAnchor.START,
-            writingMode = WritingMode.VERTICAL_RL,
-            localBounds = Rect(100f, 30f, 0f, 0f),
-            opacity = 1f,
-        )
-
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
-
     @Test
     fun `latin glyphs stack down the block axis by their measured width`() {
         val chunks = layoutVerticalText(node(ResolvedTextRun("ab", null, null, 0f, 0f, style = style())), measurer())
@@ -106,4 +79,31 @@ class VerticalTextLayoutTest {
         assertEquals(2, chunks.size, "the absolute y on run 2 opens a second chunk")
         assertEquals(150f, chunks[1].glyphs.single().y, "the second chunk's pen resets to y=150")
     }
+
+    private fun style(
+        fontSize: Float = 24f,
+        anchor: TextAnchor = TextAnchor.START,
+    ): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = fontSize,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = anchor,
+            fill = black,
+        )
+
+    private fun node(vararg runs: ResolvedTextRun): TextLike =
+        TextLike(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            anchor = Point(100f, 30f),
+            runs = persistentListOf(*runs),
+            textAnchor = TextAnchor.START,
+            writingMode = WritingMode.VERTICAL_RL,
+            localBounds = Rect(100f, 30f, 0f, 0f),
+            opacity = 1f,
+        )
+
+    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
 }

@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Text & tspan": `text-anchor` start/middle/end and a `<tspan>` with its own dx/dy/fill. */
-internal val TEXT_BASIC_SVG =
+internal val TEXT_BASIC_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <line x1="100" y1="6" x2="100" y2="78" stroke="#B0B0B0" stroke-width="1"/>
@@ -24,7 +24,7 @@ internal val TEXT_BASIC_SVG =
     """.trimIndent()
 
 /** "Text on a path": a `<textPath>` flowing along a defs `<path>`. */
-internal val TEXT_TEXTPATH_SVG =
+internal val TEXT_TEXTPATH_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <defs>
@@ -38,7 +38,7 @@ internal val TEXT_TEXTPATH_SVG =
     """.trimIndent()
 
 /** "Decoration & spacing": `text-decoration` plus `letter-spacing` and `word-spacing`. */
-internal val TEXT_DECORATION_SVG =
+internal val TEXT_DECORATION_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <text x="14" y="22" font-family="sans-serif" font-size="14" fill="#333333" text-decoration="underline">underline</text>
@@ -50,7 +50,7 @@ internal val TEXT_DECORATION_SVG =
     """.trimIndent()
 
 /** "Direction & bidi": `direction: rtl` and `unicode-bidi` against an ltr reference. */
-internal val TEXT_DIRECTION_SVG =
+internal val TEXT_DIRECTION_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <text x="14" y="34" font-family="sans-serif" font-size="14" fill="#333333" direction="ltr">ltr: 1 2 3 abc</text>

@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Use, symbol & defs": one `<symbol>` instantiated at several sizes plus a reused defs shape. */
-internal val STRUCT_USE_SYMBOL_SVG =
+internal val STRUCT_USE_SYMBOL_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <defs>
@@ -43,7 +43,7 @@ internal val STRUCT_USE_SYMBOL_SVG =
     """.trimIndent()
 
 /** "viewBox & preserveAspectRatio": `meet` vs `slice` vs `xMinYMin` fitting a square symbol into wide boxes. */
-internal val STRUCT_VIEWBOX_SVG =
+internal val STRUCT_VIEWBOX_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <defs>
@@ -76,7 +76,7 @@ internal val STRUCT_VIEWBOX_SVG =
     """.trimIndent()
 
 /** "Transforms": translate, scale, rotate, skewX, skewY and matrix on copies of one shape. */
-internal val STRUCT_TRANSFORM_SVG =
+internal val STRUCT_TRANSFORM_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <defs>
@@ -126,7 +126,7 @@ internal val STRUCT_TRANSFORM_SVG =
     """.trimIndent()
 
 /** "Display vs visibility": `display="none"` removes, `visibility="hidden"` leaves a gap. */
-internal val STRUCT_DISPLAY_VISIBILITY_SVG =
+internal val STRUCT_DISPLAY_VISIBILITY_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <!-- Top row: the middle square has display="none". It is removed entirely,

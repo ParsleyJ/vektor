@@ -19,18 +19,6 @@ import kotlin.test.assertTrue
 class FeComponentTransferParseTest {
     // ---- Helpers --------------------------------------------------------
 
-    private suspend fun parseSingleComponentTransfer(svg: String): FilterPrimitive.ComponentTransfer {
-        val result = VektorParser.parse(svg)
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return assertIs<FilterPrimitive.ComponentTransfer>(filter.primitives.single())
-    }
-
-    // ---- type=table -----------------------------------------------------
-
     @Test
     fun `feFuncR table parses tableValues into Table`() =
         runTest {
@@ -48,6 +36,8 @@ class FeComponentTransferParseTest {
             assertFloatEquals(0.5f, fn.values[1], "values[1] must be 0.5")
             assertFloatEquals(1f, fn.values[2], "values[2] must be 1")
         }
+
+    // ---- type=table -----------------------------------------------------
 
     @Test
     fun `feFuncG discrete parses tableValues into Discrete`() =
@@ -271,6 +261,16 @@ class FeComponentTransferParseTest {
             assertFloatEquals(0.3f, fn.slope, "slope of last feFuncB must be 0.3")
             assertFloatEquals(0.2f, fn.intercept, "intercept of last feFuncB must be 0.2")
         }
+
+    private suspend fun parseSingleComponentTransfer(svg: String): FilterPrimitive.ComponentTransfer {
+        val result = VektorParser.parse(svg)
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return assertIs<FilterPrimitive.ComponentTransfer>(filter.primitives.single())
+    }
 }
 
 // ---------------------------------------------------------------------------

@@ -67,37 +67,12 @@ class ViewportCulledProjectionTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Run [doc] through the full cascade/expand/project pipeline with
-     * a specific [cache] and optional [viewport], built by constructor so the
-     * same counting cache is used throughout.
+     * Expected number of projected leaves for both N=1000 and N=4000
+     * when the viewport covers x∈[0,100) of a 1-unit-pitch flat layout.
+     *
+     * Leaves cx=0.5 through cx=99.5 (indices 0..99): 100 leaves.
      */
-    private fun projectWith(
-        cache: ProjectionCache,
-        doc: SvgDocument,
-        viewport: Rect? = null,
-    ): List<Renderable> =
-        VektorPipeline(
-            InliningExpandUses(),
-            InheritingCascadeStyle(),
-            BasicShapesProjectGeometry(cache),
-            RootFitToCanvas(),
-        ).renderTree(doc, viewport = viewport)
-
-    /**
-     * Recursively collect every [PathLike.nodeId] from the projected tree.
-     * Used to assert presence/absence of leaves without caring about tree
-     * depth.
-     */
-    private fun collectPathLikeNodeIds(renderables: List<Renderable>): Set<NodeId> = CollectPathLikeNodeIds.from(renderables)
-
-    // -------------------------------------------------------------------------
-    // (3.1) In-view correctness UNCHANGED
-    //
-    //   - renderTree() (null viewport) == renderTree(viewport = null)   → trivially equal
-    //   - renderTree(viewport = hugeRect) == renderTree()               → nothing culls
-    //
-    // Both are the master guard: they must stay green.
-    // -------------------------------------------------------------------------
+    private val expectedInViewLeafCount = 100
 
     @Test
     fun `in-view - null viewport and default call are equal no-arg default is null`() {
@@ -117,6 +92,15 @@ class ViewportCulledProjectionTest {
             "renderTree() and renderTree(viewport = null) must produce identical output",
         )
     }
+
+    // -------------------------------------------------------------------------
+    // (3.1) In-view correctness UNCHANGED
+    //
+    //   - renderTree() (null viewport) == renderTree(viewport = null)   → trivially equal
+    //   - renderTree(viewport = hugeRect) == renderTree()               → nothing culls
+    //
+    // Both are the master guard: they must stay green.
+    // -------------------------------------------------------------------------
 
     @Test
     fun `in-view - viewport covering the whole viewBox equals null-viewport output`() {
@@ -140,19 +124,6 @@ class ViewportCulledProjectionTest {
                 "PASSES at scaffold (isCulled stub never culls).",
         )
     }
-
-    // -------------------------------------------------------------------------
-    // (3.2a) Off-canvas node skipped
-    //
-    // Fixture:
-    //   viewBox = 0 0 200 100
-    //   Leaf A: circle at cx=30, cy=50, r=10   → bounds [20,40)×[40,60) — INSIDE viewport [0,80)×[0,100)
-    //   Leaf B: circle at cx=170, cy=50, r=10  → bounds [160,180)×[40,60) — OUTSIDE viewport [0,80)×[0,100)
-    //
-    // Viewport: Rect(x=0, y=0, width=80, height=100)  → covers x∈[0,80), y∈[0,100)
-    // Leaf A's bounds [20,40) × [40,60) intersect viewport → kept.
-    // Leaf B's bounds [160,180) × [40,60) do NOT intersect viewport [0,80) on x → culled.
-    // -------------------------------------------------------------------------
 
     @Test
     fun `off-canvas - leaf fully outside viewport is absent from projected output`() {
@@ -181,7 +152,7 @@ class ViewportCulledProjectionTest {
         // The core assertion: B must be absent when culling works.
         val leafBPresent = nodeIds.any { it == leafB.nodeId }
         assertEquals(
-            false,
+            expected = false,
             leafBPresent,
             "leaf B (cx=170, fully outside viewport x=[0,80)) must NOT appear in projected output. " +
                 "FAILS now: isCulled stub always returns false, so B is projected.",
@@ -189,15 +160,16 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.2b) Partial-overlap NOT culled — guard
+    // (3.2a) Off-canvas node skipped
     //
     // Fixture:
     //   viewBox = 0 0 200 100
-    //   Leaf C: circle at cx=80, cy=50, r=15  → geometry bounds [65,95)×[35,65)
-    //   Viewport: Rect(x=0, y=0, width=80, height=100) → x∈[0,80)
+    //   Leaf A: circle at cx=30, cy=50, r=10   → bounds [20,40)×[40,60) — INSIDE viewport [0,80)×[0,100)
+    //   Leaf B: circle at cx=170, cy=50, r=10  → bounds [160,180)×[40,60) — OUTSIDE viewport [0,80)×[0,100)
     //
-    // Leaf C's bounds x∈[65,95) overlaps viewport x∈[0,80) (overlap at [65,80)).
-    // So C straddles the edge and must NOT be culled.
+    // Viewport: Rect(x=0, y=0, width=80, height=100)  → covers x∈[0,80), y∈[0,100)
+    // Leaf A's bounds [20,40) × [40,60) intersect viewport → kept.
+    // Leaf B's bounds [160,180) × [40,60) do NOT intersect viewport [0,80) on x → culled.
     // -------------------------------------------------------------------------
 
     @Test
@@ -224,36 +196,15 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.2c) Stroke-halo NOT culled — guard
+    // (3.2b) Partial-overlap NOT culled — guard
     //
     // Fixture:
     //   viewBox = 0 0 200 100
-    //   Leaf D: circle at cx=95, cy=50, r=5, strokeWidth=20
-    //     → geometry bounds [90,100)×[45,55) — just outside viewport x∈[0,80)
-    //       (geometry left edge = 90, which is > 80, so geometry is fully outside)
-    //     → stroke outset by strokeWidth/2 = 10 → stroke bounds [80,110)×[35,65)
-    //       → stroke left edge = 80 — exactly touching — per intersect, touching
-    //         edge returns null (half-open); we need the stroke to actually cross in.
+    //   Leaf C: circle at cx=80, cy=50, r=15  → geometry bounds [65,95)×[35,65)
+    //   Viewport: Rect(x=0, y=0, width=80, height=100) → x∈[0,80)
     //
-    // To be safe: cx=94, r=4, strokeWidth=20 → geometry x∈[90,98) → stroke bounds
-    //   x∈[80,108) → stroke left edge = 80, still touching at x=80 and intersect
-    //   returns null for [0,80) ∩ [80,...).
-    //
-    // Let's go to cx=93, r=3, strokeWidth=20:
-    //   geometry [90,96) → stroke outset by 10 → stroke bounds [80,106)×[37,63)
-    //   Viewport [0,80): stroke.x=80, viewport.right=80 → maxOf(0,80)=80, minOf(80,80)=80
-    //   → r<=l → null (touching, not overlapping).
-    //
-    // Need the stroke to actually cross the boundary: cx=88, r=3, strokeWidth=20
-    //   → geometry [85,91)×[47,53) — geometry fully outside viewport x∈[0,80)
-    //   → stroke outset by 10 → stroke bounds [75,101)×[37,63)
-    //   → intersect with [0,80): l=max(0,75)=75, r=min(80,101)=80 → r>l → overlap!
-    //
-    // So with cx=88, r=3, strokeWidth=20:
-    //   - geometry [85,91) is entirely outside viewport [0,80) → naive geometry cull would skip D
-    //   - stroke bounds [75,101) DO intersect viewport [0,80) → D must NOT be culled
-    //
-    // Guard: the stroke-halo cull rule (plan §2.5) must keep D.
+    // Leaf C's bounds x∈[65,95) overlaps viewport x∈[0,80) (overlap at [65,80)).
+    // So C straddles the edge and must NOT be culled.
     // -------------------------------------------------------------------------
 
     @Test
@@ -296,24 +247,36 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.3) ⚠️ SCROLL-BACK CORRECTNESS — the cache-trap gate
-    //
-    // This is the critical test that locks the cache-correctness fix.
+    // (3.2c) Stroke-halo NOT culled — guard
     //
     // Fixture:
     //   viewBox = 0 0 200 100
-    //   Node X: circle at cx=150, cy=50, r=10 → geometry [140,160)×[40,60)
+    //   Leaf D: circle at cx=95, cy=50, r=5, strokeWidth=20
+    //     → geometry bounds [90,100)×[45,55) — just outside viewport x∈[0,80)
+    //       (geometry left edge = 90, which is > 80, so geometry is fully outside)
+    //     → stroke outset by strokeWidth/2 = 10 → stroke bounds [80,110)×[35,65)
+    //       → stroke left edge = 80 — exactly touching — per intersect, touching
+    //         edge returns null (half-open); we need the stroke to actually cross in.
     //
-    // Step 1 — project with viewport A = Rect(0,0,80,100), excluding X.
-    //   X is outside A → should be culled → null cached under bucket(A).
+    // To be safe: cx=94, r=4, strokeWidth=20 → geometry x∈[90,98) → stroke bounds
+    //   x∈[80,108) → stroke left edge = 80, still touching at x=80 and intersect
+    //   returns null for [0,80) ∩ [80,...).
     //
-    // Step 2 — project the SAME doc, SAME cache, with viewport B = Rect(100,0,100,100).
-    //   B covers x∈[100,200): X at [140,160) is fully inside B.
-    //   X must appear in the output with correct projection (not the stale null from step 1).
+    // Let's go to cx=93, r=3, strokeWidth=20:
+    //   geometry [90,96) → stroke outset by 10 → stroke bounds [80,106)×[37,63)
+    //   Viewport [0,80): stroke.x=80, viewport.right=80 → maxOf(0,80)=80, minOf(80,80)=80
+    //   → r<=l → null (touching, not overlapping).
     //
-    // Why the viewport-bucket key axis matters:
-    //   - If the key axis is missing (option a), step 2 serves the stale null → FAIL.
-    //   - If the key axis is present (option b), step 2 recomputes → PASS.
+    // Need the stroke to actually cross the boundary: cx=88, r=3, strokeWidth=20
+    //   → geometry [85,91)×[47,53) — geometry fully outside viewport x∈[0,80)
+    //   → stroke outset by 10 → stroke bounds [75,101)×[37,63)
+    //   → intersect with [0,80): l=max(0,75)=75, r=min(80,101)=80 → r>l → overlap!
+    //
+    // So with cx=88, r=3, strokeWidth=20:
+    //   - geometry [85,91) is entirely outside viewport [0,80) → naive geometry cull would skip D
+    //   - stroke bounds [75,101) DO intersect viewport [0,80) → D must NOT be culled
+    //
+    // Guard: the stroke-halo cull rule (plan §2.5) must keep D.
     // -------------------------------------------------------------------------
 
     @Test
@@ -339,7 +302,7 @@ class ViewportCulledProjectionTest {
         // Gate: X must be absent after step 1 (it was culled under viewport A).
         val xAbsentInStep1 = step1Ids.none { it == nodeX.nodeId }
         assertEquals(
-            true,
+            expected = true,
             xAbsentInStep1,
             "step 1 (viewport A): node X (cx=150) must be absent — it is outside viewport x=[0,80). " +
                 "FAILS now: isCulled stub always returns false, so X is projected.",
@@ -369,33 +332,25 @@ class ViewportCulledProjectionTest {
     }
 
     // -------------------------------------------------------------------------
-    // (3.4) Count surrogate benchmark
+    // (3.3) ⚠️ SCROLL-BACK CORRECTNESS — the cache-trap gate
     //
-    // Fixture layout:
-    //   viewBox = 0 0 1000 20; leaf pitch = 1 unit (cx = 0.5, 1.5, 2.5, ... at y=10, r=0.4)
-    //   N leaves span x∈[0, N). Viewport covers x∈[0, 100) → ~10% of N.
-    //   In-view leaves: circles with cx∈[0.5, 99.5) (cull bound [cx-r, cx+r) ⊆ [0.1, 99.9)).
-    //   Leaves at cx=0.5 through cx=99.5 → 100 in-view leaves.
-    //   Leaf at cx=100.4 has bounds [100, 100.8) → does NOT intersect viewport [0,100) → culled.
+    // This is the critical test that locks the cache-correctness fix.
     //
-    // Expected: projectWith(viewport=[0,100)) returns exactly 100 PathLike leaves.
+    // Fixture:
+    //   viewBox = 0 0 200 100
+    //   Node X: circle at cx=150, cy=50, r=10 → geometry [140,160)×[40,60)
     //
-    // Independence check: N=1000 and N=4000 both yield 100 projected leaves with
-    // a viewport of [0,100).
+    // Step 1 — project with viewport A = Rect(0,0,80,100), excluding X.
+    //   X is outside A → should be culled → null cached under bucket(A).
     //
-    // The exact expected count is 100 leaves (cx=0.5 through cx=99.5), which
-    // matches the geometry: r=0.4 → bounds [cx-0.4, cx+0.4). For cx=99.5:
-    // bounds [99.1, 99.9) ⊂ [0,100) → in-view. For cx=100.5: bounds [100.1, 100.9) →
-    // not intersecting [0,100) → culled. So exactly 100 leaves are in-view.
+    // Step 2 — project the SAME doc, SAME cache, with viewport B = Rect(100,0,100,100).
+    //   B covers x∈[100,200): X at [140,160) is fully inside B.
+    //   X must appear in the output with correct projection (not the stale null from step 1).
+    //
+    // Why the viewport-bucket key axis matters:
+    //   - If the key axis is missing (option a), step 2 serves the stale null → FAIL.
+    //   - If the key axis is present (option b), step 2 recomputes → PASS.
     // -------------------------------------------------------------------------
-
-    /**
-     * Expected number of projected leaves for both N=1000 and N=4000
-     * when the viewport covers x∈[0,100) of a 1-unit-pitch flat layout.
-     *
-     * Leaves cx=0.5 through cx=99.5 (indices 0..99): 100 leaves.
-     */
-    private val expectedInViewLeafCount = 100
 
     @Test
     fun `count surrogate - N=1000 flat doc projected with 10pct viewport yields in-view-only count`() {
@@ -416,6 +371,27 @@ class ViewportCulledProjectionTest {
         )
     }
 
+    // -------------------------------------------------------------------------
+    // (3.4) Count surrogate benchmark
+    //
+    // Fixture layout:
+    //   viewBox = 0 0 1000 20; leaf pitch = 1 unit (cx = 0.5, 1.5, 2.5, ... at y=10, r=0.4)
+    //   N leaves span x∈[0, N). Viewport covers x∈[0, 100) → ~10% of N.
+    //   In-view leaves: circles with cx∈[0.5, 99.5) (cull bound [cx-r, cx+r) ⊆ [0.1, 99.9)).
+    //   Leaves at cx=0.5 through cx=99.5 → 100 in-view leaves.
+    //   Leaf at cx=100.4 has bounds [100, 100.8) → does NOT intersect viewport [0,100) → culled.
+    //
+    // Expected: projectWith(viewport=[0,100)) returns exactly 100 PathLike leaves.
+    //
+    // Independence check: N=1000 and N=4000 both yield 100 projected leaves with
+    // a viewport of [0,100).
+    //
+    // The exact expected count is 100 leaves (cx=0.5 through cx=99.5), which
+    // matches the geometry: r=0.4 → bounds [cx-0.4, cx+0.4). For cx=99.5:
+    // bounds [99.1, 99.9) ⊂ [0,100) → in-view. For cx=100.5: bounds [100.1, 100.9) →
+    // not intersecting [0,100) → culled. So exactly 100 leaves are in-view.
+    // -------------------------------------------------------------------------
+
     @Test
     fun `count surrogate - projected leaf count is independent of N N=1000 vs N=4000`() {
         val viewport = Rect(x = 0f, y = 0f, width = 100f, height = 20f)
@@ -434,6 +410,30 @@ class ViewportCulledProjectionTest {
                 "With culling: both should equal $expectedInViewLeafCount.",
         )
     }
+
+    /**
+     * Run [doc] through the full cascade/expand/project pipeline with
+     * a specific [cache] and optional [viewport], built by constructor so the
+     * same counting cache is used throughout.
+     */
+    private fun projectWith(
+        cache: ProjectionCache,
+        doc: SvgDocument,
+        viewport: Rect? = null,
+    ): List<Renderable> =
+        VektorPipeline(
+            InliningExpandUses(),
+            InheritingCascadeStyle(),
+            BasicShapesProjectGeometry(cache),
+            RootFitToCanvas(),
+        ).renderTree(doc, viewport = viewport)
+
+    /**
+     * Recursively collect every [PathLike.nodeId] from the projected tree.
+     * Used to assert presence/absence of leaves without caring about tree
+     * depth.
+     */
+    private fun collectPathLikeNodeIds(renderables: List<Renderable>): Set<NodeId> = CollectPathLikeNodeIds.from(renderables)
 }
 
 // =============================================================================

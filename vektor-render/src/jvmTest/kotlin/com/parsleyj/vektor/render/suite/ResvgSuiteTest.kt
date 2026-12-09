@@ -120,19 +120,17 @@ class ResvgSuiteTest {
         // Working directory under `:vektor-render:jvmTest` is the module
         // root, so these relative paths point inside the module's
         // test-resources/.
-        private val RESVG_SUITE_ROOT: Path = Path.of("test-resources/resvg-suite/tests")
+        private val RESVG_SUITE_ROOT: Path =
+            Path.of("test-resources/resvg-suite/tests").also { root ->
+                require(root.exists()) {
+                    "resvg-suite submodule not initialized at $root; run `git submodule update --init --recursive`"
+                }
+            }
         private val MANIFEST_PATH: Path = Path.of("test-resources/expected.toml")
 
         // A floor higher than any possible SSIM score (max is 100).
         // Used by the oracle-bite characterization test to prove the
         // harness actually fails when a floor cannot be met.
         private const val IMPOSSIBLE_FLOOR = 100.5f
-
-        init {
-            require(RESVG_SUITE_ROOT.exists()) {
-                "resvg-suite submodule not initialized at $RESVG_SUITE_ROOT; " +
-                    "run `git submodule update --init --recursive`"
-            }
-        }
     }
 }

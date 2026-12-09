@@ -50,40 +50,6 @@ import kotlin.test.assertTrue
  * path, since Compose has no built-in overline decoration.
  */
 class TextDecorationRenderTest {
-    /** Count pixels in [x0..x1) × [y0..y1) darker than 0.5 luma. */
-    private fun PixelMap.inkIn(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): Int {
-        var count = 0
-        for (y in y0 until y1) {
-            for (x in x0 until x1) {
-                val c = this[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) count++
-            }
-        }
-        return count
-    }
-
-    /**
-     * Per-row ink counts in [x0..x1) for y in [y0..y1), formatted
-     * `y=NN:count …` — embedded in failure messages so a red run on a
-     * platform with different font metrics shows exactly which rows the
-     * decoration inks instead of just a band total.
-     */
-    private fun PixelMap.rowProfile(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): String = (y0 until y1).joinToString(" ") { y -> "y=$y:${inkIn(x0, y, x1, y + 1)}" }
-
-    // =========================================================================
-    // Underline: ink below the baseline
-    // =========================================================================
-
     @Test
     fun `underlined text has ink below the baseline that is absent without decoration`() {
         // Reference: same text with NO decoration must have zero (or near-zero)
@@ -136,10 +102,6 @@ class TextDecorationRenderTest {
                 "underlined rows: ${underlinePx.rowProfile(x0, 36, x1, 59)}",
         )
     }
-
-    // =========================================================================
-    // Line-through: ink across the mid-glyph horizontal band
-    // =========================================================================
 
     @Test
     fun `line-through text has a solid horizontal stripe through the glyph mid-height`() {
@@ -199,7 +161,7 @@ class TextDecorationRenderTest {
     }
 
     // =========================================================================
-    // Overline: ink above the ascender
+    // Underline: ink below the baseline
     // =========================================================================
 
     @Test
@@ -266,7 +228,7 @@ class TextDecorationRenderTest {
     }
 
     // =========================================================================
-    // Combined underline + line-through
+    // Line-through: ink across the mid-glyph horizontal band
     // =========================================================================
 
     @Test
@@ -332,4 +294,44 @@ class TextDecorationRenderTest {
                 "combined=$midInk in y=$lineThroughY0..$lineThroughY1",
         )
     }
+
+    // =========================================================================
+    // Overline: ink above the ascender
+    // =========================================================================
+
+    /** Count pixels in [x0..x1) × [y0..y1) darker than 0.5 luma. */
+    private fun PixelMap.inkIn(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int {
+        var count = 0
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                val c = this[x, y]
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                    count++
+                }
+            }
+        }
+        return count
+    }
+
+    // =========================================================================
+    // Combined underline + line-through
+    // =========================================================================
+
+    /**
+     * Per-row ink counts in [x0..x1) for y in [y0..y1), formatted
+     * `y=NN:count …` — embedded in failure messages so a red run on a
+     * platform with different font metrics shows exactly which rows the
+     * decoration inks instead of just a band total.
+     */
+    private fun PixelMap.rowProfile(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): String = (y0 until y1).joinToString(" ") { y -> "y=$y:${inkIn(x0, y, x1, y + 1)}" }
 }

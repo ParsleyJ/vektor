@@ -78,6 +78,8 @@ private fun collectSubtree(
 ) {
     acc += node
     if (node is SvgContainer) {
-        for (child in node.children) collectSubtree(child, acc)
+        for (child in node.children) {
+            collectSubtree(child, acc)
+        }
     }
 }

@@ -10,17 +10,6 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class ColorTest {
-    private fun assertResolvedClose(
-        expected: Color.Resolved,
-        actual: Color?,
-    ) {
-        val resolved = actual as? Color.Resolved ?: fail("expected Resolved, got $actual")
-        assertCloseTo(expected.r, resolved.r, message = "r channel")
-        assertCloseTo(expected.g, resolved.g, message = "g channel")
-        assertCloseTo(expected.b, resolved.b, message = "b channel")
-        assertCloseTo(expected.a, resolved.a, message = "a channel")
-    }
-
     /** @covers SVG11.12.2.08 */
     @Test
     fun `parse - short hex expands each nibble`() {
@@ -173,7 +162,7 @@ class ColorTest {
     /** @covers SVG11.12.2.06 */
     @Test
     fun `every named color parses`() {
-        for ((name, _) in CssNamedColors.all) {
+        for (name in CssNamedColors.all.keys) {
             val parsed = Color.parse(name)
             assertTrue(parsed is Color.Resolved, "named color $name failed to parse: $parsed")
         }
@@ -207,5 +196,16 @@ class ColorTest {
     fun `parse - inherit keyword is not a color`() {
         // `inherit` is a cascade concern, not a color literal: parse falls back to null.
         assertNull(Color.parse("inherit"))
+    }
+
+    private fun assertResolvedClose(
+        expected: Color.Resolved,
+        actual: Color?,
+    ) {
+        val resolved = actual as? Color.Resolved ?: fail("expected Resolved, got $actual")
+        assertCloseTo(expected.r, resolved.r, message = "r channel")
+        assertCloseTo(expected.g, resolved.g, message = "g channel")
+        assertCloseTo(expected.b, resolved.b, message = "b channel")
+        assertCloseTo(expected.a, resolved.a, message = "a channel")
     }
 }

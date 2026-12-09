@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Gaussian blur": a sharp circle beside its `feGaussianBlur` copy. */
-internal val FILTER_BLUR_SVG =
+internal val FILTER_BLUR_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -30,7 +30,7 @@ internal val FILTER_BLUR_SVG =
     """.trimIndent()
 
 /** "Drop shadow": `feDropShadow` lifting a rounded rect off the page. */
-internal val FILTER_DROPSHADOW_SVG =
+internal val FILTER_DROPSHADOW_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -50,7 +50,7 @@ internal val FILTER_DROPSHADOW_SVG =
     """.trimIndent()
 
 /** "Color matrix": `feColorMatrix` saturate and hueRotate variants. */
-internal val FILTER_COLORMATRIX_SVG =
+internal val FILTER_COLORMATRIX_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 100">
   <defs>
@@ -83,7 +83,7 @@ internal val FILTER_COLORMATRIX_SVG =
     """.trimIndent()
 
 /** "Component transfer & offset": `feComponentTransfer` channel tables and an `feOffset` shift. */
-internal val FILTER_COMPONENT_OFFSET_SVG =
+internal val FILTER_COMPONENT_OFFSET_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>
@@ -114,7 +114,7 @@ internal val FILTER_COMPONENT_OFFSET_SVG =
     """.trimIndent()
 
 /** "Morphology & convolve": `feMorphology` dilate and an `feConvolveMatrix` edge-detect kernel. */
-internal val FILTER_MORPH_CONVOLVE_SVG =
+internal val FILTER_MORPH_CONVOLVE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <defs>

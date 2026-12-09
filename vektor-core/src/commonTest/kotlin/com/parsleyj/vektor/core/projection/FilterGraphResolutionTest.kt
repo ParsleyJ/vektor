@@ -39,18 +39,6 @@ class FilterGraphResolutionTest {
         fun asIssueSink() = IssueSink { issues.add(it) }
     }
 
-    private fun resolve(
-        vararg primitives: FilterPrimitive,
-        onIssue: IssueSink = NoopIssueSink,
-    ): FilterGraphSpec {
-        val scope = projectionTestScope(emptyDoc(), onIssue = onIssue)
-        return FilterProjection
-            .project(
-                scope = scope,
-                filter = FilterValue.Inline(persistentListOf(*primitives)),
-            ).let(::assertNotNull)
-    }
-
     @Test
     fun `empty inline primitive list resolves to null`() {
         val scope = projectionTestScope(emptyDoc())
@@ -403,6 +391,18 @@ class FilterGraphResolutionTest {
         val graph = resolve(FilterPrimitive.GaussianBlur(stdDeviation = 5f))
         val outset = FilterProjection.outsetBounds(Rect(0f, 0f, 100f, 100f), graph)
         assertEquals(Rect(-15f, -15f, 130f, 130f), outset, "single blur must outset by exactly 3σ per side")
+    }
+
+    private fun resolve(
+        vararg primitives: FilterPrimitive,
+        onIssue: IssueSink = NoopIssueSink,
+    ): FilterGraphSpec {
+        val scope = projectionTestScope(emptyDoc(), onIssue = onIssue)
+        return FilterProjection
+            .project(
+                scope = scope,
+                filter = FilterValue.Inline(persistentListOf(*primitives)),
+            ).let(::assertNotNull)
     }
 }
 

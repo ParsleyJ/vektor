@@ -184,7 +184,7 @@ internal fun buildInitialDocument(): InitialDocument {
                 // A rect masked to a circular window: the
                 // clipPath is definitional (renders nothing itself); the
                 // amber rect under clip-path renders only inside the disc.
-                clipPath(id = "portholeClip") {
+                clipPath(id = PORTHOLE_CLIP_ID) {
                     circle(cx = 168f, cy = 168f, r = 22f)
                 }
                 rect(
@@ -192,7 +192,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     y = 140f,
                     width = 56f,
                     height = 56f,
-                    style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = ClipPathValue.Ref("portholeClip")),
+                    style = solid(0.95f, 0.6f, 0.05f).copy(clipPath = ClipPathValue.Ref(PORTHOLE_CLIP_ID)),
                 )
                 // A <path> heart via the context-parameter command DSL:
                 // two semicircular arc lobes, straight edges to
@@ -208,7 +208,7 @@ internal fun buildInitialDocument(): InitialDocument {
                 // <symbol> renders nothing by itself; each <use> inlines a
                 // fitted, restyled clone at its own position/transform.
                 defs {
-                    symbol(id = "star", viewBox = Rect(0f, 0f, 10f, 10f)) {
+                    symbol(id = STAR_SYMBOL_ID, viewBox = Rect(0f, 0f, 10f, 10f)) {
                         path {
                             moveTo(5f, 0.5f)
                             lineTo(6.2f, 3.6f)
@@ -227,12 +227,12 @@ internal fun buildInitialDocument(): InitialDocument {
                     // the shapes below via fill = Paint.Ref(id). Both use
                     // the default objectBoundingBox units, so the geometry
                     // adapts to whatever shape references them.
-                    linearGradient(id = "demoLinear") {
+                    linearGradient(id = LINEAR_GRADIENT_ID) {
                         stop(0f, Color.Resolved(0.1f, 0.7f, 0.7f, 1f))
                         stop(1f, Color.Resolved(0.25f, 0.2f, 0.75f, 1f))
                     }
                     radialGradient(
-                        id = "demoRadial",
+                        id = RADIAL_GRADIENT_ID,
                         fx = Length(0.35f, LengthUnit.USER),
                         fy = Length(0.35f, LengthUnit.USER),
                     ) {
@@ -247,7 +247,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     cx = 81f,
                     cy = 27f,
                     r = 16f,
-                    style = Style(fill = Paint.Ref("demoLinear")),
+                    style = Style(fill = Paint.Ref(LINEAR_GRADIENT_ID)),
                 )
                 rect(
                     x = 102f,
@@ -255,7 +255,7 @@ internal fun buildInitialDocument(): InitialDocument {
                     width = 32f,
                     height = 32f,
                     rx = 5f,
-                    style = Style(fill = Paint.Ref("demoRadial")),
+                    style = Style(fill = Paint.Ref(RADIAL_GRADIENT_ID)),
                 )
                 // An embedded raster: an 8x8 PNG data: URI
                 // scaled up — visibly pixelated, proving raster content
@@ -283,10 +283,10 @@ internal fun buildInitialDocument(): InitialDocument {
                 g(transform = Affine.rotate(-DEMO_STAR_ANGLE, cx = 12f, cy = 122f)) {
                     text(x = 10f, y = 124f, style = Style(fontSize = 8f)) { +"tilted" }
                 }
-                use(href = "#star", x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
-                use(href = "#star", x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
+                use(href = STAR_SYMBOL_HREF, x = 8f, y = 130f, width = 16f, height = 16f, style = solid(0.95f, 0.75f, 0.1f))
+                use(href = STAR_SYMBOL_HREF, x = 28f, y = 138f, width = 11f, height = 11f, style = solid(0.85f, 0.45f, 0.1f))
                 use(
-                    href = "#star",
+                    href = STAR_SYMBOL_HREF,
                     x = 44f,
                     y = 130f,
                     width = 16f,
@@ -308,11 +308,19 @@ private const val VIEWBOX_SIZE: Float = 200f
 /** The `<rect>` id the demo's slotResolver matches and replaces with a Button. */
 internal const val SLOT_BUTTON_ID: String = "slotButton"
 
+private const val PORTHOLE_CLIP_ID = "portholeClip"
+private const val STAR_SYMBOL_ID = "star"
+private const val STAR_SYMBOL_HREF = "#$STAR_SYMBOL_ID"
+private const val LINEAR_GRADIENT_ID = "demoLinear"
+private const val RADIAL_GRADIENT_ID = "demoRadial"
+private const val DEMO_GROUP_ANGLE_PI_DIVISOR = 4
+private const val DEMO_STAR_ANGLE_PI_DIVISOR = 9
+
 /** 45° in radians — the demo group's rotation (`rotate(45) translate(20, 0)`). */
-private val DEMO_GROUP_ANGLE: Float = (PI / 4).toFloat()
+private val DEMO_GROUP_ANGLE: Float = (PI / DEMO_GROUP_ANGLE_PI_DIVISOR).toFloat()
 
 /** ~20° in radians — the third demo star's tilt around its own center. */
-private val DEMO_STAR_ANGLE: Float = (PI / 9).toFloat()
+private val DEMO_STAR_ANGLE: Float = (PI / DEMO_STAR_ANGLE_PI_DIVISOR).toFloat()
 
 /** An 8×8 PNG (top half red, bottom half blue) as a `data:` URI. */
 private const val DEMO_IMAGE_DATA_URI: String =

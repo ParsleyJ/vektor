@@ -36,7 +36,9 @@ import kotlin.test.Test
 class PerfProbe {
     @Test
     fun `perf baseline on a 100-node document`() {
-        if (System.getenv("RUN_PERF") != "1") return
+        if (System.getenv("RUN_PERF") != "1") {
+            return
+        }
 
         val svg = buildSyntheticSvg(NODE_COUNT)
         val doc = runBlocking { VektorParser.parse(svg).doc }

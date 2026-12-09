@@ -30,11 +30,6 @@ class ImageRenderingProjectionTest {
      */
     private object StubImageKey : ImageRef.CustomKey
 
-    private fun resolvedRef(
-        width: Int = 8,
-        height: Int = 8,
-    ): ImageRef.Resolved = ImageRef.Resolved(StubImageKey, width, height)
-
     @Test
     fun `an image with image-rendering pixelated projects to an ImageLike marked pixelated`() {
         // SvgImage carries imageRendering=Pixelated (via optimizeSpeed keyword semantics).
@@ -94,4 +89,9 @@ class ImageRenderingProjectionTest {
                 "imageRendering=Smooth (the initial value); got ${img.imageRendering}",
         )
     }
+
+    private fun resolvedRef(
+        width: Int = 8,
+        height: Int = 8,
+    ): ImageRef.Resolved = ImageRef.Resolved(StubImageKey, width, height)
 }

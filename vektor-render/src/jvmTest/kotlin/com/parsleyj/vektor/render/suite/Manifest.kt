@@ -97,7 +97,7 @@ data class Manifest(
  */
 fun loadManifest(path: Path): Manifest {
     require(Files.exists(path)) { "manifest file not found: $path" }
-    val text = Files.readString(path)
+    val text: String = Files.readString(path)
     return parseManifest(text)
 }
 
@@ -112,7 +112,9 @@ fun parseManifest(text: String): Manifest {
 
     val entries = mutableMapOf<String, EntryPolicy>()
     for (child in entriesTable.children) {
-        if (child is TomlStubEmptyNode) continue
+        if (child is TomlStubEmptyNode) {
+            continue
+        }
         val (key, policy) = parseEntry(child)
         entries[key] = policy
     }
@@ -174,7 +176,9 @@ private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
 
             is TomlInlineTable, is TomlTable -> {
                 val name = child.dequotedName
-                if (name != "per_target") schemaError("unknown rich-entry sub-table: \"$name\"")
+                if (name != "per_target") {
+                    schemaError("unknown rich-entry sub-table: \"$name\"")
+                }
                 perTarget = parsePerTarget(child)
             }
 
@@ -194,7 +198,9 @@ private fun parseRichEntry(table: TomlNode): EntryPolicy.Pass {
 private fun parsePerTarget(node: TomlNode): Map<String, Float> {
     val result = mutableMapOf<String, Float>()
     for (child in node.tableChildren()) {
-        if (child is TomlStubEmptyNode) continue
+        if (child is TomlStubEmptyNode) {
+            continue
+        }
         if (child !is TomlKeyValuePrimitive) {
             schemaError("per_target table must hold only numeric values; got ${child::class.simpleName}")
         }

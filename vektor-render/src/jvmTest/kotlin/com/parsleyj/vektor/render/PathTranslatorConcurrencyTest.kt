@@ -25,6 +25,8 @@ import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -77,30 +79,25 @@ class PathTranslatorConcurrencyTest {
 
         val threadCount = 8
         val perThread = 40
-        val pool = Executors.newFixedThreadPool(threadCount)
+        val pool: ExecutorService = Executors.newFixedThreadPool(threadCount)
         val start = CountDownLatch(1)
-        val errors = CopyOnWriteArrayList<Throwable>()
         val mismatches = CopyOnWriteArrayList<String>()
 
         val tasks =
             (0 until threadCount).map { t ->
                 Callable {
                     start.await()
-                    try {
-                        repeat(perThread) { i ->
-                            val pixels =
-                                runBlocking {
-                                    VektorRasterizer.rasterize(doc, size, background = Color.White)
-                                }.bitmap.pixelInts(size)
-                            if (!pixels.contentEquals(reference)) {
-                                mismatches +=
-                                    "thread $t iteration $i produced a raster differing from the " +
-                                    "uncontended reference (path-translation state leaked across " +
-                                    "concurrent draws)"
-                            }
+                    repeat(perThread) { i ->
+                        val pixels =
+                            runBlocking {
+                                VektorRasterizer.rasterize(doc, size, background = Color.White)
+                            }.bitmap.pixelInts(size)
+                        if (!pixels.contentEquals(reference)) {
+                            mismatches +=
+                                "thread $t iteration $i produced a raster differing from the " +
+                                "uncontended reference (path-translation state leaked across " +
+                                "concurrent draws)"
                         }
-                    } catch (e: Throwable) {
-                        errors += e
                     }
                 }
             }
@@ -109,15 +106,23 @@ class PathTranslatorConcurrencyTest {
         start.countDown()
         pool.shutdown()
         val finished = pool.awaitTermination(120, TimeUnit.SECONDS)
-        if (!finished) pool.shutdownNow()
-        // Surface any executor-level failure the catch block missed.
-        futures.forEach { it.get() }
-
+        if (!finished) {
+            pool.shutdownNow()
+        }
         assertTrue(
             finished,
             "concurrent rasterize deadlocked/spun (classic shared-HashMap resize livelock) — " +
                 "each draw must confine its own PathTranslator (issue #39)",
         )
+        val errors =
+            futures.mapNotNull { future ->
+                try {
+                    future.get()
+                    null
+                } catch (error: ExecutionException) {
+                    error.cause ?: error
+                }
+            }
         assertTrue(
             errors.isEmpty(),
             "concurrent rasterize raised under contention: ${errors.firstOrNull()}",

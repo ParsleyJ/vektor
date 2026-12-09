@@ -9,6 +9,8 @@ import com.parsleyj.vektor.core.DataUriAssetResolver
 import com.parsleyj.vektor.core.chain
 import com.parsleyj.vektor.render.ssim.ssim
 import kotlinx.coroutines.runBlocking
+import java.awt.image.BufferedImage
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
@@ -33,12 +35,18 @@ import kotlin.test.Test
  * the probe exits immediately so normal suite runs don't pay the cost).
  */
 class ShapeFixtureScoreProbe {
+    private data class ScoreRow(
+        val fixture: String,
+        val score: Float?,
+        val note: String?,
+    )
+
     @Test
     fun `write SSIM scores for the probed fixture directories`() {
         if (System.getProperty("runScoreProbe") == null && System.getenv("RUN_SCORE_PROBE") == null) {
             return
         }
-        val suiteRoot = Path.of("test-resources/resvg-suite/tests")
+        val suiteRoot: Path = Path.of("test-resources/resvg-suite/tests")
         val out = StringBuilder()
         for (dir in PROBED_DIRS) {
             val root = suiteRoot.resolve(dir)
@@ -55,11 +63,12 @@ class ShapeFixtureScoreProbe {
                         .map { svg -> scoreRow(svg, suiteRoot) }
                         .toList()
                 }
-            rows.sortedBy { it.second ?: -1f }.forEach { (rel, score, note) ->
-                out.appendLine("${score?.let { "%6.2f".format(it) } ?: "  ----"}  $rel${note?.let { "  ($it)" } ?: ""}")
+            rows.sortedBy { it.score ?: -1f }.forEach { row ->
+                val score = row.score?.let { "%6.2f".format(it) } ?: "  ----"
+                out.appendLine("$score  ${row.fixture}${row.note?.let { "  ($it)" } ?: ""}")
             }
         }
-        val target = Path.of("build/shape-fixture-scores.txt")
+        val target: Path = Path.of("build/shape-fixture-scores.txt")
         Files.createDirectories(target.parent)
         Files.writeString(target, out.toString())
         println(out.toString())
@@ -68,12 +77,15 @@ class ShapeFixtureScoreProbe {
     private fun scoreRow(
         svg: Path,
         suiteRoot: Path,
-    ): Triple<String, Float?, String?> {
+    ): ScoreRow {
         val rel = svg.relativeTo(suiteRoot).toString()
-        val png = svg.resolveSibling("${svg.nameWithoutExtension}.png")
-        if (!Files.exists(png)) return Triple(rel, null, "no expected png")
+        val png: Path = svg.resolveSibling("${svg.nameWithoutExtension}.png")
+        if (!Files.exists(png)) {
+            return ScoreRow(rel, null, "no expected png")
+        }
         return try {
-            val expected = ImageIO.read(png.toFile()).toComposeImageBitmap()
+            val decoded: BufferedImage = ImageIO.read(png.toFile()) ?: throw IOException("No image reader for $png")
+            val expected = decoded.toComposeImageBitmap()
             val actual =
                 runBlocking {
                     VektorRasterizer
@@ -83,9 +95,9 @@ class ShapeFixtureScoreProbe {
                             assetResolver = DataUriAssetResolver().chain(siblingFileResolver(svg.parent)),
                         ).bitmap
                 }
-            Triple(rel, ssim(actual, expected), null)
-        } catch (e: Exception) {
-            Triple(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
+            ScoreRow(rel, ssim(actual, expected), null)
+        } catch (e: IOException) {
+            ScoreRow(rel, null, "${e::class.simpleName}: ${e.message?.take(80)}")
         }
     }
 

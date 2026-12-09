@@ -335,7 +335,7 @@ private fun resolveWrapper(doc: SvgDocument): Container {
     val pg = BasicShapesProjectGeometry()
     val rootContainer =
         assertIs<Container>(
-            pg(doc, { false }, NoopIssueSink).single(),
+            pg.projectUnculled(doc, { false }, NoopIssueSink).single(),
             "root must project to a Container",
         )
     return assertIs<Container>(
@@ -345,7 +345,7 @@ private fun resolveWrapper(doc: SvgDocument): Container {
 }
 
 /** Convenience: project [doc] using [BasicShapesProjectGeometry] with no viewport. */
-private operator fun BasicShapesProjectGeometry.invoke(
+private fun BasicShapesProjectGeometry.projectUnculled(
     doc: SvgDocument,
     isSlot: (SvgNode) -> Boolean,
     onIssue: com.parsleyj.vektor.core.IssueSink,

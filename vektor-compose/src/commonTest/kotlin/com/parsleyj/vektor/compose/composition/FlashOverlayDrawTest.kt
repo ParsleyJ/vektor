@@ -50,39 +50,6 @@ class FlashOverlayDrawTest {
     // ---- shared document builders -------------------------------------------
 
     /**
-     * A document with two circles and no slots — takes the FAST PATH
-     * (no BoxWithConstraints). On first mount all nodes flash at full alpha.
-     */
-    private fun noSlotDoc(): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                circle(cx = 25f, cy = 25f, r = 15f, id = "circleA")
-                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
-            }
-        }
-
-    /**
-     * A document with a rect claiming the "slot1" id and a second circle —
-     * takes the SLOT PATH (BoxWithConstraints). On first mount all nodes flash.
-     */
-    private fun slotDoc(): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 10f, y = 10f, width = 40f, height = 40f, id = "slot1")
-                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
-            }
-        }
-
-    /**
-     * A [com.parsleyj.vektor.compose.SlotResolver] that matches "slot1" and
-     * provides an empty composable in its place. Declared as a file-level factory
-     * so its identity is stable once [remember]ed.
-     */
-    private fun slot1Resolver() = slotResolver { node -> if (node.id == "slot1") ({ _: SlotInfo -> }) else null }
-
-    // ---- T1: fast-path flash mounts without throwing ------------------------
-
-    /**
      * Mount a no-slot document with [DebugOverlay.flash] enabled.
      *
      * The fast path must compose, run the first-frame flash-all, and idle WITHOUT
@@ -104,8 +71,6 @@ class FlashOverlayDrawTest {
             waitForIdle()
             onNodeWithTag("vektor").assertExists()
         }
-
-    // ---- T2: slot-path flash mounts without throwing ------------------------
 
     /**
      * Mount a slotted document with a resolver and [DebugOverlay.flash] enabled.
@@ -129,5 +94,47 @@ class FlashOverlayDrawTest {
             }
             waitForIdle()
             onNodeWithTag("vektor").assertExists()
+        }
+
+    /**
+     * A document with two circles and no slots — takes the FAST PATH
+     * (no BoxWithConstraints). On first mount all nodes flash at full alpha.
+     */
+    private fun noSlotDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                circle(cx = 25f, cy = 25f, r = 15f, id = "circleA")
+                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
+            }
+        }
+
+    // ---- T1: fast-path flash mounts without throwing ------------------------
+
+    /**
+     * A document with a rect claiming the "slot1" id and a second circle —
+     * takes the SLOT PATH (BoxWithConstraints). On first mount all nodes flash.
+     */
+    private fun slotDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 10f, y = 10f, width = 40f, height = 40f, id = "slot1")
+                circle(cx = 75f, cy = 75f, r = 15f, id = "circleB")
+            }
+        }
+
+    // ---- T2: slot-path flash mounts without throwing ------------------------
+
+    /**
+     * A [com.parsleyj.vektor.compose.SlotResolver] that matches "slot1" and
+     * provides an empty composable in its place. Declared as a file-level factory
+     * so its identity is stable once [remember]ed.
+     */
+    private fun slot1Resolver() =
+        slotResolver { node ->
+            if (node.id == "slot1") {
+                ({ _: SlotInfo -> })
+            } else {
+                null
+            }
         }
 }

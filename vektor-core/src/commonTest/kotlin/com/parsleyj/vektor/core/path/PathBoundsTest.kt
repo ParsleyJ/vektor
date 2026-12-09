@@ -122,8 +122,8 @@ class PathBoundsTest {
                 ),
             )
 
-        for ((label, input, expected) in cases) {
-            assertEquals(expected, pathBounds(input), label)
+        for (case in cases) {
+            assertEquals(case.third, pathBounds(case.second), case.first)
         }
     }
 

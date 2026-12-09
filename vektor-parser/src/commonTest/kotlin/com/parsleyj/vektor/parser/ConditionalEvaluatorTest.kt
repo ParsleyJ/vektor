@@ -68,7 +68,7 @@ class ConditionalEvaluatorTest {
                 systemLanguage = null,
             )
         assertEquals(
-            false,
+            expected = false,
             evaluateConditional(cp, listOf("en")),
             "Any non-empty requiredExtensions must fail (unknown extension → always unsupported).",
         )
@@ -123,7 +123,7 @@ class ConditionalEvaluatorTest {
                 systemLanguage = null,
             )
         assertEquals(
-            false,
+            expected = false,
             evaluateConditional(cp, listOf("en")),
             "A feature URI not in SUPPORTED_SVG_FEATURES must fail.",
         )
@@ -158,7 +158,7 @@ class ConditionalEvaluatorTest {
                 systemLanguage = persistentListOf("is"),
             )
         assertEquals(
-            false,
+            expected = false,
             evaluateConditional(cp, listOf("en")),
             "Language tag 'is' must not match config 'en'.",
         )
@@ -250,7 +250,7 @@ class ConditionalEvaluatorTest {
                 systemLanguage = persistentListOf("ru-RU"),
             )
         assertEquals(
-            false,
+            expected = false,
             evaluateConditional(cp, listOf("en")),
             "Language tag 'ru-RU' must not match config 'en'.",
         )

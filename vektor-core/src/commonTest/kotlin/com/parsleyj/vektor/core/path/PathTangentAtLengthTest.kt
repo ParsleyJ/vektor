@@ -154,8 +154,12 @@ class PathTangentAtLengthTest {
         // Angular difference: allow ±1e-2f (arc sampling) around π/2.
         var diff = angle1 - angle0
         // Normalise diff to [-π, π] range.
-        while (diff > PI.toFloat()) diff -= (2f * PI.toFloat())
-        while (diff < -PI.toFloat()) diff += (2f * PI.toFloat())
+        while (diff > PI.toFloat()) {
+            diff -= (2f * PI.toFloat())
+        }
+        while (diff < -PI.toFloat()) {
+            diff += (2f * PI.toFloat())
+        }
         assertCloseTo((PI / 2.0).toFloat(), kotlin.math.abs(diff), epsilon = 1e-2f, message = "angle diff ≈ π/2")
     }
 

@@ -36,57 +36,6 @@ import kotlin.test.assertTrue
  *   line is the same between shifted and unshifted renders.
  */
 class BaselineShiftRenderTest {
-    /**
-     * The topmost (minimum y-index) row in the column band [x0..x1) × [y0..y1)
-     * that contains at least one dark pixel. Returns [y1] (off the bottom)
-     * if no ink is found — a safe sentinel that makes "unshifted == shifted"
-     * comparisons produce equality, which the inequality assertions catch.
-     */
-    private fun PixelMap.topInkedRow(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): Int {
-        for (y in y0 until y1) {
-            for (x in x0 until x1) {
-                val c = this[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) return y
-            }
-        }
-        return y1 // no ink found — sentinel
-    }
-
-    /**
-     * Horizontal inked extent (rightmost inked x − leftmost inked x) in
-     * [x0..x1) × [y0..y1). Used to verify horizontal advance is unaffected
-     * by baseline-shift.
-     */
-    private fun PixelMap.inkedExtent(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): Int {
-        var minX = Int.MAX_VALUE
-        var maxX = Int.MIN_VALUE
-        for (x in x0 until x1) {
-            for (y in y0 until y1) {
-                val c = this[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    break
-                }
-            }
-        }
-        return if (maxX < minX) 0 else maxX - minX
-    }
-
-    // =========================================================================
-    // super shifts ink UP (smaller y index)
-    // =========================================================================
-
     /** @covers SVG11.10.9.2.03 */
     @Test
     fun `super baseline-shift moves ink above the baseline compared to unshifted`() {
@@ -137,10 +86,6 @@ class BaselineShiftRenderTest {
         )
     }
 
-    // =========================================================================
-    // positive Length shifts ink UP
-    // =========================================================================
-
     @Test
     fun `positive Length baseline-shift moves ink above the baseline compared to unshifted`() {
         // Length(12f) — half the fontSize, a clear visible shift at 24px.
@@ -189,7 +134,7 @@ class BaselineShiftRenderTest {
     }
 
     // =========================================================================
-    // sub / negative Length shifts ink DOWN
+    // super shifts ink UP (smaller y index)
     // =========================================================================
 
     @Test
@@ -238,7 +183,7 @@ class BaselineShiftRenderTest {
     }
 
     // =========================================================================
-    // Cumulative: doubly-nested super sits HIGHER than singly-nested super
+    // positive Length shifts ink UP
     // =========================================================================
 
     @Test
@@ -294,7 +239,7 @@ class BaselineShiftRenderTest {
     }
 
     // =========================================================================
-    // Horizontal advance is unchanged: shift affects Y only
+    // sub / negative Length shifts ink DOWN
     // =========================================================================
 
     @Test
@@ -347,5 +292,70 @@ class BaselineShiftRenderTest {
             "baseline-shift must not alter horizontal advance: " +
                 "extentBase=$extentBase extentShifted=$extentShifted (tolerance ±1px)",
         )
+    }
+
+    // =========================================================================
+    // Cumulative: doubly-nested super sits HIGHER than singly-nested super
+    // =========================================================================
+
+    /**
+     * The topmost (minimum y-index) row in the column band [x0..x1) × [y0..y1)
+     * that contains at least one dark pixel. Returns [y1] (off the bottom)
+     * if no ink is found — a safe sentinel that makes "unshifted == shifted"
+     * comparisons produce equality, which the inequality assertions catch.
+     */
+    private fun PixelMap.topInkedRow(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int {
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                val c = this[x, y]
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                    return y
+                }
+            }
+        }
+        return y1 // no ink found — sentinel
+    }
+
+    // =========================================================================
+    // Horizontal advance is unchanged: shift affects Y only
+    // =========================================================================
+
+    /**
+     * Horizontal inked extent (rightmost inked x − leftmost inked x) in
+     * [x0..x1) × [y0..y1). Used to verify horizontal advance is unaffected
+     * by baseline-shift.
+     */
+    private fun PixelMap.inkedExtent(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int {
+        var minX = Int.MAX_VALUE
+        var maxX = Int.MIN_VALUE
+        for (x in x0 until x1) {
+            for (y in y0 until y1) {
+                val c = this[x, y]
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                    if (x < minX) {
+                        minX = x
+                    }
+                    if (x > maxX) {
+                        maxX = x
+                    }
+                    break
+                }
+            }
+        }
+        return if (maxX < minX) {
+            0
+        } else {
+            maxX - minX
+        }
     }
 }

@@ -31,14 +31,6 @@ class TypedByIdAccessorsTest {
     private val red = Color.Resolved(1f, 0f, 0f, 1f)
     private val blue = Color.Resolved(0f, 0f, 1f, 1f)
 
-    /** A 200×100 viewBox doc whose children come from [block]. */
-    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
-        }
-
-    // ---- clipPathById ----------------------------------------------------------
-
     @Test
     fun `clipPathById returns the clipPath for a matching id`() {
         val d =
@@ -50,6 +42,8 @@ class TypedByIdAccessorsTest {
         val clip = assertIs<SvgClipPath>(d.clipPathById("c"))
         assertEquals("c", clip.id)
     }
+
+    // ---- clipPathById ----------------------------------------------------------
 
     @Test
     fun `clipPathById returns null for a missing id`() {
@@ -76,8 +70,6 @@ class TypedByIdAccessorsTest {
         assertNull(d.clipPathById("g"))
     }
 
-    // ---- gradientById ----------------------------------------------------------
-
     @Test
     fun `gradientById returns the linear gradient for a matching id`() {
         val d =
@@ -90,6 +82,8 @@ class TypedByIdAccessorsTest {
         val grad = assertIs<SvgLinearGradient>(d.gradientById("g"))
         assertEquals("g", grad.id)
     }
+
+    // ---- gradientById ----------------------------------------------------------
 
     @Test
     fun `gradientById returns the radial gradient for a matching id`() {
@@ -128,4 +122,10 @@ class TypedByIdAccessorsTest {
         assertNull(d.gradientById("c"))
         assertNull(d.gradientById("shape"))
     }
+
+    /** A 200×100 viewBox doc whose children come from [block]. */
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+        }
 }

@@ -33,48 +33,12 @@ class DocumentFitTest {
 
     private val epsilon = 1e-4f
 
-    private fun assertAffine(
-        a: Float,
-        b: Float,
-        c: Float,
-        d: Float,
-        e: Float,
-        f: Float,
-        actual: Affine,
-        label: String = "",
-    ) {
-        val pfx = if (label.isEmpty()) "" else "[$label] "
-        assertClose(a, actual.a, "${pfx}a")
-        assertClose(b, actual.b, "${pfx}b")
-        assertClose(c, actual.c, "${pfx}c")
-        assertClose(d, actual.d, "${pfx}d")
-        assertClose(e, actual.e, "${pfx}e")
-        assertClose(f, actual.f, "${pfx}f")
-    }
-
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        message: String,
-    ) {
-        if (abs(expected - actual) > epsilon) {
-            fail(
-                "$message: expected <$expected> close to <$actual> within <$epsilon>" +
-                    " (diff=${abs(expected - actual)})",
-            )
-        }
-    }
-
-    // ---- documentFit: null viewBox -------------------------------------------------
-
     @Test
     fun `documentFit returns identity when document has no viewBox`() {
         val doc = SvgDocument.placeholder() // placeholder has viewBox = null
         val fit = documentFit(doc, 200, 200)
         assertAffine(a = 1f, b = 0f, c = 0f, d = 1f, e = 0f, f = 0f, actual = fit, label = "null-viewBox")
     }
-
-    // ---- documentFit: default PAR (xMidYMid meet) ----------------------------------
 
     // viewBox = 0 0 200 200, target = 500×500, default PAR
     //   scaleX = scaleY = 500/200 = 2.5
@@ -90,7 +54,7 @@ class DocumentFitTest {
         assertAffine(a = 2.5f, b = 0f, c = 0f, d = 2.5f, e = 0f, f = 0f, actual = fit, label = "default-PAR")
     }
 
-    // ---- documentFit: explicit PAR (xMinYMin slice) --------------------------------
+    // ---- documentFit: null viewBox -------------------------------------------------
 
     // viewBox = 0 0 100 50, target = 200×200, preserveAspectRatio="xMinYMin slice"
     //   scaleX = 200/100 = 2, scaleY = 200/50 = 4
@@ -110,7 +74,7 @@ class DocumentFitTest {
         assertAffine(a = 4f, b = 0f, c = 0f, d = 4f, e = 0f, f = 0f, actual = fit, label = "xMinYMin-slice")
     }
 
-    // ---- end-to-end: rasterize obeys viewBox scaling --------------------------------
+    // ---- documentFit: default PAR (xMidYMid meet) ----------------------------------
 
     // Document: viewBox 0 0 64 64; filled rect covering x=0..32, y=0..64 (left half).
     // Rasterized at 128×128: documentFit gives scale (2,2), so:
@@ -151,5 +115,46 @@ class DocumentFitTest {
             outsidePx.red > 0.95f && outsidePx.green > 0.95f && outsidePx.blue > 0.95f,
             "expected white background at (90,64) outside the scaled rect, got $outsidePx",
         )
+    }
+
+    // ---- documentFit: explicit PAR (xMinYMin slice) --------------------------------
+
+    private fun assertAffine(
+        a: Float,
+        b: Float,
+        c: Float,
+        d: Float,
+        e: Float,
+        f: Float,
+        actual: Affine,
+        label: String = "",
+    ) {
+        val pfx =
+            if (label.isEmpty()) {
+                ""
+            } else {
+                "[$label] "
+            }
+        assertClose(a, actual.a, "${pfx}a")
+        assertClose(b, actual.b, "${pfx}b")
+        assertClose(c, actual.c, "${pfx}c")
+        assertClose(d, actual.d, "${pfx}d")
+        assertClose(e, actual.e, "${pfx}e")
+        assertClose(f, actual.f, "${pfx}f")
+    }
+
+    // ---- end-to-end: rasterize obeys viewBox scaling --------------------------------
+
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        message: String,
+    ) {
+        if (abs(expected - actual) > epsilon) {
+            fail(
+                "$message: expected <$expected> close to <$actual> within <$epsilon>" +
+                    " (diff=${abs(expected - actual)})",
+            )
+        }
     }
 }

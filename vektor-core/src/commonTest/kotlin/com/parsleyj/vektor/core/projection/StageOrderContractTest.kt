@@ -24,14 +24,6 @@ import kotlin.test.assertTrue
 class StageOrderContractTest {
     private val pg = BasicShapesProjectGeometry()
 
-    private fun docWithUse(): SvgDocument =
-        Build.document {
-            svg(viewBox = null) {
-                defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
-                use(href = "#dot")
-            }
-        }
-
     @Test
     fun `un-expanded use reaching projection reports a Warning and renders nothing`() {
         val issues = mutableListOf<SvgIssue>()
@@ -60,4 +52,12 @@ class StageOrderContractTest {
             "the canonical pipeline must never trip the stage-order warning; got $issues",
         )
     }
+
+    private fun docWithUse(): SvgDocument =
+        Build.document {
+            svg(viewBox = null) {
+                defs { circle(cx = 1f, cy = 2f, r = 3f, id = "dot") }
+                use(href = "#dot")
+            }
+        }
 }

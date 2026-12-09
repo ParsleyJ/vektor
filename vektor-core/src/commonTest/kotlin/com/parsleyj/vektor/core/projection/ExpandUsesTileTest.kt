@@ -30,25 +30,6 @@ import kotlin.test.assertTrue
 class ExpandUsesTileTest {
     private val expand = InliningExpandUses()
 
-    private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
-        val issues = mutableListOf<SvgIssue>()
-        val out = expand(doc) { issues += it }
-        return out to issues
-    }
-
-    // -------------------------------------------------------------------------
-    // Retrieve the SvgPattern from the expanded document root children.
-    // -------------------------------------------------------------------------
-
-    private fun patternFromDoc(doc: SvgDocument): SvgPattern =
-        doc.root.children
-            .filterIsInstance<SvgPattern>()
-            .single()
-
-    // =========================================================================
-    // 1. Tile <use> inlining — shape target
-    // =========================================================================
-
     @Test
     fun `use inside a pattern tile inlines the referenced shape into the tile`() {
         // Arrange: pattern tile = [use(href="#dot")]; dot = circle in defs.
@@ -88,9 +69,9 @@ class ExpandUsesTileTest {
         )
     }
 
-    // =========================================================================
-    // 2. Tile <use> inlining — group target
-    // =========================================================================
+    // -------------------------------------------------------------------------
+    // Retrieve the SvgPattern from the expanded document root children.
+    // -------------------------------------------------------------------------
 
     @Test
     fun `use of a group inside a pattern tile expands into a g wrapper in the tile`() {
@@ -132,7 +113,7 @@ class ExpandUsesTileTest {
     }
 
     // =========================================================================
-    // 3. Unresolved tile <use> → Warning, drop
+    // 1. Tile <use> inlining — shape target
     // =========================================================================
 
     @Test
@@ -171,7 +152,7 @@ class ExpandUsesTileTest {
     }
 
     // =========================================================================
-    // 4. Cycle guard for tile <use>
+    // 2. Tile <use> inlining — group target
     // =========================================================================
 
     @Test
@@ -217,7 +198,7 @@ class ExpandUsesTileTest {
     }
 
     // =========================================================================
-    // 5. reident recurses into tile children
+    // 3. Unresolved tile <use> → Warning, drop
     // =========================================================================
 
     @Test
@@ -273,7 +254,7 @@ class ExpandUsesTileTest {
     }
 
     // =========================================================================
-    // 6. Structural-sharing lock (shape-only tile pattern is returned reference-equal)
+    // 4. Cycle guard for tile <use>
     // =========================================================================
 
     @Test
@@ -309,4 +290,23 @@ class ExpandUsesTileTest {
             "a shape-only-tile pattern must be returned reference-equal by ExpandUses",
         )
     }
+
+    // =========================================================================
+    // 5. reident recurses into tile children
+    // =========================================================================
+
+    private fun expandCollecting(doc: SvgDocument): Pair<SvgDocument, List<SvgIssue>> {
+        val issues = mutableListOf<SvgIssue>()
+        val out = expand(doc) { issues += it }
+        return out to issues
+    }
+
+    // =========================================================================
+    // 6. Structural-sharing lock (shape-only tile pattern is returned reference-equal)
+    // =========================================================================
+
+    private fun patternFromDoc(doc: SvgDocument): SvgPattern =
+        doc.root.children
+            .filterIsInstance<SvgPattern>()
+            .single()
 }

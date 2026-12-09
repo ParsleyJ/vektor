@@ -37,46 +37,6 @@ class TextPathPlacementTest {
             ),
         )
 
-    private fun style(fontSize: Float = 16f): ResolvedTextStyle =
-        ResolvedTextStyle(
-            fontFamily = null,
-            fontSize = fontSize,
-            fontWeight = 400,
-            fontStyle = FontStyle.NORMAL,
-            textAnchor = TextAnchor.START,
-            fill = black,
-        )
-
-    private fun run(
-        content: String = "A",
-        style: ResolvedTextStyle = style(),
-    ): ResolvedTextRun =
-        ResolvedTextRun(
-            content = content,
-            style = style,
-        )
-
-    private fun placement(startOffset: Length): TextPathPlacement =
-        TextPathPlacement(
-            path = horizontalPath100,
-            pathTransform = Affine.identity(),
-            startOffset = startOffset,
-        )
-
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        epsilon: Float = 1f,
-        message: String = "",
-    ) {
-        assertTrue(
-            abs(expected - actual) <= epsilon,
-            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
-        )
-    }
-
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
-
     @Test
     fun `startOffset in MM resolves to physical pixels not raw user units`() {
         // 5mm × (96 dpi / 25.4 mm per inch) ≈ 18.898 user units
@@ -159,4 +119,44 @@ class TextPathPlacementTest {
             )
         assertTrue(glyphs.isEmpty(), "zero-length path must produce no glyphs, got $glyphs")
     }
+
+    private fun style(fontSize: Float = 16f): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = fontSize,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = TextAnchor.START,
+            fill = black,
+        )
+
+    private fun run(
+        content: String = "A",
+        style: ResolvedTextStyle = style(),
+    ): ResolvedTextRun =
+        ResolvedTextRun(
+            content = content,
+            style = style,
+        )
+
+    private fun placement(startOffset: Length): TextPathPlacement =
+        TextPathPlacement(
+            path = horizontalPath100,
+            pathTransform = Affine.identity(),
+            startOffset = startOffset,
+        )
+
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        epsilon: Float = 1f,
+        message: String = "",
+    ) {
+        assertTrue(
+            abs(expected - actual) <= epsilon,
+            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
+        )
+    }
+
+    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
 }

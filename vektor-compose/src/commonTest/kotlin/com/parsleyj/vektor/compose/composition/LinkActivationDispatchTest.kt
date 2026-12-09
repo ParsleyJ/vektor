@@ -48,34 +48,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class LinkActivationDispatchTest {
-    private fun oneShapeDoc(): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                rect(x = 20f, y = 30f, width = 40f, height = 40f)
-            }
-        }
-
-    /** A container `<a href="[href]">` wrapping a rect at (20,30)-(60,70) in a 100×100 viewBox. */
-    private fun anchoredRectDoc(href: String): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
-                g(href = href) {
-                    rect(x = 20f, y = 30f, width = 40f, height = 40f)
-                }
-            }
-        }
-
-    /** A `<text>` at (50,50) whose entire content is one inline `<a href="[href]">`. */
-    private fun inlineAnchoredTextDoc(href: String): SvgDocument {
-        val anchoredTspan =
-            SvgTextRun.Tspan(
-                href = href,
-                runs = persistentListOf(SvgTextRun.Text("Link")),
-            )
-        val text = Build.text(x = 50f, y = 50f, runs = persistentListOf(anchoredTspan))
-        return Build.document(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf(text)))
-    }
-
     // 1 — opting into onLinkActivate must not crash mounting, even for a
     // document with no <a> at all: no activation is ever produced and the
     // composition renders normally.
@@ -209,4 +181,32 @@ class LinkActivationDispatchTest {
             waitForIdle()
             assertTrue(activations.isEmpty(), "tapping outside any anchor region must not invoke onLinkActivate; got $activations")
         }
+
+    private fun oneShapeDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                rect(x = 20f, y = 30f, width = 40f, height = 40f)
+            }
+        }
+
+    /** A container `<a href="[href]">` wrapping a rect at (20,30)-(60,70) in a 100×100 viewBox. */
+    private fun anchoredRectDoc(href: String): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
+                g(href = href) {
+                    rect(x = 20f, y = 30f, width = 40f, height = 40f)
+                }
+            }
+        }
+
+    /** A `<text>` at (50,50) whose entire content is one inline `<a href="[href]">`. */
+    private fun inlineAnchoredTextDoc(href: String): SvgDocument {
+        val anchoredTspan =
+            SvgTextRun.Tspan(
+                href = href,
+                runs = persistentListOf(SvgTextRun.Text("Link")),
+            )
+        val text = Build.text(x = 50f, y = 50f, runs = persistentListOf(anchoredTspan))
+        return Build.document(Build.svg(viewBox = Rect(0f, 0f, 100f, 100f), children = persistentListOf(text)))
+    }
 }

@@ -17,7 +17,12 @@ data class FeatureTally(
     val inScope: Int,
 ) {
     /** Pass-rate in `[0, 1]`; `0` when nothing is in scope. */
-    val rate: Double get() = if (inScope == 0) 0.0 else passed.toDouble() / inScope
+    val rate: Double get() =
+        if (inScope == 0) {
+            0.0
+        } else {
+            passed.toDouble() / inScope
+        }
 
     /** [rate] expressed as a percentage. */
     val percent: Double get() = rate * 100.0
@@ -42,7 +47,12 @@ data class AcceptanceReport(
     val totalInScope: Int get() = perFeature.sumOf { it.inScope }
 
     /** Overall pass-rate in `[0, 1]`; `0` when nothing is in scope. */
-    val overallRate: Double get() = if (totalInScope == 0) 0.0 else totalPassed.toDouble() / totalInScope
+    val overallRate: Double get() =
+        if (totalInScope == 0) {
+            0.0
+        } else {
+            totalPassed.toDouble() / totalInScope
+        }
 
     /** [overallRate] expressed as a percentage. */
     val overallPercent: Double get() = overallRate * 100.0
@@ -64,7 +74,9 @@ private class FeatureAccumulator {
 fun acceptanceReport(entries: Map<String, EntryPolicy>): AcceptanceReport {
     val byFeature = sortedMapOf<String, FeatureAccumulator>()
     var skipped = 0
-    for ((path, policy) in entries) {
+    for (entry in entries.entries) {
+        val path = entry.key
+        val policy = entry.value
         when (policy) {
             is EntryPolicy.Skip -> {
                 skipped++
@@ -83,7 +95,7 @@ fun acceptanceReport(entries: Map<String, EntryPolicy>): AcceptanceReport {
         }
     }
     return AcceptanceReport(
-        perFeature = byFeature.map { (feature, acc) -> FeatureTally(feature, acc.passed, acc.inScope) },
+        perFeature = byFeature.map { entry -> FeatureTally(entry.key, entry.value.passed, entry.value.inScope) },
         skipped = skipped,
     )
 }
@@ -117,7 +129,12 @@ fun AcceptanceReport.toHtml(surface: String): String =
         appendLine("</head>")
         appendLine("<body>")
         appendLine("<h1>VeKTor resvg acceptance</h1>")
-        val cls = if (overallRate >= 0.80) "ok" else "bad"
+        val cls =
+            if (overallRate >= 0.80) {
+                "ok"
+            } else {
+                "bad"
+            }
         appendLine(
             "<p>Surface: <strong>$surface</strong> &middot; bar: in-scope pass-rate &ge; 80% &middot; " +
                 "result: <strong class=\"$cls\">${pct(overallPercent)}%</strong> " +

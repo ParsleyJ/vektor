@@ -275,7 +275,8 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices zero-length segment has no NaN in directions`() {
         val vertices = zeroLengthPath().markerVertices()
-        for ((idx, v) in vertices.withIndex()) {
+        for (idx in vertices.indices) {
+            val v = vertices[idx]
             assertFalse(v.inDir.x.isNaN(), "v$idx.inDir.x must not be NaN")
             assertFalse(v.inDir.y.isNaN(), "v$idx.inDir.y must not be NaN")
             assertFalse(v.outDir.x.isNaN(), "v$idx.outDir.x must not be NaN")
@@ -288,7 +289,8 @@ class MarkerVertexWalkTest {
         // A coincident endpoint has a zero-length chord — both in/out directions
         // must be the zero vector (the absent-tangent sentinel).
         val vertices = zeroLengthPath().markerVertices()
-        for ((idx, v) in vertices.withIndex()) {
+        for (idx in vertices.indices) {
+            val v = vertices[idx]
             assertZero(v.inDir, "v$idx.inDir must be zero on degenerate segment")
             assertZero(v.outDir, "v$idx.outDir must be zero on degenerate segment")
         }
@@ -297,7 +299,8 @@ class MarkerVertexWalkTest {
     @Test
     fun `markerVertices zero-length segment vertices are at 5 5`() {
         val vertices = zeroLengthPath().markerVertices()
-        for ((idx, v) in vertices.withIndex()) {
+        for (idx in vertices.indices) {
+            val v = vertices[idx]
             assertCloseTo(5f, v.point.x, message = "v$idx.point.x")
             assertCloseTo(5f, v.point.y, message = "v$idx.point.y")
         }

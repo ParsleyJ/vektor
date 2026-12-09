@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "CSS style cascade": type, class and id selectors plus fill inheritance. */
-internal val CSS_STYLE_SVG =
+internal val CSS_STYLE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">
   <defs>
@@ -45,7 +45,7 @@ internal val CSS_STYLE_SVG =
     """.trimIndent()
 
 /** "Conditional switch": first passing `<switch>` child wins; `systemLanguage` picks the "en" branch. */
-internal val SWITCH_SVG =
+internal val SWITCH_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">
   <!-- A <switch> renders the FIRST child whose conditions all pass. The first

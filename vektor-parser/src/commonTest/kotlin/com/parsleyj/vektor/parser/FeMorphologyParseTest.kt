@@ -19,18 +19,6 @@ import kotlin.test.assertIs
 class FeMorphologyParseTest {
     // ---- Helpers --------------------------------------------------------
 
-    private suspend fun parseSingleMorphology(svg: String): FilterPrimitive.Morphology {
-        val result = VektorParser.parse(svg)
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return assertIs<FilterPrimitive.Morphology>(filter.primitives.single())
-    }
-
-    // ---- Single-value radius sets both axes ----------------------------------
-
     /**
      * `<feMorphology radius="5"/>` — a single value must set both rx and ry to 5.
      */
@@ -45,7 +33,7 @@ class FeMorphologyParseTest {
             assertCloseTo(5f, m.radiusY, message = "radiusY must be 5 for radius=\"5\"")
         }
 
-    // ---- Two-value radius sets axes independently ----------------------------
+    // ---- Single-value radius sets both axes ----------------------------------
 
     /**
      * `<feMorphology radius="10 1"/>` — two values must set rx=10, ry=1.
@@ -61,7 +49,7 @@ class FeMorphologyParseTest {
             assertCloseTo(1f, m.radiusY, message = "radiusY must be 1 for radius=\"10 1\"")
         }
 
-    // ---- operator default erode -----------------------------------------------
+    // ---- Two-value radius sets axes independently ----------------------------
 
     /**
      * `<feMorphology/>` with no `operator` attribute must default to [MorphologyOperator.Erode].
@@ -78,7 +66,7 @@ class FeMorphologyParseTest {
             assertIs<MorphologyOperator.Erode>(m.operator)
         }
 
-    // ---- operator dilate ----------------------------------------------------
+    // ---- operator default erode -----------------------------------------------
 
     /**
      * `<feMorphology operator="dilate"/>` must parse to [MorphologyOperator.Dilate].
@@ -93,7 +81,7 @@ class FeMorphologyParseTest {
             assertIs<MorphologyOperator.Dilate>(m.operator)
         }
 
-    // ---- unknown operator → erode -------------------------------------------
+    // ---- operator dilate ----------------------------------------------------
 
     /**
      * An unknown `operator` keyword must degrade to [MorphologyOperator.Erode]
@@ -109,7 +97,7 @@ class FeMorphologyParseTest {
             assertIs<MorphologyOperator.Erode>(m.operator)
         }
 
-    // ---- absent radius → 0 --------------------------------------------------
+    // ---- unknown operator → erode -------------------------------------------
 
     /**
      * `<feMorphology/>` with no `radius` attribute must default to (0, 0) per
@@ -126,7 +114,7 @@ class FeMorphologyParseTest {
             assertCloseTo(0f, m.radiusY, message = "absent radius must default to radiusY=0")
         }
 
-    // ---- empty radius string → 0 --------------------------------------------
+    // ---- absent radius → 0 --------------------------------------------------
 
     /**
      * `<feMorphology radius=""/>` — an empty string is unparseable and must
@@ -143,7 +131,7 @@ class FeMorphologyParseTest {
             assertCloseTo(0f, m.radiusY, message = "empty radius must default to radiusY=0")
         }
 
-    // ---- negative radius is preserved raw -----------------------------------
+    // ---- empty radius string → 0 --------------------------------------------
 
     /**
      * `<feMorphology radius="-5"/>` — the parser must preserve the raw negative
@@ -161,7 +149,7 @@ class FeMorphologyParseTest {
             assertCloseTo(-5f, m.radiusY, message = "negative radius must be preserved as radiusY=-5")
         }
 
-    // ---- too many radius values → disable (0, 0) ----------------------------
+    // ---- negative radius is preserved raw -----------------------------------
 
     /**
      * `<feMorphology radius="10 20 30"/>` — three values are too many; SVG §15.21
@@ -181,6 +169,18 @@ class FeMorphologyParseTest {
             assertCloseTo(0f, m.radiusX, message = "3-value radius must disable (radiusX=0)")
             assertCloseTo(0f, m.radiusY, message = "3-value radius must disable (radiusY=0)")
         }
+
+    // ---- too many radius values → disable (0, 0) ----------------------------
+
+    private suspend fun parseSingleMorphology(svg: String): FilterPrimitive.Morphology {
+        val result = VektorParser.parse(svg)
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return assertIs<FilterPrimitive.Morphology>(filter.primitives.single())
+    }
 }
 
 // ---------------------------------------------------------------------------

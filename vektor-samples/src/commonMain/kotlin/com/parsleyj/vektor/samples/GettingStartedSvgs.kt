@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Welcome": rounded rect, circle and a text label — the source → parse → render pipeline end to end. */
-internal val WELCOME_SVG =
+internal val WELCOME_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
   <rect x="4" y="4" width="192" height="112" rx="14" fill="#4A90D9"/>

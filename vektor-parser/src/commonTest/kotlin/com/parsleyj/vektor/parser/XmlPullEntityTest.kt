@@ -71,7 +71,9 @@ class XmlPullEntityTest {
     @Test
     fun `many unterminated doctypes and bare ampersands parse in linear time`() {
         val p = XmlPull("<!DOCTYPE x [ >".repeat(100_000) + "<!DOCTYPE x [<!--".repeat(50_000) + "--><svg a=\"${"&".repeat(200_000)}\"/>")
-        while (p.next() != XmlEvent.START) Unit
+        while (p.next() != XmlEvent.START) {
+            Unit
+        }
         assertEquals("svg", p.name)
         assertEquals(200_000, p.attribute("a").let(::assertNotNull).length)
     }

@@ -158,7 +158,14 @@ internal fun collectionReturns(source: Source): List<Finding> =
         }
         val type = decl.typeReference ?: return@mapNotNull null
         val element = type.typeElement
-        val outer = (if (element is KtNullableType) element.innerType else element) as? KtUserType
+        val outer =
+            (
+                if (element is KtNullableType) {
+                    element.innerType
+                } else {
+                    element
+                }
+            ) as? KtUserType
         if (outer != null && importedName(source, outer.referencedName.orEmpty()).substringAfterLast('.') in vagueCollections) {
             Finding(type, "vague-or-mutable-return")
         } else {
@@ -189,7 +196,11 @@ internal fun tupleSignatures(source: Source): List<Finding> =
                 type.collectDescendantsOfType<KtUserType>().any { userType ->
                     importedName(source, userType.referencedName.orEmpty()).substringAfterLast('.') in setOf("Pair", "Triple")
                 }
-            if (tuple) Finding(type, "tuple-in-signature") else null
+            if (tuple) {
+                Finding(type, "tuple-in-signature")
+            } else {
+                null
+            }
         }
 
 // Replacing the vertex tuple would change the published constructor, property and data-class methods.

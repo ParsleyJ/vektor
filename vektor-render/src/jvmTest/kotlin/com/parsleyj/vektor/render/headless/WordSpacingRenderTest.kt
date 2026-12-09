@@ -40,38 +40,6 @@ import kotlin.test.assertTrue
  * assertions fail for the right reason.
  */
 class WordSpacingRenderTest {
-    /**
-     * Horizontal inked EXTENT (rightmost inked x − leftmost inked x) in
-     * [x0..x1) × [y0..y1); `0` if the region has no ink. This captures how
-     * far the glyph run spreads — the quantity word-spacing actually
-     * changes — whereas an inked-column COUNT stays roughly constant under
-     * word-spacing (the gaps it inserts are whitespace, not ink).
-     */
-    private fun PixelMap.inkedExtent(
-        x0: Int,
-        y0: Int,
-        x1: Int,
-        y1: Int,
-    ): Int {
-        var minX = Int.MAX_VALUE
-        var maxX = Int.MIN_VALUE
-        for (x in x0 until x1) {
-            for (y in y0 until y1) {
-                val c = this[x, y]
-                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    break
-                }
-            }
-        }
-        return if (maxX < minX) 0 else maxX - minX
-    }
-
-    // =========================================================================
-    // Positive word-spacing widens: space gaps expand, pushing words further right
-    // =========================================================================
-
     /** @covers SVG11.10.11.02 */
     @Test
     fun `positive word-spacing yields a strictly wider inked extent than zero spacing`() {
@@ -125,7 +93,7 @@ class WordSpacingRenderTest {
     }
 
     // =========================================================================
-    // Negative word-spacing narrows: space gaps shrink
+    // Positive word-spacing widens: space gaps expand, pushing words further right
     // =========================================================================
 
     @Test
@@ -179,7 +147,7 @@ class WordSpacingRenderTest {
     }
 
     // =========================================================================
-    // No spaces — word-spacing has no effect (semantic guard vs letter-spacing)
+    // Negative word-spacing narrows: space gaps shrink
     // =========================================================================
 
     @Test
@@ -235,7 +203,7 @@ class WordSpacingRenderTest {
     }
 
     // =========================================================================
-    // Middle-anchor: wider word-spacing → wider inked extent (anchor absorbs shift)
+    // No spaces — word-spacing has no effect (semantic guard vs letter-spacing)
     // =========================================================================
 
     @Test
@@ -289,5 +257,45 @@ class WordSpacingRenderTest {
             "middle-anchored text with word-spacing=30 must have a strictly wider inked extent " +
                 "than word-spacing=0; extentZero=$extentZero extentSpaced=$extentSpaced",
         )
+    }
+
+    // =========================================================================
+    // Middle-anchor: wider word-spacing → wider inked extent (anchor absorbs shift)
+    // =========================================================================
+
+    /**
+     * Horizontal inked EXTENT (rightmost inked x − leftmost inked x) in
+     * [x0..x1) × [y0..y1); `0` if the region has no ink. This captures how
+     * far the glyph run spreads — the quantity word-spacing actually
+     * changes — whereas an inked-column COUNT stays roughly constant under
+     * word-spacing (the gaps it inserts are whitespace, not ink).
+     */
+    private fun PixelMap.inkedExtent(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+    ): Int {
+        var minX = Int.MAX_VALUE
+        var maxX = Int.MIN_VALUE
+        for (x in x0 until x1) {
+            for (y in y0 until y1) {
+                val c = this[x, y]
+                if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                    if (x < minX) {
+                        minX = x
+                    }
+                    if (x > maxX) {
+                        maxX = x
+                    }
+                    break
+                }
+            }
+        }
+        return if (maxX < minX) {
+            0
+        } else {
+            maxX - minX
+        }
     }
 }

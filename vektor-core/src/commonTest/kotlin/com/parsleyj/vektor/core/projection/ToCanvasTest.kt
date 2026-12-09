@@ -51,30 +51,6 @@ import kotlin.test.fail
 class ToCanvasTest {
     // ---- helpers ---------------------------------------------------------------
 
-    private fun makePathLike(ctm: Affine): PathLike =
-        PathLike(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            path = PathData(persistentListOf()),
-            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
-            fillRule = FillRule.NonZero,
-            stroke = null,
-            bounds = Rect(0f, 0f, 1f, 1f),
-        )
-
-    private fun makeContainer(
-        ctm: Affine,
-        vararg children: Renderable,
-    ): Container =
-        Container(
-            nodeId = NodeId.mint(),
-            ctm = ctm,
-            children = persistentListOf(*children),
-            bounds = Rect(0f, 0f, 1f, 1f),
-        )
-
-    // ---- RootFitToCanvas unit tests --------------------------------------------
-
     @Test
     fun `fit composes onto root ctm leaving children ctms unchanged`() {
         // Root: Container with ctm = translate(10, 20).
@@ -175,6 +151,8 @@ class ToCanvasTest {
         )
     }
 
+    // ---- RootFitToCanvas unit tests --------------------------------------------
+
     @Test
     fun `document order of roots is preserved after toCanvas`() {
         val ids = (0..2).map { NodeId.mint() }
@@ -224,8 +202,6 @@ class ToCanvasTest {
         assertEquals(0, result.size, "empty input must produce empty output")
     }
 
-    // ---- VektorPipeline.toCanvas (default instance and injection) ------------------------------
-
     @Test
     fun `default VektorPipeline toCanvas applies the root fit`() {
         // Default binding is RootFitToCanvas; verify the default
@@ -263,4 +239,28 @@ class ToCanvasTest {
         assertEquals(0, result.size, "the injected ToCanvas must have produced the result")
         verify { toCanvas.invoke(tree, fit) }
     }
+
+    // ---- VektorPipeline.toCanvas (default instance and injection) ------------------------------
+
+    private fun makePathLike(ctm: Affine): PathLike =
+        PathLike(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            path = PathData(persistentListOf()),
+            fill = ResolvedPaint.Solid(Color.Resolved(0f, 0f, 0f, 1f)),
+            fillRule = FillRule.NonZero,
+            stroke = null,
+            bounds = Rect(0f, 0f, 1f, 1f),
+        )
+
+    private fun makeContainer(
+        ctm: Affine,
+        vararg children: Renderable,
+    ): Container =
+        Container(
+            nodeId = NodeId.mint(),
+            ctm = ctm,
+            children = persistentListOf(*children),
+            bounds = Rect(0f, 0f, 1f, 1f),
+        )
 }

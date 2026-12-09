@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "solidColor, viewport-fill & non-scaling-stroke": the SVG Tiny 1.2 trio. */
-internal val TINY_PAINT_SVG =
+internal val TINY_PAINT_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110" viewport-fill="#FAFAFA" viewport-fill-opacity="1">
   <defs>
@@ -30,7 +30,7 @@ internal val TINY_PAINT_SVG =
     """.trimIndent()
 
 /** "Embedded image": a data-URI raster fitted `xMidYMid meet` vs stretched `none`. */
-internal val IMAGE_SVG =
+internal val IMAGE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">
   <text x="8" y="14" font-family="sans-serif" font-size="9" fill="#333333">xMidYMid meet</text>
@@ -45,7 +45,7 @@ internal val IMAGE_SVG =
     """.trimIndent()
 
 /** "Title, desc & metadata": accessibility elements parsed (content description), not painted. */
-internal val A11Y_SVG =
+internal val A11Y_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110">
   <title>Sun icon</title>

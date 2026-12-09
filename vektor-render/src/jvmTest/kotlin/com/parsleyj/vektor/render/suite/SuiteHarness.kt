@@ -144,11 +144,15 @@ private fun evaluateFixture(
     fontResolver: FontResolver?,
 ): FixtureOutcome {
     val relPath = svgPath.relativeTo(suiteRoot).toString()
-    val pngPath = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
-    if (!pngPath.exists()) return FixtureOutcome.Skipped
+    val pngPath: Path = svgPath.resolveSibling("${svgPath.nameWithoutExtension}.png")
+    if (!pngPath.exists()) {
+        return FixtureOutcome.Skipped
+    }
 
     val policy = manifest.policyFor(relPath)
-    if (policy !is EntryPolicy.WithThreshold) return FixtureOutcome.Skipped
+    if (policy !is EntryPolicy.WithThreshold) {
+        return FixtureOutcome.Skipped
+    }
 
     val expected = loadPng(pngPath)
     val actual =

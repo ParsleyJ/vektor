@@ -38,6 +38,11 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 
+private const val DASH_REVEAL_DURATION_MS = 2500
+private const val DASH_REVEAL_TRANSITION_LABEL = "dashReveal"
+private const val DASH_REVEAL_PROGRESS_LABEL = "dashRevealProgress"
+private const val DASH_REVEAL_PREVIEW_HEIGHT_DP = 220
+
 /**
  * Demonstrates the self-drawing-path animation technique:
  * a stroked `<path>` is revealed frame-by-frame by animating
@@ -56,16 +61,16 @@ internal fun DashRevealSample() {
     val sample = remember { buildDashRevealDocument() }
     val pathLen = remember { sample.pathData.length() }
 
-    val transition = rememberInfiniteTransition(label = "dashReveal")
+    val transition = rememberInfiniteTransition(label = DASH_REVEAL_TRANSITION_LABEL)
     val progress by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec =
             infiniteRepeatable(
-                animation = tween(durationMillis = 2500, easing = LinearEasing),
+                animation = tween(durationMillis = DASH_REVEAL_DURATION_MS, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
-        label = "dashRevealProgress",
+        label = DASH_REVEAL_PROGRESS_LABEL,
     )
 
     val doc =
@@ -79,7 +84,7 @@ internal fun DashRevealSample() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(DASH_REVEAL_PREVIEW_HEIGHT_DP.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline),
         contentAlignment = Alignment.Center,
     ) {

@@ -12,7 +12,7 @@ package com.parsleyj.vektor.samples
  */
 
 /** "Fill colors & currentColor": hex, `rgb()`, `hsl()`, named colors and `currentColor` inheritance. */
-internal val PAINT_FILL_SVG =
+internal val PAINT_FILL_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <rect x="12" y="20" width="30" height="40" fill="#4A90D9"/>
@@ -26,7 +26,7 @@ internal val PAINT_FILL_SVG =
     """.trimIndent()
 
 /** "Fill rule": the same self-intersecting star with `nonzero` vs `evenodd`. */
-internal val PAINT_FILLRULE_SVG =
+internal val PAINT_FILLRULE_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <path
@@ -41,7 +41,7 @@ internal val PAINT_FILLRULE_SVG =
     """.trimIndent()
 
 /** "Paint order": default fill-then-stroke vs `paint-order: stroke`. */
-internal val PAINT_PAINTORDER_SVG =
+internal val PAINT_PAINTORDER_SVG: String =
     """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <circle

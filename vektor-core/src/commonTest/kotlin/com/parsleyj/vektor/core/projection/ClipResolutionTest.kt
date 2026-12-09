@@ -50,13 +50,6 @@ import kotlin.test.assertTrue
 class ClipResolutionTest {
     private val pg = BasicShapesProjectGeometry()
 
-    private fun roots(doc: SvgDocument): List<Renderable> {
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
-        return root.children
-    }
-
-    // ---- definitional skip ---------------------------------------------------
-
     @Test
     fun `clipPath children emit no direct renderables`() {
         val doc =
@@ -69,7 +62,7 @@ class ClipResolutionTest {
         assertIs<PathLike>(children.single())
     }
 
-    // ---- leaf resolution -------------------------------------------------------
+    // ---- definitional skip ---------------------------------------------------
 
     /** @covers SVG11.14.3.07, SVG11.14.3.11 */
     @Test
@@ -91,6 +84,8 @@ class ClipResolutionTest {
             "clip geometry must be the lowered circle path",
         )
     }
+
+    // ---- leaf resolution -------------------------------------------------------
 
     @Test
     fun `clipPath and child transforms compose into the clip child ctm`() {
@@ -186,8 +181,6 @@ class ClipResolutionTest {
         assertEquals(2, assertNotNull(leaf.clip).children.size)
     }
 
-    // ---- clipPathUnits ----------------------------------------------------------
-
     /** @covers SVG11.14.3.12 */
     @Test
     fun `objectBoundingBox prepends the target bbox mapping`() {
@@ -202,6 +195,8 @@ class ClipResolutionTest {
         val child = assertNotNull(leaf.clip).children.single()
         assertEquals(Affine.translate(10f, 20f) * Affine.scale(40f, 30f), child.ctm)
     }
+
+    // ---- clipPathUnits ----------------------------------------------------------
 
     @Test
     fun `objectBoundingBox uses geometry bounds not the stroke outset`() {
@@ -232,8 +227,6 @@ class ClipResolutionTest {
         )
     }
 
-    // ---- containers ----------------------------------------------------------------
-
     @Test
     fun `group with clip-path carries the definition on its container`() {
         val doc =
@@ -249,7 +242,7 @@ class ClipResolutionTest {
         assertNull(inner.clip, "the child itself is unclipped — the group's output is")
     }
 
-    // ---- chaining --------------------------------------------------------------------
+    // ---- containers ----------------------------------------------------------------
 
     @Test
     fun `clip-path on the clipPath element chains as intersect`() {
@@ -266,6 +259,8 @@ class ClipResolutionTest {
         val intersect = assertNotNull(clip.intersect, "chained clipPath must intersect")
         assertEquals(1, intersect.children.size)
     }
+
+    // ---- chaining --------------------------------------------------------------------
 
     @Test
     fun `clip-path on a clip child chains on that child`() {
@@ -338,8 +333,6 @@ class ClipResolutionTest {
         )
     }
 
-    // ---- degenerate references -----------------------------------------------------------
-
     /** @covers SVG11.14.3.15 */
     @Test
     fun `empty clipPath hides the element`() {
@@ -350,6 +343,8 @@ class ClipResolutionTest {
             }
         assertEquals(0, roots(doc).size, "an empty clip region clips everything away")
     }
+
+    // ---- degenerate references -----------------------------------------------------------
 
     @Test
     fun `missing clip id is lenient — element renders unclipped`() {
@@ -409,8 +404,6 @@ class ClipResolutionTest {
         assertSame(pathData, child.path, "renderer caches key on PathData — no copies")
     }
 
-    // ---- stroke-box plumbing integration (MSK-2 #168) --------------------------------
-
     /**
      * Integration regression for the stroke-box plumbing fix: verifies that the
      * FULL projection path ([BasicShapesProjectGeometry] → [ClipProjection]) threads
@@ -465,5 +458,12 @@ class ClipResolutionTest {
             "stroke-box must outset the reference box by half-stroke (hw=10) before computing the radius; " +
                 "r=90 from outset box Rect(10,10,180,180); if r=80, the strokeWidth was not threaded through",
         )
+    }
+
+    // ---- stroke-box plumbing integration (MSK-2 #168) --------------------------------
+
+    private fun roots(doc: SvgDocument): List<Renderable> {
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        return root.children
     }
 }

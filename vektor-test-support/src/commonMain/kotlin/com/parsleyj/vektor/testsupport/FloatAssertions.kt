@@ -72,7 +72,12 @@ public fun assertAffine(
     actual: Affine,
     label: String = "",
 ) {
-    val pfx = if (label.isEmpty()) "" else "[$label] "
+    val pfx =
+        if (label.isEmpty()) {
+            ""
+        } else {
+            "[$label] "
+        }
     assertCloseTo(a, actual.a, message = "${pfx}a")
     assertCloseTo(b, actual.b, message = "${pfx}b")
     assertCloseTo(c, actual.c, message = "${pfx}c")
@@ -109,7 +114,12 @@ public fun assertPointCloseTo(
     epsilon: Float = DEFAULT_EPSILON,
     label: String = "",
 ) {
-    val pfx = if (label.isEmpty()) "" else "[$label] "
+    val pfx =
+        if (label.isEmpty()) {
+            ""
+        } else {
+            "[$label] "
+        }
     assertCloseTo(expected.x, actual.x, epsilon, "${pfx}x")
     assertCloseTo(expected.y, actual.y, epsilon, "${pfx}y")
 }
@@ -128,7 +138,12 @@ public fun assertRectCloseTo(
     epsilon: Float = DEFAULT_EPSILON,
     label: String = "",
 ) {
-    val pfx = if (label.isEmpty()) "" else "[$label] "
+    val pfx =
+        if (label.isEmpty()) {
+            ""
+        } else {
+            "[$label] "
+        }
     assertCloseTo(expected.x, actual.x, epsilon, "${pfx}x")
     assertCloseTo(expected.y, actual.y, epsilon, "${pfx}y")
     assertCloseTo(expected.width, actual.width, epsilon, "${pfx}width")

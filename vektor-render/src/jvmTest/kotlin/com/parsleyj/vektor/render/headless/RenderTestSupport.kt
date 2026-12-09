@@ -94,7 +94,9 @@ internal fun PixelMap.inkIn(
     for (y in y0 until y1) {
         for (x in x0 until x1) {
             val c = this[x, y]
-            if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) count++
+            if (0.299f * c.red + 0.587f * c.green + 0.114f * c.blue < 0.5f) {
+                count++
+            }
         }
     }
     return count

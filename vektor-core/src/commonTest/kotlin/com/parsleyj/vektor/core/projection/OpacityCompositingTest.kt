@@ -56,24 +56,6 @@ class OpacityCompositingTest {
     private val cascade = InheritingCascadeStyle()
     private val pg = BasicShapesProjectGeometry()
 
-    private fun stylable(node: SvgNode): SvgStylable =
-        when (node) {
-            is SvgStylable -> node
-
-            is SvgFilter,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgSolidColor,
-            is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
-        }
-
-    // ---- cascade: opacity is not inherited, not baked -----------------------
-
     @Test
     fun `opacity does not bake through container boundaries`() {
         val doc =
@@ -91,6 +73,8 @@ class OpacityCompositingTest {
         assertEquals(1f, child.style.opacity, "unset leaf opacity resolves to 1, not the ancestors' product")
     }
 
+    // ---- cascade: opacity is not inherited, not baked -----------------------
+
     @Test
     fun `leaf keeps its own opacity under a translucent group`() {
         val doc =
@@ -106,8 +90,6 @@ class OpacityCompositingTest {
         val child = stylable(g.children.single())
         assertEquals(0.25f, child.style.opacity, "own opacity survives unmultiplied")
     }
-
-    // ---- projection: containers carry compositing alpha ----------------------
 
     @Test
     fun `container renderables carry their node opacity`() {
@@ -125,6 +107,8 @@ class OpacityCompositingTest {
         assertCloseTo(0.5f, g.opacity, message = "g opacity rides its Container")
     }
 
+    // ---- projection: containers carry compositing alpha ----------------------
+
     @Test
     fun `container with unset opacity carries 1`() {
         val doc =
@@ -134,17 +118,6 @@ class OpacityCompositingTest {
         val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
         assertEquals(1f, root.opacity)
         assertEquals(1f, assertIs<Container>(root.children.single()).opacity)
-    }
-
-    // ---- projection: leaf hybrid rule ----------------------------------------
-
-    private fun projectLeaf(style: Style): PathLike {
-        val doc =
-            Build.document {
-                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
-            }
-        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
-        return assertIs<PathLike>(root.children.single())
     }
 
     @Test
@@ -162,6 +135,8 @@ class OpacityCompositingTest {
         val fill = assertIs<ResolvedPaint.Solid>(leaf.fill)
         assertCloseTo(0.25f, fill.color.a, message = "fillOpacity × opacity folded exactly")
     }
+
+    // ---- projection: leaf hybrid rule ----------------------------------------
 
     @Test
     fun `stroke-only leaf folds element opacity into stroke alpha`() {
@@ -257,8 +232,6 @@ class OpacityCompositingTest {
         assertCloseTo(0.5f, fill.alpha, message = "gradient alpha = fillOpacity only")
     }
 
-    // ---- toCanvas preserves compositing alpha --------------------------------
-
     @Test
     fun `toCanvas preserves container opacity while refitting ctm`() {
         val doc =
@@ -272,5 +245,32 @@ class OpacityCompositingTest {
         val root = assertIs<Container>(fitted.single())
         assertCloseTo(0.5f, root.opacity, message = "fit must not disturb compositing alpha")
         assertEquals(Affine.scale(2f, 2f) * tree.single().ctm, root.ctm)
+    }
+
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
+
+    // ---- toCanvas preserves compositing alpha --------------------------------
+
+    private fun projectLeaf(style: Style): PathLike {
+        val doc =
+            Build.document {
+                svg(viewBox = null) { circle(cx = 0f, cy = 0f, r = 1f, style = style) }
+            }
+        val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())
+        return assertIs<PathLike>(root.children.single())
     }
 }

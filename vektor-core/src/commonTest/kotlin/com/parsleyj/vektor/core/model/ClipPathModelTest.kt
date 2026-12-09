@@ -44,24 +44,6 @@ import kotlin.test.fail
 class ClipPathModelTest {
     private val cascade = InheritingCascadeStyle()
 
-    private fun stylable(node: SvgNode): SvgStylable =
-        when (node) {
-            is SvgStylable -> node
-
-            is SvgFilter,
-            is SvgTitle,
-            is SvgDesc,
-            is SvgMetadata,
-            is SvgLinearGradient,
-            is SvgRadialGradient,
-            is SvgPattern,
-            is SvgSolidColor,
-            is SvgView,
-            -> fail("expected a stylable node, got ${node::class.simpleName}")
-        }
-
-    // ---- DSL + index --------------------------------------------------------
-
     @Test
     fun `dsl builds a clipPath with id units and children`() {
         val doc =
@@ -77,6 +59,8 @@ class ClipPathModelTest {
         assertEquals(ClipPathUnits.OBJECT_BOUNDING_BOX, clip.clipPathUnits)
         assertIs<SvgCircle>(clip.children.single())
     }
+
+    // ---- DSL + index --------------------------------------------------------
 
     @Test
     fun `units default to user space and id to null`() {
@@ -120,8 +104,6 @@ class ClipPathModelTest {
         assertEquals(9f, assertIs<SvgCircle>(clip.children.single()).r)
     }
 
-    // ---- cascade -------------------------------------------------------------
-
     @Test
     fun `clip-path does not inherit`() {
         // Parent g sets clip-path; the child's own style must stay
@@ -140,6 +122,8 @@ class ClipPathModelTest {
         val child = stylable(g.children.single())
         assertNull(child.style.clipPath, "clip-path is not an inherited property")
     }
+
+    // ---- cascade -------------------------------------------------------------
 
     @Test
     fun `clip-rule inherits by replacement`() {
@@ -167,4 +151,20 @@ class ClipPathModelTest {
         val child = stylable(out.root.children.single())
         assertEquals(FillRule.NonZero, child.style.clipRule)
     }
+
+    private fun stylable(node: SvgNode): SvgStylable =
+        when (node) {
+            is SvgStylable -> node
+
+            is SvgFilter,
+            is SvgTitle,
+            is SvgDesc,
+            is SvgMetadata,
+            is SvgLinearGradient,
+            is SvgRadialGradient,
+            is SvgPattern,
+            is SvgSolidColor,
+            is SvgView,
+            -> fail("expected a stylable node, got ${node::class.simpleName}")
+        }
 }

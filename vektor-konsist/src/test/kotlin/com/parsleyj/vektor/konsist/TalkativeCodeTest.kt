@@ -17,13 +17,37 @@ import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 import java.io.File
 import java.security.MessageDigest
 import java.util.HexFormat
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private const val PROBE_SOURCE = "fun probe() { if (true) return }"
+private const val MISSING_IF_BLOCK = "if-block"
+private const val SCOPE_PROBE_PARENT = "vektor-konsist/build"
+private const val SCOPE_PROBE_PREFIX = "scope-"
+private const val RENDER_MODULE = "vektor-render"
+private const val SAMPLES_MODULE = "vektor-samples"
+private const val TEST_PROBE = "$RENDER_MODULE/src/jvmTest/kotlin/Probe.kt"
+private const val SAMPLE_PROBE = "$SAMPLES_MODULE/src/commonMain/kotlin/Probe.kt"
+private const val GENERATED_PROBE = "$RENDER_MODULE/build/generated/ksp/jvmTest/kotlin/Probe.kt"
+private const val VENDORED_PROBE = "$RENDER_MODULE/test-resources/resvg-suite/src/main/kotlin/Probe.kt"
+private const val GLOBAL_REFERENCE = "global-reference"
+private const val UNSHUFFLED_SOURCE = "shuffle"
+private const val UNSEEDED_SOURCE = "Random"
+private const val SECURE_SOURCE = "SecureRandom"
+private const val THREAD_LOCAL_SOURCE = "ThreadLocalRandom"
+
 public class TalkativeCodeTest {
     @Test
-    public fun `K-01 explicit visibility and types`(): Unit = verify("K-01", ::explicitSignatures)
+    public fun `K-01 explicit visibility and types`(): Unit =
+        verify("K-01") { source ->
+            if (source.isTestSource) {
+                emptyList()
+            } else {
+                explicitSignatures(source)
+            }
+        }
 
     @Test
     public fun `K-02 explicit null and interop handling`(): Unit = verify("K-02", ::nullBoundaries)
@@ -72,6 +96,25 @@ public class TalkativeCodeTest {
 }
 
 public class ReviewRuleTest {
+    @Test
+    public fun `scan finds violations in tests and samples but ignores generated and vendored sources`() {
+        val buildDirectory = File(repository, SCOPE_PROBE_PARENT)
+        val root = createTempDirectory(buildDirectory.toPath(), SCOPE_PROBE_PREFIX).toFile()
+        val authored = listOf(TEST_PROBE, SAMPLE_PROBE)
+        try {
+            for (path in authored + listOf(GENERATED_PROBE, VENDORED_PROBE)) {
+                val file = root.resolve(path)
+                file.parentFile.mkdirs()
+                file.writeText(PROBE_SOURCE)
+            }
+            val scanned = loadSources(root, listOf(RENDER_MODULE, SAMPLES_MODULE))
+            assertEquals(authored, scanned.map { it.path })
+            assertEquals(List(authored.size) { MISSING_IF_BLOCK }, scanned.flatMap(::controlFlowBlocks).map { it.reason })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     public fun `K-01 reports missing signature parts independently`() {
         val source =
@@ -193,6 +236,96 @@ public class ReviewRuleTest {
             """,
             )
         assertEquals(listOf("\"svg\""), magicLiterals(source).map { it.element.text })
+    }
+
+    @Test
+    public fun `K-07 exempts test source sets but checks production and demos`() {
+        val source =
+            fixture(
+                """
+                import kotlin.test.assertEquals
+
+                fun renderTest() {
+                    assertEquals(42, render("<svg/>", timeout = 60))
+                }
+                """,
+            )
+        val testPaths =
+            listOf(
+                "vektor-konsist/src/test/kotlin/Probe.kt",
+                "vektor-render/src/jvmTest/kotlin/Probe.kt",
+                "vektor-render/src/testFixtures/kotlin/Probe.kt",
+            )
+        for (path in testPaths) {
+            assertTrue(magicLiterals(source.copy(path = path)).isEmpty(), path)
+        }
+        val mainPaths =
+            listOf(
+                "vektor-render/src/commonMain/kotlin/Probe.kt",
+                "vektor-test-support/src/jvmMain/kotlin/Probe.kt",
+                "vektor-samples/src/commonMain/kotlin/Probe.kt",
+                "androidApp/src/main/kotlin/Probe.kt",
+                "desktopApp/src/main/kotlin/Probe.kt",
+                "webApp/src/webMain/kotlin/Probe.kt",
+            )
+        for (path in mainPaths) {
+            assertEquals(listOf("42", "\"<svg/>\"", "60"), magicLiterals(source.copy(path = path)).map { it.element.text }, path)
+        }
+    }
+
+    @Test
+    public fun `K-07 leaves catalog and launcher copy inline only at display arguments`() {
+        val catalog =
+            fixture(
+                """
+                object Catalog {
+                    val groups = ExampleGroup(name = "Basics", entries = listOf(
+                        SvgExample(title = "Circle", description = "One " + "shape", svg = "<svg/>"),
+                    ))
+                    val other = ExampleGroup(name = "Flagged", entries = emptyList())
+                }
+                """,
+            )
+        assertEquals(
+            listOf("\"<svg/>\"", "\"Flagged\""),
+            magicLiterals(catalog.copy(path = "$SAMPLE_PATH/Catalog.kt")).map { it.element.text },
+        )
+        val launcher = fixture("fun main() = Window(title = \"VeKTor\", state = state(\"custom-id\"))")
+        assertEquals(listOf("\"custom-id\""), magicLiterals(launcher.copy(path = DESKTOP_LAUNCHER_PATH)).map { it.element.text })
+        assertEquals(2, magicLiterals(launcher.copy(path = "androidApp/src/main/kotlin/Probe.kt")).size)
+    }
+
+    @Test
+    public fun `K-07 leaves complete catalog markup inline only in SVG payload declarations`() {
+        val quotes = "\"\"\""
+        val markup = "$quotes<svg><circle/></svg>$quotes"
+        val source = fixture("val CIRCLE_SVG = $markup.trimIndent()\nval unrelated = $markup.trimIndent()")
+        assertEquals(listOf(markup), magicLiterals(source.copy(path = "$SAMPLE_PATH/ShapesSvgs.kt")).map { it.element.text })
+        assertEquals(2, magicLiterals(source.copy(path = "$SAMPLE_PATH/App.kt")).size)
+    }
+
+    @Test
+    public fun `K-07 leaves the pictured SVG geometry inline but flags operational values in the same scene`() {
+        val source =
+            fixture(
+                """
+                fun buildInitialDocument() {
+                    circle(r = 24f)
+                    Build.document {
+                        circle(r = 18f, style = solid(0.2f, 0.3f, 0.7f).copy())
+                        clipPath(id = "external-id") { rect(y = -8f, width = 90f) }
+                        text(x = 75f) { +"Example label" }
+                        circle(r = clamp(13f))
+                        schedule(delayMillis = 200)
+                    }
+                }
+                """,
+            )
+        assertEquals(
+            listOf("24f", "\"external-id\"", "13f", "200"),
+            magicLiterals(source.copy(path = "$SAMPLE_PATH/DemoDocument.kt")).map { it.element.text },
+        )
+        assertEquals(12, magicLiterals(source).size)
     }
 
     @Test
@@ -430,7 +563,7 @@ public class ReviewRuleTest {
             )
         assertEquals(
             listOf("nextInt", "Companion", "ticks", "nanoTime", "Monotonic", "now", "random", "shuffled", "random"),
-            nondeterministicGlobals(source).filter { it.reason == "global-reference" }.map { it.element.text },
+            nondeterministicGlobals(source).filter { it.reason == GLOBAL_REFERENCE }.map { it.element.text },
         )
     }
 
@@ -453,8 +586,8 @@ public class ReviewRuleTest {
             """,
             )
         assertEquals(
-            listOf("shuffle", "Random", "SecureRandom", "ThreadLocalRandom"),
-            nondeterministicGlobals(source).filter { it.reason == "global-reference" }.map { it.element.text },
+            listOf(UNSHUFFLED_SOURCE, UNSEEDED_SOURCE, SECURE_SOURCE, THREAD_LOCAL_SOURCE),
+            nondeterministicGlobals(source).filter { it.reason == GLOBAL_REFERENCE }.map { it.element.text },
         )
     }
 }
@@ -462,7 +595,10 @@ public class ReviewRuleTest {
 internal data class Source(
     internal val path: String,
     internal val psi: KtFile,
-)
+) {
+    internal val isTestSource: Boolean
+        get() = isTestSourceSet(path.substringAfter("/src/", "").substringBefore('/'))
+}
 
 internal data class Finding(
     internal val element: PsiElement,
@@ -471,31 +607,36 @@ internal data class Finding(
 )
 
 private val repository: File = File(requiredProperty("user.dir"))
+private val productionModules: Set<String> = requiredProperty("konsist.productionModules").split(',').toSet()
 
 private fun requiredProperty(name: String): String = requireNotNull(System.getProperty(name)) { "Missing system property: $name" }
 
+private fun isTestSourceSet(name: String): Boolean = name == "test" || name.endsWith("Test") || name == "testFixtures"
+
 // Konsist owns scope discovery and parsing. This adapter exposes the parsed tree for
 // expression-level checks that its declaration API does not expose.
-private fun loadSources(): List<Source> {
+private fun loadSources(
+    root: File,
+    modules: List<String>,
+): List<Source> {
     val paths =
-        requiredProperty("konsist.modules")
-            .split(',')
+        modules
             .flatMap { module ->
                 val sourceSets =
-                    File(repository, "$module/src")
-                        .listFiles()
-                        .orEmpty()
-                        .filter { it.isDirectory && (it.name == "main" || it.name.endsWith("Main")) }
+                    root.resolve("$module/src").listFiles().orEmpty().filter {
+                        it.isDirectory && (it.name == "main" || it.name.endsWith("Main") || isTestSourceSet(it.name))
+                    }
                 val files = sourceSets.flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
-                assertTrue(files.isNotEmpty(), "No Kotlin main sources found for $module")
-                files.map { it.relativeTo(repository).invariantSeparatorsPath }
+                assertTrue(files.isNotEmpty(), "No Kotlin sources found for $module")
+                files.map { it.relativeTo(root).invariantSeparatorsPath }
             }.toSet()
+    val konsistPaths = paths.mapTo(mutableSetOf()) { root.resolve(it).relativeTo(repository).invariantSeparatorsPath }
     val sources =
-        Konsist.scopeFromFiles(paths).files.map { file ->
+        Konsist.scopeFromFiles(konsistPaths).files.map { file ->
             val absolutePath = repository.resolve(file.path)
-            Source(absolutePath.relativeTo(repository).invariantSeparatorsPath, (file as KoFileDeclarationCore).ktFile)
+            Source(absolutePath.relativeTo(root).invariantSeparatorsPath, (file as KoFileDeclarationCore).ktFile)
         }
-    assertEquals(paths, sources.map { it.path }.toSet(), "Konsist scope differs from discovered main sources")
+    assertEquals(paths, sources.map { it.path }.toSet(), "Konsist scope differs from discovered Kotlin sources")
     sources.forEach { source ->
         val errors = source.psi.collectDescendantsOfType<PsiErrorElement>()
         assertTrue(errors.isEmpty(), "Could not parse ${source.path}: ${errors.map { it.errorDescription }}")
@@ -503,7 +644,7 @@ private fun loadSources(): List<Source> {
     return sources.sortedBy { it.path }
 }
 
-private val sources: List<Source> by lazy(::loadSources)
+private val sources: List<Source> by lazy { loadSources(repository, requiredProperty("konsist.modules").split(',')) }
 
 private fun fixture(text: String): Source =
     Source("fixture.kt", KtPsiFactory(sources.first().psi.project, markGenerated = false).createFile(text.trimIndent()))
@@ -528,6 +669,10 @@ private fun verify(
                     "$base#$occurrence" to line
                 }
             }.toMap()
+    val productionFindings = findings.filterKeys { isProductionMainPath(it.substringBefore(':')) }
+    if (productionFindings.isNotEmpty()) {
+        kotlin.test.fail("$rule findings in production main sources cannot be baselined:\n${productionFindings.entries.joinToString("\n")}")
+    }
     if (requiredProperty("konsist.update").toBoolean()) {
         if (findings.isNotEmpty() || baseline.exists()) {
             baseline.parentFile.mkdirs()
@@ -536,7 +681,12 @@ private fun verify(
         return
     }
 
-    val lines = if (baseline.exists()) baseline.readLines() else emptyList()
+    val lines =
+        if (baseline.exists()) {
+            baseline.readLines()
+        } else {
+            emptyList()
+        }
     val expected = lines.toSet()
     assertEquals(expected.sorted(), lines, "$rule baseline must be sorted with no duplicate keys")
     val added = findings.keys - expected
@@ -550,6 +700,9 @@ private fun verify(
         },
     )
 }
+
+private fun isProductionMainPath(path: String): Boolean =
+    path.substringBefore('/') in productionModules && !isTestSourceSet(path.substringAfter("/src/").substringBefore('/'))
 
 internal fun tokens(element: PsiElement): String =
     when {

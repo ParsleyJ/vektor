@@ -45,32 +45,6 @@ import kotlin.test.assertTrue
  * template chains, and the spec's degenerate-case fallbacks.
  */
 class GradientResolutionTest {
-    /** A 200×100 viewBox doc holding [gradients], plus a probe rect. */
-    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
-        Build.document {
-            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
-        }
-
-    private fun resolve(
-        doc: SvgDocument,
-        refId: String = "g",
-        bounds: Rect = Rect(10f, 20f, 40f, 30f),
-        alpha: Float = 1f,
-    ): Pair<ResolvedPaint, List<SvgIssue>> {
-        val issues = mutableListOf<SvgIssue>()
-        val paint =
-            PaintProjection.projectPaint(
-                paint = Paint.Ref(refId),
-                currentColor = TestColors.BLACK,
-                alpha = alpha,
-                bounds = bounds,
-                references = ReferenceResolution(doc, emptySet(), { issues += it }),
-            )
-        return paint to issues
-    }
-
-    // ---- linear, units, transform ---------------------------------------------
-
     /** @covers SVG11.13.2.2.05, SVG11.13.2.2.07 */
     @Test
     fun `linear OBB defaults resolve to the unit x axis with the bbox map`() {
@@ -119,6 +93,8 @@ class GradientResolutionTest {
         assertEquals(Point(150f, 0f), g.to)
         assertEquals(Affine.identity(), g.transform)
     }
+
+    // ---- linear, units, transform ---------------------------------------------
 
     /** @covers SVG11.13.2.2.01, SVG11.13.2.2.02, SVG11.13.2.2.03, SVG11.13.2.2.04 */
     @Test
@@ -219,8 +195,6 @@ class GradientResolutionTest {
         )
     }
 
-    // ---- href chains -----------------------------------------------------------
-
     /** @covers SVG11.13.2.2.09 */
     @Test
     fun `href chain borrows stops and unset attributes`() {
@@ -256,6 +230,8 @@ class GradientResolutionTest {
         assertNull(g.focal)
     }
 
+    // ---- href chains -----------------------------------------------------------
+
     @Test
     fun `href cycles terminate and keep the attributes gathered so far`() {
         val d =
@@ -269,8 +245,6 @@ class GradientResolutionTest {
         val (paint, _) = resolve(d, refId = "a")
         assertIs<ResolvedPaint.Linear>(paint, "cycle must terminate, not recurse forever")
     }
-
-    // ---- spec edge cases -------------------------------------------------------
 
     /** @covers SVG11.13.2.4.03 */
     @Test
@@ -287,6 +261,8 @@ class GradientResolutionTest {
         assertEquals(1f, solid.color.r)
         assertEquals(0.25f, solid.color.a, absoluteTolerance = 1e-6f, message = "stopOpacity × alpha")
     }
+
+    // ---- spec edge cases -------------------------------------------------------
 
     /** @covers SVG11.13.2.2.08 */
     @Test
@@ -376,8 +352,6 @@ class GradientResolutionTest {
         assertEquals(Point(0.1f, 0.5f), g.focal.let(::assertNotNull))
     }
 
-    // ---- lenient corners -------------------------------------------------------
-
     @Test
     fun `missing reference resolves to None with a warning`() {
         val d = doc { }
@@ -394,12 +368,7 @@ class GradientResolutionTest {
         assertEquals(Severity.Warning, issues.single().severity)
     }
 
-    // ---- issue #24 characterization: degeneracy beside geometry -----------------
-    // These pin behaviour the resolvePaintServer decomposition (criteria 1-3) must
-    // preserve at the new per-type seams. They pass against the pre-refactor code
-    // (current behaviour) and guard the GREEN move of degeneracy + geometry onto
-    // the GradientTemplate members. They fill the gaps the existing suite leaves;
-    // they do not duplicate an existing assertion.
+    // ---- lenient corners -------------------------------------------------------
 
     @Test
     fun `coincident focal and end circle without focal point paints the last stop`() {
@@ -448,6 +417,13 @@ class GradientResolutionTest {
         assertEquals(g.radius, g.focalRadius, "fr == r is allowed when the focal is distinct")
     }
 
+    // ---- issue #24 characterization: degeneracy beside geometry -----------------
+    // These pin behaviour the resolvePaintServer decomposition (criteria 1-3) must
+    // preserve at the new per-type seams. They pass against the pre-refactor code
+    // (current behaviour) and guard the GREEN move of degeneracy + geometry onto
+    // the GradientTemplate members. They fill the gaps the existing suite leaves;
+    // they do not duplicate an existing assertion.
+
     @Test
     fun `zero-length vector after gradientTransform still uses pre-transform geometry`() {
         // x1==x2 && y1==y2 (a zero-length local vector) plus a non-identity
@@ -471,8 +447,6 @@ class GradientResolutionTest {
         val solid = assertIs<ResolvedPaint.Solid>(resolve(d).first)
         assertEquals(TestColors.BLUE, solid.color)
     }
-
-    // ---- issue #24 characterization: geometry at the per-type member ------------
 
     @Test
     fun `linear userSpace non-default vector resolves both endpoints`() {
@@ -530,7 +504,7 @@ class GradientResolutionTest {
         assertEquals(8f, g.focalRadius, absoluteTolerance = 1e-3f)
     }
 
-    // ---- issue #24 characterization: href inheritance survives the accumulator --
+    // ---- issue #24 characterization: geometry at the per-type member ------------
 
     @Test
     fun `radial geometry inherits only from same-type radial ancestors via href`() {
@@ -575,6 +549,8 @@ class GradientResolutionTest {
         assertEquals(30f, g.from.x, absoluteTolerance = 1e-3f, message = "x1 from b (nearest), not c")
     }
 
+    // ---- issue #24 characterization: href inheritance survives the accumulator --
+
     @Test
     fun `accumulator preserves stop inheritance from the nearest stop-carrying ancestor`() {
         // g (no stops) -> mid (no stops) -> base (stops). The resolved gradient
@@ -594,13 +570,6 @@ class GradientResolutionTest {
         assertEquals(TestColors.RED, g.stops[0].color)
         assertEquals(TestColors.BLUE, g.stops[1].color)
     }
-
-    // (The source-guard test lives in jvmTest/PaintServersSourceGuardTest.kt:
-    //  commonTest has no portable file reader and the plan forbids adding a new
-    //  platform dependency for it, so it is placed in the JVM source set using
-    //  java.io.File per the plan's fallback.)
-
-    // ---- pipeline integration --------------------------------------------------
 
     @Test
     fun `a leaf with a gradient fill projects a Linear paint`() {
@@ -625,5 +594,36 @@ class GradientResolutionTest {
         val root = assertIs<Container>(VektorPipeline.renderTree(d).single())
         val leaf = assertIs<PathLike>(root.children.single())
         assertIs<ResolvedPaint.Linear>(leaf.fill)
+    }
+
+    /** A 200×100 viewBox doc holding [gradients], plus a probe rect. */
+    private fun doc(block: context(ContainerScope) () -> Unit): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 200f, 100f)) { block() }
+        }
+
+    // (The source-guard test lives in jvmTest/PaintServersSourceGuardTest.kt:
+    //  commonTest has no portable file reader and the plan forbids adding a new
+    //  platform dependency for it, so it is placed in the JVM source set using
+    //  java.io.File per the plan's fallback.)
+
+    // ---- pipeline integration --------------------------------------------------
+
+    private fun resolve(
+        doc: SvgDocument,
+        refId: String = "g",
+        bounds: Rect = Rect(10f, 20f, 40f, 30f),
+        alpha: Float = 1f,
+    ): Pair<ResolvedPaint, List<SvgIssue>> {
+        val issues = mutableListOf<SvgIssue>()
+        val paint =
+            PaintProjection.projectPaint(
+                paint = Paint.Ref(refId),
+                currentColor = TestColors.BLACK,
+                alpha = alpha,
+                bounds = bounds,
+                references = ReferenceResolution(doc, emptySet(), { issues += it }),
+            )
+        return paint to issues
     }
 }

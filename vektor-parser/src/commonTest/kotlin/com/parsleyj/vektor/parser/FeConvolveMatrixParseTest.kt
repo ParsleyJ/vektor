@@ -21,22 +21,6 @@ import kotlin.test.assertTrue
 class FeConvolveMatrixParseTest {
     // ---- Helpers --------------------------------------------------------
 
-    private suspend fun parseSingleConvolve(svg: String): FilterPrimitive.ConvolveMatrix {
-        val result = VektorParser.parse(svg)
-        val filter =
-            assertIs<SvgFilter>(
-                result.doc.root.children
-                    .single(),
-            )
-        return assertIs<FilterPrimitive.ConvolveMatrix>(filter.primitives.single())
-    }
-
-    // =========================================================================
-    // Valid-parse tests
-    // =========================================================================
-
-    // ---- order ---------------------------------------------------------------
-
     /**
      * `order="2"` — a single value must set both orderX and orderY to 2.
      * A 2×2 kernel (4 values) is valid, so the primitive must not be in-error.
@@ -54,6 +38,12 @@ class FeConvolveMatrixParseTest {
             assertEquals(2, c.orderY, "orderY must be 2 for order=\"2\"")
             assertFalse(c.inError, "a valid 2×2 kernel must not be in-error")
         }
+
+    // =========================================================================
+    // Valid-parse tests
+    // =========================================================================
+
+    // ---- order ---------------------------------------------------------------
 
     /**
      * `order="4 2"` — two values set orderX=4 and orderY=2 independently.
@@ -93,8 +83,6 @@ class FeConvolveMatrixParseTest {
             assertFalse(c.inError, "a valid 3×3 default-order kernel must not be in-error")
         }
 
-    // ---- kernelMatrix --------------------------------------------------------
-
     /**
      * `kernelMatrix` values must be stored row-major in the kernel list, exactly
      * as authored. A 3×3 identity kernel (centre cell=1, rest 0) stores 9 floats.
@@ -115,7 +103,7 @@ class FeConvolveMatrixParseTest {
             assertFalse(c.inError, "identity kernel must not be in-error")
         }
 
-    // ---- divisor -------------------------------------------------------------
+    // ---- kernelMatrix --------------------------------------------------------
 
     /**
      * When `divisor` is absent, SVG §15.18 says to use the sum of the kernel
@@ -134,6 +122,8 @@ class FeConvolveMatrixParseTest {
             assertFalse(c.inError, "kernel summing to 2 without explicit divisor must not be in-error")
         }
 
+    // ---- divisor -------------------------------------------------------------
+
     /**
      * When `divisor` is absent AND the kernel sum is zero, §15.18 says divisor
      * defaults to 1 (to avoid division by zero).
@@ -151,8 +141,6 @@ class FeConvolveMatrixParseTest {
             assertCloseTo(1f, c.divisor, message = "zero-sum kernel without divisor must use divisor=1")
             assertFalse(c.inError, "zero-sum kernel with implicit divisor=1 must not be in-error")
         }
-
-    // ---- bias ----------------------------------------------------------------
 
     /**
      * `bias` defaults to 0. When an explicit negative value is authored it must
@@ -184,7 +172,7 @@ class FeConvolveMatrixParseTest {
             assertFalse(negC.inError, "kernel with explicit negative bias must not be in-error")
         }
 
-    // ---- targetX / targetY defaults -----------------------------------------
+    // ---- bias ----------------------------------------------------------------
 
     /**
      * When `targetX`/`targetY` are absent, SVG §15.18 says each defaults to
@@ -206,7 +194,7 @@ class FeConvolveMatrixParseTest {
             assertFalse(c.inError, "default-target identity kernel must not be in-error")
         }
 
-    // ---- edgeMode keywords --------------------------------------------------
+    // ---- targetX / targetY defaults -----------------------------------------
 
     /**
      * `edgeMode="duplicate"` → [ConvolveEdgeMode.Duplicate] (also the SVG default).
@@ -223,6 +211,8 @@ class FeConvolveMatrixParseTest {
             assertIs<ConvolveEdgeMode.Duplicate>(c.edgeMode)
             assertFalse(c.inError, "valid edgeMode=duplicate must not be in-error")
         }
+
+    // ---- edgeMode keywords --------------------------------------------------
 
     /**
      * `edgeMode="wrap"` → [ConvolveEdgeMode.Wrap].
@@ -256,8 +246,6 @@ class FeConvolveMatrixParseTest {
             assertFalse(c.inError, "valid edgeMode=none must not be in-error")
         }
 
-    // ---- preserveAlpha -------------------------------------------------------
-
     /**
      * `preserveAlpha="true"` must be parsed to `true`; absent defaults to `false`.
      */
@@ -282,9 +270,7 @@ class FeConvolveMatrixParseTest {
             assertFalse(defaultC.preserveAlpha, "absent preserveAlpha must default to false")
         }
 
-    // =========================================================================
-    // In-error tests
-    // =========================================================================
+    // ---- preserveAlpha -------------------------------------------------------
 
     /**
      * An explicit `divisor="0"` is forbidden by SVG §15.18 and must mark the
@@ -303,6 +289,10 @@ class FeConvolveMatrixParseTest {
                 )
             assertTrue(c.inError, "divisor=0 must mark the primitive in-error")
         }
+
+    // =========================================================================
+    // In-error tests
+    // =========================================================================
 
     /**
      * `order="0"` is invalid per SVG §15.18 (order must be a positive integer).
@@ -451,6 +441,16 @@ class FeConvolveMatrixParseTest {
             assertIs<ConvolveEdgeMode.Duplicate>(c.edgeMode)
             assertFalse(c.inError, "unknown edgeMode must degrade to Duplicate without in-error")
         }
+
+    private suspend fun parseSingleConvolve(svg: String): FilterPrimitive.ConvolveMatrix {
+        val result = VektorParser.parse(svg)
+        val filter =
+            assertIs<SvgFilter>(
+                result.doc.root.children
+                    .single(),
+            )
+        return assertIs<FilterPrimitive.ConvolveMatrix>(filter.primitives.single())
+    }
 }
 
 // ---------------------------------------------------------------------------

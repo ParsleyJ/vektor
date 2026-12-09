@@ -29,19 +29,6 @@ import kotlin.test.assertTrue
  * included to confirm the existing path stays green.
  */
 class BasicShapeClipParseTest {
-    private suspend fun clipPathOf(svgBody: String): ClipPathValue? {
-        val result = VektorParser.parse("<svg>$svgBody</svg>")
-        val rect =
-            assertIs<SvgRect>(
-                result.doc.root.children
-                    .single(),
-                "expected a single rect child; issues: ${result.issues}",
-            )
-        return rect.style.clipPath
-    }
-
-    // ---- regression guard: url(#id) must still parse -------------------------
-
     @Test
     fun `url reference still parses to ClipPathValue Ref`() =
         runTest {
@@ -49,7 +36,7 @@ class BasicShapeClipParseTest {
             assertEquals(ClipPathValue.Ref("myClip"), value, "url(#id) path must not be broken by basic-shape routing")
         }
 
-    // ---- circle() -----------------------------------------------------------
+    // ---- regression guard: url(#id) must still parse -------------------------
 
     @Test
     fun `circle with no args parses to closest-side radius at center with border-box default`() =
@@ -62,6 +49,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(50f, LengthUnit.PERCENT), circle.cy, "omitted cy defaults to 50%")
             assertEquals(GeometryBox.BorderBox, shape.referenceBox, "omitted geometry-box defaults to border-box")
         }
+
+    // ---- circle() -----------------------------------------------------------
 
     @Test
     fun `circle with view-box keyword parses to ViewBox reference box`() =
@@ -104,8 +93,6 @@ class BasicShapeClipParseTest {
             assertEquals(Length(20f, LengthUnit.PX), circle.cy)
         }
 
-    // ---- ellipse() ----------------------------------------------------------
-
     @Test
     fun `ellipse with rx ry and at position parses`() =
         runTest {
@@ -120,6 +107,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(50f, LengthUnit.PERCENT), ellipse.cy)
         }
 
+    // ---- ellipse() ----------------------------------------------------------
+
     @Test
     fun `ellipse with farthest-side rx and closest-side ry parses`() =
         runTest {
@@ -129,8 +118,6 @@ class BasicShapeClipParseTest {
             assertEquals(ShapeRadius.FarthestSide, ellipse.rx)
             assertEquals(ShapeRadius.ClosestSide, ellipse.ry)
         }
-
-    // ---- inset() ------------------------------------------------------------
 
     @Test
     fun `inset with single value and no round parses to uniform edges zero radii`() =
@@ -146,6 +133,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(0f, LengthUnit.USER), inset.rx)
             assertEquals(Length(0f, LengthUnit.USER), inset.ry)
         }
+
+    // ---- inset() ------------------------------------------------------------
 
     @Test
     fun `inset with two values applies top-bottom and left-right`() =
@@ -173,8 +162,6 @@ class BasicShapeClipParseTest {
             assertEquals(Length(5f, LengthUnit.PX), inset.ry)
         }
 
-    // ---- polygon() ----------------------------------------------------------
-
     @Test
     fun `polygon with evenodd rule and point pairs parses`() =
         runTest {
@@ -188,6 +175,8 @@ class BasicShapeClipParseTest {
             assertEquals(Length(50f, LengthUnit.PERCENT) to Length(100f, LengthUnit.PERCENT), poly.points[2])
         }
 
+    // ---- polygon() ----------------------------------------------------------
+
     @Test
     fun `polygon without fill-rule defaults to nonzero`() =
         runTest {
@@ -197,8 +186,6 @@ class BasicShapeClipParseTest {
             assertEquals(FillRule.NonZero, poly.rule, "omitted fill-rule defaults to nonzero")
             assertEquals(3, poly.points.size)
         }
-
-    // ---- path() -------------------------------------------------------------
 
     @Test
     fun `path with quoted d delegates to the path data parser`() =
@@ -216,6 +203,8 @@ class BasicShapeClipParseTest {
             )
         }
 
+    // ---- path() -------------------------------------------------------------
+
     @Test
     fun `path with evenodd fill rule parses`() =
         runTest {
@@ -226,8 +215,6 @@ class BasicShapeClipParseTest {
             assertTrue(pathShape.data.commands.isNotEmpty())
         }
 
-    // ---- fill-box and view-box with shapes ----------------------------------
-
     @Test
     fun `fill-box keyword parses to FillBox reference box`() =
         runTest {
@@ -236,7 +223,7 @@ class BasicShapeClipParseTest {
             assertEquals(GeometryBox.FillBox, shape.referenceBox)
         }
 
-    // ---- malformed input warns and leaves clip-path unset -------------------
+    // ---- fill-box and view-box with shapes ----------------------------------
 
     @Test
     fun `malformed circle args warn and leave clip-path unset`() =
@@ -255,6 +242,8 @@ class BasicShapeClipParseTest {
             )
         }
 
+    // ---- malformed input warns and leaves clip-path unset -------------------
+
     @Test
     fun `malformed polygon with no points warns and leaves clip-path unset`() =
         runTest {
@@ -270,4 +259,15 @@ class BasicShapeClipParseTest {
                 "degenerate polygon() must emit a warning; got ${result.issues}",
             )
         }
+
+    private suspend fun clipPathOf(svgBody: String): ClipPathValue? {
+        val result = VektorParser.parse("<svg>$svgBody</svg>")
+        val rect =
+            assertIs<SvgRect>(
+                result.doc.root.children
+                    .single(),
+                "expected a single rect child; issues: ${result.issues}",
+            )
+        return rect.style.clipPath
+    }
 }

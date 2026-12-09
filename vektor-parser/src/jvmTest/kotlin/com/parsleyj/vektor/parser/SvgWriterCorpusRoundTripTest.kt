@@ -32,9 +32,15 @@ class SvgWriterCorpusRoundTripTest {
             for (file in files) {
                 val first = runCatching { VektorParser.parse(file.readText()).doc }.getOrNull() ?: continue
                 val written = writeSvg(first)
-                if (written.issues.isNotEmpty()) continue
+                if (written.issues.isNotEmpty()) {
+                    continue
+                }
                 val second = VektorParser.parse(written.svg).doc
-                if (first.structure() == second.structure()) roundTripped++ else failures += file.path
+                if (first.structure() == second.structure()) {
+                    roundTripped++
+                } else {
+                    failures += file.path
+                }
             }
         }
         assertTrue(failures.isEmpty(), "${failures.size} files changed on round trip:\n${failures.joinToString("\n")}")

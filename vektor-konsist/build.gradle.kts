@@ -12,19 +12,23 @@ dependencies {
     testImplementation(libs.kotlin.compilerEmbeddable)
 }
 
-val libraryModules =
+val productionModules =
     listOf("core", "build", "build-ksp", "parser", "render", "compose", "conformance")
         .map { "vektor-$it" }
+val scannedModules =
+    productionModules + listOf("vektor-konsist", "vektor-test-support", "vektor-samples", "androidApp", "desktopApp", "webApp")
+val sourceSets = listOf("main", "*Main", "test", "*Test", "testFixtures")
 val repo = rootProject.layout.projectDirectory
 val baselineDirectory = repo.dir("config/konsist")
 val updateBaselines = providers.gradleProperty("updateKonsistBaselines").isPresent
 
 tasks.test {
     workingDir = repo.asFile
-    systemProperty("konsist.modules", libraryModules.joinToString(","))
+    systemProperty("konsist.modules", scannedModules.joinToString(","))
+    systemProperty("konsist.productionModules", productionModules.joinToString(","))
     systemProperty("konsist.update", updateBaselines)
     inputs
-        .files(libraryModules.map { repo.dir("$it/src").asFileTree.matching { include("*Main/**/*.kt", "main/**/*.kt") } })
+        .files(scannedModules.map { repo.dir("$it/src").asFileTree.matching { include(sourceSets.map { "$it/**/*.kt" }) } })
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(baselineDirectory.asFileTree.matching { include("K-*.txt") }).withPathSensitivity(PathSensitivity.RELATIVE)
     if (updateBaselines) {

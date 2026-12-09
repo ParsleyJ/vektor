@@ -42,6 +42,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 private const val CORE_PATH: String = "vektor-core/src/commonMain/kotlin/com/parsleyj/vektor/core"
+internal const val TEST_SUPPORT_PATH: String = "vektor-test-support/src/commonMain/kotlin/com/parsleyj/vektor/testsupport"
 internal const val CORE_STYLE_PROPS_PATH: String = "$CORE_PATH/style/StyleProps.kt"
 internal const val CORE_WRITER_PATH: String = "$CORE_PATH/writer/internal"
 
@@ -74,7 +75,7 @@ private val codeGenerationInitializers: Set<String> =
 private val structuralNumbers: Set<Double> = setOf(0.0, 1.0, -1.0, 2.0, 0.5)
 
 internal fun magicLiterals(source: Source): List<Finding> {
-    if (source.path in dataTableFiles) {
+    if (source.isTestSource || source.path in dataTableFiles) {
         return emptyList()
     }
     return source.psi.collectDescendantsOfType<KtExpression>().mapNotNull { literal ->
@@ -93,7 +94,9 @@ internal fun magicLiterals(source: Source): List<Finding> {
                     false
                 }
             }
-        if (!magic || literal.parentsWithSelf.any(::literalExemption) || isExemptInlineData(source, literal)) {
+        if (!magic || literal.parentsWithSelf.any(::literalExemption) || isExemptInlineData(source, literal) ||
+            isInlineSampleContent(source.path, literal)
+        ) {
             null
         } else {
             Finding(literal, "unnamed-literal")
@@ -123,7 +126,15 @@ private fun isFormattingString(literal: KtStringTemplateExpression): Boolean {
     val call = argument.getStrictParentOfType<KtCallElement>() ?: return false
     return when (call.calleeExpression?.text) {
         "joinToString", "joinTo" -> {
-            argument.isArgument(call, "separator", if (call.calleeExpression?.text == "joinTo") 1 else 0) &&
+            argument.isArgument(
+                call,
+                "separator",
+                if (call.calleeExpression?.text == "joinTo") {
+                    1
+                } else {
+                    0
+                },
+            ) &&
                 fixedText.all { it.isWhitespace() || it in ",:;|./-" }
         }
 
@@ -317,14 +328,16 @@ internal fun KtValueArgument.isArgument(
     index: Int,
 ): Boolean = getArgumentName()?.asName?.asString()?.let { it == name } ?: (call.valueArguments.getOrNull(index) == this)
 
-private fun stringArgument(
+internal fun stringArgument(
     message: KtStringTemplateExpression,
     includeIfBranches: Boolean = false,
 ): KtValueArgument? {
     val argument =
         message.parentsWithSelf
             .zipWithNext()
-            .takeWhile { (child, parent) ->
+            .takeWhile { link ->
+                val child = link.first
+                val parent = link.second
                 when (parent) {
                     is KtBinaryExpression -> {
                         parent.operationToken == KtTokens.PLUS
@@ -362,7 +375,7 @@ private fun isDiagnosticArgument(
     call: KtCallElement,
     argument: KtValueArgument,
 ): Boolean {
-    val site = (call.parent as? KtQualifiedExpression)?.takeIf { it.selectorExpression == call }
+    val site = qualifiedSite(call)
     val name = importedName(source, call.calleeExpression?.text.orEmpty())
     val qualifiedName = site?.let { "${it.receiverExpression.text}.$name" } ?: name
     if (qualifiedName.removePrefix("kotlin.") in diagnosticFunctions || exceptionName.matches(qualifiedName.substringAfterLast('.'))) {
@@ -379,9 +392,45 @@ private fun isDiagnosticArgument(
     return when (projectName) {
         "com.parsleyj.vektor.conformance.schemaError" -> argument.isArgument(call, "message", 0)
         "com.parsleyj.vektor.core.SvgIssue" -> argument.isArgument(call, "message", 1)
-        else -> false
+        else -> isTestSupportDiagnostic(source.path, projectName, call, argument)
     }
 }
+
+private fun isTestSupportDiagnostic(
+    path: String,
+    name: String,
+    call: KtCallElement,
+    argument: KtValueArgument,
+): Boolean =
+    when (path) {
+        "$TEST_SUPPORT_PATH/FloatAssertions.kt" -> {
+            when (name) {
+                "kotlin.test.fail" -> argument.isArgument(call, "message", 0)
+                "com.parsleyj.vektor.testsupport.assertCloseTo" -> argument.isArgument(call, "message", 3)
+                else -> false
+            }
+        }
+
+        "$TEST_SUPPORT_PATH/IssueRecorder.kt" -> {
+            when (name) {
+                "kotlin.test.assertTrue" -> argument.isArgument(call, "message", 1)
+                "kotlin.test.assertEquals" -> argument.isArgument(call, "message", 2)
+                else -> false
+            }
+        }
+
+        "$TEST_SUPPORT_PATH/NodeQueries.kt" -> {
+            name in setOf("kotlin.test.assertNotNull", "kotlin.test.assertIs") && argument.isArgument(call, "message", 1)
+        }
+
+        "$TEST_SUPPORT_PATH/RenderableAssertions.kt" -> {
+            name == "kotlin.test.fail" && argument.isArgument(call, "message", 0)
+        }
+
+        else -> {
+            false
+        }
+    }
 
 private fun isExemptInlineData(
     source: Source,
@@ -452,7 +501,13 @@ private fun isMagicNumber(literal: KtConstantExpression): Boolean {
             text.startsWith("0b") -> text.drop(2).toULongOrNull(2)?.toDouble()
             else -> text.trimEnd('f').toDoubleOrNull()
         } ?: return true
-    return (if (negative) -value else value) !in structuralNumbers
+    return (
+        if (negative) {
+            -value
+        } else {
+            value
+        }
+    ) !in structuralNumbers
 }
 
 internal fun destructuring(source: Source): List<Finding> =
@@ -480,7 +535,11 @@ private fun destructuringFinding(
     val local = decl.getStrictParentOfType<KtBlockExpression>() != null || parameter != null
     val isPrivatePair = pair && (decl.hasModifier(KtTokens.PRIVATE_KEYWORD) || local)
     val isMapIteration = isMap && (loop != null || parameter != null)
-    return if (isEntry || isPrivatePair || isMapIteration) null else Finding(decl, "positional-destructuring")
+    return if (isEntry || isPrivatePair || isMapIteration) {
+        null
+    } else {
+        Finding(decl, "positional-destructuring")
+    }
 }
 
 private val mapTypes: Set<String> = setOf("Map", "MutableMap", "HashMap", "LinkedHashMap", "PersistentMap", "ImmutableMap")
@@ -520,12 +579,20 @@ private fun expressionKind(
         }
 
         is KtBinaryExpression -> {
-            if (expr.operationReference.text == "to") "Pair" else null
+            if (expr.operationReference.text == "to") {
+                "Pair"
+            } else {
+                null
+            }
         }
 
         is KtDotQualifiedExpression -> {
             val receiverType = expressionKind(source, site, expr.receiverExpression)?.substringBefore('<')?.substringAfterLast('.')
-            if (expr.selectorExpression?.text == "entries" && receiverType in mapTypes) "Map.Entry" else null
+            if (expr.selectorExpression?.text == "entries" && receiverType in mapTypes) {
+                "Map.Entry"
+            } else {
+                null
+            }
         }
 
         is KtNameReferenceExpression -> {
@@ -623,14 +690,26 @@ private fun isBoolean(decl: KtCallableDeclaration): Boolean {
 internal fun controlFlowBlocks(source: Source): List<Finding> {
     val branches =
         source.psi.collectDescendantsOfType<KtIfExpression>().flatMap { expr ->
+            val otherwise = expr.`else`
+            val elseBody =
+                if (otherwise is KtIfExpression) {
+                    null
+                } else {
+                    otherwise
+                }
             listOfNotNull(
                 blockFinding(expr.then, "if", expr.condition),
-                blockFinding(expr.`else`?.takeUnless { it is KtIfExpression }, "else", expr.condition),
+                blockFinding(elseBody, "else", expr.condition),
             )
         }
     val loops =
         source.psi.collectDescendantsOfType<KtLoopExpression>().mapNotNull { loop ->
-            val header = if (loop is KtForExpression) loop.loopRange else (loop as? KtWhileExpressionBase)?.condition
+            val header =
+                if (loop is KtForExpression) {
+                    loop.loopRange
+                } else {
+                    (loop as? KtWhileExpressionBase)?.condition
+                }
             blockFinding(loop.body, "loop", header)
         }
     return branches + loops

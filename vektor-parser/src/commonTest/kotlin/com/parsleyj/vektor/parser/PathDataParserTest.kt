@@ -25,18 +25,12 @@ import kotlin.test.assertTrue
  * whole-attribute `transform` policy.
  */
 class PathDataParserTest {
-    private fun commands(d: String): List<PathCommand> {
-        val parsed = parseSvgPathData(d)
-        assertTrue(parsed.complete, "expected a complete parse for: $d")
-        return parsed.data.commands
-    }
-
-    // ---- M / m (and implicit lineto continuation) -------------------------
-
     @Test
     fun `M moves absolutely`() {
         assertEquals(listOf<PathCommand>(PathCommand.MoveTo(10f, 20f)), commands("M 10 20"))
     }
+
+    // ---- M / m (and implicit lineto continuation) -------------------------
 
     /** @covers SVG11.8.3.2.03 */
     @Test
@@ -73,8 +67,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- L / l / H / h / V / v --------------------------------------------
-
     /** @covers SVG11.8.3.4.01 */
     @Test
     fun `L draws absolute lines`() {
@@ -83,6 +75,8 @@ class PathDataParserTest {
             commands("M 0 0 L 10 20"),
         )
     }
+
+    // ---- L / l / H / h / V / v --------------------------------------------
 
     /** @covers SVG11.8.3.1.03 */
     @Test
@@ -131,8 +125,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- C / c / S / s ------------------------------------------------------
-
     @Test
     fun `C draws an absolute cubic`() {
         assertEquals(
@@ -143,6 +135,8 @@ class PathDataParserTest {
             commands("M 0 0 C 1 2 3 4 5 6"),
         )
     }
+
+    // ---- C / c / S / s ------------------------------------------------------
 
     @Test
     fun `c draws a relative cubic`() {
@@ -194,8 +188,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- Q / q / T / t ------------------------------------------------------
-
     @Test
     fun `Q draws an absolute quadratic`() {
         assertEquals(
@@ -206,6 +198,8 @@ class PathDataParserTest {
             commands("M 0 0 Q 1 2 3 4"),
         )
     }
+
+    // ---- Q / q / T / t ------------------------------------------------------
 
     @Test
     fun `q draws a relative quadratic`() {
@@ -272,8 +266,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- A / a ----------------------------------------------------------------
-
     @Test
     fun `A keeps ArcTo with rotation converted to radians`() {
         val cmds = commands("M 0 0 A 25 15 30 1 0 50 0")
@@ -289,6 +281,8 @@ class PathDataParserTest {
         assertEquals(50f, arc.x)
         assertEquals(0f, arc.y)
     }
+
+    // ---- A / a ----------------------------------------------------------------
 
     @Test
     fun `a resolves the endpoint relative to the current point`() {
@@ -323,8 +317,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- Z / z -------------------------------------------------------------------
-
     /** @covers SVG11.8.3.3.02, SVG11.8.3.3.03 */
     @Test
     fun `Z closes and resets the current point to the subpath start`() {
@@ -341,6 +333,8 @@ class PathDataParserTest {
         )
     }
 
+    // ---- Z / z -------------------------------------------------------------------
+
     /** @covers SVG11.8.3.3.04 */
     @Test
     fun `z is identical to Z`() {
@@ -350,8 +344,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- number formats ------------------------------------------------------------
-
     /** @covers SVG11.8.3.1.02 */
     @Test
     fun `commands and numbers need no separators`() {
@@ -360,6 +352,8 @@ class PathDataParserTest {
             commands("M0,0L10,0"),
         )
     }
+
+    // ---- number formats ------------------------------------------------------------
 
     @Test
     fun `negative numbers pack against the previous number`() {
@@ -387,13 +381,13 @@ class PathDataParserTest {
         )
     }
 
-    // ---- error recovery (valid prefix per spec) -----------------------------------
-
     @Test
     fun `empty and blank d parse to an empty complete path`() {
         assertTrue(parseSvgPathData("").let { it.complete && it.data.commands.isEmpty() })
         assertTrue(parseSvgPathData("   ").let { it.complete && it.data.commands.isEmpty() })
     }
+
+    // ---- error recovery (valid prefix per spec) -----------------------------------
 
     /** @covers SVG11.8.3.2.01 */
     @Test
@@ -441,12 +435,6 @@ class PathDataParserTest {
         )
     }
 
-    // ---- CharCursor-base characterization pins (issue #38) -----------------------
-    //
-    // These lock the shared-cursor primitives (skipWsp / atEnd / single-comma
-    // skipCommaWsp) and the path-side fork of the comma policy across the
-    // behaviour-preserving extraction of CharCursor. They must stay green.
-
     @Test
     fun `leading whitespace before the first command is skipped`() {
         // skipWsp at scan start (distinct from the empty/blank atEnd case):
@@ -456,6 +444,12 @@ class PathDataParserTest {
             commands("   \t\n M 10 20"),
         )
     }
+
+    // ---- CharCursor-base characterization pins (issue #38) -----------------------
+    //
+    // These lock the shared-cursor primitives (skipWsp / atEnd / single-comma
+    // skipCommaWsp) and the path-side fork of the comma policy across the
+    // behaviour-preserving extraction of CharCursor. They must stay green.
 
     @Test
     fun `trailing whitespace after the last command stays complete`() {
@@ -500,5 +494,11 @@ class PathDataParserTest {
         val parsed = parseSvgPathData("M 0 ,, 0")
         assertFalse(parsed.complete)
         assertEquals(0, parsed.data.commands.size)
+    }
+
+    private fun commands(d: String): List<PathCommand> {
+        val parsed = parseSvgPathData(d)
+        assertTrue(parsed.complete, "expected a complete parse for: $d")
+        return parsed.data.commands
     }
 }

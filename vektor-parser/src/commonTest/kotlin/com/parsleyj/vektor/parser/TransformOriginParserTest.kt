@@ -29,29 +29,6 @@ class TransformOriginParserTest {
     // Helper: unwrap OriginComponent variants without !!
     // =========================================================================
 
-    private fun assertLen(
-        component: OriginComponent,
-        expectedValue: Float,
-        expectedUnit: LengthUnit,
-        message: String,
-    ) {
-        assertIs<OriginComponent.Len>(component, message)
-        assertEquals(Length(expectedValue, expectedUnit), component.length, message)
-    }
-
-    private fun assertPercent(
-        component: OriginComponent,
-        expectedFraction: Float,
-        message: String,
-    ) {
-        assertIs<OriginComponent.Percent>(component, message)
-        assertEquals(expectedFraction, component.fraction, message)
-    }
-
-    // =========================================================================
-    // parseSvgTransformOrigin — pure coercion unit tests
-    // =========================================================================
-
     @Test
     fun `single length px parses to Len x and center y`() {
         // "100px" → one-value form: x = Len(100px), y = Percent(0.5) (center default)
@@ -69,6 +46,10 @@ class TransformOriginParserTest {
         assertLen(to.x, 30f, LengthUnit.PX, "x must be Len(30px); got ${to.x}")
         assertLen(to.y, 40f, LengthUnit.PX, "y must be Len(40px); got ${to.y}")
     }
+
+    // =========================================================================
+    // parseSvgTransformOrigin — pure coercion unit tests
+    // =========================================================================
 
     @Test
     fun `percentage parses to fraction`() {
@@ -152,10 +133,6 @@ class TransformOriginParserTest {
         assertNull(result, "unrecognised token must return null; got $result")
     }
 
-    // =========================================================================
-    // Style-read parity — end-to-end via VektorParser.parse()
-    // =========================================================================
-
     @Test
     fun `transform-origin presentation attribute populates Style`() =
         runTest {
@@ -195,4 +172,27 @@ class TransformOriginParserTest {
             assertPercent(to.x, 0.5f, "style=\"transform-origin:50% 50%\" must set x=Percent(0.5); got ${to.x}")
             assertPercent(to.y, 0.5f, "style=\"transform-origin:50% 50%\" must set y=Percent(0.5); got ${to.y}")
         }
+
+    // =========================================================================
+    // Style-read parity — end-to-end via VektorParser.parse()
+    // =========================================================================
+
+    private fun assertLen(
+        component: OriginComponent,
+        expectedValue: Float,
+        expectedUnit: LengthUnit,
+        message: String,
+    ) {
+        assertIs<OriginComponent.Len>(component, message)
+        assertEquals(Length(expectedValue, expectedUnit), component.length, message)
+    }
+
+    private fun assertPercent(
+        component: OriginComponent,
+        expectedFraction: Float,
+        message: String,
+    ) {
+        assertIs<OriginComponent.Percent>(component, message)
+        assertEquals(expectedFraction, component.fraction, message)
+    }
 }

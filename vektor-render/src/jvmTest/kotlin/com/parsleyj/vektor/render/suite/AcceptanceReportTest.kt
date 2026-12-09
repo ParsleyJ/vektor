@@ -104,7 +104,7 @@ class AcceptanceReportTest {
         val manifest = loadManifest(Path.of("test-resources/expected.toml"))
         val report = acceptanceReport(manifest.entries)
 
-        val outPath = Path.of("build/reports/vektor/acceptance-report.html")
+        val outPath: Path = Path.of("build/reports/vektor/acceptance-report.html")
         Files.createDirectories(outPath.parent)
         Files.writeString(outPath, report.toHtml(surface = "jvm"))
 

@@ -123,11 +123,33 @@ private class MemberOrder {
 
 private fun memberRank(member: KtDeclaration): Int? =
     when (member) {
-        is KtObjectDeclaration -> if (member.isCompanion()) 4 else null
-        is KtProperty, is KtAnonymousInitializer -> 0
-        is KtSecondaryConstructor -> 1
-        is KtNamedFunction -> if (member.hasModifier(KtTokens.PRIVATE_KEYWORD)) 3 else 2
-        else -> null
+        is KtObjectDeclaration -> {
+            if (member.isCompanion()) {
+                4
+            } else {
+                null
+            }
+        }
+
+        is KtProperty, is KtAnonymousInitializer -> {
+            0
+        }
+
+        is KtSecondaryConstructor -> {
+            1
+        }
+
+        is KtNamedFunction -> {
+            if (member.hasModifier(KtTokens.PRIVATE_KEYWORD)) {
+                3
+            } else {
+                2
+            }
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun memberIdentity(member: KtDeclaration): String =
@@ -215,5 +237,13 @@ internal fun reflectionImports(source: Source): List<Finding> =
         .filter { directive ->
             val path = importPath(directive)
             val packages = setOf("kotlin.reflect", "java.lang.reflect")
-            packages.any { path == it || path.startsWith("$it.") }
+            packages.any { path == it || path.startsWith("$it.") } && !isJvmParityReflection(source, path)
         }.map { Finding(it, "reflection-import") }
+
+private fun isJvmParityReflection(
+    source: Source,
+    path: String,
+): Boolean =
+    // The test compares compiled JVM method signatures, not the behavior of domain objects.
+    source.path == "vektor-build/src/jvmTest/kotlin/com/parsleyj/vektor/BuildDslParityTest.kt" &&
+        path in setOf("java.lang.reflect.Method", "java.lang.reflect.Modifier")

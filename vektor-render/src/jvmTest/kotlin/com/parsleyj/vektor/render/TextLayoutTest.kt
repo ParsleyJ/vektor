@@ -37,64 +37,6 @@ import kotlin.test.assertTrue
 class TextLayoutTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)
 
-    /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
-    private fun assertClose(
-        expected: Float,
-        actual: Float,
-        epsilon: Float = 1e-3f,
-        message: String = "",
-    ) {
-        assertTrue(
-            abs(expected - actual) <= epsilon,
-            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
-        )
-    }
-
-    private fun style(
-        anchor: TextAnchor = TextAnchor.START,
-        fill: Color.Resolved? = black,
-        fontSize: Float = 24f,
-    ): ResolvedTextStyle =
-        ResolvedTextStyle(
-            fontFamily = null,
-            fontSize = fontSize,
-            fontWeight = 400,
-            fontStyle = FontStyle.NORMAL,
-            textAnchor = anchor,
-            fill = fill,
-        )
-
-    private fun run(
-        content: String,
-        x: Float? = null,
-        y: Float? = null,
-        dx: Float = 0f,
-        dy: Float = 0f,
-        style: ResolvedTextStyle = style(),
-    ): ResolvedTextRun = ResolvedTextRun(content, x, y, dx, dy, style = style)
-
-    private fun textNode(
-        anchorX: Float,
-        anchorY: Float,
-        vararg runs: ResolvedTextRun,
-        nodeTextAnchor: TextAnchor = TextAnchor.START,
-        opacity: Float = 1f,
-    ): TextLike =
-        TextLike(
-            nodeId = NodeId.mint(),
-            ctm = Affine.identity(),
-            anchor = Point(anchorX, anchorY),
-            runs = persistentListOf(*runs),
-            textAnchor = nodeTextAnchor,
-            // Glyph-less estimate placeholder: these tests assert chunk/pen
-            // layout, which does not depend on localBounds. A degenerate rect
-            // at the anchor stands in for the projector's core estimate.
-            localBounds = Rect(anchorX, anchorY, 0f, 0f),
-            opacity = opacity,
-        )
-
-    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
-
     /** @covers SVG11.10.4.01 */
     @Test
     fun `single START run lays out one chunk anchored at the pen origin`() {
@@ -248,4 +190,62 @@ class TextLayoutTest {
         assertClose(10f, placed.penX, message = "the run has a pen position even though it will not be painted")
         assertEquals(null, placed.run.style.fill, "layout preserves the null fill; the skip happens at draw time")
     }
+
+    /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */
+    private fun assertClose(
+        expected: Float,
+        actual: Float,
+        epsilon: Float = 1e-3f,
+        message: String = "",
+    ) {
+        assertTrue(
+            abs(expected - actual) <= epsilon,
+            "$message expected=$expected actual=$actual (epsilon=$epsilon)",
+        )
+    }
+
+    private fun style(
+        anchor: TextAnchor = TextAnchor.START,
+        fill: Color.Resolved? = black,
+        fontSize: Float = 24f,
+    ): ResolvedTextStyle =
+        ResolvedTextStyle(
+            fontFamily = null,
+            fontSize = fontSize,
+            fontWeight = 400,
+            fontStyle = FontStyle.NORMAL,
+            textAnchor = anchor,
+            fill = fill,
+        )
+
+    private fun run(
+        content: String,
+        x: Float? = null,
+        y: Float? = null,
+        dx: Float = 0f,
+        dy: Float = 0f,
+        style: ResolvedTextStyle = style(),
+    ): ResolvedTextRun = ResolvedTextRun(content, x, y, dx, dy, style = style)
+
+    private fun textNode(
+        anchorX: Float,
+        anchorY: Float,
+        vararg runs: ResolvedTextRun,
+        nodeTextAnchor: TextAnchor = TextAnchor.START,
+        opacity: Float = 1f,
+    ): TextLike =
+        TextLike(
+            nodeId = NodeId.mint(),
+            ctm = Affine.identity(),
+            anchor = Point(anchorX, anchorY),
+            runs = persistentListOf(*runs),
+            textAnchor = nodeTextAnchor,
+            // Glyph-less estimate placeholder: these tests assert chunk/pen
+            // layout, which does not depend on localBounds. A degenerate rect
+            // at the anchor stands in for the projector's core estimate.
+            localBounds = Rect(anchorX, anchorY, 0f, 0f),
+            opacity = opacity,
+        )
+
+    private fun measurer() = platformTextMeasurer().let(::assertNotNull)
 }
