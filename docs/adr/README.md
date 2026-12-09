@@ -75,6 +75,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
   supported subset, unsupported content reported as issues
 - [0028](0028-svg-pages.md) — SVG pages: nested `<svg data-page>` lookup and
   single-page rendering by re-rooting
+- [0033](0033-pointer-dispatch-capture-and-coordinates.md) — Compose pointer
+  dispatch: document-space coordinates, per-pointer capture, non-consumption
 
 ## Vocabulary
 

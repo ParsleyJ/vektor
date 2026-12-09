@@ -149,6 +149,12 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   enclosing `<text>` element's bounds, not just the linked run's
  *   glyphs — see [LinkActivation]'s KDoc for why (core cannot measure
  *   glyphs yet).
+ * @param onPointerEvent receiver for pointer input over the document (ADR-0033): presses,
+ *   moves, releases and wheel scrolls, each with the document-space position and the node
+ *   under it (see [SvgPointerEvent]). A pressed pointer keeps reporting the node it went down
+ *   on until it is released, so a drag keeps its node. `null` (the default) is the inert fast
+ *   path: no pointer input is attached. Pointer events are not consumed, except scrolls and
+ *   drag moves of a captured pointer, so overlays above the canvas keep working.
  */
 @Composable
 public fun Vektor(
@@ -163,6 +169,7 @@ public fun Vektor(
     slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
+    onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
 ) {
     val eff: String? =
         when {
@@ -236,6 +243,20 @@ public fun Vektor(
     val liveOnLinkActivate: (LinkActivation) -> Unit =
         remember { { link -> currentOnLinkActivate?.invoke(link) } }
 
+    // Pointer dispatch (ADR-0033). The scene is a State, so a re-projection or
+    // fit change reaches the pointer loop without restarting it and losing its
+    // captures. The modifier is attached only when a callback is given, so the
+    // null path adds no pointer input.
+    val currentOnPointerEvent by rememberUpdatedState(onPointerEvent)
+    val liveOnPointerEvent: (SvgPointerEvent) -> Unit =
+        remember { { event -> currentOnPointerEvent?.invoke(event) } }
+    val pointerModifier =
+        if (onPointerEvent == null) {
+            Modifier
+        } else {
+            rememberSvgPointerModifier(prepared.tree, viewBox, contentScale, alignment, liveOnPointerEvent)
+        }
+
     // Flash state — only allocated when debug?.flash != null.
     // When flash is null these three remembers evaluate to null/emptyMap/0 but
     // the results are never read (every usage site is gated on
@@ -277,13 +298,14 @@ public fun Vektor(
     // node and no longer caller-observable. A plain Box does not subcompose
     // on resize, so it adds no recomposition to either path.
     Box(
-        modifier.then(
-            if (eff == null) {
-                Modifier
-            } else {
-                Modifier.semantics { this.contentDescription = eff }
-            },
-        ),
+        modifier
+            .then(
+                if (eff == null) {
+                    Modifier
+                } else {
+                    Modifier.semantics { this.contentDescription = eff }
+                },
+            ).then(pointerModifier),
     ) {
         if (!needsOverlay) {
             // Fast path (no slots, no link dispatch): one fill-the-Box
@@ -490,6 +512,8 @@ public fun Vektor(
  *   [Vektor] document overload, see there.
  * @param onLinkActivate receiver for `<a>` hyperlink activation (issue
  *   #237); forwarded to the [Vektor] document overload, see there.
+ * @param onPointerEvent receiver for pointer input (ADR-0033); forwarded to the [Vektor]
+ *   document overload, see there.
  * @see Vektor
  */
 @Composable
@@ -507,6 +531,7 @@ public fun Vektor(
     slotResolver: SlotResolver = NoopSlotResolver,
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
+    onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
 ) {
     val currentOnIssue by rememberUpdatedState(onIssue)
     // Memoize parse on the string AND the parse-shaping params. parse is
@@ -540,6 +565,7 @@ public fun Vektor(
                 slotResolver = slotResolver,
                 debug = debug,
                 onLinkActivate = onLinkActivate,
+                onPointerEvent = onPointerEvent,
             )
         }
     }
