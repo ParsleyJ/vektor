@@ -110,11 +110,14 @@ class HitTestCoverageTest {
     }
 
     @Test
-    fun `a child-level intersect narrows that child only`() {
+    fun `a child-level intersect narrows that child and leaves its sibling unclipped`() {
         val inner = ClipDefinition(children = persistentListOf(ClipChild(square, Affine.identity(), FillRule.NonZero)))
-        val child = ClipChild(strip, Affine.identity(), FillRule.NonZero, intersect = inner)
-        assertTrue(clipChildContains(child, Point(5f, 5f)))
-        assertFalse(clipChildContains(child, Point(20f, 5f)))
+        val narrowed = ClipChild(strip, Affine.identity(), FillRule.NonZero, intersect = inner)
+        val sibling = ClipChild(square, Affine(a = 1f, b = 0f, c = 0f, d = 1f, e = 20f, f = 0f), FillRule.NonZero)
+        val clip = ClipDefinition(children = persistentListOf(narrowed, sibling))
+        assertTrue(clipChildContains(narrowed, Point(5f, 5f)))
+        assertFalse(clipChildContains(narrowed, Point(20f, 5f)))
+        assertTrue(clipContains(clip, Point(20f, 5f)), "the sibling must not be narrowed by the other child's intersect")
     }
 
     @Test
@@ -179,6 +182,25 @@ class HitTestCoverageTest {
                 }
             }
         assertNull(hitAt(doc, 5f, 5f))
+    }
+
+    @Test
+    fun `a container with a singular ctm hides a child that is hittable on its own`() {
+        val doc =
+            svgDoc(viewBox = null) {
+                rect(x = 0f, y = 0f, width = 10f, height = 10f, style = Style(fill = solid))
+            }
+        val root = asContainer(VektorPipeline.renderTree(doc).single())
+        val leaf = root.children.single()
+        assertEquals(leaf.nodeId, listOf(leaf).hitTest(Point(5f, 5f)))
+        val singular =
+            Container(
+                nodeId = root.nodeId,
+                ctm = Affine(a = 0f, b = 0f, c = 0f, d = 0f, e = 0f, f = 0f),
+                children = root.children,
+                bounds = root.bounds,
+            )
+        assertNull(listOf<Renderable>(singular).hitTest(Point(5f, 5f)))
     }
 
     @Test

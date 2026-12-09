@@ -49,7 +49,6 @@ git tag and any artifact publishing happen separately.
 - **Pointer events in Compose** — `Vektor` accepts `onPointerEvent` and reports
   `SvgPointerEvent`s (`Down`, `Move`, `Up`, `Cancel`, `Scroll`) in document coordinates,
   with pointer capture per pointer id (ADR-0033).
-
 - **App-supplied fonts** — pass a `FontResolver` to Compose or headless rasterization
   to match `font-family` entries in order. Unresolved named families that fall back
   to a generic or default face produce a prepare-time warning. Without a resolver

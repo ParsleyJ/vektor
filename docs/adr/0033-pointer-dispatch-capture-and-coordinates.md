@@ -40,11 +40,11 @@ pointer input in document space. Its tap hook (`onLinkActivate`) reports only
 
 ## Ceilings
 
-- Positions are relative to the canvas. Padding passed through the caller's
-  `modifier` does not shift document coordinates: the pointer input sits after the
-  padding, so the raw pixel offset is relative to the padded box, while `position`
-  is the canvas point. Pinned by `padding on the caller modifier does not shift the
-  document position` in `PointerDispatchTest`.
+- `position` is in document user space, not pixels. Padding passed through the
+  caller's `modifier` does not shift it: the pointer input sits after the padding,
+  so the pixel offset it is mapped from is already canvas-relative. Pinned by
+  `padding on the caller modifier does not shift the document position` in
+  `PointerDispatchTest`.
 - `Cancel` is part of the API but the Compose adapter does not synthesize it yet.
   Raw pointer events carry no cancel signal.
 - `scrollDelta` is the raw wheel delta, not converted into document units.

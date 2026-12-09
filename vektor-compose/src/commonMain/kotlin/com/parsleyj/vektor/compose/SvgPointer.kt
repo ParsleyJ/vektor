@@ -106,16 +106,16 @@ internal class PointerCapture {
     internal fun onMove(
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
-    ): NodeId? = release(pointerId, hitAtPointer, keepCapture = true)
+    ): NodeId? = capturedOrHit(pointerId, hitAtPointer)
 
     /** Releases the capture for [pointerId] and returns its node, or [hitAtPointer] when it was not down. */
     internal fun onUp(
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
-    ): NodeId? = release(pointerId, hitAtPointer, keepCapture = false)
+    ): NodeId? = releaseCapture(pointerId, hitAtPointer)
 
     /** Releases the capture for [pointerId] and returns its node, or `null` when it was not down. */
-    internal fun onCancel(pointerId: Long): NodeId? = release(pointerId, { null }, keepCapture = false)
+    internal fun onCancel(pointerId: Long): NodeId? = releaseCapture(pointerId) { null }
 
     /** Whether [pointerId] went down and has not been released yet. */
     internal fun isCaptured(pointerId: Long): Boolean = capturedNodes.containsKey(pointerId)
@@ -132,19 +132,26 @@ internal class PointerCapture {
         return hitAtPointer()
     }
 
-    private fun release(
+    /** The captured node of [pointerId] while it is down, leaving the capture in place. */
+    private fun capturedOrHit(
         pointerId: Long,
         hitAtPointer: () -> NodeId?,
-        keepCapture: Boolean,
     ): NodeId? {
-        if (!isCaptured(pointerId)) {
-            return hitAtPointer()
+        if (isCaptured(pointerId)) {
+            return capturedNodes[pointerId]
         }
-        val node = capturedNodes[pointerId]
-        if (!keepCapture) {
-            capturedNodes.remove(pointerId)
+        return hitAtPointer()
+    }
+
+    /** Removes the capture of [pointerId] and returns its node, or [hitAtPointer] when it was not down. */
+    private fun releaseCapture(
+        pointerId: Long,
+        hitAtPointer: () -> NodeId?,
+    ): NodeId? {
+        if (isCaptured(pointerId)) {
+            return capturedNodes.remove(pointerId)
         }
-        return node
+        return hitAtPointer()
     }
 }
 
@@ -199,8 +206,8 @@ internal fun rememberSvgPointerModifier(
  * keep working. A Scroll or a drag Move of a pressed pointer is consumed only when it reports a node,
  * so an enclosing scrollable does not move while the document is being dragged or scrolled over content.
  *
- * Document positions do not depend on padding passed through the caller's modifier: the pointer frame is
- * the canvas, so the raw pixel offset is relative to the padded box while the document position is not.
+ * Document positions do not depend on padding passed through the caller's modifier: the pointer input sits
+ * after that padding, so the pixel offset it reads is already canvas-relative.
  */
 internal fun Modifier.svgPointerInput(
     scene: State<PointerScene>,
