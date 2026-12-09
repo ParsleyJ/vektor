@@ -573,6 +573,72 @@ internal fun SvgDocument.replaceInternal(
 }
 
 /**
+ * Reparent or reorder the node at [nodeId] under the container at [parentId],
+ * placing it at [index] among the new parent's children counted after the node
+ * has left its old slot. The node keeps its [NodeId] and its subtree by
+ * reference; ancestors of both the old and the new slot are rebuilt. Internal
+ * kernel delegated to by the public `move` in `:vektor-build`.
+ *
+ * @throws IllegalArgumentException when [nodeId] is the root or is not in the
+ * document, when [parentId] is not in the document or not a container, when
+ * [parentId] is [nodeId] or lies beneath it, or when [index] is outside
+ * `0..size` of the new parent's children.
+ */
+internal fun SvgDocument.moveInternal(
+    nodeId: NodeId,
+    parentId: NodeId,
+    index: Int,
+): SvgDocument {
+    require(nodeId != root.nodeId) { "cannot move root: $nodeId" }
+    val node = requireNotNull(findById(nodeId)) { "node not in document: $nodeId" }
+    val target = requireNotNull(findById(parentId)) { "parent $parentId not in document" }
+    require(target.asContainerOrNull() != null) { "parent $parentId is not a container" }
+    require(pathFromRoot(parentId)?.contains(nodeId) != true) { "cannot move $nodeId into its own subtree" }
+    return removeInternal(nodeId).insertChildInternal(parentId, index, node)
+}
+
+/**
+ * Insert [child] at [index] among the children of the container at [parentId],
+ * re-indexing the inserted subtree. Only reached from [moveInternal], which has
+ * already validated the target, so a missing or non-container parent is a
+ * programming error here, not a caller error.
+ *
+ * @throws IllegalArgumentException when [index] is outside `0..size`.
+ */
+private fun SvgDocument.insertChildInternal(
+    parentId: NodeId,
+    index: Int,
+    child: SvgNode,
+): SvgDocument {
+    val parent =
+        (findById(parentId) ?: error("parent $parentId not in document"))
+            .asContainerOrError("parent $parentId")
+    require(index in 0..parent.children.size) {
+        "index $index outside 0..${parent.children.size} for parent $parentId"
+    }
+    val newChildren = parent.children.asPersistent().add(index, child)
+    val newRoot = rebuildRoot(parentId, parent.withChildren(newChildren))
+    return SvgDocument.fromRoot(newRoot)
+}
+
+/**
+ * The container holding the node at [nodeId], or `null` for the root or an
+ * unknown id. Internal kernel delegated to by the public `parentOf` in
+ * `:vektor-build`.
+ */
+internal fun SvgDocument.parentContainerInternal(nodeId: NodeId): SvgContainer? {
+    val parentId = parentOf[nodeId] ?: return null
+    return findById(parentId)?.asContainerOrNull()
+}
+
+/**
+ * Zero-based position of the node at [nodeId] among its parent's children, or
+ * `null` for the root or an unknown id. Internal kernel delegated to by the
+ * public `indexInParent` in `:vektor-build`.
+ */
+internal fun SvgDocument.indexInParentInternal(nodeId: NodeId): Int? = childIndexOf[nodeId]
+
+/**
  * Build the root→[targetId] ancestor chain, bottom-up, via [parentOf].
  *
  * Returns `chain[0] == targetId` … `chain.last() == root.nodeId`, or
@@ -660,7 +726,7 @@ private fun SvgDocument.rebuildRoot(
  * here, while a new container (positive arm) or a new non-graphic
  * direct [SvgNode] leaf (uncovered) still breaks compilation.
  */
-private fun SvgNode.asContainerOrNull(): SvgContainer? =
+internal fun SvgNode.asContainerOrNull(): SvgContainer? =
     when (this) {
         is SvgSvg,
         is SvgG,

@@ -1609,6 +1609,10 @@ public abstract interface class com/parsleyj/vektor/core/model/SvgNode {
 	public abstract fun getTransform ()Lcom/parsleyj/vektor/core/geometry/Affine;
 }
 
+public final class com/parsleyj/vektor/core/model/SvgNodeKt {
+	public static final fun getChildNodes (Lcom/parsleyj/vektor/core/model/SvgNode;)Ljava/util/List;
+}
+
 public final class com/parsleyj/vektor/core/model/SvgPage {
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/lang/String;

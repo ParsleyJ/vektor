@@ -20,6 +20,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 - [0003](0003-vektor-build-extraction-and-dsl-convention.md) — vektor-build
   extraction, receiver-free DSL convention, and the internal edit kernel
 - [0004](0004-attribute-dsls.md) — Attribute DSLs (Style / Transform / Color)
+- [0031](0031-reorder-move-and-typed-child-access.md) — `move` reorder primitive
+  (keeps `NodeId`), `bringToFront`/`raise`/…, and `childNodes`/`parentOf`
 
 ## Model & style
 

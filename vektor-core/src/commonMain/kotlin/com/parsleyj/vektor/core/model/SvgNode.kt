@@ -55,6 +55,15 @@ public sealed interface SvgNode {
 }
 
 /**
+ * The direct children of this node in document order, or an empty list when
+ * this node is a leaf. Typed read access, so callers never need a sealed `when`
+ * to walk children. Delegates to the exhaustive container narrowing in
+ * `SvgDocument.kt`, so a new container subtype is still a compile-time decision.
+ */
+public val SvgNode.childNodes: List<SvgNode>
+    get() = asContainerOrNull()?.children ?: emptyList()
+
+/**
  * A node that carries presentation attributes ([Style]) and so
  * participates in the inheritance cascade — every shape plus the
  * containers (`<svg>`, later `<g>`). The a11y nodes (`<title>`,
