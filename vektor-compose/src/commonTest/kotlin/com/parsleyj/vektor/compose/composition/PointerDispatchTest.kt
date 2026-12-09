@@ -1,5 +1,10 @@
 package com.parsleyj.vektor.compose.composition
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -30,6 +36,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** Wheel steps sent in the scroll test: enough for a scrollable to move. */
+private const val SCROLL_STEPS: Float = 3f
 
 /**
  * End-to-end pointer dispatch (ADR-0033) through a mounted [Vektor]. The viewBox is 100x100 over a
@@ -211,10 +220,107 @@ class PointerDispatchTest {
             assertTrue(abs(down.position.x) < 1f && abs(down.position.y) < 1f, "position was ${down.position}")
         }
 
+    // A drag that starts over empty space hits nothing, so the canvas consumes nothing and the draggable
+    // parent still receives the drag.
+    @Test
+    fun `a drag over empty space still reaches a draggable parent`() =
+        runComposeUiTest {
+            var dragged = 0f
+            setContent {
+                Box(
+                    Modifier
+                        .size(100.dp)
+                        .testTag("canvas")
+                        .draggable(
+                            state = rememberDraggableState { delta -> dragged += delta },
+                            orientation = Orientation.Horizontal,
+                        ),
+                ) {
+                    Vektor(document = oneRectDoc(), modifier = Modifier.fillMaxSize(), onPointerEvent = { })
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("canvas").performTouchInput {
+                down(Offset(width * 0.9f, height * 0.9f))
+                moveBy(Offset(-width * 0.5f, 0f))
+                up()
+            }
+            waitForIdle()
+            assertTrue(dragged < 0f, "the parent must still receive a drag over empty space; got $dragged")
+        }
+
+    // The same for a wheel scroll over empty space: the scrollable parent still receives it.
+    @Test
+    fun `a scroll over empty space still reaches a scrollable parent`() =
+        runComposeUiTest {
+            var scrolled = 0f
+            setContent {
+                Box(
+                    Modifier
+                        .size(100.dp)
+                        .testTag("canvas")
+                        .scrollable(
+                            state =
+                                rememberScrollableState { delta ->
+                                    scrolled += delta
+                                    delta
+                                },
+                            orientation = Orientation.Vertical,
+                        ),
+                ) {
+                    Vektor(document = oneRectDoc(), modifier = Modifier.fillMaxSize(), onPointerEvent = { })
+                }
+            }
+            waitForIdle()
+            onNodeWithTag("canvas").performMouseInput {
+                moveTo(Offset(width * 0.9f, height * 0.9f))
+                scroll(SCROLL_STEPS)
+            }
+            waitForIdle()
+            assertTrue(scrolled != 0f, "the parent must still receive a scroll over empty space; got $scrolled")
+        }
+
+    // The document swaps to a new viewBox and a press follows at once. Whether or not the prepared tree
+    // has caught up, the event's viewBox is the one its position was mapped through: a 40% press lands
+    // at 40% of that viewBox.
+    @Test
+    fun `an event carries the viewBox its position was mapped through after the document changes`() =
+        runComposeUiTest {
+            val events = mutableListOf<SvgPointerEvent>()
+            var document by mutableStateOf(oneRectDoc())
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        onPointerEvent = { events += it },
+                    )
+                }
+            }
+            waitForIdle()
+            runOnIdle { document = zoomedDoc() }
+            waitForIdle()
+            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.4f, height * 0.5f)) }
+            waitForIdle()
+
+            val down = events.first { it.kind == SvgPointerKind.Down }
+            val view = down.viewBox
+            assertEquals(Rect(0f, 0f, 50f, 50f), view, "the press must be mapped through the new viewBox")
+            assertTrue(abs(down.position.x - (view.x + 0.4f * view.width)) < 0.5f, "x of ${down.position} in $view")
+            assertTrue(abs(down.position.y - (view.y + 0.5f * view.height)) < 0.5f, "y of ${down.position} in $view")
+        }
+
     private fun oneRectDoc(): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 rect(x = 20f, y = 30f, width = 40f, height = 40f)
+            }
+        }
+
+    private fun zoomedDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 50f, 50f)) {
+                rect(x = 10f, y = 15f, width = 20f, height = 20f)
             }
         }
 }

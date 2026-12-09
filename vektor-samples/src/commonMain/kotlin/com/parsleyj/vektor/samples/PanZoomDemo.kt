@@ -46,18 +46,22 @@ internal fun initialPanZoomDemoState(): PanZoomDemoState {
 /**
  * Pure reducer for the viewer: a press tracks its pointer, a move of a tracked pointer pans (one
  * pointer) or pinches (two), a release forgets the pointer, and a wheel scroll zooms about the
- * pointer. The viewBox it produces is written into the document by [reducePanZoomDemo].
+ * pointer. Each event position is in the event's own [SvgPointerEvent.viewBox], which can be behind
+ * [state] when several events arrive before the next recomposition, so it is first mapped into the
+ * current viewBox. The viewBox it produces is written into the document by [reducePanZoomDemo].
  */
 internal fun reducePanZoom(
     state: PanZoomState,
     event: SvgPointerEvent,
-): PanZoomState =
-    when (event.kind) {
-        SvgPointerKind.Down -> pressPointer(state, event)
-        SvgPointerKind.Move -> movePointer(state, event)
-        SvgPointerKind.Up, SvgPointerKind.Cancel -> state.copy(pointers = state.pointers - event.pointerId)
-        SvgPointerKind.Scroll -> wheelZoom(state, event)
+): PanZoomState {
+    val local = event.copy(position = remapPoint(event.position, event.viewBox, state.viewBox))
+    return when (local.kind) {
+        SvgPointerKind.Down -> pressPointer(state, local)
+        SvgPointerKind.Move -> movePointer(state, local)
+        SvgPointerKind.Up, SvgPointerKind.Cancel -> state.copy(pointers = state.pointers - local.pointerId)
+        SvgPointerKind.Scroll -> wheelZoom(state, local)
     }
+}
 
 /** Starts tracking a pointer, unless the viewer already tracks [PAN_ZOOM_MAX_POINTERS] others. */
 private fun pressPointer(

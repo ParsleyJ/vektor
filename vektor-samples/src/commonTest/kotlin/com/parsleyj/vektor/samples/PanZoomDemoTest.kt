@@ -12,85 +12,103 @@ import kotlin.test.assertTrue
 
 /**
  * Unit tests for the pan-and-zoom viewer: pan deltas, wheel zoom about a point, pinch about the
- * midpoint, the zoom limits, and the feedback case where each event is read under the viewBox the
- * previous event left behind.
+ * midpoint, the zoom limits, and the feedback case where events arrive under a viewBox the viewer has
+ * already moved away from before the next composition.
  */
 class PanZoomDemoTest {
     @Test
     fun a_drag_pans_the_content_with_the_pointer() {
-        val pressed = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f)))
-        val moved = reducePanZoom(pressed, pointer(SvgPointerKind.Move, POINTER, Point(110f, 105f)))
+        val frame = fullViewBox()
+        val pressed = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f), frame))
+        val moved = reducePanZoom(pressed, pointer(SvgPointerKind.Move, POINTER, Point(110f, 105f), frame))
         assertEquals(Rect(-10f, -5f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE), moved.viewBox)
     }
 
     @Test
-    fun a_wheel_zoom_keeps_the_document_point_under_the_pointer_stationary() {
-        val before = initialPanZoomState()
-        val pivot = Point(60f, 40f)
-        val screen = screenAt(pivot, before.viewBox)
-        val zoomed = reducePanZoom(before, wheel(pivot, WHEEL_DELTA))
-        assertTrue(zoomOf(zoomed.viewBox) > 1f, "scrolling up must zoom in")
-        assertNear(pivot, docAt(screen, zoomed.viewBox))
+    fun two_moves_read_under_the_same_viewBox_pan_by_the_finger_displacement_once() {
+        val frame = fullViewBox()
+        val pressed = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f), frame))
+        val first = reducePanZoom(pressed, pointer(SvgPointerKind.Move, POINTER, Point(110f, 100f), frame))
+        val second = reducePanZoom(first, pointer(SvgPointerKind.Move, POINTER, Point(120f, 100f), frame))
+        assertNear(Point(-20f, 0f), Point(second.viewBox.x, second.viewBox.y))
     }
 
     @Test
-    fun a_pinch_scales_by_the_distance_ratio_and_keeps_the_midpoint_under_the_fingers() {
-        val down = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, PINCH_LEFT))
-        val twoDown = reducePanZoom(down, pointer(SvgPointerKind.Down, OTHER_POINTER, PINCH_RIGHT))
-        val squeezed = reducePanZoom(twoDown, pointer(SvgPointerKind.Move, POINTER, PINCH_LEFT_CLOSER))
-        assertNear(Point(PINCH_RATIO, 1f), Point(zoomOf(squeezed.viewBox), 1f))
-        val midpointDoc = Point(100f, 100f)
-        assertNear(Point(90f, 100f), screenAt(midpointDoc, squeezed.viewBox))
+    fun a_wheel_zoom_keeps_the_document_point_under_the_pointer_stationary() {
+        val frame = fullViewBox()
+        val panned =
+            reducePanZoom(
+                reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f), frame)),
+                pointer(SvgPointerKind.Move, POINTER, Point(140f, 100f), frame),
+            )
+        val screen = Point(60f, 40f)
+        val zoomed = reducePanZoom(panned, wheel(docAt(screen, frame), WHEEL_DELTA, frame))
+        assertTrue(zoomOf(zoomed.viewBox) > zoomOf(panned.viewBox), "scrolling up must zoom in")
+        assertNear(docAt(screen, panned.viewBox), docAt(screen, zoomed.viewBox))
+    }
+
+    @Test
+    fun a_pinch_read_under_the_same_viewBox_scales_by_the_finger_distance_ratio() {
+        val frame = fullViewBox()
+        val down = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, PINCH_LEFT, frame))
+        val twoDown = reducePanZoom(down, pointer(SvgPointerKind.Down, OTHER_POINTER, PINCH_RIGHT, frame))
+        val leftMoved = reducePanZoom(twoDown, pointer(SvgPointerKind.Move, POINTER, PINCH_FAR_LEFT, frame))
+        val bothMoved = reducePanZoom(leftMoved, pointer(SvgPointerKind.Move, OTHER_POINTER, PINCH_FAR_RIGHT, frame))
+        assertNear(Point(PINCH_FINAL_RATIO, 1f), Point(zoomOf(bothMoved.viewBox), 1f))
+        assertNear(docAt(PINCH_MIDPOINT, frame), docAt(PINCH_MIDPOINT, bothMoved.viewBox))
     }
 
     @Test
     fun zooming_stops_at_the_limits() {
         var state = initialPanZoomState()
-        repeat(REPEAT_COUNT) { state = reducePanZoom(state, wheel(Point(100f, 100f), -WHEEL_MAX_DELTA)) }
+        repeat(REPEAT_COUNT) { state = reducePanZoom(state, wheel(Point(100f, 100f), -WHEEL_MAX_DELTA, state.viewBox)) }
         assertNear(Point(PAN_ZOOM_MAX_ZOOM, 1f), Point(zoomOf(state.viewBox), 1f))
-        repeat(REPEAT_COUNT) { state = reducePanZoom(state, wheel(Point(100f, 100f), WHEEL_MAX_DELTA)) }
+        repeat(REPEAT_COUNT) { state = reducePanZoom(state, wheel(Point(100f, 100f), WHEEL_MAX_DELTA, state.viewBox)) }
         assertNear(Point(PAN_ZOOM_MIN_ZOOM, 1f), Point(zoomOf(state.viewBox), 1f))
     }
 
     @Test
-    fun the_grabbed_point_stays_under_the_pointer_when_each_event_is_read_under_the_moved_view() {
+    fun the_grabbed_point_stays_under_the_pointer_when_each_event_is_read_under_the_viewBox_it_carries() {
+        val frame = fullViewBox()
         val start = Point(100f, 100f)
         val path = listOf(Point(130f, 90f), Point(120f, 140f), Point(60f, 60f))
-        var state = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, start))
-        val grabbed = docAt(start, initialPanZoomState().viewBox)
+        var state = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, start, frame))
+        val grabbed = docAt(start, frame)
         var physical = start
         for (next in path) {
-            val position = docAt(next, state.viewBox)
             physical = next
-            state = reducePanZoom(state, pointer(SvgPointerKind.Move, POINTER, position))
+            state = reducePanZoom(state, pointer(SvgPointerKind.Move, POINTER, docAt(next, frame), frame))
         }
         assertNear(grabbed, docAt(physical, state.viewBox))
     }
 
     @Test
     fun a_released_pointer_no_longer_pans() {
-        val pressed = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f)))
-        val released = reducePanZoom(pressed, pointer(SvgPointerKind.Up, POINTER, Point(100f, 100f)))
-        val stray = reducePanZoom(released, pointer(SvgPointerKind.Move, POINTER, Point(150f, 150f)))
+        val frame = fullViewBox()
+        val pressed = reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f), frame))
+        val released = reducePanZoom(pressed, pointer(SvgPointerKind.Up, POINTER, Point(100f, 100f), frame))
+        val stray = reducePanZoom(released, pointer(SvgPointerKind.Move, POINTER, Point(150f, 150f), frame))
         assertEquals(initialPanZoomState().viewBox, stray.viewBox)
     }
 
     @Test
     fun a_third_pointer_is_ignored_until_one_lifts() {
+        val frame = fullViewBox()
         val two =
             reducePanZoom(
-                reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, PINCH_LEFT)),
-                pointer(SvgPointerKind.Down, OTHER_POINTER, PINCH_RIGHT),
+                reducePanZoom(initialPanZoomState(), pointer(SvgPointerKind.Down, POINTER, PINCH_LEFT, frame)),
+                pointer(SvgPointerKind.Down, OTHER_POINTER, PINCH_RIGHT, frame),
             )
-        val three = reducePanZoom(two, pointer(SvgPointerKind.Down, THIRD_POINTER, Point(0f, 0f)))
+        val three = reducePanZoom(two, pointer(SvgPointerKind.Down, THIRD_POINTER, Point(0f, 0f), frame))
         assertEquals(setOf(POINTER, OTHER_POINTER), three.pointers.keys)
     }
 
     @Test
     fun the_demo_writes_the_viewbox_to_the_root_and_keeps_the_scene_nodes() {
+        val frame = fullViewBox()
         val initial = initialPanZoomDemoState()
-        val pressed = reducePanZoomDemo(initial, pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f)))
-        val moved = reducePanZoomDemo(pressed, pointer(SvgPointerKind.Move, POINTER, Point(120f, 100f)))
+        val pressed = reducePanZoomDemo(initial, pointer(SvgPointerKind.Down, POINTER, Point(100f, 100f), frame))
+        val moved = reducePanZoomDemo(pressed, pointer(SvgPointerKind.Move, POINTER, Point(120f, 100f), frame))
         assertEquals(moved.pan.viewBox, moved.edited.current.root.viewBox)
         val before = initial.edited.current.root.childNodes
         val after = moved.edited.current.root.childNodes
@@ -99,7 +117,8 @@ class PanZoomDemoTest {
 
     @Test
     fun reset_returns_the_root_to_the_full_document() {
-        val zoomed = reducePanZoomDemo(initialPanZoomDemoState(), wheel(Point(100f, 100f), -WHEEL_MAX_DELTA))
+        val frame = fullViewBox()
+        val zoomed = reducePanZoomDemo(initialPanZoomDemoState(), wheel(Point(100f, 100f), -WHEEL_MAX_DELTA, frame))
         val reset = resetPanZoomDemo(zoomed)
         assertTrue(zoomOf(zoomed.pan.viewBox) > 1f, "the zoom must have happened before the reset")
         assertEquals(fullViewBox(), reset.edited.current.root.viewBox)
@@ -110,11 +129,13 @@ class PanZoomDemoTest {
         kind: SvgPointerKind,
         pointerId: Long,
         position: Point,
+        view: Rect,
     ): SvgPointerEvent =
         SvgPointerEvent(
             kind = kind,
             pointerId = pointerId,
             position = position,
+            viewBox = view,
             hit = null,
             scrollDelta = Point(0f, 0f),
             shift = false,
@@ -123,11 +144,13 @@ class PanZoomDemoTest {
     private fun wheel(
         position: Point,
         deltaY: Float,
+        view: Rect,
     ): SvgPointerEvent =
         SvgPointerEvent(
             kind = SvgPointerKind.Scroll,
             pointerId = POINTER,
             position = position,
+            viewBox = view,
             hit = null,
             scrollDelta = Point(0f, deltaY),
             shift = false,
@@ -138,11 +161,6 @@ class PanZoomDemoTest {
         screen: Point,
         view: Rect,
     ): Point = Point(view.x + screen.x * view.width / TEST_SCREEN, view.y + screen.y * view.height / TEST_SCREEN)
-
-    private fun screenAt(
-        doc: Point,
-        view: Rect,
-    ): Point = Point((doc.x - view.x) * TEST_SCREEN / view.width, (doc.y - view.y) * TEST_SCREEN / view.height)
 
     private fun assertNear(
         expected: Point,
@@ -163,9 +181,11 @@ class PanZoomDemoTest {
         const val WHEEL_DELTA: Float = -100f
         const val WHEEL_MAX_DELTA: Float = 10_000f
         const val REPEAT_COUNT: Int = 20
-        const val PINCH_RATIO: Float = 1.5f
+        const val PINCH_FINAL_RATIO: Float = 2f
         val PINCH_LEFT: Point = Point(80f, 100f)
         val PINCH_RIGHT: Point = Point(120f, 100f)
-        val PINCH_LEFT_CLOSER: Point = Point(60f, 100f)
+        val PINCH_FAR_LEFT: Point = Point(60f, 100f)
+        val PINCH_FAR_RIGHT: Point = Point(140f, 100f)
+        val PINCH_MIDPOINT: Point = Point(100f, 100f)
     }
 }
