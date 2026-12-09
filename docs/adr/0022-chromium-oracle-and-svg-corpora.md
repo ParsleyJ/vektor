@@ -79,6 +79,9 @@ them via the ratchet in `ORACLE_PIN.md`.
 The decisions above are kept as written; the state has since moved on:
 
 - There are now **three** vendored corpora: `charm/`, `wpt/` and `wikimedia/`.
+- The [corpus source list](../../vektor-render/test-resources/corpus/README.md) includes
+  the W3C SVG 1.1 Second Edition Test Suite as an external reference only. No W3C suite
+  files are vendored; the existing `wpt/` and `wikimedia/` sets are not expanded.
 - Floors are **enforced** (`ENFORCE_FLOORS = true` in all three corpus tests), superseding
   Decision 3's advisory phase.
 - `wikimedia/` is drawn from Commons Category:Valid SVG, CC0 / public domain only,

@@ -13,6 +13,17 @@ Unlike the resvg suite, these PNGs are **committed** (not submodule-fetched), so
 | `charm/` | [charm-icons](https://github.com/jaynewey/charm-icons) | MIT | breadth — real-world line icons | `square:256` |
 | `wpt/` | [web-platform-tests](https://github.com/web-platform-tests/wpt) `/svg` | BSD-3 | diagnostic — one feature per file | intrinsic, ≥128 |
 | `wikimedia/` | [Commons Category:Valid SVG](https://commons.wikimedia.org/wiki/Category:Valid_SVG) | CC0 / public domain | breadth — real-world maps, diagrams, illustrations | intrinsic, ≥128 |
+| W3C SVG 1.1 | [SVG 1.1 Second Edition Test Suite](https://www.w3.org/Graphics/SVG/Test/20110816/) (16 August 2011) | W3C Document License; “All Rights Reserved” notice (see below) | external conformance reference | — |
+
+The [W3C suite file header](https://www.w3.org/Graphics/SVG/Test/20110816/svg/animate-elem-02-t.svg)
+carries an “All Rights Reserved” notice, also present in the corresponding
+[WPT `svg/import` copy](https://github.com/web-platform-tests/wpt/blob/master/svg/import/animate-elem-02-t-manual.svg).
+The [W3C suite overview](https://www.w3.org/Graphics/SVG/WG/wiki/Test_Suite_Overview#Test_Development)
+identifies the W3C Document License; the [2002 version](https://www.w3.org/copyright/document-license-2002/)
+grants no right to create derivatives under the licence itself. This is the recorded
+licensing reason for keeping the suite reference-only: no W3C suite files are vendored.
+The 2026-12-06 maintainer ruling keeps the `wpt/` slice as is; the existing
+`wikimedia/` fixtures are also retained without additions.
 
 ## Provenance / modifications
 
@@ -36,11 +47,8 @@ Unlike the resvg suite, these PNGs are **committed** (not submodule-fetched), so
 Floors are pinned from a measured VeKTor build and enforced — see
 `tools/oracle/ORACLE_PIN.md` (§ Floors: pinned and enforced).
 
-## Considered, not vendored
+## Other sources considered, not vendored
 
-- **W3C SVG 1.1 test suite** (also `svg/import` in web-platform-tests): files carry a W3C
-  "All Rights Reserved" / no-derivatives notice. The `wpt/` slice stays as it is and is
-  not widened (maintainer ruling 2026-12-06).
 - **Wikimedia Commons Category:Large_SVG_files**: superseded by Category:Valid SVG.
 - **KDE oxygen-icons**: not vendored; no decision recorded (LGPL licence, to be verified
   from the tarball's COPYING files before any use).
