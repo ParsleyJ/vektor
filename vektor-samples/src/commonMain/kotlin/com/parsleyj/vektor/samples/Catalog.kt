@@ -465,6 +465,44 @@ internal object Catalog {
                         ),
                     ),
             ),
+            ExampleGroup(
+                name = "Animated",
+                entries =
+                    persistentListOf(
+                        CustomExample(
+                            title = "Spinner loader",
+                            description =
+                                "A dashed arc ring rotated by a group transform while its " +
+                                    "stroke-dashoffset crawls, plus a centre dot whose radius pulses: " +
+                                    "per-frame set() on transform, style and geometry.",
+                            content = { SpinnerDemo() },
+                        ),
+                        CustomExample(
+                            title = "Morphing blob",
+                            description =
+                                "A closed path whose control points wobble on their own phases, " +
+                                    "filled with a linear gradient whose stop colours shift: the path " +
+                                    "data and the gradient node are replaced each frame.",
+                            content = { MorphingBlobDemo() },
+                        ),
+                        CustomExample(
+                            title = "Orbit & hierarchy",
+                            description =
+                                "Earth orbits the sun and carries its own moon group; mars orbits " +
+                                    "separately. Each body moves only through its parent's rotation, " +
+                                    "so moving a parent moves its children. A slider sets the speed.",
+                            content = { OrbitHierarchyDemo() },
+                        ),
+                        CustomExample(
+                            title = "Animated drop shadow",
+                            description =
+                                "A drop-shadowed circle bobs up and down while its shadow offset and " +
+                                    "blur follow its height: mutating a filter primitive re-renders the " +
+                                    "effect from the live document.",
+                            content = { AnimatedFilterDemo() },
+                        ),
+                    ),
+            ),
         )
 
     /**
