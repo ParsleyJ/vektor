@@ -12,6 +12,13 @@ class SvgSourceBoxTest {
     }
 
     @Test
+    fun source_is_one_element_per_line_indented_by_nesting() {
+        val lines = buildPlaygroundDocument().toSvgSource().lines()
+        assertTrue(lines.size > 1)
+        assertTrue(lines.drop(1).any { it.startsWith("  <") })
+    }
+
+    @Test
     fun source_follows_a_document_edit() {
         val before = buildPlaygroundDocument().toSvgSource()
         val after = buildPlaygroundDocument().withStrokeWidth(8f).toSvgSource()

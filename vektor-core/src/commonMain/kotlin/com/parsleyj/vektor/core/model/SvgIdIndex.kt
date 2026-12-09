@@ -1,0 +1,59 @@
+package com.parsleyj.vektor.core.model
+
+/** One node's SVG `id` string, paired with the node's [NodeId]. */
+internal class SvgIdEntry(
+    internal val svgId: String,
+    internal val nodeId: NodeId,
+)
+
+/**
+ * The first-occurrence-wins index from SVG `id` string to [NodeId], built lazily per document.
+ * It stores ids, not nodes, so an edit that keeps the ids in place can share it unchanged.
+ */
+internal fun svgIdIndexOf(root: SvgSvg): Map<String, NodeId> =
+    buildMap {
+        for (entry in svgIdEntriesOf(root)) {
+            if (entry.svgId !in this) {
+                put(entry.svgId, entry.nodeId)
+            }
+        }
+    }
+
+/** Every node in the subtree of [node] (itself included) that carries an SVG id, in document order. */
+internal fun svgIdEntriesOf(node: SvgNode): List<SvgIdEntry> {
+    val entries = mutableListOf<SvgIdEntry>()
+    collectSvgIdEntries(node, entries)
+    return entries
+}
+
+private fun collectSvgIdEntries(
+    node: SvgNode,
+    entries: MutableList<SvgIdEntry>,
+) {
+    node.id?.let { svgId -> entries += SvgIdEntry(svgId, node.nodeId) }
+    node.asContainerOrNull()?.children?.forEach { child -> collectSvgIdEntries(child, entries) }
+}
+
+/**
+ * The id index of a document whose subtree [removed] was replaced by the subtree [added] at the
+ * same position (a removal passes no [added], an append passes no [removed]).
+ *
+ * Ids are re-pointed in place when both subtrees carry the same ids in the same order, which is
+ * the case for a replacement with the same ids and for id-free subtrees. Any other change falls
+ * back to a fresh lazy index over [newRoot].
+ */
+internal fun carriedSvgIdIndex(
+    old: Lazy<Map<String, NodeId>>,
+    removed: List<SvgIdEntry>,
+    added: List<SvgIdEntry>,
+    newRoot: SvgSvg,
+): Lazy<Map<String, NodeId>> {
+    val sameIds = removed.map { it.svgId } == added.map { it.svgId }
+    val remap: Map<NodeId, NodeId> = removed.zip(added) { before, after -> before.nodeId to after.nodeId }.toMap()
+    return when {
+        !sameIds -> lazy { svgIdIndexOf(newRoot) }
+        remap.isEmpty() -> old
+        old.isInitialized() -> lazyOf(old.value.mapValues { entry -> remap[entry.value] ?: entry.value })
+        else -> lazy { svgIdIndexOf(newRoot) }
+    }
+}

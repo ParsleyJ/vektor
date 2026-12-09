@@ -233,7 +233,7 @@ internal class InliningExpandUses : ExpandUses {
             return null
         }
         val target =
-            doc.elementsById[refId] ?: run {
+            doc.nodeById(refId) ?: run {
                 onIssue.report(
                     SvgIssue(Severity.Warning, "unresolved use href '#$refId'; node dropped", source = null),
                 )

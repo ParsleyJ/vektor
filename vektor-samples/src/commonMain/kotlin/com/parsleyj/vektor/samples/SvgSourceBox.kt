@@ -5,10 +5,11 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.writeSvg
 
 /**
- * The SVG text of this document as the library's writer serialises it. Content the writer
- * cannot express is left out of the text (its issues are not shown here).
+ * The SVG text of this document as the library's writer serialises it, re-indented one element
+ * per line. Content the writer cannot express is left out of the text (its issues are not shown
+ * here).
  */
-internal fun SvgDocument.toSvgSource(): String = writeSvg(this).svg
+internal fun SvgDocument.toSvgSource(): String = prettyPrintSvg(writeSvg(this).svg)
 
 /**
  * A collapsed-by-default "Show source" box for a demo: expanded, it shows [document] as

@@ -1,0 +1,62 @@
+package com.parsleyj.vektor.samples
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Unit tests for [prettyPrintSvg], the readable re-indentation of the writer's one-line output. */
+class SvgPrettyPrintTest {
+    @Test
+    fun nested_groups_are_indented_one_element_per_line() {
+        val svg = """<svg><g><g><rect x="1"/></g><circle r="2"/></g></svg>"""
+        val expected =
+            """
+            <svg>
+              <g>
+                <g>
+                  <rect x="1"/>
+                </g>
+                <circle r="2"/>
+              </g>
+            </svg>
+            """.trimIndent()
+        assertEquals(expected, prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun text_content_and_its_subtree_stay_on_one_line_untouched() {
+        val svg = """<svg><g><text x="1">Hi <tspan> there</tspan></text></g></svg>"""
+        val expected =
+            """
+            <svg>
+              <g>
+                <text x="1">Hi <tspan> there</tspan></text>
+              </g>
+            </svg>
+            """.trimIndent()
+        assertEquals(expected, prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun escaped_angle_brackets_in_text_do_not_open_tags() {
+        val svg = """<svg><text>a &lt;b&gt; c</text></svg>"""
+        assertEquals("<svg>\n  <text>a &lt;b&gt; c</text>\n</svg>", prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun quoted_attribute_values_with_a_gt_character_stay_in_their_tag() {
+        val svg = """<svg><path d="M0 0 L1 1"/><g data-x="a>b"/></svg>"""
+        assertEquals("<svg>\n  <path d=\"M0 0 L1 1\"/>\n  <g data-x=\"a>b\"/>\n</svg>", prettyPrintSvg(svg))
+    }
+
+    @Test
+    fun pretty_printing_is_idempotent() {
+        val once = prettyPrintSvg("""<svg><g><rect/><g><text>x</text></g></g></svg>""")
+        assertEquals(once, prettyPrintSvg(once))
+    }
+
+    @Test
+    fun pretty_printing_a_built_document_is_idempotent() {
+        val once = buildPlaygroundDocument().toSvgSource()
+        assertEquals(once, prettyPrintSvg(once))
+    }
+}
