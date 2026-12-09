@@ -129,4 +129,100 @@ class EffectLayerGeometryTest {
             "recordDy and compositeDy must sum to zero",
         )
     }
+
+    // -------------------------------------------------------------------------
+    // Device scale: scale 1 is the pre-device-resolution result.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `explicit scale 1 equals the default geometry`() {
+        val bounds = Rect(x = 30f, y = 50f, width = 100.5f, height = 80f)
+
+        assertEquals(effectLayerGeometry(bounds), effectLayerGeometry(bounds, scaleX = 1f, scaleY = 1f))
+    }
+
+    @Test
+    fun `scale 3 gives 3x bitmap size and keeps the user-unit offsets`() {
+        val bounds = Rect(x = 30f, y = 50f, width = 100f, height = 80f)
+        val geom = effectLayerGeometry(bounds, scaleX = 3f, scaleY = 3f)
+
+        assertEquals(300, geom.bitmapWidth, "bitmapWidth must be 3 × ceil(100)")
+        assertEquals(240, geom.bitmapHeight, "bitmapHeight must be 3 × ceil(80)")
+        assertEquals(-30f, geom.recordDx, "recordDx stays in user units")
+        assertEquals(-50f, geom.recordDy, "recordDy stays in user units")
+        assertEquals(30f, geom.compositeDx, "compositeDx stays in user units")
+        assertEquals(50f, geom.compositeDy, "compositeDy stays in user units")
+        assertEquals(3f, geom.scaleX, "scaleX must be the requested device scale")
+        assertEquals(3f, geom.scaleY, "scaleY must be the requested device scale")
+    }
+
+    @Test
+    fun `fractional scaled extent rounds up to whole device pixels`() {
+        val bounds = Rect(x = 0f, y = 0f, width = 20.3f, height = 15.9f)
+        val geom = effectLayerGeometry(bounds, scaleX = 2f, scaleY = 2f)
+
+        assertEquals(41, geom.bitmapWidth, "bitmapWidth must ceil 20.3 × 2 = 40.6 to 41")
+        assertEquals(32, geom.bitmapHeight, "bitmapHeight must ceil 15.9 × 2 = 31.8 to 32")
+    }
+
+    @Test
+    fun `anisotropic scale gives independent axis sizes`() {
+        val bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f)
+        val geom = effectLayerGeometry(bounds, scaleX = 2f, scaleY = 4f)
+
+        assertEquals(20, geom.bitmapWidth, "bitmapWidth follows scaleX")
+        assertEquals(40, geom.bitmapHeight, "bitmapHeight follows scaleY")
+    }
+
+    @Test
+    fun `non-finite or non-positive scale falls back to 1`() {
+        val bounds = Rect(x = 0f, y = 0f, width = 10f, height = 10f)
+
+        assertEquals(1f, effectLayerGeometry(bounds, scaleX = Float.NaN, scaleY = 0f).scaleX)
+        assertEquals(1f, effectLayerGeometry(bounds, scaleX = -2f, scaleY = Float.POSITIVE_INFINITY).scaleY)
+    }
+
+    // -------------------------------------------------------------------------
+    // Cap: upscaling is limited by the edge and area bounds; scale 1 never is.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `cap limits the scale so the edge and area bounds hold`() {
+        // 2048 × 1024 user units: the edge cap gives 2, the area cap gives 2.
+        val bounds = Rect(x = 0f, y = 0f, width = 2048f, height = 1024f)
+        val geom = effectLayerGeometry(bounds, scaleX = 100f, scaleY = 100f)
+
+        assertEquals(2f, geom.scaleX, "scaleX must be clamped to the cap")
+        assertEquals(2f, geom.scaleY, "scaleY must be clamped to the cap")
+        assertEquals(4096, geom.bitmapWidth, "bitmapWidth must be at the edge cap")
+        assertEquals(2048, geom.bitmapHeight, "bitmapHeight must be at the edge cap")
+    }
+
+    @Test
+    fun `layer already over the cap at scale 1 keeps scale 1`() {
+        val bounds = Rect(x = 0f, y = 0f, width = 10000f, height = 10000f)
+        val geom = effectLayerGeometry(bounds, scaleX = 2f, scaleY = 2f)
+
+        assertEquals(1f, geom.scaleX, "cap never drops below 1")
+        assertEquals(10000, geom.bitmapWidth, "scale-1 size must be unchanged")
+    }
+
+    // -------------------------------------------------------------------------
+    // Pure helpers: canvas axis lengths and user-unit to device conversion.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `canvas axis scale is the length of the transformed unit vector`() {
+        assertEquals(5f, canvasAxisScale(3f, 4f), "a (3,4) column has length 5")
+        assertEquals(1f, canvasAxisScale(1f, 0f), "an identity column has length 1")
+    }
+
+    @Test
+    fun `user-unit lengths convert per axis and isotropically`() {
+        val geom = effectLayerGeometry(Rect(x = 0f, y = 0f, width = 10f, height = 10f), scaleX = 2f, scaleY = 8f)
+
+        assertEquals(3f, geom.deviceX(1.5f), "deviceX multiplies by scaleX")
+        assertEquals(12f, geom.deviceY(1.5f), "deviceY multiplies by scaleY")
+        assertEquals(8f, geom.deviceIsotropic(2f), "deviceIsotropic uses sqrt(scaleX * scaleY) = 4")
+    }
 }
