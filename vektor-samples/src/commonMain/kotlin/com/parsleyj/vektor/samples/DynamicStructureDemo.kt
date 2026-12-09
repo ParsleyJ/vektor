@@ -142,6 +142,7 @@ internal fun DynamicStructureDemo() {
     val doc: SvgDocument = state.edited.current
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
         ReactiveCanvas(doc)
+        SvgSourceBox(doc)
         Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
             Button(onClick = { state = state.addCircle() }) { Text(ADD_LABEL) }
             OutlinedButton(onClick = { state = state.removeLast() }) { Text(REMOVE_LABEL) }

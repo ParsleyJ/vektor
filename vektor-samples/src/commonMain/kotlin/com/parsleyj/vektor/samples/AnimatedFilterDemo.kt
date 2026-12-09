@@ -59,6 +59,7 @@ internal fun AnimatedFilterDemo() {
     }
     Column(verticalArrangement = Arrangement.spacedBy(ANIMATED_CONTROL_GAP_DP.dp)) {
         AnimatedCanvas(scene.doc)
+        SvgSourceBox(scene.doc)
         PlayPauseButton(playing = playing) { playing = !playing }
     }
 }

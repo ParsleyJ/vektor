@@ -123,28 +123,31 @@ internal fun AttributeInspectorDemo() {
     val shapes = remember { inspectedShapes() }
     var focused by remember { mutableStateOf(0) }
     val shape = shapes[focused]
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        ReactiveCanvas(doc, modifier = Modifier.weight(1f))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(INSPECT_COLUMN_GAP_DP.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(INSPECT_FIELD_GAP_DP.dp)) {
-                shapes.forEachIndexed { index, candidate ->
-                    SelectableChip(label = candidate.label, selected = index == focused) { focused = index }
+            ReactiveCanvas(doc, modifier = Modifier.weight(1f))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(INSPECT_COLUMN_GAP_DP.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(INSPECT_FIELD_GAP_DP.dp)) {
+                    shapes.forEachIndexed { index, candidate ->
+                        SelectableChip(label = candidate.label, selected = index == focused) { focused = index }
+                    }
                 }
-            }
-            key(shape.label) {
-                for (field in shape.fields) {
-                    InspectorNumberField(field = field, value = field.read(doc)) { typed ->
-                        doc = field.write(doc, typed)
+                key(shape.label) {
+                    for (field in shape.fields) {
+                        InspectorNumberField(field = field, value = field.read(doc)) { typed ->
+                            doc = field.write(doc, typed)
+                        }
                     }
                 }
             }
         }
+        SvgSourceBox(doc)
     }
 }
 

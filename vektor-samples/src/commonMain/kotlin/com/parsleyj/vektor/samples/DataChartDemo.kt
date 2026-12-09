@@ -194,6 +194,7 @@ internal fun DataChartDemo() {
     }
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
         ReactiveCanvas(doc)
+        SvgSourceBox(doc)
         Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
             for (index in 0 until CHART_BAR_COUNT) {
                 SelectableChip(label = "$CHART_BAR_LABEL ${index + 1}", selected = index == selectedBar) {

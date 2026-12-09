@@ -104,6 +104,7 @@ internal fun StylePlaygroundDemo() {
     val style = doc.get(PLAYGROUND_RECT_ID, Attributes.Style)
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
         ReactiveCanvas(doc)
+        SvgSourceBox(doc)
         SwatchRow(label = FILL_LABEL) { picked -> state = state.edit { it.withFill(picked.paint) } }
         SwatchRow(label = STROKE_LABEL) { picked -> state = state.edit { it.withStroke(picked.paint) } }
         LabeledSlider(
