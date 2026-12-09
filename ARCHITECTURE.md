@@ -116,7 +116,8 @@ All leaf constructors are `internal` — you *cannot* `SvgRect(...)` directly;
 construction goes through `Build` (see the friend-path seam below). Each node
 type exposes typed attribute **lenses** (`SvgCircle.R`, `SvgRect.Width`, …) used
 by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
-`SvgEdits.kt`, backed by `internal` copy kernels in `SvgDocument.kt`).
+`SvgEdits.kt`, plus `doc.move` and its reorder wrappers in `SvgReorder.kt`,
+backed by `internal` copy kernels in `SvgDocument.kt`).
 
 ### 3. Projection — `vektor-core/projection`
 

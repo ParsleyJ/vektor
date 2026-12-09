@@ -4989,6 +4989,8 @@ final object com.parsleyj.vektor.core.model/Attributes { // com.parsleyj.vektor.
     final fun data(kotlin/String): com.parsleyj.vektor.core.model/Attribute<com.parsleyj.vektor.core.model/SvgNode, kotlin/String?> // com.parsleyj.vektor.core.model/Attributes.data|data(kotlin.String){}[0]
 }
 
+final val com.parsleyj.vektor.core.model/childNodes // com.parsleyj.vektor.core.model/childNodes|@com.parsleyj.vektor.core.model.SvgNode{}childNodes[0]
+    final fun (com.parsleyj.vektor.core.model/SvgNode).<get-childNodes>(): kotlin.collections/List<com.parsleyj.vektor.core.model/SvgNode> // com.parsleyj.vektor.core.model/childNodes.<get-childNodes>|<get-childNodes>@com.parsleyj.vektor.core.model.SvgNode(){}[0]
 final val com.parsleyj.vektor.core.model/pages // com.parsleyj.vektor.core.model/pages|@com.parsleyj.vektor.core.model.SvgDocument{}pages[0]
     final fun (com.parsleyj.vektor.core.model/SvgDocument).<get-pages>(): kotlin.collections/List<com.parsleyj.vektor.core.model/SvgPage> // com.parsleyj.vektor.core.model/pages.<get-pages>|<get-pages>@com.parsleyj.vektor.core.model.SvgDocument(){}[0]
 final val com.parsleyj.vektor.core.style/presentationPropertyNames // com.parsleyj.vektor.core.style/presentationPropertyNames|@com.parsleyj.vektor.core.style.Style.Companion{}presentationPropertyNames[0]

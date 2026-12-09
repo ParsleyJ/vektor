@@ -2,11 +2,14 @@ package com.parsleyj.vektor
 
 import com.parsleyj.vektor.core.model.Attribute
 import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgContainer
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.model.appendInternal
 import com.parsleyj.vektor.core.model.getAttrInternal
+import com.parsleyj.vektor.core.model.indexInParentInternal
 import com.parsleyj.vektor.core.model.nodeIdForSvgId
+import com.parsleyj.vektor.core.model.parentContainerInternal
 import com.parsleyj.vektor.core.model.removeInternal
 import com.parsleyj.vektor.core.model.replaceInternal
 import com.parsleyj.vektor.core.model.setAttrInternal
@@ -106,3 +109,15 @@ public fun SvgDocument.replace(
     nodeId: NodeId,
     new: SvgNode,
 ): SvgDocument = replaceInternal(nodeId, new)
+
+/**
+ * The container that holds the node at [nodeId], or `null` when [nodeId] is
+ * the root or is not in the document.
+ */
+public fun SvgDocument.parentOf(nodeId: NodeId): SvgContainer? = parentContainerInternal(nodeId)
+
+/**
+ * Zero-based position of the node at [nodeId] among its parent's children, or
+ * `null` when [nodeId] is the root or is not in the document.
+ */
+public fun SvgDocument.indexInParent(nodeId: NodeId): Int? = indexInParentInternal(nodeId)

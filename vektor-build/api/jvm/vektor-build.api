@@ -88,10 +88,20 @@ public final class com/parsleyj/vektor/SvgEditsKt {
 	public static final fun append--D8HrKw (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/core/model/SvgNode;)Lcom/parsleyj/vektor/core/model/SvgDocument;
 	public static final fun get (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/Attribute;)Ljava/lang/Object;
 	public static final fun get--D8HrKw (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/core/model/Attribute;)Ljava/lang/Object;
+	public static final fun indexInParent-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Ljava/lang/Integer;
+	public static final fun parentOf-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Lcom/parsleyj/vektor/core/model/SvgContainer;
 	public static final fun remove-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Lcom/parsleyj/vektor/core/model/SvgDocument;
 	public static final fun replace--D8HrKw (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/core/model/SvgNode;)Lcom/parsleyj/vektor/core/model/SvgDocument;
 	public static final fun set (Lcom/parsleyj/vektor/core/model/SvgDocument;Ljava/lang/String;Lcom/parsleyj/vektor/core/model/Attribute;Ljava/lang/Object;)Lcom/parsleyj/vektor/core/model/SvgDocument;
 	public static final fun set-WevKlYg (Lcom/parsleyj/vektor/core/model/SvgDocument;JLcom/parsleyj/vektor/core/model/Attribute;Ljava/lang/Object;)Lcom/parsleyj/vektor/core/model/SvgDocument;
+}
+
+public final class com/parsleyj/vektor/SvgReorderKt {
+	public static final fun bringToFront-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public static final fun lower-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public static final fun move-Qwk7FQU (Lcom/parsleyj/vektor/core/model/SvgDocument;JJI)Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public static final fun raise-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Lcom/parsleyj/vektor/core/model/SvgDocument;
+	public static final fun sendToBack-pBT7xP8 (Lcom/parsleyj/vektor/core/model/SvgDocument;J)Lcom/parsleyj/vektor/core/model/SvgDocument;
 }
 
 public final class com/parsleyj/vektor/build/AnglesKt {
