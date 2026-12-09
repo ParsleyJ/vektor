@@ -5,10 +5,14 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.geometry.viewBoxFit
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ExpandUses
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
 import com.parsleyj.vektor.core.projection.ProjectGeometry
 import com.parsleyj.vektor.core.projection.Renderable
 import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.ToCanvas
 import com.parsleyj.vektor.core.projection.ViewportBucket
 import com.parsleyj.vektor.core.style.CascadeStyle
@@ -89,6 +93,29 @@ public open class VektorPipeline internal constructor(
     }
 
     /**
+     * Measures [document]'s content in **user (viewBox) space** by unioning the
+     * stroke-aware bounds from this pipeline's [renderTree], mapped through
+     * the projected nodes' CTMs. Projection runs without slots or viewport culling.
+     *
+     * [TextLike] nodes contribute a glyph-less estimate only: core cannot measure
+     * glyphs, so the bounds may under-report text extents.
+     *
+     * @param document The document to project and measure.
+     * @return The projected content bounds, or `Rect(0, 0, 0, 0)` for an empty document.
+     */
+    public fun intrinsicBounds(document: SvgDocument): Rect =
+        renderTree(document).fold(Rect(0f, 0f, 0f, 0f)) { acc, renderable ->
+            val mapped = mappedBounds(renderable)
+            if (acc.isEmpty) {
+                mapped
+            } else if (mapped.isEmpty) {
+                acc
+            } else {
+                acc.union(mapped)
+            }
+        }
+
+    /**
      * Maps the viewBox-space [tree] into canvas space by applying [fit].
      *
      * The complement to [renderTree]: call `renderTree(doc)` once per document
@@ -117,3 +144,25 @@ public open class VektorPipeline internal constructor(
         CoreKoin.koin.get(),
     )
 }
+
+/** Maps local bounds through the node's CTM, skipping empty children in each container's union. */
+private fun mappedBounds(renderable: Renderable): Rect =
+    when (renderable) {
+        is PathLike,
+        is ImageLike,
+        is TextLike,
+        is SlotMarker,
+        -> {
+            renderable.ctm.apply(renderable.localBounds)
+        }
+
+        is Container -> {
+            val childUnion =
+                renderable.children
+                    .map { mappedBounds(it) }
+                    .filterNot { it.isEmpty }
+                    .reduceOrNull(Rect::union)
+                    ?: Rect(0f, 0f, 0f, 0f)
+            renderable.ctm.apply(childUnion)
+        }
+    }

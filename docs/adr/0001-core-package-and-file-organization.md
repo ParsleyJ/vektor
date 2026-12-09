@@ -37,9 +37,9 @@ core.geometry      Point, Rect, Size, Length, Affine, PreserveAspectRatio
 core.model         SvgNode, SvgDocument, Shapes, Text, NodeId, Attribute, Gradients, Patterns, A11yNodes (SvgTitle/SvgDesc/SvgMetadata)
 core.paint         Paint, ResolvedPaint, Color, GradientResolution, PatternResolution
 core.style         Style, CascadeStyle, ResolvedStyle
-core.projection    Renderable, RenderTree (intrinsicBounds), ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
+core.projection    Renderable, ProjectGeometry, ProjectionContext, ProjectionCache, ToCanvas, ExpandUses
 core.path          PathData, PathBuild, PathBounds, PathLength, ArcGeometry
-core               (flat) Build, BuildDsl, Issues, Images, A11y, CoreKoin, VektorPipeline
+core               (flat) Build, BuildDsl, Issues, Images, A11y, CoreKoin, VektorPipeline (incl. intrinsicBounds)
 ```
 
 *Amendment (issue #292):* `core.paint.PaintResolution` was folded into the single

@@ -18,6 +18,7 @@ import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.VektorRasterizer
 import com.parsleyj.vektor.core.AssetResolver
 import com.parsleyj.vektor.core.SvgIssue
+import com.parsleyj.vektor.core.VektorPipeline
 import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
@@ -28,9 +29,6 @@ import com.parsleyj.vektor.render.reportUnresolvedFonts
  * Maps a document's viewBox extent to a Compose [Size]: returns the viewBox
  * width × height, or [Size.Unspecified] when [viewBox] is `null` (signals
  * Compose to size the painter entirely from layout constraints).
- *
- * TODO(#76): when `SvgDocument.intrinsicBounds()` lands on `main`, prefer tight
- * content bounds over the raw viewBox extent. Do NOT depend on it now.
  */
 internal fun intrinsicSizeOf(viewBox: Rect?): Size = viewBox?.let { Size(it.width, it.height) } ?: Size.Unspecified
 
@@ -88,9 +86,8 @@ private class SvgPainter(
  * **Slots are not supported** through this path — a [Painter] has no
  * composition to overlay into. Use `Vektor` directly for slot dispatch.
  *
- * **Intrinsic size is the raw viewBox extent today.** Once `#76`
- * (`SvgDocument.intrinsicBounds()`) lands on `main`, this will tighten to the
- * actual content bounds, which may be smaller than the viewBox.
+ * Use [VektorPipeline.intrinsicBounds] to measure projected content separately
+ * from the painter's viewBox-based intrinsic size.
  *
  * @param document the parsed SVG model to render.
  * @param contentScale how the document's viewBox is scaled to fit the available

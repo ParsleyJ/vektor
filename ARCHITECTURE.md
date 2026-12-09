@@ -121,7 +121,9 @@ by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 ### 3. Projection — `vektor-core/projection`
 
 Entry: `VektorPipeline.renderTree(document, ...)` in `VektorPipeline.kt` (class
-`VektorPipeline`, called through its `Default` companion). The engine is
+`VektorPipeline`, called through its `Default` companion or an injected instance).
+`pipeline.intrinsicBounds(document)` measures that same instance's projected
+content in viewBox space, without slots or viewport culling. The engine is
 `BasicShapesProjectGeometry` in `projection/ProjectGeometry.kt`, which owns only
 the *walk*: the memo cache, the recursion, and the node-type dispatch. Every
 per-concern lowering was split out (#267) into stateless collaborators that take
