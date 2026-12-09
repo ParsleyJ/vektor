@@ -120,7 +120,7 @@ private fun SvgExampleBody(example: SvgExample) {
         text = example.description,
         style = MaterialTheme.typography.bodyMedium,
     )
-    SourceSection(source = example.svg)
+    SourceSection(source = { example.svg })
 }
 
 /** Renders a [CustomExample]: its own composable body, then the description. */
@@ -135,10 +135,12 @@ private fun CustomExampleBody(example: CustomExample) {
 
 /**
  * A collapsible "Show source" panel. Tapping the header reveals the raw SVG
- * [source] in a scrollable monospace block.
+ * text returned by [source] in a scrollable monospace block. [source] is only
+ * invoked while the panel is expanded, so a collapsed panel costs nothing even
+ * when the text is expensive to produce (e.g. a live document serialisation).
  */
 @Composable
-private fun SourceSection(source: String) {
+internal fun SourceSection(source: () -> String) {
     var expanded by remember { mutableStateOf(value = false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -162,7 +164,7 @@ private fun SourceSection(source: String) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = source,
+                    text = source(),
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                     modifier =

@@ -503,6 +503,43 @@ internal object Catalog {
                         ),
                     ),
             ),
+            ExampleGroup(
+                name = "Reactive model",
+                entries =
+                    persistentListOf(
+                        CustomExample(
+                            title = "Style playground",
+                            description =
+                                "Swatches and sliders edit fill, stroke, stroke-width, opacity and rx of " +
+                                    "one rect through SvgDocument.set. The readout counts the nodes that kept " +
+                                    "their instance across the last edit: the untouched circle always does.",
+                            content = { StylePlaygroundDemo() },
+                        ),
+                        CustomExample(
+                            title = "Live attribute inspector",
+                            description =
+                                "Pick a shape and edit its attributes as text. Each valid number is written " +
+                                    "with set() as you type, so the render follows the document immediately.",
+                            content = { AttributeInspectorDemo() },
+                        ),
+                        CustomExample(
+                            title = "Dynamic structure",
+                            description =
+                                "Add, remove and bring-to-front circles in a group with append, remove and " +
+                                    "remove-then-append. Bring-to-front reuses the same node instance, and the " +
+                                    "readout shows which nodes survived each edit.",
+                            content = { DynamicStructureDemo() },
+                        ),
+                        CustomExample(
+                            title = "Data-driven chart",
+                            description =
+                                "A bar chart built from a list of numbers. Steppers and randomise change the " +
+                                    "values, and an animated transition moves only the bars whose heights change, " +
+                                    "each through set() rather than a rebuilt document.",
+                            content = { DataChartDemo() },
+                        ),
+                    ),
+            ),
         )
 
     /**

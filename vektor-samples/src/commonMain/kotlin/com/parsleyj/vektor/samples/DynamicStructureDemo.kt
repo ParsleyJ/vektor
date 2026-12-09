@@ -1,0 +1,178 @@
+package com.parsleyj.vektor.samples
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.Build
+import com.parsleyj.vektor.append
+import com.parsleyj.vektor.build.color
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.model.SvgNode
+import com.parsleyj.vektor.core.paint.Paint
+import com.parsleyj.vektor.core.style.Style
+import com.parsleyj.vektor.remove
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+private const val STACK_BASE_CSS: String = "#2f7d5b"
+private const val STACK_CIRCLE_CSS: String = "#4a90e2"
+private const val STACK_CIRCLE_STROKE_CSS: String = "#ffffff"
+private const val STACK_BASE_X: Float = 15f
+private const val STACK_BASE_Y: Float = 15f
+private const val STACK_BASE_SIZE: Float = 40f
+private const val STACK_ORIGIN: Float = 80f
+private const val STACK_STEP: Float = 34f
+private const val STACK_COLUMNS: Int = 3
+private const val STACK_CIRCLE_RADIUS: Float = 14f
+private const val STACK_CIRCLE_STROKE_WIDTH: Float = 2f
+private const val STACK_INITIAL_COUNT: Int = 3
+private const val ADD_LABEL: String = "Add circle"
+private const val REMOVE_LABEL: String = "Remove last"
+private const val FRONT_LABEL: String = "Bring to front"
+private const val CIRCLE_LABEL: String = "Circle"
+private const val NODE_COUNT_LABEL: String = "Nodes"
+
+/**
+ * The dynamic-structure state: the edited document, the id of the stack group that holds
+ * the circles, the circles' ids in paint order (last is frontmost), the selected circle and
+ * the index the next added circle takes its position from.
+ */
+internal data class StackState(
+    val edited: EditedDocument,
+    val stackId: NodeId,
+    val order: List<NodeId>,
+    val selected: NodeId?,
+    val nextIndex: Int,
+)
+
+/** The initial stack: a static base rect beside a `<g>` holding [STACK_INITIAL_COUNT] circles. */
+internal fun buildStackState(): StackState {
+    val circles: List<SvgNode> = List(STACK_INITIAL_COUNT) { index -> stackCircle(index) }
+    val base =
+        Build.rect(
+            x = STACK_BASE_X,
+            y = STACK_BASE_Y,
+            width = STACK_BASE_SIZE,
+            height = STACK_BASE_SIZE,
+            style = Style(fill = Paint.Solid(color(STACK_BASE_CSS))),
+        )
+    val stack = Build.g(children = circles.toPersistentList())
+    val root =
+        Build.svg(
+            viewBox = Rect(0f, 0f, REACTIVE_VIEWBOX_SIZE, REACTIVE_VIEWBOX_SIZE),
+            children = persistentListOf<SvgNode>(base, stack),
+        )
+    val doc = Build.document(root)
+    return StackState(
+        edited = EditedDocument(previous = doc, current = doc),
+        stackId = stack.nodeId,
+        order = circles.map { it.nodeId },
+        selected = null,
+        nextIndex = STACK_INITIAL_COUNT,
+    )
+}
+
+/** Appends a new circle to the top of the stack. */
+internal fun StackState.addCircle(): StackState {
+    val circle = stackCircle(nextIndex)
+    return copy(
+        edited = edited.edit { doc -> doc.append(stackId, circle) },
+        order = order + circle.nodeId,
+        nextIndex = nextIndex + 1,
+    )
+}
+
+/** Removes the last (frontmost) circle; does nothing when the stack is empty. */
+internal fun StackState.removeLast(): StackState {
+    if (order.isEmpty()) {
+        return this
+    }
+    val last = order.last()
+    val nextSelected: NodeId? =
+        if (selected == last) {
+            null
+        } else {
+            selected
+        }
+    return copy(
+        edited = edited.edit { doc -> doc.remove(last) },
+        order = order.dropLast(1),
+        selected = nextSelected,
+    )
+}
+
+/**
+ * Moves the selected circle to the front: removed and appended again as the same node
+ * instance, so it keeps its identity while its paint position changes. Does nothing when
+ * no circle is selected.
+ */
+internal fun StackState.bringToFront(): StackState {
+    val id = selected ?: return this
+    val node = edited.current.findById(id) ?: return this
+    return copy(
+        edited = edited.edit { doc -> doc.remove(id).append(stackId, node) },
+        order = order.filter { it != id } + id,
+    )
+}
+
+/** Selects the circle [id]. */
+internal fun StackState.select(id: NodeId): StackState = copy(selected = id)
+
+/**
+ * **Dynamic structure** demo: add, remove and bring-to-front circles in a group through
+ * `append`, `remove` and remove-then-append. The readout counts the nodes that kept their
+ * instance across the last edit, so a reused circle or the base rect is visible as shared.
+ */
+@Composable
+internal fun DynamicStructureDemo() {
+    var state by remember { mutableStateOf(buildStackState()) }
+    val doc: SvgDocument = state.edited.current
+    Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+        ReactiveCanvas(doc)
+        SvgSourceBox(doc)
+        Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+            Button(onClick = { state = state.addCircle() }) { Text(ADD_LABEL) }
+            OutlinedButton(onClick = { state = state.removeLast() }) { Text(REMOVE_LABEL) }
+            OutlinedButton(onClick = { state = state.bringToFront() }) { Text(FRONT_LABEL) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
+            state.order.forEachIndexed { index, id ->
+                SelectableChip(label = "$CIRCLE_LABEL ${index + 1}", selected = state.selected == id) {
+                    state = state.select(id)
+                }
+            }
+        }
+        IdentityReadout(
+            shared = doc.sharedNodeCount(state.edited.previous),
+            total = doc.nodeList().size,
+        )
+        Text(text = "$NODE_COUNT_LABEL: ${doc.nodeList().size}", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A circle for paint slot [index], laid out on a small grid so overlaps show paint order. */
+private fun stackCircle(index: Int): SvgCircle =
+    Build.circle(
+        cx = STACK_ORIGIN + (index % STACK_COLUMNS) * STACK_STEP,
+        cy = STACK_ORIGIN + (index / STACK_COLUMNS) * STACK_STEP,
+        r = STACK_CIRCLE_RADIUS,
+        style =
+            Style(
+                fill = Paint.Solid(color(STACK_CIRCLE_CSS)),
+                stroke = Paint.Solid(color(STACK_CIRCLE_STROKE_CSS)),
+                strokeWidth = STACK_CIRCLE_STROKE_WIDTH,
+            ),
+    )
