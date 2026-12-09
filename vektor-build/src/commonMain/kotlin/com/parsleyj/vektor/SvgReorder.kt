@@ -62,10 +62,9 @@ private fun SvgDocument.moveWithinParent(
     nodeId: NodeId,
     targetIndex: (index: Int, lastIndex: Int) -> Int,
 ): SvgDocument {
-    val parent =
-        requireNotNull(parentOf(nodeId)) { "cannot reorder root or unknown node: $nodeId" }
-    val index =
-        requireNotNull(indexInParent(nodeId)) { "cannot reorder root or unknown node: $nodeId" }
+    val parent = parentOf(nodeId)
+    val index = indexInParent(nodeId)
+    require(parent != null && index != null) { "cannot reorder root or unknown node: $nodeId" }
     val target = targetIndex(index, parent.children.lastIndex)
     if (target == index) {
         return this
