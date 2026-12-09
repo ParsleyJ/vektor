@@ -317,22 +317,34 @@ private class FlattenedPath {
  * Walk [data] and produce a [FlattenedPath] whose chords represent every
  * drawn segment. Mirrors the cursor-tracking convention in [pathBounds]:
  * cursor starts at (0, 0), [PathCommand.Close] resets to subpath start.
+ *
+ * With [closeSubpaths] set, every subpath also gets its implicit closing chord
+ * (back to its start point), as the fill of a subpath requires; the default keeps
+ * the open geometry used for lengths.
  */
-private fun flatten(data: PathData): FlattenedPath {
+private fun flatten(
+    data: PathData,
+    closeSubpaths: Boolean = false,
+): FlattenedPath {
     val flat = FlattenedPath()
     var cx = 0f
     var cy = 0f
     var sx = 0f
     var sy = 0f
+    var inSubpath = false
 
     for (cmd in data.commands) {
         when (cmd) {
             is PathCommand.MoveTo -> {
+                if (closeSubpaths && inSubpath) {
+                    flat.addChord(cx, cy, sx, sy)
+                }
                 flat.recordFirstMove(cmd.x, cmd.y)
                 cx = cmd.x
                 cy = cmd.y
                 sx = cmd.x
                 sy = cmd.y
+                inSubpath = true
             }
 
             is PathCommand.LineTo -> {
@@ -366,8 +378,18 @@ private fun flatten(data: PathData): FlattenedPath {
             }
         }
     }
+    if (closeSubpaths && inSubpath) {
+        flat.addChord(cx, cy, sx, sy)
+    }
     return flat
 }
+
+/**
+ * The flattened chords of this path as groups of four floats (x0, y0, x1, y1),
+ * for geometric queries such as hit testing. [closeSubpaths] adds the implicit
+ * closing chord of each subpath (see the private `flatten`).
+ */
+internal fun PathData.flattenedChords(closeSubpaths: Boolean): List<Float> = flatten(this, closeSubpaths).chords
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Curve flattening helpers — all file-level private funs, no local functions

@@ -22,6 +22,8 @@ entries under their area; don't rewrite old ones. Two entries are load-bearing
 - [0004](0004-attribute-dsls.md) — Attribute DSLs (Style / Transform / Color)
 - [0031](0031-reorder-move-and-typed-child-access.md) — `move` reorder primitive
   (keeps `NodeId`), `bringToFront`/`raise`/…, and `childNodes`/`parentOf`
+- [0032](0032-hit-testing-semantics.md) — `hitTest`/`hitTestAll` over the
+  Renderable tree: painted leaves, clips, and the stroke/text ceilings
 
 ## Model & style
 

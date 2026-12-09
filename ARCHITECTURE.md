@@ -167,6 +167,10 @@ effect specs (`RenderEffectSpec`, `FilterGraphSpec`) in `FilterSpec.kt`. This is
 the resolved "render command" form: no ids, no inheritance, no document lookups
 left.
 
+Pointer hit testing is `hitTest` / `hitTestAll` in `projection/HitTest.kt`
+(ADR-0032): it walks the same tree in reverse z-order and reports the leaf's
+`NodeId`.
+
 Every call site that walks this tree (slot/link collection, the debug
 overlay, mask-content-aware effect scanning, …) shares one traversal seam —
 `walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt` (#331)
