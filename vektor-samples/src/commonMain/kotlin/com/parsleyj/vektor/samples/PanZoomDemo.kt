@@ -7,7 +7,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.SvgPointerKind
 import com.parsleyj.vektor.core.geometry.Point
-import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgSvg
@@ -46,27 +44,17 @@ internal fun initialPanZoomDemoState(): PanZoomDemoState {
 }
 
 /**
- * The viewBox the last composition drew, in which the library reports every pointer position. It is a
- * plain holder rather than state, so writing it never triggers a recomposition; [PanZoomDemo] assigns
- * it after each composition.
- */
-internal class PanZoomFrame {
-    internal var view: Rect = fullViewBox()
-}
-
-/**
  * Pure reducer for the viewer: a press tracks its pointer, a move of a tracked pointer pans (one
  * pointer) or pinches (two), a release forgets the pointer, and a wheel scroll zooms about the
- * pointer. Each event position is in [frameView], the viewBox of the last composition, which can be
- * behind [state] when several events arrive before the next recomposition, so it is first mapped into
- * the current viewBox. The viewBox it produces is written into the document by [reducePanZoomDemo].
+ * pointer. Each event position is in the event's own [SvgPointerEvent.viewBox], which can be behind
+ * [state] when several events arrive before the next recomposition, so it is first mapped into the
+ * current viewBox. The viewBox it produces is written into the document by [reducePanZoomDemo].
  */
 internal fun reducePanZoom(
     state: PanZoomState,
-    frameView: Rect,
     event: SvgPointerEvent,
 ): PanZoomState {
-    val local = event.copy(position = remapPoint(event.position, frameView, state.viewBox))
+    val local = event.copy(position = remapPoint(event.position, event.viewBox, state.viewBox))
     return when (local.kind) {
         SvgPointerKind.Down -> pressPointer(state, local)
         SvgPointerKind.Move -> movePointer(state, local)
@@ -117,14 +105,13 @@ private fun wheelZoom(
 }
 
 /**
- * Applies a viewer event to the demo: the viewer reduces it, read under [frameView], and when the
- * viewBox changed the root is rewritten with `set`, which leaves every scene node the same instance.
+ * Applies a viewer event to the demo: the viewer reduces it, and when the viewBox changed the root
+ * is rewritten with `set`, which leaves every scene node the same instance.
  */
 internal fun reducePanZoomDemo(
     state: PanZoomDemoState,
-    frameView: Rect,
     event: SvgPointerEvent,
-): PanZoomDemoState = adoptPanZoom(state, reducePanZoom(state.pan, frameView, event))
+): PanZoomDemoState = adoptPanZoom(state, reducePanZoom(state.pan, event))
 
 /** Puts the viewer back to the whole document, dropping any pointers still tracked. */
 internal fun resetPanZoomDemo(state: PanZoomDemoState): PanZoomDemoState = adoptPanZoom(state, initialPanZoomState())
@@ -152,12 +139,9 @@ private fun adoptPanZoom(
 @Composable
 internal fun PanZoomDemo() {
     var state by remember { mutableStateOf(initialPanZoomDemoState()) }
-    val frame = remember { PanZoomFrame() }
     val doc: SvgDocument = state.edited.current
-    val composed: Rect = state.pan.viewBox
-    SideEffect { frame.view = composed }
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reducePanZoomDemo(state, frame.view, event) })
+        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reducePanZoomDemo(state, event) })
         Row(
             horizontalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp),
             verticalAlignment = Alignment.CenterVertically,

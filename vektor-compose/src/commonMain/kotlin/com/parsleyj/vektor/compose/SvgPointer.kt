@@ -55,6 +55,9 @@ public enum class SvgPointerKind {
  * @property kind what happened: press, move, release, cancel or scroll.
  * @property pointerId the Compose pointer id of the finger or mouse, so concurrent pointers stay apart.
  * @property position the pointer position in document user space, after the inverse of the content fit.
+ * @property viewBox the document-space rectangle [position] was mapped through: the viewBox the scene the
+ *   event was dispatched with used. A document without a viewBox maps pixels one to one, so it is the canvas
+ *   rectangle in pixels. Read [position] against this value, not against a viewBox from a later composition.
  * @property hit the topmost node under the pointer, or `null` when nothing is hit. See [SvgPointerKind] for how
  *   a captured pointer reports its node.
  * @property scrollDelta the raw wheel delta for a [SvgPointerKind.Scroll] event; zero for every other kind.
@@ -65,6 +68,7 @@ public data class SvgPointerEvent(
     val kind: SvgPointerKind,
     val pointerId: Long,
     val position: Point,
+    val viewBox: Rect,
     val hit: NodeId?,
     val scrollDelta: Point,
     val shift: Boolean,
@@ -225,10 +229,11 @@ internal fun Modifier.svgPointerInput(
 
 /**
  * The per-event values every changed pointer in one raw event needs: the fit that maps pixels to
- * document space, the tree to hit-test, and the Shift state.
+ * document space, the viewBox that fit is built from, the tree to hit-test, and the Shift state.
  */
 internal class PointerFrame(
     internal val fit: Affine,
+    internal val viewBox: Rect,
     internal val tree: List<Renderable>,
     internal val shift: Boolean,
 )
@@ -247,15 +252,18 @@ private fun dispatchPointerEvent(
     if (canvasSize.width <= 0 || canvasSize.height <= 0) {
         return
     }
+    val canvas = Size(canvasSize.width.toFloat(), canvasSize.height.toFloat())
     val fit =
         composeContentFit(
             viewBox = scene.viewBox,
-            canvasSize = Size(canvasSize.width.toFloat(), canvasSize.height.toFloat()),
+            canvasSize = canvas,
             contentScale = scene.contentScale,
             alignment = scene.alignment,
             layoutDirection = scene.layoutDirection,
         )
-    val frame = PointerFrame(fit = fit, tree = scene.tree, shift = event.keyboardModifiers.isShiftPressed)
+    val viewBox = scene.viewBox ?: Rect(0f, 0f, canvas.width, canvas.height)
+    val frame =
+        PointerFrame(fit = fit, viewBox = viewBox, tree = scene.tree, shift = event.keyboardModifiers.isShiftPressed)
     val scroll = event.type == PointerEventType.Scroll
     for (change in event.changes) {
         dispatchChange(change, scroll, frame, capture, emit)
@@ -278,14 +286,14 @@ private fun dispatchChange(
     if (scroll) {
         val delta = change.scrollDelta
         val hit = hitAtPointer()
-        emit(svgPointerEvent(SvgPointerKind.Scroll, pointerId, position, hit, frame.shift, Point(delta.x, delta.y)))
+        emit(svgPointerEvent(SvgPointerKind.Scroll, pointerId, position, hit, frame, Point(delta.x, delta.y)))
         if (consumesPointerChange(SvgPointerKind.Scroll, hit, change.pressed)) {
             change.consume()
         }
     } else if (change.changedToDownIgnoreConsumed()) {
-        emit(svgPointerEvent(SvgPointerKind.Down, pointerId, position, capture.onDown(pointerId, hitAtPointer()), frame.shift))
+        emit(svgPointerEvent(SvgPointerKind.Down, pointerId, position, capture.onDown(pointerId, hitAtPointer()), frame))
     } else if (change.changedToUpIgnoreConsumed()) {
-        emit(svgPointerEvent(SvgPointerKind.Up, pointerId, position, capture.onUp(pointerId, hitAtPointer), frame.shift))
+        emit(svgPointerEvent(SvgPointerKind.Up, pointerId, position, capture.onUp(pointerId, hitAtPointer), frame))
     } else if (change.positionChangedIgnoreConsumed()) {
         val hit =
             if (change.pressed) {
@@ -293,7 +301,7 @@ private fun dispatchChange(
             } else {
                 capture.onHover(pointerId, hitAtPointer)
             }
-        emit(svgPointerEvent(SvgPointerKind.Move, pointerId, position, hit, frame.shift))
+        emit(svgPointerEvent(SvgPointerKind.Move, pointerId, position, hit, frame))
         if (consumesPointerChange(SvgPointerKind.Move, hit, change.pressed)) {
             change.consume()
         }
@@ -318,14 +326,15 @@ private fun svgPointerEvent(
     pointerId: Long,
     position: Point,
     hit: NodeId?,
-    shift: Boolean,
+    frame: PointerFrame,
     scrollDelta: Point = Point(0f, 0f),
 ): SvgPointerEvent =
     SvgPointerEvent(
         kind = kind,
         pointerId = pointerId,
         position = position,
+        viewBox = frame.viewBox,
         hit = hit,
         scrollDelta = scrollDelta,
-        shift = shift,
+        shift = frame.shift,
     )

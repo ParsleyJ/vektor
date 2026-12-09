@@ -280,10 +280,47 @@ class PointerDispatchTest {
             assertTrue(scrolled != 0f, "the parent must still receive a scroll over empty space; got $scrolled")
         }
 
+    // The document swaps to a new viewBox and a press follows at once. Whether or not the prepared tree
+    // has caught up, the event's viewBox is the one its position was mapped through: a 40% press lands
+    // at 40% of that viewBox.
+    @Test
+    fun `an event carries the viewBox its position was mapped through after the document changes`() =
+        runComposeUiTest {
+            val events = mutableListOf<SvgPointerEvent>()
+            var document by mutableStateOf(oneRectDoc())
+            setContent {
+                Box(Modifier.size(100.dp).testTag("canvas")) {
+                    Vektor(
+                        document = document,
+                        modifier = Modifier.fillMaxSize(),
+                        onPointerEvent = { events += it },
+                    )
+                }
+            }
+            waitForIdle()
+            runOnIdle { document = zoomedDoc() }
+            waitForIdle()
+            onNodeWithTag("canvas").performTouchInput { click(Offset(width * 0.4f, height * 0.5f)) }
+            waitForIdle()
+
+            val down = events.first { it.kind == SvgPointerKind.Down }
+            val view = down.viewBox
+            assertEquals(Rect(0f, 0f, 50f, 50f), view, "the press must be mapped through the new viewBox")
+            assertTrue(abs(down.position.x - (view.x + 0.4f * view.width)) < 0.5f, "x of ${down.position} in $view")
+            assertTrue(abs(down.position.y - (view.y + 0.5f * view.height)) < 0.5f, "y of ${down.position} in $view")
+        }
+
     private fun oneRectDoc(): SvgDocument =
         Build.document {
             svg(viewBox = Rect(0f, 0f, 100f, 100f)) {
                 rect(x = 20f, y = 30f, width = 40f, height = 40f)
+            }
+        }
+
+    private fun zoomedDoc(): SvgDocument =
+        Build.document {
+            svg(viewBox = Rect(0f, 0f, 50f, 50f)) {
+                rect(x = 10f, y = 15f, width = 20f, height = 20f)
             }
         }
 }

@@ -149,6 +149,7 @@ class TransformHandlesDemoTest {
             kind = kind,
             pointerId = POINTER,
             position = position,
+            viewBox = fullViewBox(),
             hit = hit,
             scrollDelta = Point(0f, 0f),
             shift = false,

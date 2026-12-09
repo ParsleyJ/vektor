@@ -126,15 +126,16 @@ public final class com/parsleyj/vektor/compose/SvgPainterKt {
 
 public final class com/parsleyj/vektor/compose/SvgPointerEvent {
 	public static final field $stable I
-	public synthetic fun <init> (Lcom/parsleyj/vektor/compose/SvgPointerKind;JJLcom/parsleyj/vektor/core/model/NodeId;JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/parsleyj/vektor/compose/SvgPointerKind;JJLcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/model/NodeId;JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/parsleyj/vektor/compose/SvgPointerKind;
 	public final fun component2 ()J
 	public final fun component3-kQP9Fec ()J
-	public final fun component4-uyge5zo ()Lcom/parsleyj/vektor/core/model/NodeId;
-	public final fun component5-kQP9Fec ()J
-	public final fun component6 ()Z
-	public final fun copy-vfHXFu0 (Lcom/parsleyj/vektor/compose/SvgPointerKind;JJLcom/parsleyj/vektor/core/model/NodeId;JZ)Lcom/parsleyj/vektor/compose/SvgPointerEvent;
-	public static synthetic fun copy-vfHXFu0$default (Lcom/parsleyj/vektor/compose/SvgPointerEvent;Lcom/parsleyj/vektor/compose/SvgPointerKind;JJLcom/parsleyj/vektor/core/model/NodeId;JZILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SvgPointerEvent;
+	public final fun component4 ()Lcom/parsleyj/vektor/core/geometry/Rect;
+	public final fun component5-uyge5zo ()Lcom/parsleyj/vektor/core/model/NodeId;
+	public final fun component6-kQP9Fec ()J
+	public final fun component7 ()Z
+	public final fun copy-DBPYxlI (Lcom/parsleyj/vektor/compose/SvgPointerKind;JJLcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/model/NodeId;JZ)Lcom/parsleyj/vektor/compose/SvgPointerEvent;
+	public static synthetic fun copy-DBPYxlI$default (Lcom/parsleyj/vektor/compose/SvgPointerEvent;Lcom/parsleyj/vektor/compose/SvgPointerKind;JJLcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/model/NodeId;JZILjava/lang/Object;)Lcom/parsleyj/vektor/compose/SvgPointerEvent;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHit-uyge5zo ()Lcom/parsleyj/vektor/core/model/NodeId;
 	public final fun getKind ()Lcom/parsleyj/vektor/compose/SvgPointerKind;
@@ -142,6 +143,7 @@ public final class com/parsleyj/vektor/compose/SvgPointerEvent {
 	public final fun getPosition-kQP9Fec ()J
 	public final fun getScrollDelta-kQP9Fec ()J
 	public final fun getShift ()Z
+	public final fun getViewBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
