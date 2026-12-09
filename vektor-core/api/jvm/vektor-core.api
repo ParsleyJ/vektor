@@ -2728,6 +2728,11 @@ public final class com/parsleyj/vektor/core/projection/FilterNodeSpec {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/parsleyj/vektor/core/projection/HitTestKt {
+	public static final fun hitTest-AkPStyg (Ljava/util/List;J)Lcom/parsleyj/vektor/core/model/NodeId;
+	public static final fun hitTestAll-AkPStyg (Ljava/util/List;J)Ljava/util/List;
+}
+
 public final class com/parsleyj/vektor/core/projection/ImageLike : com/parsleyj/vektor/core/projection/Renderable {
 	public synthetic fun <init> (JLcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;FLcom/parsleyj/vektor/core/projection/ClipDefinition;ZLcom/parsleyj/vektor/core/style/ImageRendering;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (JLcom/parsleyj/vektor/core/geometry/Affine;Lcom/parsleyj/vektor/core/ImageRef;Lcom/parsleyj/vektor/core/geometry/Rect;Lcom/parsleyj/vektor/core/geometry/PreserveAspectRatio;FLcom/parsleyj/vektor/core/projection/ClipDefinition;ZLcom/parsleyj/vektor/core/style/ImageRendering;Lkotlin/jvm/internal/DefaultConstructorMarker;)V

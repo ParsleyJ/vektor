@@ -11,6 +11,10 @@ git tag and any artifact publishing happen separately.
 
 ### Changed — breaking
 
+- **`Vektor` gained `onPointerEvent`** — both overloads take a new trailing parameter
+  `onPointerEvent: ((SvgPointerEvent) -> Unit)? = null`. Source-compatible for Kotlin
+  callers, but the JVM signature changed, so Java callers and prebuilt binaries that
+  link `Vektor` must be recompiled (ADR-0033).
 - **Parsing moved to `VektorParser`** — the top-level `parse(...)` function is removed.
   Call `VektorParser.parse(...)` (the `companion object Default`) instead; the
   parameters are unchanged (#272, ADR-0030).
@@ -36,6 +40,15 @@ git tag and any artifact publishing happen separately.
   used by `text-after-edge` (#353). Vertical layout still ignores baseline offsets.
 
 ### Added — core capabilities
+
+- **Hit testing** — `hitTest` and `hitTestAll` on a projected `List<Renderable>` map a
+  document point to the topmost node under it, or to every node under it, topmost first
+  (ADR-0032). Clips gate hits; the viewport does not.
+- **Move and reorder** — move and reorder primitives plus `parentOf`, `indexInParent` and
+  `childNodes` for typed child access (#396, ADR-0031).
+- **Pointer events in Compose** — `Vektor` accepts `onPointerEvent` and reports
+  `SvgPointerEvent`s (`Down`, `Move`, `Up`, `Cancel`, `Scroll`) in document coordinates,
+  with pointer capture per pointer id (ADR-0033).
 
 - **App-supplied fonts** — pass a `FontResolver` to Compose or headless rasterization
   to match `font-family` entries in order. Unresolved named families that fall back
