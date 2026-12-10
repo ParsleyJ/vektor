@@ -38,7 +38,7 @@ public sealed interface FilterPrimitive {
      * The primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
      * §15.7.5), or `null` when none of the four attributes are present.
      * Resolved against `primitiveUnits` at projection time (see the
-     * region rules); unset components fall back to the filter region.
+     * filter region rules); unset components fall back to the filter region.
      */
     public val subregion: FilterSubregion?
 
@@ -423,7 +423,7 @@ public sealed interface FilterPrimitive {
     /**
      * `feTile`: fill this primitive's subregion by tiling the
      * INPUT's primitive subregion (SVG §15.16). The one primitive whose
-     * correctness depends entirely on subregion support (the F3 region wave):
+     * correctness depends entirely on subregion support:
      * the source tile is the input node's resolved subregion, the destination
      * is this node's own resolved subregion (each falling back to the filter
      * region when unset).

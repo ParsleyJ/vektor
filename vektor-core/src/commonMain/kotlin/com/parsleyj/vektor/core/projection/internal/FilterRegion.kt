@@ -22,11 +22,11 @@ internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 // and 15.7.5 primitive-subregion resolution it feeds.
 
 /**
- * Everything length resolution inside one filter needs (the F3 region
- * wave): the subject bbox, the viewport for `%` in user space, the
- * `primitiveUnits` mode, and the resolved explicit filter region (or
- * `null` when the filter authored none — the pre-F3 heuristic outset then
- * approximates the default region, keeping all pre-F3 floors intact).
+ * Everything length resolution inside one filter needs: the subject bbox, the
+ * viewport for `%` in user space, the `primitiveUnits` mode, and the
+ * resolved explicit filter region (or `null` when the filter authored
+ * none — the heuristic outset then
+ * approximates the default region).
  */
 internal class UnitsContext(
     internal val bbox: Rect,

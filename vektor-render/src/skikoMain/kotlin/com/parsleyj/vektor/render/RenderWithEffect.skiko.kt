@@ -139,7 +139,7 @@ internal actual fun renderWithEffect(
         // A DISABLED op (blur σ ≤ 0, morphology radius ≤ 0) is a pure
         // pass-through per SVG semantics: it must not pay the LUT round-trip
         // (and a whole-graph pass-through must stay null so the element
-        // draws unfiltered, exactly as pre-F5).
+        // draws unfiltered, exactly as before).
         val disabled = isDisabledPassThrough(node.op)
         val mixes = effect.linearRgb && !disabled && opMixesColor(node.op)
         val generates = effect.linearRgb && !disabled && opGeneratesWorkingSpace(node.op)

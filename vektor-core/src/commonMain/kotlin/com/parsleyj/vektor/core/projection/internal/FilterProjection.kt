@@ -196,7 +196,7 @@ internal object FilterProjection {
         bounds: Rect,
         graph: FilterGraphSpec,
     ): Rect {
-        // An explicit filter region (the F3 region wave) IS the layer rect —
+        // An explicit filter region IS the layer rect —
         // resvg clips the filter output to it, and so does the saveLayer the
         // renderer opens over these bounds. The heuristic outset below only
         // approximates the DEFAULT region for filters that author none.

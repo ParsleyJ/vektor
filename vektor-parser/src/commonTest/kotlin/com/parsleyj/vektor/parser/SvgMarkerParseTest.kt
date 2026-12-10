@@ -17,7 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `<marker>` element attributes, Increment 1.
+ * Parser tests for `<marker>` element attributes.
  *
  * Tests P1–P5 exercise the full set of marker attributes; P4 is the default-
  * attribute regression guard. P5 pins percent-unit preservation.

@@ -101,7 +101,7 @@ class FeFloodRenderTest {
      * source.
      *
      * FORWARD LOCK: both skiko and Android render seams implement the
-     * generator semantics. This is the crux behavior guard for the generator behavior.
+     * generator semantics. This is the behavior guard for the generator semantics.
      */
     @Test
     fun `feFlood replaces the source content with the flood color`() {

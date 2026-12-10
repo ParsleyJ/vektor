@@ -51,7 +51,7 @@ internal fun buildGraph(
     // effective subregions; a standard input (SourceGraphic/SourceAlpha)
     // anywhere makes that union the whole filter region. `null` = "the
     // whole region, nothing authored upstream" — no crop is applied, which
-    // keeps every pre-F3 fixture byte-identical. feTile's own default is
+    // keeps filters without subregions byte-identical. feTile's own default is
     // the whole region (it FILLS the region by tiling its input's tile).
     val effective = arrayOfNulls<Rect?>(primitives.size)
     for (index in primitives.indices) {

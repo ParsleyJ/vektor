@@ -95,9 +95,8 @@ class ResvgSuiteTest {
      * end-to-end and preventing silent regression of Tier-2 (text-heavy) floor tiering.
      *
      * Requires `expected.toml` to contain at least one rich entry with
-     * `text_heavy = true` and a non-empty `per_target` map (route-b
-     * closure) — e.g. a text fixture such as `text/text/simple-case.svg` promoted to
-     * a rich Tier-2 entry. The [ManifestTest] unit tests cover parse correctness;
+     * `text_heavy = true` and a non-empty `per_target` map — e.g. a text fixture such as
+     * `text/text/simple-case.svg` promoted to a rich Tier-2 entry. The [ManifestTest] unit tests cover parse correctness;
      * this test covers liveness in the real manifest.
      */
     @Test

@@ -37,7 +37,7 @@ public data class FilterGraphSpec(
     /** The lowered primitives in document order; never empty; last = output. */
     val nodes: ImmutableList<FilterNodeSpec>,
     /**
-     * The resolved user-space filter region (the F3 region wave): explicit
+     * The resolved user-space filter region: explicit
      * `x`/`y`/`width`/`height` on `<filter>` resolved against `filterUnits`,
      * or the −10%/+120% default of the subject bbox. The renderer's
      * `saveLayer` rect and the projection's bounds outset both use it; `null`
