@@ -20,6 +20,11 @@ import kotlinx.collections.immutable.toPersistentList
  *
  * Instances live behind an `internal` constructor — consumers obtain
  * an [SvgDocument] through `Build.document(...)` or by parsing.
+ *
+ * Ownership/threading: an instance is immutable — edits return a new
+ * document rather than mutating this one — so one instance may be shared
+ * and read from multiple threads (the lazily built id index is
+ * synchronized on first use); keep no mutable per-document state outside it.
  */
 public class SvgDocument internal constructor(
     /** The single `<svg>` root of the document. */
@@ -69,8 +74,9 @@ public class SvgDocument internal constructor(
     /**
      * Find a node by its SVG `id="..."` string attribute, or `null`
      * when no node carries [svgId]. Duplicated ids resolve to the
-     * first occurrence in document order. O(1) after the first call
-     * (lazy index, cached per document instance).
+     * first occurrence in document order. Cost: an O(1) index lookup
+     * plus O(depth) node resolution; the lazy index is built on the
+     * first call and cached per document instance.
      */
     public fun getElementById(svgId: String): SvgNode? = nodeById(svgId)
 
@@ -78,8 +84,8 @@ public class SvgDocument internal constructor(
      * The `<clipPath>` carrying [svgId], or `null` when no node has that id
      * OR the id maps to a non-clipPath node. The single typed resolution
      * surface for `clip-path: url(#id)` — callers branch on the `null`,
-     * never on the node's runtime type. O(1) after the first reference
-     * resolution (shares the cached [getElementById] index).
+     * never on the node's runtime type. Cost: an O(1) index lookup plus
+     * O(depth) node resolution (shares the cached [getElementById] index).
      */
     internal fun clipPathById(svgId: String): SvgClipPath? =
         when (val target = nodeById(svgId)) {
@@ -118,8 +124,9 @@ public class SvgDocument internal constructor(
      * The single typed resolution surface for `mask="url(#id)"` —
      * [MaskProjection.project] calls this; callers branch on `null`
      * (missing or wrong-type id) without inspecting the node's runtime
-     * type. O(1) after the first resolution (shares the lazy
-     * [elementsById] index; the index caches for the document's lifetime).
+     * type. Cost: an O(1) index lookup plus O(depth) node resolution
+     * (shares the lazy [elementsById] index; the index caches for the
+     * document's lifetime).
      * Mirrors [clipPathById].
      */
     internal fun maskById(svgId: String): SvgMask? =
@@ -156,11 +163,11 @@ public class SvgDocument internal constructor(
      * carries that SVG string id OR the id resolves to a non-marker node.
      *
      * The single typed resolution surface for `marker-start`/`marker-mid`/
-     * `marker-end: url(#id)` — the marker-placement stage (GREEN #185) calls
+     * `marker-end: url(#id)` — the marker-placement stage calls
      * this; callers branch on `null` (missing or wrong-type id) without
-     * inspecting the node's runtime type. O(1) after the first resolution
-     * (shares the lazy [elementsById] index; the index caches for the
-     * document's lifetime). Mirrors [maskById] / [clipPathById].
+     * inspecting the node's runtime type. Cost: an O(1) index lookup plus
+     * O(depth) node resolution (shares the lazy [elementsById] index; the
+     * index caches for the document's lifetime). Mirrors [maskById] / [clipPathById].
      */
     internal fun markerById(svgId: String): SvgMarker? =
         when (val target = nodeById(svgId)) {
@@ -195,8 +202,8 @@ public class SvgDocument internal constructor(
      * The `<filter>` carrying [svgId], or `null` when no node has that id
      * OR the id maps to a non-filter node. The single typed resolution
      * surface for `filter: url(#id)` — callers branch on the `null`,
-     * never on the node's runtime type. O(1) after the first reference
-     * resolution (shares the cached [getElementById] index). Mirrors
+     * never on the node's runtime type. Cost: an O(1) index lookup plus
+     * O(depth) node resolution (shares the cached [getElementById] index). Mirrors
      * [clipPathById] / [gradientById].
      */
     internal fun filterById(svgId: String): SvgFilter? =
@@ -226,8 +233,8 @@ public class SvgDocument internal constructor(
      * carrying [svgId], or `null` for a missing id or a non-gradient node.
      * The single typed resolution surface for `fill: url(#id)` /
      * `stroke: url(#id)` — callers branch on the `null`, never on the node's
-     * runtime type. O(1) after the first reference resolution (shares the
-     * cached [getElementById] index).
+     * runtime type. Cost: an O(1) index lookup plus O(depth) node
+     * resolution (shares the cached [getElementById] index).
      *
      * Gotcha: a `null` return CONFLATES "no such id" with "id present but not
      * a gradient". A caller that must tell the two apart (e.g. to emit
@@ -262,7 +269,8 @@ public class SvgDocument internal constructor(
      * The `<pattern>` paint server carrying [svgId], or `null` for a missing
      * id or a non-pattern node. The typed resolution surface for
      * `fill: url(#id)` / `stroke: url(#id)` when the target is a pattern —
-     * mirrors [gradientById]. O(1) after the first reference resolution.
+     * mirrors [gradientById]. Cost: an O(1) index lookup plus O(depth)
+     * node resolution.
      */
     internal fun patternById(svgId: String): SvgPattern? =
         when (val target = nodeById(svgId)) {
@@ -285,8 +293,8 @@ public class SvgDocument internal constructor(
      * The `<text>` element carrying [svgId], or `null` when no node has that
      * id OR the id maps to a non-text node. The single typed resolution
      * surface for `<tref xlink:href="#id">` — callers branch on the `null`,
-     * never on the node's runtime type. O(1) after the first reference
-     * resolution (shares the cached [getElementById] index). Mirrors
+     * never on the node's runtime type. Cost: an O(1) index lookup plus
+     * O(depth) node resolution (shares the cached [getElementById] index). Mirrors
      * [clipPathById] / [gradientById].
      */
     internal fun textById(svgId: String): SvgText? =
@@ -327,8 +335,9 @@ public class SvgDocument internal constructor(
      * surface for `<textPath xlink:href="#id">` — the text-flattening stage
      * calls this during projection (where the document id-map is available)
      * to bake the referenced geometry into the projected text model; callers
-     * branch on the `null`, never on the node's runtime type. O(1) after the
-     * first reference resolution (shares the cached [getElementById] index).
+     * branch on the `null`, never on the node's runtime type. Cost: an O(1)
+     * index lookup plus O(depth) node resolution (shares the cached
+     * [getElementById] index).
      * Mirrors [textById] (both targets are [SvgGraphic] leaves).
      *
      * Currently only `<path>` is a valid `<textPath>` reference target.

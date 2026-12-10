@@ -26,7 +26,7 @@ module declarations, not at call sites.
 
 ## Decision
 
-Rulings by ParsleyJ (#272 grill, 2026-12-05/06):
+The rulings:
 
 1. **Keep Koin, restructure it.** All declarations, injections and provisions
    happen only inside module declarations. Dependencies arrive by constructor

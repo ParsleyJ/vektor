@@ -13,7 +13,9 @@ import java.net.URI
 /** Fetches `http(s)` image bytes with the JDK's built-in URL handling. */
 class HttpAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
-        if (!href.startsWith("http://") && !href.startsWith("https://")) return null
+        if (!href.startsWith("http://") && !href.startsWith("https://")) {
+            return null
+        }
         return withContext(Dispatchers.IO) {
             runCatching {
                 URI(href).toURL().openConnection().apply {

@@ -176,8 +176,11 @@ What the cache sees:
   hashes definitions with their **own** data stripped:
 
   ```kotlin
-  if (node.data.isEmpty()) node.hashCode()
-  else node.withData(persistentMapOf()).hashCode()
+  if (node.data.isEmpty()) {
+      node.hashCode()
+  } else {
+      node.withData(persistentMapOf()).hashCode()
+  }
   ```
 
   This is sound because a definition's top-level data never reaches projection

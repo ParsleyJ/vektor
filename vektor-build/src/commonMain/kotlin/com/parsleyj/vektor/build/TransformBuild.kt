@@ -31,9 +31,12 @@ public fun transform(block: context(TransformScope) () -> Unit): Affine {
 }
 
 /**
- * Post-multiply a translation by ([tx], [ty]) onto the running transform.
+ * Shift later geometry by ([tx], [ty]) within the running transform.
  *
- * `scope.current = scope.current * Affine.translate(tx, ty)`.
+ * Intent: express a translation in declaration order inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.translate(tx, ty)` onto the running
+ * transform; [tx] and [ty] are in SVG user units. Returns nothing — the
+ * running transform held by the enclosing scope is updated.
  */
 context(scope: TransformScope)
 public fun translate(
@@ -44,9 +47,11 @@ public fun translate(
 }
 
 /**
- * Post-multiply a uniform scale by [s] onto the running transform.
+ * Scale later geometry uniformly by the dimensionless factor [s].
  *
- * `scope.current = scope.current * Affine.scale(s, s)`.
+ * Intent: express a uniform scale in declaration order inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.scale(s, s)` onto the running transform,
+ * scaling both axes about the origin by [s]. Returns nothing.
  */
 context(scope: TransformScope)
 public fun scale(s: Float) {
@@ -54,9 +59,11 @@ public fun scale(s: Float) {
 }
 
 /**
- * Post-multiply an axis-aligned scale by ([sx], [sy]) onto the running transform.
+ * Scale later geometry by the dimensionless factors ([sx], [sy]) per axis.
  *
- * `scope.current = scope.current * Affine.scale(sx, sy)`.
+ * Intent: express a non-uniform, axis-aligned scale inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.scale(sx, sy)` onto the running
+ * transform, scaling about the origin. Returns nothing.
  */
 context(scope: TransformScope)
 public fun scale(
@@ -67,10 +74,12 @@ public fun scale(
 }
 
 /**
- * Post-multiply a rotation by [radians] about the origin onto the running transform.
+ * Rotate later geometry by [radians] about the origin.
  *
- * `scope.current = scope.current * Affine.rotate(radians)`. Pass [deg] or [rad]
- * to convert from degrees or to assert radians before calling.
+ * Intent: express a rotation in declaration order inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.rotate(radians)` onto the running
+ * transform. The angle is in radians — pass `deg(degrees)` to convert from
+ * degrees, or `rad(radians)` to assert radians. Returns nothing.
  */
 context(scope: TransformScope)
 public fun rotate(radians: Float) {
@@ -78,11 +87,13 @@ public fun rotate(radians: Float) {
 }
 
 /**
- * Post-multiply a rotation by [radians] about pivot ([cx], [cy]) onto the
- * running transform.
+ * Rotate later geometry by [radians] about the pivot ([cx], [cy]).
  *
- * `scope.current = scope.current * Affine.rotate(radians, cx, cy)`. Pass [deg]
- * or [rad] to convert from degrees or to assert radians before calling.
+ * Intent: express a rotation about a fixed point inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.rotate(radians, cx, cy)` onto the
+ * running transform; the pivot itself is unchanged by this rotation. The
+ * angle is in radians and [cx]/[cy] are in SVG user units — pass
+ * `deg(degrees)` to convert the angle from degrees. Returns nothing.
  */
 context(scope: TransformScope)
 public fun rotate(
@@ -94,10 +105,12 @@ public fun rotate(
 }
 
 /**
- * Post-multiply a horizontal skew by [radians] onto the running transform.
+ * Shear later geometry horizontally (along X) by the angle [radians].
  *
- * `scope.current = scope.current * Affine.skewX(radians)`. Pass [deg] or [rad]
- * to convert from degrees or to assert radians before calling.
+ * Intent: express a horizontal skew inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.skewX(radians)` onto the running
+ * transform. The angle is in radians — pass `deg(degrees)` to convert from
+ * degrees, or `rad(radians)` to assert radians. Returns nothing.
  */
 context(scope: TransformScope)
 public fun skewX(radians: Float) {
@@ -105,10 +118,12 @@ public fun skewX(radians: Float) {
 }
 
 /**
- * Post-multiply a vertical skew by [radians] onto the running transform.
+ * Shear later geometry vertically (along Y) by the angle [radians].
  *
- * `scope.current = scope.current * Affine.skewY(radians)`. Pass [deg] or [rad]
- * to convert from degrees or to assert radians before calling.
+ * Intent: express a vertical skew inside `transform { ... }`.
+ * Behaviour: post-multiplies `Affine.skewY(radians)` onto the running
+ * transform. The angle is in radians — pass `deg(degrees)` to convert from
+ * degrees, or `rad(radians)` to assert radians. Returns nothing.
  */
 context(scope: TransformScope)
 public fun skewY(radians: Float) {
@@ -116,10 +131,14 @@ public fun skewY(radians: Float) {
 }
 
 /**
- * Post-multiply the raw SVG `matrix(a, b, c, d, e, f)` form onto the
- * running transform.
+ * Apply a raw affine matrix given in SVG `matrix(a, b, c, d, e, f)` order.
  *
- * `scope.current = scope.current * Affine.matrix(a, b, c, d, e, f)`.
+ * Intent: cover transforms the named setters cannot express.
+ * Behaviour: post-multiplies `Affine.matrix(a, b, c, d, e, f)` onto the
+ * running transform, taking the six components as-is in SVG order. No
+ * validation or decomposition is performed — a degenerate (non-invertible)
+ * matrix is accepted here and only fails if a later stage inverts it.
+ * Returns nothing.
  */
 context(scope: TransformScope)
 public fun matrix(

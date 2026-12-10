@@ -8,9 +8,9 @@ VeKTor parses an SVG into an immutable model you can **render in Compose**,
 PNG bytes**, and **replace any node with your own `@Composable`** positioned and
 clipped to that node's place — *slot dispatch*, VeKTor's flagship feature.
 
-> ⚠️ **Status: pre-release — not yet published.** The repository is
-> private and there is no published artifact or Maven coordinate yet. The
-> snippets below describe the API as it will ship. See [CHANGELOG.md](CHANGELOG.md).
+> ⚠️ **Status: pre-release — not yet published.** There is no published
+> artifact or Maven coordinate yet. The snippets below describe the API
+> as it will ship. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quickstart — render an SVG in Compose
 

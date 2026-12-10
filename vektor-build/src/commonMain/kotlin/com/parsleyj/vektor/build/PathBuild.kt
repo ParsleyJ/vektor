@@ -40,7 +40,14 @@ public class PathScope internal constructor() {
     internal fun toPathData(): PathData = PathData(commands.toPersistentList())
 }
 
-/** Append a [PathCommand.MoveTo] — start a new subpath at ([x], [y]). */
+/**
+ * Start a new subpath at ([x], [y]) without drawing to it.
+ *
+ * Intent: position the cursor for the commands that follow inside `path { ... }`.
+ * Behaviour: appends a [PathCommand.MoveTo] with absolute coordinates
+ * ([x], [y]) in the path's local (SVG user) space. No segment is drawn, and
+ * the previous subpath, if any, is left open. Returns nothing.
+ */
 context(scope: PathScope)
 public fun moveTo(
     x: Float,
@@ -49,7 +56,15 @@ public fun moveTo(
     scope.append(PathCommand.MoveTo(x, y))
 }
 
-/** Append a [PathCommand.LineTo] to ([x], [y]). */
+/**
+ * Draw a straight line from the current point to ([x], [y]).
+ *
+ * Intent: add one straight segment inside `path { ... }`.
+ * Behaviour: appends a [PathCommand.LineTo] with the absolute endpoint
+ * ([x], [y]) in the path's local space; the segment starts at the current
+ * point (the last move/line/curve endpoint, or the subpath start after
+ * [close]). Returns nothing.
+ */
 context(scope: PathScope)
 public fun lineTo(
     x: Float,
@@ -58,7 +73,15 @@ public fun lineTo(
     scope.append(PathCommand.LineTo(x, y))
 }
 
-/** Append a [PathCommand.CubicTo] with controls ([x1], [y1]), ([x2], [y2]). */
+/**
+ * Draw a cubic Bézier curve from the current point to ([x], [y]).
+ *
+ * Intent: add one cubic segment inside `path { ... }`.
+ * Behaviour: appends a [PathCommand.CubicTo] with absolute control points
+ * ([x1], [y1]) and ([x2], [y2]) and absolute endpoint ([x], [y]), all in
+ * the path's local space; the curve starts at the current point. Returns
+ * nothing.
+ */
 context(scope: PathScope)
 public fun cubicTo(
     x1: Float,
@@ -71,7 +94,14 @@ public fun cubicTo(
     scope.append(PathCommand.CubicTo(x1, y1, x2, y2, x, y))
 }
 
-/** Append a [PathCommand.QuadTo] with control ([x1], [y1]). */
+/**
+ * Draw a quadratic Bézier curve from the current point to ([x], [y]).
+ *
+ * Intent: add one quadratic segment inside `path { ... }`.
+ * Behaviour: appends a [PathCommand.QuadTo] with the absolute control
+ * point ([x1], [y1]) and absolute endpoint ([x], [y]), all in the path's
+ * local space; the curve starts at the current point. Returns nothing.
+ */
 context(scope: PathScope)
 public fun quadTo(
     x1: Float,
@@ -83,9 +113,15 @@ public fun quadTo(
 }
 
 /**
- * Append a [PathCommand.ArcTo]. [xAxisRotation] is in RADIANS per the
- * [PathCommand.ArcTo] contract (the SVG attribute's degrees are
- * converted at parse time; DSL callers pass radians directly).
+ * Draw an elliptical arc from the current point to ([x], [y]).
+ *
+ * Intent: add one SVG arc segment inside `path { ... }`.
+ * Behaviour: appends a [PathCommand.ArcTo] with radii ([rx], [ry]) and the
+ * absolute endpoint ([x], [y]) in the path's local space. [xAxisRotation]
+ * is in RADIANS per the [PathCommand.ArcTo] contract (the SVG attribute's
+ * degrees are converted at parse time; DSL callers pass radians directly,
+ * e.g. via `deg(degrees)`), and [largeArc]/[sweep] select which of the
+ * candidate arcs is drawn. Returns nothing.
  */
 context(scope: PathScope)
 public fun arcTo(
@@ -100,7 +136,13 @@ public fun arcTo(
     scope.append(PathCommand.ArcTo(rx, ry, xAxisRotation, largeArc, sweep, x, y))
 }
 
-/** Append a [PathCommand.Close], closing the current subpath. */
+/**
+ * Close the current subpath with a straight line back to its start.
+ *
+ * Intent: finish a subpath inside `path { ... }` (canonical use: filled shapes).
+ * Behaviour: appends a [PathCommand.Close]; the current point becomes the
+ * subpath's starting point for any following segment. Returns nothing.
+ */
 context(scope: PathScope)
 public fun close() {
     scope.append(PathCommand.Close)

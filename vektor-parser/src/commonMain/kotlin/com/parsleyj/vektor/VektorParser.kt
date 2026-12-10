@@ -25,6 +25,12 @@ public open class VektorParser internal constructor(
      * signature. The current body is fully synchronous — the caller must
      * be in a coroutine scope but will not actually suspend.
      *
+     * Threading/ownership: parsing runs synchronously on the caller's
+     * coroutine context — no dispatcher is installed here — so callers
+     * that need background parsing must dispatch it themselves. The
+     * returned [ParseResult] (its immutable document and issue list) is
+     * owned by the caller and safe to hand to another thread.
+     *
      * Conditional processing (`<switch>`, `requiredFeatures`,
      * `requiredExtensions`, `systemLanguage`) is resolved at parse time
      * against the supplied [systemLanguages] list (ADR-0012).
