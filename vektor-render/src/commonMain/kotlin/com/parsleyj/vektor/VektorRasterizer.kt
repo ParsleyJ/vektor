@@ -179,7 +179,7 @@ public open class VektorRasterizer internal constructor(
             )
         val tree =
             cache.get(cacheKey, fontResolver) ?: run {
-                // SVG-in-image (issue #184a): the default decoder falls back to
+                // SVG-in-image: the default decoder falls back to
                 // parsing + off-screen rasterizing SVG payloads, recursion-guarded.
                 val svgDecoder = SvgAwareImageDecoder(this, DefaultImageDecoder, assetResolver, fontResolver = fontResolver)
                 val loaded = loadAssets(document, assetResolver, imageDecoder ?: svgDecoder, collector::report)

@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `font-kerning` (TXT-6).
+ * Cascade tests for `font-kerning`.
  *
  * **Design notes:**
  *

@@ -14,8 +14,8 @@ import kotlin.test.Test
  * exercises many features at once, a failure signals *something* is off, not *what*
  * — see the WPT corpus ([WptCorpusSuiteTest]) for one-feature-per-file diagnosis.
  *
- * A single floor is pinned from a measured VeKTor-vs-Chromium build (issue #127;
- * range 97.18 .. 100.00): the corpus is homogeneous, so a regression moves the icons
+ * A single floor is pinned from a measured VeKTor-vs-Chromium build
+ * (range 97.18 .. 100.00): the corpus is homogeneous, so a regression moves the icons
  * together. See `charm-expected.toml` and [runCorpusSuite].
  */
 class CharmCorpusSuiteTest {

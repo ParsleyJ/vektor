@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * `<use>` interaction with `display:none` (PAI-1).
+ * `<use>` interaction with `display:none`.
  *
  * A `<use>` with `display:none` drops the inlined clone from the render
  * tree just as any other element would be pruned. The expansion itself

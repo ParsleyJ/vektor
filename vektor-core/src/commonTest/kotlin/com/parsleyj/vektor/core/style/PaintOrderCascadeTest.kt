@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `paint-order` (PAI-6).
+ * Cascade tests for `paint-order`.
  *
  * **Design notes:**
  *

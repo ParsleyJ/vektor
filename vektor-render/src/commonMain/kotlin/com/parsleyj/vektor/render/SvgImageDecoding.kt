@@ -15,7 +15,7 @@ import kotlin.math.ceil
 
 /**
  * An [ImageDecoder] that decodes SVG documents referenced by `<image>`
- * (issue #184a) on top of a [platform] raster codec: payloads the codec
+ * on top of a [platform] raster codec: payloads the codec
  * rejects are sniffed for SVG markup, parsed, and rasterized off-screen at
  * [SVG_IMAGE_RASTER_SCALE]× their intrinsic size. The reported
  * [DecodedImage] dimensions are the INTRINSIC user units (so `<image>`

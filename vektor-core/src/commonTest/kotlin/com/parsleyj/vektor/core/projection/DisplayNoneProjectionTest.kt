@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Projection tests for `display:none` (PAI-1).
+ * Projection tests for `display:none`.
  *
  * `display:none` prunes the element AND its whole subtree from the
  * render tree. The prune fires at the projector (own value only —

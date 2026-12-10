@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade and text-flattening tests for `text-decoration` (TXT-1).
+ * Cascade and text-flattening tests for `text-decoration`.
  *
  * The production cascade ([InheritingCascadeStyle.resolveStyle]) and
  * [TextFlattening.foldRunStyle] wire `textDecoration` via the standard

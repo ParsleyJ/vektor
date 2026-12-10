@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Projection tests for `image-rendering` (PAI-3).
+ * Projection tests for `image-rendering`.
  *
  * Pins the RESOLVED hint on the projected [ImageLike], not pixels.
  * [BasicShapesProjectGeometry] must thread [Style.imageRendering]

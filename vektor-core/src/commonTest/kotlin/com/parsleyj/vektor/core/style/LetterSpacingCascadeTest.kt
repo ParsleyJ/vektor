@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade and text-flattening tests for `letter-spacing` (TXT-2).
+ * Cascade and text-flattening tests for `letter-spacing`.
  *
  * **Design notes:**
  *

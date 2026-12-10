@@ -93,6 +93,9 @@ public class TalkativeCodeTest {
 
     @Test
     public fun `K-17 injected time randomness and IDs`(): Unit = verify("K-17", ::nondeterministicGlobals)
+
+    @Test
+    public fun `K-18 no tracker references in comments`(): Unit = verify("K-18", ::trackerReferences)
 }
 
 public class ReviewRuleTest {
@@ -589,6 +592,38 @@ public class ReviewRuleTest {
             listOf(UNSHUFFLED_SOURCE, UNSEEDED_SOURCE, SECURE_SOURCE, THREAD_LOCAL_SOURCE),
             nondeterministicGlobals(source).filter { it.reason == GLOBAL_REFERENCE }.map { it.element.text },
         )
+    }
+
+    @Test
+    public fun `K-18 flags tracker references in comments`() {
+        val source =
+            fixture(
+                """
+            // see issue #12
+            /** fixed in #345 */
+            // arch-review-2
+            // since #184a
+            // MSK-7 and gotcha #3 and TXT-4
+            fun probe() {}
+            """,
+            )
+        assertEquals(
+            listOf("issue #12", "#345", "arch-review", "#184a", "MSK-7", "gotcha #3", "TXT-4"),
+            trackerReferences(source).map { it.identity },
+        )
+    }
+
+    @Test
+    public fun `K-18 ignores colours entities and fragment ids and skips string literals`() {
+        val source =
+            fixture(
+                """
+            // colour #fff and fill #222 and #3366cc and #00ff00
+            /** escape as &#13; or paint with url(#grad) */
+            fun probe(): String = "see issue #12 &#13; url(#a) #fff"
+            """,
+            )
+        assertEquals(emptyList(), trackerReferences(source).map { it.identity })
     }
 }
 

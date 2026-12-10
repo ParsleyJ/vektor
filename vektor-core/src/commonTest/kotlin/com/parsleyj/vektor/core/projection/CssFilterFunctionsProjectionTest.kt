@@ -230,11 +230,11 @@ class CssFilterFunctionsProjectionTest {
 
     /**
      * A `FilterValue.Ref` must continue to resolve via the document's filter
-     * index — confirming that the FLT-8 changes do not break the existing
+     * index — confirming that the filter-function changes do not break the existing
      * `url(#id)` path.
      *
      * Forward regression lock: this is already covered by [FilterProjectionTest]
-     * and is included here to guard the FLT-8 migration boundary.
+     * and is included here to guard the filter-function migration boundary.
      */
     @Test
     fun `a url filter reference still resolves via the document index`() {

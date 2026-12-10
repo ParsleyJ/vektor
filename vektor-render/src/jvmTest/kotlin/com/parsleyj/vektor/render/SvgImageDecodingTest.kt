@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins for SVG-in-`<image>` decoding (issue #184a, ADR-0020): a data-URI
+ * Pins for SVG-in-`<image>` decoding (ADR-0020): a data-URI
  * SVG payload rasterizes into the image slot, and a self-recursive
  * reference refuses (content-hash guard) instead of looping.
  */

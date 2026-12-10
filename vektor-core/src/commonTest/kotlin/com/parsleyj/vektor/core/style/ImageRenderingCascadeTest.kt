@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `image-rendering` (PAI-3).
+ * Cascade tests for `image-rendering`.
  *
  * `image-rendering` IS inherited — a parent's `image-rendering:pixelated`
  * propagates to children through the cascade. A descendant can override it

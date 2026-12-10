@@ -10,9 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `visibility` (PAI-2).
+ * Cascade tests for `visibility`.
  *
- * `visibility` IS inherited — unlike `display` (PAI-1), a parent's
+ * `visibility` IS inherited — unlike `display`, a parent's
  * `visibility:hidden` propagates to children through the cascade.
  * A descendant can override it back to `Visible`. These tests verify
  * the cascade contract only.
