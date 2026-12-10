@@ -17,7 +17,7 @@ else follows from that.
 | `com.parsleyj.vektor.poc.*` | `com.parsleyj.vektor.*` / `.core` / `.compose` |
 | `Vektor.parse(xml)` (object method) | `suspend fun parse(xml)` of `VektorParser` (call `VektorParser.parse(xml)`) |
 | mutable `SvgDocument` + `document.changes: Flow` | immutable `SvgDocument`; `doc.set(...)` returns a new one |
-| `slotResolver: (SvgNode) -> (@Composable () -> Unit)?` | `slotResolver: (SvgNode) -> (@Composable (SlotInfo) -> Unit)?` |
+| `slotResolver: (SvgNode) -> (@Composable () -> Unit)?` | `slotResolver: SlotResolver`, built with `slotResolver { node -> (@Composable (SlotInfo) -> Unit)? }` |
 
 ## Parse
 
@@ -80,7 +80,7 @@ Vektor(document, slotResolver = { node ->
 })
 
 // now — composable receives SlotInfo; ignore it if you don't need geometry
-Vektor(doc, slotResolver = { node ->
+Vektor(doc, slotResolver = slotResolver { node ->
     if (node.id == "cta") {
         { info -> MyButton() }
     } else {

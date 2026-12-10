@@ -45,3 +45,12 @@ parsed documents alive, divided by 500. Summary stats: `median` and `p95`.
   generous margin.
 - These are soft targets: a regression that pushes a number over its bar is a
   review discussion, not a hard build failure.
+
+## Cross-platform fidelity
+
+Cross-platform rendering is held to a per-surface SSIM ≥ 90 bar (±5 for
+text-heavy content), not byte-identical output. See the resvg acceptance report
+under `vektor-render/build/reports/vektor/` after running
+`:vektor-render:jvmTest`.
+
+Baseline devices for the targets above: Pixel 7, M1 MacBook, iPhone 13.
