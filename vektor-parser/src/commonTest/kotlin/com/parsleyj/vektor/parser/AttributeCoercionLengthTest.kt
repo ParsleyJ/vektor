@@ -11,8 +11,7 @@ import kotlin.test.assertNull
 /**
  * Characterization pins for [parseSvgLength] — the internal `<length>`
  * coercion in `AttributeCoercion.kt`. These tests PASS against the
- * current code and lock its behaviour through issue #37, whose only
- * behaviour-relevant move is hoisting the per-call unit list into a
+ * current code and lock its behaviour across hoisting the per-call unit list into a
  * file-level `LENGTH_UNITS` constant.
  *
  * They exercise the internal coercion seam directly (same Gradle

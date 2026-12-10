@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  * The resvg-suite fixture oracle cannot distinguish a 5 user-unit offset
  * from a 5mm (~18.9 px) offset at SSIM resolution, so these unit tests
  * are the only witness that the `Length.resolve` path is taken for
- * physical units (M1 from the TXT-8 review).
+ * physical units.
  */
 class TextPathPlacementTest {
     private val black = Color.Resolved(0f, 0f, 0f, 1f)

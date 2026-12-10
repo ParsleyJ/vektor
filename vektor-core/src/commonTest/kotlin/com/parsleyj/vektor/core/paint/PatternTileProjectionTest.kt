@@ -25,9 +25,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * `<pattern>` paint-server resolution — tile projection (issue #71,
- * groups 2 and 10): basic tile contents, tile `<image>` children, and
- * use-expanded shapes inside the tile (STR-7 / #187).
+ * `<pattern>` paint-server resolution — tile projection: basic tile
+ * contents, tile `<image>` children, and use-expanded shapes inside the tile.
  *
  * Split from the original PatternResolutionTest by scenario; shared fixture
  * helpers live in PatternResolutionTestSupport.kt.
@@ -106,7 +105,7 @@ class PatternTileProjectionTest {
         assertEquals(15f, pattern.tileRect.height, "tileRect.height must equal 15u")
     }
     // =========================================================================
-    // 10. Tile <image> and expanded <use> in projectTileChild (STR-7 / #187)
+    // 10. Tile <image> and expanded <use> in projectTileChild
     // =========================================================================
 
     @Test

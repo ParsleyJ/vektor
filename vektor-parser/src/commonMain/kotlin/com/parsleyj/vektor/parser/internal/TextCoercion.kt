@@ -17,7 +17,7 @@ private const val OVERLINE_KEYWORD = "overline"
 private const val LINE_THROUGH_KEYWORD = "line-through"
 private const val BLINK_KEYWORD = "blink"
 
-// Text coercers (#269, split from AttributeCoercion.kt): anchoring,
+// Text coercers (split from AttributeCoercion.kt): anchoring,
 // decoration, spacing, baselines, writing direction.
 
 /** Parse `text-anchor`: the three spec keywords, else null. */
@@ -226,7 +226,7 @@ internal fun parseSvgBaselineShift(raw: String): BaselineShift? {
 }
 
 /**
- * Parse a `writing-mode` keyword (issue #205): the CSS values plus the
+ * Parse a `writing-mode` keyword: the CSS values plus the
  * SVG 1.1 legacy aliases (`lr`/`lr-tb`/`rl`/`rl-tb` are horizontal —
  * inline direction is the separate `direction` property; `tb`/`tb-rl`
  * alias `vertical-rl`). Unknown keywords return `null` (initial applies).
@@ -240,7 +240,7 @@ internal fun parseSvgWritingMode(raw: String): WritingMode? =
     }
 
 /**
- * Parse a `dominant-baseline` keyword (issue #195). Returns `null` on
+ * Parse a `dominant-baseline` keyword. Returns `null` on
  * unknown keywords (the cascade/initial value applies).
  */
 internal fun parseSvgDominantBaseline(raw: String): DominantBaseline? =
@@ -261,7 +261,7 @@ internal fun parseSvgDominantBaseline(raw: String): DominantBaseline? =
     }
 
 /**
- * Parse an `alignment-baseline` keyword (issue #195). Returns `null` on
+ * Parse an `alignment-baseline` keyword. Returns `null` on
  * unknown keywords (the initial value applies).
  */
 internal fun parseSvgAlignmentBaseline(raw: String): AlignmentBaseline? =

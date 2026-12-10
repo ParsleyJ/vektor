@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pure-logic tests for the [SvgIssues] handle — Issue #82 §3.2.
+ * Pure-logic tests for the [SvgIssues] handle.
  *
  * These tests run in `commonTest` (no Skiko composition required) because
  * [SvgIssues] uses `SnapshotStateList` which is legal to read and write

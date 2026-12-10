@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.paint.Color
 private const val STITCH_TILES_KEYWORD = "stitch"
 private const val FRACTAL_NOISE_KEYWORD = "fractalNoise"
 
-// Source filter-primitive handlers (#266, split from ElementHandlers.kt):
+// Source filter-primitive handlers (split from ElementHandlers.kt):
 // the `fe*` primitives whose output is synthesized rather than read out of a
 // graph input — `feFlood`, `feDropShadow` (which shares the flood colour
 // resolution), `feTurbulence`, `feImage`.
@@ -54,7 +54,7 @@ private fun resolveFloodColor(color: Color?): Color.Resolved =
     }
 
 /**
- * Parse an `<feFlood>` primitive (issue #202): reads `flood-color` and
+ * Parse an `<feFlood>` primitive: reads `flood-color` and
  * `flood-opacity`, producing a [FilterPrimitive.Flood] with the resolved colour
  * and opacity kept SEPARATE (the projection folds them together later).
  *
@@ -80,7 +80,7 @@ internal fun parseFeFlood(ctx: ParseContext): FilterPrimitive.Flood {
 }
 
 /**
- * Parse an `<feTurbulence>` primitive (issue #213): `baseFrequency` (one
+ * Parse an `<feTurbulence>` primitive: `baseFrequency` (one
  * or two numbers; a single value mirrors to both axes; negative values
  * disable via 0), `numOctaves`, `seed`, `stitchTiles`, `type`.
  */
@@ -112,7 +112,7 @@ internal fun parseFeTurbulence(ctx: ParseContext): FilterPrimitive.Turbulence {
 }
 
 /**
- * Parse an `<feImage>` primitive (issue #214): `href`/`xlink:href` (kept
+ * Parse an `<feImage>` primitive: `href`/`xlink:href` (kept
  * verbatim — fragment refs resolve at projection, raster refs through the
  * asset pass) and `preserveAspectRatio`. A missing href warns and drops
  * the primitive (nothing to draw).

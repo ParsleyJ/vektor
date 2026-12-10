@@ -34,7 +34,7 @@ import kotlin.math.sqrt
  *
  * Text in the tile: [TreeRenderer.draw] (via [tileRenderer]) is called with `textMeasurer = null`.
  * Text nodes draw nothing in headless tile renders (known limitation;
- * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
+ * `TODO(follow-up)` — supply a measurer for text-in-pattern support).
  */
 
 /** Maximum tile-bitmap side length in pixels; guards against adversarial SVGs. */

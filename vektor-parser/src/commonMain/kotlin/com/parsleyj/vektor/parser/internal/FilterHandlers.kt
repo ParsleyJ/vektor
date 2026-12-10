@@ -8,14 +8,14 @@ import com.parsleyj.vektor.core.model.FilterUnits
 import com.parsleyj.vektor.core.model.SvgFilter
 import kotlinx.collections.immutable.toPersistentList
 
-// Filter handlers (#266, split from ElementHandlers.kt): the `<filter>`
+// Filter handlers (split from ElementHandlers.kt): the `<filter>`
 // element itself, the `fe*` primitive dispatch table, and the attribute
 // readers every primitive shares. The primitive bodies live in the
 // Filter*Handlers.kt siblings (spatial, compositing, color, convolve,
 // lighting, source).
 
 /**
- * Parse `<filter>` (issue #70 subset). Definitional node resolved by id
+ * Parse `<filter>` (subset). Definitional node resolved by id
  * via `filter="url(#id)"`; only `feGaussianBlur`, `feDropShadow`, `feFlood`,
  * `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feMorphology`, and
  * `feConvolveMatrix` are modeled; every other `fe*` is dropped with one Info
@@ -27,7 +27,7 @@ import kotlinx.collections.immutable.toPersistentList
  */
 internal fun parseFilter(ctx: ParseContext): SvgFilter {
     val id = ctx.readIdAttr()
-    // Filter region + unit spaces (the F3 region wave: #196/#235/#215).
+    // Filter region + unit spaces.
     val x = ctx.readAttr("x", ::parseSvgLength)
     val y = ctx.readAttr("y", ::parseSvgLength)
     val width = ctx.readAttr("width", ::parseSvgLength)
@@ -42,7 +42,7 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
             "objectBoundingBox" -> FilterUnits.OBJECT_BOUNDING_BOX
             else -> FilterUnits.USER_SPACE_ON_USE
         }
-    // color-interpolation-filters (issue #196 F5): only an explicit sRGB
+    // color-interpolation-filters: only an explicit sRGB
     // opts out of the linearRGB SVG default (`auto` = linearRGB).
     val colorInterpolationLinear = ctx.pull.attribute("color-interpolation-filters")?.trim() != SRGB_KEYWORD
     val primitives =
@@ -66,7 +66,7 @@ internal fun parseFilter(ctx: ParseContext): SvgFilter {
 
 /**
  * One `fe*` filter primitive in the [filterPrimitiveHandlers] dispatch table —
- * the filter-primitive sibling of [ElementHandler] (#275).
+ * the filter-primitive sibling of [ElementHandler].
  *
  * [name] is the single spelling of the element name: it is both the table key
  * and the tag [parseFilterPrimitives] skips to, so a body never re-spells it.
@@ -201,8 +201,8 @@ private fun appendFilterPrimitive(
 }
 
 /**
- * Read the graph-wiring attributes shared by every filter primitive
- * (issue #196): `in` (the input reference) and `result` (the output name).
+ * Read the graph-wiring attributes shared by every filter primitive:
+ * `in` (the input reference) and `result` (the output name).
  * Blank values normalise to `null` (unset). Name→node resolution happens at
  * projection time; the parser carries the raw strings on the
  * [FilterPrimitive].
@@ -231,7 +231,7 @@ private fun nonBlankAttribute(
 /**
  * Read a primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
  * §15.7.5), or `null` when none of the four attributes are present — the F3
- * region wave (#215/#235).
+ * region wave.
  */
 internal fun filterSubregionAttrs(ctx: ParseContext): FilterSubregion? {
     val x = ctx.readAttr("x", ::parseSvgLength)

@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 
 /**
  * Unit contracts for the pure tspan-tree flattening and the glyph-less
- * bounds estimate now owned by [TextFlattening] (issue #27 split). These
+ * bounds estimate now owned by [TextFlattening]. These
  * pin the collaborator directly — feeding it raw `SvgTextRun`s + a root
  * [Style] — independently of the `BasicShapesProjectGeometry` dispatch
  * that the existing `TextModelTest` drives end-to-end.

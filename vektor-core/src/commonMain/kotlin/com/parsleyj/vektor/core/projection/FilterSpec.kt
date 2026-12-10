@@ -13,12 +13,12 @@ import com.parsleyj.vektor.core.paint.Color
 import com.parsleyj.vektor.core.style.BlendMode
 import kotlinx.collections.immutable.ImmutableList
 
-// Filter spec IR (#293, split from Renderable.kt): the lowered filter graph
+// Filter spec IR (split from Renderable.kt): the lowered filter graph
 // (FilterGraphSpec -> FilterNodeSpec -> RenderEffectSpec) a Container's
 // `effect` carries, with every `in`/`result` name already resolved.
 
 /**
- * The projection-time lowering of one `<filter>` (issue #196): an ordered list
+ * The projection-time lowering of one `<filter>`: an ordered list
  * of [FilterNodeSpec]s whose inputs are already resolved to [FilterInputSpec]
  * references — the renderer never sees `in`/`result` name strings.
  *
@@ -46,7 +46,7 @@ public data class FilterGraphSpec(
     val region: Rect? = null,
     /**
      * `true` when the graph evaluates in the linearRGB working space (the
-     * `color-interpolation-filters` SVG default, issue #196 F5): renderers
+     * `color-interpolation-filters` SVG default): renderers
      * bracket colour-mixing nodes with sRGB↔linear transfer LUTs. `false`
      * for authored `sRGB` filters and CSS filter functions (which the spec
      * defines in sRGB).
@@ -63,14 +63,14 @@ public data class FilterGraphSpec(
 
 /**
  * One lowered filter primitive inside a [FilterGraphSpec]: the platform-neutral
- * op ([op], the pre-#196 [RenderEffectSpec] payload unchanged) plus its
+ * op ([op], the original [RenderEffectSpec] payload unchanged) plus its
  * resolved [inputs].
  *
  * [inputs] carries exactly one entry for every current single-input op
  * (generators like [RenderEffectSpec.Flood] also carry their resolved input
  * but ignore it, mirroring the SVG attribute surface). Multi-input primitives
  * (feBlend/feComposite/feDisplacementMap: 2, feMerge: N) extend this list when
- * they land (#207/#208/#209/#211).
+ * they land.
  */
 public data class FilterNodeSpec(
     /** The effect payload — same sealed type the single-effect model used. */
@@ -87,7 +87,7 @@ public data class FilterNodeSpec(
 )
 
 /**
- * A resolved filter-primitive input (issue #196): where a [FilterNodeSpec]
+ * A resolved filter-primitive input: where a [FilterNodeSpec]
  * reads its pixels from. Produced by `FilterProjection`'s name resolution
  * (last-definition-wins over `result` names; unset `in` = previous node's
  * output, or [SourceGraphic] for the first primitive; an unknown name — which
@@ -119,18 +119,18 @@ public sealed interface FilterInputSpec {
  * `RenderEffect` / Skia `ImageFilter` via an `expect/actual` seam; core
  * stays Compose-free.
  *
- * Issue #70 subset: [Blur], [DropShadow], (issue #197) [ColorMatrix],
- * (issue #198) [ComponentTransfer], (issue #199) [Offset], (issue #202)
- * [Flood], (issue #203) [Morphology], and (issue #204) [ConvolveMatrix].
+ * Subset: [Blur], [DropShadow], [ColorMatrix],
+ * [ComponentTransfer], [Offset],
+ * [Flood], [Morphology], and [ConvolveMatrix].
  * Sealed → callers branch with an exhaustive `when` (no `else`).
  *
  * **Known limitations (canonical list):**
  * - Supported primitives: `feGaussianBlur`, the `feDropShadow` shorthand,
  *   `feColorMatrix`, `feComponentTransfer`, `feOffset`, `feFlood` (GENERATOR —
  *   no input, fills the default filter region), `feMorphology`,
- *   `feConvolveMatrix`, and — on the #196 graph — the two/N-input `feBlend`,
- *   `feComposite`, `feMerge`, and `feDisplacementMap` (F2: issues
- *   #207/#208/#209/#211). All other `fe*` primitives are dropped at parse time
+ *   `feConvolveMatrix`, and — on the filter graph — the two/N-input `feBlend`,
+ *   `feComposite`, `feMerge`, and `feDisplacementMap`. All other `fe*`
+ *   primitives are dropped at parse time
  *   (the parser reports each unsupported primitive as an Info issue).
  * - Blur is **single-σ isotropic** — anisotropic `stdDeviation="sx sy"` uses
  *   the first value only.
@@ -148,13 +148,13 @@ public sealed interface FilterInputSpec {
  *   filter's input — so a `feFuncA` transfer reads the element's intrinsic
  *   alpha, not the group-opacity-multiplied alpha. (The historical
  *   `type=table-on-alpha.svg` skip blamed a premultiplied-LUT gap; the actual
- *   defect was this ordering — fixed and graduated under issue #198.)
+ *   defect was this ordering, now fixed.)
  * - `feConvolveMatrix` [ConvolveMatrix.bias] is applied on a **premultiplied**
  *   surface by the Skia backend: the skiko `makeMatrixConvolution` `bias`
  *   parameter operates after convolution on the premultiplied channel values,
  *   whereas the SVG spec defines bias on unpremultiplied values. Fixtures with
  *   a non-zero bias (`bias=0.5`, `bias=-0.5`, `bias=9999`) diverge from resvg;
- *   this is a **permanent documented deviation** (wontfix, issue #204,
+ *   this is a **permanent documented deviation** (wontfix,
  *   ADR-0021) — the bias corner is rare, UB-marked in the resvg suite, and a
  *   spec-exact reimplementation is not worth its cost.
  * - `filter` does NOT apply to `<clipPath>` children (per SVG spec) and is
@@ -214,7 +214,7 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * A solid-colour fill of the SVG default filter region (`feFlood`, issue #202):
+     * A solid-colour fill of the SVG default filter region (`feFlood`):
      * the render seam fills [Container.bounds] with [color] and DOES NOT draw
      * the source graphic.
      *
@@ -291,7 +291,7 @@ public sealed interface RenderEffectSpec {
      * a `[1, 0]` alpha table drives an opaque fill fully transparent). What
      * it must NOT see is the element's group `opacity`, which the render
      * seam applies to the filtered result AFTER the graph runs (SVG
-     * rendering model; issue #198 — the historical `type=table-on-alpha.svg`
+     * rendering model — the historical `type=table-on-alpha.svg`
      * skip was this ordering defect, misdiagnosed as a premultiply gap).
      */
     public data class ComponentTransfer(
@@ -307,7 +307,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * A pure translation of the source graphic by ([dx], [dy]) user units
-     * (`feOffset`, issue #199).
+     * (`feOffset`).
      *
      * The render seam maps this to the platform translation effect (skiko
      * `ImageFilter.makeOffset`; Android `RenderEffect.createOffsetEffect`).
@@ -328,7 +328,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * A geometric erode/dilate of the source graphic by a kernel of half-extent
-     * ([rx], [ry]) user units (`feMorphology`, issue #203): per-channel MIN
+     * ([rx], [ry]) user units (`feMorphology`): per-channel MIN
      * ([MorphologyOperator.Erode]) or MAX ([MorphologyOperator.Dilate]) over
      * the neighbourhood.
      *
@@ -356,7 +356,7 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * A spatial convolution of the source graphic (`feConvolveMatrix`, issue #204):
+     * A spatial convolution of the source graphic (`feConvolveMatrix`):
      * each output pixel is `Σ kernel[i] · source[neighbourhood[i]] / divisor + bias`
      * over the [orderX] × [orderY] kernel anchored at ([targetX], [targetY]).
      *
@@ -381,7 +381,7 @@ public sealed interface RenderEffectSpec {
      * **Gotcha (bias units):** [bias] is applied on a **premultiplied** surface by
      * the Skia backend. SVG §15.18 defines bias on unpremultiplied values. Fixtures
      * with a non-zero [bias] diverge from a spec-compliant reference — a permanent
-     * documented deviation (wontfix, issue #204, ADR-0021); see the known
+     * documented deviation (wontfix, ADR-0021); see the known
      * limitations note on the [RenderEffectSpec] sealed interface.
      */
     public data class ConvolveMatrix(
@@ -417,7 +417,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * Blend the node's first input over its second with a CSS blend mode
-     * (`feBlend`, issue #207). Inputs ride on [FilterNodeSpec.inputs]
+     * (`feBlend`). Inputs ride on [FilterNodeSpec.inputs]
      * (`[in, in2]`); this op carries only the operator. Lowered to Skia
      * `ImageFilter.makeBlend(mode, bg = in2, fg = in)`.
      */
@@ -428,7 +428,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * Porter-Duff or arithmetic combination of the node's two inputs
-     * (`feComposite`, issue #208). Inputs ride on [FilterNodeSpec.inputs]
+     * (`feComposite`). Inputs ride on [FilterNodeSpec.inputs]
      * (`[in, in2]`). Porter-Duff operators lower to Skia
      * `makeBlend(SRC_OVER/SRC_IN/SRC_OUT/SRC_ATOP/XOR)`;
      * [CompositeOperator.Arithmetic] lowers to `makeArithmetic(k1..k4)`
@@ -449,8 +449,8 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * Stack the node's N inputs bottom-to-top with `over` (`feMerge`,
-     * issue #209). Inputs ride on [FilterNodeSpec.inputs] in document order
+     * Stack the node's N inputs bottom-to-top with `over` (`feMerge`).
+     * Inputs ride on [FilterNodeSpec.inputs] in document order
      * (first = bottom); the op itself carries nothing. Lowered to Skia
      * `ImageFilter.makeMerge` (array order = draw order = bottom-to-top).
      */
@@ -458,7 +458,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * Displace the node's first input by offsets read from its second
-     * (`feDisplacementMap`, issue #211):
+     * (`feDisplacementMap`):
      * `P'(x,y) = P(x + scale·(XC − 0.5), y + scale·(YC − 0.5))`. Inputs ride
      * on [FilterNodeSpec.inputs] (`[in, in2]`). Lowered to Skia
      * `makeDisplacementMap(xChan, yChan, scale, displacement = in2, color = in)`.
@@ -473,8 +473,8 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * Tile the input's subregion across this node's subregion (`feTile`,
-     * issue #215). The source and destination rects come from the RESOLVED
+     * Tile the input's subregion across this node's subregion (`feTile`).
+     * The source and destination rects come from the RESOLVED
      * subregions on [FilterNodeSpec] (the input node's and this node's,
      * each falling back to the filter region); the op itself carries
      * nothing. Lowered to Skia `ImageFilter.makeTile(src, dst, input)`.
@@ -483,7 +483,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * Phong diffuse lighting over the input's alpha bump map
-     * (`feDiffuseLighting`, issue #212). Lowered to the Skia
+     * (`feDiffuseLighting`). Lowered to the Skia
      * `make{Distant,Point,Spot}LitDiffuse` family by [light] kind.
      */
     public data class DiffuseLighting(
@@ -499,7 +499,7 @@ public sealed interface RenderEffectSpec {
 
     /**
      * Phong specular lighting over the input's alpha bump map
-     * (`feSpecularLighting`, issue #212). Lowered to the Skia
+     * (`feSpecularLighting`). Lowered to the Skia
      * `make{Distant,Point,Spot}LitSpecular` family by [light] kind.
      */
     public data class SpecularLighting(
@@ -516,8 +516,8 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * Perlin turbulence / fractal-noise generator (`feTurbulence`,
-     * issue #213). A GENERATOR — ignores its input; the noise fills the
+     * Perlin turbulence / fractal-noise generator (`feTurbulence`).
+     * A GENERATOR — ignores its input; the noise fills the
      * node's resolved subregion (or the filter region). Lowered to Skia
      * `Shader.makeTurbulence`/`makeFractalNoise` wrapped in
      * `ImageFilter.makeShader` (Skia's Perlin shader implements the SVG
@@ -539,7 +539,7 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * Raster `feImage` (issue #214): draw the decoded [image] fitted into
+     * Raster `feImage`: draw the decoded [image] fitted into
      * the node's resolved subregion (or the filter region) via [fit]. A
      * GENERATOR — ignores its input. Lowered to Skia
      * `ImageFilter.makeImage(image, src, dst, sampling)`; the bitmap rides
@@ -559,7 +559,7 @@ public sealed interface RenderEffectSpec {
     ) : RenderEffectSpec
 
     /**
-     * Fragment `feImage` (issue #214): draw a projected document fragment
+     * Fragment `feImage`: draw a projected document fragment
      * (`href="#id"`) as the node's output. A GENERATOR — ignores its
      * input. [content] is the referenced element already projected to
      * renderables (recursion-guarded); the renderer rasterizes it into an

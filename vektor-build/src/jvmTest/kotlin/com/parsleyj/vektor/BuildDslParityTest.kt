@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Signature-parity guard for the build DSL (issue #279): every `context(ContainerScope)`
+ * Signature-parity guard for the build DSL: every `context(ContainerScope)`
  * builder must mirror a `Build.*` factory parameter-for-parameter (the generated twins), so a
  * parameter added to one side and not the other fails here instead of compiling silently.
  */

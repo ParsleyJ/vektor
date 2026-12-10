@@ -18,7 +18,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Tests for Issue #64 — `Vektor(svg: String, …)` string overload.
+ * Tests for the `Vektor(svg: String, …)` string overload.
  *
  * ⚠ COMPILE-ONLY ON THIS HOST / CI EXECUTES ⚠
  *
@@ -58,7 +58,7 @@ class VektorSvgOverloadTest {
      * without throwing, and after the initial composition settles the parse
      * `Info` issue for the unknown `<foreignObject>` element reaches `sink`.
      *
-     * Verifies AC2 of Issue #64: the string overload's `LaunchedEffect(result)`
+     * Verifies that the string overload's `LaunchedEffect(result)`
      * replays parse issues into `onIssue` once the `produceState` parse completes.
      *
      * Safety: single `waitForIdle()` after mount, then `waitUntil` to poll — the

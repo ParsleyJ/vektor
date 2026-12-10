@@ -28,7 +28,7 @@ import kotlin.math.abs
 /**
  * Geometry lowering for the six path-shaped basic shapes — `circle`, `rect`,
  * `ellipse`, `line`, `polygon`/`polyline`, `path` — into one [PathLike] each
- * (#267, split from `ProjectGeometry.kt`).
+ * (split from `ProjectGeometry.kt`).
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`: everything it
  * needs about the walk arrives in the [ProjectionScope], and the only way it
@@ -239,8 +239,8 @@ internal object ShapeProjection {
      *   and [PathLike.opacity] carries the compositing alpha for the
      *   renderer's `saveLayer` (the stroke must cover the fill edge,
      *   not blend against it);
-     * - a `filter` reference forces the carry regardless of paint count
-     *   (issue #198): element opacity is GROUP alpha and multiplies the
+     * - a `filter` reference forces the carry regardless of paint count:
+     *   element opacity is GROUP alpha and multiplies the
      *   FILTERED result, so it must not contaminate the paint alphas the
      *   filter reads as SourceGraphic — `EffectWrapping` then hoists
      *   [PathLike.opacity] onto the effect wrapper for the render seam.
@@ -259,7 +259,7 @@ internal object ShapeProjection {
         // Clip resolves against the GEOMETRY bounds (pre-stroke-outset):
         // the object bounding box per spec excludes stroke width.
         // Pass the element's effective stroke width so StrokeBox can outset
-        // the reference box by half-stroke (issue #168).
+        // the reference box by half-stroke.
         val resolved = style.resolved()
         val clipDefinition =
             when (
@@ -338,7 +338,7 @@ internal object ShapeProjection {
  * outsets an un-stroked element.
  *
  * Un-substituted context paints (`context-fill` / `context-stroke` outside a
- * marker) resolve to no paint per issue #186 and therefore to zero width.
+ * marker) resolve to no paint and therefore to zero width.
  *
  * A file-level `internal fun` (not a local fun) per house rules; shared with
  * `ViewportCulling`, whose cull bound must agree with [PathLike.bounds].

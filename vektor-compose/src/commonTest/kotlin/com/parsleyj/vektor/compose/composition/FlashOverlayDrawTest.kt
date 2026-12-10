@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.test.Test
 
 /**
- * Compose UI smoke tests for the recomposition-flash overlay draw path (issue #159).
+ * Compose UI smoke tests for the recomposition-flash overlay draw path.
  *
  * Each test asserts that mounting [Vektor] with [DebugOverlay.flash] set to a
  * non-null [FlashConfig] COMPOSES AND IDLES WITHOUT THROWING.

@@ -17,7 +17,7 @@ import com.parsleyj.vektor.core.style.PaintOrderSlot
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-// Shape, group and raster renderables (#293, split from Renderable.kt):
+// Shape, group and raster renderables (split from Renderable.kt):
 // the PathLike / Container / ImageLike variants of the projected tree.
 
 /**
@@ -44,7 +44,7 @@ import kotlinx.collections.immutable.persistentListOf
  * stroke into one offscreen layer and composite the layer at [opacity]
  * (`saveLayer`), so the stroke covers the fill edge instead of blending
  * against it. Paint alphas exclude element opacity in that case. A leaf
- * referencing a `filter` also refuses the paint fold (issue #198): the
+ * referencing a `filter` also refuses the paint fold: the
  * filter must read the element's intrinsic alpha as SourceGraphic, so
  * the projection carries opacity here and the filter wrapper hoists it
  * onto its [Container.opacity] for the render seam to apply POST-filter.
@@ -171,8 +171,8 @@ public data class Container(
      */
     val isolated: Boolean = false,
     /**
-     * Resolved `viewport-fill` background paint for this container (issue #227,
-     * currently only the root `<svg>`). When non-null, the renderer draws a filled
+     * Resolved `viewport-fill` background paint for this container
+     * (currently only the root `<svg>`). When non-null, the renderer draws a filled
      * rectangle covering [viewportRect] BEFORE the container's children, painting
      * the SVG viewport background.
      *
@@ -181,7 +181,7 @@ public data class Container(
      * (`viewport-fill-opacity × composed fill alpha`).
      *
      * **Currently** only the root `<svg>` carries a non-null value. Nested `<svg>`
-     * and `<symbol>` viewports are not currently supported (tracked #227).
+     * and `<symbol>` viewports are not currently supported.
      * The [SvgSvg.Style.viewportFill] KDoc documents this scope boundary.
      *
      * Defaulted so all pre-existing `Container(...)` / `copy` / `withCtm` call
@@ -213,7 +213,7 @@ public data class Container(
     val mask: MaskSpec? = null,
     /**
      * The `<a>` hyperlink target this group's source [SvgG] carries
-     * (issue #237, [com.parsleyj.vektor.core.model.SvgG.href]), or
+     * ([com.parsleyj.vektor.core.model.SvgG.href]), or
      * `null` for a container that is not (or does not yet retain) an
      * anchor target. The Compose adapter's link-activation collector
      * (`collectLinks` in `vektor-compose`) reads this field to overlay

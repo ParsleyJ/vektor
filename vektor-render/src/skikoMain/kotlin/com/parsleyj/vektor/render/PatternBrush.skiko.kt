@@ -66,7 +66,7 @@ import kotlin.math.sqrt
  *
  * Text in the tile: [TreeRenderer.draw] (via [tileRenderer]) is called with `textMeasurer = null`.
  * Text nodes draw nothing in headless tile renders (known limitation;
- * `TODO(#71 follow-up)` — supply a measurer for text-in-pattern support).
+ * `TODO(follow-up)` — supply a measurer for text-in-pattern support).
  */
 
 /** Maximum tile-bitmap side length in pixels; guards against adversarial SVGs. */
@@ -149,6 +149,6 @@ internal actual fun patternBrush(
  *
  * Mirrors the identical private helper in `GradientBrush.skiko.kt`; kept
  * separate so each file is self-contained.
- * TODO(#71 follow-up): consolidate into a shared internal extension.
+ * TODO(follow-up): consolidate into a shared internal extension.
  */
 private fun Affine.toMatrix33(): Matrix33 = Matrix33(a, c, e, b, d, f, 0f, 0f, 1f)

@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/** Pins the resvg harness fonts (ADR-0026 Q2, issue #341). */
+/** Pins the resvg harness fonts (ADR-0026 Q2). */
 internal class ResvgFontsTest {
     @Test
     fun `each generic family maps to the resvg pinned font`() {

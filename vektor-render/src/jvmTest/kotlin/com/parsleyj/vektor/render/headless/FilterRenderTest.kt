@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `<filter>` rendering — issue #70 subset:
+ * Pixel evidence for `<filter>` rendering — subset:
  * `feGaussianBlur` (AC6) and `feDropShadow` (AC7).
  *
  * All docs use a 64×64 viewBox rasterized 1:1 over a white background
@@ -235,7 +235,7 @@ class FilterRenderTest {
         )
     }
 
-    // ---- opacity ordering on the disabled pass-through path (issue #198) ----
+    // ---- opacity ordering on the disabled pass-through path ----
 
     /**
      * A blur with stdDeviation=0 lowers to a whole-graph PASS-THROUGH (the
@@ -244,7 +244,7 @@ class FilterRenderTest {
      * group alpha even when the filter chain collapses.
      *
      * Expected: a plain half-opacity red over white → centre ≈ (1.0, 0.5, 0.5).
-     * Defect mode (pre-#198): the early-out dropped opacity entirely →
+     * Defect mode: the early-out dropped opacity entirely →
      * fully-opaque red (green ≈ 0.0) → FAILS the closeness assert.
      */
     @Test

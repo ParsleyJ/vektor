@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * Internal-subset general entities expand in attribute values and text
- * (issue #358: Illustrator exports write `style="&st0;"`).
+ * (Illustrator exports write `style="&st0;"`).
  */
 class XmlPullEntityTest {
     private val doc =

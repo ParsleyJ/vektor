@@ -79,7 +79,7 @@ class BasicShapesParseTest {
             )
         }
 
-    // ---- float-attr funnel (readFloatAttr → readAttr), issue #34 -------------
+    // ---- float-attr funnel (readFloatAttr → readAttr) -------------
     // cx/cy/x/y/r/rx/ry etc. are read through the folded float funnel. After
     // folding they (a) keep the same unset/default fallback and one warning,
     // (b) emit the canonical phrasing, and (c) honour `inherit` with no warning.
@@ -142,7 +142,7 @@ class BasicShapesParseTest {
      * parsed `Float`. A percentage is the sharp case: the resolved number is a
      * `Float` whose rendering — and on Kotlin/JS whose very digits, since JS
      * evaluates `Float` arithmetic in double precision — is target-dependent,
-     * so echoing it would make `ParseResult.issues` differ per platform (#316).
+     * so echoing it would make `ParseResult.issues` differ per platform.
      */
     @Test
     fun `negative percentage size warns with the authored text not the resolved number`() =

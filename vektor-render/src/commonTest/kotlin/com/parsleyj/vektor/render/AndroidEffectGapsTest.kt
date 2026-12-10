@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The Android filter-degradation decision table (issue #294): which primitives
+ * The Android filter-degradation decision table: which primitives
  * `RenderWithEffect.android.kt` silently drops, and the Warning issues the
  * prepare-time reporting seam emits for them.
  *
@@ -60,7 +60,7 @@ class AndroidEffectGapsTest {
         assertEquals(
             listOf("feColorMatrix"),
             androidDroppedFilterPrimitives(graph, apiLevel = 30),
-            "pre-S has no software colour-matrix fallback yet (#197)",
+            "pre-S has no software colour-matrix fallback yet",
         )
     }
 

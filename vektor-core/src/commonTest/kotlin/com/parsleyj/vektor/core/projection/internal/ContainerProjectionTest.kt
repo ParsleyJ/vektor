@@ -31,10 +31,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Direct unit contracts for [ContainerProjection.container] (arch-review-2,
- * task B), driven with hand-built [PathLike] children — the recursion that
- * would normally produce them belongs to the projector, not this
- * collaborator (see the class KDoc on [ContainerProjection]) — and a
+ * Direct unit contracts for [ContainerProjection.container], driven
+ * with hand-built [PathLike] children — the recursion that would normally
+ * produce them belongs to the projector, not this collaborator
+ * (see the class KDoc on [ContainerProjection]) — and a
  * test-built [com.parsleyj.vektor.core.projection.ProjectionScope].
  *
  * Covers bounds/opacity/blend/isolation assembly, the Hidden-prune contract

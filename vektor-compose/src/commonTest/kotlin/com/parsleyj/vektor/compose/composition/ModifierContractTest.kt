@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.paint.Color as VektorColor
 
 /**
- * Issue #49 — the modifier-attachment contract across `Vektor`'s fast
+ * The modifier-attachment contract across `Vektor`'s fast
  * (no-slot) and overlay (slotted) paths.
  *
  * `Vektor` selects its node tree on the INTERNAL, data-dependent
@@ -67,7 +67,7 @@ import com.parsleyj.vektor.core.paint.Color as VektorColor
  * path adds no spurious recomposition at a stable mount. The stronger
  * no-recompose-ON-RESIZE guard is intentionally omitted: a resize- or
  * mutation-then-waitForIdle step is the documented Skiko never-idle hang
- * on this module (shared with SlotDispatchTest #13) — calibration
+ * on this module (shared with SlotDispatchTest test 13) — calibration
  * confirmed even a single such step wedges the worker here. See the
  * note on [no_slot_path_adds_no_spurious_recomposition_at_mount].
  */
@@ -161,7 +161,7 @@ class ModifierContractTest {
 
     // Characterization (stay GREEN): the no-slot path adds no spurious
     // recomposition at a stable mount — a sibling composed alongside the
-    // no-slot Vektor runs its body exactly once. This is the acceptance-#2
+    // no-slot Vektor runs its body exactly once. This is the
     // guard against the unify accidentally wrapping the common no-slot path
     // in machinery that re-runs the surrounding content during the initial
     // layout/measure pass. The @Stable SideEffect counter must be 1.
@@ -171,7 +171,7 @@ class ModifierContractTest {
     // (which would most directly reject an "always BoxWithConstraints" /
     // Shape-B unify) is intentionally NOT driven here: a resize- or
     // mutation-then-waitForIdle step is the documented Skiko never-idle
-    // hang on this module (the spinner shared with SlotDispatchTest #13) —
+    // hang on this module (the spinner shared with SlotDispatchTest test 13) —
     // calibration in a worktree confirmed even a single such step wedges,
     // and the established-green VektorComposeTest mutation test wedges in
     // the same degraded worker. Choosing Shape A over Shape B for the

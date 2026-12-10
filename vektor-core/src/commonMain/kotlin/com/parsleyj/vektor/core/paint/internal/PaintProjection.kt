@@ -49,7 +49,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.sqrt
 
 /**
- * **The one owner of paint resolution** (issue #292): everything that turns an
+ * **The one owner of paint resolution**: everything that turns an
  * authored [Paint] into a renderer-ready [ResolvedPaint] lives here or under
  * this file's file-private helpers.
  *
@@ -138,7 +138,7 @@ internal object PaintProjection {
         val strokePaint = resolved.stroke
         when (strokePaint) {
             // Un-substituted context paints have no referencing context here —
-            // the SVG 2 fallback is no paint, same as `none` (issue #186).
+            // the SVG 2 fallback is no paint, same as `none`.
             Paint.None,
             Paint.ContextFill,
             Paint.ContextStroke,
@@ -199,13 +199,13 @@ internal object PaintProjection {
      * gradient/pattern alpha.
      *
      * - [Paint.None] and the un-substituted context paints ([Paint.ContextFill],
-     *   [Paint.ContextStroke] — no referencing shadow tree reached this element,
-     *   issue #186) paint nothing. Marker and `<use>` expansion substitute the
+     *   [Paint.ContextStroke] — no referencing shadow tree reached this element)
+     *   paint nothing. Marker and `<use>` expansion substitute the
      *   context paints BEFORE paint resolution in the supported cases.
      * - [Paint.Solid] / [Paint.CurrentColor] fold [alpha] into the color.
      * - [Paint.Ref] goes through the file-private paint-server lookup below
      *   (gradient / pattern / `<solidColor>`), and when that paints nothing
-     *   falls back to the `<color>`/`none` after `url(...)` (issue #127).
+     *   falls back to the `<color>`/`none` after `url(...)`.
      *
      * [currentColor] resolves the [Color.CurrentColor] sentinel at the reference
      * site; style-driven callers derive it via [projectColorForCurrentColor],
@@ -249,7 +249,7 @@ internal object PaintProjection {
                     )
                 // SVG <paint> fallback: when the referenced server paints nothing
                 // (missing id, non-invertible transform, no stops, …), fall back to
-                // the `<color>`/`none` after `url(...)` (issue #127).
+                // the `<color>`/`none` after `url(...)`.
                 if (server == ResolvedPaint.None && paint.fallback != null) {
                     resolvePaintFallback(paint.fallback, alpha, currentColor)
                 } else {
@@ -331,7 +331,7 @@ internal object PaintProjection {
 }
 
 /**
- * Adjust the authored [width] for `non-scaling-stroke` (issue #226).
+ * Adjust the authored [width] for `non-scaling-stroke`.
  *
  * When [vectorEffect] is [VectorEffect.NonScalingStroke], divides [width] by the
  * uniform scale factor of [parentCtm] (`√|det|`). The renderer re-scales the width
@@ -372,7 +372,7 @@ private fun nonScalingStrokeWidth(
 
 // =============================================================================
 // Paint-server lookup and the <paint> fallback grammar — file-private helpers
-// of [PaintProjection] (issue #292 folded these in from the former
+// of [PaintProjection] (folded in from the former
 // paint/PaintResolution.kt). The only way to reach them is
 // [PaintProjection.projectPaint].
 // =============================================================================
@@ -466,7 +466,7 @@ private fun resolvePaintServer(
                 return unsupportedPaintTarget(refId, onIssue)
             }
 
-            // <solidColor> (#225) IS a paint server: it resolves to a
+            // <solidColor> IS a paint server: it resolves to a
             // single Solid paint (solid-color × solid-opacity), a degenerate
             // gradient. Mirror the single-stop gradient path: fold the composed
             // alpha (c.a × solidOpacity × composed-alpha) into the color channel
@@ -562,7 +562,7 @@ private fun resolvePaintServer(
 
 /**
  * Resolve a [Color] to a [Color.Resolved], substituting [currentColor] for the
- * [Color.CurrentColor] sentinel. Used by `SvgSolidColor` resolution (issue #225)
+ * [Color.CurrentColor] sentinel. Used by `SvgSolidColor` resolution
  * to fold the reference-site `color` property into the paint, mirroring the
  * stop-color path in the gradient resolution loop.
  */

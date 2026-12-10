@@ -77,7 +77,7 @@ internal class DocumentProjectionCache(
      * (the disabled path counts the miss in [put] instead).
      *
      * An entry stored with `dependsOnFonts = true` (its load rasterized a
-     * nested SVG, issue #342) hits only when [fontResolver] `equals` the
+     * nested SVG) hits only when [fontResolver] `equals` the
      * resolver it was stored with; otherwise it is a miss. Other entries
      * ignore [fontResolver], so a resolver change never re-loads them.
      */
@@ -166,7 +166,7 @@ internal class DocumentProjectionCache(
  *
  * The `FontResolver` is deliberately NOT a key axis: only trees whose load
  * rasterized a nested SVG depend on it, which is known after loading, so
- * [DocumentProjectionCache.get] checks it per entry instead (issue #342).
+ * [DocumentProjectionCache.get] checks it per entry instead.
  */
 internal data class DocProjectionKey(
     val document: SvgDocument,
@@ -175,7 +175,7 @@ internal data class DocProjectionKey(
     val viewport: Rect?,
 )
 
-/** One cache entry: the tree plus its font dependency (issue #342). */
+/** One cache entry: the tree plus its font dependency. */
 private class CachedProjection(
     val tree: List<Renderable>,
     val dependsOnFonts: Boolean,

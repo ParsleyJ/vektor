@@ -1,8 +1,7 @@
 # tools/oracle — Chromium SVG oracle
 
 Rasterizes a directory of `.svg` fixtures to sibling `.png` reference images used
-by VeKTor's `corpus/` parity suites. This is the "reference renderer" of issue
-#127: feed curated SVG corpora through a trusted renderer, commit the PNGs, and
+by VeKTor's `corpus/` parity suites. This is the "reference renderer": feed curated SVG corpora through a trusted renderer, commit the PNGs, and
 score VeKTor against them with the existing SSIM harness.
 
 - **What / why / pin:** see [`ORACLE_PIN.md`](./ORACLE_PIN.md).

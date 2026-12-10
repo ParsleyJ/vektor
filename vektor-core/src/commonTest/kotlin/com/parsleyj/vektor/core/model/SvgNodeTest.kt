@@ -161,7 +161,7 @@ class SvgNodeTest {
         assertEquals(c.nodeId, updated.nodeId)
     }
 
-    // --- Issue #20: shared `Attributes.Style` / `Attributes.Transform` lenses ---
+    // --- Shared `Attributes.Style` / `Attributes.Transform` lenses ---
     // These specify the cross-cutting lenses that replace the 30 per-companion
     // Style/Transform declarations. Their set side routes through the
     // `withStyle`/`withTransform` rewriters.

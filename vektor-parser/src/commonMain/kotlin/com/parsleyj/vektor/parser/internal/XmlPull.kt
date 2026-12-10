@@ -149,7 +149,7 @@ internal class XmlPull(
      * Skips a `<!DOCTYPE ...>` declaration, recording the internal
      * subset's general `<!ENTITY name "value">` declarations so later
      * `&name;` references in attribute values and text expand (Illustrator
-     * exports put `style="&st0;"` on every shape, issue #358).
+     * exports put `style="&st0;"` on every shape).
      */
     private fun readDoctype() {
         // Only the first DOCTYPE is scanned, so repeated ones can't rescan to EOF each.
@@ -404,13 +404,13 @@ internal class XmlPull(
     }
 }
 
-/** Longest entity / char-ref name considered; anything longer stays literal (issue #373). */
+/** Longest entity / char-ref name considered; anything longer stays literal. */
 private const val MAX_REFERENCE_NAME_LENGTH: Int = 256
 
 /**
  * Index of the `;` closing a reference whose name starts at [from], or -1
  * when another `&`, the end of [s], or more than [MAX_REFERENCE_NAME_LENGTH]
- * characters come first. Bounded so `&&&…&;` stays linear (issue #373).
+ * characters come first. Bounded so `&&&…&;` stays linear.
  */
 private fun findReferenceEnd(
     s: String,

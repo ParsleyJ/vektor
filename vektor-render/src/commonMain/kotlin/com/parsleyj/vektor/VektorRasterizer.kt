@@ -112,7 +112,7 @@ public open class VektorRasterizer internal constructor(
      *   When padding exceeds the canvas dimensions an [SvgIssue] warning is emitted
      *   and no content is drawn.
      * @param viewId when non-null, the `id` attribute of a `<view>` element in the
-     *   document (issue #224 — named viewport). When the id resolves to an [SvgView],
+     *   document (named viewport). When the id resolves to an [SvgView],
      *   its `viewBox` and `preserveAspectRatio` replace the root's for the
      *   content-fit computation, panning/zooming the canvas to that named viewport.
      *   A missing id or a non-view element with that id is silently ignored (the
@@ -189,7 +189,7 @@ public open class VektorRasterizer internal constructor(
             }
         // Prepare-time, once per call (never inside the draw block): name any
         // filter primitive this platform's effect backend silently drops, so the
-        // returned issues describe the image that was actually produced (#294).
+        // returned issues describe the image that was actually produced.
         // Deliberately outside the projection-cache miss branch — a cached tree
         // owes the caller the same diagnosis as a freshly projected one.
         reportDroppedEffectPrimitives(tree, collector::report)
@@ -428,15 +428,15 @@ public open class VektorRasterizer internal constructor(
      * Lenient: asset problems report through [onIssue] and never throw. `suspend`
      * because asset resolution is asynchronous.
      *
-     * [fontResolver] reaches only the SVG-in-image decoder (issue #342): text
+     * [fontResolver] reaches only the SVG-in-image decoder: text
      * inside a nested-SVG `<image>` is rasterized at load time with it, and
      * [PreparedSvg.dependsOnFontResolver] reports whether that happened. Text in
      * [document] itself resolves fonts at draw time ([PreparedSvg.draw]). Font
      * misses inside a nested SVG are not reported (the inner rasterize's issues
      * are dropped, like its other issues).
      *
-     * Also the seam where the platform's silent filter degradation is surfaced
-     * (issue #294): [reportDroppedEffectPrimitives] names any filter primitive the
+     * Also the seam where the platform's silent filter degradation is surfaced:
+     * [reportDroppedEffectPrimitives] names any filter primitive the
      * backend will drop, once per projection instead of once per frame.
      *
      * @see PreparedSvg.draw
@@ -586,7 +586,7 @@ private fun computeOutputGeometry(
  * Counterpart: `composeContentFit` in `vektor-compose`'s `ContentFit.kt`,
  * which deliberately IGNORES the document's `preserveAspectRatio` and fits by
  * the caller's `ContentScale`/`Alignment` instead. The two policies differ by
- * design (#278) — a fit-behaviour change usually needs a look at both.
+ * design — a fit-behaviour change usually needs a look at both.
  *
  * For documents with a viewBox: `translate(fitLeft, fitTop) * viewBoxFit(viewBox, Size(fitW, fitH), par)`.
  * For documents without a viewBox: `translate(fitLeft, fitTop) * scale(D, D)` so that density

@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for CSS `filter` shorthand function rendering (FLT-8 #206).
+ * Pixel evidence for CSS `filter` shorthand function rendering.
  *
  * All documents are SVG markup strings fed through [VektorRasterizer.rasterizeSvg] so the test
  * exercises the full parse→project→render pipeline: [parseCssFilterFunctions]

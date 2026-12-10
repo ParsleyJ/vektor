@@ -25,7 +25,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Page lookup and re-rooting for nested `<svg data-page>` (issue #337, ADR-0028). */
+/** Page lookup and re-rooting for nested `<svg data-page>` (ADR-0028). */
 class SvgPagesTest {
     private val template =
         """<svg viewBox="0 0 1000 500">

@@ -8,13 +8,13 @@ import com.parsleyj.vektor.core.paint.Color
 internal const val DIFFUSE_LIGHTING_ELEMENT: String = "feDiffuseLighting"
 internal const val SPECULAR_LIGHTING_ELEMENT: String = "feSpecularLighting"
 
-// Lighting filter-primitive handlers (#266, split from ElementHandlers.kt):
+// Lighting filter-primitive handlers (split from ElementHandlers.kt):
 // the `<feDiffuseLighting>` / `<feSpecularLighting>` pair and the light-source
 // children (`feDistantLight` / `fePointLight` / `feSpotLight`) they consume.
 
 /**
- * Parse an `<feDiffuseLighting>` or `<feSpecularLighting>` primitive
- * (issue #212): the surface/reflection constants, `lighting-color`
+ * Parse an `<feDiffuseLighting>` or `<feSpecularLighting>` primitive:
+ * the surface/reflection constants, `lighting-color`
  * (absent/`currentColor` → opaque white per SVG §15.22 initial), and
  * exactly one light-source child (`feDistantLight`/`fePointLight`/
  * `feSpotLight`; the FIRST recognised child wins, later ones are

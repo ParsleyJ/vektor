@@ -42,7 +42,7 @@ public class PreparedSvg internal constructor(
     /**
      * True when loading rasterized at least one nested-SVG `<image>`, so the
      * [tree] holds bitmaps drawn with the `fontResolver` given to
-     * [VektorRasterizer.prepareSvg] (issue #342). Only then does a resolver change need a new
+     * [VektorRasterizer.prepareSvg]. Only then does a resolver change need a new
      * [VektorRasterizer.prepareSvg]; otherwise the resolver acts at draw time alone.
      */
     public val dependsOnFontResolver: Boolean = false,

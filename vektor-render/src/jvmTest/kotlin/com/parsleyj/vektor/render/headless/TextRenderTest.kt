@@ -150,7 +150,7 @@ class TextRenderTest {
      *
      * A [TextLayout] that ignored [Direction.RTL] would still render LTR (ink on
      * the right), breaking `inkIn(right zone) == 0`. This is the pixel evidence
-     * for #190.
+     * for the fix.
      *
      * Constructed directly with [Style] so the probe pins the TextLayout flip,
      * not [parseSvgDirection].
@@ -205,7 +205,7 @@ class TextRenderTest {
     }
 
     // =========================================================================
-    // direction: RTL anchor-flip tests (TXT-3 #190)
+    // direction: RTL anchor-flip tests
     //
     // Canvas: 200×60 viewBox. Anchor x=100 (vertical midline).
     // Text: "AB" at fontSize=24, text-anchor=START.

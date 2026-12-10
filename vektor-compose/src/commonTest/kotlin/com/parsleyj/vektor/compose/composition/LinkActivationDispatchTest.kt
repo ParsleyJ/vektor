@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * RED — issue #237: the `onLinkActivate` activation hook on the [Vektor]
+ * RED: the `onLinkActivate` activation hook on the [Vektor]
  * composable (`Vektor.kt`). The parameter exists so hosts can opt into
  * `<a>` hyperlink activation, and [com.parsleyj.vektor.compose.collectLinks]
  * already resolves every activatable region on each projection — but
@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
  * today because no pointer input reaches [onLinkActivate] at all — the
  * dispatch this issue requires is simply missing, not merely buggy.
  *
- * A `null` `onLinkActivate` (the default, every pre-#237 call site) must
+ * A `null` `onLinkActivate` (the default, every earlier call site) must
  * stay the untouched fast path: test 2 only exercises the opt-in branch.
  *
  * The viewBox is 100×100 over a 100.dp canvas throughout (mirroring
@@ -84,7 +84,7 @@ class LinkActivationDispatchTest {
             waitForIdle()
         }
 
-    // 3 — issue #237 acceptance #2: a Compose host receiving activation for
+    // 3 — a Compose host receiving activation for
     // a CONTAINER <a> region. Taps at the centre of the anchored rect
     // (viewBox (20,30)-(60,70), i.e. fraction (0.4, 0.5) of the 100×100
     // canvas) must invoke onLinkActivate exactly once with that anchor's
@@ -119,7 +119,7 @@ class LinkActivationDispatchTest {
             assertEquals("https://example.com/target", activations.single().href)
         }
 
-    // 4 — issue #237 acceptance #3: an INLINE <a> inside <text> activates
+    // 4 — an INLINE <a> inside <text> activates
     // equivalently to a container <a>, proving both share the dispatch
     // path. The text's anchor point (50,50) sits at the CENTRE of its
     // glyph-less estimated bounds by construction (TextProjection /

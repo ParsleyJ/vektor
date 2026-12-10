@@ -18,7 +18,7 @@ private const val BOLD_FONT_WEIGHT = 700
 private const val LIGHTER_FALLBACK_WEIGHT = 300
 private const val MAX_FONT_WEIGHT = 1000
 
-// Font coercers (#269, split from AttributeCoercion.kt): the font-*
+// Font coercers (split from AttributeCoercion.kt): the font-*
 // presentation attributes.
 
 /** Keep the declared list as written for draw-time matching; an entirely empty list inherits (ADR-0026). */

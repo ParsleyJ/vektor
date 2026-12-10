@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `font-kerning` coercion (TXT-6, issue #193).
+ * Parser tests for `font-kerning` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgFontKerning] (unit level).

@@ -22,7 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pure unit pins for the T2 layout math (issues #200 + #195): the
+ * Pure unit pins for the T2 layout math: the
  * `textLength` delta distribution ([TextLengthGroup] → [PlacedRun.scaleX]
  * / extra pen advance) and the dominant/alignment-baseline pen-y offsets,
  * asserted directly on [layoutText]'s data holders with no `DrawScope`.
@@ -271,7 +271,7 @@ class TextLengthAndBaselineLayoutTest {
                 .runs
                 .single()
 
-        assertClose(ANCHOR_Y, placed.penY, message = "AUTO/BASELINE = the pre-#195 alphabetic pen")
+        assertClose(ANCHOR_Y, placed.penY, message = "AUTO/BASELINE = the alphabetic pen")
     }
 
     /** Asserts [actual] is within [epsilon] of [expected]; render module cannot import core testutil. */

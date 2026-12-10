@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The Skiko half of the effect-degradation seam (issue #294): the JVM backend
+ * The Skiko half of the effect-degradation seam: the JVM backend
  * lowers the WHOLE filter graph to Skia `ImageFilter`s, so the prepare-time
  * reporting seam must stay silent there — the Android gap warnings must never
  * leak onto a platform that has no gap.

@@ -8,7 +8,7 @@ import com.parsleyj.vektor.parser.CssPolicy
 
 private const val CSS_MEDIA_TYPE = "text/css"
 
-// Document-metadata handlers (#266, split from ElementHandlers.kt):
+// Document-metadata handlers (split from ElementHandlers.kt):
 // `<title>`, `<desc>`, `<metadata>`, and the `<style>` block — the elements
 // that carry text or markup rather than geometry.
 
@@ -137,7 +137,7 @@ private fun isCssStyleType(type: String?): Boolean {
  * matching end tag (no re-serialization, no entity decoding).
  *
  * [name] is the element name the dispatch table matched on, used to skip to
- * the matching end tag without re-spelling the literal here (#275).
+ * the matching end tag without re-spelling the literal here.
  */
 internal fun parseMetadata(
     ctx: ParseContext,

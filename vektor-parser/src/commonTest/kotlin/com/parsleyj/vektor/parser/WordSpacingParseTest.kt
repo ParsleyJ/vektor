@@ -10,7 +10,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `word-spacing` coercion (TXT-5, issue #192).
+ * Parser tests for `word-spacing` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgWordSpacing] (unit level).

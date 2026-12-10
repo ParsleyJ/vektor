@@ -18,7 +18,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Tests for STR-7 (#187): tile `<use>` expansion in [InliningExpandUses].
+ * Tests for tile `<use>` expansion in [InliningExpandUses].
  *
  * Verifies that [InliningExpandUses] correctly expands `<use>` elements
  * inside `<pattern>` tile children, guards against cycles, and recurses

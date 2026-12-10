@@ -21,7 +21,7 @@ import kotlin.test.fail
  * `id`/`maskUnits`/`maskContentUnits`/region/`mask-type`, and the
  * `mask` presentation property on both attribute and `style=""` surfaces.
  *
- * Covers (issue #167):
+ * Covers:
  * - region attribute parsing (`x`/`y`/`width`/`height` → `Length?`)
  * - `mask-type` attribute + `style="mask-type:..."` wiring
  * - `mask` property (attribute + style declaration surface)

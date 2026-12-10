@@ -80,7 +80,7 @@ internal fun ResolvedPaint.Gradient.linearLightStops(): List<ResolvedStop> {
 }
 
 /**
- * Oversampled UNPREMULTIPLIED plain-sRGB interpolation (issue #229):
+ * Oversampled UNPREMULTIPLIED plain-sRGB interpolation:
  * dense stops sampled from the unpremul sRGB lerp so Skia's native
  * PREMULTIPLIED lerp between adjacent dense stops tracks the resvg
  * oracle's mask-buffer curve. Used ONLY for luminance-mask content —

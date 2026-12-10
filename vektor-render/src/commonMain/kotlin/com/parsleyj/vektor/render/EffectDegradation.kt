@@ -5,8 +5,8 @@ import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.projection.Renderable
 
 /**
- * Surface this platform's silent filter degradation for a projected [tree]
- * (issue #294): emit one Warning [SvgIssue] through [onIssue] per DISTINCT
+ * Surface this platform's silent filter degradation for a projected [tree]:
+ * emit one Warning [SvgIssue] through [onIssue] per DISTINCT
  * filter primitive that the platform's `renderWithEffect` backend will drop
  * while still drawing the affected elements.
  *

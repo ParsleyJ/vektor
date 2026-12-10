@@ -460,7 +460,7 @@ class ClipResolutionTest {
         )
     }
 
-    // ---- stroke-box plumbing integration (MSK-2 #168) --------------------------------
+    // ---- stroke-box plumbing integration --------------------------------
 
     private fun roots(doc: SvgDocument): List<Renderable> {
         val root = assertIs<Container>(pg(doc, { false }, null, NoopIssueSink).single())

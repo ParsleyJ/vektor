@@ -42,7 +42,7 @@ class ImageRenderTest {
 
     @Test
     fun `image at half opacity composites as a 50 percent blend over white`() {
-        // Characterization pin (issue #41): the image carries its OWN
+        // Characterization pin: the image carries its OWN
         // element opacity, so this exercises the image-opacity route that
         // is being unified onto `withGroupAlpha`. The top half is pure
         // red, the bottom half pure blue; over a white background at
@@ -76,7 +76,7 @@ class ImageRenderTest {
 
     @Test
     fun `image at zero opacity paints nothing and the background shows through`() {
-        // Characterization pin (issue #41): at opacity 0 the image
+        // Characterization pin: at opacity 0 the image
         // contributes no pixels, so the destination rect stays pure
         // white background. Pins the `withGroupAlpha(<=0)` short-circuit
         // equivalence to the old `drawImage(alpha = 0)` (both paint
@@ -175,7 +175,7 @@ class ImageRenderTest {
 
     @Test
     fun `a foreign CustomKey image reserves bounds and paints nothing`() {
-        // Characterization pin (issue #43): an already-resolved image whose
+        // Characterization pin: an already-resolved image whose
         // key is a foreign CustomKey the renderer does not recognise flows
         // straight through the render path (loadAssets leaves Resolved refs
         // untouched) into drawImage's inner `when (key)`. The built-in

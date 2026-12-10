@@ -18,7 +18,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pure unit pins for the extracted [layoutText] (issue #40) — the
+ * Pure unit pins for the extracted [layoutText] — the
  * SVG-pen-space layout previously inlined in
  * `ComposeCanvasRenderer.drawTextNode`. These assert the layout MATH
  * (chunk boundaries, pen advance, anchor shift, baseline fold) directly

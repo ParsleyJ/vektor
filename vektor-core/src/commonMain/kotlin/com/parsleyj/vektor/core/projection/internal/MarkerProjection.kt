@@ -34,7 +34,7 @@ import kotlin.math.PI
 private const val DEGREES_PER_HALF_TURN: Double = 180.0
 
 /**
- * `<marker>` expansion (#185, increment 4): synthesises the per-vertex marker
+ * `<marker>` expansion: synthesises the per-vertex marker
  * symbol instances for one marker-bearing shape, ready to be projected as
  * ordinary children by the dispatcher. A stateless collaborator of
  * `BasicShapesProjectGeometry`, mirroring [MaskProjection] / [ClipProjection];
@@ -60,19 +60,19 @@ private const val DEGREES_PER_HALF_TURN: Double = 180.0
 internal object MarkerProjection {
     /**
      * One synthesised marker `<g>` instance produced by [expandTagged] (target
-     * shape, arch-review-2 — replaces the anonymous `Triple<SvgNode, String, Rect?>`).
+     * shape — replaces the anonymous `Triple<SvgNode, String, Rect?>`).
      *
      * @property node the synthetic `<g>` with the marker content as children (no
      *   `SvgClipPath` embedded — the overflow clip is conveyed via [clipBox]).
      * @property markerId the id of the `<marker>` element that produced this node.
      *   The caller MUST project [node] with `visited + markerId` so that
      *   self-referencing marker content is caught by the cycle guard on the next
-     *   expansion call (#185 recursive markers).
+     *   expansion call (recursive markers).
      * @property clipBox the marker's viewport clip rectangle in the synthetic
      *   node's CONTENT space, or `null` when the marker's `overflow` is `visible`
      *   (no clip). Without a `viewBox` the content space IS the viewport space, so
      *   the box is `[0, 0, markerWidth, markerHeight]`; with a `viewBox` the box is
-     *   pre-mapped through the inverse of the viewBox fit (issue #232).
+     *   pre-mapped through the inverse of the viewBox fit.
      */
     internal data class MarkerInstance(
         val node: SvgNode,
@@ -190,7 +190,7 @@ internal object MarkerProjection {
 
             // Resolve marker geometry lengths against the viewport. em/ex lengths
             // resolve against the <marker> element's own cascaded font-size — the
-            // element the attributes are authored on (issue #234); resolved()
+            // element the attributes are authored on; resolved()
             // falls back to the CSS medium 16 when the marker carries none.
             val markerFontSize = marker.style.resolved().fontSize
             val viewportCtxW = LengthContext(viewportRefLength = viewport.width, fontSize = markerFontSize)
@@ -213,7 +213,7 @@ internal object MarkerProjection {
 
             // The viewBox fit is per-marker (independent of the vertex), so compute it
             // once here: the outer CTM composes it per vertex, and the overflow clip
-            // box must be expressed THROUGH ITS INVERSE (issue #232, below).
+            // box must be expressed THROUGH ITS INVERSE (below).
             val viewBox = marker.viewBox
             val fitAffine: Affine? =
                 viewBox?.let {
@@ -235,7 +235,7 @@ internal object MarkerProjection {
             // in fitAffine when a viewBox is present), so the box must be pre-mapped
             // through fitAffine⁻¹ into content (viewBox) space — otherwise it is
             // scaled/offset by the fit a second time, clipping to markerWidth·sx
-            // instead of markerWidth (issue #232, painting/marker/with-viewBox-2.svg).
+            // instead of markerWidth (painting/marker/with-viewBox-2.svg).
             // fitAffine is a pure scale+translate, so the inverse image of the
             // axis-aligned viewport box is itself an axis-aligned rect — exact.
             //
@@ -291,7 +291,7 @@ internal object MarkerProjection {
 
                 // Re-identify children — fresh NodeIds per vertex instance —
                 // and substitute SVG 2 context paints with the marker-bearing
-                // shape's resolved fill/stroke (issue #186): the marker shadow
+                // shape's resolved fill/stroke: the marker shadow
                 // tree is the primary context-paint resolution boundary.
                 val clonedChildren =
                     marker.children
@@ -320,7 +320,7 @@ internal object MarkerProjection {
 
 /**
  * Map the marker viewport box `[0, 0, markerWidth, markerHeight]` into the
- * marker CONTENT space the synthesised group's children draw in (issue #232).
+ * marker CONTENT space the synthesised group's children draw in.
  *
  * Without a viewBox ([fitAffine] == null) content space IS viewport space, so
  * the box passes through unchanged — the dominant, previously-correct path.

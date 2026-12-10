@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Tests for issue #225 — `<solidColor>` paint server.
+ * Tests for `<solidColor>` paint server.
  *
  * Specifies that:
  *  1. [parseSolidColor] reads `solid-color` + `solid-opacity` (mirroring parseStop).

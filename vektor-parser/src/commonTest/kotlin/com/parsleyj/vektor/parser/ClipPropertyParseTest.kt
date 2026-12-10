@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Parser tests for the deprecated `clip` presentation property (MSK-3 #169).
+ * Parser tests for the deprecated `clip` presentation property.
  *
  * Covers:
  * - Pure coercion via [parseSvgClip] (unit level): rect with comma/space

@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `text-decoration` rendering (TXT-1).
+ * Pixel evidence for `text-decoration` rendering.
  *
  * All tests rasterize a 200×60 viewport at 1:1 pixels with black text
  * (`fontSize = 24f`, baseline at `y = 40`). Decoration lines painted by
@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  *   must be a solid horizontal stripe. The band starts ON the baseline row
  *   and is deliberately DEEP (y=40..55): underline offset and thickness
  *   are font metrics, and the Linux default font paints a 1-px stripe
- *   exactly on y=40 (per-row ink profile from the #324 validation runs:
+ *   exactly on y=40 (per-row ink profile from validation runs:
  *   y=39:16 y=40:67 y=41..:0), which a strictly-below band can never see.
  *   The fixtures have no descenders, so depth costs nothing, and the
  *   relative threshold absorbs any glyph anti-alias spill into y=40.

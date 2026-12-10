@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `text-decoration` coercion (TXT-1, issue #188).
+ * Parser tests for `text-decoration` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgTextDecoration] (unit level).

@@ -13,8 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Cascade tests for `marker-start` / `marker-mid` / `marker-end` (#185),
- * Increment 2.
+ * Cascade tests for `marker-start` / `marker-mid` / `marker-end`.
  *
  * The cascade wire is already in [CascadeStyle.resolveStyle]:
  *

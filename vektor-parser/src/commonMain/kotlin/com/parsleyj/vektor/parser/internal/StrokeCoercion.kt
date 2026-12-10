@@ -9,7 +9,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
-// Stroke coercers (#269, split from AttributeCoercion.kt): dash arrays,
+// Stroke coercers (split from AttributeCoercion.kt): dash arrays,
 // caps, joins, fill-rule, vector-effect.
 
 /**
@@ -91,7 +91,7 @@ internal fun parseSvgFillRule(raw: String): FillRule? =
     }
 
 /**
- * Parse a `vector-effect` keyword to [VectorEffect] (issue #226).
+ * Parse a `vector-effect` keyword to [VectorEffect].
  *
  * Recognises the AndroidSVG-supported subset, **case-sensitively**:
  * `non-scaling-stroke` → [VectorEffect.NonScalingStroke], `none` →

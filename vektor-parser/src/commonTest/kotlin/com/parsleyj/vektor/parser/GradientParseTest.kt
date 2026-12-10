@@ -271,7 +271,7 @@ class GradientParseTest {
             )
         }
 
-    // ---- Issue #35 characterization pins: lock current <stop> parsing behaviour
+    // ---- Characterization pins: lock current <stop> parsing behaviour
     //      so the parseStop closure→accumulator refactor cannot drift it. These pin
     //      the §2 contract: defaults, CSS precedence (style overrides presentation,
     //      keep-prior on malformed), funnel phrasings/severities, and per-stop counts.

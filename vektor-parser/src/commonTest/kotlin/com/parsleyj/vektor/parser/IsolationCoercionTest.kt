@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `isolation` coercion (PAI-7 #181).
+ * Parser tests for `isolation` coercion.
  *
  * Covers:
  * - `auto` → [Isolation.AUTO]

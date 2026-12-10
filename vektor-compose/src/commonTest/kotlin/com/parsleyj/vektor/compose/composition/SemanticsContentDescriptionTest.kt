@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 
 /**
- * Issue #68 — semantics / `contentDescription` wiring on the `Vektor` composable.
+ * Semantics / `contentDescription` wiring on the `Vektor` composable.
  *
  * These tests are in package `*.composition.*` and are therefore excluded from
  * the default `jvmTest` / `check` run (see `convention.kmp-library.gradle.kts`

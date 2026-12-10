@@ -24,7 +24,7 @@ import kotlin.test.fail
 
 /**
  * Unit contracts for [ClipProjection.project] when [ClipPathValue.Shape] is
- * passed (MSK-2 #168), migrated to the scope-taking overload (arch-review-2).
+ * passed, via the scope-taking overload.
  * Basic-shape clips synthesise their clip region directly from geometry, so
  * the test-built scope's lowering back-edge must NEVER be called — the
  * default fail-on-invoke [projectionTestScope] stub is exactly that guard.

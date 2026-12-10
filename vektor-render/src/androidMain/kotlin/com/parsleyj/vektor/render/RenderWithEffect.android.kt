@@ -92,7 +92,7 @@ internal fun drawEffectLayerContent(
  * - Software canvas or API < 31: renders to an offscreen bitmap, applies a
  *   CPU stack-blur approximation, and composites back at [opacity].
  *
- * **Graph degradation (issue #196, documented):** Android applies only the
+ * **Graph degradation (documented):** Android applies only the
  * graph's FINAL node — `in`/`result` chains collapse to their last primitive.
  * The Skiko backends are the resvg-graded reference; Android parity for full
  * chains is future work. The SVG §15.18 in-error rule still applies to the
@@ -103,7 +103,7 @@ internal fun drawEffectLayerContent(
  * composite paint), never the filter input. The unfiltered pass-through
  * early-outs below (empty graph, blur σ ≤ 0, morphology radius ≤ 0) still
  * DROP [opacity]; the skiko reference wraps those in a group-alpha layer.
- * TODO(#198/#204 parity): apply the group alpha on the pass-through paths
+ * TODO(parity): apply the group alpha on the pass-through paths
  * once the Android primitive implementations land.
  */
 internal actual fun renderWithEffect(
@@ -125,7 +125,8 @@ internal actual fun renderWithEffect(
         return
     }
     val lastOp = nodes.last().op
-    // Pre-#196 disable guards, preserved for the final node: blur with σ ≤ 0
+    // Disable guards from before graph lowering, preserved for the final node: blur with
+    // σ ≤ 0
     // and morphology with any radius ≤ 0 pass the source through unchanged.
     if (lastOp is RenderEffectSpec.Blur && lastOp.radius <= 0f) {
         scope.drawChildren()
@@ -171,7 +172,7 @@ internal actual fun renderWithEffect(
         }
 
         AndroidEffectPlan.Unsupported -> {
-            // Two/N-input graph ops (issues #207/#208/#209/#211): documented
+            // Two/N-input graph ops: documented
             // degraded output on Android — render the children unfiltered.
             scope.drawChildren()
         }
@@ -179,7 +180,7 @@ internal actual fun renderWithEffect(
 }
 
 /**
- * Solid-colour generator path (`feFlood`, issue #202).
+ * Solid-colour generator path (`feFlood`).
  *
  * `feFlood` is a GENERATOR: it ignores its input and fills the filter region with
  * a constant colour, so this path draws a filled rect over [bounds] and does NOT
@@ -209,7 +210,7 @@ private fun renderViaFlood(
 }
 
 /**
- * Spatial convolution path (`feConvolveMatrix`, issue #204).
+ * Spatial convolution path (`feConvolveMatrix`).
  *
  * Android exposes no *purpose-built* convolution `RenderEffect` (no
  * `createConvolveEffect`, and `ColorMatrixColorFilter` is a per-pixel colour op,
@@ -225,7 +226,7 @@ private fun renderViaFlood(
  * [renderViaMorphology]. The gap is pinned by the Skiko-graded reference
  * render tests.
  *
- * TODO(#204): apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
+ * TODO: apply [plan]'s kernel (extent [plan].orderX × [plan].orderY,
  *   gain `1 / [plan].divisor`, [plan].bias, anchor [plan].targetX × [plan].targetY,
  *   [plan].edgeMode, [plan].preserveAlpha) — prefer a `createRuntimeShaderEffect`
  *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
@@ -245,7 +246,7 @@ private fun renderViaConvolveMatrix(
 }
 
 /**
- * Geometric erode/dilate path (`feMorphology`, issue #203).
+ * Geometric erode/dilate path (`feMorphology`).
  *
  * Android exposes no *purpose-built* morphology `RenderEffect` (no
  * `createErodeEffect` / `createDilateEffect`, and `ColorMatrixColorFilter` is a
@@ -261,7 +262,7 @@ private fun renderViaConvolveMatrix(
  * [renderViaComponentTransfer]. The gap is pinned by the Skiko-graded
  * reference render tests.
  *
- * TODO(#203): apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
+ * TODO: apply [plan]'s erode/dilate kernel (half-extent [plan].rx ×
  *   [plan].ry, per [plan].operator) — prefer a `createRuntimeShaderEffect`
  *   (API ≥ 33) / GLES GPU pass for this spatial kernel, with a CPU offscreen
  *   fallback — then composite at [opacity].
@@ -278,7 +279,7 @@ private fun renderViaMorphology(
 }
 
 /**
- * Pure-translation path (`feOffset`, issue #199).
+ * Pure-translation path (`feOffset`).
  *
  * The implementation must shift the source by ([AndroidEffectPlan.Offset.dx],
  * [AndroidEffectPlan.Offset.dy]) — on API ≥ 31 via a
@@ -290,7 +291,7 @@ private fun renderViaMorphology(
  * [renderViaComponentTransfer]. The gap is pinned by the Skiko-graded
  * reference render tests.
  *
- * TODO(#199): translate the recorded children by ([plan].dx, [plan].dy) via
+ * TODO: translate the recorded children by ([plan].dx, [plan].dy) via
  *   `RenderEffect.createOffsetEffect` on API ≥ 31, plus a software fallback that
  *   draws the offscreen bitmap at the offset; composite at [opacity].
  */
@@ -306,7 +307,7 @@ private fun renderViaOffset(
 }
 
 /**
- * Per-pixel, per-channel transfer path (issue #198).
+ * Per-pixel, per-channel transfer path.
  *
  * Android exposes no purpose-built per-channel table colour filter (no
  * `createTableColorFilterEffect`, and `ColorMatrixColorFilter` is a 4×5 matrix,
@@ -320,7 +321,7 @@ private fun renderViaOffset(
  * the pre-API-31 colour-matrix path in [renderViaColorMatrix]. The gap is
  * pinned by the Skiko-graded reference render tests.
  *
- * TODO(#198): apply [plan]'s four 256-entry LUTs per channel over an
+ * TODO: apply [plan]'s four 256-entry LUTs per channel over an
  *   offscreen bitmap (read pixels, map each channel byte through its table,
  *   write back), then composite at [opacity]. A `createRuntimeShaderEffect`
  *   (API ≥ 33) LUT shader is an optional GPU alternative.
@@ -337,7 +338,7 @@ private fun renderViaComponentTransfer(
 }
 
 /**
- * Per-pixel colour-matrix path (issue #197).
+ * Per-pixel colour-matrix path.
  *
  * Records [drawChildren] into a `RenderNode` covering [bounds] and attaches a
  * `android.graphics.RenderEffect.createColorFilterEffect` built from an
@@ -347,7 +348,7 @@ private fun renderViaComponentTransfer(
  * Incomplete: applies the colour filter but has NO offscreen/software
  * fallback for pre-API-31 or software canvases.
  *
- * TODO(#197): add a pre-API-31 / software-canvas fallback that applies
+ * TODO: add a pre-API-31 / software-canvas fallback that applies
  *   the ColorMatrixColorFilter via an offscreen bitmap + paint colorFilter,
  *   mirroring [renderViaOffscreenFallback]. Wire the plan selection in
  *   [planAndroidEffect] accordingly if a fallback tier is introduced.

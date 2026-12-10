@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * RED — issue #237: an `<a>`'s hyperlink target must thread from the
+ * An `<a>`'s hyperlink target must thread from the
  * model ([com.parsleyj.vektor.core.model.SvgG.href] /
  * [com.parsleyj.vektor.core.model.SvgTextRun.Tspan.href]) into the
  * projected tree ([Container.href] / [ResolvedTextRun.href]) so the
@@ -44,7 +44,7 @@ class AnchorHrefProjectionTest {
         assertEquals(
             "https://example.com/target",
             anchorContainer.href,
-            "an SvgG.href must be carried onto the projected Container.href (issue #237)",
+            "an SvgG.href must be carried onto the projected Container.href",
         )
     }
 
@@ -82,7 +82,7 @@ class AnchorHrefProjectionTest {
         assertEquals(
             "https://example.com/inline",
             textLike.runs.single().href,
-            "a Tspan.href must be carried onto its flattened ResolvedTextRun.href (issue #237)",
+            "a Tspan.href must be carried onto its flattened ResolvedTextRun.href",
         )
     }
 
@@ -105,7 +105,7 @@ class AnchorHrefProjectionTest {
     }
 
     // ========================================================
-    // "Nearest enclosing anchor wins" (issue #237 review M2) — pins the
+    // "Nearest enclosing anchor wins" — pins the
     // `run.href ?: href` fold in TextFlattening.kt (both the pen-carry and
     // per-character walks): an inner tspan's OWN href always overrides an
     // outer anchor's, and an outer anchor's href propagates into any

@@ -45,8 +45,8 @@ private class LoadStamp(
  * Load + project [document] asynchronously, seeded with the unloaded
  * projection so frame 0 draws immediately. Keyed on the document, asset
  * resolver and slot identity; [fontResolver] joins the keys only once the last
- * load rasterized a nested-SVG `<image>` ([PreparedSvg.dependsOnFontResolver],
- * issue #342). A document without nested SVG images therefore never re-loads
+ * load rasterized a nested-SVG `<image>` ([PreparedSvg.dependsOnFontResolver]). A document without nested SVG images
+ * therefore never re-loads
  * on a resolver change, even an unremembered one.
  */
 @Composable

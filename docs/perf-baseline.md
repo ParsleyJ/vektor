@@ -16,7 +16,7 @@ A synthetic **100-node** document (mixed `<circle>`/`<rect>` with fills, stroke,
 opacity, `rx`) is rendered at **256×256**. Each operation is warmed up (20
 iterations) then timed over 100 iterations (`rasterize`: 50). `VektorRasterizer.draw` is
 timed inside a single persistent `CanvasDrawScope` so the figure is per-frame draw
-cost, not scope setup. (Figures were measured before #272, when this entry point was `SvgRenderer.draw`.) Working set is the gc-delta heap growth from holding 500
+cost, not scope setup. (Figures were measured when this entry point was `SvgRenderer.draw`.) Working set is the gc-delta heap growth from holding 500
 parsed documents alive, divided by 500. Summary stats: `median` and `p95`.
 
 ## Results

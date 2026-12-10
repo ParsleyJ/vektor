@@ -31,7 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Direct unit contracts for [EffectWrapping] (arch-review-2, task B), driven
+ * Direct unit contracts for [EffectWrapping], driven
  * with hand-built [Renderable] children and a test-built
  * [com.parsleyj.vektor.core.projection.ProjectionScope].
  *

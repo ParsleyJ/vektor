@@ -20,7 +20,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Tests for the pluggable encoder seam introduced in issue #79.
+ * Tests for the pluggable encoder seam.
  *
  * Tests assert on magic-byte headers and byte-stream properties only —
  * WEBP and JPEG are never decoded (Java ImageIO lacks a default WEBP reader).

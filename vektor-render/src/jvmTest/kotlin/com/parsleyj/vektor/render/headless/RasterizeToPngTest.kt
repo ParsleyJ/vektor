@@ -60,7 +60,7 @@ class RasterizeToPngTest {
      * Transposition guard: `rasterizeToPng` must route `background` to
      * `rasterize`'s `background` parameter — not to some other slot.
      *
-     * Issue #44 re-spells the positional forwarding call inside
+     * The named-argument conversion re-spells the positional forwarding call inside
      * `rasterizeToPng` as named arguments. A correct conversion is a
      * no-op; a buggy one (e.g. `background` accidentally bound to
      * `padding`, or a parameter reorder that shifts everything by one)

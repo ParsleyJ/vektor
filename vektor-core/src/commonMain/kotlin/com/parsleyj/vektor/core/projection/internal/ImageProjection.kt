@@ -13,7 +13,7 @@ import com.parsleyj.vektor.core.style.Visibility
 import com.parsleyj.vektor.core.style.resolved
 
 /**
- * Geometry lowering for `<image>` into an [ImageLike] (#267, split from
+ * Geometry lowering for `<image>` into an [ImageLike] (split from
  * `ProjectGeometry.kt`).
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`, sibling to
@@ -56,7 +56,7 @@ internal object ImageProjection {
                 ClipProjection.ClipResolution.None -> null
                 is ClipProjection.ClipResolution.Clipped -> clip.definition
             }
-        // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented (tracked #183).
+        // clip="rect(...)" on <image> only. clip on non-image viewport elements not yet implemented.
         val deprecatedClip = ClipProjection.projectDeprecatedClip(resolved.clip, dst, resolved.fontSize)
         val clipDefinition =
             when {
@@ -140,7 +140,7 @@ private fun imageDestRect(
  * source is unresolved or has no TRUE intrinsic size.
  *
  * Content without a true intrinsic size (an SVG payload whose root has no
- * absolute width/height, issue #184a) must not feed the auto-sizing
+ * absolute width/height) must not feed the auto-sizing
  * derivation — resvg renders nothing for an auto-sized `<image>` over such
  * content.
  */

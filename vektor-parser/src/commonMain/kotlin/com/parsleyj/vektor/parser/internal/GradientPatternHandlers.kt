@@ -21,7 +21,7 @@ private const val STOP_OPACITY_PROPERTY = "stop-opacity"
 private const val SOLID_COLOR_PROPERTY = "solid-color"
 private const val SOLID_OPACITY_PROPERTY = "solid-opacity"
 
-// Paint-server handlers (#266, split from ElementHandlers.kt): the definitional
+// Paint-server handlers (split from ElementHandlers.kt): the definitional
 // elements resolved through `url(#id)` — `<linearGradient>`, `<radialGradient>`
 // and their `<stop>` children, `<pattern>`, and `<solidColor>`.
 
@@ -52,7 +52,7 @@ internal fun parseLinearGradient(ctx: ParseContext): SvgLinearGradient {
             color = common.color,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
-    // (issue #176) — gradients skip ParseContext.record, so record here.
+    // — gradients skip ParseContext.record, so record here.
     ctx.recordConditionalFor(node.nodeId, common.conditional)
     return node
 }
@@ -88,7 +88,7 @@ internal fun parseRadialGradient(ctx: ParseContext): SvgRadialGradient {
             color = common.color,
         )
     // Commit the conditional-processing attrs captured in readGradientCommonAttrs
-    // (issue #176) — gradients skip ParseContext.record, so record here.
+    // — gradients skip ParseContext.record, so record here.
     ctx.recordConditionalFor(node.nodeId, common.conditional)
     return node
 }
@@ -150,7 +150,7 @@ private class GradientCommonAttrs(
  * The attributes shared by both gradient elements. Unset stays null.
  *
  * Also captures the conditional-processing attrs into the returned value
- * (issue #176) — gradients bypass [ParseContext.readCommonStylable]
+ * — gradients bypass [ParseContext.readCommonStylable]
  * but the `on-linearGradient` fixture carries `systemLanguage`, so the read must
  * happen here while the START is current. The gradient handler commits the
  * captured value via [ParseContext.recordConditionalFor] once the node is built.
@@ -291,7 +291,7 @@ private class StopStyleAccumulator(
 }
 
 /**
- * Parse `<solidColor>` (issue #225). Definitional paint server
+ * Parse `<solidColor>`. Definitional paint server
  * resolved by id via `fill="url(#id)"` / `stroke="url(#id)"`. Mirrors
  * [parseStop]: `solid-color` / `solid-opacity` are read both as
  * presentation attributes and from a `style=""` declaration block.
@@ -303,7 +303,7 @@ private class StopStyleAccumulator(
  * 1f (SVG Tiny 1.2 §11.14.1 initial values).
  *
  * [name] is the element name the dispatch table matched on, used to skip to
- * the matching end tag without re-spelling the literal here (#275).
+ * the matching end tag without re-spelling the literal here.
  */
 internal fun parseSolidColor(
     ctx: ParseContext,

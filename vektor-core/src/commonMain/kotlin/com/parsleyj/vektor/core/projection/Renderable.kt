@@ -42,7 +42,7 @@ public sealed interface Renderable {
  * reused, never rebuilt). The projection's canvas-fit stage uses it to
  * post-multiply the fit onto each root's CTM.
  *
- * One definition site by design (#299): this exhaustive `when` replaces
+ * One definition site by design: this exhaustive `when` replaces
  * the identical `withCtm(ctm) = copy(ctm = ctm)` override every subtype
  * had to re-implement — a new [Renderable] subtype now breaks HERE at
  * compile time and gets its arm, instead of shipping a forgotten or

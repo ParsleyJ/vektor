@@ -2,7 +2,7 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.style.Style
 
-// CSS cascade (#293, split from CssStyleSheet.kt): specificity, selector
+// CSS cascade (split from CssStyleSheet.kt): specificity, selector
 // matching, and the presentation/author/inline/!important merge fold.
 
 // =============================================================================

@@ -52,7 +52,7 @@ is one of four forms:
   unrealistic.
 
 **No implicit skips.** The harness still treats a missing entry as a skip,
-but `ManifestCoverageLintTest` (issue #281) fails the build when a walked,
+but `ManifestCoverageLintTest` fails the build when a walked,
 paired fixture has no manifest entry — and when an entry names a fixture
 that no longer exists (stale after a pin bump). Adding a fixture therefore
 always forces an explicit triage decision in the same commit.
@@ -85,13 +85,13 @@ always forces an explicit triage decision in the same commit.
    Use the **lower** of local and CI scores as the live baseline, then apply
    the two-tier margins below. For the Chromium corpora, flip the suite's
    `enforceFloors` to false for one run instead — it prints a ready-to-pin
-   floor table worst-margin-first (`CorpusSuite.kt`, issue #127).
+   floor table worst-margin-first (`CorpusSuite.kt`).
 
 4. **Is it a known gap that regressed further, or a new gap?** If the
    feature is genuinely unimplemented or the oracle is wrong for VeKTor,
    the entry becomes `"fail"` (scores < 90: keeps the sentinel armed) or
    `"skip"` (with the reason in a comment — e.g. the luminance-mask sRGB
-   gap #229 skips its fixtures with reasons). Prefer `"fail"` when a future
+   gap skips its fixtures with reasons). Prefer `"fail"` when a future
    implementation should be forced to graduate the entry.
 
 5. **A `"fail"` sentinel started passing.** Measure the live score (step 3),
@@ -102,7 +102,7 @@ always forces an explicit triage decision in the same commit.
    feature works, `"fail"` if it is a known gap scoring < 90, `"skip"` with
    a reason otherwise. Stale entry: delete it (pin bumps remove fixtures).
 
-## Two-tier floor policy (issue #56)
+## Two-tier floor policy
 
 - **Tier 1 — JVM-stable oracles** (shapes, painting, structure,
   paint-servers, masking; deterministic Skia output on JVM):

@@ -14,9 +14,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * `<pattern>` paint-server resolution — degenerate inputs (issue #71,
- * groups 7 and 8): missing refs, zero/absent tile sizes, and singular
- * `patternTransform`s all resolve to None with a Warning.
+ * `<pattern>` paint-server resolution — degenerate inputs: missing refs,
+ * zero/absent tile sizes, and singular `patternTransform`s all
+ * resolve to None with a Warning.
  *
  * Split from the original PatternResolutionTest by scenario; shared fixture
  * helpers live in PatternResolutionTestSupport.kt.

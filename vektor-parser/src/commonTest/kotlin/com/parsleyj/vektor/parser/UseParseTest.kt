@@ -69,7 +69,7 @@ class UseParseTest {
             assertNull(use.height)
         }
 
-    // ---- float-attr funnel on <use> (readFloatAttr → readAttr), issue #34 ----
+    // ---- float-attr funnel on <use> (readFloatAttr → readAttr) ----
     // The `x` read on <use> goes through the folded float funnel; it must keep
     // its 0f fallback and one warning (Pin set A) and honour `inherit` (Pin set C).
 

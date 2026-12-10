@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `feColorMatrix` rendering (issue #197, FLT-2).
+ * Pixel evidence for `feColorMatrix` rendering.
  *
  * All documents use a 64×64 viewBox rasterized 1:1 (via
  * [RenderTestSupport.rasterizeToPixels]). Fixtures mirror [FilterRenderTest]:

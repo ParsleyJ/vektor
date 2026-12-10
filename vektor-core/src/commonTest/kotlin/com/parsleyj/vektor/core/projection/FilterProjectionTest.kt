@@ -33,8 +33,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Projection contracts for `<filter>` / `filter="url(#id)"` (issue #70
- * subset: feGaussianBlur / feDropShadow).
+ * Projection contracts for `<filter>` / `filter="url(#id)"` (subset:
+ * feGaussianBlur / feDropShadow).
  *
  * AC5 — container and leaf elements referencing a defined filter
  * project to a [Renderable.Container] whose [Container.effect] is the

@@ -7,7 +7,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.core.model.SvgNode
 
 /**
- * The single recursion back-edge into the projection walk (#267).
+ * The single recursion back-edge into the projection walk.
  *
  * Every collaborator that must re-enter the walk — clip-path children, mask
  * children, `feImage` fragments, `<marker>` bodies — goes through this seam
@@ -43,7 +43,7 @@ internal fun interface NodeLowering {
  * immutable and carries no projection state of its own (the memo lives in
  * `ProjectionCache`, reachable only through [NodeLowering]).
  *
- * **Why this exists:** before #267 the same three values plus a freshly
+ * **Why this exists:** before this scope the same three values plus a freshly
  * allocated lowering lambda were threaded as four separate parameters into
  * every geometry/effect helper, which is what pushed those helpers past the
  * long-parameter-list gate and made the seams hard to see. Bundling them makes
@@ -75,8 +75,8 @@ internal class ProjectionScope(
     internal val rootViewBox: Rect? get() = ctx.doc.root.viewBox
 
     /**
-     * The single recursion back-edge into the projection walk (target shape,
-     * arch-review-2): re-enter the walk for [node] with the cycle-guard
+     * The single recursion back-edge into the projection walk (target shape):
+     * re-enter the walk for [node] with the cycle-guard
      * [visited] set, in [mode], reusing this scope's [ctx] and [parentCtm].
      * Delegates to the injected [NodeLowering], allocated once per projector.
      *

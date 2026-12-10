@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 
 /**
  * Tests for [VektorPipeline.intrinsicBounds] — the tight document content
- * bounds in user (viewBox) space introduced by issue #76.
+ * bounds in user (viewBox) space.
  *
  * Contract: returns the union of every projected, stroke-aware node box
  * mapped through its CTM. An empty document (nothing projects to content)

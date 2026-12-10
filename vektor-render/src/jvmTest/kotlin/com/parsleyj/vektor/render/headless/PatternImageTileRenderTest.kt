@@ -16,10 +16,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for STR-7 (#187): a `<pattern>` whose tile is a raster
+ * Pixel evidence that a `<pattern>` whose tile is a raster
  * `<image>` must produce non-background pixels when used to fill a rect.
  *
- * The defect this pins (the four short-circuits STR-7 removed):
+ * The defect this pins (four short-circuits, now removed):
  * 1. `loadAssets` skipped `SvgPattern.tile` → the tile image stayed
  *    [com.parsleyj.vektor.core.ImageRef.Unresolved].
  * 2. `projectTileChild` returned `null` for `SvgImage` → tile was empty.

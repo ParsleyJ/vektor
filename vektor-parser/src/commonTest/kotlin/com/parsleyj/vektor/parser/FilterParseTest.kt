@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * Parser coverage for `<filter>` elements (AC1–AC4) and the
  * `filter="url(#id)"` reference property (AC3).
  *
- * Issue #70 subset: only `feGaussianBlur` and `feDropShadow` are
+ * Subset: only `feGaussianBlur` and `feDropShadow` are
  * supported; every other `fe*` element produces exactly one
  * [Severity.Info] issue.
  *

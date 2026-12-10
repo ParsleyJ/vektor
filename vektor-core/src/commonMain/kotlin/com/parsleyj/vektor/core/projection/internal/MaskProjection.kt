@@ -99,7 +99,7 @@ internal object MaskProjection {
      *   reference-resolution chain.
      * @param lower Callback that projects one mask child into a [Renderable].
      * @param fontSize The masked element's cascaded font-size, so `em`/`ex`
-     *   region lengths resolve against the real computed value (issue #234).
+     *   region lengths resolve against the real computed value.
      *   Defaults to the CSS `medium` 16 for callers with no font context.
      */
     internal fun project(

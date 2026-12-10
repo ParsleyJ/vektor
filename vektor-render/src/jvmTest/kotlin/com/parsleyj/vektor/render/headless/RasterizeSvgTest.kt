@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Tests for Issue #64 — `rasterizeSvg(xml, size, …)` one-call parse + rasterize.
+ * Tests for `rasterizeSvg(xml, size, …)` one-call parse + rasterize.
  *
  * All tests run headlessly via Skiko `runBlocking`; no Compose runtime.
  * Mirrors [RasterizeResultTest] style: `runBlocking`, file-level private

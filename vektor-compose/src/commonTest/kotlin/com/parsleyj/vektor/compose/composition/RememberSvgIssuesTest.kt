@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Composition-requiring test for Issue #82 — `rememberSvgIssues()`
+ * Composition-requiring test for `rememberSvgIssues()`
  * end-to-end wiring through `Vektor`.
  *
  * ⚠ COMPILE-ONLY ON THIS HOST / CI EXECUTES ⚠

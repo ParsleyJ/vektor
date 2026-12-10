@@ -31,7 +31,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Unit tests for [MarkerProjection.expand] (#185, increment 4).
+ * Unit tests for [MarkerProjection.expand].
  *
  * Verifies per-vertex marker instance synthesis: count, placement,
  * CTM encoding, markerUnits scaling, cycle guard, and NodeId freshness.
@@ -340,7 +340,7 @@ class MarkerProjectionTest {
     /** @covers SVG11.11.6.2.08 */
     @Test
     fun `no-viewBox marker clip box stays the raw viewport box`() {
-        // The dominant path (#232 regression guard): without a viewBox, content
+        // The dominant path (regression guard): without a viewBox, content
         // space IS viewport space, so the clip box is [0, 0, markerWidth, markerHeight].
         val doc = docWithMarker()
         val sink = CollectingIssueSink()
@@ -516,11 +516,11 @@ class MarkerProjectionTest {
         }
 
     // =========================================================================
-    // T5c — overflow clip box space (#232): for a viewBox marker the clip box
+    // T5c — overflow clip box space: for a viewBox marker the clip box
     // returned by expandTagged must be expressed in CONTENT (viewBox) space —
     // the pre-image of the viewport box under the viewBox fit — because the
     // caller attaches it with an identity ClipChild CTM under the instance CTM
-    // (which ends in fitAffine). The pre-#232 code returned the raw viewport
+    // (which ends in fitAffine). The earlier code returned the raw viewport
     // box [0, 0, markerWidth, markerHeight], which the container CTM then
     // pushed through fitAffine a second time (mis-scaled/mis-positioned clip).
     // =========================================================================

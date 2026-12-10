@@ -10,7 +10,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Cascade tests for `transform-origin` (STR-5 #182).
+ * Cascade tests for `transform-origin`.
  *
  * `transform-origin` is NOT inherited — a parent's value must NOT propagate
  * to children through the cascade. These tests verify the cascade contract

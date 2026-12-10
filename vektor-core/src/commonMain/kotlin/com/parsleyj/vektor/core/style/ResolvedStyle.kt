@@ -126,13 +126,13 @@ public value class ResolvedStyle(
     /** Resolved `direction` (initial: [Direction.LTR] — left-to-right). */
     public val direction: Direction get() = style.direction ?: directionProp.resolvedDefault
 
-    /** Resolved `writing-mode` (initial: [WritingMode.HORIZONTAL_TB], issue #205). */
+    /** Resolved `writing-mode` (initial: [WritingMode.HORIZONTAL_TB]). */
     public val writingMode: WritingMode get() = style.writingMode ?: writingModeProp.resolvedDefault
 
-    /** Resolved `dominant-baseline` (initial: [DominantBaseline.AUTO], issue #195). */
+    /** Resolved `dominant-baseline` (initial: [DominantBaseline.AUTO]). */
     public val dominantBaseline: DominantBaseline get() = style.dominantBaseline ?: dominantBaselineProp.resolvedDefault
 
-    /** Resolved `alignment-baseline` (initial: [AlignmentBaseline.BASELINE], issue #195). */
+    /** Resolved `alignment-baseline` (initial: [AlignmentBaseline.BASELINE]). */
     public val alignmentBaseline: AlignmentBaseline get() = style.alignmentBaseline ?: alignmentBaselineProp.resolvedDefault
 
     /** Resolved `unicode-bidi` (initial: [UnicodeBidi.NORMAL] — default bidi participation). */

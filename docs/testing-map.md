@@ -59,18 +59,18 @@ submodule + floors) and `tools/oracle/ORACLE_PIN.md` (Chromium oracle,
 A **RED scaffold** is a test written ahead of its implementation: it states the
 contract and fails on purpose. `check` stays green *by construction*, so a
 scaffold is parked with `kotlin.test.Ignore` — the one `@Ignore` that compiles
-on every KMP target — carrying the issue that owns it:
+on every KMP target — carrying a reason that names the pending work:
 
 ```kotlin
-@Ignore("RED: tracks #296")
+@Ignore("RED: tracks the pending angle parser")
 @Test
 fun `parseSvgAngle converts rad to degrees`() { … }
 ```
 
 `grep -rn 'RED: tracks'` then lists every pending scaffold in the repo, and
-each hit names its issue. When GREEN lands, the *same* commit removes **both**
+each hit names its pending work. When GREEN lands, the *same* commit removes **both**
 the annotation and whatever header prose described the pending state — keeping
-the issue reference and the spec text, dropping only the status claim.
+the reason and the spec text, dropping only the status claim.
 
 A passing test whose KDoc still says it fails ("every test below fails until
 the GREEN impl is wired", "the accessor is a `TODO()` stub") is a defect in its

@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `<tref>` rendering (TXT-13 #210).
+ * Pixel evidence for `<tref>` rendering.
  *
  * ## Canvas layout
  *

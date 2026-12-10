@@ -35,7 +35,7 @@ import org.jetbrains.skia.Rect as SkiaRect
  * **Gotcha (gradient mask content):** mask content rendered via
  * `linearLightStops` (required by the paint-server tranche) is linearized
  * before luminance is evaluated; solid and image mask content matches the
- * resvg oracle exactly. See ADR-0014 and issue #229.
+ * resvg oracle exactly. See ADR-0014.
  */
 internal actual fun renderWithMask(
     scope: DrawScope,

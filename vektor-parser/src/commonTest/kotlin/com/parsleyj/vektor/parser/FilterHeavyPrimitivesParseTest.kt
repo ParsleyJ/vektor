@@ -14,7 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser pins for the F4 heavy filter primitives (issues #212/#213/#214):
+ * Parser pins for the heavy filter primitives:
  * lighting primitives with their light-source children, feTurbulence
  * attributes, and feImage href retention.
  */
@@ -133,7 +133,7 @@ class FilterHeavyPrimitivesParseTest {
                         .doc.root.children
                         .single(),
                 )
-            assertTrue(linear.colorInterpolationLinear, "absent attribute = the linearRGB SVG default (issue #196 F5)")
+            assertTrue(linear.colorInterpolationLinear, "absent attribute = the linearRGB SVG default")
             val srgb =
                 assertIs<SvgFilter>(
                     VektorParser

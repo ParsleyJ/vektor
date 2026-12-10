@@ -1,4 +1,4 @@
-// Shares the BuildDslKt JVM facade with the generated BuildDslTwins.kt (issue #279).
+// Shares the BuildDslKt JVM facade with the generated BuildDslTwins.kt.
 @file:kotlin.jvm.JvmMultifileClass
 @file:kotlin.jvm.JvmName("BuildDslKt")
 

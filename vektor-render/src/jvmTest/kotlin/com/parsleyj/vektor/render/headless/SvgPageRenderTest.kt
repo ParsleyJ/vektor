@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * Single-page rendering of a multi-page template (issue #337, ADR-0028): the
+ * Single-page rendering of a multi-page template (ADR-0028): the
  * page's viewport and viewBox become the canvas, other pages do not paint,
  * a gradient defined outside the page still resolves, and inherited
  * properties of the page's ancestors still apply.

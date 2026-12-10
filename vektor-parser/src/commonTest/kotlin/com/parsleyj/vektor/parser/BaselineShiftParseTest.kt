@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `baseline-shift` coercion (TXT-4, issue #191).
+ * Parser tests for `baseline-shift` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgBaselineShift] (unit level).

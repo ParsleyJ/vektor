@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Parser tests for `<tref xlink:href="#id">` (TXT-13 #210).
+ * Parser tests for `<tref xlink:href="#id">`.
  *
  * `<tref>` is handled by a `"tref" -> parseTref(ctx)` arm in [parseTextRuns],
  * which emits an [SvgTextRun.Tref] into the enclosing `<text>`'s `runs`.

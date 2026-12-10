@@ -15,8 +15,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * `<pattern>` paint-server resolution — cycle / self-reference guard
- * (issue #71, group 1): self-referencing and mutually-referencing patterns
+ * `<pattern>` paint-server resolution — cycle / self-reference guard:
+ * self-referencing and mutually-referencing patterns
  * must terminate and emit a cyclic Warning.
  *
  * Split from the original PatternResolutionTest by scenario; shared fixture

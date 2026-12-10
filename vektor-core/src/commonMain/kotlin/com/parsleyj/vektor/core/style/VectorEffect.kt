@@ -1,7 +1,7 @@
 package com.parsleyj.vektor.core.style
 
 /**
- * The `vector-effect` property (issue #226): selects a coordinate
+ * The `vector-effect` property: selects a coordinate
  * effect that decouples part of an element's rendering from the current
  * transform matrix (CTM).
  *

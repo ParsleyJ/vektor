@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.paint.Color
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * One supported `<filter>` primitive in the issue #70 subset.
+ * One supported `<filter>` primitive.
  *
  * Sealed → callers branch with an exhaustive `when` (no `else`). Only the
  * members the subset supports exist; all other `fe*` elements are
@@ -15,7 +15,7 @@ import kotlinx.collections.immutable.ImmutableList
  */
 public sealed interface FilterPrimitive {
     /**
-     * The primitive's `in` attribute verbatim (issue #196): the name of the
+     * The primitive's `in` attribute verbatim: the name of the
      * input this primitive consumes — a well-known keyword (`SourceGraphic`,
      * `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`,
      * `StrokePaint`) or the `result` name of an EARLIER primitive in the same
@@ -27,7 +27,7 @@ public sealed interface FilterPrimitive {
     public val input: String?
 
     /**
-     * The primitive's `result` attribute verbatim (issue #196): the name under
+     * The primitive's `result` attribute verbatim: the name under
      * which this primitive's output can be referenced by a LATER primitive's
      * `in`/`in2`. `null` = unnamed (only implicitly consumable as "previous
      * output"). Scoping is last-definition-wins, resolved at projection time.
@@ -37,8 +37,8 @@ public sealed interface FilterPrimitive {
     /**
      * The primitive's authored subregion (`x`/`y`/`width`/`height`, SVG
      * §15.7.5), or `null` when none of the four attributes are present.
-     * Resolved against `primitiveUnits` at projection time (issue #215/#235,
-     * the F3 region wave); unset components fall back to the filter region.
+     * Resolved against `primitiveUnits` at projection time (see the
+     * region rules); unset components fall back to the filter region.
      */
     public val subregion: FilterSubregion?
 
@@ -87,7 +87,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feFlood` (issue #202): fills the SVG default filter region with a single
+     * `feFlood`: fills the SVG default filter region with a single
      * constant colour and REPLACES the source graphic — no source input is consumed.
      *
      * This is the FIRST GENERATOR primitive in this subset. Unlike every other
@@ -134,7 +134,7 @@ public sealed interface FilterPrimitive {
      * (`matrix`, `saturate`, `hueRotate`, `luminanceToAlpha`) as a
      * [ColorMatrixType] sum — and the projection lowers each to the
      * single expanded 20-float RGBA matrix in [RenderEffectSpec.ColorMatrix].
-     * This two-stage design lets CSS filter-functions (issue #206) lower
+     * This two-stage design lets CSS filter-functions lower
      * directly to [ColorMatrixType] without re-parsing SVG attributes,
      * and it means renderers never need to inspect `type`.
      *
@@ -185,7 +185,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feOffset` (issue #199): translate the source graphic by ([dx], [dy])
+     * `feOffset`: translate the source graphic by ([dx], [dy])
      * user units, displacing it within the filter region.
      *
      * Unlike [ColorMatrix] and [ComponentTransfer] (per-pixel colour ops that
@@ -215,7 +215,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feMorphology` (issue #203): applies a per-channel min (`erode`) or max
+     * `feMorphology`: applies a per-channel min (`erode`) or max
      * (`dilate`) over a rectangular kernel of half-extent ([radiusX], [radiusY])
      * user units, thinning or fattening the source graphic.
      *
@@ -256,7 +256,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feConvolveMatrix` (issue #204): a spatial convolution that replaces each
+     * `feConvolveMatrix`: a spatial convolution that replaces each
      * output pixel with `Σ kernel[i] · source[neighbourhood[i]] / divisor + bias`
      * over the [orderX] × [orderY] kernel, anchored at ([targetX], [targetY]).
      *
@@ -332,11 +332,11 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feBlend` (issue #207): blend the [input] image over the [input2]
+     * `feBlend`: blend the [input] image over the [input2]
      * backdrop with a CSS blend [mode] — the legacy SVG 1.1 set
      * (normal/multiply/screen/darken/lighten) plus the full CSS
      * Compositing-and-Blending set (Filter Effects L1 §9.7). The
-     * two-input primitive requires the #196 graph.
+     * two-input primitive requires the filter graph.
      *
      * **Gotcha:** an absent or unrecognised `mode` keyword falls back to
      * `normal` (§15.12 lacuna). The mode enum is the shared
@@ -354,10 +354,10 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feComposite` (issue #208): combine [input] with [input2] via a
+     * `feComposite`: combine [input] with [input2] via a
      * Porter-Duff [operator], or — for [CompositeOperator.Arithmetic] — the
      * per-channel formula `k1·i1·i2 + k2·i1 + k3·i2 + k4` on premultiplied
-     * values, clamped to [0, 1] (SVG §15.13). Two-input; requires #196.
+     * values, clamped to [0, 1] (SVG §15.13). Two-input; requires the filter graph.
      */
     public data class Composite(
         /** The compositing operator; [CompositeOperator.Over] lacuna. */
@@ -378,10 +378,10 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feMerge` (issue #209): stack N inputs — one per `feMergeNode` child —
+     * `feMerge`: stack N inputs — one per `feMergeNode` child —
      * compositing each `over` the previous in document order (the FIRST node
      * is the bottom layer, SVG §15.20). The canonical N-input graph consumer;
-     * requires #196.
+     * requires the filter graph.
      *
      * [nodeInputs] carries each `feMergeNode`'s `in` attribute verbatim, in
      * document order; a `null` entry follows the standard unset-`in`
@@ -397,11 +397,11 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feDisplacementMap` (issue #211): displace each pixel of [input] by an
+     * `feDisplacementMap`: displace each pixel of [input] by an
      * offset read from [input2]'s colour channels —
      * `P'(x,y) = P(x + scale·(XC(x,y) − 0.5), y + scale·(YC(x,y) − 0.5))`
      * where XC/YC are the [xChannelSelector]/[yChannelSelector] channels of
-     * the displacement map (SVG §15.15). Two-input; requires #196.
+     * the displacement map (SVG §15.15). Two-input; requires the filter graph.
      *
      * **Gotcha:** the channel-selector lacuna is [DisplacementChannel.A]
      * (alpha), and the `scale` lacuna is `0` (identity displacement).
@@ -421,7 +421,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feTile` (issue #215): fill this primitive's subregion by tiling the
+     * `feTile`: fill this primitive's subregion by tiling the
      * INPUT's primitive subregion (SVG §15.16). The one primitive whose
      * correctness depends entirely on subregion support (the F3 region wave):
      * the source tile is the input node's resolved subregion, the destination
@@ -435,7 +435,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feDiffuseLighting` (issue #212): light [input]'s alpha channel as a
+     * `feDiffuseLighting`: light [input]'s alpha channel as a
      * bump map with the Phong diffuse term `kd · N·L · lightColor`
      * (SVG §15.14). Carries exactly one [light] source child; a missing or
      * unrecognised light source disables the primitive (renders nothing —
@@ -456,7 +456,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feSpecularLighting` (issue #212): the Phong specular term
+     * `feSpecularLighting`: the Phong specular term
      * `ks · (N·H)^specularExponent · lightColor` over [input]'s alpha bump
      * map (SVG §15.25). Same light-source rules as [DiffuseLighting].
      */
@@ -477,7 +477,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feTurbulence` (issue #213): a Perlin turbulence / fractal-noise
+     * `feTurbulence`: a Perlin turbulence / fractal-noise
      * GENERATOR filling the primitive's subregion (SVG §15.24). Like
      * [Flood], it consumes no input.
      */
@@ -501,7 +501,7 @@ public sealed interface FilterPrimitive {
     ) : FilterPrimitive
 
     /**
-     * `feImage` (issue #214): a GENERATOR that draws an external raster
+     * `feImage`: a GENERATOR that draws an external raster
      * (`href` to a decodable image) or a document fragment (`href="#id"`)
      * into the primitive's subregion (SVG §15.17).
      *
@@ -525,7 +525,7 @@ public sealed interface FilterPrimitive {
 }
 
 /**
- * The light source of a lighting primitive (issue #212): exactly one of
+ * The light source of a lighting primitive: exactly one of
  * `feDistantLight` / `fePointLight` / `feSpotLight` (SVG §15.8.2).
  */
 public sealed interface LightSource {
@@ -757,7 +757,7 @@ public sealed interface TransferFunction {
  * projection lowers every variant to the single expanded 20-float RGBA
  * matrix carried by [RenderEffectSpec.ColorMatrix] (see `colorMatrixFor`
  * in `FilterProjection.kt`); the model layer stays Compose-free and
- * re-usable (CSS filter-functions, issue #206, lower to these same variants
+ * re-usable (CSS filter-functions lower to these same variants
  * without touching SVG attribute parsing).
  *
  * **Gotcha:** `saturate` and `hueRotate` operate on sRGB channel values,

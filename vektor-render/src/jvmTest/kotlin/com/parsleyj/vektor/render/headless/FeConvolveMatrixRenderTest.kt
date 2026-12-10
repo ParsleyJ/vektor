@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `feConvolveMatrix` rendering (issue #204, FLT-7).
+ * Pixel evidence for `feConvolveMatrix` rendering.
  *
  * All documents use a 64×64 viewBox rasterized 1:1 (via
  * [RenderTestSupport.rasterizeToPixels]) over a white background.

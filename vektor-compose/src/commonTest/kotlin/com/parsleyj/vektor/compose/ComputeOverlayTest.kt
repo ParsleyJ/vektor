@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.fail
 
 /**
- * Specification for `computeOverlay` (issue #72).
+ * Specification for `computeOverlay`.
  *
  * Fixture shape:
  *   canvasTree = [ Container(ctm=translate(10,20), children=[

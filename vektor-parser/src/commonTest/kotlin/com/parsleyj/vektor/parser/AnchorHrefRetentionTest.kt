@@ -11,8 +11,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * RED — issue #237: `<a>` must retain its hyperlink target through
- * parse → model instead of discarding it (the #178 behaviour
+ * RED: `<a>` must retain its hyperlink target through
+ * parse → model instead of discarding it (the earlier behaviour
  * [AnchorParseTest] still pins: no issue is recorded either way).
  *
  * [SvgG.href] and [SvgTextRun.Tspan.href] are the model-side carriers
@@ -43,7 +43,7 @@ class AnchorHrefRetentionTest {
             assertEquals(
                 "https://example.com/target",
                 a.href,
-                "the <a>'s href attribute must be retained on the produced SvgG (issue #237)",
+                "the <a>'s href attribute must be retained on the produced SvgG",
             )
         }
 
@@ -63,7 +63,7 @@ class AnchorHrefRetentionTest {
             assertEquals(
                 "https://example.com/legacy",
                 a.href,
-                "the <a>'s xlink:href attribute must be retained on the produced SvgG (issue #237)",
+                "the <a>'s xlink:href attribute must be retained on the produced SvgG",
             )
         }
 
@@ -98,7 +98,7 @@ class AnchorHrefRetentionTest {
             assertEquals(
                 "https://example.com/inline",
                 tspan.href,
-                "an inline <a>'s href must be retained on the produced Tspan (issue #237)",
+                "an inline <a>'s href must be retained on the produced Tspan",
             )
         }
 

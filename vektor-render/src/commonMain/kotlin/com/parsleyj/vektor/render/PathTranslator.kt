@@ -27,7 +27,7 @@ import com.parsleyj.vektor.core.style.FillRule
  * **Gotcha — NOT thread-safe; never share across concurrent renders.**
  * The cache is a plain mutable [LinkedHashMap] with no synchronization.
  * Sharing one instance across draws that may run concurrently is a
- * data race: this is exactly the defect issue #39 fixed by dropping
+ * data race: this is exactly the defect fixed by dropping
  * the process-wide Koin `single { PathTranslator() }` binding in favour
  * of per-draw confinement. Do NOT re-introduce that single, and do NOT
  * hand one translator to two coroutines/threads.

@@ -31,7 +31,7 @@ import kotlin.test.assertSame
 import kotlin.test.fail
 
 /**
- * Specification for issue #31: `Renderable.withCtm(Affine)` —
+ * Specification for `Renderable.withCtm(Affine)` —
  * an abstract member on the sealed contract that returns a shallow structural
  * copy with the CTM field replaced and every other field preserved.
  *

@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * `<switch>` lowers to a transparent [SvgG]; after the CSS cascade,
  * `applyConditionalProcessing` evaluates the conditional-processing attributes
  * (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and prunes the
- * tree (issue #176 / STR-2). Split from the original SwitchConditionalTest by
+ * tree (SVG conditional processing). Split from the original SwitchConditionalTest by
  * scenario; the shared parse helper lives in ConditionalTestSupport.kt.
  */
 class ConditionalEvaluatorTest {

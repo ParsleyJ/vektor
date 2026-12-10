@@ -35,8 +35,8 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.paint.Color as VektorColor
 
 /**
- * Concurrency regression guard for issue #39 — the real safety property
- * of Option A (per-draw translator confinement), pinned end-to-end.
+ * Concurrency regression guard for the real safety property
+ * of per-draw translator confinement, pinned end-to-end.
  *
  * The fix makes each [ComposeCanvasRenderer.draw] allocate its OWN
  * [PathTranslator] (and cache), so concurrent renders of the same
@@ -112,7 +112,7 @@ class PathTranslatorConcurrencyTest {
         assertTrue(
             finished,
             "concurrent rasterize deadlocked/spun (classic shared-HashMap resize livelock) — " +
-                "each draw must confine its own PathTranslator (issue #39)",
+                "each draw must confine its own PathTranslator",
         )
         val errors =
             futures.mapNotNull { future ->

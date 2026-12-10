@@ -8,12 +8,12 @@ import com.parsleyj.vektor.core.projection.ResolvedTextRun
 import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.style.TextAnchor
 
-// VERTICAL text layout (issue #271): per-glyph block-axis stacking for
-// `writing-mode: vertical-*` (issue #205). The horizontal pen walk lives in
+// VERTICAL text layout: per-glyph block-axis stacking for
+// `writing-mode: vertical-*`. The horizontal pen walk lives in
 // TextLayoutHorizontal.kt; textPath placement in TextPathLayout.kt.
 
 /**
- * One glyph placed in a VERTICAL text column (issue #205): its column
+ * One glyph placed in a VERTICAL text column: its column
  * centre [x], the pen [y] at the glyph's block-start edge, the glyph
  * text with its pre-measured layout, whether it draws [upright]
  * (CJK-class) or rotated 90° clockwise (Latin-class), and the run it
@@ -38,7 +38,7 @@ internal data class VerticalTextChunk(
 )
 
 /**
- * Lay out a vertical-writing-mode [TextLike] (issue #205) — PURE,
+ * Lay out a vertical-writing-mode [TextLike] — PURE,
  * mirroring [layoutText]. The pen advances DOWN the block axis from the
  * element anchor: each glyph is measured individually; CJK-class glyphs
  * stack upright with a 1-em advance, everything else rotates 90°
@@ -146,7 +146,7 @@ private class VerticalPenAccumulator(
 }
 
 /**
- * CSS `text-orientation: mixed` approximation (issue #205): CJK and
+ * CSS `text-orientation: mixed` approximation: CJK and
  * other East-Asian-wide characters stay upright in vertical text;
  * everything else (Latin, digits, most punctuation) rotates 90°.
  */

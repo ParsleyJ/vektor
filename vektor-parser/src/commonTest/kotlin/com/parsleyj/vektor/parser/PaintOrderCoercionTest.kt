@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `paint-order` coercion (PAI-6, issue #180).
+ * Parser tests for `paint-order` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgPaintOrder] (unit level).

@@ -2,7 +2,7 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.style.Style
 
-// CSS selector model (#293, split from CssStyleSheet.kt): the selector,
+// CSS selector model (split from CssStyleSheet.kt): the selector,
 // rule, and element-identity types the parser produces and the cascade
 // matches against.
 

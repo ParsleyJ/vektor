@@ -119,7 +119,7 @@ public fun rememberSvgPainter(
     val currentOnIssue by rememberUpdatedState(onIssue)
     // Stable wrapper re-reading the state at EMISSION time, so a prepareSvg
     // suspended across an onIssue swap still reports to the live callback
-    // (issue #50 — same contract as [Vektor]).
+    // (same contract as [Vektor]).
     val liveOnIssue: (SvgIssue) -> Unit = remember { { issue -> currentOnIssue(issue) } }
     if (fontResolver != null) {
         LaunchedEffect(document, fontResolver) {

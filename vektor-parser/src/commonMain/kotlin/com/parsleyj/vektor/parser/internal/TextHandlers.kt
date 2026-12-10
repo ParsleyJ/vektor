@@ -16,20 +16,20 @@ internal const val ANCHOR_ELEMENT: String = "a"
 private const val REPEATED_SPACES_PATTERN = " {2,}"
 private val repeatedSpaces: Regex = Regex(REPEATED_SPACES_PATTERN)
 
-// Text handlers (#266, split from ElementHandlers.kt): `<text>` and the
+// Text handlers (split from ElementHandlers.kt): `<text>` and the
 // text-run cluster it recurses through — `<tspan>`, `<tref>`, `<textPath>`,
 // the inline `<a>` — plus the whitespace collapse and edge trim.
 
 /**
  * Parse `<text>`: character data and `<tspan>` children collect
  * into [SvgTextRun]s. `x`/`y`/`dx`/`dy`/`rotate` accept per-character
- * coordinate LISTS per spec (issue #201): the scalar `x`/`y` fields carry
+ * coordinate LISTS per spec: the scalar `x`/`y` fields carry
  * the first value (the pen origin), the full lists ride alongside for the
  * flattener's per-character mode. Leading/trailing whitespace of the
  * whole element is trimmed after the default XML collapse.
  *
  * [name] is the element name the dispatch table matched on, used for the
- * child-run scan and the match key without re-spelling the literal here (#275).
+ * child-run scan and the match key without re-spelling the literal here.
  */
 internal fun parseText(
     ctx: ParseContext,
@@ -258,7 +258,7 @@ private fun parseTextPath(ctx: ParseContext): SvgTextRun.TextPath {
  * silently drop all text content nested inside an inline `<a>`.
  *
  * `href`/`xlink:href` is read and retained on the produced
- * [SvgTextRun.Tspan.href] (issue #237); fully supported, no issue recorded
+ * [SvgTextRun.Tspan.href]; fully supported, no issue recorded
  * for a present or absent href.
  */
 private fun parseInlineAnchor(ctx: ParseContext): SvgTextRun.Tspan {

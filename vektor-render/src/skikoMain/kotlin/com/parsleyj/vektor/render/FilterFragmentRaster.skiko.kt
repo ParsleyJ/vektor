@@ -14,7 +14,7 @@ import com.parsleyj.vektor.core.projection.Renderable
 import org.jetbrains.skia.Image
 import kotlin.math.ceil
 
-// feImage fragment rasterization (#293, split from RenderWithEffect.skiko.kt):
+// feImage fragment rasterization:
 // the offscreen a projected `href="#id"` fragment draws into before it
 // becomes a generator image for the filter graph.
 
@@ -33,7 +33,7 @@ internal fun interface FragmentRasterizer {
 private const val MAX_FRAGMENT_DIM = 4096
 
 /**
- * Rasterize feImage fragment [content] (issue #214) into an offscreen image
+ * Rasterize feImage fragment [content] into an offscreen image
  * covering [region] at [deviceScale] pixels per user unit: the projected
  * nodes draw through [drawNodes] with the region's origin translated to the
  * bitmap origin. Returns `null` for degenerate regions.

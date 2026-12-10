@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `baseline-shift` rendering (TXT-4).
+ * Pixel evidence for `baseline-shift` rendering.
  *
  * All tests rasterize a 200×100 viewport at 1:1 pixels with black text
  * (`fontSize = 24f`, baseline at `y = 50`). The tall viewport gives room

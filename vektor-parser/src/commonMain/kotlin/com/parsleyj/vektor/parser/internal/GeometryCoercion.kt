@@ -10,7 +10,7 @@ private const val VIEW_BOX_COMPONENT_COUNT = 4
 private const val VIEW_BOX_HEIGHT_INDEX = 3
 private const val DEFER_ASPECT_RATIO_KEYWORD = "defer"
 
-// Document-geometry coercers (#269, split from AttributeCoercion.kt):
+// Document-geometry coercers (split from AttributeCoercion.kt):
 // viewBox, preserveAspectRatio, points lists.
 
 /**

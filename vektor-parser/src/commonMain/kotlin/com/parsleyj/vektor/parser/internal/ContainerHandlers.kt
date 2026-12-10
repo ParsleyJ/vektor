@@ -24,12 +24,12 @@ import kotlinx.collections.immutable.persistentListOf
 
 private const val NESTED_VIEWPORT_CLIP_ID_PREFIX = "__vektor-nested-svg-viewport-"
 
-// Container handlers (#266, split from ElementHandlers.kt): the grouping and
+// Container handlers (split from ElementHandlers.kt): the grouping and
 // viewport-establishing elements — root/nested `<svg>`, `<g>`, `<a>`,
 // `<switch>`, `<defs>`, `<symbol>` — plus the nested-`<svg>` lowering helpers.
 
 /**
- * Nested (non-root) `<svg>` (issue #179): establishes a new
+ * Nested (non-root) `<svg>`: establishes a new
  * viewport — a coordinate system at (`x`,`y`) of size (`width`,`height`),
  * its `viewBox` mapped in via `preserveAspectRatio`, contents clipped to
  * the viewport unless `overflow:visible`.
@@ -169,7 +169,7 @@ private fun buildNestedSvgWrapper(
  * parent viewport: `%` scales [parentRef] (`null` ref → unresolvable →
  * `null`); user units and `px` pass through; physical units resolve at
  * 96 dpi; font-relative units use the 16px parse-time default (the same
- * trade as the other parse-time resolution sites — see issue #234).
+ * trade as the other parse-time resolution sites).
  */
 private fun resolveViewportLength(
     length: Length?,
@@ -189,7 +189,7 @@ private fun resolveViewportLength(
  * The document-root `<svg>`. Called directly from `SvgParser.parse()`, NOT
  * via the dispatch table (the `"svg"` table key is [parseNestedSvg]).
  *
- * Seeds the parse-time viewport stack (issue #179) for percentage
+ * Seeds the parse-time viewport stack for percentage
  * resolution inside the document: the `viewBox` size when present, else
  * the root's absolute `width`/`height` (percentages on the root itself
  * have no parent viewport and yield no seed).
@@ -224,8 +224,7 @@ internal fun parseSvg(ctx: ParseContext): SvgSvg {
 /**
  * The root `<svg>`'s viewport for the parse-time stack: the `viewBox` size
  * when present, else its non-percent `width`/`height` pair, else `null`
- * (no viewport established — percentages inside stay unresolvable, the
- * pre-#179 behaviour).
+ * (no viewport established — percentages inside stay unresolvable).
  */
 private fun rootViewportSize(
     viewBox: Rect?,
@@ -271,7 +270,7 @@ internal fun parseG(ctx: ParseContext): SvgG =
  * but no clip is established and no new node type is introduced.
  *
  * `href`/`xlink:href` is read and retained on the produced [SvgG.href]
- * (issue #237) so downstream projection/activation can surface it. Unlike
+ * so downstream projection/activation can surface it. Unlike
  * [parseUse] and [parseImage], a missing href is NOT an error and no issue is
  * recorded; the element is always well-formed.
  */
@@ -285,7 +284,7 @@ internal fun parseAnchor(ctx: ParseContext): SvgG {
 }
 
 /**
- * Parse `<switch>` (issue #176, ADR-0012). Produces a transparent
+ * Parse `<switch>` (ADR-0012). Produces a transparent
  * [SvgG] whose [NodeId] is registered in [ParseContext.switchGroups] so that
  * [applyConditionalProcessing] applies first-passing-child selection to it,
  * while a plain `<g>` retains all children.

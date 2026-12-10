@@ -63,10 +63,10 @@ class GradientRenderTest {
 
     @Test
     fun `gradient at half fill opacity blends toward the white background`() {
-        // Characterization pin (issue #41): `fill-opacity = 0.5` lands a
+        // Characterization pin: `fill-opacity = 0.5` lands a
         // sub-1 `Gradient.alpha`, which the renderer applies as the
         // gradient draw's layer alpha — the deliberate solid-vs-gradient
-        // fork that #41 keeps and documents (it is NOT routed through
+        // fork that is kept and documented (it is NOT routed through
         // `withGroupAlpha`). This pins that fork's output so the
         // "document, don't change" decision is guarded: the gradient
         // draw is untouched, so these values must be identical before

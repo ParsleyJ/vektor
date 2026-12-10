@@ -7,7 +7,7 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 
 /**
- * The SVG 1.1 `<view>` element (issue #224): a DEFINITIONAL node
+ * The SVG 1.1 `<view>` element: a DEFINITIONAL node
  * that declares a named alternate viewport — its own [viewBox] and
  * [preserveAspectRatio] — which a consumer navigates to by fragment
  * (`file.svg#viewId`).

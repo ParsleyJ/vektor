@@ -15,8 +15,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * `<pattern>` paint-server resolution — unit systems (issue #71, groups 3
- * and 4): `patternUnits` objectBoundingBox vs userSpaceOnUse, and
+ * `<pattern>` paint-server resolution — unit systems:
+ * `patternUnits` objectBoundingBox vs userSpaceOnUse, and
  * `patternContentUnits` objectBoundingBox scaling of tile content.
  *
  * Split from the original PatternResolutionTest by scenario; shared fixture

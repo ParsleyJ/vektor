@@ -7,9 +7,9 @@ import com.parsleyj.vektor.core.projection.Renderable
 
 /**
  * Render [drawChildren] through an offscreen effect layer applying the filter
- * graph [effect] (issue #196) and composite the result back at [opacity].
+ * graph [effect] and composite the result back at [opacity].
  *
- * **Opacity ordering (contract, issue #198):** [opacity] is the element's
+ * **Opacity ordering (contract):** [opacity] is the element's
  * group opacity and multiplies the FILTERED RESULT — SVG's rendering model
  * orders filter, then clip/mask/group opacity, and resvg agrees
  * (`filters/feComponentTransfer/type=table-on-alpha.svg`). Implementations
@@ -22,7 +22,7 @@ import com.parsleyj.vektor.core.projection.Renderable
  * per-platform status table (exact / degraded-how / no-op) plus the two
  * whole-graph Android gaps. Keep it in step with the `when` arms of the two
  * actuals and with [androidDroppedFilterPrimitives], the decision table the
- * runtime reports degradation from (issue #294) — a reader
+ * runtime reports degradation from, so a reader
  * should never have to diff two source sets to learn what Android drops.
  *
  * The seam is `expect/actual` because the two platforms apply filters by
@@ -48,7 +48,7 @@ import com.parsleyj.vektor.core.projection.Renderable
  * parent layer.
  *
  * [drawNodes] draws a list of projected [Renderable]s through the caller's
- * normal node dispatch — the seam `feImage` fragment nodes (issue #214) use
+ * normal node dispatch — the seam `feImage` fragment nodes use
  * to rasterize their projected content into an offscreen image.
  */
 internal expect fun renderWithEffect(

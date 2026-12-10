@@ -20,7 +20,7 @@ private const val BACKGROUND_ALPHA_INPUT: String = "BackgroundAlpha"
 private const val FILL_PAINT_INPUT: String = "FillPaint"
 private const val STROKE_PAINT_INPUT: String = "StrokePaint"
 
-// Filter graph building (#293, split from FilterProjection.kt): the ordered
+// Filter graph building (split from FilterProjection.kt): the ordered
 // FilterNodeSpec list, its effective-subregion defaults, and the Filter
 // Effects 9.4 `in`/`result` name resolution.
 
@@ -29,9 +29,9 @@ private const val STROKE_PAINT_INPUT: String = "StrokePaint"
  * primitive's `in` name against the `result` names of earlier primitives
  * (last-definition-wins). Returns `null` for an empty list.
  *
- * Two-input primitives (feBlend/feComposite/feDisplacementMap, issues
- * #207/#208/#211) resolve `in2` with the SAME rules as `in` (Filter
- * Effects §9.6); feMerge (#209) resolves one input per `feMergeNode`,
+ * Two-input primitives (feBlend/feComposite/feDisplacementMap)
+ * resolve `in2` with the SAME rules as `in` (Filter
+ * Effects §9.6); feMerge resolves one input per `feMergeNode`,
  * in document order.
  */
 internal fun buildGraph(

@@ -25,7 +25,7 @@ import com.parsleyj.vektor.core.style.resolved
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * Container assembly (#267, split from `ProjectGeometry.kt`): turn an
+ * Container assembly (split from `ProjectGeometry.kt`): turn an
  * [SvgContainer] plus its ALREADY-projected children into one [Container].
  *
  * A stateless collaborator of `BasicShapesProjectGeometry`. The child
@@ -43,13 +43,13 @@ internal object ContainerProjection {
      * Assemble the [Container] for [node] from its projected [children].
      *
      * The node's OWN opacity rides as group-compositing alpha (the cascade no
-     * longer bakes products; the renderer saveLayers). Filter (#70) outsets
+     * longer bakes products; the renderer saveLayers). Filter outsets
      * the container bounds so the blur/shadow halo is not clipped by the
      * parent layer; clip and mask still resolve against the un-outset
      * geometry bounds per spec.
      *
      * For [SvgSvg] nodes that carry a `viewport-fill` style property
-     * (issue #227, currently root `<svg>` only), the resolved paint and
+     * (currently root `<svg>` only), the resolved paint and
      * the viewport rect are carried on the returned [Container] so the
      * renderer can paint the background before the children.
      *
@@ -91,7 +91,7 @@ internal object ContainerProjection {
 }
 
 /**
- * The `<a>` hyperlink target carried by [node] (issue #237), or `null` for
+ * The `<a>` hyperlink target carried by [node], or `null` for
  * every [SvgContainer] variant except [SvgG] — only `<a>` (which parses as a
  * transparent [SvgG]) can carry one.
  */
@@ -140,7 +140,7 @@ private class ContainerLayers(
  * [MaskProjection.MaskResolution.Hidden]) — the container renders nothing and
  * the caller must prune it.
  *
- * Filter (#70) outsets the reported bounds so the blur/shadow halo is not
+ * Filter outsets the reported bounds so the blur/shadow halo is not
  * clipped by the parent layer; clip and mask still resolve against the
  * un-outset geometry bounds per spec.
  */
@@ -235,7 +235,7 @@ private fun unionMappedBounds(children: List<Renderable>): Rect =
 
 /**
  * Resolve the `viewport-fill` [Paint] to a [ResolvedPaint] for the root `<svg>`
- * container (issue #227) through the paint owner, [PaintProjection.projectPaint].
+ * container through the paint owner, [PaintProjection.projectPaint].
  *
  * `viewport-fill` is a document-level paint with no element style and no element
  * bbox, so the three arguments the style-driven façades ([PaintProjection.projectFill])

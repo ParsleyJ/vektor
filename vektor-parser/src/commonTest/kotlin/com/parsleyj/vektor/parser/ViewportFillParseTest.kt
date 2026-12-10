@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Tests for issue #227 — `viewport-fill` / `viewport-fill-opacity` parse wiring.
+ * Tests for `viewport-fill` / `viewport-fill-opacity` parse wiring.
  *
  * The parse wiring lives in [StyleAttributeReader] (`paintProp` registration for
  * both attributes); these tests are regression locks over it.

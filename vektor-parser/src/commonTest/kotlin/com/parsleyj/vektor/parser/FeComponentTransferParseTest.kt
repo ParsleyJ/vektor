@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for `<feComponentTransfer>` (issue #198, FLT-3).
+ * Parser coverage for `<feComponentTransfer>`.
  *
  * Structure mirrors [FeColorMatrixParseTest]: `VektorParser.parse(svg)` → unwrap
  * [SvgFilter] → assert [FilterPrimitive.ComponentTransfer] channel fields.

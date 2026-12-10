@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * RED — issue #237: `collectLinks` (`Link.kt`) is the pure, non-Compose
+ * RED: `collectLinks` (`Link.kt`) is the pure, non-Compose
  * unit that walks a projected tree and resolves every activatable `<a>`
  * region — the same role [collectSlots] plays for slot dispatch, minus the
  * subtree replacement (a link's children keep drawing normally).

@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.model.MaskContentUnits
 import com.parsleyj.vektor.core.model.MaskType
 import com.parsleyj.vektor.core.model.MaskUnits
 
-// Mask/marker coercers (#269, split from AttributeCoercion.kt): mask
+// Mask/marker coercers (split from AttributeCoercion.kt): mask
 // units and type, marker units and orient.
 
 /**
@@ -48,7 +48,7 @@ internal fun parseSvgMaskType(raw: String): MaskType? =
     }
 
 /**
- * Parse the `markerUnits` attribute keyword (issue #185). Case-sensitive per the
+ * Parse the `markerUnits` attribute keyword. Case-sensitive per the
  * SVG enumeration. Returns `null` on anything else; the caller warns and keeps
  * the default ([MarkerUnits.STROKE_WIDTH]). Mirrors [parseSvgMaskUnits].
  */
@@ -60,7 +60,7 @@ internal fun parseSvgMarkerUnits(raw: String): MarkerUnits? =
     }
 
 /**
- * Parse the `orient` attribute of a `<marker>` (issue #185) into a [MarkerOrient].
+ * Parse the `orient` attribute of a `<marker>` into a [MarkerOrient].
  * Returns `null` only when the value cannot be interpreted at all; per SVG §11.6.2
  * the absent/unparseable lacuna is [MarkerOrient.Angle] of `0f`, applied by the
  * caller, NOT here.

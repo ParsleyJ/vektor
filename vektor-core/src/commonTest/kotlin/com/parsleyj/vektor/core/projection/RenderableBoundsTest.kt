@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins for issue #30: `Renderable.localBounds` collapses the
+ * Pins that `Renderable.localBounds` collapses the
  * 3-way node-local bbox duplication onto the sealed contract.
  *
  * Each per-variant test pins the rect `localBounds` must return:

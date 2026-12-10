@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.model.FilterPrimitive
 import com.parsleyj.vektor.core.model.MorphologyOperator
 
-// Spatial filter-primitive handlers (#266, split from ElementHandlers.kt):
+// Spatial filter-primitive handlers (split from ElementHandlers.kt):
 // the `fe*` primitives that spread or shift their input in space —
 // `feGaussianBlur`, `feOffset`, `feMorphology`.
 
@@ -27,7 +27,7 @@ internal fun parseFeGaussianBlur(ctx: ParseContext): FilterPrimitive.GaussianBlu
 }
 
 /**
- * Parse an `<feOffset>` primitive (issue #199). Reads `dx` and `dy`,
+ * Parse an `<feOffset>` primitive. Reads `dx` and `dy`,
  * each defaulting to `0` when absent or unparseable (SVG §15.25 lacuna).
  *
  * **Gotcha:** `parseSvgFloat` rejects percentage values (→ null → 0). Content
@@ -43,7 +43,7 @@ internal fun parseFeOffset(ctx: ParseContext): FilterPrimitive.Offset {
 }
 
 /**
- * Parse an `<feMorphology>` primitive (issue #203).
+ * Parse an `<feMorphology>` primitive.
  *
  * `operator`: `"dilate"` → [MorphologyOperator.Dilate]; any other value
  * (absent, `"erode"`, or unrecognised keyword) → [MorphologyOperator.Erode],

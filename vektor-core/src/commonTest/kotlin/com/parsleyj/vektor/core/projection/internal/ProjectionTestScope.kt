@@ -15,8 +15,8 @@ import com.parsleyj.vektor.core.projection.computeDefsEpochForDoc
 import kotlin.test.fail
 
 /**
- * Build a [ProjectionScope] for a direct-collaborator unit test (target shape,
- * arch-review-2), without standing up the full `BasicShapesProjectGeometry`
+ * Build a [ProjectionScope] for a direct-collaborator unit test (target shape),
+ * without standing up the full `BasicShapesProjectGeometry`
  * walk.
  *
  * Assembles a [ProjectionContext] with the same per-walk constants the real

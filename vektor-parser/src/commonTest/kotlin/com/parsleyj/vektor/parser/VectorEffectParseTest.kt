@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.fail
 
 /**
- * Tests for issue #226 — `vector-effect` presentation attribute and
+ * Tests for `vector-effect` presentation attribute and
  * `non-scaling-stroke` projection behavior.
  *
  * T4 (guard): the coercer [parseSvgVectorEffect] maps the keywords.

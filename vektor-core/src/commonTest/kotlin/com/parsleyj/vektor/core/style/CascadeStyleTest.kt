@@ -508,7 +508,7 @@ class CascadeStyleTest {
 
     @Test
     fun `cascade accepts an IssueSink and reports no issues`() {
-        // Pins the uniform stage-shape contract (issue #59): CascadeStyle takes
+        // Pins the uniform stage-shape contract: CascadeStyle takes
         // the sink to match its peers but currently emits zero issues. A future
         // change that starts reporting from the cascade must trip this guard.
         val recorder = RecordingIssueSink()

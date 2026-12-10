@@ -65,8 +65,8 @@ public sealed interface ImageRef {
         val height: Int,
         /**
          * `false` for decoded content WITHOUT a true intrinsic size — an
-         * SVG payload whose root has no absolute `width`/`height`
-         * (issue #184a). [width]/[height] then only describe the backing
+         * SVG payload whose root has no absolute `width`/`height`.
+         * [width]/[height] then only describe the backing
          * raster; `<image>` auto-sizing must NOT derive from them
          * (resvg renders nothing for that combination).
          */
@@ -301,7 +301,7 @@ public suspend fun loadAssets(
                 pendingPatterns += node
             }
 
-            // Collect filters with raster feImage primitives (issue #214);
+            // Collect filters with raster feImage primitives;
             // fragment (#id) hrefs resolve at projection, not here.
             is SvgFilter -> {
                 if (node.primitives.any {
@@ -358,7 +358,7 @@ public suspend fun loadAssets(
             out = out.setAttrInternal(pattern.nodeId, SvgPattern.Tile, resolvedTile)
         }
     }
-    // Resolve raster feImage primitives (issue #214). Primitives are typed
+    // Resolve raster feImage primitives. Primitives are typed
     // values inside SvgFilter (not container children), so the resolved list
     // is written back whole via the SvgFilter.Primitives lens — the same
     // pattern as pattern tiles above.
@@ -373,7 +373,7 @@ public suspend fun loadAssets(
 
 /**
  * Resolve every raster (non-`#fragment`) [FilterPrimitive.Image] in
- * [primitives] through [resolver]/[decoder] (issue #214). Failures warn
+ * [primitives] through [resolver]/[decoder]. Failures warn
  * via [onIssue] and leave the primitive [ImageRef.Unresolved] (the
  * projection disables it). Returns the input list reference-equal when
  * nothing resolved.

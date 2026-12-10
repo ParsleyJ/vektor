@@ -17,7 +17,7 @@ import com.parsleyj.vektor.core.projection.RenderEffectSpec
 /** Upper bound of SVG's feSpecularLighting specularExponent. */
 private const val MAX_SPECULAR_EXPONENT: Float = 128f
 
-// Primitive lowering (#293, split from FilterProjection.kt): one
+// Primitive lowering (split from FilterProjection.kt): one
 // FilterPrimitive to one RenderEffectSpec, including the feImage raster /
 // fragment split and the objectBoundingBox light-source scaling.
 
@@ -50,7 +50,7 @@ internal fun primitiveToSpec(
     onIssue: IssueSink,
     scope: ProjectionScope,
 ): RenderEffectSpec {
-    // primitiveUnits=objectBoundingBox (issue #235): length-valued
+    // primitiveUnits=objectBoundingBox: length-valued
     // primitive attributes scale by the subject bbox — X lengths by its
     // width, Y lengths by its height, non-axis lengths (blur σ,
     // displacement scale) by the spec diagonal √((w²+h²)/2) (SVG §7.10).
@@ -240,7 +240,7 @@ internal fun primitiveToSpec(
 private val DISABLED_GENERATOR = RenderEffectSpec.Flood(color = Color.Resolved(0f, 0f, 0f, 0f))
 
 /**
- * Resolve one `feImage` (issue #214) to its spec: a fragment reference
+ * Resolve one `feImage` to its spec: a fragment reference
  * (`#id`) lowers the referenced element through [projectFragment] (recursion-
  * guarded there — a cycle or unknown id returns `null`); any other
  * href expects the asset pass to have populated [FilterPrimitive.Image.image].
@@ -297,7 +297,7 @@ private fun imageToSpec(
 
 /**
  * Scale a light source's user-space positions for
- * `primitiveUnits="objectBoundingBox"` (issue #235 rules): x by the bbox
+ * `primitiveUnits="objectBoundingBox"`: x by the bbox
  * width, y by its height, z by the spec diagonal. [LightSource.Distant]
  * is angles-only and passes through.
  */

@@ -32,7 +32,7 @@ import org.jetbrains.skia.Rect as SkiaRect
 /** Smallest drop-shadow sigma: Skia rejects zero, and a zero-blur shadow still draws unblurred. */
 private const val MIN_SHADOW_SIGMA: Float = 0.001f
 
-// Per-node Skia lowering (#293, split from RenderWithEffect.skiko.kt): one
+// Per-node Skia lowering: one
 // RenderEffectSpec to one Skia ImageFilter, plus the enum/rect boundary
 // conversions that lowering needs.
 
@@ -176,7 +176,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.Blend -> {
-            // feBlend (issue #207): blend in (fg) over in2 (bg) with the CSS
+            // feBlend: blend in (fg) over in2 (bg) with the CSS
             // blend mode. Skia's makeBlend draws fg onto bg with the mode.
             ImageFilter.makeBlend(
                 blendMode = skiaBlendModeFor(spec.mode),
@@ -187,7 +187,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.Composite -> {
-            // feComposite (issue #208): Porter-Duff via makeBlend; arithmetic
+            // feComposite: Porter-Duff via makeBlend; arithmetic
             // via makeArithmetic. Skia's arithmetic formula
             // k1·fg·bg + k2·fg + k3·bg + k4 matches SVG §15.13 with fg = in
             // (i1) and bg = in2 (i2); enforcePMColor applies the spec's
@@ -223,14 +223,14 @@ internal fun skiaImageFilterFor(
         }
 
         RenderEffectSpec.Merge -> {
-            // feMerge (issue #209): stack all inputs bottom-to-top with over.
+            // feMerge: stack all inputs bottom-to-top with over.
             // Skia draws the array in order — first entry first — which is
             // exactly SVG's first-feMergeNode-at-the-bottom document order.
             ImageFilter.makeMerge(inputs.toTypedArray(), crop)
         }
 
         is RenderEffectSpec.DisplacementMap -> {
-            // feDisplacementMap (issue #211): displacement = in2 drives the
+            // feDisplacementMap: displacement = in2 drives the
             // per-pixel offset of color = in.
             ImageFilter.makeDisplacementMap(
                 x = skiaColorChannelFor(spec.xChannelSelector),
@@ -243,7 +243,7 @@ internal fun skiaImageFilterFor(
         }
 
         RenderEffectSpec.Tile -> {
-            // feTile (issue #215): tile the input's subregion (src) across this
+            // feTile: tile the input's subregion (src) across this
             // node's own subregion (dst), each falling back to the filter region.
             val src = tileSrc ?: region
             val dst = subregion ?: region
@@ -255,7 +255,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.DiffuseLighting -> {
-            // feDiffuseLighting (issue #212): the Skia lit-diffuse family maps
+            // feDiffuseLighting: the Skia lit-diffuse family maps
             // 1:1 onto the SVG Phong diffuse term.
             val color = spec.lightingColor.toArgb()
             when (val light = spec.light) {
@@ -310,7 +310,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.SpecularLighting -> {
-            // feSpecularLighting (issue #212): the specular family adds the
+            // feSpecularLighting: the specular family adds the
             // shininess exponent on top of the diffuse parameter set.
             val color = spec.lightingColor.toArgb()
             when (val light = spec.light) {
@@ -368,7 +368,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.Turbulence -> {
-            // feTurbulence (issue #213): Skia's Perlin noise shader implements
+            // feTurbulence: Skia's Perlin noise shader implements
             // the SVG §15.24 reference algorithm. stitchTiles supplies the
             // subregion (or region) as the stitch tile size.
             val tile =
@@ -389,7 +389,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.ImageRaster -> {
-            // Raster feImage (issue #214): fit the decoded bitmap into the
+            // Raster feImage: fit the decoded bitmap into the
             // RESOLVED placement rect (authored subregion components; unset
             // ones default to position 0 / natural size) per
             // preserveAspectRatio; the authored subregion also crops.
@@ -423,7 +423,7 @@ internal fun skiaImageFilterFor(
         }
 
         is RenderEffectSpec.ImageFragment -> {
-            // Fragment feImage (issue #214): the projected content rasterizes
+            // Fragment feImage: the projected content rasterizes
             // into an offscreen over the filter region — translated by the
             // authored subregion origin (SVG §15.17) — which then acts as a
             // generator image for the graph.

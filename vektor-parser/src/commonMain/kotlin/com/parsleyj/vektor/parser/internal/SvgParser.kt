@@ -72,7 +72,7 @@ internal class SvgParser(
     css: CssPolicy = CssPolicy.None,
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. Matched against each element's
-    // `systemLanguage` at conditional-processing prune time (issue #176).
+    // `systemLanguage` at conditional-processing prune time.
     systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
 ) {
     private val ctx = ParseContext(xml, strict, unknown, css, systemLanguages)
@@ -122,7 +122,7 @@ internal class SvgParser(
             } else {
                 applyCssCascade(ctx, root)
             }
-        // Conditional processing (issue #176): prune <switch> groups and
+        // Conditional processing: prune <switch> groups and
         // failing conditional elements AFTER the CSS cascade, BEFORE the document
         // is built. Structural pass — unchanged subtrees are kept reference-equal (CoW).
         val pruned = applyConditionalProcessing(ctx, styled)
@@ -257,7 +257,7 @@ private fun applyGeometryCascadeUpdate(
 /**
  * Apply one coerced geometry declaration to the node in [doc] identified by
  * [nodeId]. Returns [doc] unchanged when the property does not apply to the
- * shape — value coercion already happened in the cascade (#284), so nothing
+ * shape — value coercion already happened in the cascade, so nothing
  * is re-parsed here.
  *
  * Dispatches through the typed per-shape attribute lenses so the update goes

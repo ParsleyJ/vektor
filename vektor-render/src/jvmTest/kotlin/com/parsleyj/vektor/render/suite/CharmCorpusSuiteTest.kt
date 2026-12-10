@@ -36,7 +36,7 @@ class CharmCorpusSuiteTest {
 
         /**
          * The floor in `charm-expected.toml` is pinned from a measured VeKTor-vs-Chromium
-         * build (issue #127), so below-floor fixtures now fail the build alongside
+         * build, so below-floor fixtures now fail the build alongside
          * structural regressions.
          */
         private const val ENFORCE_FLOORS = true

@@ -2,7 +2,7 @@ package com.parsleyj.vektor.parser.internal
 
 import com.parsleyj.vektor.core.model.SvgNode
 
-// Element dispatch (#266): the handler type and the single name→handler index
+// Element dispatch: the handler type and the single name→handler index
 // `ParseContext.parseStartTag` looks up. The handler BODIES live in the
 // per-family siblings — ContainerHandlers, DefinitionalHandlers,
 // ReferenceHandlers, ShapeHandlers, TextHandlers, GradientPatternHandlers,
@@ -18,7 +18,7 @@ import com.parsleyj.vektor.core.model.SvgNode
  * Most elements yield exactly one node; `<use>`/`<image>` yield 0..1;
  * unknown/nested-`<svg>` under `RecurseChildren` may yield many.
  *
- * [handle] receives [name] as its second argument (#275): the table key
+ * [handle] receives [name] as its second argument: the table key
  * is the single spelling of the element name, and bodies that need it
  * (for `skipToMatchingEnd` / `record`) take it as a parameter
  * instead of re-spelling a literal that could silently drift.
@@ -43,7 +43,7 @@ internal class ElementHandler(
  */
 internal val elementHandlersList: List<ElementHandler> =
     listOf(
-        // nested <svg>: a viewport-establishing group (issue #179).
+        // nested <svg>: a viewport-establishing group.
         ElementHandler("svg") { ctx, _ -> parseNestedSvg(ctx) },
         ElementHandler("g") { ctx, _ -> listOf(parseG(ctx)) },
         ElementHandler("a") { ctx, _ -> listOf(parseAnchor(ctx)) },

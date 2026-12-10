@@ -69,7 +69,7 @@ private const val USE_VIEWPORT_CLIP_PREFIX: String = "__vektor-use-viewport-"
  * Runs BEFORE the style cascade, so inlined clones inherit from their
  * use site — the spec's shadow-tree inheritance falls out for free.
  *
- * **Stage contract (#264):** no upstream precondition — the input is the
+ * **Stage contract:** no upstream precondition — the input is the
  * parser's (or builder's) raw document. Postcondition: no [SvgUse] remains
  * anywhere in the output tree (unresolvable, cyclic, or non-renderable
  * references are dropped with an [SvgIssue]). `CascadeStyle` and
@@ -254,7 +254,7 @@ internal class InliningExpandUses : ExpandUses {
                     expandChildren(target.children, doc, onIssue, nextStack)
                         ?.let { target.copy(children = it) } ?: target
                 // Context paints in the shadow tree defer to the use element's
-                // paints (issue #186); an unset use paint lowers the sentinel to
+                // paints; an unset use paint lowers the sentinel to
                 // plain inheritance through the wrapper.
                 useWrapper(
                     use,
@@ -584,7 +584,7 @@ internal fun reidentNode(node: SvgNode): SvgNode {
 
 /**
  * Substitute the SVG 2 context-paint sentinels ([Paint.ContextFill] /
- * [Paint.ContextStroke], issue #186) throughout [node]'s subtree with the
+ * [Paint.ContextStroke]) throughout [node]'s subtree with the
  * referencing element's paints: [contextFill] and [contextStroke]. A `null`
  * replacement REMOVES the property (the clone then inherits through its
  * instantiation position — how `<use>` shadow content picks up the use
@@ -709,7 +709,7 @@ private fun substituteRunContextPaint(
  *   applies only when the target has none (with shape-only content
  *   the use's content bounds equal the shape's, so resolving the
  *   region against the clone is equivalent).
- * - context paints (issue #186): a target `context-fill`/`context-stroke`
+ * - context paints: a target `context-fill`/`context-stroke`
  *   defers to the USE's corresponding paint (which may itself be unset —
  *   the clone then inherits the use element's computed value through its
  *   instantiation position).

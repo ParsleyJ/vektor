@@ -20,11 +20,11 @@ import com.parsleyj.vektor.core.style.WritingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-// Text renderables (#293, split from Renderable.kt): the TextLike variant
+// Text renderables (split from Renderable.kt): the TextLike variant
 // and the flattened run/style model the renderer lays out glyphs from.
 
 /**
- * One `textLength` group (issue #200): the exact advance the group's runs
+ * One `textLength` group: the exact advance the group's runs
  * must occupy and how the delta vs the natural advance is absorbed.
  */
 public data class TextLengthGroup(
@@ -52,7 +52,7 @@ public data class TextLike(
     override val nodeId: NodeId,
     override val ctm: Affine,
     /**
-     * The `textLength` adjustment groups of this element (issue #200), indexed
+     * The `textLength` adjustment groups of this element, indexed
      * by [ResolvedTextRun.lengthGroup]. Empty for text without `textLength`.
      */
     val lengthGroups: ImmutableList<TextLengthGroup> = persistentListOf(),
@@ -60,7 +60,7 @@ public data class TextLike(
     val runs: ImmutableList<ResolvedTextRun>,
     val textAnchor: TextAnchor,
     /**
-     * Resolved `writing-mode` of the `<text>` element (issue #205):
+     * Resolved `writing-mode` of the `<text>` element:
      * vertical modes stack glyphs down the block axis at draw time.
      */
     val writingMode: WritingMode = WritingMode.HORIZONTAL_TB,
@@ -141,7 +141,7 @@ public data class ResolvedTextRun(
      */
     val textPath: TextPathPlacement? = null,
     /**
-     * Per-character rotation in degrees clockwise (SVG `rotate`, issue #201),
+     * Per-character rotation in degrees clockwise (SVG `rotate`),
      * applied by the renderer about the run's pen point. `null` (the default)
      * = no rotation. Non-null only on runs emitted by the flattener's
      * per-character mode, where each run is a single character; rotation does
@@ -150,14 +150,14 @@ public data class ResolvedTextRun(
     val rotate: Float? = null,
     /**
      * Index into [TextLike.lengthGroups] when this run participates in a
-     * `textLength` adjustment (issue #200); `null` = natural advance. Only
+     * `textLength` adjustment; `null` = natural advance. Only
      * set on runs emitted by the flattener's per-character mode.
      */
     val lengthGroup: Int? = null,
     /**
      * The inline `<a>` hyperlink target this run's source
-     * [com.parsleyj.vektor.core.model.SvgTextRun.Tspan.href] carries
-     * (issue #237), or `null` for a run that is not (or does not yet
+     * [com.parsleyj.vektor.core.model.SvgTextRun.Tspan.href] carries,
+     * or `null` for a run that is not (or does not yet
      * retain) an inline anchor target. The Compose adapter's
      * link-activation collector (`collectLinks` in `vektor-compose`)
      * reads this field; the activation REGION for a linked run is the
@@ -197,14 +197,14 @@ public data class ResolvedTextStyle(
      */
     val textDecoration: TextDecoration = TextDecoration.NONE,
     /**
-     * Resolved `dominant-baseline` for this run (issue #195): which font
+     * Resolved `dominant-baseline` for this run: which font
      * baseline the pen's `y` anchors. The renderer approximates the named
      * baselines from measured ascent/descent (no full baseline table on
      * Compose — documented approximation). Defaulted for source compatibility.
      */
     val dominantBaseline: DominantBaseline = DominantBaseline.AUTO,
     /**
-     * Resolved `alignment-baseline` for this run (issue #195): which of THIS
+     * Resolved `alignment-baseline` for this run: which of THIS
      * run's baselines aligns to the pen. [AlignmentBaseline.BASELINE] defers
      * to [dominantBaseline]. Defaulted for source compatibility.
      */

@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Tests for issue #224 — `<view>` definitional named-viewport element.
+ * Tests for `<view>` definitional named-viewport element.
  *
  * T10: [parseView] reads `viewBox` and `preserveAspectRatio` alongside the `id`.
  *

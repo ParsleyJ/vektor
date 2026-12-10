@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 import kotlin.test.fail
 
 /**
- * Projection equivalence tests for the `<a>` transparent wrapper (issue #178).
+ * Projection equivalence tests for the `<a>` transparent wrapper.
  *
  * An `<a>` container must project identically to a `<g>` container
  * wrapping the same children: same child count, same geometry, same

@@ -24,7 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Tests for Issue #82 — render-side `RasterizeResult.issues`.
+ * Tests for the render-side `RasterizeResult.issues`.
  *
  * All tests run headlessly via Skiko `runBlocking`; no Compose runtime.
  */

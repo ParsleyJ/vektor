@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Direct unit contracts for [ShapeProjection] (arch-review-2, task B): drives
+ * Direct unit contracts for [ShapeProjection]: drives
  * [ShapeProjection.circle] against a test-built
  * [com.parsleyj.vektor.core.projection.ProjectionScope] whose injected
  * `NodeLowering` stubs the only re-entry point a leaf shape can trigger —

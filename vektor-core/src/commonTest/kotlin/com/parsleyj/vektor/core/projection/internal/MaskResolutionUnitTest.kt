@@ -30,7 +30,7 @@ import kotlin.test.fail
 
 /**
  * Unit contracts for [MaskProjection.project], migrated to the scope-taking
- * overload (arch-review-2): driven directly with a test-built
+ * overload: driven directly with a test-built
  * [com.parsleyj.vektor.core.projection.ProjectionScope] whose injected
  * `NodeLowering` stubs the mask-child re-entry — no full projection stage
  * required. Mirrors [ClipResolutionUnitTest].
@@ -41,7 +41,7 @@ import kotlin.test.fail
  * contract stated once on [com.parsleyj.vektor.core.projection.ProjectionScope.lower].
  *
  * Tests cover the [MaskResolution.Masked] and [MaskResolution.Hidden]
- * outcomes of the full resolve path (#167).
+ * outcomes of the full resolve path.
  *
  * Tests asserting [MaskResolution.None] for null/MaskValue.None/missing-id
  * pin the lenient corners and serve as regression locks.
@@ -77,10 +77,10 @@ class MaskResolutionUnitTest {
 
     @Test
     fun `em region lengths resolve against the threaded fontSize not a fixed 16`() {
-        // Issue #234: userSpaceOnUse region with em lengths must scale by the
+        // userSpaceOnUse region with em lengths must scale by the
         // masked element's cascaded font-size passed to resolve(), not the
         // hardcoded CSS-medium 16. With fontSize=32: x=1em → 32, y=0.5em → 16,
-        // w=2em → 64, h=3em → 96. (Pre-#234 code produced 16/8/32/48.)
+        // w=2em → 64, h=3em → 96. (A fixed 16 would produce 16/8/32/48.)
         val doc =
             docWithEmRegion(
                 id = "m",
@@ -357,7 +357,7 @@ private fun docWithMaskContentUnits(
     return Build.document(Build.svg(viewBox = null, children = persistentListOf(mask)))
 }
 
-/** A mask document whose region lengths are authored in `em` units (issue #234). */
+/** A mask document whose region lengths are authored in `em` units. */
 private fun docWithEmRegion(
     id: String,
     x: Length,

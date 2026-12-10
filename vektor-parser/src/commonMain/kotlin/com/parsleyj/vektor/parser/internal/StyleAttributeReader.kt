@@ -54,7 +54,7 @@ internal class StyleAttributeReader(
             clipPathProp("clip-path") { s, v -> s.copy(clipPath = v) },
             styleProp("clip", { s, v -> s.copy(clip = v) }, ::parseSvgClip),
             filterProp("filter") { s, v -> s.copy(filter = v) },
-            // mask / mask-type (issue #167): normal presentation attributes (NOT
+            // mask / mask-type: normal presentation attributes (NOT
             // cssOnly). mask is a url(#id)/none reference (dedicated maskProp);
             // mask-type cascades onto the <mask> element via parseSvgMaskType.
             maskProp("mask") { s, v -> s.copy(mask = v) },
@@ -74,7 +74,7 @@ internal class StyleAttributeReader(
             styleProp("baseline-shift", { s, v -> s.copy(baselineShift = v) }, ::parseSvgBaselineShift),
             // mix-blend-mode + isolation are CSS-only (cssOnly = true): present in
             // the by-name map for `style=""`/CSS, but skipped by
-            // readPresentationOnly so a bare attribute never sets them (issue #181).
+            // readPresentationOnly so a bare attribute never sets them.
             styleProp(
                 "mix-blend-mode",
                 { s, v -> s.copy(mixBlendMode = v) },
@@ -89,11 +89,11 @@ internal class StyleAttributeReader(
             ),
             // overflow is a NORMAL presentation attribute (NOT cssOnly, unlike
             // mix-blend-mode/isolation): honoured as a bare overflow="..."
-            // attribute AND via style=""/CSS (issue #183).
+            // attribute AND via style=""/CSS.
             styleProp("overflow", { s, v -> s.copy(overflow = v) }, ::parseSvgOverflow),
             // direction + unicode-bidi are NORMAL presentation attributes (NOT
             // cssOnly, unlike mix-blend-mode/isolation): honoured both as bare
-            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS (issue #190).
+            // direction="..."/unicode-bidi="..." attributes AND via style=""/CSS.
             styleProp("direction", { s, v -> s.copy(direction = v) }, ::parseSvgDirection),
             styleProp("writing-mode", { s, v -> s.copy(writingMode = v) }, ::parseSvgWritingMode),
             styleProp("dominant-baseline", { s, v -> s.copy(dominantBaseline = v) }, ::parseSvgDominantBaseline),
@@ -102,7 +102,7 @@ internal class StyleAttributeReader(
             styleProp("display", { s, v -> s.copy(display = v) }, ::parseSvgDisplay),
             styleProp("visibility", { s, v -> s.copy(visibility = v) }, ::parseSvgVisibility),
             styleProp("paint-order", { s, v -> s.copy(paintOrder = v) }, ::parseSvgPaintOrder),
-            // marker shorthand (#185): registered BEFORE the longhands so a later
+            // marker shorthand: registered BEFORE the longhands so a later
             // marker-start/-mid/-end in the same block overrides per last-wins.
             markerShorthandProp("marker"),
             urlRefProp("marker-start") { s, v -> s.copy(markerStart = v) },
@@ -111,9 +111,9 @@ internal class StyleAttributeReader(
             styleProp("image-rendering", { s, v -> s.copy(imageRendering = v) }, ::parseSvgImageRendering),
             styleProp("shape-rendering", { s, v -> s.copy(shapeRendering = v) }, ::parseSvgShapeRendering),
             styleProp("transform-origin", { s, v -> s.copy(transformOrigin = v) }, ::parseSvgTransformOrigin),
-            // vector-effect (#226): normal presentation attribute (NOT cssOnly).
+            // vector-effect: normal presentation attribute (NOT cssOnly).
             styleProp("vector-effect", { s, v -> s.copy(vectorEffect = v) }, ::parseSvgVectorEffect),
-            // viewport-fill / viewport-fill-opacity (#227): normal presentation
+            // viewport-fill / viewport-fill-opacity: normal presentation
             // attributes (NOT cssOnly). viewport-fill is a paint (reuses paintProp
             // like fill/stroke); viewport-fill-opacity reuses parseSvgOpacity.
             paintProp("viewport-fill") { s, v -> s.copy(viewportFill = v) },
@@ -253,9 +253,9 @@ internal class StyleAttributeReader(
      *
      * NOTE: neither `clip-path` nor `filter` uses this handler anymore.
      * `clip-path` widened to [com.parsleyj.vektor.core.style.ClipPathValue]
-     * for CSS basic shapes (issue #168); `filter` widened to
-     * [com.parsleyj.vektor.core.style.FilterValue] for CSS filter functions
-     * (issue #206). Both have dedicated handlers ([clipPathProp]/[filterProp]).
+     * for CSS basic shapes; `filter` widened to
+     * [com.parsleyj.vektor.core.style.FilterValue] for CSS filter functions.
+     * Both have dedicated handlers ([clipPathProp]/[filterProp]).
      */
     private fun urlRefProp(
         cssName: String,
@@ -282,7 +282,7 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * The `marker` SHORTHAND handler (issue #185): one `url(#id)` / `none`
+     * The `marker` SHORTHAND handler: one `url(#id)` / `none`
      * value fanned out to all three of `marker-start`, `marker-mid`, and
      * `marker-end`. Reuses the shared `url(#ref)` grammar via [parseSvgClipRef]
      * (like [urlRefProp]): `url(#id)` sets all three to the bare id;
@@ -318,7 +318,7 @@ internal class StyleAttributeReader(
 
     /**
      * The `clip-path` handler. Widened from the shared `url(#ref)` path
-     * (issue #168) so it produces a
+     * so it produces a
      * [com.parsleyj.vektor.core.style.ClipPathValue]:
      * - `url(#id)` → [com.parsleyj.vektor.core.style.ClipPathValue.Ref];
      * - `none`/`inherit` → unset (null), no warning;
@@ -362,7 +362,7 @@ internal class StyleAttributeReader(
     }
 
     /**
-     * The `mask` handler (issue #167). Produces a
+     * The `mask` handler. Produces a
      * [com.parsleyj.vektor.core.style.MaskValue]:
      * - `url(#id)` → [com.parsleyj.vektor.core.style.MaskValue.Ref];
      * - `none` → [com.parsleyj.vektor.core.style.MaskValue.None] (the
@@ -401,7 +401,7 @@ internal class StyleAttributeReader(
 
     /**
      * The `filter` property handler. Produces a
-     * [com.parsleyj.vektor.core.style.FilterValue] (issue #206):
+     * [com.parsleyj.vektor.core.style.FilterValue]:
      *
      * - `inherit` / `none` → unset (`null`), no warning.
      * - Value starting with `url(` → [com.parsleyj.vektor.core.style.FilterValue.Ref]

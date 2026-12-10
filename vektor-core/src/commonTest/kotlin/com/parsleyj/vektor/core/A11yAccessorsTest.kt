@@ -14,7 +14,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Issue #68 — core a11y accessor tests.
+ * Core a11y accessor tests.
  *
  * Specifies `SvgDocument.title`, `SvgDocument.description`, and
  * `SvgDocument.metadata` extension vals.

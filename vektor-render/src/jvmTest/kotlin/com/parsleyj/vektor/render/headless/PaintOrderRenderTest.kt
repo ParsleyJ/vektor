@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `paint-order` (PAI-6).
+ * Pixel evidence for `paint-order`.
  *
  * Geometry: 64×64 viewBox; rect at (16, 16) size 32×32; strokeWidth=8 (centered,
  * so ±4 px from the rect boundary); fill=blue, stroke=red, white background.

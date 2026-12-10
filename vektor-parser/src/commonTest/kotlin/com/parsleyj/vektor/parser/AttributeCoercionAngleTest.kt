@@ -11,7 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Unit tests for [parseSvgAngle] and [parseSvgOrient] (PAI-9 #185), Increment 1.
+ * Unit tests for [parseSvgAngle] and [parseSvgOrient], Increment 1.
  *
  * Between them they cover unit-suffix detection + conversion and the
  * `auto`/`auto-start-reverse`/angle keyword dispatch.

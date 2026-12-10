@@ -33,8 +33,8 @@ public abstract class Attribute<N : SvgNode, V> internal constructor() {
      * or `null` when the node is of a different type.
      *
      * This is the runtime proof behind `SvgDocument.set`/`get`'s
-     * documented "wrong type → IllegalArgumentException" contract
-     * (#298): [N] is erased inside the generic accessor kernels, so
+     * documented "wrong type → IllegalArgumentException" contract:
+     * [N] is erased inside the generic accessor kernels, so
      * they cannot check it themselves — the [attribute] factory's
      * `reified` type argument can, and this hook carries that proof to
      * the kernels. Implemented once, in [attribute].

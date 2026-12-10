@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `word-spacing` rendering (TXT-5).
+ * Pixel evidence for `word-spacing` rendering.
  *
  * All tests rasterize a 200×60 viewport at 1:1 pixels with black text
  * (`fontSize = 24f`, baseline at `y = 40`).

@@ -17,7 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Projection / lowering contracts for `feOffset` (issue #199, FLT-4).
+ * Projection / lowering contracts for `feOffset`.
  *
  * Each test builds a document containing a [FilterPrimitive.Offset] via
  * [Build.document] (bypassing the parser), projects it, and asserts

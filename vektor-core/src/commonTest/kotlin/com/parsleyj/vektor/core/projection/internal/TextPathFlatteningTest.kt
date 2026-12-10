@@ -22,7 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Projection / flattening tests for `<textPath>` (TXT-8 #73).
+ * Projection / flattening tests for `<textPath>`.
  *
  * All tests drive [TextFlattening.flatten] at the model level — no parser
  * involved. Docs are constructed via [Build] so that [SvgDocument.elementsById]

@@ -7,12 +7,12 @@ import kotlinx.collections.immutable.toPersistentList
 private const val TRUE_KEYWORD = "true"
 private const val DEFAULT_CONVOLVE_ORDER = 3
 
-// feConvolveMatrix handlers (#266, split from ElementHandlers.kt): the
+// feConvolveMatrix handlers (split from ElementHandlers.kt): the
 // `<feConvolveMatrix>` primitive and the four attribute resolvers its
 // in-error rules (SVG §15.18) need — order, kernelMatrix, divisor, target.
 
 /**
- * Parse an `<feConvolveMatrix>` primitive (issue #204) per SVG §15.18.
+ * Parse an `<feConvolveMatrix>` primitive per SVG §15.18.
  *
  * Reads `order`, `kernelMatrix`, `divisor`, `bias`, `targetX`/`targetY`,
  * `edgeMode`, and `preserveAlpha`. Any in-error condition (order ≤ 0,

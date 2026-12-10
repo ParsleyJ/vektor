@@ -171,37 +171,37 @@ class ShapeFixtureScoreProbe {
                 // from Filter Effects L1) — probed so the explicit skips in
                 // expected.toml carry live scores.
                 "filters/enable-background",
-                // Multi-primitive filter chains (in/result graph, FLT-1 #196):
+                // Multi-primitive filter chains (in/result graph):
                 // baseline scores for the graph work.
                 "filters/filter",
-                // context-fill / context-stroke (PAI-10 #186).
+                // context-fill / context-stroke.
                 "painting/context",
-                // Two/N-input filter primitives (F2: #207 #208 #209 #211).
+                // Two/N-input filter primitives.
                 "filters/feBlend",
                 "filters/feComposite",
                 "filters/feMerge",
                 "filters/feDisplacementMap",
-                // Filter regions/subregions + feTile (F3: #215 #235).
+                // Filter regions/subregions + feTile.
                 "filters/feTile",
                 "filters/feFlood",
                 "filters/feOffset",
                 "filters/feMorphology",
                 "filters/feGaussianBlur",
                 "filters/feDropShadow",
-                // textLength/lengthAdjust + baselines (T2: #200 #195).
+                // textLength/lengthAdjust + baselines.
                 "text/textLength",
                 "text/lengthAdjust",
                 "text/dominant-baseline",
                 "text/alignment-baseline",
-                // Nested <svg> viewports (S2: #179).
+                // Nested <svg> viewports.
                 "structure/svg",
-                // Mask luminance (F6: #229).
+                // Mask luminance.
                 "masking/mask",
                 "masking/mask-type",
-                // Vertical writing-mode (T3: #205).
+                // Vertical writing-mode.
                 "text/writing-mode",
                 "text/direction",
-                // Heavy filter leaves (F4: #212 #213 #214).
+                // Heavy filter leaves.
                 "filters/feDiffuseLighting",
                 "filters/feSpecularLighting",
                 "filters/feDistantLight",
@@ -209,7 +209,7 @@ class ShapeFixtureScoreProbe {
                 "filters/feSpotLight",
                 "filters/feTurbulence",
                 "filters/feImage",
-                // FLT-3/FLT-7 residual dispositions (#198 #204).
+                // Residual dispositions of the Android filter gaps.
                 "filters/feComponentTransfer",
                 "filters/feConvolveMatrix",
             )

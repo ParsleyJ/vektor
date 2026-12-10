@@ -27,7 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Projection / lowering contracts for `feColorMatrix` (issue #197, FLT-2).
+ * Projection / lowering contracts for `feColorMatrix`.
  *
  * Each test builds a document with a [FilterPrimitive.ColorMatrix] of the
  * appropriate [ColorMatrixType], projects it, and asserts the resulting

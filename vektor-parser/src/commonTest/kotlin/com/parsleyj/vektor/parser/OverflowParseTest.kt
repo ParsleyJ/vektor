@@ -14,7 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser tests for `overflow` coercion (PAI-8 #183).
+ * Parser tests for `overflow` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgOverflow] for all four keywords.
