@@ -149,7 +149,7 @@ internal fun buildTransformState(): TransformState {
 internal fun reduceTransform(
     state: TransformState,
     event: SvgPointerEvent,
-    view: HandleView = DOCUMENT_HANDLE_VIEW,
+    view: HandleView,
 ): TransformState =
     when (event.kind) {
         SvgPointerKind.Down -> pressTransform(state, event, view)
@@ -164,7 +164,7 @@ private fun pressTransform(
     event: SvgPointerEvent,
     view: HandleView,
 ): TransformState {
-    val handle = pickHandle(state, view, event.position)
+    val handle = pickHandle(state, view, event.position, overBody = event.hit != null && event.hit == state.selected)
     if (handle != null) {
         return startHandle(state, handle, event)
     }
@@ -275,7 +275,12 @@ internal fun TransformHandlesDemo() {
     var state by remember { mutableStateOf(buildTransformState()) }
     val doc: SvgDocument = state.edited.current
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        HandlesCanvas(doc = doc, transform = state, onPointerEvent = { event, view -> state = reduceTransform(state, event, view) })
+        HandlesCanvas(
+            doc = doc,
+            transform = state,
+            isDragging = { state.gesture != null },
+            onPointerEvent = { event, view -> state = reduceTransform(state, event, view) },
+        )
         Text(text = TRANSFORM_HINT, style = MaterialTheme.typography.bodySmall)
         SvgSourceBox(doc)
     }

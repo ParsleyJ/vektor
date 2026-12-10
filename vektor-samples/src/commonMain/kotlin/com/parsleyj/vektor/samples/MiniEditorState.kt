@@ -63,7 +63,7 @@ internal fun initialMiniEditorState(): MiniEditorState {
 internal fun reduceMiniEditor(
     state: MiniEditorState,
     event: SvgPointerEvent,
-    view: HandleView = DOCUMENT_HANDLE_VIEW,
+    view: HandleView,
 ): MiniEditorState {
     val armed = state.armed
     if (event.kind == SvgPointerKind.Down && armed != null && event.hit == null) {

@@ -1,10 +1,13 @@
 package com.parsleyj.vektor.samples
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -13,8 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.parsleyj.vektor.compose.SvgPointerEvent
@@ -24,7 +30,9 @@ import com.parsleyj.vektor.core.geometry.Point
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.get
+import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.min
 
 /** Touch radius around a handle centre, in dp: the handle is drawn smaller than the area that grabs it. */
 internal const val HANDLE_SLOP_DP: Float = 24f
@@ -49,6 +57,15 @@ internal data class ScreenHandle(
     val centre: Point,
 )
 
+/** Below this |determinant| the screen mapping is singular (a zero-sized canvas), so nothing is picked. */
+private const val MIN_SCREEN_DETERMINANT: Float = 1e-7f
+
+/**
+ * Over the selected shape's body a handle grabs only within this fraction of the box's shorter screen
+ * side, so on a shape shrunk below the slop the body stays grabbable.
+ */
+private const val BODY_SLOP_FRACTION: Float = 0.25f
+
 /** A view with document space as screen space, for callers without a canvas (tests). */
 internal val DOCUMENT_HANDLE_VIEW: HandleView = HandleView(Affine.identity(), HANDLE_SLOP_DP)
 
@@ -63,18 +80,45 @@ internal fun screenHandles(
     return HandleKind.entries.map { kind -> ScreenHandle(kind, placement.apply(handleLocalPoint(bounds, kind))) }
 }
 
-/** The handle nearest to [position] (document space) within [view]'s slop, measured in canvas pixels. */
+/**
+ * The handle nearest to [position] (document space) within [view]'s slop, measured in canvas pixels.
+ * When [overBody] (the press hit the selected shape) the slop is capped to a quarter of the box's shorter
+ * screen side, so a tiny shape's body is not swallowed by its handles. A singular [HandleView.toScreen]
+ * (zero-sized canvas, first composition) picks nothing.
+ */
 internal fun pickHandle(
     state: TransformState,
     view: HandleView,
     position: Point,
+    overBody: Boolean,
 ): HandleKind? {
-    val pointer = view.toScreen.apply(position)
-    val nearest = screenHandles(state, view.toScreen).minByOrNull { handle -> handleDistance(handle.centre, pointer) }
-    if (nearest == null || handleDistance(nearest.centre, pointer) > view.slopPx) {
+    val toScreen = view.toScreen
+    if (abs(toScreen.a * toScreen.d - toScreen.b * toScreen.c) < MIN_SCREEN_DETERMINANT) {
+        return null
+    }
+    val pointer = toScreen.apply(position)
+    val handles = screenHandles(state, toScreen)
+    val nearest = handles.minByOrNull { handle -> handleDistance(handle.centre, pointer) } ?: return null
+    val slop =
+        if (overBody) {
+            min(view.slopPx, shorterSide(handles) * BODY_SLOP_FRACTION)
+        } else {
+            view.slopPx
+        }
+    if (handleDistance(nearest.centre, pointer) > slop) {
         return null
     }
     return nearest.kind
+}
+
+/** The shorter side of the selection box drawn through [handles], in canvas pixels. */
+private fun shorterSide(handles: List<ScreenHandle>): Float {
+    val corners = handles.associate { handle -> handle.kind to handle.centre }
+    val northWest = corners.getValue(HandleKind.NorthWest)
+    return min(
+        handleDistance(northWest, corners.getValue(HandleKind.NorthEast)),
+        handleDistance(northWest, corners.getValue(HandleKind.SouthWest)),
+    )
 }
 
 private fun handleDistance(
@@ -86,18 +130,26 @@ private fun handleDistance(
  * The reactive canvas with the selection box and handles of [transform] drawn on top in screen space.
  * Each pointer event reaches [onPointerEvent] with the [HandleView] of the current canvas size, so the
  * reducer picks handles with a slop in pixels.
+ *
+ * A handle pressed over empty space reports no hit, so Vektor does not consume its moves (ADR-0033) and an
+ * enclosing scrollable would steal the drag. While [isDragging] (read live at each event) the canvas box
+ * consumes every pressed pointer change after Vektor has seen it.
  */
 @Composable
 internal fun HandlesCanvas(
     doc: SvgDocument,
     transform: TransformState,
+    isDragging: () -> Boolean,
     onPointerEvent: (SvgPointerEvent, HandleView) -> Unit,
 ) {
     var canvasSize by remember { mutableStateOf(Size.Zero) }
     val slopPx = with(LocalDensity.current) { HANDLE_SLOP_DP.dp.toPx() }
-    val view = HandleView(documentToCanvas(fullViewBox(), canvasSize), slopPx)
+    val toScreen = documentToCanvas(doc.root.viewBox, canvasSize, layoutDirection = LocalLayoutDirection.current)
+    val view = HandleView(toScreen, slopPx)
+    val dragging = rememberUpdatedState(isDragging)
     ReactiveCanvas(
         doc = doc,
+        modifier = Modifier.fillMaxWidth().pointerInput(Unit) { consumeWhileDragging(dragging) },
         onPointerEvent = { event -> onPointerEvent(event, view) },
         overlay = {
             Canvas(modifier = Modifier.matchParentSize().onSizeChanged { size -> canvasSize = size.toSize() }) {
@@ -105,6 +157,18 @@ internal fun HandlesCanvas(
             }
         },
     )
+}
+
+/** Consumes the pressed changes of each event while a gesture is in progress; never ends on its own. */
+private suspend fun PointerInputScope.consumeWhileDragging(dragging: State<() -> Boolean>) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (dragging.value()) {
+                event.changes.filter { change -> change.pressed }.forEach { change -> change.consume() }
+            }
+        }
+    }
 }
 
 /** Draws the selection outline through the corner handles, then each handle at a fixed screen size. */

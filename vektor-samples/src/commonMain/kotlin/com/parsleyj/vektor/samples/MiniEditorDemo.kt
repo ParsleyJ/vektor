@@ -62,12 +62,17 @@ internal fun MiniEditorDemo() {
     val doc = state.transform.edited.current
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
         EditorToolbar(state = state, onChange = { step -> state = step(state) })
-        HandlesCanvas(doc = doc, transform = state.transform, onPointerEvent = {
-            event,
-            view,
-            ->
-            state = reduceMiniEditor(state, event, view)
-        })
+        HandlesCanvas(
+            doc = doc,
+            transform = state.transform,
+            isDragging = { state.transform.gesture != null },
+            onPointerEvent = {
+                event,
+                view,
+                ->
+                state = reduceMiniEditor(state, event, view)
+            },
+        )
         Text(text = MINI_EDITOR_HINT, style = MaterialTheme.typography.bodySmall)
         SvgSourceBox(doc)
     }
