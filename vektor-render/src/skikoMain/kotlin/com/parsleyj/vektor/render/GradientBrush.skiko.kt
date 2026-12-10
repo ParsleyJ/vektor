@@ -32,7 +32,7 @@ internal actual fun gradientBrush(
 ): Brush =
     object : ShaderBrush() {
         override fun createShader(size: Size): Shader {
-            // srgbInterpolation (issue #229): luminance-mask content uses the
+            // srgbInterpolation: luminance-mask content uses the
             // plain unpremul sRGB ramp the resvg mask oracle expects.
             val stops =
                 if (srgbInterpolation) {

@@ -199,7 +199,7 @@ class PresentationPropertyCascadeTest {
         }
 
     private companion object {
-        /** Hand-listed ADR-0008 seeded rows; pins the pre-#273 Style.INITIAL composition. */
+        /** Hand-listed ADR-0008 seeded rows; pins the Style.INITIAL composition. */
         val SEEDED_CSS_NAMES =
             setOf(
                 "fill",

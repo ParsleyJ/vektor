@@ -18,7 +18,7 @@ import kotlin.math.atan2
 /** Value of a percentage of the path length: 100 percent is the whole path. */
 private const val PERCENT_SCALE: Float = 100f
 
-// TEXTPATH layout (issue #271): per-glyph arc-length placement along a
+// TEXTPATH layout: per-glyph arc-length placement along a
 // referenced path (`<textPath>`, ADR-0015). The straight-baseline pen walk
 // lives in TextLayoutHorizontal.kt; vertical stacking in TextLayoutVertical.kt.
 

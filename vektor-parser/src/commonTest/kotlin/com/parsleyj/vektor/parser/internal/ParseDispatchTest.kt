@@ -12,7 +12,7 @@ import kotlin.test.fail
 
 /**
  * Locks the contract of the table-driven dispatch seam introduced by
- * issue #33: the `elementHandlers` table, the `ParseContext` carrier, and
+ * the dispatch refactor: the `elementHandlers` table, the `ParseContext` carrier, and
  * the two fallthrough policies (unknown-name and nested-`<svg>`) that
  * replace the old giant `when (pull.name)`.
  *
@@ -137,7 +137,7 @@ class ParseDispatchTest {
         assertEquals(
             1,
             result.size,
-            "nested <svg> must route to parseNestedSvg (issue #179), lowering to ONE viewport group — not parseSvg, not the unknown policy",
+            "nested <svg> must route to parseNestedSvg, lowering to ONE viewport group — not parseSvg, not the unknown policy",
         )
         assertTrue(
             result.single() is SvgG,

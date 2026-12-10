@@ -15,7 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `feOffset` rendering (issue #199, FLT-4).
+ * Pixel evidence for `feOffset` rendering.
  *
  * All documents use a 64×64 viewBox rasterized 1:1 (via
  * [RenderTestSupport.rasterizeToPixels]) over a white background.

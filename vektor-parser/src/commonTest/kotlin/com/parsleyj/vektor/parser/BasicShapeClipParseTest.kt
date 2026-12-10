@@ -19,8 +19,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for CSS `<basic-shape>` values on the `clip-path` property
- * (MSK-2 #168). These tests pin the parse results of
+ * Parser coverage for CSS `<basic-shape>` values on the `clip-path` property.
+ * These tests pin the parse results of
  * [parseSvgBasicShapeClip].
  *
  * All tests drive through the full `VektorParser.parse(svg)` entry-point so they exercise

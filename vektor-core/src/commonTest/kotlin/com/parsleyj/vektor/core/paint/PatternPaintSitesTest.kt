@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 
 /**
  * `<pattern>` paint-server resolution — paint sites and document plumbing
- * (issue #71, groups 5, 6 and 9, plus the renderTree E2E smoke): the same
+ * (plus the renderTree E2E smoke): the same
  * pattern on fill and stroke, nested patterns, and defs-epoch invalidation.
  *
  * Split from the original PatternResolutionTest by scenario; shared fixture
@@ -277,7 +277,7 @@ class PatternPaintSitesTest {
             20f,
             tileRect2.width,
             "after replacing the pattern node, tileRect.width must change to 20. " +
-                "Pins defs-epoch site #12. " +
+                "Pins defs-epoch invalidation. " +
                 "FAILS at scaffold: resolvePattern stub returns None.",
         )
     }

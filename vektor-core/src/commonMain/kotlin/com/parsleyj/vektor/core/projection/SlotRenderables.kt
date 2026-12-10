@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.geometry.Rect
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
 
-// Slot dispatch (#293, split from Renderable.kt): the SlotMarker placeholder
+// Slot dispatch (split from Renderable.kt): the SlotMarker placeholder
 // the Compose adapter overlays a user composable onto.
 
 /**

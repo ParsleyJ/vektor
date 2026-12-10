@@ -16,7 +16,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Pipeline stage-order contract (#264): a raw un-expanded `<use>` reaching
+ * Pipeline stage-order contract: a raw un-expanded `<use>` reaching
  * stage 3 (projection) is a LOUD, collected Warning — not a silent empty
  * output. [VektorPipeline.renderTree] can never trip this (it always runs [ExpandUses]
  * first); invoking the stage directly is the trap the issue makes audible.

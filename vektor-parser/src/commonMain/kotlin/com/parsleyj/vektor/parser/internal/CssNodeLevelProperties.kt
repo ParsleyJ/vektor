@@ -4,7 +4,7 @@ import com.parsleyj.vektor.core.style.Style
 
 internal const val TRANSFORM_PROPERTY: String = "transform"
 
-// Node-level CSS write channel (#293, split from CssStyleSheet.kt): the
+// Node-level CSS write channel (split from CssStyleSheet.kt): the
 // cascade outcome plus the typed geometry updates it coerces once.
 
 // =============================================================================
@@ -26,7 +26,7 @@ internal const val TRANSFORM_PROPERTY: String = "transform"
  *   rule set one. Parsed via `parseSvgTransform` before writing through
  *   `Attributes.Transform`. Malformed values are silently ignored.
  * @property geometry the cascaded geometry declarations, already coerced to
- *   typed [GeometryUpdate]s (#284) — the string→value step happens here, once,
+ *   typed [GeometryUpdate]s — the string→value step happens here, once,
  *   so [SvgParser] only routes them to the per-shape lenses. At most one entry
  *   per property; empty when no geometry property was set or none coerced.
  */
@@ -41,7 +41,7 @@ internal data class CascadeResult(
  *
  * A `sealed interface` with one subtype per CSS geometry property, so the
  * per-shape write channel in [SvgParser] dispatches with an exhaustive `when`
- * over types instead of re-parsing raw strings against string keys (#284).
+ * over types instead of re-parsing raw strings against string keys.
  * Coercion happens exactly once, here in the cascade layer, via
  * [parseSvgNumber]; a value that does not coerce never becomes a
  * [GeometryUpdate] at all and is therefore silently dropped — the same

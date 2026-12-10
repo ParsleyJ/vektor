@@ -30,7 +30,7 @@ internal val corePipelineModule: Module =
     module {
         single<ExpandUses> { InliningExpandUses() }
         single<CascadeStyle> { InheritingCascadeStyle() }
-        // The per-subtree projection memo (issue #75): a process-lifetime
+        // The per-subtree projection memo: a process-lifetime
         // single so its cache survives across renderTree() calls on
         // different SvgDocument instances that share subtrees. Tests
         // inject a counting/disabled cache through

@@ -40,7 +40,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * The viewport-cull gate (issue #78; #267 split it out of
+ * The viewport-cull gate (split out of
  * `ProjectGeometry.kt`): decide, from a node's cheap pre-projection bound
  * alone, whether the expensive projection body can be skipped entirely.
  *
@@ -59,7 +59,7 @@ internal object ViewportCulling {
      * The cull bucket for a walk over [viewport].
      *
      * `null` (no viewport supplied) → the stable [ViewportBucket.None]
-     * sentinel, which keeps the cache key pre-#78 shaped and switches the gate
+     * sentinel, which keeps the cache key in its pre-culling shape and switches the gate
      * off. A viewport → an outward-rounded [ViewportBucket.Cell] whose rect is
      * a superset of [viewport], so the bucket can only over-include and never
      * wrongly culls a node that is in-viewport.
@@ -111,10 +111,10 @@ private const val VIEWPORT_CELL_SIZE: Float = 100f
 
 /**
  * Quantise a user/viewBox-space [viewport] rect to the coarse, outward-rounded
- * cull bucket that keys the projection cache and operands the cull test
- * (issue #78). The result is a CONSERVATIVE superset of [viewport]:
+ * cull bucket that keys the projection cache and operands the cull test.
+ * The result is a CONSERVATIVE superset of [viewport]:
  * min edges floored, max edges ceiled to [cell]-sized grid, so small pans land
- * in the same bucket (preserving #75's incremental win) and a node visible for
+ * in the same bucket (preserving the incremental-projection win) and a node visible for
  * the real viewport is never wrongly culled (the bucket can only over-include).
  *
  * Outward rounding: floor x/y (expand left/top), ceil right/bottom (expand

@@ -17,12 +17,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for `<a>` as a transparent wrapper (issue #178).
+ * Parser coverage for `<a>` as a transparent wrapper.
  *
  * Container `<a>` must parse identically to `<g>`: it yields an [SvgG]
  * carrying the element's `transform` and presentation attributes. A present
  * or absent `href`/`xlink:href` records no issue (href retention itself is
- * pinned by [AnchorHrefRetentionTest], issue #237).
+ * pinned by [AnchorHrefRetentionTest]).
  *
  * Inline `<a>` inside `<text>`/`<tspan>` must parse as a transparent
  * [SvgTextRun.Tspan] with no pen controls (x/y/dx/dy all default),

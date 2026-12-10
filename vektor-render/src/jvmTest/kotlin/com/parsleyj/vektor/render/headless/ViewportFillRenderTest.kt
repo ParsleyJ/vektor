@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for issue #227 — `viewport-fill` render behavior.
+ * Pixel evidence for `viewport-fill` render behavior.
  *
  * A root `<svg viewport-fill="blue" ...>` must paint a blue background over the
  * entire viewport before any content is drawn.

@@ -335,7 +335,7 @@ class DocumentProjectionCacheTest {
     }
 
     // I6 — the FontResolver matters only to trees whose load rasterized a
-    // nested SVG (issue #342). Without one, any resolver instance hits.
+    // nested SVG. Without one, any resolver instance hits.
     @Test
     fun `I6 a new font resolver hits when no nested svg image was rasterized`() {
         val spyCache = DocumentProjectionCache()

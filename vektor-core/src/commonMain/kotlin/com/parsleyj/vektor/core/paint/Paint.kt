@@ -44,7 +44,7 @@ public sealed interface Paint {
     ) : Paint
 
     /**
-     * `fill="context-fill"` (SVG 2, issue #186): defers to the FILL of the
+     * `fill="context-fill"`: defers to the FILL of the
      * element that references this content through a shadow tree — the
      * marker-bearing shape for `<marker>` content (substituted at marker
      * expansion, where the shape's resolved style is in hand) or the `<use>`
@@ -56,7 +56,7 @@ public sealed interface Paint {
     public data object ContextFill : Paint
 
     /**
-     * `fill="context-stroke"` (SVG 2, issue #186): like [ContextFill] but
+     * `fill="context-stroke"`: like [ContextFill] but
      * defers to the referencing element's STROKE paint. Same substitution
      * points and same no-context fallback.
      */

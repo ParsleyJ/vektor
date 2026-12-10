@@ -18,8 +18,8 @@ import kotlin.test.assertTrue
 
 /**
  * Unit contracts for the filter-graph name resolution in
- * [FilterProjection.project] (issue #196, FLT-1; migrated to the scope-taking
- * overload for the arch-review-2 seam): `in`/`result` wiring, Filter Effects
+ * [FilterProjection.project] (the scope-taking
+ * overload): `in`/`result` wiring, Filter Effects
  * §9.4 defaults, unknown-name fallback, the ADR-0017 transparent-black
  * inputs, and the aggregated [FilterProjection.outsetBounds].
  *

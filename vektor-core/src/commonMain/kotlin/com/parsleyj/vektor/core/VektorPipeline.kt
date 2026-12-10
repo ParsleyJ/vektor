@@ -44,7 +44,7 @@ public open class VektorPipeline internal constructor(
      * contains exactly one [Renderable.Container] wrapping the recursively projected
      * children. Future grouping containers (e.g. `<g>`) preserve this structure.
      *
-     * **Canonical stage order (#264):** [ExpandUses] (1) → [CascadeStyle] (2) →
+     * **Canonical stage order:** [ExpandUses] (1) → [CascadeStyle] (2) →
      * [ProjectGeometry] (3), encoded HERE and only here — the Koin module binds
      * the stage implementations but not their order. Each stage interface's
      * KDoc states its precondition; calling a stage directly (as

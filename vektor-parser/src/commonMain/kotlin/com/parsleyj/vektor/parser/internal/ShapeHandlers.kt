@@ -12,7 +12,7 @@ import com.parsleyj.vektor.core.model.SvgPolyline
 import com.parsleyj.vektor.core.model.SvgRect
 import kotlinx.collections.immutable.toPersistentList
 
-// Shape handlers (#266, split from ElementHandlers.kt): the leaf geometry
+// Shape handlers (split from ElementHandlers.kt): the leaf geometry
 // elements — `<path>`, `<circle>`, `<rect>`, `<ellipse>`, `<line>`,
 // `<polygon>`, `<polyline>` — plus the shared `points` reader.
 

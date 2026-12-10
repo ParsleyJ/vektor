@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `transform-origin` attribute coercion (STR-5 #182).
+ * Parser tests for `transform-origin` attribute coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgTransformOrigin] (unit level): 1/2/3-component

@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Tests for CSS `<style>` block support (issue #69).
+ * Tests for CSS `<style>` block support.
  *
  * All tests drive the public [parse] entry point. Tests exercising
  * inline CSS processing pass `css = CssPolicy.Inline`; the opt-out
@@ -236,7 +236,7 @@ class CssStyleBlockParseTest {
     fun `CssPolicy None leaves CSS unapplied and records Info issue for style element`() =
         runTest {
             // Same SVG as T1, but explicitly opt-out with CssPolicy.None (the
-            // default was flipped to Inline by STR-1 stage 0).
+            // default was flipped to Inline).
             val result =
                 VektorParser.parse(
                     """<svg><style>rect{fill:red}</style><rect width="1" height="1"/></svg>""",

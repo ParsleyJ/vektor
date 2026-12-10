@@ -19,7 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Projection / lowering contracts for `feMorphology` (issue #203, FLT-6).
+ * Projection / lowering contracts for `feMorphology`.
  *
  * Each test builds a document containing a [FilterPrimitive.Morphology] via
  * [Build.document] (bypassing the parser), projects it, and asserts on

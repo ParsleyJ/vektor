@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * As entries graduate to numeric floors / `"fail"` sentinels, this test
  * starts exercising real comparisons.
  *
- * Issue #56 adds two additional tests:
+ * Two further tests:
  *
  * * **oracle-bite (characterization):** an inline
  *   [Manifest] with a floor deliberately set above any plausible live score
@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
  *   bite behaviour of [checkPolicy] / [runSuite] so it cannot be silently
  *   loosened.
  *
- * * **dead-path guard (issue #56):** the live
+ * * **dead-path guard:** the live
  *   [Manifest] loaded from `expected.toml` must contain at least one
  *   [EntryPolicy.Pass] entry with `textHeavy == true` and a non-empty
  *   `perTarget` map — i.e. at least one text fixture carries a `text_heavy`
@@ -95,9 +95,8 @@ class ResvgSuiteTest {
      * end-to-end and preventing silent regression of Tier-2 (text-heavy) floor tiering.
      *
      * Requires `expected.toml` to contain at least one rich entry with
-     * `text_heavy = true` and a non-empty `per_target` map (issue #56 AC1 — route-b
-     * closure) — e.g. a text fixture such as `text/text/simple-case.svg` promoted to
-     * a rich Tier-2 entry. The [ManifestTest] unit tests cover parse correctness;
+     * `text_heavy = true` and a non-empty `per_target` map — e.g. a text fixture such as
+     * `text/text/simple-case.svg` promoted to a rich Tier-2 entry. The [ManifestTest] unit tests cover parse correctness;
      * this test covers liveness in the real manifest.
      */
     @Test
@@ -112,7 +111,7 @@ class ResvgSuiteTest {
         assertTrue(
             richTextHeavyEntries.isNotEmpty(),
             "expected at least one text_heavy entry with per_target overrides in expected.toml; " +
-                "the rich-entry path must not be dead (issue #56 AC1 — route-b closure)",
+                "the rich-entry path must not be dead",
         )
     }
 

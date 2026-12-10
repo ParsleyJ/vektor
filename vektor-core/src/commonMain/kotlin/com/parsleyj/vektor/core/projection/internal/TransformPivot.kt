@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.core.style.TransformOrigin
 import com.parsleyj.vektor.core.style.resolved
 
-// `transform-origin` pivot math (#267, split from ProjectGeometry.kt): the one
+// `transform-origin` pivot math (split from ProjectGeometry.kt): the one
 // place that turns a declared pivot plus the viewport reference box into the
 // effective node CTM. Depends on nothing but geometry and style — every
 // projection collaborator that builds a Renderable calls into it.
@@ -78,7 +78,7 @@ internal fun pivotedCtm(
  *   inside a [OriginComponent.Len] also resolve relative to the viewBox;
  *   physical units are unaffected) and [fontSize] as the font-relative
  *   reference, so `em`/`ex` pivot lengths resolve against the element's
- *   cascaded font-size (issue #234).
+ *   cascaded font-size.
  */
 private fun resolveAxis(
     component: OriginComponent,

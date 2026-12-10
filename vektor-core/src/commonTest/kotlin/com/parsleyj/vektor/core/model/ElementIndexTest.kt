@@ -81,7 +81,7 @@ class ElementIndexTest {
         assertEquals(9f, assertIs<SvgCircle>(updated.getElementById("c")).r)
     }
 
-    // --- string-id overloads (issue #80) ---
+    // --- string-id overloads ---
 
     @Test
     fun `set by string id updates the node and round-trips through get`() {
@@ -139,7 +139,7 @@ class ElementIndexTest {
 
     @Test
     fun `set with a wrong-typed attribute throws IllegalArgumentException not ClassCastException`() {
-        // #298: the accessor kernel must prove the receiver type via
+        // The accessor kernel must prove the receiver type via
         // Attribute.narrow — an erased cast would let the SvgRect through
         // and blow up inside the setter lambda as a ClassCastException.
         val doc =
@@ -151,7 +151,7 @@ class ElementIndexTest {
 
     @Test
     fun `get with a wrong-typed attribute throws IllegalArgumentException not ClassCastException`() {
-        // #298: same proof on the read side.
+        // Same proof on the read side.
         val doc =
             Build.document {
                 svg(viewBox = null) { rect(x = 0f, y = 0f, width = 3f, height = 3f, id = "r") }

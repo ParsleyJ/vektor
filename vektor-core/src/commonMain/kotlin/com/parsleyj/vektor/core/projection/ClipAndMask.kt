@@ -7,7 +7,7 @@ import com.parsleyj.vektor.core.path.PathData
 import com.parsleyj.vektor.core.style.FillRule
 import kotlinx.collections.immutable.ImmutableList
 
-// Clip and mask coverage (#293, split from Renderable.kt): the resolved
+// Clip and mask coverage (split from Renderable.kt): the resolved
 // `clip-path` region and `mask` sub-tree a PathLike or Container carries.
 
 /**

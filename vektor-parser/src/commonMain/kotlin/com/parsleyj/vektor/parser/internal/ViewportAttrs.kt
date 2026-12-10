@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.geometry.PreserveAspectRatio
 import com.parsleyj.vektor.core.geometry.Rect
 
-// Shared viewport attribute readers (#266, split from ElementHandlers.kt):
+// Shared viewport attribute readers (split from ElementHandlers.kt):
 // the `viewBox` / `preserveAspectRatio` pair, read identically by every
 // viewport-establishing or viewport-fitted element (`<svg>`, `<symbol>`,
 // `<marker>`, `<view>`, `<image>`) across the handler-family files.

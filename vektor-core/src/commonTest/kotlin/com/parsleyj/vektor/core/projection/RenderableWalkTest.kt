@@ -22,8 +22,8 @@ import kotlin.test.assertTrue
 
 /**
  * [List.walk], [List.anyNode] and [List.forEachNode] are the reusable
- * traversal seam over the projected [Renderable] tree, next to [withCtm]
- * (#331). These tests pin the seam's contract: depth-first document-order
+ * traversal seam over the projected [Renderable] tree, next to [withCtm].
+ * These tests pin the seam's contract: depth-first document-order
  * visitation with absolute-CTM composition across nested containers, no
  * descent into mask content (only [List.forEachNode] can opt in), and short-circuiting
  * [List.anyNode] — across the five [Renderable] variants (PathLike,

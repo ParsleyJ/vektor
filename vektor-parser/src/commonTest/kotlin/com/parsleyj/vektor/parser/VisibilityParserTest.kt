@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `visibility` attribute coercion (PAI-2).
+ * Parser tests for `visibility` attribute coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgVisibility] (unit level).

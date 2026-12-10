@@ -22,17 +22,16 @@ import kotlin.math.abs
 private const val BLUR_EXTENT_SIGMAS: Float = 3f
 
 /**
- * Lower an `feImage` fragment reference (issue #214) to projected
+ * Lower an `feImage` fragment reference to projected
  * renderables: looks [id] up in [scope]'s document, guards recursion through
  * [ProjectionScope.visited] (a repeated id — self-recursive or
  * mutually-recursive `feImage` chains — reports a Warning and returns
  * `null`, disabling the primitive), and projects the referenced element
  * through [ProjectionScope.lower] in its own user space.
  *
- * Relocated from the former `ProjectionScope` fragment-lowering adapter
- * (arch-review-2, projection-scope-seam): the fragment lookup+cycle-guard is
- * `feImage`-specific, so it belongs beside the rest of the filter machinery
- * rather than on the shared scope.
+ * Relocated from the former `ProjectionScope` fragment-lowering adapter: the fragment
+ * lookup+cycle-guard is `feImage`-specific, so it belongs beside the rest of the filter
+ * machinery rather than on the shared scope.
  *
  * **Visibility note:** declared `internal` rather than file-private because
  * [imageToSpec] (in `FilterPrimitiveLowering.kt`) is the actual call site —
@@ -57,7 +56,7 @@ internal fun projectFragment(
  * Resolves a [FilterValue] against an [SvgDocument] into a [FilterGraphSpec]
  * consumed by the renderer, or `null` when no filter applies.
  *
- * **Filter lifecycle — the one place the three vocabularies meet (#268):**
+ * **Filter lifecycle — the one place the three vocabularies meet:**
  * a filter crosses three layers, each with its own types:
  *
  * 1. **Model** — `model/FilterPrimitives.kt`: [FilterPrimitive] and its
@@ -80,8 +79,8 @@ internal fun projectFragment(
  *
  * Both [FilterValue] arms are handled: [FilterValue.Ref] resolves via the
  * document's element index; [FilterValue.Inline] uses its inline primitive
- * list directly. Every primitive in the list becomes one [FilterNodeSpec]
- * (issue #196): `in`/`result` names are resolved here to [FilterInputSpec]
+ * list directly. Every primitive in the list becomes one [FilterNodeSpec]:
+ * `in`/`result` names are resolved here to [FilterInputSpec]
  * references, so the renderer never sees name strings.
  *
  * **Filter-region approximation (documented simplification):** `filterUnits`,
@@ -181,7 +180,7 @@ internal object FilterProjection {
      * conservative superset of any actual input chain (a chained
      * blur-then-offset genuinely needs both pads; parallel branches need at
      * most the larger, which the sum covers). For a single-node graph this is
-     * exactly the pre-#196 per-effect outset.
+     * exactly the per-effect outset of the single-effect model.
      *
      * `feFlood` is special-cased here: the SVG default filter region is
      * **bbox-relative** (−10%/+10% of [bounds] width and height), so its outset
@@ -197,7 +196,7 @@ internal object FilterProjection {
         bounds: Rect,
         graph: FilterGraphSpec,
     ): Rect {
-        // An explicit filter region (the F3 region wave) IS the layer rect —
+        // An explicit filter region IS the layer rect —
         // resvg clips the filter output to it, and so does the saveLayer the
         // renderer opens over these bounds. The heuristic outset below only
         // approximates the DEFAULT region for filters that author none.
@@ -212,7 +211,7 @@ internal object FilterProjection {
             val outset =
                 when (node.op) {
                     // Region-filling ops: feFlood plus the F4 generators and
-                    // lighting primitives (#212/#213/#214) all fill the SVG
+                    // lighting primitives all fill the SVG
                     // default filter region — bbox outset by 10% per side —
                     // so their outset is bbox-proportional like Flood's.
                     is RenderEffectSpec.Flood,
@@ -263,7 +262,7 @@ internal object FilterProjection {
      *   The convolution samples across the full kernel neighbourhood, so the
      *   layer rect must be large enough to include the border-adjacent samples.
      *   The in-error disable-guard lives in the skiko/Android `renderWithEffect`
-     *   call site (issue #204).
+     *   call site.
      */
     private fun spreadPadding(spec: RenderEffectSpec): Pair<Float, Float> =
         when (spec) {
@@ -275,7 +274,7 @@ internal object FilterProjection {
                 Pair(abs(spec.dx) + BLUR_EXTENT_SIGMAS * spec.radius, abs(spec.dy) + BLUR_EXTENT_SIGMAS * spec.radius)
             }
 
-            // Generator (feFlood, issue #202): fills the SVG default filter
+            // Generator (feFlood): fills the SVG default filter
             // region (-10%/+10% of the bbox). The outset is bbox-relative, so
             // it is computed in outsetBounds (where the bbox is available);
             // this (0,0) arm is kept for exhaustiveness but is never reached.
@@ -301,20 +300,20 @@ internal object FilterProjection {
 
             // Outset by the kernel radius so dilate's fattened content is not
             // clipped by the layer rect. Erode shrinks inward; no outset needed,
-            // so negative radii are clamped to zero (issue #203).
+            // so negative radii are clamped to zero.
             is RenderEffectSpec.Morphology -> {
                 Pair(maxOf(spec.rx, 0f), maxOf(spec.ry, 0f))
             }
 
             // Outset by the kernel cell extent so the convolution's neighbourhood
             // sampling is not clipped by the layer rect. A disabled (in-error)
-            // primitive applies no effect, so it needs no outset (issue #204).
+            // primitive applies no effect, so it needs no outset.
             is RenderEffectSpec.ConvolveMatrix -> {
                 convolutionPadding(spec)
             }
 
             // Compositing ops combine inputs in place; each input's own spread
-            // is already summed into the chain aggregate (issues #207/#208/#209).
+            // is already summed into the chain aggregate.
             is RenderEffectSpec.Blend -> {
                 Pair(0f, 0f)
             }
@@ -328,7 +327,7 @@ internal object FilterProjection {
             }
 
             // Lighting reads a 3x3 neighbourhood for the surface normal —
-            // no meaningful geometric outset (issue #212).
+            // no meaningful geometric outset.
             is RenderEffectSpec.DiffuseLighting -> {
                 Pair(0f, 0f)
             }
@@ -337,7 +336,7 @@ internal object FilterProjection {
                 Pair(0f, 0f)
             }
 
-            // Generators fill their region in place (issues #213/#214).
+            // Generators fill their region in place.
             is RenderEffectSpec.Turbulence -> {
                 Pair(0f, 0f)
             }

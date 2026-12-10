@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `font-variant` coercion (TXT-6, issue #193).
+ * Parser tests for `font-variant` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgFontVariant] (unit level).

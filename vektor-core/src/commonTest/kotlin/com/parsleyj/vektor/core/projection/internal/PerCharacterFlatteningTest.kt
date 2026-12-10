@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 
 /**
  * Unit contracts for the per-character flattening mode of
- * [TextFlattening.flatten] (issue #201, TXT-11): coordinate-list splitting,
+ * [TextFlattening.flatten]: coordinate-list splitting,
  * innermost-wins lookup, rotate last-value persistence, and the whole-run
  * fast path when no list engages.
  */

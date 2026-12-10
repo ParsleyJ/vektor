@@ -200,7 +200,7 @@ class TransformParserTest {
         assertEquals(Affine.translate(10f, 0f), parseSvgTransform("translate(10)   \t\n "))
     }
 
-    // ---- CharCursor-base characterization pins (issue #38) ----------------------
+    // ---- CharCursor-base characterization pins ----------------------
     //
     // These lock the shared-cursor primitives (skipWsp / atEnd / consume) and
     // the transform-side forks (longest-run readNumber, doubled-comma error)

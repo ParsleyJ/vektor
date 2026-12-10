@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.model.SvgView
 import com.parsleyj.vektor.core.model.withData
 import kotlinx.collections.immutable.persistentMapOf
 
-// The defs-epoch axis of the projection memo (#267, split from
+// The defs-epoch axis of the projection memo (split from
 // ProjectGeometry.kt): the one place that decides which document nodes are
 // "definitions" whose mutation must invalidate a referencing subtree's cache
 // entry. Owns no projection state — a pure function of the document.
@@ -72,7 +72,7 @@ private class DefsEpochAccumulator {
             // - clip-path / mask: coverage geometry changed.
             // - gradient / pattern / solidColor: paint-server values changed.
             // - filter: primitive parameters changed (stdDeviation, flood colour, …).
-            // - marker (#185): children, viewport, or orient changed.
+            // - marker: children, viewport, or orient changed.
             // When a new definition type is added, it belongs here so the epoch
             // stays consistent with the cache correctness contract.
             is SvgClipPath,
@@ -86,7 +86,7 @@ private class DefsEpochAccumulator {
             -> combined = combineDefHashes(combined, defHash(node))
 
             // Non-definition nodes: their identity does not affect the epoch.
-            // <view> (#224) is definitional but NOT a paint/clip/filter definition:
+            // <view> is definitional but NOT a paint/clip/filter definition:
             // it only affects rendering when the document is entered by view-id (a
             // separate path), so it does not participate in this paint-cache epoch.
             is SvgSvg,

@@ -52,7 +52,7 @@ internal sealed interface AndroidEffectPlan {
 
     /**
      * Fill the filter region with the solid flood colour of an `feFlood`
-     * primitive (issue #202) — the first GENERATOR effect.
+     * primitive — the first GENERATOR effect.
      *
      * Carries no blur radii and no source-dependent geometry: a generator
      * ignores its input and paints a constant-colour rectangle over the bounds.
@@ -72,7 +72,7 @@ internal sealed interface AndroidEffectPlan {
 
     /**
      * Apply the expanded 5×4 RGBA colour matrix of an `feColorMatrix`
-     * primitive (issue #197) as a per-pixel colour transform.
+     * primitive as a per-pixel colour transform.
      *
      * A per-pixel op with no geometric spread, so it carries no blur radii —
      * unlike [RenderNode]/[OffscreenFallback]. The platform actual maps
@@ -87,7 +87,7 @@ internal sealed interface AndroidEffectPlan {
 
     /**
      * Apply the four expanded 256-entry per-channel LUTs of an
-     * `feComponentTransfer` primitive (issue #198) as a per-pixel,
+     * `feComponentTransfer` primitive as a per-pixel,
      * per-channel colour transform.
      *
      * A per-pixel op with no geometric spread, so it carries no blur radii —
@@ -106,7 +106,7 @@ internal sealed interface AndroidEffectPlan {
     ) : AndroidEffectPlan
 
     /**
-     * Apply the pure translation of an `feOffset` primitive (issue #199),
+     * Apply the pure translation of an `feOffset` primitive,
      * shifting the source by ([dx], [dy]) user units.
      *
      * Carries no blur radii — a translation, not a blur. The platform actual
@@ -122,8 +122,8 @@ internal sealed interface AndroidEffectPlan {
     ) : AndroidEffectPlan
 
     /**
-     * Apply the geometric erode/dilate of an `feMorphology` primitive
-     * (issue #203), thinning or fattening the source by a kernel of
+     * Apply the geometric erode/dilate of an `feMorphology` primitive,
+     * thinning or fattening the source by a kernel of
      * half-extent ([rx], [ry]) user units, selected by [operator].
      *
      * Carries no blur radii — a morphology, not a blur. Android exposes no
@@ -141,8 +141,8 @@ internal sealed interface AndroidEffectPlan {
     ) : AndroidEffectPlan
 
     /**
-     * Apply the spatial convolution of an `feConvolveMatrix` primitive
-     * (issue #204) — an [orderX] × [orderY] [kernel] weighted-sum over each
+     * Apply the spatial convolution of an `feConvolveMatrix` primitive:
+     * an [orderX] × [orderY] [kernel] weighted-sum over each
      * pixel's neighbourhood, scaled by `1 / divisor` plus [bias].
      *
      * Carries no blur radii — a convolution, not a blur. Android exposes no
@@ -178,7 +178,7 @@ internal sealed interface AndroidEffectPlan {
 
     /**
      * A graph op Android does not implement yet (the two/N-input primitives
-     * of issues #207/#208/#209/#211): the actual renders the children
+     * of `feBlend`, `feComposite`, `feMerge`, `feDisplacementMap`): the actual renders the children
      * UNFILTERED (documented degraded output; the Skiko backends are the
      * resvg-graded reference — mirrors the Morphology/ConvolveMatrix stubs).
      */
@@ -290,8 +290,8 @@ internal fun planAndroidEffect(
             )
         }
 
-        // Two/N-input graph ops (issues #207/#208/#209/#211), lighting,
-        // turbulence and feImage (issues #212/#213/#214): not implemented on
+        // Two/N-input graph ops, lighting,
+        // turbulence and feImage: not implemented on
         // Android — pass-through stub (documented degraded output).
         is RenderEffectSpec.Blend,
         is RenderEffectSpec.Composite,

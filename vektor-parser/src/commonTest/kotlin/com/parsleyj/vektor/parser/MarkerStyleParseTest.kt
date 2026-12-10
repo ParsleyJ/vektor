@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 /**
  * Parser tests for `marker-start` / `marker-mid` / `marker-end` style
- * properties and the `marker` shorthand (PAI-9 #185), Increment 1.
+ * properties and the `marker` shorthand.
  *
  * The presentation-attribute and `style=""` surfaces are registered in
  * [StyleAttributeReader.styleHandlers] via `urlRefProp` and

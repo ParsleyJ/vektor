@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Cascade tests for `unicode-bidi` (TXT-3 #190).
+ * Cascade tests for `unicode-bidi`.
  *
  * `unicode-bidi` is **NOT inherited** — the `baseline-shift`/`mix-blend-mode`
  * own-only precedent. It is NOT seeded in [Style.INITIAL]. Own value only
@@ -24,7 +24,7 @@ import kotlin.test.assertNull
  * - [ResolvedStyle.unicodeBidi] defaults `null` → [UnicodeBidi.NORMAL].
  *
  * All three tests here confirm the non-inherited contract and serve as
- * regression guards that it remains correct (#190).
+ * regression guards that it remains correct.
  */
 class UnicodeBidiCascadeTest {
     private val cascade = InheritingCascadeStyle()

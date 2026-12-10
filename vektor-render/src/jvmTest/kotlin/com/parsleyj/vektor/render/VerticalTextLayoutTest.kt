@@ -19,7 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pure unit pins for [layoutVerticalText] (issue #205, TXT-12): per-glyph
+ * Pure unit pins for [layoutVerticalText]: per-glyph
  * block-axis stacking, upright-vs-rotated classification, the 1-em upright
  * advance, and block-axis anchoring. Font-fallback-tolerant like
  * `TextLayoutTest` — signs and relationships, not absolute glyph metrics.

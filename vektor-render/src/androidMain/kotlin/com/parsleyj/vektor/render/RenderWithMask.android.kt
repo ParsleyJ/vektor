@@ -42,7 +42,7 @@ private const val MUTABLE_COPY: Boolean = true
  *
  * **Gotcha (performance):** all pixel operations are CPU-side. This is
  * slower than the Skiko `saveLayer` path. Hardware-accelerated mask
- * rendering via a `RenderNode` is a future improvement (issue #229).
+ * rendering via a `RenderNode` is a future improvement.
  *
  * **Gotcha (gradient mask content):** same linearization caveat as the
  * Skiko path — gradient mask content rendered via `linearLightStops`

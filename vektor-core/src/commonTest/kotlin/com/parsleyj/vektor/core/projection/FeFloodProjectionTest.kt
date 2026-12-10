@@ -19,7 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Projection / lowering contracts for `feFlood` (issue #202, FLT-5).
+ * Projection / lowering contracts for `feFlood`.
  *
  * Each test builds a document containing a [FilterPrimitive.Flood] via
  * [Build.document] (bypassing the parser entirely), projects it, and

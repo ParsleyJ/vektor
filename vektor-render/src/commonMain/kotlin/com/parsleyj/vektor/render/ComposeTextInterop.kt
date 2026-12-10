@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontStyle as ComposeFontStyle
 import androidx.compose.ui.text.style.TextDecoration as ComposeTextDecoration
 import androidx.compose.ui.text.style.TextDirection as ComposeTextDirection
 
-// Compose TEXT INTEROP (issue #271): the lowering of VeKTor's resolved run
+// Compose TEXT INTEROP: the lowering of VeKTor's resolved run
 // styles onto Compose's text types, shared by every layout mode
 // (TextLayoutHorizontal.kt, TextLayoutVertical.kt, TextPathLayout.kt).
 // No layout logic lives here — only representation conversion.

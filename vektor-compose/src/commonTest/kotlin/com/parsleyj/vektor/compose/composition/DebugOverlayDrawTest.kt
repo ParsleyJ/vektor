@@ -23,7 +23,7 @@ import com.parsleyj.vektor.core.model.SvgDocument
 import kotlin.test.Test
 
 /**
- * Compose UI smoke tests for the debug overlay draw path (issue #72).
+ * Compose UI smoke tests for the debug overlay draw path.
  *
  * These tests assert that mounting [Vektor] with a non-null [DebugOverlay]
  * COMPOSES AND IDLES WITHOUT THROWING. They are load-bearing regression nets:

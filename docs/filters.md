@@ -19,24 +19,24 @@ Status values: **exact** = the primitive is applied per spec (modulo the global
 deviations below); **degraded** = applied, but approximated; **no-op** = the
 primitive is silently skipped and the element draws *unfiltered*.
 
-| Primitive | Skiko (JVM/iOS/JS/Wasm) | Android | Android gap tracked by |
-|---|---|---|---|
-| `feGaussianBlur` | exact | **degraded** — `RenderEffect.createBlurEffect` (API ≥ 31, hardware canvas) or a CPU stack-blur approximation | — |
-| `feDropShadow` | exact | **degraded** — composed offset+tint+blend `RenderEffect`, or a `BlurMaskFilter` silhouette on the fallback tier | — |
-| `feFlood` | exact | **degraded** — fills the *filter region* rect; an authored primitive subregion is not applied | — |
-| `feColorMatrix` | exact | exact on API ≥ 31 (`createColorFilterEffect`); **no-op below API 31** | [#197](https://github.com/ParsleyJ/vektor-svg/issues/197) |
-| `feComponentTransfer` | exact | **no-op** | [#198](https://github.com/ParsleyJ/vektor-svg/issues/198) |
-| `feOffset` | exact | **no-op** | [#199](https://github.com/ParsleyJ/vektor-svg/issues/199) |
-| `feMorphology` | exact | **no-op** (a radius ≤ 0 is the spec's own pass-through on both platforms, not a gap) | [#203](https://github.com/ParsleyJ/vektor-svg/issues/203) |
-| `feConvolveMatrix` | exact (see the `bias` deviation below) | **no-op** | [#204](https://github.com/ParsleyJ/vektor-svg/issues/204) |
-| `feBlend` | exact | **no-op** | [#207](https://github.com/ParsleyJ/vektor-svg/issues/207) |
-| `feComposite` | exact (Porter-Duff + arithmetic) | **no-op** | [#208](https://github.com/ParsleyJ/vektor-svg/issues/208) |
-| `feMerge` | exact | **no-op** | [#209](https://github.com/ParsleyJ/vektor-svg/issues/209) |
-| `feDisplacementMap` | exact | **no-op** | [#211](https://github.com/ParsleyJ/vektor-svg/issues/211) |
-| `feDiffuseLighting` / `feSpecularLighting` | exact (distant/point/spot) | **no-op** | [#212](https://github.com/ParsleyJ/vektor-svg/issues/212) |
-| `feTurbulence` | exact | **no-op** | [#213](https://github.com/ParsleyJ/vektor-svg/issues/213) |
-| `feImage` (raster and `href="#id"` fragment) | exact | **no-op** | [#214](https://github.com/ParsleyJ/vektor-svg/issues/214) |
-| `feTile` | exact | **no-op** | [#215](https://github.com/ParsleyJ/vektor-svg/issues/215) |
+| Primitive | Skiko (JVM/iOS/JS/Wasm) | Android |
+|---|---|---|
+| `feGaussianBlur` | exact | **degraded** — `RenderEffect.createBlurEffect` (API ≥ 31, hardware canvas) or a CPU stack-blur approximation |
+| `feDropShadow` | exact | **degraded** — composed offset+tint+blend `RenderEffect`, or a `BlurMaskFilter` silhouette on the fallback tier |
+| `feFlood` | exact | **degraded** — fills the *filter region* rect; an authored primitive subregion is not applied |
+| `feColorMatrix` | exact | exact on API ≥ 31 (`createColorFilterEffect`); **no-op below API 31** |
+| `feComponentTransfer` | exact | **no-op** |
+| `feOffset` | exact | **no-op** |
+| `feMorphology` | exact | **no-op** (a radius ≤ 0 is the spec's own pass-through on both platforms, not a gap) |
+| `feConvolveMatrix` | exact (see the `bias` deviation below) | **no-op** |
+| `feBlend` | exact | **no-op** |
+| `feComposite` | exact (Porter-Duff + arithmetic) | **no-op** |
+| `feMerge` | exact | **no-op** |
+| `feDisplacementMap` | exact | **no-op** |
+| `feDiffuseLighting` / `feSpecularLighting` | exact (distant/point/spot) | **no-op** |
+| `feTurbulence` | exact | **no-op** |
+| `feImage` (raster and `href="#id"` fragment) | exact | **no-op** |
+| `feTile` | exact | **no-op** |
 
 Primitives outside this list are dropped at **parse** time with an Info issue —
 they never reach either backend.
@@ -60,8 +60,7 @@ element — transparent on both platforms.
 
 ## How the runtime tells you
 
-Since [#294](https://github.com/ParsleyJ/vektor-svg/issues/294) the degradation
-is no longer silent. At **prepare/projection time** — `prepareSvg`,
+The degradation is not silent. At **prepare/projection time** — `prepareSvg`,
 `prepareSvgUnloaded`, `rasterize`, i.e. once per document, never per frame — the
 Android build reports one `SvgIssue(Severity.Warning, …)` per distinct dropped
 primitive through the caller's `onIssue`:

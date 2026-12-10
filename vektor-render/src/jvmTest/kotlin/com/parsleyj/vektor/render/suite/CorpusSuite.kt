@@ -15,13 +15,13 @@ import kotlin.test.assertTrue
  * (`foo.svg`↔`foo.png`) and per-entry [Manifest] policy are identical, so the same
  * harness drives them.
  *
- * Two-level gating (issue #127):
+ * Two-level gating:
  *
  * * **Structural (always enforced):** every fixture pairs with a PNG, VeKTor renders
  *   it at the oracle's dimensions without throwing, and it reaches SSIM scoring —
  *   asserted via [SuiteResult.walked] / [SuiteResult.asserted] equalling [expectedCount].
  * * **SSIM floors (enforced once pinned):** the manifest floors are pinned from a
- *   measured VeKTor-vs-Chromium build (issue #127) and enforced ([enforceFloors] =
+ *   measured VeKTor-vs-Chromium build and enforced ([enforceFloors] =
  *   true). The advisory mode ([enforceFloors] = false) remains for re-pinning: it
  *   prints every fixture's measured score worst-margin-first instead of failing, so
  *   after adding fixtures one build yields a ready-to-pin floor table.
@@ -58,7 +58,7 @@ internal fun runCorpusSuite(
         assertTrue(result.passed, "$label: fixtures below SSIM floor: ${result.failures}")
     } else {
         // Advisory: emit every fixture's measured VeKTor-vs-Chromium SSIM, worst margin
-        // first, so a single CI run yields a ready-to-pin floor table (issue #127).
+        // first, so a single CI run yields a ready-to-pin floor table.
         val table =
             result.scores
                 .sortedBy { it.score - it.floor }
@@ -72,7 +72,7 @@ internal fun runCorpusSuite(
                     String.format(Locale.ROOT, "%s  %6.2f  (floor %5.1f)  %s", mark, it.score, it.floor, it.relPath)
                 }
         println(
-            "[$label ADVISORY] measured SSIM vs Chromium oracle (floors provisional — issue #127):\n  " + table,
+            "[$label ADVISORY] measured SSIM vs Chromium oracle (floors provisional):\n  " + table,
         )
     }
 }

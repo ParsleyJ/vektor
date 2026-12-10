@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Issue #50 — `onIssue` liveness.
+ * `onIssue` liveness.
  *
  * `Vektor`'s `produceState` is keyed on
  * `(document, assetResolver, slotResolver.keys, isSlot)` — NOT on
@@ -82,7 +82,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class OnIssueLivenessTest {
-    // CHARACTERIZATION (issue #50, load channel): an asset load held in
+    // CHARACTERIZATION (load channel): an asset load held in
     // flight across an onIssue swap (A→B) delivers its completion Warning
     // to the LIVE callback (B), and not to the stale A. Pins the
     // live-delivery contract the rememberUpdatedState fix must preserve.
@@ -138,7 +138,7 @@ class OnIssueLivenessTest {
             )
         }
 
-    // CHARACTERIZATION (issue #50, projection/load channel at mount): the
+    // CHARACTERIZATION (projection/load channel at mount): the
     // onIssue supplied at mount receives the asset load's Warning. Pins that
     // the load channel is wired to onIssue at all (the contract the live
     // capture preserves). No callback swap and no post-mount mutation, so

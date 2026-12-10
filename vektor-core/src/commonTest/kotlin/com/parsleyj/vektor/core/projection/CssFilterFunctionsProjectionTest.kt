@@ -17,7 +17,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 /**
- * Projection contracts for CSS `filter` shorthand functions (FLT-8 #206).
+ * Projection contracts for CSS `filter` shorthand functions.
  *
  * [FilterProjection.project] lowers each primitive in
  * [FilterValue.Inline.primitives] through [primitiveToSpec]. These tests
@@ -25,7 +25,7 @@ import kotlin.test.assertNotNull
  * [FilterValue.Inline] documents, exercising that the layer correctly
  * converts inline primitives to the expected [RenderEffectSpec] variant —
  * single-primitive shorthands one node at a time, and multi-function
- * shorthands as the full default-chained graph (issue #196).
+ * shorthands as the full default-chained graph.
  *
  * Note: we build documents with `FilterValue.Inline` set directly on the
  * style, bypassing the parser — this isolates the projection behaviour.
@@ -150,13 +150,13 @@ class CssFilterFunctionsProjectionTest {
         assertTrue(diff <= 0.001f, "Blur radius must equal stdDeviation=3; got ${blur.radius}")
     }
 
-    // ---- inline multi-function → full chain with default wiring (issue #196)
+    // ---- inline multi-function → full chain with default wiring
 
     /**
      * A two-primitive Inline (grayscale then blur) must project to a TWO-node
      * [FilterGraphSpec] with default chaining: node 0 (ColorMatrix) reads
      * SourceGraphic, node 1 (Blur) reads node 0's output, and node 1 is the
-     * graph output. Replaces the pre-#196 first-primitive-only contract.
+     * graph output. Replaces the earlier first-primitive-only contract.
      */
     @Test
     fun `inline multi-function filter projects the full chain in order`() {

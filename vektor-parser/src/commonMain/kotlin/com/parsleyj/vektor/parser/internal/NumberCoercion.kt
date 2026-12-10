@@ -3,7 +3,7 @@ package com.parsleyj.vektor.parser.internal
 import com.parsleyj.vektor.core.geometry.Length
 import com.parsleyj.vektor.core.geometry.LengthUnit
 
-// Numeric attribute coercers (#269, split from AttributeCoercion.kt): the
+// Numeric attribute coercers (split from AttributeCoercion.kt): the
 // number/length/angle tier map and its parsers.
 
 // ---- number parsing: the tier map ------------------------------------------
@@ -109,7 +109,7 @@ internal fun parseSvgOpacity(raw: String): Float? {
 }
 
 /**
- * Parse an SVG `<angle>` value (issue #185) into a magnitude in DEGREES.
+ * Parse an SVG `<angle>` value into a magnitude in DEGREES.
  *
  * Accepts the four CSS angle units (case-insensitive suffix):
  * - bare number or `deg` suffix → value as-is (already in degrees)
@@ -216,7 +216,7 @@ internal fun parseSvgFirstNumber(raw: String): Float? =
 
 /**
  * Full whitespace/comma-separated number list — `<text>`/`<tspan>`
- * `x`/`y`/`dx`/`dy`/`rotate` per-character lists (issue #201). Parsing stops
+ * `x`/`y`/`dx`/`dy`/`rotate` per-character lists. Parsing stops
  * at the first unparseable token (best-effort prefix, mirroring SVG's
  * error-recovery for list attributes); an empty/blank attribute yields an
  * empty list. The first entry always agrees with [parseSvgFirstNumber].

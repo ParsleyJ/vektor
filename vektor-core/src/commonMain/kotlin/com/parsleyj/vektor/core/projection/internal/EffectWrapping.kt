@@ -22,7 +22,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * The leaf post-effects stage (#267, split from `ProjectGeometry.kt`): given a
+ * The leaf post-effects stage (split from `ProjectGeometry.kt`): given a
  * raw geometry [Renderable], apply everything the element's style layers on
  * TOP of it — `filter`, `mask`, and `marker-*`.
  *
@@ -208,7 +208,7 @@ internal object EffectWrapping {
      * carries its own CTM); bounds are the child's local bounds outset by
      * the effect's spread.
      *
-     * **Element opacity hoist (issue #198):** a filtered [PathLike]'s
+     * **Element opacity hoist:** a filtered [PathLike]'s
      * compositing [PathLike.opacity] (carried instead of paint-folded when a
      * filter is referenced — see [ShapeProjection]) moves onto the wrapper's
      * [Container.opacity], mirroring how a filtered `<g>` carries opacity and
@@ -256,7 +256,7 @@ internal object EffectWrapping {
 
     /**
      * Project the `<marker>` symbol instances for one marker-bearing leaf whose
-     * geometry is [shapePath] and resolved style is [style] (#185). Returns the
+     * geometry is [shapePath] and resolved style is [style]. Returns the
      * synthesised marker [Renderable]s — one per (placement, vertex) pair — ready to
      * be appended after the shape's own renderable so markers paint on top; or the
      * empty list when the leaf carries no marker reference.
@@ -264,7 +264,7 @@ internal object EffectWrapping {
      * Gated on [style] carrying at least one of `marker-start` / `marker-mid` /
      * `marker-end`: when all three are unset (the common case) this returns empty
      * WITHOUT touching [MarkerProjection], so un-markered shapes project
-     * byte-identically to the pre-#185 path. When a ref is present, synthesis
+     * byte-identically to the pre-marker path. When a ref is present, synthesis
      * delegates to [MarkerProjection.expandTagged], whose synthesised `<g>` nodes
      * are each re-projected through [ProjectionScope.lower] back into
      * [Renderable]s.
@@ -293,7 +293,7 @@ internal object EffectWrapping {
             )
         // Project each synthetic node with visited + the markerId that produced it,
         // so any self-referencing content inside the marker body is caught by the
-        // cycle guard on the next expansion call (recursive markers, #185).
+        // cycle guard on the next expansion call (recursive markers).
         // Apply the overflow clip directly rather than via a document-lookup
         // clip-path reference, since projection-time synthetic nodes are not
         // registered in the SvgDocument (unlike ExpandUses pre-pass nodes).

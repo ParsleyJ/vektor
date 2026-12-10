@@ -89,14 +89,14 @@ internal class ParseContext(
     // Trailing defaulted (= the resvg-aligned `["en"]` default) so existing
     // call sites that omit it compile unchanged. The user-facing system
     // languages against which `systemLanguage` conditionals are matched at
-    // prune time (issue #176).
+    // prune time.
     internal val systemLanguages: List<String> = listOf(DEFAULT_SYSTEM_LANGUAGE),
 ) {
     internal val pull: XmlPull = XmlPull(xml)
     private val issues: MutableList<SvgIssue> = mutableListOf()
 
     /**
-     * The parse-time viewport stack (issue #179): innermost last. Seeded by
+     * The parse-time viewport stack: innermost last. Seeded by
      * the root `<svg>`, pushed/popped around each nested `<svg>`'s children.
      * See [currentViewport]/[pushViewport]/[popViewport]/[readCoordAttr].
      */
@@ -134,7 +134,7 @@ internal class ParseContext(
      */
     private var cssSourceOrder: Int = 0
 
-    // --- conditional-processing accumulators (issue #176) ---
+    // --- conditional-processing accumulators ---
     //
     // Side-band capture of the conditional-processing attributes
     // (`requiredFeatures`/`requiredExtensions`/`systemLanguage`) and of which
@@ -197,7 +197,7 @@ internal class ParseContext(
      * [readCommonStylable] captured into [common] for the element just built
      * as [nodeId] with tag [tag].
      *
-     * Lifecycle (issue #274): capture (in [readCommonStylable], while the
+     * Lifecycle: capture (in [readCommonStylable], while the
      * element's START is current) -> build (the handler constructs the node,
      * so its [NodeId] is known) -> record (this call). The captured values
      * travel as the return value, so ParseContext keeps no per-element slot:
@@ -485,7 +485,7 @@ internal class ParseContext(
     /** Read a length-valued presentation attribute [name]. */
     internal fun readLengthAttr(name: String): Length? = readAttr(name, ::parseSvgLength)
 
-    // --- the parse-time viewport stack (issue #179) ---
+    // --- the parse-time viewport stack ---
 
     /**
      * The innermost established viewport size, or `null` when none is known
@@ -513,13 +513,13 @@ internal class ParseContext(
 
     /**
      * Read a coordinate attribute [name] resolved against the current
-     * viewport (issue #179): `%` scales the [axis] reference of
+     * viewport: `%` scales the [axis] reference of
      * [currentViewport] (SVG §7.10 — width for x-coordinates, height for
      * y-coordinates, the normalized diagonal for radii); bare numbers and
      * `px` pass through. Other units (physical, font-relative) return
-     * `null` — the caller's default applies, preserving the pre-#179
+     * `null` — the caller's default applies, preserving the earlier
      * behaviour those fixtures pin (`shapes/rect/mm-values` et al stay
-     * red until a units issue picks them up).
+     * red until those units are supported).
      */
     internal fun readCoordAttr(
         name: String,

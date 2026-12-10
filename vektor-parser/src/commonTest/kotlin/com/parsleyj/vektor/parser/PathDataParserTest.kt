@@ -445,7 +445,7 @@ class PathDataParserTest {
         )
     }
 
-    // ---- CharCursor-base characterization pins (issue #38) -----------------------
+    // ---- CharCursor-base characterization pins -----------------------
     //
     // These lock the shared-cursor primitives (skipWsp / atEnd / single-comma
     // skipCommaWsp) and the path-side fork of the comma policy across the

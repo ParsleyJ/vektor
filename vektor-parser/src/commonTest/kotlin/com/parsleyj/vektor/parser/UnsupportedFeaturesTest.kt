@@ -30,7 +30,7 @@ class UnsupportedFeaturesTest {
      * - <script> → unknown element → "element:script"
      *
      * A nested <svg> was the second feature here historically
-     * ("element:svg-nested"); it is SUPPORTED since issue #179 and no
+     * ("element:svg-nested"); it is SUPPORTED and no
      * longer contributes an entry, so the fixture pins two still-unknown
      * elements instead.
      */
@@ -45,7 +45,7 @@ class UnsupportedFeaturesTest {
         }
 
     /**
-     * A nested <svg> is supported (issue #179): it contributes NO
+     * A nested <svg> is supported: it contributes NO
      * scope-gap entry — the historical "element:svg-nested" string is
      * retired from live emission.
      */
@@ -129,7 +129,7 @@ class UnsupportedFeaturesTest {
         }
 
     // -----------------------------------------------------------------------
-    // paint arm — url() fallback is a supported feature (issue #127)
+    // paint arm — url() fallback is a supported feature
     // -----------------------------------------------------------------------
 
     /**

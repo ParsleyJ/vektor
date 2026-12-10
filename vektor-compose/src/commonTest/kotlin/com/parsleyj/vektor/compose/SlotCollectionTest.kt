@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 /**
  * [collectSlots] is the pure walker over the projected tree that places every
- * matched [SlotMarker]; since #331 it runs on the shared `walk` seam, like the
+ * matched [SlotMarker]; it runs on the shared `walk` seam, like the
  * twin `collectLinks` walker in [LinkActivationCollectionTest]. These tests pin
  * its current behavior — absolute-CTM placement, the single content-resolution
  * point (with a Warning when `matches`/`content` disagree), dropped-skew

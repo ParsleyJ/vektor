@@ -234,18 +234,18 @@ public fun Vektor(
     // projection depends on — the document and asset resolver plus the slot
     // identity (slotResolver.keys, isSlot) — and nothing else, so a resize
     // never re-projects. The font resolver joins the keys only when the last
-    // load rasterized a nested-SVG <image> (issue #342).
+    // load rasterized a nested-SVG <image>.
     val prepared by producePreparedSvg(document, assetResolver, slotResolver.keys, isSlot, fontResolver, liveOnIssue)
     val viewBox = prepared.viewBox
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
     val hasSlots = remember(prepared) { prepared.tree.anySlot() }
-    // Link activation (issue #237): the tree scan (anyLink) runs regardless
+    // Link activation: the tree scan (anyLink) runs regardless
     // of onLinkActivate — it's O(tree) and needed to decide whether the
     // overlay path is worth entering at all — but the overlay itself, and
     // therefore all per-region allocation (collectLinks), is gated on
-    // onLinkActivate != null so every pre-#237 call site (null callback)
+    // onLinkActivate != null so every earlier call site (null callback)
     // pays nothing beyond this one boolean scan.
     val hasLinks = remember(prepared) { prepared.tree.anyLink() }
     val dispatchLinks = onLinkActivate != null && hasLinks
@@ -300,13 +300,13 @@ public fun Vektor(
     // needsOverlay: whether the BoxWithConstraints branch below (fit computed
     // outside the draw lambda) is required at all — either slots need to be
     // placed, or link regions need to be laid out for dispatch. Both are
-    // false on every pre-#237, pre-slot call site, so that document keeps
+    // false on every earlier call site, so that document keeps
     // the fast Canvas-only path unconditionally.
     val needsOverlay = hasSlots || dispatchLinks
 
     // The caller modifier ALWAYS attaches to this outer Box, so the
     // layout/measurement contract is identical whether or not the document
-    // needs the overlay path (issue #49). The inner content shape still
+    // needs the overlay path. The inner content shape still
     // forks on needsOverlay, but that fork is below the modifier-attachment
     // node and no longer caller-observable. A plain Box does not subcompose
     // on resize, so it adds no recomposition to either path.
@@ -415,7 +415,7 @@ public fun Vektor(
                         SlotBox(slot.info, slot.content)
                     }
                 }
-                // Link activation (issue #237): one invisible click-catcher per
+                // Link activation: one invisible click-catcher per
                 // resolved region, laid over the SAME canvasTree the Canvas above
                 // just drew (never pruned — see LinkOverlayBox's KDoc). Gated on
                 // dispatchLinks so a document with slots but no anchors (or a

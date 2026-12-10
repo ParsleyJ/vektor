@@ -503,7 +503,7 @@ public data class Style(
      */
     val paintOrder: ImmutableList<PaintOrderSlot>? = null,
     /**
-     * Start-vertex marker reference (`marker-start`, issue #185): the bare
+     * Start-vertex marker reference (`marker-start`): the bare
      * fragment id of a `<marker>` (the `url(#id)` form, `#`-stripped), or `null`
      * for none/unset. **Inherited** (replacement) — a marker reference propagates
      * to descendants through the cascade like [paintOrder].
@@ -523,7 +523,7 @@ public data class Style(
      */
     val markerStart: String? = null,
     /**
-     * Mid-vertex marker reference (`marker-mid`, issue #185): the bare fragment id
+     * Mid-vertex marker reference (`marker-mid`): the bare fragment id
      * of a `<marker>` painted at every interior vertex, or `null` for none/unset.
      * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
      * for the full contract and gotchas.
@@ -533,7 +533,7 @@ public data class Style(
      */
     val markerMid: String? = null,
     /**
-     * End-vertex marker reference (`marker-end`, issue #185): the bare fragment id
+     * End-vertex marker reference (`marker-end`): the bare fragment id
      * of a `<marker>` painted at the final vertex, or `null` for none/unset.
      * **Inherited** (replacement), **NOT seeded in [INITIAL]** — see [markerStart]
      * for the full contract and gotchas.
@@ -582,18 +582,18 @@ public data class Style(
      */
     val direction: Direction? = null,
     /**
-     * The block-flow direction of text layout (`writing-mode`, issue #205).
+     * The block-flow direction of text layout (`writing-mode`).
      * **Inherited.** `null` → [WritingMode.HORIZONTAL_TB] via [ResolvedStyle].
      */
     val writingMode: WritingMode? = null,
     /**
-     * Which font baseline the pen anchors (`dominant-baseline`, issue #195).
+     * Which font baseline the pen anchors (`dominant-baseline`).
      * **Inherited.** `null` → [DominantBaseline.AUTO] via [ResolvedStyle].
      */
     val dominantBaseline: DominantBaseline? = null,
     /**
      * Which of THIS run's baselines aligns to the parent's dominant baseline
-     * (`alignment-baseline`, issue #195). **Not inherited.** `null` →
+     * (`alignment-baseline`). **Not inherited.** `null` →
      * [AlignmentBaseline.BASELINE] via [ResolvedStyle].
      */
     val alignmentBaseline: AlignmentBaseline? = null,
@@ -619,7 +619,7 @@ public data class Style(
      */
     val unicodeBidi: UnicodeBidi? = null,
     /**
-     * Vector effect (`vector-effect`, issue #226). NOT inherited — only the
+     * Vector effect (`vector-effect`). NOT inherited — only the
      * element's own authored value is used; parent values never propagate to
      * children through the cascade. Initial: [VectorEffect.None].
      *
@@ -635,7 +635,7 @@ public data class Style(
      */
     val vectorEffect: VectorEffect? = null,
     /**
-     * Viewport background fill (`viewport-fill`, issue #227). A [Paint] painting
+     * Viewport background fill (`viewport-fill`). A [Paint] painting
      * the viewport rectangle of a viewport-establishing element before its
      * content, or `null` for none/unset. NOT inherited — the cascade resolves it
      * own-only (like [filter]).
@@ -649,7 +649,7 @@ public data class Style(
      */
     val viewportFill: Paint? = null,
     /**
-     * Viewport background alpha multiplier (`viewport-fill-opacity`, issue #227),
+     * Viewport background alpha multiplier (`viewport-fill-opacity`),
      * applied to [viewportFill]. NOT inherited — the cascade resolves it own-only
      * (like [filter]). Initial: 1.
      *
@@ -832,13 +832,13 @@ internal object SvgInitialValues {
     /** Initial `direction`: [Direction.LTR] — left-to-right base writing direction. */
     internal val DIRECTION: Direction = Direction.LTR
 
-    /** Initial `writing-mode`: [WritingMode.HORIZONTAL_TB] (issue #205); read-time default only, not seeded. */
+    /** Initial `writing-mode`: [WritingMode.HORIZONTAL_TB]; read-time default only, not seeded. */
     internal val WRITING_MODE: WritingMode = WritingMode.HORIZONTAL_TB
 
-    /** Initial `dominant-baseline`: [DominantBaseline.AUTO] (issue #195); read-time default only, not seeded. */
+    /** Initial `dominant-baseline`: [DominantBaseline.AUTO]; read-time default only, not seeded. */
     internal val DOMINANT_BASELINE: DominantBaseline = DominantBaseline.AUTO
 
-    /** Initial `alignment-baseline`: [AlignmentBaseline.BASELINE] (issue #195); read-time default only, not seeded. */
+    /** Initial `alignment-baseline`: [AlignmentBaseline.BASELINE]; read-time default only, not seeded. */
     internal val ALIGNMENT_BASELINE: AlignmentBaseline = AlignmentBaseline.BASELINE
 
     /** Initial `mask-type`: [MaskType.LUMINANCE]; read-time default only, not seeded. */

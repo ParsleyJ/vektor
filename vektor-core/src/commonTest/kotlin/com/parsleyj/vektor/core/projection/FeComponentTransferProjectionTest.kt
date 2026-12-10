@@ -21,7 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Projection / LUT-lowering contracts for `feComponentTransfer` (issue #198, FLT-3).
+ * Projection / LUT-lowering contracts for `feComponentTransfer`.
  *
  * Each test constructs a [FilterPrimitive.ComponentTransfer] with one
  * non-Identity channel and asserts key entries of the resulting 256-entry LUT

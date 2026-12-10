@@ -13,7 +13,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// Colour tables (#293, split from FilterProjection.kt): the SVG 15.10
+// Colour tables (split from FilterProjection.kt): the SVG 15.10
 // feColorMatrix expansions and the SVG 15.11 feComponentTransfer LUTs
 // consumed by primitiveToSpec.
 

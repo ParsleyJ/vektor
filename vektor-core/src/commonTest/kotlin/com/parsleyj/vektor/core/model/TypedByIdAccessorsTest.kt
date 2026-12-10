@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 
 /**
  * [SvgDocument.clipPathById] / [SvgDocument.gradientById] — the two typed
- * id-resolution surfaces (issue #32). Each maps an SVG `id` string through the
+ * id-resolution surfaces. Each maps an SVG `id` string through the
  * shared `elementsById` index and yields the typed node when the id maps to a
  * node of the right kind, `null` for a missing id OR an id that maps to a node
  * of the wrong kind.

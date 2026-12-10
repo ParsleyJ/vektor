@@ -9,11 +9,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Deterministic contract pins for issue #39 (the PathTranslator
- * shared-mutable-singleton data race).
+ * Deterministic contract pins for the PathTranslator
+ * shared-mutable-singleton data race.
  *
- * These pin the *design contract* the fix establishes (Option A in the
- * plan): path-translation cache state is confined to a single `draw`
+ * These pin the *design contract*: path-translation cache state is confined to a single `draw`
  * pass — there is **no** process-wide shared `PathTranslator`/cache, and
  * concurrent draws can never collide because each owns its own cache.
  * They carry no timing window, so they are the reliable red→green signal;
@@ -35,7 +34,7 @@ import kotlin.test.assertSame
  */
 class RendererPerDrawCacheTest {
     /**
-     * Pin #1 — no process-wide shared translator/cache.
+     * Pin 1 — no process-wide shared translator/cache.
      *
      * The fix removes the `single { PathTranslator() }` binding so the
      * cache lives only for one `draw` pass (a per-draw local), never a
@@ -51,18 +50,18 @@ class RendererPerDrawCacheTest {
         assertNull(
             shared,
             "PathTranslator must NOT be a container single — its cache must be " +
-                "confined to one draw pass (issue #39). A process-wide single is " +
+                "confined to one draw pass. A process-wide single is " +
                 "the shared mutable state that races under concurrent rasterize.",
         )
     }
 
     /**
-     * Pin #2 — distinct translator instances do not share cache state,
+     * Pin 2 — distinct translator instances do not share cache state,
      * AND within one instance equal data hits one cached [Path].
      *
      * Two separate [PathTranslator] instances translating structurally
      * equal [PathData] must return DISTINCT [Path] instances: the cache
-     * is per-instance, the property Option A relies on (each draw pass
+     * is per-instance, the property per-draw confinement relies on (each draw pass
      * gets its own translator, so concurrent passes cannot collide). The
      * within-instance hit (`assertSame`) is the cache contract the fix
      * deliberately KEEPS — the defensive copy in `drawPath` is what makes
@@ -70,7 +69,7 @@ class RendererPerDrawCacheTest {
      *
      * NOTE: this holds on pre-fix `main` already (the cache field was
      * always per-instance), so it is a regression net, not a stub
-     * failure. It is kept alongside Pin #1 so the per-instance-confinement
+     * failure. It is kept alongside Pin 1 so the per-instance-confinement
      * contract is asserted directly and explicitly.
      */
     @Test

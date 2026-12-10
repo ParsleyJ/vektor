@@ -11,7 +11,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
-// Paint coercers (#269, split from AttributeCoercion.kt): color, paint
+// Paint coercers (split from AttributeCoercion.kt): color, paint
 // (incl. url() references), paint-server units, paint-order.
 
 /**
@@ -78,7 +78,7 @@ internal fun parseSvgPaint(raw: String): PaintParse {
     if (trimmed.equals(NONE_KEYWORD, ignoreCase = true)) {
         return PaintParse(Paint.None)
     }
-    // SVG 2 context paints (issue #186): sentinels resolved at the
+    // SVG 2 context paints: sentinels resolved at the
     // shadow-tree boundary (marker/use expansion). Keywords are
     // case-sensitive per the SVG 2 <paint> grammar.
     if (trimmed == CONTEXT_FILL_KEYWORD) {

@@ -7,8 +7,7 @@ the pipeline stages (parse → model → projection → render) and just tells y
 where to touch each one.
 
 Throughout, the running example is a real, recent feature: SVG2's
-`rx`/`ry: auto` on `<ellipse>` (an absent/auto radius mirrors the other axis;
-PR #260).
+`rx`/`ry: auto` on `<ellipse>` (an absent/auto radius mirrors the other axis).
 
 ## A. New presentation attribute or style property
 

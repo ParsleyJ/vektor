@@ -11,7 +11,7 @@ import kotlin.test.assertNotNull
 
 /**
  * Tests for [pathTightBounds] — the tight (curve-extrema) variant of path
- * bounding-box computation introduced by issue #76.
+ * bounding-box computation.
  *
  * Each test specifies a result that differs from the covering-hull [pathBounds]
  * contract:

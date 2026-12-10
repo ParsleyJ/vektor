@@ -13,8 +13,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Unit contracts for the SVG 2 context-paint substitution (issue #186,
- * PAI-10): [substituteContextPaint]'s tree rewrite and [foldUseLayer]'s
+ * Unit contracts for the SVG 2 context-paint substitution:
+ * [substituteContextPaint]'s tree rewrite and [foldUseLayer]'s
  * use-boundary resolution.
  */
 class ContextPaintTest {

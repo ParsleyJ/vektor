@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Cascade tests for `mix-blend-mode` and `isolation` (PAI-7 #181).
+ * Cascade tests for `mix-blend-mode` and `isolation`.
  *
  * Both properties are **NOT inherited** — the cascade resolves them
  * own-only (the `transform-origin`/`baseline-shift` precedent). Neither

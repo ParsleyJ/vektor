@@ -264,7 +264,7 @@ class SvgDocumentTest {
         assertSame(added, newDoc.findById(added.nodeId))
     }
 
-    // --- Characterization tests for issue #23 (exhaustive-`when` refactor) ---
+    // --- Characterization tests for the exhaustive-`when` refactor ---
     // These pin the CURRENT behaviour of every call site the refactor touches
     // so the behaviour-preserving rewrite (replacing `as?`/`as` sealed casts
     // with exhaustive `when`s) cannot change it. They are expected to PASS

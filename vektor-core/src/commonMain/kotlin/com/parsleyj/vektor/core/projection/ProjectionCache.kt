@@ -170,14 +170,13 @@ internal class ProjectionCache(
  *   Prevents entries being shared across `renderTree()` calls that use
  *   different `isSlot` predicates.
  *
- * - [viewportBucket] — the viewport-cull bucket, compared by VALUE
- *   (issue #78). [ViewportBucket.None] for the no-cull path (a stable
- *   constant, so the key shape is identical to pre-#78 and #75's tests
- *   are unaffected); a value-equal [ViewportBucket.Cell] for the cull
- *   path, so a subtree culled to `null` against one bucket is recomputed
- *   under a different bucket — never served a stale culled `null`.
+ * - [viewportBucket] — the viewport-cull bucket, compared by VALUE.
+ *   [ViewportBucket.None] for the no-cull path (a stable constant, so the key shape is
+ *   identical to the pre-culling one and the incremental-projection tests are unaffected);
+ *   a value-equal [ViewportBucket.Cell] for the cull path, so a subtree culled to `null`
+ *   against one bucket is recomputed under a different bucket — never served a stale culled `null`.
  *   The bucket is a coarse, outward-rounded superset of the raw viewport
- *   (`bucket ⊇ viewport`): small pans preserve the #75 incremental win;
+ *   (`bucket ⊇ viewport`): small pans preserve the incremental win;
  *   a node visible in the real viewport is never wrongly culled.
  *
  * **Gotcha:** hashing [subtree] is O(subtree size). The cache win
@@ -187,7 +186,7 @@ internal class ProjectionCache(
  * @property subtree post-cascade node being projected (value-equality axis).
  * @property defsEpoch document-wide definition version (value axis).
  * @property isSlotToken slot-predicate identity token (reference axis).
- * @property viewportBucket viewport-cull bucket (value axis, issue #78);
+ * @property viewportBucket viewport-cull bucket (value axis);
  *   defaults to [ViewportBucket.None] so construction sites predating the
  *   cull stay on the no-cull path unchanged.
  */
@@ -199,11 +198,11 @@ internal data class ProjectionKey(
 )
 
 /**
- * The viewport-cull axis of [ProjectionKey] (issue #78).
+ * The viewport-cull axis of [ProjectionKey].
  *
  * A closed sum of two cull states:
  * - [None] — no viewport supplied; culling is off. A stable constant, so a
- *   no-cull key is value-identical to a pre-#78 key and the per-subtree memo
+ *   no-cull key is value-identical to a pre-culling key and the per-subtree memo
  *   behaves exactly as it did before this axis existed.
  * - [Cell] — a viewport is active; carries the coarse, outward-rounded
  *   bucket rectangle (a superset of the raw viewport) that the cull test
@@ -221,7 +220,7 @@ internal data class ProjectionKey(
  * compile time rather than silently falling through.
  */
 internal sealed interface ViewportBucket {
-    /** No-cull sentinel: culling is off; this walk's cache key is pre-#78 shaped. */
+    /** No-cull sentinel: culling is off; this walk's cache key has the pre-culling shape. */
     public data object None : ViewportBucket
 
     /**

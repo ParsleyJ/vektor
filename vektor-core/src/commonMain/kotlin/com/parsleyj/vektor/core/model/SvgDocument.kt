@@ -469,7 +469,7 @@ internal fun <N : SvgNode, V> SvgDocument.setAttrInternal(
     attr: Attribute<N, V>,
     value: V,
 ): SvgDocument {
-    // Attribute.narrow is the reified type proof (#298): a wrong-typed
+    // Attribute.narrow is the reified type proof: a wrong-typed
     // node fails HERE with the documented IllegalArgumentException, not
     // downstream inside attr.set with a bare ClassCastException.
     val node =
@@ -504,7 +504,7 @@ internal fun <N : SvgNode, V> SvgDocument.getAttrInternal(
     id: NodeId,
     attr: Attribute<N, V>,
 ): V {
-    // Attribute.narrow is the reified type proof (#298) — see
+    // Attribute.narrow is the reified type proof — see
     // setAttrInternal.
     val node =
         findById(id)?.let(attr::narrow)

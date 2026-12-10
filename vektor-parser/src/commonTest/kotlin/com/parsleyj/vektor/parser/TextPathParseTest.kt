@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 /**
- * Parser tests for `<textPath>` (TXT-8 #73).
+ * Parser tests for `<textPath>`.
  *
  * Verifies that [parseTextPath] correctly reads `href` / `xlink:href`,
  * `startOffset` (user units and percentages), and recursively captures

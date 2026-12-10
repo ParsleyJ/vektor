@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertIs
 
 /**
- * Android planner tests for [RenderEffectSpec.ColorMatrix] (issue #197, FLT-2).
+ * Android planner tests for [RenderEffectSpec.ColorMatrix].
  *
  * [planAndroidEffect] is already fully implemented for ColorMatrix: it returns
  * [AndroidEffectPlan.ColorMatrix] unconditionally (no hw/api branching). These

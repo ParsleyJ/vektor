@@ -22,14 +22,14 @@ rule, and the rationale are recorded in **ADR-0001**; the per-module Koin DI
 isolation in **ADR-0002**, and the one-public-class-per-module shape with
 constructor injection in **ADR-0030** (`docs/adr/`).
 
-Visibility is **explicit** (issue #295): every library module compiles with
+Visibility is **explicit**: every library module compiles with
 `explicitApi()` in strict mode, so a main-source declaration must say `public`,
 `internal` or `private`, and a public function or property must state its
 return type. The five published modules additionally commit their public ABI
 under `<module>/api/` (`apiCheck` in `check`; `apiDump` to regenerate) — see
 `ARCHITECTURE.md` §API surface & gates.
 
-Variant sets follow the **payload rule** (issue #300): an `enum class` when the
+Variant sets follow the **payload rule**: an `enum class` when the
 variants are pure names — no payload, no per-variant type — and none is
 expected to grow one; a `sealed` hierarchy as soon as any variant carries data
 or needs a type of its own. Per-variant *behavior* alone does not force
@@ -71,7 +71,7 @@ for use as edit payloads. The attribute helper DSLs (`style { }`,
 Consumers needing `implementation(projects.vektorBuild)`: `:vektor-parser` and
 `:vektor-samples` main; test source sets of core/render/compose. The detekt
 KDoc gate covers it automatically: the gate derives its module list from the
-`convention.kmp-library` plugin (root `build.gradle.kts`, issue #282).
+`convention.kmp-library` plugin (root `build.gradle.kts`).
 
 ## Feature semantics (glossary)
 
@@ -104,7 +104,7 @@ resolve at parse time (after the cascade, before `Build.document`).
 Definitional elements are immune; a failing root `<svg>` yields an empty
 document. `systemLanguages` defaults to `["en"]`, overridable via `VektorParser.parse()`.
 
-### `<solidColor>` paint server (#225)
+### `<solidColor>` paint server
 
 SVG Tiny 1.2 §11.8 definitional paint server. Modeled as `SvgSolidColor` — a
 leaf that is neither `SvgContainer` nor `SvgStylable`; `solidColor` +
@@ -114,7 +114,7 @@ leaf that is neither `SvgContainer` nor `SvgStylable`; `solidColor` +
 reference site). resvg doesn't implement it → unit-test-only acceptance
 (ADR-0013).
 
-### `vector-effect: non-scaling-stroke` (#226)
+### `vector-effect: non-scaling-stroke`
 
 Non-inherited property (enum `None` / `NonScalingStroke`). Projection divides
 the authored stroke width by `√|det(CTM)|` (exact for uniform scale, geometric
@@ -122,7 +122,7 @@ mean otherwise); the renderer's CTM re-scales it back, so strokes keep their
 authored device-pixel width. Default lives in `SvgInitialValues.VECTOR_EFFECT`,
 not `Style.INITIAL`. Unit-test-only acceptance (ADR-0013).
 
-### `viewport-fill` / `viewport-fill-opacity` (#227)
+### `viewport-fill` / `viewport-fill-opacity`
 
 Non-inherited (SVG Tiny 1.2 §11.12); **root `<svg>` only** for now. The
 `Container` render-tree node carries an opacity-folded `viewportFill` paint and
@@ -130,7 +130,7 @@ a `viewportRect`; the renderer fills that rect before drawing children. `null`
 is the initial value *by design* (no non-null encoding of `none`).
 Unit-test-only acceptance (ADR-0013).
 
-### `<view>` named viewport (#224)
+### `<view>` named viewport
 
 SVG Tiny 1.2 §18.5 definitional element; modeled as `SvgView` (leaf, neither
 container nor stylable) carrying `viewBox` + `preserveAspectRatio`. Inert in a
@@ -138,18 +138,18 @@ default render; `VektorRasterizer.rasterize(…, viewId = "…")` substitutes it
 root's content-fit. Missing/non-view id falls back silently. Acceptance:
 custom fixture for parse+index, unit tests for the `viewId` path (ADR-0013).
 
-### `<mask>` (#167, ADR-0014)
+### `<mask>` (ADR-0014)
 
 Both coverage modes (`luminance` default per BT.709, `alpha`) and both unit
 systems (`maskUnits` / `maskContentUnits`); compositing order filter (inner) →
 mask (outer); re-entrant mask refs resolve to "no mask". Full spec, platform
 compositing strategies, and the consequence table: **ADR-0014**.
-**Known fidelity gap (#229):** luminance masks over gradient / partial-alpha
+**Known fidelity gap:** luminance masks over gradient / partial-alpha
 content score ~89–94 SSIM (VeKTor renders gradients in linear light but
 evaluates mask luminance in sRGB); affected fixtures skip with reasons in
 `expected.toml`.
 
-### `<textPath>` (#73/#194, ADR-0015)
+### `<textPath>` (ADR-0015)
 
 Glyphs placed by arc length along a referenced `<path>` via
 `PathData.frameAtLength`; supports `href`-to-path, `startOffset` (user units
@@ -158,7 +158,7 @@ resolution happens in projection (renderer never sees the document); failure
 falls back to plain inline text. Geometry spec, boundary rules, and the
 skipped SVG2 forms: **ADR-0015**.
 
-### `<marker>` (#185, ADR-0016)
+### `<marker>` (ADR-0016)
 
 `marker-start/mid/end` + shorthand, `orient` (incl. `auto-start-reverse`),
 `markerUnits`, `refX/refY`, `viewBox`, and default overflow-clip. Instances are
@@ -166,7 +166,7 @@ synthesized as ordinary `SvgG` nodes at **projection time** (one per placement
 vertex) and re-projected through the normal walk — no new renderer code path.
 Full geometry spec and consequence table: **ADR-0016**.
 
-### Context paints — the surviving object-sentinel idiom (#186)
+### Context paints — the surviving object-sentinel idiom
 
 `fill="context-fill"` / `context-stroke` (SVG 2) ride through the cascade as
 the object sentinels `Paint.ContextFill` / `Paint.ContextStroke`. This is the
@@ -188,11 +188,11 @@ Two paths: **custom resvg fixtures** (`test-resources/custom-fixtures/`,
 cover; **unit-test-only** for features resvg lacks entirely. The full
 suite-by-suite map is `docs/testing-map.md`.
 
-### `<a>` hyperlink activation (STR-9, #237, ADR-0024)
+### `<a>` hyperlink activation (ADR-0024)
 
 `href`/`xlink:href` rides as a nullable field on the existing transparent
 carriers instead of a new node type: `SvgG.href` for a container `<a>`
-(#178's transparent `SvgG`) and `Tspan.href` for an inline `<a>` inside
+(a transparent `SvgG`) and `Tspan.href` for an inline `<a>` inside
 `<text>`. It threads through projection onto `Container.href` /
 `ResolvedTextRun.href` (an inline anchor's href is inherited by every nested
 tspan/text run under it, nearest enclosing anchor wins). The Compose surface

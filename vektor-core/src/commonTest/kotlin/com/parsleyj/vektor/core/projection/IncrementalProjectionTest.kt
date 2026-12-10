@@ -48,7 +48,7 @@ import kotlin.test.assertSame
 import kotlin.test.fail
 
 /**
- * Tests for issue #75: incremental re-projection memo.
+ * Tests for incremental re-projection memo.
  *
  * Four test groups mirror the plan's §3 test specifications:
  *

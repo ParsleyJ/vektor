@@ -18,7 +18,7 @@ private const val MAX_INSET_EDGES = 4
 private const val LEFT_INSET_INDEX = 3
 private const val COMMA_SEPARATOR = ","
 
-// CSS basic-shape clip coercers (#269, split from AttributeCoercion.kt):
+// CSS basic-shape clip coercers (split from AttributeCoercion.kt):
 // clip-path shape functions (circle/ellipse/inset/polygon/path).
 
 /**

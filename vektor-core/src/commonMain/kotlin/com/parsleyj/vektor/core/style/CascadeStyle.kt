@@ -53,7 +53,7 @@ import kotlinx.collections.immutable.toPersistentList
  * match its peers but currently reports nothing; it may begin emitting
  * cascade diagnostics later without a signature change.
  *
- * **Stage contract (#264):** input must have passed `ExpandUses` (stage 1)
+ * **Stage contract:** input must have passed `ExpandUses` (stage 1)
  * — inlined `<use>` clones inherit from their use site, so cascading an
  * un-expanded document would bake the wrong ancestor chain into clones
  * inlined later. Postcondition: every stylable node carries its fully
@@ -301,13 +301,13 @@ internal class InheritingCascadeStyle : CascadeStyle {
 
             // A pattern is not stylable and its tile is not cascaded
             // (ruling B pass-through; currentColor-at-definition parity for
-            // tile content is deferred). TODO(#71 follow-up): if tile-content
+            // tile content is deferred). TODO: if tile-content
             // currentColor parity is ever needed, cascade the tile here.
             is SvgPattern -> {
                 node
             }
 
-            // <solidColor> (#225) and <view> (#224) are definitional and not
+            // <solidColor> and <view> are definitional and not
             // stylable — pass through, like <filter> and the paint servers.
             is SvgSolidColor -> {
                 node
@@ -482,7 +482,7 @@ internal class InheritingCascadeStyle : CascadeStyle {
                 paint
             }
 
-            // Context paints survive the cascade AS SENTINELS (issue #186):
+            // Context paints survive the cascade AS SENTINELS:
             // they are substituted later, at the shadow-tree boundary that
             // supplies the referencing element's paints (marker expansion /
             // use expansion) — the cascade has no context to resolve against.

@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `shape-rendering` attribute coercion (PAI-5).
+ * Parser tests for `shape-rendering` attribute coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgShapeRendering] (unit level): the 4 canonical

@@ -10,7 +10,7 @@ import kotlinx.collections.immutable.toPersistentList
 
 private const val COLOR_MATRIX_COEFFICIENT_COUNT = 20
 
-// Colour-channel filter-primitive handlers (#266, split from
+// Colour-channel filter-primitive handlers (split from
 // ElementHandlers.kt): the `fe*` primitives that rewrite pixels channel by
 // channel — `feColorMatrix` and `feComponentTransfer` with its `feFunc*`
 // transfer-function children.
@@ -90,7 +90,7 @@ private fun parseColorMatrixTypeMatrix(tokens: List<String>): ColorMatrixType.Ma
 }
 
 /**
- * Parse an `<feComponentTransfer>` primitive (issue #198). Consumes its own
+ * Parse an `<feComponentTransfer>` primitive. Consumes its own
  * children to the matching END tag (like [parseGradientStops], NOT the generic
  * container-children dispatch), reading each `feFuncR`/`feFuncG`/`feFuncB`/
  * `feFuncA` child into a per-channel [TransferFunction] via

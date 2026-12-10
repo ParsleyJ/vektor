@@ -177,7 +177,7 @@ class SvgPathTest {
 
     @Test
     fun `curve bounds use curve extrema not control points`() {
-        // Tight bounds (issue #76): <path> projects to the SVG-spec geometry
+        // Tight bounds: <path> projects to the SVG-spec geometry
         // bbox — the curve's true extrema, NOT the control-point hull.
         // Quadratic P0=(0,0), P1=(50,-40), P2=(100,0):
         //  X: denom P0x-2·P1x+P2x = 0-100+100 = 0 → X monotone, x∈[0,100].
@@ -200,7 +200,7 @@ class SvgPathTest {
 
     @Test
     fun `arc bounds use the swept extent not the full ellipse`() {
-        // Tight bounds (issue #76): <path> projects to the swept arc extent,
+        // Tight bounds: <path> projects to the swept arc extent,
         // NOT the full-ellipse box. Semicircle M 0 0 A 10 10 0 0 1 20 0:
         // center (10,0), radius 10, point at θ is (10+10·cosθ, 10·sinθ).
         // Endpoints map to θ₁=π and θ=2π; sweep=true forces Δθ=+π, so the

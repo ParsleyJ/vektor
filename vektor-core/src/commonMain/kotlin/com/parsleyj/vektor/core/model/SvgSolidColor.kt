@@ -6,7 +6,7 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 
 /**
- * The SVG Tiny 1.2 `<solidColor>` element (issue #225): a
+ * The SVG Tiny 1.2 `<solidColor>` element: a
  * DEFINITIONAL PAINT-SERVER leaf defining a single solid paint —
  * a colour ([solidColor]) multiplied by an alpha ([solidOpacity]) —
  * referenceable as `fill="url(#id)"` / `stroke="url(#id)"`.

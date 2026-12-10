@@ -18,7 +18,7 @@ import com.parsleyj.vektor.core.projection.TextLike
 import com.parsleyj.vektor.core.projection.anyNode
 import com.parsleyj.vektor.core.projection.walk
 
-// Link activation (issue #237): the Compose activation hook for `<a>`
+// Link activation: the Compose activation hook for `<a>`
 // hyperlinks. Modeled after the SlotResolver/SlotBox precedent
 // (SlotBox.kt) — a projection-time tree walk collects absolute placement
 // information the Compose adapter overlays a click region onto — but a link
@@ -28,8 +28,8 @@ import com.parsleyj.vektor.core.projection.walk
 
 /**
  * One activatable `<a>` region resolved from the projected tree
- * (issue #237): the hyperlink [href] plus the placement needed to lay a
- * click-catching overlay over it.
+ * (the hyperlink [href] plus the placement needed to lay a
+ * click-catching overlay over it).
  *
  * [bounds] is the node-local AABB the region occupies — exact geometry for
  * a container anchor ([Container.href]), or the enclosing `<text>`
@@ -59,7 +59,7 @@ public data class LinkActivation(
 
 /**
  * Walk this canvas-space tree and collect every activatable `<a>` region
- * (issue #237): a [Container] whose [Container.href] is non-null
+ * A [Container] whose [Container.href] is non-null
  * contributes one [LinkActivation] at its own bounds; a [TextLike] with
  * at least one [com.parsleyj.vektor.core.projection.ResolvedTextRun.href]
  * contributes one [LinkActivation] per distinct href at the element's
@@ -98,9 +98,8 @@ internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
 /**
  * True when this canvas-space tree holds any activatable `<a>` region — a
  * [Container] with a non-null [Container.href], or a [TextLike] with at
- * least one linked run. Lets [Vektor] gate the link-overlay path (issue
- * #237) on a cheap boolean without allocating [collectLinks]' full list
- * when a document has no anchors at all, mirroring [anySlot]'s role for
+ * least one linked run. Lets [Vektor] gate the link-overlay path on a cheap
+ * boolean without allocating [collectLinks]' full list when a document has no anchors at all, mirroring [anySlot]'s role for
  * the slot overlay.
  */
 internal fun List<Renderable>.anyLink(): Boolean =
@@ -119,7 +118,7 @@ internal fun List<Renderable>.anyLink(): Boolean =
 
 /**
  * Lay an invisible click-catcher over the canvas at [link]'s region and
- * invoke [onActivate] with it on a tap (issue #237's activation dispatch).
+ * invoke [onActivate] with it on a tap.
  * Placed via [slotPlacement] — the same `graphicsLayer` decomposition
  * [SlotBox] uses to position a slot — so a rotated/scaled anchor region
  * is hit-tested where it visually sits. Unlike [SlotBox], this draws no

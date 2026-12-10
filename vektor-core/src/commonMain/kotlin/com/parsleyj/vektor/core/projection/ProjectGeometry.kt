@@ -64,7 +64,7 @@ import kotlinx.collections.immutable.toPersistentList
  * `PathLike`/`Container`/…; the Compose adapter overlays a user
  * composable there.
  *
- * **Stage contract (#264):** input must already be use-expanded
+ * **Stage contract:** input must already be use-expanded
  * ([ExpandUses], stage 1) and cascade-resolved (`CascadeStyle`, stage 2).
  * Violations fail soft but not silently: a raw [SvgUse] reaching this
  * stage reports a Warning [SvgIssue] and renders nothing; an un-cascaded
@@ -123,7 +123,7 @@ internal fun interface ProjectGeometry {
  * Each [Renderable]'s `bounds` is in *node-local* space; container
  * bounds union the mapped child bounds (`child.ctm * child.bounds`).
  *
- * Per-subtree memo (issue #75): a [ProjectionCache] (the injected
+ * Per-subtree memo: a [ProjectionCache] (the injected
  * [cache], a process-lifetime Koin `single`) memoizes
  * `project(node, ∅)` so subtrees reference-equal to a previously-
  * projected version are reused instead of re-walked — O(depth)
@@ -188,8 +188,8 @@ internal class BasicShapesProjectGeometry(
      * everywhere except inside [ClipProjection]'s child lowering, where it
      * guards against reference cycles.
      *
-     * The `visited == ∅` walk routes through the per-subtree memo ([cache],
-     * issue #75): an unchanged container subtree short-circuits at its top
+     * The `visited == ∅` walk routes through the per-subtree memo ([cache]):
+     * an unchanged container subtree short-circuits at its top
      * without descending — the O(depth) win. The clip-internal recursion
      * (non-empty [visited]) bypasses the cache and always recomputes (rare,
      * shallow, and its key would need [visited] in it — out of scope, plan
@@ -211,7 +211,7 @@ internal class BasicShapesProjectGeometry(
                 // culled to null against one bucket recomputes under a different
                 // bucket, so scroll-back projects correctly instead of serving a
                 // stale culled null. None on the no-cull path keeps the key
-                // pre-#78 shaped.
+                // the same shape as before culling existed.
                 cache.getOrComputeNullable(
                     ProjectionKey(node, ctx.defsEpoch, ctx.isSlotToken, ctx.viewportBucket),
                 ) { projectUncached(node, ctx, parentCtm, emptySet()) }
@@ -223,7 +223,7 @@ internal class BasicShapesProjectGeometry(
      * it: route a slot-matched node to a [SlotMarker], everything else to
      * its normal [projectNode] lowering.
      *
-     * Issue #78: when a viewport is active, a pre-projection cull gate
+     * When a viewport is active, a pre-projection cull gate
      * ([isCulled]) runs FIRST — a node whose mapped bounds fall entirely
      * outside the bucket returns `null` before the expensive projection body.
      * On the no-cull path ([ViewportBucket.None]) the gate is skipped and
@@ -331,10 +331,10 @@ internal class BasicShapesProjectGeometry(
             //   the referencing element carries the post-effect on its Container.
             is SvgClipPath,
             is SvgMask,
-            // <marker> (#185) is definitional like <mask>/<symbol>: its content is
+            // <marker> is definitional like <mask>/<symbol>: its content is
             // reached only via marker-start/mid/end and never rendered directly.
             // MUST precede the generic SvgContainer arm so the dispatcher never
-            // descends into the marker's children. (Marker placement is GREEN #185.)
+            // descends into the marker's children.
             is SvgMarker,
             is SvgDefs,
             is SvgSymbol,
@@ -346,7 +346,7 @@ internal class BasicShapesProjectGeometry(
             }
 
             // An un-expanded <use> here means stage 1 (ExpandUses) did not
-            // run — a pipeline-order violation (#264). Fail soft but LOUD:
+            // run — a pipeline-order violation. Fail soft but LOUD:
             // report a Warning and render nothing, instead of the silent
             // empty output that made the stage order tribal knowledge.
             is SvgUse -> {
@@ -451,7 +451,7 @@ internal class BasicShapesProjectGeometry(
         /**
          * The standard Bézier approximation constant for a quarter
          * circle: `4 * (√2 − 1) / 3`. Delegates to [ShapeGeometry.KAPPA]
-         * (the owner after the issue #27 split) so the existing
+         * (the owner of the constant) so the existing
          * `BasicShapesProjectGeometry.KAPPA` test reference keeps compiling.
          */
         internal const val KAPPA: Float = ShapeGeometry.KAPPA
@@ -494,8 +494,8 @@ private fun underlyingKindOf(underlying: Renderable): SlotUnderlyingKind =
     }
 
 /**
- * Geometry lowering for `<text>` into a [TextLike] (#267, folded from the
- * former `TextProjection` object, arch-review-2 projection-scope-seam).
+ * Geometry lowering for `<text>` into a [TextLike] (folded from the
+ * former `TextProjection` object).
  *
  * The tspan-tree flattening itself lives in [TextFlattening]; this function
  * is the thin layer that turns the flattened runs plus the element's clip

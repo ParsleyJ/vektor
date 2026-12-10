@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `direction` coercion (TXT-3 #190).
+ * Parser tests for `direction` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgDirection] (unit level).

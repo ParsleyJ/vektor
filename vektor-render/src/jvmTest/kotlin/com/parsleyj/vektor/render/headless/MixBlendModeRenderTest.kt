@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `mix-blend-mode` and `isolation` rendering (PAI-7 #181).
+ * Pixel evidence for `mix-blend-mode` and `isolation` rendering.
  *
  * All docs use a 64×64 viewBox rasterized 1:1 over a white background via
  * [RenderTestSupport.rasterizeToPixels].

@@ -19,7 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Projection / lowering contracts for `feConvolveMatrix` (issue #204, FLT-7).
+ * Projection / lowering contracts for `feConvolveMatrix`.
  *
  * Each test builds a document containing a [FilterPrimitive.ConvolveMatrix] via
  * [Build.document] (bypassing the parser) and asserts on the resulting

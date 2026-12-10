@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `feFlood` rendering (issue #202, FLT-5).
+ * Pixel evidence for `feFlood` rendering.
  *
  * All documents use a 64×64 viewBox rasterized 1:1 (via
  * [RenderTestSupport.rasterizeToPixels]) over a white background.
@@ -101,7 +101,7 @@ class FeFloodRenderTest {
      * source.
      *
      * FORWARD LOCK: both skiko and Android render seams implement the
-     * generator semantics. This is the crux behavior guard for issue #202.
+     * generator semantics. This is the behavior guard for the generator semantics.
      */
     @Test
     fun `feFlood replaces the source content with the flood color`() {

@@ -5,7 +5,7 @@ import com.parsleyj.vektor.core.model.ClipPathUnits
 import com.parsleyj.vektor.core.style.ClipEdge
 import com.parsleyj.vektor.core.style.ClipValue
 
-// Clip coercers (#269, split from AttributeCoercion.kt): clip-path
+// Clip coercers (split from AttributeCoercion.kt): clip-path
 // references, clipPathUnits, and the deprecated clip property.
 
 /**

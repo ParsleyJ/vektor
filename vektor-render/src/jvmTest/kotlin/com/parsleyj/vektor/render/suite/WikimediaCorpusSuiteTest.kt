@@ -10,7 +10,7 @@ import kotlin.test.Test
  * A real-world *breadth* corpus of maps, diagrams and illustrations, text-free
  * because fonts are not pinned. Its references were rendered with macOS
  * chromium-1194, not the pinned Linux build (see `ORACLE_PIN.md`). Per-fixture
- * floors are pinned from a measured VeKTor-vs-Chromium build (issue #127); see
+ * floors are pinned from a measured VeKTor-vs-Chromium build; see
  * `wikimedia-expected.toml` and [runCorpusSuite].
  */
 class WikimediaCorpusSuiteTest {
@@ -30,7 +30,7 @@ class WikimediaCorpusSuiteTest {
         private val MANIFEST: Path = Path.of("test-resources/corpus/wikimedia-expected.toml")
         private const val EXPECTED_COUNT = 21
 
-        /** Floors in `wikimedia-expected.toml` are pinned from a measured build (issue #127). */
+        /** Floors in `wikimedia-expected.toml` are pinned from a measured build. */
         private const val ENFORCE_FLOORS = true
     }
 }

@@ -20,7 +20,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Projection tests for `transform-origin` (STR-5 #182).
+ * Projection tests for `transform-origin`.
  *
  * The semantics under test:
  *   effective ctm = T(ox, oy) · nodeTransform · T(−ox, −oy)
@@ -121,7 +121,7 @@ class TransformOriginProjectionTest {
     fun `em length origin resolves against the cascaded font-size`() {
         // viewBox 0 0 200 200; element fontSize=32.
         // transform-origin="2em 2em" → pivot = (0 + 2·32, 0 + 2·32) = (64,64).
-        // Pre-#234 code used fontSize=16 → pivot (32,32).
+        // An em-unaware implementation would use fontSize=16 → pivot (32,32).
         val rotate90 = Affine.rotate(radians(90f))
         val emOrigin =
             TransformOrigin(
@@ -246,8 +246,8 @@ class TransformOriginProjectionTest {
     }
 
     // =========================================================================
-    // T1b — em pivot lengths resolve against the element's cascaded font-size
-    //       (issue #234), not the fixed CSS-medium 16.
+    // T1b — em pivot lengths resolve against the element's cascaded font-size,
+    // not the fixed CSS-medium 16.
     // =========================================================================
 
     @Test

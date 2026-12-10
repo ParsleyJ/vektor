@@ -133,7 +133,6 @@ internal object ClipProjection {
      * `ownIntersect` self-recursion below extends [visited] with the ref id
      * BEFORE recursing, and re-reading `scope.visited` there would silently
      * drop that extension, regressing the clipPath-on-clipPath cycle guard
-     * (arch-review-2, projection-scope-seam, gotcha #6).
      */
     private fun resolveWithVisited(
         scope: ProjectionScope,

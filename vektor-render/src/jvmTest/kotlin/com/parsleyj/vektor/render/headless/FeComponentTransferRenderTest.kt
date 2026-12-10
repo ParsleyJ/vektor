@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `feComponentTransfer` rendering (issue #198, FLT-3).
+ * Pixel evidence for `feComponentTransfer` rendering.
  *
  * All documents use a 64×64 viewBox rasterized 1:1 (via
  * [RenderTestSupport.rasterizeToPixels]). Fixtures mirror [FeColorMatrixRenderTest]:
@@ -54,7 +54,7 @@ class FeComponentTransferRenderTest {
                                 ),
                             ),
                         // Pin the transfer math itself, not the working space:
-                        // under the linearRGB default (issue #196 F5) slope 0.5
+                        // under the linearRGB default slope 0.5
                         // halves the LINEAR value, which encodes back to ~0.74
                         // and would defeat the darkening assertion.
                         colorInterpolationLinear = false,
@@ -355,7 +355,7 @@ class FeComponentTransferRenderTest {
         )
     }
 
-    // ---- T7: element opacity applies AFTER the filter (issue #198) ----------
+    // ---- T7: element opacity applies AFTER the filter ----------
 
     /**
      * The `type=table-on-alpha.svg` scenario: a red fill with element

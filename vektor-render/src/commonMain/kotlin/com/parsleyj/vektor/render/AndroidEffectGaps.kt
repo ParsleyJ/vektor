@@ -29,13 +29,14 @@ private const val FE_DIFFUSE_LIGHTING: String = "feDiffuseLighting"
 private const val FE_SPECULAR_LIGHTING: String = "feSpecularLighting"
 private const val FE_IMAGE: String = "feImage"
 
-// Android filter-degradation knowledge (issue #294), platform-neutral and
+// Android filter-degradation knowledge, platform-neutral and
 // PURE like its sibling AndroidEffectPlan.kt: which primitives of a lowered
 // filter graph the Android seam (RenderWithEffect.android.kt) silently
 // renders WITHOUT. Kept in commonMain so the decision table is unit-testable
 // on every target; only the reporting actual (EffectDegradation.android.kt)
 // touches the Android runtime. Each arm mirrors a dispatch site in
-// RenderWithEffect.android.kt and disappears as issues #197–#204 close.
+// RenderWithEffect.android.kt and disappears as the matching Android effects are
+// implemented.
 
 /** First Android API level with `RenderEffect` (`Build.VERSION_CODES.S`). */
 internal const val RENDER_EFFECT_MIN_API: Int = 31
@@ -50,9 +51,9 @@ internal const val RENDER_EFFECT_MIN_API: Int = 31
  * - **Graph collapse:** Android applies only the graph's FINAL node, so
  *   every non-final node is dropped — except SVG-disabled pass-throughs
  *   (blur σ ≤ 0, morphology radius ≤ 0), whose loss is unobservable.
- * - **Final-node stubs:** `feComponentTransfer` (#198), `feOffset` (#199),
- *   `feMorphology` (#203, positive radii), `feConvolveMatrix` (#204) render
- *   unfiltered on every API level; `feColorMatrix` (#197) only below
+ * - **Final-node stubs:** `feComponentTransfer`, `feOffset`,
+ *   `feMorphology` (positive radii), `feConvolveMatrix` render
+ *   unfiltered on every API level; `feColorMatrix` only below
  *   API 31 (no software fallback yet). The two/N-input and generator ops of
  *   [AndroidEffectPlan.Unsupported] render unfiltered everywhere.
  * - **Not degradation:** an in-error `feConvolveMatrix` anywhere suppresses
@@ -173,10 +174,10 @@ private fun finalNodeRendersUnfiltered(
         -> false
 
         // Real via RenderEffect.createColorFilterEffect on API ≥ 31; the
-        // pre-S software fallback is still a stub (TODO(GREEN #197)).
+        // pre-S software fallback is still a stub (TODO).
         is RenderEffectSpec.ColorMatrix -> apiLevel < RENDER_EFFECT_MIN_API
 
-        // RED stubs (TODO(GREEN #198/#199/#203/#204)): pass-through on every
+        // RED stubs (TODO): pass-through on every
         // API level. Non-positive morphology radii are the spec's own
         // disable-as-pass-through, not a degradation.
         is RenderEffectSpec.ComponentTransfer -> true
@@ -187,7 +188,7 @@ private fun finalNodeRendersUnfiltered(
 
         is RenderEffectSpec.ConvolveMatrix -> true
 
-        // AndroidEffectPlan.Unsupported (#207/#208/#209/#211/#212/#213/#214/#215):
+        // AndroidEffectPlan.Unsupported:
         // documented degraded output — children render unfiltered.
         is RenderEffectSpec.Blend,
         is RenderEffectSpec.Composite,

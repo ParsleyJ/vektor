@@ -13,7 +13,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `display` attribute coercion (PAI-1).
+ * Parser tests for `display` attribute coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgDisplay] (unit level).

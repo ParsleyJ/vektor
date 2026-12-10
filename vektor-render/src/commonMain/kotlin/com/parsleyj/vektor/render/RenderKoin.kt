@@ -13,7 +13,7 @@ import org.koin.dsl.module
  * the Compose-canvas [TreeRenderer] and the [DocumentProjectionCache].
  * Path translation is per-`draw` — each [TreeRenderer.draw]
  * pass allocates its own [PathTranslator] cache — so nothing path-related
- * is container-owned or shared across concurrent renders (issue #39).
+ * is container-owned or shared across concurrent renders.
  * Tests substitute collaborators by constructing the rasterizer with mocks
  * (ADR-0030), not by overriding this module.
  */

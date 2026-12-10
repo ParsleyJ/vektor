@@ -25,9 +25,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Unit contracts for [ClipProjection.project] (issue #27 split; migrated to
- * the scope-taking overload for the arch-review-2 seam), driven directly with
- * a test-built [com.parsleyj.vektor.core.projection.ProjectionScope] whose
+ * Unit contracts for [ClipProjection.project] (the scope-taking
+ * overload), driven directly with a test-built [com.parsleyj.vektor.core.projection.ProjectionScope] whose
  * injected `NodeLowering` stubs the clip-child re-entry — no document walk
  * stood up. This complements the existing `ClipResolutionTest`, which
  * exercises the same logic through the full

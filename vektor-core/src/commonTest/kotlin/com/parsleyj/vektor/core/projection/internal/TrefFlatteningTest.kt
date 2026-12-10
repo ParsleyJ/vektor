@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Flattening tests for `<tref>` (TXT-13 #210).
+ * Flattening tests for `<tref>`.
  *
  * All tests drive [TextFlattening.flatten] at the model level —
  * independently of the parser.  Docs are constructed via [Build] so that
@@ -195,7 +195,7 @@ class TrefFlatteningTest {
     }
 
     // -------------------------------------------------------------------------
-    // F8 — display:none on tref → no run emitted (TXT-13 #210 correctness bug)
+    // F8 — display:none on tref → no run emitted
     // -------------------------------------------------------------------------
 
     /**

@@ -96,7 +96,7 @@ class ParseTest {
     @Test
     fun `unknown elements are dropped with an Info issue by default`() =
         runTest {
-            // SEMANTIC MIGRATION (issues 07, 13, #185): <path>, <text>, then
+            // SEMANTIC MIGRATION: <path>, <text>, then
             // <marker> each graduated to supported elements; <foreignObject>
             // (a real SVG element, unsupported here) is the canonical unknown now.
             val result =

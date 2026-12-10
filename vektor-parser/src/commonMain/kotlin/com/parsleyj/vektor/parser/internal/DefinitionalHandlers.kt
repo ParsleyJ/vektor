@@ -16,7 +16,7 @@ import com.parsleyj.vektor.core.model.SvgView
 
 private const val DEFAULT_MARKER_SIZE = 3f
 
-// Definitional handlers (#266, split from ElementHandlers.kt): the elements
+// Definitional handlers (split from ElementHandlers.kt): the elements
 // that define something resolved elsewhere by id — `<clipPath>`, `<mask>`,
 // `<marker>`, `<view>`.
 
@@ -86,8 +86,7 @@ internal fun parseMask(ctx: ParseContext): SvgMask {
 }
 
 /**
- * Parse a `<marker>` element into an [SvgMarker] definitional container
- * (issue #185).
+ * Parse a `<marker>` element into an [SvgMarker] definitional container.
  *
  * Reads `markerUnits` and `orient` before the common container triple so any
  * warnings they emit keep the same ordering discipline as [parseMask] and
@@ -136,7 +135,7 @@ internal fun parseMarker(ctx: ParseContext): SvgMarker {
 }
 
 /**
- * Parse `<view>` (issue #224). Definitional named viewport indexed
+ * Parse `<view>`. Definitional named viewport indexed
  * by id; navigated to by fragment (`file.svg#viewId`). Mirrors
  * [parseSymbol]'s viewBox / preserveAspectRatio reads.
  *
@@ -147,7 +146,7 @@ internal fun parseMarker(ctx: ParseContext): SvgMarker {
  * fragment identifier.
  *
  * [name] is the element name the dispatch table matched on, used to skip to
- * the matching end tag without re-spelling the literal here (#275).
+ * the matching end tag without re-spelling the literal here.
  */
 internal fun parseView(
     ctx: ParseContext,

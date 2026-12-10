@@ -264,7 +264,7 @@ class SlotDispatchTest {
             assertTrue(clicked, "clicking the slot fired its onClick")
         }
 
-    // 10 — SINGLE RESOLUTION (issue #45, acceptance #1/#2): at a stable
+    // 10 — SINGLE RESOLUTION: at a stable
     // mount the resolver's returned content composes exactly ONCE per slot.
     // Characterization pin for the "resolve once / no dual lookup" structure
     // — the content is materialized a single time, not twice (once for the
@@ -286,11 +286,11 @@ class SlotDispatchTest {
         }
 
     // 11 — SINGLE RESOLUTION, NO DOUBLE MATERIALIZATION across an unrelated
-    // mutation (issue #45, acceptance #1/#2 + the #4 skip contract): when an
+    // mutation: when an
     // unrelated sibling re-projects (new canvasTree), the slot's content is
     // still materialized exactly once — the overlay loop only PLACES the
-    // single resolved content, it does not compose it twice. Pairs with #4:
-    // #4 pins "no recompose on unrelated mutation"; this pins that even when
+    // single resolved content, it does not compose it twice. Pairs with test 4:
+    // test 4 pins "no recompose on unrelated mutation"; this pins that even when
     // a re-projection DOES occur the content is not double-materialized.
     @Test
     fun slot_content_not_double_materialized_across_unrelated_mutation() =
@@ -359,7 +359,7 @@ class SlotDispatchTest {
             )
         }
 
-    // 12 — CHARACTERIZATION (issue #46, Desync 1): a behaviour-changing
+    // 12 — CHARACTERIZATION (Desync 1): a behaviour-changing
     // matcher paired with a changing `keys` re-projects, so the slot appears
     // once the matcher starts accepting the node. Pins the re-key contract;
     // see the calibration note above for why this is not a RED driver.
@@ -392,7 +392,7 @@ class SlotDispatchTest {
         }
 
     // ───────────────────────────────────────────────────────────────────
-    // Issue #46 — the slot fast-path/overlay desync.
+    // The slot fast-path/overlay desync.
     //
     // The resolver is consulted at two sites that the fix unifies:
     //   A) projection (Site A) decides whether a node becomes a SlotMarker;
@@ -403,7 +403,7 @@ class SlotDispatchTest {
     //
     // CALIBRATION (measured in a throwaway worktree on both the current and
     // the planned-green code) drove the RED-vs-characterization split below:
-    //  • #12 is a CHARACTERIZATION. There is NO public-`Vektor`-surface
+    //  • test 12 is a CHARACTERIZATION. There is NO public-`Vektor`-surface
     //    assertion that flips RED→GREEN for re-projection. A `keys` change
     //    requires a new `SlotResolver` instance (`keys` is an immutable
     //    constructor val), and the CURRENT code already keys projection on
@@ -413,21 +413,20 @@ class SlotDispatchTest {
     //    mirror (a `remember {}` resolver whose matcher closes over state)
     //    never re-projects on EITHER version, because the fix's re-key is
     //    driven by `keys`, which is frozen when the reference is frozen. So
-    //    #12 pins the contract the fix MUST keep: a `keys`-driven behaviour
+    //    test 12 pins the contract the fix MUST keep: a `keys`-driven behaviour
     //    flip re-projects the slot. It would go RED only if projection broke
-    //    outright. See #46-plan §4 RED 1 and the "transitional reproduction"
-    //    note there.
-    //  • #13 is a CHARACTERIZATION. The overlay path is documented to
+    //    outright.
+    //  • test 13 is a CHARACTERIZATION. The overlay path is documented to
     //    recompose on resize (BoxWithConstraints relayout), and the matcher
     //    is in fact re-invoked per resize frame on BOTH versions, so a
     //    re-projection COUNT assertion would be RED on both (a broken test).
-    //    #13 instead pins the user-visible invariant a stable matcher keeps:
+    //    test 13 instead pins the user-visible invariant a stable matcher keeps:
     //    the slot stays present and singular across resizes.
-    //  • #14 pins the fix itself: the null-content branch reports a Warning
+    //  • test 14 pins the fix itself: the null-content branch reports a Warning
     //    instead of being silently swallowed (`?.let`).
     // ───────────────────────────────────────────────────────────────────
 
-    // 13 — CHARACTERIZATION (issue #46, acceptance #3): a stable matcher
+    // 13 — CHARACTERIZATION: a stable matcher
     // (stable `keys`) keeps the slot present and singular across a sequence
     // of resizes — the slot is neither lost nor duplicated. (The overlay
     // path recomposes on resize by design — Vektor's overlay KDoc — so a
@@ -454,7 +453,7 @@ class SlotDispatchTest {
             onNodeWithTag("slot").assertExists()
         }
 
-    // 14 — issue #46, Desync 2: a resolver whose `matches` accepts a node
+    // 14 — Desync 2: a resolver whose `matches` accepts a node
     // but whose `content` returns null for it (a matcher/content-factory
     // disagreement) reaches the swallow path. The fix surfaces a Warning to
     // `onIssue` instead of silently rendering nothing.
@@ -492,7 +491,7 @@ class SlotDispatchTest {
             )
         }
 
-    // 15 — issue #48: a slot whose ancestor chain applies a non-trivial
+    // 15 — a slot whose ancestor chain applies a non-trivial
     // skew is still PLACED (graphicsLayer cannot shear, so the placement is
     // unsheared and the slot exists), and the dropped skew is surfaced as a
     // Warning SvgIssue via onIssue.
@@ -528,7 +527,7 @@ class SlotDispatchTest {
         }
 
     // ───────────────────────────────────────────────────────────────────
-    // Issue #48 — surface dropped skew on slot placement via onIssue.
+    // Surface dropped skew on slot placement via onIssue.
     //
     // A slot is placed through Modifier.graphicsLayer, whose scope exposes
     // only translate/scale/rotation — there is no skew/shear term. So when
@@ -541,7 +540,7 @@ class SlotDispatchTest {
     // positive. The two tests below pin both halves.
     // ───────────────────────────────────────────────────────────────────
 
-    // 16 — CHARACTERIZATION (issue #48): a slot with NO skew on its ancestor
+    // 16 — CHARACTERIZATION: a slot with NO skew on its ancestor
     // chain (translate-only placement) must NOT emit a skew Warning — the
     // epsilon gate has no false positive. Green both before and after the
     // fix: pins that the additive warning is gated to genuinely skewed

@@ -19,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Parser coverage for CSS `filter` shorthand functions (FLT-8 #206).
+ * Parser coverage for CSS `filter` shorthand functions.
  *
  * Each test parses `<rect style="filter: <function>">` and asserts
  * `rect.style.filter` is `FilterValue.Inline` whose `primitives` match the
@@ -421,7 +421,7 @@ class CssFilterFunctionsParseTest {
     @Test
     fun `a url reference still parses to FilterValue Ref`() =
         runTest {
-            // Forward lock: url(#id) must NOT be broken by the FLT-8 changes.
+            // Forward lock: url(#id) must NOT be broken by the filter-function parsing.
             val result = VektorParser.parse("""<svg><rect width="10" height="10" style="filter: url(#myFilter)"/></svg>""")
             val rect =
                 assertIs<SvgRect>(

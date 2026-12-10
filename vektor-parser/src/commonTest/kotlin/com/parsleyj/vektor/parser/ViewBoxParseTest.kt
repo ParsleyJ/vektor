@@ -10,8 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * Parser coverage for the `viewBox` attribute on `<svg>`, pinning the
- * behaviour after the read is funneled through `ParseContext.readAttr`
- * (issue #34).
+ * behaviour after the read is funneled through `ParseContext.readAttr`.
  *
  * Pin set A (behaviour-preserving): a malformed `viewBox` still unsets
  * the field (`null`) and still records exactly one [Severity.Warning]

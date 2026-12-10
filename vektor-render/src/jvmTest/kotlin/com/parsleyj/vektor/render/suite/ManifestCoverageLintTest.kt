@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Coverage lint for the suite manifests (issue #281): every fixture the
+ * Coverage lint for the suite manifests: every fixture the
  * harness walks must carry an explicit entry in its manifest.
  *
  * [runSuite] treats a missing manifest entry as [EntryPolicy.Skip], so

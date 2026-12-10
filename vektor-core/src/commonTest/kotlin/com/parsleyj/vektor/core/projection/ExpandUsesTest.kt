@@ -405,7 +405,7 @@ class ExpandUsesTest {
         )
     }
 
-    // ---- overflow: viewport-clip gate (#183) ---------------------------
+    // ---- overflow: viewport-clip gate ---------------------------
 
     /**
      * `<symbol>` with no overflow set in its style (null) must synthesize the

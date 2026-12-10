@@ -10,12 +10,12 @@ import kotlinx.collections.immutable.toPersistentList
 
 private const val MERGE_NODE_ELEMENT = "feMergeNode"
 
-// Compositing filter-primitive handlers (#266, split from ElementHandlers.kt):
+// Compositing filter-primitive handlers (split from ElementHandlers.kt):
 // the `fe*` primitives that combine or re-sample nodes of the filter graph —
 // `feBlend`, `feComposite`, `feMerge`, `feDisplacementMap`, `feTile`.
 
 /**
- * Parse an `<feBlend>` primitive (issue #207). Reads `mode` (the shared
+ * Parse an `<feBlend>` primitive. Reads `mode` (the shared
  * `mix-blend-mode` keyword set via [parseSvgMixBlendMode]; absent or
  * unrecognised → `normal`, the §15.12 lacuna) and `in2` (same rules as `in`).
  */
@@ -32,7 +32,7 @@ internal fun parseFeBlend(ctx: ParseContext): FilterPrimitive.Blend {
 }
 
 /**
- * Parse an `<feComposite>` primitive (issue #208). Reads `operator` (the five
+ * Parse an `<feComposite>` primitive. Reads `operator` (the five
  * Porter-Duff keywords plus `arithmetic`; absent/unrecognised → `over`, the
  * §15.13 lacuna), the `k1`..`k4` arithmetic coefficients (each defaulting to
  * 0), and `in2`.
@@ -68,7 +68,7 @@ internal fun parseFeComposite(ctx: ParseContext): FilterPrimitive.Composite {
 }
 
 /**
- * Parse an `<feMerge>` primitive (issue #209). Consumes its own `feMergeNode`
+ * Parse an `<feMerge>` primitive. Consumes its own `feMergeNode`
  * children to the matching END tag (like [parseFeComponentTransfer]), reading
  * each child's `in` attribute into [FilterPrimitive.Merge.nodeInputs] in
  * document order (bottom-to-top stacking, SVG §15.20). Non-feMergeNode
@@ -133,7 +133,7 @@ internal fun parseFeMerge(ctx: ParseContext): FilterPrimitive.Merge {
 }
 
 /**
- * Parse an `<feDisplacementMap>` primitive (issue #211). Reads `scale`
+ * Parse an `<feDisplacementMap>` primitive. Reads `scale`
  * (default 0 — identity displacement), the `xChannelSelector` /
  * `yChannelSelector` keywords (absent/unrecognised → `A`, the §15.15
  * lacuna), and `in2` (the displacement map).
@@ -158,7 +158,7 @@ internal fun parseFeDisplacementMap(ctx: ParseContext): FilterPrimitive.Displace
 }
 
 /**
- * Parse an `<feTile>` primitive (issue #215): pure graph wiring — `in`,
+ * Parse an `<feTile>` primitive: pure graph wiring — `in`,
  * `result`, and the subregion pair (source = the input node's subregion,
  * destination = this node's own) are everything the op needs.
  */

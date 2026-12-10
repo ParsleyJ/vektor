@@ -133,7 +133,7 @@ public data class SvgSvg internal constructor(
     override val style: Style = Style(),
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
-    /** Authored root `width`, or `null` — the SVG-in-image intrinsic size (issue #184). */
+    /** Authored root `width`, or `null` — the SVG-in-image intrinsic size. */
     val width: Length? = null,
     /** Authored root `height`, or `null`. */
     val height: Length? = null,
@@ -172,11 +172,11 @@ public data class SvgSvg internal constructor(
  * keeps CTMs node-local — the renderer nests them).
  *
  * [href] carries a `<a>` hyperlink's target when this [SvgG] models a
- * container anchor (issue #237): `<a>` parses as a transparent [SvgG]
- * (issue #178) rather than a dedicated node, so the hyperlink target
+ * container anchor: `<a>` parses as a transparent [SvgG]
+ * rather than a dedicated node, so the hyperlink target
  * rides as an optional field instead of a new sealed variant. `null`
- * for an ordinary `<g>` (and, until the parser is updated — issue #237
- * — for `<a>` too: [href] is a model-side carrier that nothing
+ * for an ordinary `<g>` (and, until the parser is updated,
+ * for `<a>` too: [href] is a model-side carrier that nothing
  * currently populates from parsed markup).
  *
  * The primary constructor is `internal`; consumers mint instances via
@@ -567,7 +567,7 @@ public enum class MarkerUnits {
  * Sealed → callers branch with an exhaustive `when` (no `else`); adding a variant
  * breaks every branch site at compile time. The parser ([parseSvgOrient]) lowers
  * the `orient` attribute keyword/angle to one of these variants; the marker
- * placement stage (GREEN #185) consumes them.
+ * placement stage consumes them.
  *
  * **Gotcha:** the SVG §11.6.2 lacuna for an absent or unparseable `orient`
  * attribute is a fixed `0°` rotation — encoded here as `Angle(0f)`, NOT a
@@ -605,7 +605,7 @@ public sealed interface MarkerOrient {
  * rendered directly. Definitional like [SvgMask] / [SvgSymbol]: it projects to
  * nothing and is reached only when a shape references it via
  * `marker-start`/`marker-mid`/`marker-end` ([com.parsleyj.vektor.core.style.Style.markerStart]
- * etc.); the marker-placement stage (GREEN #185) resolves the reference through
+ * etc.); the marker-placement stage resolves the reference through
  * [SvgDocument.markerById].
  *
  * **Viewport** ([refX]/[refY]/[markerWidth]/[markerHeight]/[viewBox]/
@@ -713,10 +713,10 @@ public data class SvgMarker internal constructor(
  * `asContainerOrNull`, `walk` recursion). It is also NOT [SvgStylable] —
  * a `<filter>` carries no rendered style.
  *
- * Issue #70 scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
- * (issue #197) `feColorMatrix`, (issue #198) `feComponentTransfer`,
- * (issue #199) `feOffset`, (issue #202) `feFlood`, (issue #203) `feMorphology`,
- * and (issue #204) `feConvolveMatrix` are modeled; every other `fe*` primitive
+ * Scope: only `feGaussianBlur`, the `feDropShadow` shorthand,
+ * `feColorMatrix`, `feComponentTransfer`,
+ * `feOffset`, `feFlood`, `feMorphology`,
+ * and `feConvolveMatrix` are modeled; every other `fe*` primitive
  * is silently dropped at parse time (an Info [SvgIssue]) and never becomes a
  * [FilterPrimitive] here.
  *
@@ -734,7 +734,7 @@ public data class SvgFilter internal constructor(
     override val id: String?,
     val primitives: ImmutableList<FilterPrimitive>,
     override val transform: Affine = Affine.identity(),
-    /** Filter-region `x` ([Length]); `null` = the −10% default (issue #196 F3). */
+    /** Filter-region `x` ([Length]); `null` = the −10% default. */
     val x: Length? = null,
     /** Filter-region `y`; `null` = the −10% default. */
     val y: Length? = null,
@@ -747,7 +747,7 @@ public data class SvgFilter internal constructor(
     /** Unit space of primitive lengths/subregions; USER_SPACE_ON_USE lacuna (§15.7.4). */
     val primitiveUnits: FilterUnits = FilterUnits.USER_SPACE_ON_USE,
     /**
-     * `color-interpolation-filters` (issue #196 F5): `true` = the linearRGB
+     * `color-interpolation-filters`: `true` = the linearRGB
      * SVG default working space; `false` = authored `sRGB`. Read on the
      * `<filter>` element; per-primitive overrides are a documented
      * limitation (ADR-0018).
@@ -757,7 +757,7 @@ public data class SvgFilter internal constructor(
 ) : SvgNode {
     /** Typed [Attribute] lenses over this node's fields, used by the mutation API. */
     public companion object {
-        /** The primitive list — replaced whole by the asset pass (raster `feImage`, issue #214). */
+        /** The primitive list — replaced whole by the asset pass (raster `feImage`). */
         public val Primitives: Attribute<SvgFilter, ImmutableList<FilterPrimitive>> =
             attribute(
                 get = { it.primitives },

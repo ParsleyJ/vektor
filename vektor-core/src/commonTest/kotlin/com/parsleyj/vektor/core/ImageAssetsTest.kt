@@ -114,8 +114,8 @@ class ImageAssetsTest {
 
     /**
      * Decoder stub: reports [width]×[height] for any byte payload. Implements
-     * [ImageRef.CustomKey] — the open escape hatch foreign decoders mint
-     * (issue #43). A `CustomKey` IS-A [ImageRef.Key], so it flows through
+     * [ImageRef.CustomKey] — the open escape hatch foreign decoders mint. A
+     * `CustomKey` IS-A [ImageRef.Key], so it flows through
      * decode → [ImageRef.Resolved.key] as a first-class key; this is the
      * canonical authoring shape for a non-built-in decoder's handle, and the
      * `loadAssets`/projection tests below pin that it round-trips intact.
@@ -440,7 +440,7 @@ class ImageAssetsTest {
             assertEquals(1, decoder.calls, "decoder must be called once for the nested tile image")
         }
 
-    // ---- tile <image> asset loading (STR-7 / #187) ---------------------------------
+    // ---- tile <image> asset loading ---------------------------------
     //
     // The tests below pin that loadAssets reaches a tile SvgImage: doc.walk()
     // recurses into SvgPattern.tile, and tile nodes are reachable by NodeId for

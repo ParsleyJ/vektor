@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `direction` (TXT-3 #190).
+ * Cascade tests for `direction`.
  *
  * `direction` IS **inherited** — the `letter-spacing`/`visibility`
  * precedent. It is NOT seeded in [Style.INITIAL] (the `textDecoration`/

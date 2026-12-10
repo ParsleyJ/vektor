@@ -17,16 +17,16 @@ internal const val DEFAULT_REGION_OUTSET: Float = 0.1f
 /** Default filter and mask region width and height relative to the bounding box. */
 internal const val DEFAULT_REGION_SIZE: Float = 1.2f
 
-// Filter region and units (#293, split from FilterProjection.kt): the
+// Filter region and units (split from FilterProjection.kt): the
 // per-filter length-resolution context plus the SVG 15.7.2 filter-region
 // and 15.7.5 primitive-subregion resolution it feeds.
 
 /**
- * Everything length resolution inside one filter needs (the F3 region
- * wave): the subject bbox, the viewport for `%` in user space, the
- * `primitiveUnits` mode, and the resolved explicit filter region (or
- * `null` when the filter authored none — the pre-F3 heuristic outset then
- * approximates the default region, keeping all pre-F3 floors intact).
+ * Everything length resolution inside one filter needs: the subject bbox, the
+ * viewport for `%` in user space, the `primitiveUnits` mode, and the
+ * resolved explicit filter region (or `null` when the filter authored
+ * none — the heuristic outset then
+ * approximates the default region).
  */
 internal class UnitsContext(
     internal val bbox: Rect,
@@ -140,7 +140,7 @@ internal fun resolveSubregion(
 
 /**
  * Resolve ONE authored subregion component in `primitiveUnits` space
- * (feImage placement, issue #214), or `null` when unauthored — the
+ * (feImage placement), or `null` when unauthored — the
  * caller supplies the feImage-specific default.
  */
 internal fun subComponent(

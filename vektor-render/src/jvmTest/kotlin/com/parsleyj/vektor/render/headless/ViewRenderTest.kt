@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * Render-by-view-id integration test for issue #224 (`<view>`).
+ * Render-by-view-id integration test for `<view>`.
  *
  * Proves that passing [viewId] to [VektorRasterizer.rasterize] applies the named [SvgView]'s
  * `viewBox` and `preserveAspectRatio` instead of the root's, effectively

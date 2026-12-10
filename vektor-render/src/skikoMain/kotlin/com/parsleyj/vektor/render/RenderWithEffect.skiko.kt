@@ -26,15 +26,15 @@ import org.jetbrains.skia.Rect as SkiaRect
  * `setAlphaf(opacity)` on the same layer paint as the `ImageFilter` is NOT
  * equivalent: Skia folds the paint alpha into the layer content BEFORE the
  * image filter runs, so alpha-sensitive primitives (a `feFuncA` table)
- * would read the multiplied alpha (issue #198 residual).
+ * would read the multiplied alpha.
  *
- * **Graph lowering (issue #196):** nodes lower front-to-back into memoized
+ * **Graph lowering:** nodes lower front-to-back into memoized
  * Skia `ImageFilter`s; each node's resolved [FilterInputSpec]s become the
  * `input` parameters of the corresponding `makeXxx` factory (`null` = the
  * layer source, i.e. SourceGraphic). The last node's filter lands on the
  * layer paint.
  *
- * **Single-node fast paths (zero-regression guarantees, pre-#196 parity):**
+ * **Single-node fast paths (zero-regression guarantees, earlier parity):**
  * - [RenderEffectSpec.Flood] as the ONLY node paints the [bounds] rect
  *   directly with the flood colour and returns — no `saveLayer`, no
  *   `ImageFilter`. Inside a longer chain it becomes a colour-shader filter
@@ -75,7 +75,7 @@ internal actual fun renderWithEffect(
         return
     }
 
-    // Single-node feFlood fast path (pre-#196 parity): a GENERATOR that paints
+    // Single-node feFlood fast path: a GENERATOR that paints
     // the bounds rect directly with the flood colour and returns, without a
     // saveLayer and without drawing the source.
     val soleNode = nodes.singleOrNull()
@@ -108,7 +108,7 @@ internal actual fun renderWithEffect(
     // `null` means "the layer source" (SourceGraphic) — Skia's convention for
     // an absent input — so a disabled node whose input is SourceGraphic memoizes
     // to null and downstream consumers naturally read the source.
-    // feImage fragments (issue #214) rasterize their projected content at the
+    // feImage fragments rasterize their projected content at the
     // canvas's CURRENT device scale so the offscreen stays crisp under the
     // root viewBox fit.
     val deviceScale =
@@ -130,7 +130,7 @@ internal actual fun renderWithEffect(
     for (indexed in nodes.withIndex()) {
         val index = indexed.index
         val node = indexed.value
-        // linearRGB working space (issue #196 F5): colour-MIXING nodes
+        // linearRGB working space: colour-MIXING nodes
         // linearize their (sRGB-encoded) inputs and re-encode their output;
         // working-space GENERATORS (turbulence, lighting) produce linear
         // values directly and only encode. Pure-geometry ops and sRGB
@@ -139,7 +139,7 @@ internal actual fun renderWithEffect(
         // A DISABLED op (blur σ ≤ 0, morphology radius ≤ 0) is a pure
         // pass-through per SVG semantics: it must not pay the LUT round-trip
         // (and a whole-graph pass-through must stay null so the element
-        // draws unfiltered, exactly as pre-F5).
+        // draws unfiltered, exactly as before).
         val disabled = isDisabledPassThrough(node.op)
         val mixes = effect.linearRgb && !disabled && opMixesColor(node.op)
         val generates = effect.linearRgb && !disabled && opGeneratesWorkingSpace(node.op)
@@ -150,7 +150,7 @@ internal actual fun renderWithEffect(
             } else {
                 rawInputs
             }
-        // feTile (issue #215) needs its INPUT node's resolved subregion as the
+        // feTile needs its INPUT node's resolved subregion as the
         // source tile; every other op takes its own subregion as a crop.
         val tileSrc =
             if (node.op is RenderEffectSpec.Tile) {
@@ -172,7 +172,7 @@ internal actual fun renderWithEffect(
     if (composed == null) {
         // The whole chain lowered to a pass-through (e.g. a single disabled
         // blur/morphology reading SourceGraphic): draw unfiltered, preserving
-        // the pre-#196 disable-guard behaviour — but still honour the
+        // the earlier disable-guard behaviour — but still honour the
         // element's group opacity, which is this seam's responsibility.
         withGroupAlphaLayer(scope, skiaRect, opacity, drawChildren)
         return
@@ -202,7 +202,7 @@ internal actual fun renderWithEffect(
  * the enclosing alpha layer must resolve AFTER any filter layer opened
  * inside [block]. Per-draw alpha would double-composite overlapping child
  * draws, and alpha on the filter layer's own paint is folded into the layer
- * content BEFORE the `ImageFilter` runs (issue #198 residual) — a separate
+ * content BEFORE the `ImageFilter` runs — a separate
  * layer is the only ordering-safe placement. At full opacity [block] runs
  * directly, without the layer cost.
  *

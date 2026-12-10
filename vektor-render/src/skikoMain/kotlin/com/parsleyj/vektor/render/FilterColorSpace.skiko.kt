@@ -12,8 +12,8 @@ internal const val LUT_SIZE: Int = 256
 /** Largest 8-bit channel value as an Int, the upper clamp of a quantised channel. */
 private const val MAX_BYTE_VALUE: Int = 255
 
-// linearRGB working space (#293, split from RenderWithEffect.skiko.kt): which
-// ops evaluate in the working space (issue #196 F5) and the sRGB<->linear
+// linearRGB working space: which
+// ops evaluate in the working space and the sRGB<->linear
 // transfer LUTs that bracket them.
 
 /** Ops that MIX colour values and therefore evaluate in the working space (F5). */

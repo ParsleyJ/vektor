@@ -30,7 +30,7 @@ import kotlin.math.ceil
  * deeper than [MAX_SVG_IMAGE_DEPTH]. The inner rasterize re-enters through
  * a new decoder carrying the grown set.
  *
- * [fontResolver] is forwarded to the inner rasterize (issue #342), so text
+ * [fontResolver] is forwarded to the inner rasterize, so text
  * inside a nested SVG resolves fonts like the host document's text.
  *
  * SVGZ (gzip) payloads are not decoded — no cross-platform inflater is
@@ -47,7 +47,7 @@ internal class SvgAwareImageDecoder(
 ) : ImageDecoder {
     /**
      * True once this decoder has rasterized an SVG payload: the loaded tree
-     * then holds bitmaps that depend on [fontResolver] (issue #342).
+     * then holds bitmaps that depend on [fontResolver].
      */
     @Volatile
     internal var decodedSvg: Boolean = false
@@ -156,8 +156,7 @@ private fun svgTextOrNull(bytes: ByteArray): String? {
 }
 
 /**
- * The document's intrinsic size in user units (SVG-in-image sizing,
- * issue #184): the root's absolute `width`/`height` when authored
+ * The document's intrinsic size in user units (SVG-in-image sizing): the root's absolute `width`/`height` when authored
  * (percentages have no containing block here and are ignored), else the
  * `viewBox` dimensions, else the CSS 100×100 fallback resvg uses.
  */

@@ -22,7 +22,7 @@ private const val OVERLINE_THICKNESS_DIVISOR: Float = 12f
 /** Overline offset above the baseline, as a fraction of the first baseline. */
 private const val OVERLINE_OFFSET_FACTOR: Float = 0.3f
 
-// Text DRAWING (issue #270): the draw-side consumers of the pure layout
+// Text DRAWING: the draw-side consumers of the pure layout
 // pass — extracted from ComposeCanvasRenderer so shape/compositing code and
 // text code live apart. Layout stays pure ([layoutText], [layoutVerticalText],
 // [placeGlyphsOnPath]); this file only turns placed runs/glyphs into
@@ -52,7 +52,7 @@ internal fun drawTextNode(
     paths: PathTranslator,
 ) {
     val measurer = textMeasurer ?: return
-    // Vertical writing modes (issue #205) take a dedicated per-glyph
+    // Vertical writing modes take a dedicated per-glyph
     // stacking path; the horizontal pen walk below is untouched.
     if (node.writingMode != WritingMode.HORIZONTAL_TB) {
         drawVerticalTextNode(scope, node, measurer, fontResolver, paths)
@@ -77,10 +77,10 @@ internal fun drawTextNode(
                             runStartX +
                                 placed.layout.size.width
                                     .toFloat() * placed.scaleX
-                        // Per-character rotate (issue #201) spins the glyph about
+                        // Per-character rotate spins the glyph about
                         // its pen point (the baseline start), leaving the pen
                         // advance untouched per SVG 1.1 §10.5; a spacingAndGlyphs
-                        // textLength scale (issue #200) squeezes/stretches the
+                        // textLength scale squeezes/stretches the
                         // glyph horizontally about the same pivot. Plain runs
                         // take the fast path (no transform save/restore cost).
                         val rotation = placed.run.rotate
@@ -135,12 +135,12 @@ internal fun drawTextNode(
 }
 
 /**
- * Draw a vertical-writing-mode [TextLike] (issue #205): glyphs come
+ * Draw a vertical-writing-mode [TextLike]: glyphs come
  * pre-stacked from [layoutVerticalText]. Upright (CJK-class) glyphs
  * draw centred on the column with their em box starting at the pen;
  * rotated (Latin-class) glyphs turn 90° clockwise about the pen point
  * so their baseline runs down the column. A per-character `rotate`
- * (issue #201) composes on top.
+ * composes on top.
  */
 private fun drawVerticalTextNode(
     scope: DrawScope,

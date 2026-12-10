@@ -17,7 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Tests for STR-1 (#174): CSS `<style>` cascade, Stages 0–3.
+ * Tests for CSS `<style>` cascade, Stages 0–3.
  *
  * All tests drive the public [parse] entry point with NO test touching
  * production code.
@@ -282,7 +282,7 @@ class CssCascadeStagesTest {
         }
 
     // --------------------------------------------------------------------------
-    // S2-T11b (#284): geometry leaves the cascade already coerced, so each shape
+    // S2-T11b: geometry leaves the cascade already coerced, so each shape
     //   family must still receive its own properties through the typed channel.
     // --------------------------------------------------------------------------
 
@@ -318,7 +318,7 @@ class CssCascadeStagesTest {
         }
 
     // --------------------------------------------------------------------------
-    // S2-T11c (#284): `rx: auto` is an <ellipse> keyword (SVG2 §10.4 — mirror the
+    // S2-T11c: `rx: auto` is an <ellipse> keyword (SVG2 §10.4 — mirror the
     //   other axis), so it must survive coercion as a NULL radius rather than as
     //   an unparseable value; on a <rect>, which has no auto radius, it is
     //   ignored and the attribute-parsed radius stands.
@@ -344,7 +344,7 @@ class CssCascadeStagesTest {
         }
 
     // --------------------------------------------------------------------------
-    // S2-T11d (#284): coercion now happens once, in the cascade — but only on the
+    // S2-T11d: coercion now happens once, in the cascade — but only on the
     //   declaration that WON. An unparseable winner must still shadow an earlier
     //   valid one (last-write-wins on the raw value), leaving the attribute value
     //   in place, and must not report an issue.

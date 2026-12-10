@@ -41,7 +41,7 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
 import com.parsleyj.vektor.core.paint.Color as VektorColor
 
 /**
- * Pins for the `#47` `PreparedSvg` seam. The seam bundles the
+ * Pins for the `PreparedSvg` seam. The seam bundles the
  * document-stable prepare prefix (`loadAssets` + `renderTree`) and exposes a
  * caller-driven `draw`/`canvasTree` so the Compose `Vektor` adapter (and, in a
  * follow-up, the headless `rasterize`) name ONE type instead of the four

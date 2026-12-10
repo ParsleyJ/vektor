@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Specifies the `sealed interface SvgGradient` abstraction (issue #19):
+ * Specifies the `sealed interface SvgGradient` abstraction:
  * both gradient leaves implement it, the seven inheritance-bearing
  * fields are reachable polymorphically through it, geometry stays
  * per-type, and the marker is sealed (exhaustive `when`, no `else`).

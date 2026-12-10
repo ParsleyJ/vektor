@@ -30,7 +30,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.fail
 
 /**
- * Tests for issue #78: viewport-culled projection.
+ * Tests for viewport-culled projection.
  *
  * Five test groups mirror the plan's §3 specifications:
  *

@@ -9,7 +9,7 @@ import com.parsleyj.vektor.core.style.Overflow
 import com.parsleyj.vektor.core.style.ShapeRendering
 import com.parsleyj.vektor.core.style.Visibility
 
-// Rendering-behaviour coercers (#269, split from AttributeCoercion.kt):
+// Rendering-behaviour coercers (split from AttributeCoercion.kt):
 // display, visibility, overflow, rendering hints, blending, isolation.
 
 /**
@@ -135,7 +135,7 @@ internal fun parseSvgShapeRendering(raw: String): ShapeRendering? {
  * `style=""`/CSS surface (the presentation-attribute loop skips it; see the
  * `cssOnly` handler registration in `StyleAttributeReader`).
  *
- * Intended grammar (GREEN #181): one of the 16 CSS keywords, case-insensitive —
+ * Intended grammar: one of the 16 CSS keywords, case-insensitive —
  * `normal | multiply | screen | overlay | darken | lighten | color-dodge |
  * color-burn | hard-light | soft-light | difference | exclusion | hue |
  * saturation | color | luminosity` (the four hyphenated keywords lower to
@@ -178,7 +178,7 @@ internal fun parseSvgMixBlendMode(raw: String): BlendMode? {
  * `style=""`/CSS surface (the presentation-attribute loop skips it; see the
  * `cssOnly` handler registration in `StyleAttributeReader`).
  *
- * Intended grammar (GREEN #181): `auto | isolate`, case-insensitive — `auto` →
+ * Intended grammar: `auto | isolate`, case-insensitive — `auto` →
  * [Isolation.AUTO], `isolate` → [Isolation.ISOLATE]. Blank, `inherit`, or any
  * unrecognised keyword → `null` (caller leaves the property unset so the initial
  * [Isolation.AUTO] applies).

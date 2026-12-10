@@ -59,7 +59,7 @@ import com.parsleyj.vektor.core.geometry.Size as CoreSize
  * methods that translate), so nothing path-related is shared across
  * concurrent renders. Two coroutines/threads each calling [draw] on
  * distinct trees touch disjoint caches — no shared mutable state, no
- * data race (issue #39).
+ * data race.
  */
 internal class ComposeCanvasRenderer : TreeRenderer {
     override fun draw(
@@ -230,7 +230,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                 }
                             },
                         ) {
-                            // Viewport background fill (issue #227): draw a filled rect
+                            // Viewport background fill: draw a filled rect
                             // covering the viewport before any content, when the root
                             // <svg> carries a `viewport-fill` property. The paint is
                             // already opacity-folded (viewport-fill-opacity × alpha).
@@ -280,7 +280,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             return
         }
         val maskContent = mask.content
-        // Luminance-mask fidelity (issue #229): the resvg oracle evaluates
+        // Luminance-mask fidelity: the resvg oracle evaluates
         // mask luminance over an sRGB-INTERPOLATED buffer, while VeKTor's
         // on-screen gradients oversample a linear-light ramp. Mask content
         // therefore draws its gradients with plain unpremultiplied sRGB
@@ -301,9 +301,8 @@ internal class ComposeCanvasRenderer : TreeRenderer {
 
     /**
      * Draw a filled rectangle covering [rect] with [paint] — the viewport
-     * background for issue #227. Only [ResolvedPaint.Solid] is handled;
-     * gradient/pattern viewport fills are silently omitted (a known
-     * limitation consistent with the scope of issue #227).
+     * background fill. Only [ResolvedPaint.Solid] is handled;
+     * gradient/pattern viewport fills are silently omitted (a known limitation).
      *
      * Called inside [drawContainer]'s group layer, after `applyCtm` and
      * `withClip`, so [rect] is already in container-local (viewBox) space.
@@ -359,7 +358,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         // Apply the per-node winding rule to a defensive COPY of the
         // translated path: structurally-equal PathData shares one cached
         // instance within the draw pass, so mutating it in place would let
-        // one node's fillType clobber another's (issue #39).
+        // one node's fillType clobber another's.
         // Mirrors buildClipRegion's copy-before-mutate pattern.
         val composePath =
             Path().apply {
@@ -382,7 +381,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
      * Paints fill/stroke in the resolved paint-order sequence.
      *
      * Each slot in [paintOrder] is visited in order; the MARKERS slot stays a
-     * structural no-op here BY DESIGN (#185). Marker symbols are not painted at
+     * structural no-op here BY DESIGN. Marker symbols are not painted at
      * this draw site: the projection stage synthesises one ordinary `<g>`
      * Renderable per marker vertex (see
      * `com.parsleyj.vektor.core.projection.internal.MarkerProjection`), so they
@@ -411,7 +410,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                 }
 
                 // Markers paint as ordinary <g> Renderables synthesised by the
-                // projection stage (MarkerProjection, #185), NOT at this draw
+                // projection stage (MarkerProjection), NOT at this draw
                 // site — so this slot is permanently inert, not merely deferred.
                 PaintOrderSlot.MARKERS -> {
                     Unit
@@ -732,7 +731,7 @@ private fun BlendMode.toComposeBlendMode(): ComposeBlendMode =
  *
  * File-level (not a [ComposeCanvasRenderer] member) so the text draw
  * steps in `TextDrawing.kt` share the exact same clip semantics as the
- * shape/image/container draws (issue #270).
+ * shape/image/container draws.
  */
 internal inline fun DrawScope.withClip(
     clip: ClipDefinition?,
@@ -754,7 +753,7 @@ internal inline fun DrawScope.withClip(
  *
  * File-level (not a [ComposeCanvasRenderer] member) so the text draw
  * steps in `TextDrawing.kt` share the exact same CTM handling as the
- * shape/image/container draws (issue #270).
+ * shape/image/container draws.
  */
 internal inline fun DrawScope.applyCtm(
     transform: Affine,

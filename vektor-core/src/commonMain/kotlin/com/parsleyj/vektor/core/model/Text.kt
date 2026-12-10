@@ -33,16 +33,16 @@ public sealed interface SvgTextRun {
      * effective style during projection (replacement per field, like
      * the inheritance cascade).
      *
-     * **Per-character lists (issue #201):** SVG allows `x`/`y`/`dx`/`dy` to
+     * **Per-character lists:** SVG allows `x`/`y`/`dx`/`dy` to
      * carry a LIST of values — one per addressed character — plus a `rotate`
      * list. The scalar fields keep the FIRST value (the parser maintains the
      * invariant `x == xList.firstOrNull()` etc.) so single-value content and
-     * every pre-#201 consumer behave unchanged; the full lists engage the
+     * every scalar-only consumer behave unchanged; the full lists engage the
      * flattener's per-character mode only when a list has ≥ 2 entries or
      * [rotate] is non-empty.
      *
      * [href] carries an inline `<a>` hyperlink's target when this [Tspan]
-     * models an inline anchor (issue #237): inline `<a>` parses as a
+     * models an inline anchor: inline `<a>` parses as a
      * transparent, pen-control-free [Tspan] (see
      * `parseInlineAnchor`) rather than a dedicated run type, so the
      * hyperlink target rides as an optional field instead of a new
@@ -71,8 +71,8 @@ public sealed interface SvgTextRun {
          */
         val rotate: ImmutableList<Float> = persistentListOf(),
         /**
-         * The exact advance this tspan's text must occupy (`textLength`,
-         * issue #200); `null` = natural advance. Resolved at flatten time.
+         * The exact advance this tspan's text must occupy (`textLength`);
+         * `null` = natural advance. Resolved at flatten time.
          */
         val textLength: Length? = null,
         /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */
@@ -157,7 +157,7 @@ public data class SvgText internal constructor(
     override val transform: Affine = Affine.identity(),
     override val id: String? = null,
     /**
-     * Full authored `x` list (issue #201); index 0 equals [x] when non-empty.
+     * Full authored `x` list; index 0 equals [x] when non-empty.
      * A ≥ 2-entry list engages per-character flattening — see
      * [SvgTextRun.Tspan]'s per-character-lists note.
      */
@@ -171,8 +171,8 @@ public data class SvgText internal constructor(
     /** Authored `rotate` list, degrees clockwise; last value persists (SVG 1.1 §10.5). */
     val rotate: ImmutableList<Float> = persistentListOf(),
     /**
-     * The exact advance the element's text must occupy (`textLength`,
-     * issue #200); `null` = natural advance.
+     * The exact advance the element's text must occupy (`textLength`);
+     * `null` = natural advance.
      */
     val textLength: Length? = null,
     /** How the [textLength] delta is absorbed; [LengthAdjust.SPACING] lacuna. */

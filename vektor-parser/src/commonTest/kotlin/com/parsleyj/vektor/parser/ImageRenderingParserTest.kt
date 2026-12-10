@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `image-rendering` attribute coercion (PAI-3).
+ * Parser tests for `image-rendering` attribute coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgImageRendering] (unit level): the 7 canonical

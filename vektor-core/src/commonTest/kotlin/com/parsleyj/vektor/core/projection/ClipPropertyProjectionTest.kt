@@ -24,7 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Projection contracts for the deprecated `clip="rect(…)"` property (MSK-3 #169).
+ * Projection contracts for the deprecated `clip="rect(…)"` property.
  *
  * Tests drive [ClipProjection.projectDeprecatedClip] directly (unit level) and
  * the full [BasicShapesProjectGeometry] pipeline (integration level).

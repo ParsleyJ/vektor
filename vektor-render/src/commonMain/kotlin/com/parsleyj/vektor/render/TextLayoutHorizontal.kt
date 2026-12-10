@@ -13,7 +13,7 @@ import com.parsleyj.vektor.core.style.DominantBaseline
 import com.parsleyj.vektor.core.style.LengthAdjust
 import com.parsleyj.vektor.core.style.TextAnchor
 
-// HORIZONTAL text layout (issue #271): the straight-baseline pen walk —
+// HORIZONTAL text layout: the straight-baseline pen walk —
 // anchor chunking, textLength corrections and baseline offsets. The other
 // layout modes live in TextLayoutVertical.kt (vertical stacking) and
 // TextPathLayout.kt (textPath arc-length placement); the Compose-facing
@@ -29,7 +29,7 @@ import com.parsleyj.vektor.core.style.TextAnchor
  *   top-left) — a draw step gets the top-left as
  *   `penY − [TextLayoutResult.firstBaseline]`.
  * @property scaleX horizontal glyph scale from a
- *   `lengthAdjust="spacingAndGlyphs"` group (issue #200): the draw step
+ *   `lengthAdjust="spacingAndGlyphs"` group: the draw step
  *   scales the run about its pen point `(penX + anchorShift, penY)` and
  *   the pen advance already accounts for it. `1` (the default) = natural.
  */
@@ -109,7 +109,7 @@ private data class MeasuredRun(
 )
 
 /**
- * A run's `textLength` correction (issue #200), resolved BEFORE the pen
+ * A run's `textLength` correction, resolved BEFORE the pen
  * walk so [PenAccumulator.place] can fold it in one pass.
  *
  * @property extraAdvance extra pen advance AFTER the run
@@ -143,7 +143,7 @@ private class GroupExtent(
 }
 
 /**
- * Resolve the per-run `textLength` corrections for [node] (issue #200).
+ * Resolve the per-run `textLength` corrections for [node].
  *
  * A dry pen walk (x only — `textLength` is a horizontal correction)
  * replays absolute-`x` resets, `dx` shifts and natural advances to find
@@ -239,14 +239,14 @@ private class PenAccumulator(
      *
      * The run is placed at `penY − run.baselineShift + baselineOffset`: SVG Y
      * grows downward, so the upward-positive shift subtracts from the pen's Y
-     * coordinate, while the dominant/alignment-baseline offset (issue #195,
-     * see [baselineOffsetFor]) adds — a named baseline ABOVE the alphabetic
+     * coordinate, while the dominant/alignment-baseline offset
+     * (see [baselineOffsetFor]) adds — a named baseline ABOVE the alphabetic
      * one pushes the glyphs DOWN so that baseline lands on the pen. The
      * running [penY] field is NOT modified by either — the offsets apply
      * only to the placed run and do not propagate to subsequent runs.
      *
-     * Horizontal advance folds the run's `textLength` correction (issue
-     * #200): the natural width scales by [RunAdjustment.scaleX] and
+     * Horizontal advance folds the run's `textLength` correction: the natural width scales by
+     * [RunAdjustment.scaleX] and
      * [RunAdjustment.extraAdvance] appends the spacing share.
      *
      * @param run the resolved text run to place.
@@ -319,13 +319,13 @@ private class PenAccumulator(
 }
 
 /**
- * Approximate the dominant/alignment-baseline offset for one run (issue
- * #195): the amount to ADD to the pen's `y` (SVG Y grows downward) so the
+ * Approximate the dominant/alignment-baseline offset for one run: the amount to ADD to the pen's
+ * `y` (SVG Y grows downward) so the
  * run's effective baseline lands on the pen.
  *
  * `alignment-baseline` other than its `baseline` initial wins for the run;
  * otherwise `dominant-baseline` applies (its `auto` initial = alphabetic in
- * horizontal writing = offset `0`, the pre-#195 behaviour).
+ * horizontal writing = offset `0`, the earlier behaviour).
  *
  * Compose exposes no font baseline table, so the named baselines are
  * DOCUMENTED APPROXIMATIONS from the measured layout box:

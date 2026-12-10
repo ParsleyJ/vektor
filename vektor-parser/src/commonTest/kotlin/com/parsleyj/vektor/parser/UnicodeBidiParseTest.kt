@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `unicode-bidi` coercion (TXT-3 #190).
+ * Parser tests for `unicode-bidi` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgUnicodeBidi] for the supported subset.

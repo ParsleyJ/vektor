@@ -101,9 +101,9 @@ internal object TextFlattening {
 
     /**
      * Flatten an [SvgText] element, honouring its per-character coordinate
-     * lists (issue #201). Dispatches between two modes:
+     * lists. Dispatches between two modes:
      *
-     * - **Whole-run mode** (the pre-#201 path, byte-identical): no element in
+     * - **Whole-run mode** (the scalar-only path, byte-identical): no element in
      *   the tree carries a ≥ 2-entry `x`/`y`/`dx`/`dy` list or any `rotate`
      *   list — delegates to [flatten].
      * - **Per-character mode:** every character becomes its OWN
@@ -220,7 +220,7 @@ internal object TextFlattening {
 
     /**
      * One element's per-character positioning lists plus its running consumed
-     * counter (issue #201). The counter advances for EVERY character emitted
+     * counter. The counter advances for EVERY character emitted
      * inside the element's subtree, whether or not this element supplied that
      * character's value — SVG addresses characters by index relative to each
      * declaring element.
@@ -307,7 +307,7 @@ internal object TextFlattening {
                             0f
                         }
                     // A tspan textLength opens its own adjustment group for the
-                    // characters it covers (innermost wins, issue #200).
+                    // characters it covers (innermost wins).
                     val childGroup =
                         run.textLength?.let {
                             groups +=
@@ -734,7 +734,7 @@ internal object TextFlattening {
             direction = own.direction ?: parent.direction,
             // unicode-bidi is NOT inherited: own value only (null = NORMAL via initial).
             unicodeBidi = own.unicodeBidi,
-            // dominant-baseline IS inherited; alignment-baseline is own-only (issue #195).
+            // dominant-baseline IS inherited; alignment-baseline is own-only.
             dominantBaseline = own.dominantBaseline ?: parent.dominantBaseline,
             alignmentBaseline = own.alignmentBaseline,
         )
@@ -767,7 +767,7 @@ internal object TextFlattening {
                     null
                 }
 
-                // Un-substituted context paints resolve to no paint (issue #186).
+                // Un-substituted context paints resolve to no paint.
                 Paint.ContextFill,
                 Paint.ContextStroke,
                 -> {

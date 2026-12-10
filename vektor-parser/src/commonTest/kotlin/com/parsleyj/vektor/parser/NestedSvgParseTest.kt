@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 import com.parsleyj.vektor.core.geometry.Rect as GeomRect
 
 /**
- * Parser coverage for nested `<svg>` viewports (issue #179, STR-4): the
+ * Parser coverage for nested `<svg>` viewports: the
  * parse-time lowering to the symbol-expansion shape — outer [SvgG]
  * (translate + synthetic viewport clip) holding an inner [SvgG]
  * (viewBox fit) — plus percentage resolution against the PARENT

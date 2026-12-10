@@ -417,7 +417,7 @@ class GradientResolutionTest {
         assertEquals(g.radius, g.focalRadius, "fr == r is allowed when the focal is distinct")
     }
 
-    // ---- issue #24 characterization: degeneracy beside geometry -----------------
+    // ---- characterization: degeneracy beside geometry -----------------
     // These pin behaviour the resolvePaintServer decomposition (criteria 1-3) must
     // preserve at the new per-type seams. They pass against the pre-refactor code
     // (current behaviour) and guard the GREEN move of degeneracy + geometry onto
@@ -504,7 +504,7 @@ class GradientResolutionTest {
         assertEquals(8f, g.focalRadius, absoluteTolerance = 1e-3f)
     }
 
-    // ---- issue #24 characterization: geometry at the per-type member ------------
+    // ---- characterization: geometry at the per-type member ------------
 
     @Test
     fun `radial geometry inherits only from same-type radial ancestors via href`() {
@@ -549,7 +549,7 @@ class GradientResolutionTest {
         assertEquals(30f, g.from.x, absoluteTolerance = 1e-3f, message = "x1 from b (nearest), not c")
     }
 
-    // ---- issue #24 characterization: href inheritance survives the accumulator --
+    // ---- characterization: href inheritance survives the accumulator --
 
     @Test
     fun `accumulator preserves stop inheritance from the nearest stop-carrying ancestor`() {

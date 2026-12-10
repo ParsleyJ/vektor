@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pixel evidence for `overflow` on `<symbol>` (PAI-8 #183).
+ * Pixel evidence for `overflow` on `<symbol>`.
  *
  * ## Geometry
  *

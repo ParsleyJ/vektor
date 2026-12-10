@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `mix-blend-mode` coercion (PAI-7 #181).
+ * Parser tests for `mix-blend-mode` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgMixBlendMode] for all 16 CSS keywords.

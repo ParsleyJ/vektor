@@ -6,7 +6,7 @@ import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.model.SvgImage
 import com.parsleyj.vektor.core.model.SvgUse
 
-// Reference handlers (#266, split from ElementHandlers.kt): the leaves that
+// Reference handlers (split from ElementHandlers.kt): the leaves that
 // point at something else — `<use>` (a document fragment) and `<image>` (an
 // external asset). Both are dropped with a warning when the href is missing.
 
@@ -17,7 +17,7 @@ import com.parsleyj.vektor.core.model.SvgUse
  * verbatim and will warn as unresolved at expansion time.
  *
  * [name] is the element name the dispatch table matched on, used for the
- * end-tag skip and the match key without re-spelling the literal here (#275).
+ * end-tag skip and the match key without re-spelling the literal here.
  */
 internal fun parseUse(
     ctx: ParseContext,
@@ -63,7 +63,7 @@ internal fun parseUse(
  * intrinsic size of the resolved image).
  *
  * [name] is the element name the dispatch table matched on, used for the
- * end-tag skip and the match key without re-spelling the literal here (#275).
+ * end-tag skip and the match key without re-spelling the literal here.
  */
 internal fun parseImage(
     ctx: ParseContext,

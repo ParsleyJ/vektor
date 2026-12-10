@@ -10,7 +10,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `letter-spacing` coercion (TXT-2, issue #189).
+ * Parser tests for `letter-spacing` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgLetterSpacing] (unit level).

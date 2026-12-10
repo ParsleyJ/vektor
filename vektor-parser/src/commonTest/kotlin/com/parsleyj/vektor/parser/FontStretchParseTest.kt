@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Parser tests for `font-stretch` coercion (TXT-6, issue #193).
+ * Parser tests for `font-stretch` coercion.
  *
  * Covers:
  * - Pure coercion via [parseSvgFontStretch] (unit level).

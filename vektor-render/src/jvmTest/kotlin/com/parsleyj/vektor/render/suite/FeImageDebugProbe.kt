@@ -18,7 +18,7 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 
 /**
- * Manual debugging aid for the F4 feImage work (issue #214), not a CI
+ * Manual debugging aid for the feImage work, not a CI
  * assertion: renders the named fixtures at the expected PNG's size and
  * writes `build/feimage-debug/<name>.png` for visual diffing. Gated on
  * RUN_FEIMAGE_DEBUG=1 like the score probe.

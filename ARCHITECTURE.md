@@ -29,7 +29,7 @@ androidApp / desktopApp / webApp     thin platform hosts for App()
 Supporting pieces:
 
 - **`vektor-test-support`** — cross-module test helpers: the `svgDoc { … }` fixture DSL (`SvgDocFixtures.kt`,
-  #285 — prefer it over hand-rolling `Build.document { svg { … } }`),
+  prefer it over hand-rolling `Build.document { svg { … } }`),
   `IssueRecorder`, `NodeQueries`, the float/renderable assertions, and
   `TestColors`. Not published, excluded from quality gates.
 - **`build-logic`** (included build) — one convention plugin,
@@ -81,16 +81,16 @@ Internals live in `com.parsleyj.vektor.parser.internal`:
 
 - `SvgParser.kt` — pull-parser loop and dispatch.
 - `ElementHandlers.kt` — the element-dispatch *table* only (`ElementHandler`,
-  `elementHandlers`). The `parse*` bodies live in per-family siblings (#266):
+  `elementHandlers`). The `parse*` bodies live in per-family siblings:
   `ContainerHandlers.kt`, `ShapeHandlers.kt`, `TextHandlers.kt`,
   `DefinitionalHandlers.kt`, `ReferenceHandlers.kt`,
   `GradientPatternHandlers.kt`, `MetadataHandlers.kt`, and the
   `Filter*Handlers.kt` set.
 - `*Coercion.kt` (ten domain files: `NumberCoercion.kt`, `PaintCoercion.kt`,
   `FontCoercion.kt`, …) — string → typed value parsers (`parseSvgPaint`,
-  `parseSvgLength`, …), grouped by attribute domain (#269).
+  `parseSvgLength`, …), grouped by attribute domain.
 - `CssStyleSheet.kt` / `CssSelectorModel.kt` / `CssCascade.kt` — the `<style>`
-  selector cascade (ADR-0011), split (#293) into stylesheet+selector parsing,
+  selector cascade (ADR-0011), split into stylesheet+selector parsing,
   the selector model, and specificity/matching/merge respectively; the
   node-level and `filter:`-function property paths sit in
   `CssNodeLevelProperties.kt` and `CssFilterFunctions.kt`. Resolved **at parse
@@ -127,7 +127,7 @@ Entry: `VektorPipeline.renderTree(document, ...)` in `VektorPipeline.kt` (class
 content in viewBox space, without slots or viewport culling. The engine is
 `BasicShapesProjectGeometry` in `projection/ProjectGeometry.kt`, which owns only
 the *walk*: the memo cache, the recursion, and the node-type dispatch. Every
-per-concern lowering was split out (#267) into stateless collaborators that take
+per-concern lowering was split out into stateless collaborators that take
 a `ProjectionScope` (the `ctx` + `parentCtm` + `visited` + recursion back-edge
 bundle, `projection/ProjectionScope.kt`):
 `internal/ShapeProjection.kt` (the seven shape leaves),
@@ -138,7 +138,7 @@ bundle, `projection/ProjectionScope.kt`):
 `projection/DefsEpoch.kt` and `projection/ViewportCulling.kt`. Every
 collaborator that needs to re-enter the walk (clip-path children, mask
 children, `feImage` fragments, `<marker>` bodies) does so through the single
-seam `ProjectionScope.lower` (arch-review-2/projection-scope-seam) rather than
+seam `ProjectionScope.lower` rather than
 holding a reference to the projector — see its KDoc for the
 Rendered-vs-ClipSilhouette rule. Together they:
 
@@ -160,7 +160,7 @@ Rendered-vs-ClipSilhouette rule. Together they:
 
 Output: `List<Renderable>` — the second sealed hierarchy to learn. The root
 interface and `withCtm` live in `projection/Renderable.kt`; the variants are in
-sibling files (#293): `PathLike` / `Container` / `ImageLike` in
+sibling files: `PathLike` / `Container` / `ImageLike` in
 `ShapeRenderables.kt`, `TextLike` in `TextRenderables.kt`, `SlotMarker` in
 `SlotRenderables.kt`, the clip/mask definitions in `ClipAndMask.kt`, and the
 effect specs (`RenderEffectSpec`, `FilterGraphSpec`) in `FilterSpec.kt`. This is
@@ -173,7 +173,7 @@ Pointer hit testing is `hitTest` / `hitTestAll` in `projection/HitTest.kt`
 
 Every call site that walks this tree (slot/link collection, the debug
 overlay, mask-content-aware effect scanning, …) shares one traversal seam —
-`walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt` (#331)
+`walk` / `anyNode` / `forEachNode` in `projection/Renderable.kt`
 — instead of hand-rolling the recursion per site.
 
 `projection/ToCanvas.kt` applies the viewport fit (`viewBox` ×
@@ -210,7 +210,7 @@ The wrinkle is deliberately module-local: keep it out of the convention plugin.
 
 > ⚠️ Known parity gap: the Android effect path
 > (`RenderWithEffect.android.kt`) is still largely TODO stubs that render
-> unfiltered (tracked in issues #197–#204). Do not assume Android matches the
+> unfiltered (see `docs/filters.md`). Do not assume Android matches the
 > Skiko output for filters.
 
 ### 5. Compose — `vektor-compose`
@@ -283,8 +283,8 @@ Things that appear everywhere and must be learned once:
   `:vektor-render`, `:vektor-compose`, `:vektor-samples`,
   `:vektor-test-support`. The compiler rejects any main-source declaration
   without an explicit visibility modifier, and any public function/property
-  without an explicit return type. **Convention (issue #295): write `public`.**
-  The pre-#295 house style of leaving intentionally-public declarations
+  without an explicit return type. **Convention: write `public`.**
+  The earlier house style of leaving intentionally-public declarations
   unmarked is repealed — an unmarked declaration is now a compile error, so
   `public` is a deliberate signature, and `internal` is what implementation
   detail must say. Test source sets are unaffected.

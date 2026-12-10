@@ -11,8 +11,7 @@ import kotlin.math.sqrt
 import kotlin.test.Test
 
 /**
- * Tests for [ShapeGeometry.strokeBounds] — the miter-aware stroke outset
- * introduced by issue #76.
+ * Tests for [ShapeGeometry.strokeBounds] — the miter-aware stroke outset.
  *
  * The fixture is a 90° miter chevron: MoveTo(0,10) → LineTo(10,0) → LineTo(20,10).
  * The apex sits at (10, 0); both legs are at 45°, so the interior angle between

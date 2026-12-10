@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 
 /**
  * Unit contracts for the pure shape/path geometry math now owned by
- * [ShapeGeometry] (issue #27 split): the Bézier ellipse approximation,
+ * [ShapeGeometry]: the Bézier ellipse approximation,
  * the sharp/rounded rect outlines, ellipse-radius mirroring, and the
  * bounds outset. These pin the collaborator independently of the
  * `BasicShapesProjectGeometry` dispatch that the existing
