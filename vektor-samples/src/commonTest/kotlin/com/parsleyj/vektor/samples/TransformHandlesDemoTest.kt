@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * Unit tests for the transform-handles maths and reducer: scaling about the opposite side, aspect
@@ -197,9 +198,9 @@ class TransformHandlesDemoTest {
         // The rect is 140 x 100 px on screen, so over its body a handle grabs within 25 px (2 x 12.5 units).
         val north = handleLocalPoint(RECT_BOUNDS, HandleKind.North)
         val beyond = reduceTransform(selected, event(SvgPointerKind.Down, Point(north.x, north.y + 13f), hit = rect), PHONE_VIEW)
-        assertTrue(beyond.gesture is TranslateGesture)
+        assertTranslating(beyond.gesture)
         val within = reduceTransform(selected, event(SvgPointerKind.Down, Point(north.x, north.y + 12f), hit = rect), PHONE_VIEW)
-        assertTrue(within.gesture is ResizeGesture)
+        assertResizing(within.gesture)
     }
 
     @Test
@@ -209,7 +210,29 @@ class TransformHandlesDemoTest {
         val tiny = Affine.translate(65f, 65f) * Affine.scale(TINY_SCALE, TINY_SCALE) * Affine.translate(-65f, -65f)
         val shrunk = initial.copy(edited = initial.edited.edit { doc -> doc.set(rect, Attributes.Transform, tiny) }).select(rect)
         val pressed = reduceTransform(shrunk, event(SvgPointerKind.Down, RECT_BODY, hit = rect), PHONE_VIEW)
-        assertTrue(pressed.gesture is TranslateGesture)
+        assertTranslating(pressed.gesture)
+    }
+
+    private fun assertTranslating(gesture: HandleGesture?) {
+        when (gesture) {
+            is TranslateGesture -> Unit
+
+            is ResizeGesture,
+            is RotateGesture,
+            null,
+            -> fail("expected a body drag but was $gesture")
+        }
+    }
+
+    private fun assertResizing(gesture: HandleGesture?) {
+        when (gesture) {
+            is ResizeGesture -> Unit
+
+            is TranslateGesture,
+            is RotateGesture,
+            null,
+            -> fail("expected a resize but was $gesture")
+        }
     }
 
     private fun event(

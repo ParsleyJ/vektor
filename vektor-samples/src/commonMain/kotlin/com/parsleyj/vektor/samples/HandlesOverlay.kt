@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -62,7 +63,8 @@ private const val MIN_SCREEN_DETERMINANT: Float = 1e-7f
 
 /**
  * Over the selected shape's body a handle grabs only within this fraction of the box's shorter screen
- * side, so on a shape shrunk below the slop the body stays grabbable.
+ * side, so on a shape shrunk below the slop the body stays grabbable. A zero-extent box (a collapsed
+ * axis) gets slop 0 over its body: its handles are then grabbed only from outside the shape.
  */
 private const val BODY_SLOP_FRACTION: Float = 0.25f
 
@@ -93,7 +95,8 @@ internal fun pickHandle(
     overBody: Boolean,
 ): HandleKind? {
     val toScreen = view.toScreen
-    if (abs(toScreen.a * toScreen.d - toScreen.b * toScreen.c) < MIN_SCREEN_DETERMINANT) {
+    val determinant = toScreen.a * toScreen.d - toScreen.b * toScreen.c
+    if (!determinant.isFinite() || abs(determinant) < MIN_SCREEN_DETERMINANT) {
         return null
     }
     val pointer = toScreen.apply(position)
@@ -165,8 +168,17 @@ private suspend fun PointerInputScope.consumeWhileDragging(dragging: State<() ->
         while (true) {
             val event = awaitPointerEvent()
             if (dragging.value()) {
-                event.changes.filter { change -> change.pressed }.forEach { change -> change.consume() }
+                consumePressed(event.changes)
             }
+        }
+    }
+}
+
+/** Consumes each pressed change in [changes]. */
+private fun consumePressed(changes: List<PointerInputChange>) {
+    for (change in changes) {
+        if (change.pressed) {
+            change.consume()
         }
     }
 }
