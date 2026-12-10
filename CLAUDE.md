@@ -31,7 +31,7 @@ List every sealed subtype explicitly in `when`; omit `else` so new subtypes requ
 
 ### Issue tracker
 
-Issues and PRDs live as GitHub issues in `ParsleyJ/vektor-svg`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and PRDs live as GitHub issues in `ParsleyJ/vektor`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
