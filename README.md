@@ -1,214 +1,240 @@
 # VeKTor
 
-A Kotlin Multiplatform SVG library for **Compose UI** and **off-screen
-rasterization** — Android, Desktop (JVM), iOS, Web (Wasm), and headless JVM.
+Render, edit, hit-test and drive SVG from Kotlin state in Compose Multiplatform:
+Android, Desktop, iOS, Web (Wasm) and headless JVM. VeKTor parses an SVG into an
+immutable document; you render it, change one attribute at a time, receive
+pointer events in document space, and replace any node with your own
+`@Composable`. There is no SMIL animation and no `<script>`.
 
-VeKTor parses an SVG into an immutable model you can **render in Compose**,
-**mutate one attribute at a time from app state** (no re-parsing), **rasterize to
-PNG bytes**, and **replace any node with your own `@Composable`** positioned and
-clipped to that node's place — *slot dispatch*, VeKTor's flagship feature.
+**Pre-release:** the API is still changing and there is no published artifact
+yet. Build from source, or use the sample app. See [CHANGELOG.md](CHANGELOG.md).
 
-> ⚠️ **Status: pre-release — not yet published.** There is no published
-> artifact or Maven coordinate yet. The snippets below describe the API
-> as it will ship. See [CHANGELOG.md](CHANGELOG.md).
+Platforms: Android, Desktop (JVM), iOS, Web (Wasm), headless JVM.
 
-## Quickstart — render an SVG in Compose
+- [Render SVG in Compose](#quickstart) on Android, Desktop, iOS and Wasm.
+- [Edit one attribute at a time](#edit-one-attribute-at-a-time), with no re-parse (`doc.set`).
+- [Pointer input and hit testing](#pointer-input-and-hit-testing): drag, handles, pan and zoom.
+- [Slots](#slots): replace any node with your own `@Composable`.
+- [Rasterize to PNG](#rasterize-to-png-headless) headlessly, with no Compose runtime.
+- **Tested against the standard.** Rendering is scored against the resvg test
+  suite's reference images (SSIM), and every supported SVG 1.1 requirement is catalogued and
+  tied to a test. See [docs/conformance/README.md](docs/conformance/README.md).
+
+## See it
+
+![A slider edits one attribute of the document; only that node changes.](docs/media/hero-2-edit.gif)
+
+*Editing: `doc.set` changes one attribute and the view updates, with no re-parse.*
+
+![Dragging a node and its handles, and panning and zooming the document.](docs/media/hero-3-pointer.gif)
+
+*Pointer input: events arrive in document space with the node under the pointer.*
+
+![A Compose button sitting where an SVG node was.](docs/media/hero-4-slots.gif)
+
+*Slots: a native composable placed, transformed and clipped to a node's place.*
+
+## Quickstart
 
 ```kotlin
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.compose.Vektor
-import com.parsleyj.vektor.core.SvgDocument
 
 @Composable
 fun Logo(svg: String) {
-    // VektorParser.parse(...) is suspend; do it off the composition with produceState.
-    val doc by produceState<SvgDocument?>(initialValue = null, svg) {
-        value = VektorParser.parse(svg).doc
-    }
-    doc?.let { Vektor(it, modifier = Modifier.size(120.dp)) }
+    Vektor(svg = svg, modifier = Modifier.size(120.dp))
 }
 ```
 
-## The four library modules
+`Vektor(svg: String, ...)` parses on the first composition and again when the
+string changes, and draws nothing until the parse completes. When you want to
+edit the document, parse it yourself and keep the `SvgDocument` in state:
+
+```kotlin
+val doc: SvgDocument = VektorParser.parse(svgXml).doc // suspend; also returns .issues
+Vektor(document = doc)
+```
+
+`VektorParser` is in `com.parsleyj.vektor`, `SvgDocument` in
+`com.parsleyj.vektor.core.model`.
+
+## Modules
 
 | Module | Use it for | Compose runtime? |
 |---|---|---|
-| **`:vektor-core`** | The immutable model + pure pipeline: parsed node types, the `doc.set(...)` mutation API, style cascade, projection, and the `AssetResolver` contract. | No |
-| **`:vektor-parser`** | `VektorParser.parse(xml)` → `SvgDocument` (+ collected issues). | No |
-| **`:vektor-render`** | The Compose-canvas renderer **and** headless `VektorRasterizer.rasterize` / `rasterizeToPng` — usable from a plain `main()`. | No (Skia, not Compose runtime) |
-| **`:vektor-compose`** | The `@Composable Vektor(...)` and **slot dispatch** (`SlotResolver` / `SlotInfo`). | Yes |
+| `:vektor-core` | The immutable model and pure pipeline: node types, style cascade, projection, hit testing, the `AssetResolver` contract. | No |
+| `:vektor-build` | Building documents in code (`Build.document { ... }`) and editing them: `set`, `get`, `append`, `remove`, `replace`. | No |
+| `:vektor-parser` | `VektorParser.parse(xml)` returning an `SvgDocument` and the collected issues. | No |
+| `:vektor-render` | The canvas renderer and headless `VektorRasterizer.rasterize` / `rasterizeToPng`. Depends on `:vektor-core` and `:vektor-parser`. | No (Skia, not the Compose runtime) |
+| `:vektor-compose` | `@Composable Vektor(...)`, slots, pointer input. Depends on `:vektor-render`. | Yes |
 
-For an on-screen Compose app, depend on **`:vektor-compose`** (it brings the rest).
-For a server/build-time rasterize pipeline, depend on **`:vektor-render`** only and
-skip the Compose runtime entirely.
+`:vektor-compose` does not expose `:vektor-build`, so an app that calls `doc.set`
+adds both. For a server or build-time rasterize pipeline, use `:vektor-render`
+and skip the Compose runtime.
+
+The rest of the repo: `:vektor-samples` (one shared Compose `App()`),
+`:androidApp`, `:desktopApp` and `:webApp` (thin hosts for it), `iosApp/` (an
+Xcode project), plus `:vektor-conformance`, `:vektor-konsist`,
+`:vektor-test-support` and `:vektor-build-ksp` for tests and code generation.
 
 ## Run the example catalog
 
-`:vektor-samples` ships a browsable catalog — one screen per supported SVG
-feature (shapes, gradients, masks, markers, filters, slot dispatch, …) plus
-interactive mutation demos. It is a single shared Compose `App()`; every
-platform app is just a thin host for it:
+`:vektor-samples` is a browsable catalog: one screen per supported SVG feature,
+plus interactive demos (editing, drag and drop, handles, pan and zoom, slots).
 
 ```bash
-./gradlew :desktopApp:run          # Desktop (JVM) — fastest way to explore
+./gradlew :desktopApp:run          # Desktop (JVM), the fastest way to explore
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
 # Android: run the :androidApp configuration from Android Studio
 # iOS: open iosApp/ in Xcode (it builds :vektor-samples via a Run Script phase)
 ```
 
 The catalog source (`vektor-samples/src/commonMain/.../samples/Catalog.kt`) is
-also the quickest working example of most APIs described below.
+also the quickest working example of most APIs below.
 
-## Mutation — drive one attribute from app state
+## Edit one attribute at a time
 
-`doc.set(...)` returns a **new** document in `O(depth-of-node)`, sharing structure
-with the old one — so a slider can drive an attribute at 60fps without re-parsing.
+`doc.set(...)` returns a **new** document in `O(depth-of-node)`, sharing
+structure with the old one, so a slider can drive an attribute every frame
+without re-parsing. `set` and `get` live in `:vektor-build`.
 
 ```kotlin
-import com.parsleyj.vektor.core.*
+import com.parsleyj.vektor.set
+import com.parsleyj.vektor.core.model.SvgCircle
 
-// Update the radius of the node with id="knob" directly by its SVG id.
-val next = doc.set("knob", SvgCircle.R, sliderValue)
-// `next` is a new SvgDocument; hand it to Vektor(next) to re-render.
-// (throws IllegalArgumentException if no element with that id exists)
+// Update the radius of the node with id="knob". Throws IllegalArgumentException
+// if no element has that id, or if it is not a circle.
+val next: SvgDocument = doc.set("knob", SvgCircle.R, sliderValue)
+Vektor(document = next)
 ```
 
-Each node type exposes typed attribute lenses (`SvgCircle.R`, `SvgRect.X`,
-`SvgRect.Width`, …). There is also `doc.get(id, attr)`, `doc.append(...)`,
-`doc.remove(...)`, and `doc.replace(...)` — all pure functions.
+Each node type exposes typed attributes (`SvgCircle.R`, `SvgCircle.Cx`, ...).
+`doc.get(id, attr)`, `doc.append(...)`, `doc.remove(...)` and `doc.replace(...)`
+are pure functions too. To drive an edit from a Compose animation, see
+[docs/recipes/animated-dash-reveal.md](docs/recipes/animated-dash-reveal.md).
 
-## Data attributes — template metadata on every node
+### Data attributes
 
-Every parsed node keeps its `data-*` attributes as `SvgNode.data` (`<tspan>`, `<stop>` and filter primitives are not nodes, so theirs are dropped): an immutable
-map keyed **without** the `data-` prefix and case-preserved (`data-page="2"`
-becomes `data["page"] == "2"`). Read it directly on a node, or through the
-same lens API as every other attribute — `doc.get(id, attr)` /
-`doc.set(id, attr, value)` — with `Attributes.data(name)` for one entry
-(`set(..., null)` removes it) and `Attributes.Data` for the whole map:
+Every parsed node keeps its `data-*` attributes as `SvgNode.data`, keyed without
+the `data-` prefix (`data-page="2"` is `data["page"] == "2"`). `<tspan>`, `<stop>`
+and filter primitives are not nodes, so theirs are dropped. Read and edit them
+with the same `get` / `set`, through `Attributes.data(name)`:
 
 ```kotlin
 import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.get
 import com.parsleyj.vektor.set
 
-val page: String? = doc.get("photo-main", Attributes.data("page"))   // "1" or null
-val next = doc.set("color-bg", Attributes.data("theme"), "light")    // swap one value, no re-parse
+val page: String? = doc.get("photo-main", Attributes.data("page"))
+val next: SvgDocument = doc.set("color-bg", Attributes.data("theme"), "light")
 ```
 
-Templates usually tag their editable parts by id convention (`photo-…`,
-`text-…`, `color-…`) and carry the metadata in `data-*`; swap a value with
-`set()` and hand the new document back to `Vektor(next)`. A working end-to-end
-example — parse, read the data map, swap text/colour/photo via `set()`,
-rasterize — is `TemplateSmokeTest` in `vektor-render` jvmTest. CSS `[data-x]`
-selectors are resolved at parse time, so a post-parse data edit does not
-restyle.
+`set(..., null)` removes an entry. CSS `[data-x]` selectors are resolved at parse
+time, so a later data edit does not restyle. `TemplateSmokeTest` in
+`vektor-render` jvmTest is a working parse, edit and rasterize example.
 
-## Slot dispatch — put a native composable at an SVG node's place
+## Pointer input and hit testing
 
-Match any node and return a `@Composable`; VeKTor positions, transforms, and clips
+Pass `onPointerEvent` to `Vektor` to receive down, move, up, cancel and scroll
+events. `position` is in document user space and `hit` is the `NodeId` of the
+topmost painted node, or `null`. A press captures the node it landed on until
+release. Details: [ADR-0032](docs/adr/0032-hit-testing-semantics.md) (hit testing)
+and [ADR-0033](docs/adr/0033-pointer-dispatch-capture-and-coordinates.md)
+(dispatch and capture).
+
+```kotlin
+import com.parsleyj.vektor.compose.SvgPointerKind
+import com.parsleyj.vektor.core.model.SvgCircle
+import com.parsleyj.vektor.set
+
+var doc: SvgDocument by remember { mutableStateOf(initial) }
+var isDragging: Boolean by remember { mutableStateOf(false) }
+
+Vektor(
+    document = doc,
+    onPointerEvent = { event ->
+        when (event.kind) {
+            SvgPointerKind.Down -> {
+                isDragging = event.hit != null && event.hit == doc.getElementById("knob")?.nodeId
+            }
+            SvgPointerKind.Move -> {
+                if (isDragging) {
+                    doc = doc
+                        .set("knob", SvgCircle.Cx, event.position.x)
+                        .set("knob", SvgCircle.Cy, event.position.y)
+                }
+            }
+            SvgPointerKind.Up,
+            SvgPointerKind.Cancel,
+            -> {
+                isDragging = false
+            }
+            SvgPointerKind.Scroll -> Unit
+        }
+    },
+)
+```
+
+Outside Compose, `List<Renderable>.hitTest(point)` and `hitTestAll(point)` in
+`:vektor-core` run the same test on a projected tree. The samples include drag
+and drop, transform handles and pan and zoom built on this.
+
+## Slots
+
+Match any node and return a `@Composable`; VeKTor positions, transforms and clips
 it to that node's bounds. The replaced subtree is not drawn.
 
 ```kotlin
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.slotResolver
 
-Vektor(
-    document = doc,
-    slotResolver = { node ->
+val resolver: SlotResolver = remember {
+    slotResolver { node ->
         if (node.id == "cta") {
-            { _ /* SlotInfo */ ->
-                Button(onClick = ::checkout, modifier = Modifier.fillMaxSize()) {
+            { _ ->
+                Button(onClick = onCheckout, modifier = Modifier.fillMaxSize()) {
                     Text("Buy now")
                 }
             }
         } else {
             null
         }
-    },
-)
+    }
+}
+
+Vektor(document = doc, slotResolver = resolver)
 ```
 
 The composable receives a `SlotInfo(bounds, ctm, node)` if it needs the node's
-geometry. Pointer input, recomposition, and nested `Vektor(...)` all work inside a
-slot.
+geometry. Slot placement supports translate, scale and rotation; a skew on an
+ancestor transform is dropped and reported as a `Warning` through `onIssue`.
 
-## Rasterize — SVG to PNG bytes (no Compose runtime)
+## Rasterize to PNG, headless
+
+No Compose runtime is needed; `:vektor-render` is enough.
 
 ```kotlin
 import androidx.compose.ui.unit.IntSize
 import com.parsleyj.vektor.VektorParser
 import com.parsleyj.vektor.VektorRasterizer
 
+// Both calls are suspend functions.
 val png: ByteArray = VektorRasterizer.rasterizeToPng(VektorParser.parse(svgXml).doc, IntSize(256, 256))
 ```
 
-There is also `VektorRasterizer.rasterize(...)` returning an `ImageBitmap`. The headless path honors
-the document's own `preserveAspectRatio`; `rasterize` deliberately **ignores slot
-dispatch** (slots are a Compose-runtime feature).
+`VektorRasterizer.rasterize(...)` returns a `RasterizeResult`, and
+`rasterizeSvg(xml, size)` parses and rasterizes in one call. The headless path
+honors the document's `preserveAspectRatio` and ignores slots, which need the
+Compose runtime.
 
-## Asset loading — `<image href="...">`
-
-The built-in resolver handles `data:` URIs only. For `https://`, `file://`, or
-platform resources, supply your own `AssetResolver` and `chain` it:
-
-```kotlin
-import com.parsleyj.vektor.core.DataUriAssetResolver
-import com.parsleyj.vektor.core.chain
-
-Vektor(doc, assetResolver = DataUriAssetResolver().chain(MyHttpResolver()))
-```
-
-Complete, runnable `AssetResolver` recipes per platform:
-
-- [Android (Coil)](docs/recipes/asset-loading-android-coil.md)
-- [Desktop (URLConnection)](docs/recipes/asset-loading-desktop-urlconnection.md)
-- [iOS (NSURLSession)](docs/recipes/asset-loading-ios-nsurlsession.md)
-- [Web (fetch)](docs/recipes/asset-loading-web-fetch.md)
-- [Headless JVM (URLConnection)](docs/recipes/asset-loading-headless-jvm-urlconnection.md)
-
-Animation recipes:
-
-- [Animated dash reveal — self-drawing path via `strokeDashOffset`](docs/recipes/animated-dash-reveal.md)
-
-## Fonts — app-supplied font families
-
-Text renders in a named `font-family` only if the app supplies that family.
-Pass a `FontResolver` to `Vektor()` / `rememberSvgPainter`, or to the headless
-`VektorRasterizer.rasterize` / `rasterizeToPng` (the parameter sits right after
-`assetResolver`). `fontResolverOf(mapOf("Brand Sans" to family))` covers the
-common case — a map from family name to a Compose `FontFamily`, matched
-trimmed and case-insensitively:
-
-```kotlin
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.platform.Font
-import com.parsleyj.vektor.VektorRasterizer
-import com.parsleyj.vektor.fontResolverOf
-import java.nio.file.Files
-
-// Headless JVM/Skiko: load bundled font bytes once, one identity per file.
-val brand = FontFamily(Font(identity = "BrandSans.ttf", data = Files.readAllBytes(path)))
-val png: ByteArray = VektorRasterizer.rasterizeToPng(doc, size, fontResolver = fontResolverOf(mapOf("Brand Sans" to brand)))
-```
-
-At draw time the declared `font-family` list is walked **in order**, each entry
-tried against the resolver first and then, for a generic keyword (`serif`,
-`sans-serif`, `monospace`, `cursive` — an app can even pin `sans-serif` to a
-bundled face), against the matching Compose generic. The first hit wins, so a
-generic ends the walk; if nothing matches the platform default is used. When a
-named family does not resolve and the run ends up on a generic or the default
-face, VeKTor reports one prepare-time `Warning` per declaration through
-`onIssue`. Without a `fontResolver` the list is still walked: named families
-are skipped until the first generic keyword, and no issues are reported. Use
-blocking fonts only (bytes, files, resources) — downloadable/web fonts are not
-awaited. There is no system-font lookup by name and no `@font-face` support.
+More: [asset loading](docs/assets.md) for `<image href>` beyond `data:` URIs,
+[fonts](docs/fonts.md) for app-supplied font families, and
+[performance targets](docs/perf-baseline.md).
 
 ## SVG feature support
 
@@ -236,7 +262,7 @@ awaited. There is no system-font lookup by name and no `@font-face` support.
 | CSS | the `<style>` element + selector cascade (type/class/id/attribute/pseudo, specificity) — on by default |
 | Conditional | `<switch>` + `requiredFeatures` / `requiredExtensions` / `systemLanguage` |
 | Text on a path | `<textPath>` (`startOffset`, `href`) and `<tref>` |
-| Hyperlinks | `<a>` parsed as a transparent group (link activation not yet surfaced) |
+| Hyperlinks | `<a>` parsed as a transparent group that keeps its `href`; activation is reported through `onLinkActivate` on `Vektor` |
 | Tiny 1.2 extras | `<view>`, `<solidColor>`, `vector-effect="non-scaling-stroke"`, `viewport-fill` |
 
 **Not currently supported** (parsed-but-ignored or dropped per `UnknownPolicy`):
@@ -245,44 +271,20 @@ variable fonts, system-font lookup by family name and `@font-face` / web
 (downloadable) fonts — supply a `FontResolver` for named families instead —
 ICC color profiles, `<cursor>`, external stylesheet files,
 filter primitives outside the set above (dropped at parse time with an Info
-issue), and `<a>` link *activation* (the element itself parses — only the
-interaction is deferred).
-
-## Performance targets
-
-Soft performance targets (verified manually, not CI-gated — see
-[docs/perf-baseline.md](docs/perf-baseline.md)) on a 100-node document:
-
-| Operation | Target |
-|---|---|
-| `renderTree` | ≤ 8 ms |
-| `toCanvas` | ≤ 4 ms |
-| `VektorRasterizer.draw` | ≤ 4 ms / frame |
-| `rasterize` 256×256 | ≤ 50 ms (JVM headless) |
-| Working set | ≤ 256 KB / typical doc |
-
-Baseline devices: Pixel 7, M1 MacBook, iPhone 13. Cross-platform rendering is held
-to a per-surface SSIM ≥ 90 bar (±5 for text-heavy content), not byte-identical
-output. See the resvg acceptance report under
-`vektor-render/build/reports/vektor/` after running `:vektor-render:jvmTest`.
+issue).
 
 ## For maintainers
 
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — modules, the parse → model →
-  projection → render pipeline, and the cross-cutting mechanisms.
-- [`docs/adding-a-feature.md`](docs/adding-a-feature.md) — the checklist for
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): modules, the parse, model, projection
+  and render pipeline, and the cross-cutting mechanisms.
+- [`docs/adding-a-feature.md`](docs/adding-a-feature.md): the checklist for
   adding an SVG element or presentation attribute.
-- [`docs/testing-map.md`](docs/testing-map.md) — which test suite guards which
+- [`docs/testing-map.md`](docs/testing-map.md): which test suite guards which
   kind of change (resvg parity, Chromium-oracle corpora, unit tests).
-- [`docs/filters.md`](docs/filters.md) — the filter primitive × platform status
+- [`docs/filters.md`](docs/filters.md): the filter primitive by platform status
   table; the one stage with two backends and known Android gaps.
-- [`CONTEXT.md`](CONTEXT.md) — domain glossary; [`docs/adr/`](docs/adr/) — the
-  decision log.
-
-> `CLAUDE.md` and `docs/agents/` configure AI-agent workflows used to develop
-> this repo (issue conventions, style rules for agents). Human contributors can
-> skim them for the style rules but are not required to follow the agent
-> process.
+- [`CONTEXT.md`](CONTEXT.md) is the domain glossary; [`docs/adr/`](docs/adr/) is
+  the decision log. Code style rules are in [`docs/talkative-code.md`](docs/talkative-code.md).
 
 ## Migration from the POC
 
