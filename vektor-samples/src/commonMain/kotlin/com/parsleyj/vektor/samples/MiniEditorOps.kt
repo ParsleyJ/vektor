@@ -49,7 +49,7 @@ internal fun addShapeAt(
     return commitState(next)
 }
 
-/** Removes the selected shape and its handles. Does nothing with no selection. */
+/** Removes the selected shape. Does nothing with no selection. */
 internal fun deleteSelected(state: MiniEditorState): MiniEditorState {
     val id = state.transform.selected ?: return state
     val cleared = state.transform.select(null)

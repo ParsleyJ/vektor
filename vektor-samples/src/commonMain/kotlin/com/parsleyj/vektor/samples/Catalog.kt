@@ -555,8 +555,9 @@ internal object Catalog {
                         CustomExample(
                             title = "Transform handles",
                             description =
-                                "Select a shape to get eight resize handles and a rotate handle drawn in the same " +
-                                    "document. Corners scale about the opposite corner (shift keeps the aspect), " +
+                                "Select a shape to get eight resize handles and a rotate handle drawn by a " +
+                                    "Compose overlay in screen space, outside the document. Corners scale about " +
+                                    "the opposite corner (shift keeps the aspect), " +
                                     "edges stretch one axis, the round handle rotates about the centre, and the body " +
                                     "moves the shape; each gesture writes one transform matrix.",
                             content = { TransformHandlesDemo() },

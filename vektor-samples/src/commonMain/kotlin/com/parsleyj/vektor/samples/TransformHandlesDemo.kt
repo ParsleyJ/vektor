@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.parsleyj.vektor.Build
-import com.parsleyj.vektor.append
 import com.parsleyj.vektor.build.color
 import com.parsleyj.vektor.compose.SvgPointerEvent
 import com.parsleyj.vektor.compose.SvgPointerKind
@@ -25,7 +24,6 @@ import com.parsleyj.vektor.core.model.SvgNode
 import com.parsleyj.vektor.core.paint.Paint
 import com.parsleyj.vektor.core.style.Style
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.remove
 import com.parsleyj.vektor.set
 import kotlinx.collections.immutable.persistentListOf
 
@@ -87,14 +85,14 @@ internal data class RotateGesture(
 ) : HandleGesture
 
 /**
- * The transform-handles state: the edited document, the editable shapes, the selected shape, its
- * handle nodes (in paint order, on top of the shapes) and the gesture in progress.
+ * The transform-handles state: the edited document, the editable shapes, the selected shape and the
+ * gesture in progress. The handles are not part of the document: the overlay draws them from the
+ * selected shape's matrix.
  */
 internal data class TransformState(
     val edited: EditedDocument,
     val shapes: List<HandleShape>,
     val selected: NodeId?,
-    val handles: List<HandleNode>,
     val gesture: HandleGesture?,
 )
 
@@ -139,22 +137,22 @@ internal fun buildTransformState(): TransformState {
         edited = EditedDocument(previous = doc, current = doc),
         shapes = shapes,
         selected = null,
-        handles = emptyList(),
         gesture = null,
     )
 }
 
 /**
- * Pure reducer for the transform demo: a press on a handle starts a resize or rotate, a press on a
- * shape selects it and starts a body drag, and a press on empty space deselects. A move of the
- * pressed pointer writes the shape's matrix and places its handles; a release ends the gesture.
+ * Pure reducer for the transform demo: a press within [view]'s slop of a handle starts a resize or
+ * rotate, a press on a shape selects it and starts a body drag, and a press on empty space deselects.
+ * A move of the pressed pointer writes the shape's matrix; a release ends the gesture.
  */
 internal fun reduceTransform(
     state: TransformState,
     event: SvgPointerEvent,
+    view: HandleView,
 ): TransformState =
     when (event.kind) {
-        SvgPointerKind.Down -> pressTransform(state, event)
+        SvgPointerKind.Down -> pressTransform(state, event, view)
         SvgPointerKind.Move -> moveTransform(state, event)
         SvgPointerKind.Up, SvgPointerKind.Cancel -> releaseTransform(state, event)
         SvgPointerKind.Scroll -> state
@@ -164,10 +162,11 @@ internal fun reduceTransform(
 private fun pressTransform(
     state: TransformState,
     event: SvgPointerEvent,
+    view: HandleView,
 ): TransformState {
-    val handle = state.handles.firstOrNull { it.node.nodeId == event.hit }
+    val handle = pickHandle(state, view, event.position, overBody = event.hit != null && event.hit == state.selected)
     if (handle != null) {
-        return startHandle(state, handle.kind, event)
+        return startHandle(state, handle, event)
     }
     val shape = state.shapes.firstOrNull { it.nodeId == event.hit }
     if (shape == null) {
@@ -217,7 +216,7 @@ private fun startHandle(
 
 /**
  * Applies the pressed pointer's move: the gesture's matrix function gives the shape's new matrix,
- * and [placeShape] writes it together with the handles. Other pointers and hover are ignored.
+ * which is written to the shape. Other pointers and hover are ignored.
  */
 private fun moveTransform(
     state: TransformState,
@@ -241,27 +240,7 @@ private fun moveTransform(
                 rotatedMatrix(gesture.startMatrix, gesture.centre, gesture.startPointer, event.position)
             }
         }
-    return placeShape(state, gesture.nodeId, matrix)
-}
-
-/**
- * Writes [matrix] to the shape [nodeId] and moves each of its handles to where the new matrix puts
- * them. Only those ten nodes change; the rest of the document keeps its instances.
- */
-private fun placeShape(
-    state: TransformState,
-    nodeId: NodeId,
-    matrix: Affine,
-): TransformState {
-    val bounds = boundsOf(state, nodeId)
-    val edited =
-        state.edited.edit { doc ->
-            val moved = doc.set(nodeId, Attributes.Transform, matrix)
-            state.handles.fold(moved) { acc, handle ->
-                acc.set(handle.node.nodeId, Attributes.Transform, handleTransform(matrix, bounds, handle.kind))
-            }
-        }
-    return state.copy(edited = edited)
+    return state.copy(edited = state.edited.edit { doc -> doc.set(gesture.nodeId, Attributes.Transform, matrix) })
 }
 
 /** Ends the gesture of [event]'s pointer; other pointers are ignored. */
@@ -276,50 +255,32 @@ private fun releaseTransform(
     return state.copy(gesture = null)
 }
 
-/**
- * Selects [next] (or none): the old handles are removed and, for a shape, a fresh handle set is
- * appended on top of the document at that shape's current matrix.
- */
-internal fun TransformState.select(next: NodeId?): TransformState {
-    val shape = shapes.firstOrNull { it.nodeId == next }
-    val matrix: Affine =
-        if (shape == null) {
-            Affine.identity()
-        } else {
-            edited.current.get(shape.nodeId, Attributes.Transform)
-        }
-    val fresh: List<HandleNode> =
-        if (shape == null) {
-            emptyList()
-        } else {
-            selectionHandles(shape.bounds, matrix)
-        }
-    val rootId = edited.current.root.nodeId
-    val updated =
-        edited.edit { doc ->
-            val cleared = handles.fold(doc) { acc, handle -> acc.remove(handle.node.nodeId) }
-            fresh.fold(cleared) { acc, handle -> acc.append(rootId, handle.node) }
-        }
-    return copy(edited = updated, selected = shape?.nodeId, handles = fresh, gesture = null)
-}
+/** Selects [next], or nothing when [next] is not an editable shape; the document is untouched. */
+internal fun TransformState.select(next: NodeId?): TransformState =
+    copy(selected = shapes.firstOrNull { it.nodeId == next }?.nodeId, gesture = null)
 
 /** The untransformed box of the shape [nodeId]; the shape must be one of [TransformState.shapes]. */
-private fun boundsOf(
+internal fun boundsOf(
     state: TransformState,
     nodeId: NodeId,
 ): Rect = requireNotNull(state.shapes.firstOrNull { it.nodeId == nodeId }) { "no editable shape with id $nodeId" }.bounds
 
 /**
- * **Transform handles** demo: selecting a shape shows eight resize handles and a rotate handle as
- * SVG nodes of the same document. Each gesture writes one transform matrix to the shape and moves
- * its handle nodes; the matrix maths lives in pure, tested functions.
+ * **Transform handles** demo: selecting a shape shows eight resize handles and a rotate handle drawn
+ * by a Compose overlay in screen space, outside the document. Each gesture writes one transform matrix
+ * to the shape; the matrix maths lives in pure, tested functions.
  */
 @Composable
 internal fun TransformHandlesDemo() {
     var state by remember { mutableStateOf(buildTransformState()) }
     val doc: SvgDocument = state.edited.current
     Column(verticalArrangement = Arrangement.spacedBy(REACTIVE_CONTROL_GAP_DP.dp)) {
-        ReactiveCanvas(doc = doc, onPointerEvent = { event -> state = reduceTransform(state, event) })
+        HandlesCanvas(
+            doc = doc,
+            transform = state,
+            isDragging = { state.gesture != null },
+            onPointerEvent = { event, view -> state = reduceTransform(state, event, view) },
+        )
         Text(text = TRANSFORM_HINT, style = MaterialTheme.typography.bodySmall)
         SvgSourceBox(doc)
     }

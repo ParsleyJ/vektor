@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,13 +70,15 @@ internal fun SvgDocument.sharedNodeCount(previous: SvgDocument): Int {
 
 /**
  * The shared canvas frame of the reactive demos, drawing [doc] at a fixed height. [onPointerEvent]
- * receives the pointer input over the document when given (the editable demos use it).
+ * receives the pointer input over the document when given (the editable demos use it). [overlay] is
+ * drawn on top of the document in the same box; it should not take pointer input, so events reach [doc].
  */
 @Composable
 internal fun ReactiveCanvas(
     doc: SvgDocument,
     modifier: Modifier = Modifier.fillMaxWidth(),
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
+    overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(
         modifier =
@@ -85,6 +88,7 @@ internal fun ReactiveCanvas(
         contentAlignment = Alignment.Center,
     ) {
         Vektor(document = doc, modifier = Modifier.fillMaxSize(), onPointerEvent = onPointerEvent)
+        overlay()
     }
 }
 

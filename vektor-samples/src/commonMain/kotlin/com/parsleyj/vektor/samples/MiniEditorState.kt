@@ -6,7 +6,6 @@ import com.parsleyj.vektor.core.model.Attributes
 import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgDocument
 import com.parsleyj.vektor.get
-import com.parsleyj.vektor.remove
 
 /** The two kinds of shape the mini editor draws; a duplicate is rebuilt as the same kind. */
 internal enum class EditorShapeKind {
@@ -15,8 +14,8 @@ internal enum class EditorShapeKind {
 }
 
 /**
- * One undo point: the document without its selection handles, the shapes it holds and their kinds.
- * Handles are left out because they follow the selection, which undo restores separately.
+ * One undo point: the document, the shapes it holds and their kinds. The selection is not part of it;
+ * undo restores it separately.
  */
 internal data class EditorSnapshot(
     val content: SvgDocument,
@@ -64,13 +63,14 @@ internal fun initialMiniEditorState(): MiniEditorState {
 internal fun reduceMiniEditor(
     state: MiniEditorState,
     event: SvgPointerEvent,
+    view: HandleView,
 ): MiniEditorState {
     val armed = state.armed
     if (event.kind == SvgPointerKind.Down && armed != null && event.hit == null) {
         return addShapeAt(state, armed, event.position)
     }
     val gesture = state.transform.gesture
-    val next = state.copy(transform = reduceTransform(state.transform, event))
+    val next = state.copy(transform = reduceTransform(state.transform, event, view))
     if (gesture == null || next.transform.gesture != null) {
         return next
     }
@@ -109,17 +109,13 @@ internal fun redoEditor(state: MiniEditorState): MiniEditorState =
 /** Records the current document as a new history entry. */
 internal fun commitState(state: MiniEditorState): MiniEditorState = state.copy(history = state.history.push(snapshotOf(state)))
 
-/** The current document without its handles, with the shapes and kinds that go with it. */
-private fun snapshotOf(state: MiniEditorState): EditorSnapshot {
-    val transform = state.transform
-    val content =
-        transform.handles.fold(transform.edited.current) { acc, handle -> acc.remove(handle.node.nodeId) }
-    return EditorSnapshot(content = content, shapes = transform.shapes, kinds = state.kinds)
-}
+/** The current document with the shapes and kinds that go with it. */
+private fun snapshotOf(state: MiniEditorState): EditorSnapshot =
+    EditorSnapshot(content = state.transform.edited.current, shapes = state.transform.shapes, kinds = state.kinds)
 
 /**
  * Puts [history]'s present snapshot on screen. The selection is re-applied when its shape survived,
- * which re-appends its handles at the shape's restored matrix.
+ * so its handles follow the shape's restored matrix.
  */
 private fun restoreSnapshot(
     state: MiniEditorState,
@@ -132,7 +128,6 @@ private fun restoreSnapshot(
             edited = EditedDocument(previous = state.transform.edited.current, current = snapshot.content),
             shapes = snapshot.shapes,
             selected = null,
-            handles = emptyList(),
             gesture = null,
         )
     val restored =

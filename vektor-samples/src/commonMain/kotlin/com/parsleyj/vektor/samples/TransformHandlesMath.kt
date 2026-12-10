@@ -6,7 +6,11 @@ import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.math.abs
 import kotlin.math.atan2
 
-/** Distance from the top edge of a selection box up to its rotate handle, in the shape's own units. */
+/**
+ * Distance from the top edge of a selection box up to its rotate handle, in the shape's own units. The
+ * on-screen distance therefore scales with the shape's matrix and the zoom; on a very small shape the
+ * rotate handle can fall inside the North handle's slop, and the nearer of the two wins.
+ */
 internal const val ROTATE_HANDLE_OFFSET: Float = 20f
 
 /** Smallest magnitude a resize factor may take, so a resized matrix never becomes singular. */
@@ -74,16 +78,6 @@ internal fun handleLocalPoint(
         return Point(top.x, top.y - ROTATE_HANDLE_OFFSET)
     }
     return edgePoint(bounds, kind.xSign, kind.ySign)
-}
-
-/** Document-space position of [kind]'s handle when the shape carries [matrix]. */
-internal fun handleTransform(
-    matrix: Affine,
-    bounds: Rect,
-    kind: HandleKind,
-): Affine {
-    val position = matrix.apply(handleLocalPoint(bounds, kind))
-    return Affine.translate(position.x, position.y)
 }
 
 /**
