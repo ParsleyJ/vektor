@@ -136,9 +136,9 @@ public fun skewY(radians: Float) {
  * Intent: cover transforms the named setters cannot express.
  * Behaviour: post-multiplies `Affine.matrix(a, b, c, d, e, f)` onto the
  * running transform, taking the six components as-is in SVG order. No
- * validation or decomposition is performed — a degenerate (non-invertible)
- * matrix is accepted here and only fails if a later stage inverts it.
- * Returns nothing.
+ * validation or decomposition is performed — a singular matrix makes
+ * inversion throw `ArithmeticException` in `Affine.inverse()`, and later
+ * stages may also drop or ignore the node. Returns nothing.
  */
 context(scope: TransformScope)
 public fun matrix(

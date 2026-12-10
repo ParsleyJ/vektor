@@ -26,7 +26,13 @@ class HttpAssetResolver : AssetResolver {
         val url = NSURL.URLWithString(href) ?: return null
         return suspendCancellableCoroutine { cont ->
             val task = NSURLSession.sharedSession.dataTaskWithURL(url) { data, _, error ->
-                cont.resume(if (error != null || data == null) null else data.toByteArray())
+                cont.resume(
+                    if (error != null || data == null) {
+                        null
+                    } else {
+                        data.toByteArray()
+                    },
+                )
             }
             cont.invokeOnCancellation { task.cancel() }
             task.resume()

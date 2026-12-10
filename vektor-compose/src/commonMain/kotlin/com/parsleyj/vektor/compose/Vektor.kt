@@ -91,7 +91,8 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *
  * Threading: this composable creates no background dispatcher.
  * [onPointerEvent] and `onLinkActivate` fire from its pointer handling
- * on the composition (main) thread, and [onIssue] from the
+ * on the composition (main) thread, and [onIssue] both synchronously
+ * during composition (slot collection via `collectSlots`) and from the
  * composition-coroutine work it launches — treat all three as
  * main-thread callbacks: keep them non-blocking, and marshal any
  * background work yourself. The [document] itself is immutable (see
@@ -497,13 +498,12 @@ public fun Vektor(
  * - With `strict = false` (the default), parse errors produce a best-effort partial
  *   document; malformed markup renders partially rather than failing. Set
  *   `strict = true` to throw [IllegalArgumentException] on the first parse error.
- *   Verified behaviour: the parse runs inside the [produceState] producer
- *   coroutine below (`VektorParser.parse(...)` in the producer block), not
- *   during composition. This composable catches nothing, so the exception
- *   surfaces as an uncaught failure of that producer coroutine — it is
- *   *not* delivered to a composition error boundary — and no parse result
- *   is produced for that input. Hosts that need the failure as data should
- *   parse with [VektorParser.parse] themselves instead of using this overload.
+ *   The throw happens in the [produceState] producer coroutine, not during
+ *   composition: it is uncaught there and can fail the host's composition
+ *   (the Recomposer's effect job is not supervised), so it is not a
+ *   recoverable parse result — no document is produced for that input.
+ *   Hosts that need the failure as data should parse with
+ *   [VektorParser.parse] themselves instead of using this overload.
  *
  * @param svg the SVG source markup to parse and render.
  * @param modifier applied to the outer container; see [Vektor] document overload.

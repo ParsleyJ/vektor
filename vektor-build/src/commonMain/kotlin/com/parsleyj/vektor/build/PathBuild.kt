@@ -62,7 +62,7 @@ public fun moveTo(
  * Intent: add one straight segment inside `path { ... }`.
  * Behaviour: appends a [PathCommand.LineTo] with the absolute endpoint
  * ([x], [y]) in the path's local space; the segment starts at the current
- * point (the last move/line/curve endpoint, or the subpath start after
+ * point (the last move/line/curve/arc endpoint, or the subpath start after
  * [close]). Returns nothing.
  */
 context(scope: PathScope)

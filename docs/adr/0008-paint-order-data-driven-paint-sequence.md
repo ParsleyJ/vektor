@@ -57,7 +57,11 @@ with an exhaustive `when (slot)` expression:
 for (slot in paintOrder) {
     when (slot) {
         PaintOrderSlot.FILL    -> paintPath(path, fill, Fill)
-        PaintOrderSlot.STROKE  -> if (stroke != null) paintPath(path, stroke.paint, stroke.toComposeStroke())
+        PaintOrderSlot.STROKE  -> {
+            if (stroke != null) {
+                paintPath(path, stroke.paint, stroke.toComposeStroke())
+            }
+        }
         PaintOrderSlot.MARKERS -> { /* inert — PAI-9 */ }
     }
 }

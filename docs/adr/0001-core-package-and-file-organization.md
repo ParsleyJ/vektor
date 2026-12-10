@@ -100,8 +100,7 @@ consumer-facing entry into the pipeline, so core exposes only types under
 - Kotlin `internal` is **module-wide**, so relocating files *between subpackages
   of the same module* does not break `internal`/no-modifier access — only
   cross-module `public` imports (parser, render, compose, tests) shift. The
-  reorg is therefore a large but mechanical, behavior-preserving diff, taken once
-  while the project is private (pre-release).
+  reorg is therefore a large but mechanical, behavior-preserving diff, taken once.
 - New declarations have an obvious home; navigation and onboarding improve;
   reviewers and lint can enforce the layout instead of re-deriving it.
 - Trade-off: a one-time wide import churn and the loss of trivial `git blame`
