@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `font-variant` (TXT-6).
+ * Cascade tests for `font-variant`.
  *
  * **Design notes:**
  *

@@ -17,9 +17,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Projection tests for `visibility:hidden` (PAI-2).
+ * Projection tests for `visibility:hidden`.
  *
- * Unlike `display:none` (PAI-1), `visibility:hidden` does NOT prune the
+ * Unlike `display:none`, `visibility:hidden` does NOT prune the
  * element from the projected tree. The element still occupies layout,
  * contributes to bounding boxes, and produces a [PathLike] (or
  * [Container] child) — only its [PathLike.visible] flag is `false`,

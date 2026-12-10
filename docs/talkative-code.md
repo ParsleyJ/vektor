@@ -37,6 +37,7 @@ from its main source set, so K-01 applies there.
 | K-15 | In | In | Empty/broad catches can hide test failures; the kit permits broader catches only at genuine outer application boundaries. |
 | K-16 | In, except `runBlocking` | In | The kit's `runBlocking` ban is production-only; tests may bridge a synchronous runner to suspending code. Unscoped work and ambient dispatchers still hinder repeatable tests. |
 | K-17 | In | In | Tests and demos should use injected time, randomness and IDs for reproducible behavior. |
+| K-18 | In | In | VeKTor extension beyond the kit: no source set is exempt, because a stale ticket reference misleads in tests and demos as much as in the library. |
 
 Kotlin 2.4.21 does not have Kotlin 2.5's name-based destructuring. Access domain
 properties explicitly. Map iteration (`for ((key, value) in map)`), Map.Entry
@@ -178,6 +179,16 @@ named arguments, prefer a clearly named Kotlin wrapper or a named value.
    zero-argument `shuffle()`/`shuffled()`/`random()`, unseeded `Random()`,
    `SecureRandom` and `ThreadLocalRandom`. Pass an injected `Random` to
    collection operations that need one.
+- **K-18 (VeKTor extension beyond G-01..G-17):** No comment (`//`, `/* */` or
+  KDoc) may carry an issue/ticket reference: `#<digits>` (also `#184a`), `issue #N`,
+  `gotcha #N`, `arch-review`, `MSK-<n>` or a finding code `TXT-n`, `STR-n`, `PAI-n`,
+  `FLT-n`. Comments state the fact; history lives in the changelog, ADRs and git.
+  Only comments are scanned, never string literals, so `"&#13;"` and `"#fff"` stay
+  legal. Bare `#N` is skipped after `&`, a word character, a quote or `(` (entities,
+  `url(#id)`) and when more hex digits follow (`#008000`, `#3366cc`).
+  Limitation: a bare all-digit `#222` or `#080` is read as a colour when a colour
+  word (colour, fill, stroke, background, hex, rgb) precedes it on the same line;
+  otherwise it counts as a reference. Production main findings cannot be baselined.
 
 ## Baseline workflow
 

@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `font-stretch` (TXT-6).
+ * Cascade tests for `font-stretch`.
  *
  * **Design notes:**
  *

@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Text-flattening tests for `display:none` on a `<tspan>` (PAI-1).
+ * Text-flattening tests for `display:none` on a `<tspan>`.
  *
  * A `<tspan>` with `display:none` must be dropped from the flattened
  * run list. [TextFlattening.flatten] already handles the empty-string

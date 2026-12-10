@@ -1,6 +1,7 @@
 package com.parsleyj.vektor.konsist
 
 import org.jetbrains.kotlin.KtNodeTypes
+import org.jetbrains.kotlin.com.intellij.psi.PsiComment
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotated
@@ -743,3 +744,31 @@ private fun blockFinding(
     }
     return Finding(body, "$kind-block", (header?.let(::tokens).orEmpty() + ":" + tokens(body)))
 }
+
+// Bare "#N" is skipped after "&", a word character, a quote or "(" (entities, ids, url(#id)) and when
+// more hex digits follow (hex colours). The remaining numeric forms are matched by their context words.
+private const val TRACKER_REFERENCE_PATTERN =
+    "(?<![&\\w\"'(])#\\d{1,5}(?![0-9a-fA-F])|(?<![&\\w\"'(])#\\d{1,3}[a-z]\\b|\\bissues? #\\d+|\\barch-review\\b|\\bMSK-\\d|\\bgotcha #\\d|\\b(TXT|STR|PAI|FLT)-\\d"
+private const val COLOUR_CONTEXT_PATTERN = "colou?r|fill|stroke|background|hex|rgb"
+
+private val trackerReference: Regex = Regex(TRACKER_REFERENCE_PATTERN)
+private val colourContext: Regex = Regex(COLOUR_CONTEXT_PATTERN, RegexOption.IGNORE_CASE)
+
+// K-18 (VeKTor extension): comments state facts; history lives in the changelog, ADRs and git.
+// Limitation: a bare all-digit "#222" after a colour word on the same line is read as a colour.
+internal fun trackerReferences(source: Source): List<Finding> =
+    source.psi.collectDescendantsOfType<PsiComment>().flatMap { comment ->
+        trackerReference
+            .findAll(comment.text)
+            .mapNotNull { match ->
+                val lineStart = comment.text.lastIndexOf('\n', match.range.first) + 1
+                val isColour =
+                    match.value.startsWith("#") && colourContext.containsMatchIn(comment.text.substring(lineStart, match.range.first))
+                val site = source.psi.findElementAt(comment.textRange.startOffset + match.range.first)
+                if (isColour || site == null) {
+                    null
+                } else {
+                    Finding(site, "tracker-reference:${match.value}", match.value)
+                }
+            }.toList()
+    }

@@ -12,7 +12,7 @@ import kotlin.test.Test
  * fixture localizes a failure to a single feature — complementing the resvg suite
  * with the actively-maintained W3C conformance corpus.
  *
- * Floors are pinned from a measured VeKTor-vs-Chromium build (issue #127; see
+ * Floors are pinned from a measured VeKTor-vs-Chromium build (see
  * `wpt-expected.toml`). This corpus surfaced two feature gaps — non-invertible
  * `gradientTransform` fallback and SVG2 `rx`/`ry: auto` resolution — both since
  * fixed and pinned at 99. `<marker>` renders correctly and is pinned normally.

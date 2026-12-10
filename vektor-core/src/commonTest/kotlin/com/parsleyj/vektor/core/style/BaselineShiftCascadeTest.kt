@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Cascade and text-flattening tests for `baseline-shift` (TXT-4).
+ * Cascade and text-flattening tests for `baseline-shift`.
  *
  * **Design notes — non-inheritance:**
  * `baseline-shift` is NOT inherited. Unlike `letter-spacing` (which seeds

@@ -209,7 +209,7 @@ class ImageAssetsTest {
                     }
                 }
             val issues = mutableListOf<SvgIssue>()
-            // Since #184a the mediatype gate is GONE: svg+xml payloads resolve
+            // The mediatype gate is GONE: svg+xml payloads resolve
             // and reach the decoder, which decides (the render tier's
             // SvgAwareImageDecoder rasterizes them; this stub happily decodes).
             val out = loadAssets(doc, DataUriAssetResolver(), stubDecoder()) { issues += it }
@@ -223,7 +223,7 @@ class ImageAssetsTest {
     fun `base64 nested svg-in-image also flows to the decoder`() =
         runTest {
             // data:image/svg+xml;base64,PHN2Zz4= — base64 svg+xml payloads
-            // resolve and reach the decoder too (#184a).
+            // resolve and reach the decoder too.
             val doc =
                 Build.document {
                     svg(viewBox = null) {

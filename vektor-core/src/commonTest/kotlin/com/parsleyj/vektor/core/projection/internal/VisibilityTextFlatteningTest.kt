@@ -12,9 +12,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Text-flattening tests for `visibility:hidden` on a `<tspan>` (PAI-2).
+ * Text-flattening tests for `visibility:hidden` on a `<tspan>`.
  *
- * Unlike `display:none` (PAI-1), a `<tspan>` with `visibility:hidden`
+ * Unlike `display:none`, a `<tspan>` with `visibility:hidden`
  * must NOT be dropped from the flattened run list. The run is retained so
  * the layout slot (pen position advance) is preserved, but the run's
  * [com.parsleyj.vektor.core.projection.ResolvedTextStyle.visible] must be

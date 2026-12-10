@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * Cascade tests for `display:none` (PAI-1).
+ * Cascade tests for `display:none`.
  *
  * `display` is NOT inherited — a parent with `display:none` does not
  * propagate that value to its children through the cascade. The prune

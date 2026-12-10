@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Cascade tests for `shape-rendering` (PAI-5).
+ * Cascade tests for `shape-rendering`.
  *
  * `shape-rendering` IS inherited — a parent's `shape-rendering:crispEdges`
  * propagates to children through the cascade. A descendant can override it

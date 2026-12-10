@@ -36,7 +36,7 @@ public class PreparedSvg internal constructor(
     public val tree: List<Renderable>,
     // Render-internal: held only so the headless [documentFit] can read the
     // resolved root's preserveAspectRatio without re-naming loadAssets. Compose
-    // never touches it. Unused on the compose path collapsed by #47; the
+    // never touches it. Unused on the compose path collapsed; the
     // headless rasterize adoption that consumes it is a FOLLOW-UP.
     internal val resolved: SvgDocument,
     /**
