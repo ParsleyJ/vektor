@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and PRDs for this repo live as GitHub issues in `ParsleyJ/vektor-svg`. Use the `gh` CLI for all operations.
+Issues and PRDs for this repo live as GitHub issues in `ParsleyJ/vektor`. Use the `gh` CLI for all operations.
 
 ## Conventions
 

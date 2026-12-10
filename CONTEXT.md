@@ -2,7 +2,7 @@
 
 The project glossary and cross-cutting facts that the engineering skills should
 read before exploring the codebase. See `docs/agents/domain.md` for how this file
-is consumed. PRDs and issues live as GitHub issues in `ParsleyJ/vektor-svg`.
+is consumed. PRDs and issues live as GitHub issues in `ParsleyJ/vektor`.
 
 For the architecture narrative (modules, pipeline, mechanisms) see
 `ARCHITECTURE.md`; this file stays a glossary: per-feature semantics, each with
