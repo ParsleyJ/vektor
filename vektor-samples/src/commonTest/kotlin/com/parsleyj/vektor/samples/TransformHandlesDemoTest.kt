@@ -94,9 +94,8 @@ class TransformHandlesDemoTest {
         val initial = buildTransformState()
         val rect = initial.shapes.first().nodeId
         val selected = reduceTransform(initial, event(SvgPointerKind.Down, RECT_BODY, hit = rect))
-        val handle = selected.handles.first { it.kind == HandleKind.SouthEast }
         val grab = handleLocalPoint(RECT_BOUNDS, HandleKind.SouthEast)
-        val pressed = reduceTransform(selected, event(SvgPointerKind.Down, grab, hit = handle.node.nodeId))
+        val pressed = reduceTransform(selected, event(SvgPointerKind.Down, grab, hit = rect))
         val moved = reduceTransform(pressed, event(SvgPointerKind.Move, Point(130f, 120f)))
         val matrix = moved.edited.current.get(rect, Attributes.Transform)
         assertNear(Point(30f, 40f), matrix.apply(Point(30f, 40f)))
@@ -108,13 +107,12 @@ class TransformHandlesDemoTest {
         val initial = buildTransformState()
         val rect = initial.shapes.first().nodeId
         val selected = reduceTransform(initial, event(SvgPointerKind.Down, RECT_BODY, hit = rect))
-        val handle = selected.handles.first { it.kind == HandleKind.Rotate }
-        val pressed = reduceTransform(selected, event(SvgPointerKind.Down, Point(65f, 20f), hit = handle.node.nodeId))
+        val pressed = reduceTransform(selected, event(SvgPointerKind.Down, Point(65f, 20f), hit = null))
         val moved = reduceTransform(pressed, event(SvgPointerKind.Move, Point(110f, 65f)))
         val matrix = moved.edited.current.get(rect, Attributes.Transform)
         assertNear(Point(110f, 65f), matrix.apply(Point(65f, 20f)))
-        val handleMatrix = moved.edited.current.get(handle.node.nodeId, Attributes.Transform)
-        assertNear(Point(110f, 65f), Point(handleMatrix.e, handleMatrix.f))
+        val rotate = screenHandles(moved, Affine.identity()).first { it.kind == HandleKind.Rotate }
+        assertNear(Point(110f, 65f), rotate.centre)
     }
 
     @Test
@@ -124,10 +122,60 @@ class TransformHandlesDemoTest {
         val selected = reduceTransform(initial, event(SvgPointerKind.Down, RECT_BODY, hit = rect))
         val pressed = reduceTransform(selected, event(SvgPointerKind.Down, RECT_BODY, hit = rect))
         val moved = reduceTransform(pressed, event(SvgPointerKind.Move, Point(70f, 75f)))
-        assertEquals(Affine.translate(10f, 15f), moved.edited.current.get(rect, Attributes.Transform))
-        val southEast = selected.handles.first { it.kind == HandleKind.SouthEast }
-        val handleMatrix = moved.edited.current.get(southEast.node.nodeId, Attributes.Transform)
-        assertNear(Point(110f, 105f), Point(handleMatrix.e, handleMatrix.f))
+        assertEquals(Affine.translate(5f, 10f), moved.edited.current.get(rect, Attributes.Transform))
+        val southEast = screenHandles(moved, Affine.identity()).first { it.kind == HandleKind.SouthEast }
+        assertNear(Point(105f, 100f), southEast.centre)
+    }
+
+    @Test
+    fun the_document_holds_only_the_real_shapes_after_select_and_drag() {
+        val initial = buildTransformState()
+        val before =
+            initial.edited.current
+                .nodeList()
+                .map { it.nodeId }
+        val rect = initial.shapes.first().nodeId
+        val selected = reduceTransform(initial, event(SvgPointerKind.Down, RECT_BODY, hit = rect))
+        val moved = reduceTransform(selected, event(SvgPointerKind.Move, Point(70f, 75f)))
+        val released = reduceTransform(moved, event(SvgPointerKind.Up, Point(70f, 75f)))
+        assertEquals(
+            before,
+            released.edited.current
+                .nodeList()
+                .map { it.nodeId },
+        )
+    }
+
+    @Test
+    fun a_handle_is_picked_within_a_screen_space_slop_at_any_zoom() {
+        val selected = buildTransformState().let { state -> state.select(state.shapes.first().nodeId) }
+        val southEast = handleLocalPoint(RECT_BOUNDS, HandleKind.SouthEast)
+        for (zoom in listOf(1f, 4f)) {
+            val view = HandleView(Affine.scale(zoom, zoom), SLOP_PX)
+            // NEAR_PX and FAR_PX screen pixels below-right of the handle, whatever the zoom.
+            val near = Point(southEast.x + NEAR_PX / zoom, southEast.y + NEAR_PX / zoom)
+            val far = Point(southEast.x + FAR_PX / zoom, southEast.y + FAR_PX / zoom)
+            assertEquals(HandleKind.SouthEast, pickHandle(selected, view, near))
+            assertNull(pickHandle(selected, view, far))
+        }
+    }
+
+    @Test
+    fun handles_stay_off_the_document_and_follow_the_zoom_only_in_position() {
+        val state = buildTransformState().let { it.select(it.shapes.first().nodeId) }
+        val handles1 = screenHandles(state, Affine.identity())
+        val handles3 = screenHandles(state, Affine.scale(3f, 3f))
+        assertEquals(handles1.map { it.kind }, handles3.map { it.kind })
+        assertNear(Point(handles1[0].centre.x * 3f, handles1[0].centre.y * 3f), handles3[0].centre)
+        assertEquals(
+            buildTransformState()
+                .edited.current
+                .nodeList()
+                .size,
+            state.edited.current
+                .nodeList()
+                .size,
+        )
     }
 
     @Test
@@ -137,7 +185,7 @@ class TransformHandlesDemoTest {
         val selected = reduceTransform(initial, event(SvgPointerKind.Down, RECT_BODY, hit = rect))
         val deselected = reduceTransform(selected, event(SvgPointerKind.Down, Point(0f, 0f), hit = null))
         assertNull(deselected.selected)
-        assertTrue(deselected.handles.isEmpty())
+        assertTrue(screenHandles(deselected, Affine.identity()).isEmpty())
     }
 
     private fun event(
@@ -171,9 +219,12 @@ class TransformHandlesDemoTest {
         const val TOLERANCE: Float = 1e-3f
         const val EDGE_FACTOR: Float = 1.5f
         const val LARGER_FACTOR: Float = 2.75f
+        const val SLOP_PX: Float = 24f
+        const val NEAR_PX: Float = 15f
+        const val FAR_PX: Float = 20f
         val BOX: Rect = Rect(10f, 20f, 80f, 40f)
         val RECT_BOUNDS: Rect = Rect(30f, 40f, 70f, 50f)
         val NORTH_WEST: Point = Point(10f, 20f)
-        val RECT_BODY: Point = Point(60f, 60f)
+        val RECT_BODY: Point = Point(65f, 65f)
     }
 }

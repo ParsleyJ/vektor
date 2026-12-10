@@ -76,16 +76,6 @@ internal fun handleLocalPoint(
     return edgePoint(bounds, kind.xSign, kind.ySign)
 }
 
-/** Document-space position of [kind]'s handle when the shape carries [matrix]. */
-internal fun handleTransform(
-    matrix: Affine,
-    bounds: Rect,
-    kind: HandleKind,
-): Affine {
-    val position = matrix.apply(handleLocalPoint(bounds, kind))
-    return Affine.translate(position.x, position.y)
-}
-
 /**
  * The factors that put a resize handle under [target]. The shape is resized about [anchor] (the
  * opposite side), so [handle] (the grabbed point, in the same coordinates) lands on [target] after

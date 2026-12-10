@@ -82,7 +82,6 @@ class MiniEditorDemoTest {
                 .any { it.nodeId == rect },
         )
         assertEquals(null, restored.transform.selected)
-        assertTrue(restored.transform.handles.isEmpty())
     }
 
     @Test
@@ -99,7 +98,7 @@ class MiniEditorDemoTest {
                 .get(rect, Attributes.Transform),
         )
         assertEquals(rect, undone.transform.selected)
-        assertEquals(HANDLE_COUNT, undone.transform.handles.size)
+        assertEquals(HANDLE_COUNT, screenHandles(undone.transform, Affine.identity()).size)
     }
 
     @Test

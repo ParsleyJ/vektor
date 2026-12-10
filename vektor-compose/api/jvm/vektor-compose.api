@@ -1,3 +1,8 @@
+public final class com/parsleyj/vektor/compose/ContentFitKt {
+	public static final fun documentToCanvas-eZhPAX0 (Lcom/parsleyj/vektor/core/geometry/Rect;JLandroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Landroidx/compose/ui/unit/LayoutDirection;)Lcom/parsleyj/vektor/core/geometry/Affine;
+	public static synthetic fun documentToCanvas-eZhPAX0$default (Lcom/parsleyj/vektor/core/geometry/Rect;JLandroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Landroidx/compose/ui/unit/LayoutDirection;ILjava/lang/Object;)Lcom/parsleyj/vektor/core/geometry/Affine;
+}
+
 public final class com/parsleyj/vektor/compose/DebugOverlay {
 	public static final field $stable I
 	public fun <init> ()V
