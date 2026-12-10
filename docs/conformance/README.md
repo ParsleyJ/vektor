@@ -76,7 +76,7 @@ catalog does not hand-maintain a reverse index.
 
 ## Ingestion
 
-`tools/ingest-svg11.main.kts` fetches each chapter from `_index.toml`, extracts
+`docs/conformance/tools/ingest-svg11.main.kts` fetches each chapter from `_index.toml`, extracts
 normative sentences (uppercase RFC-2119 keywords + "… is an error" statements),
 and writes/updates the chapter catalog. It is **idempotent**: an existing id
 whose text is unchanged is left untouched (your curated `status`/`notes`

@@ -20,10 +20,16 @@ class HttpAssetResolver(
     private val client: OkHttpClient = OkHttpClient(),
 ) : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
-        if (!href.startsWith("http://") && !href.startsWith("https://")) return null
+        if (!href.startsWith("http://") && !href.startsWith("https://")) {
+            return null
+        }
         return withContext(Dispatchers.IO) {
             client.newCall(Request.Builder().url(href).build()).execute().use { response ->
-                if (!response.isSuccessful) null else response.body?.bytes()
+                if (!response.isSuccessful) {
+                    null
+                } else {
+                    response.body?.bytes()
+                }
             }
         }
     }

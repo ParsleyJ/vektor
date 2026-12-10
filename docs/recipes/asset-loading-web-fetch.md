@@ -15,7 +15,9 @@ import org.khronos.webgl.get
 class HttpAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
         val response = window.fetch(href).await()
-        if (!response.ok) return null
+        if (!response.ok) {
+            return null
+        }
         val buffer: ArrayBuffer = response.arrayBuffer().await()
         val view = Int8Array(buffer)
         return ByteArray(view.length) { i -> view[i] }

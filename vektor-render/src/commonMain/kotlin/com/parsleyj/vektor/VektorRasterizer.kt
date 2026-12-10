@@ -75,6 +75,15 @@ private val SLOT_NONE: (SvgNode) -> Boolean = { false }
  * Use the default instance through the companion,
  * `VektorRasterizer.rasterize(doc, size)`. The constructor is internal;
  * collaborators are injected by the module's Koin declaration (ADR-0030).
+ *
+ * Threading/ownership: the shared `Default` instance keeps an internally
+ * synchronized LRU cache of up to 64 projected trees
+ * (`DocumentProjectionCache`, keyed by document identity), so documents
+ * stay strongly referenced until evicted. Concurrent calls on one
+ * instance are safe provided the documents and the caller-supplied
+ * resolvers are. The `suspend` entry points run on the caller's
+ * coroutine context (asset resolution included); this class installs
+ * no dispatcher, so dispatch heavy work yourself.
  */
 public open class VektorRasterizer internal constructor(
     internal val parser: VektorParser,

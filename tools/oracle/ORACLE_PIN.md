@@ -13,7 +13,7 @@ luma×alpha SSIM of 1.000** over a substantial-ink sample (26/28 fixtures ≥ 0.
 including gradients, patterns, feGaussianBlur and feTurbulence. So Chromium
 generates references that keep tight SSIM floors intact while covering features
 resvg does not. A non-Skia renderer (librsvg/Cairo, Gecko) would inject
-anti-aliasing divergence and force loose floors. See `docs/adr/0022`.
+anti-aliasing divergence and force loose floors. See `docs/adr/0022-chromium-oracle-and-svg-corpora.md`.
 
 ## Pinned renderer
 

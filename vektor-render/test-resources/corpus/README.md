@@ -1,7 +1,7 @@
 # Chromium-oracle corpora
 
 Additional SVG parity fixtures whose reference PNGs are rasterized by **Chromium**
-(see `tools/oracle/` and `docs/adr/0022`), complementing the resvg-suite submodule.
+(see `tools/oracle/` and `docs/adr/0022-chromium-oracle-and-svg-corpora.md`), complementing the resvg-suite submodule.
 Each `<name>.svg` pairs with a sibling `<name>.png`; `corpus/<name>-expected.toml`
 holds per-fixture SSIM floors. Driven by `*CorpusSuiteTest` via `runCorpusSuite`.
 

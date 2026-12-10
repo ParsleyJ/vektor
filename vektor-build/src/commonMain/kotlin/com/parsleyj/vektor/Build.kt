@@ -83,8 +83,8 @@ private const val LOCAL_REF_PREFIX: String = "#"
  *
  * * The **imperative factories** ([circle], [rect], [svg], [document],
  *   ...) mint nodes and documents with freshly allocated `NodeId`s —
- *   used by the parser, which discovers tree shape event-by-event and
- *   so cannot use the block form.
+ *   for callers holding already-built children or values, who cannot
+ *   use the block form.
  *
  * * The **DSL** ([document] block overload) layers a typesafe builder
  *   on top: `Build.document { svg(viewBox) { circle(...) } }`. Each
@@ -178,7 +178,7 @@ public object Build {
 
     /**
      * Mint a fresh [SvgPath] with a new [NodeId] from already-built
-     * [PathData] — the imperative form used by the parser. DSL
+     * [PathData], for callers who already hold built path data. DSL
      * consumers use the `path { moveTo(...) }` block instead.
      */
     public fun path(
@@ -227,7 +227,7 @@ public object Build {
 
     /**
      * Mint a fresh [SvgText] with a new [NodeId] from already-built
-     * [runs] — the imperative form used by the parser. DSL consumers
+     * [runs], for callers who already hold built text runs. DSL consumers
      * use the `text(x, y) { +"content" }` block instead.
      */
     @DetachedBlock(param = "runs", scope = "TextScope")
@@ -251,8 +251,8 @@ public object Build {
      * Mint a fresh [SvgG] with a new [NodeId] wrapping the given
      * [children].
      *
-     * The imperative form — used by the parser. DSL consumers use
-     * `ContainerScope.g { ... }` instead.
+     * Callers holding an already-built [children] list use this form
+     * directly; DSL consumers use `ContainerScope.g { ... }` instead.
      */
     @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun g(
@@ -260,13 +260,13 @@ public object Build {
         style: Style = Style(),
         transform: Affine = Affine.identity(),
         id: String? = null,
-        /** The `<a>` hyperlink target this group carries (issue #237), or `null`. */
+        /** The `<a>` hyperlink target this group carries, or `null`. */
         href: String? = null,
     ): SvgG = SvgG(NodeId.mint(), children, style, transform, id, href)
 
     /**
      * Mint a fresh [SvgClipPath] with a new [NodeId] wrapping the given
-     * [children]. The imperative form — used by the parser.
+     * [children].
      */
     @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun clipPath(
@@ -279,7 +279,7 @@ public object Build {
 
     /**
      * Mint a fresh [SvgMask] with a new [NodeId] wrapping the given
-     * [children]. The imperative form — used by the parser.
+     * [children].
      *
      * The produced node is definitional — it projects to nothing and is
      * resolved only when an element references it via `mask="url(#id)"`.
@@ -362,13 +362,12 @@ public object Build {
      * resolved only when an element references it via
      * `Style(filter = id)`. Typical usage: place the node inside a
      * `<defs>` block and reference its [id] from one or more element
-     * styles. The imperative form — used by the parser and by test
-     * fixtures; DSL consumers use its generated `filter(...)` twin.
+     * styles. DSL consumers use its generated `filter(...)` twin.
      *
      * @param id The SVG `id=` string by which elements reference this
      *   filter (`url(#id)`). `null` means the filter is unreachable by
      *   reference — valid but useless.
-     * @param primitives The issue #70 filter primitives ([FilterPrimitive.GaussianBlur]
+     * @param primitives The filter primitives ([FilterPrimitive.GaussianBlur]
      *   or [FilterPrimitive.DropShadow]). An empty list produces a
      *   no-op filter (no effect applied).
      */
@@ -399,13 +398,13 @@ public object Build {
         )
 
     /**
-     * Mint a fresh [SvgSolidColor] with a new [NodeId] (issue #225).
+     * Mint a fresh [SvgSolidColor] with a new [NodeId].
      *
      * The produced node is a definitional paint server — it projects to
      * nothing and is resolved only when an element references it via
      * `fill="url(#id)"` / `stroke="url(#id)"`. Typical usage: place the node
-     * inside a `<defs>` block and reference its [id] from element paints. The
-     * imperative form, used by the parser and test fixtures. Mirrors [filter].
+     * inside a `<defs>` block and reference its [id] from element paints.
+     * Mirrors [filter].
      *
      * @param id The SVG `id=` string by which paints reference this solid
      *   colour (`url(#id)`). `null` means it is unreachable by reference.
@@ -437,7 +436,7 @@ public object Build {
 
     /**
      * Mint a fresh [SvgSymbol] with a new [NodeId] wrapping the given
-     * [children]. The imperative form — used by the parser.
+     * [children].
      */
     @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun symbol(
@@ -450,13 +449,13 @@ public object Build {
     ): SvgSymbol = SvgSymbol(NodeId.mint(), children, viewBox, preserveAspectRatio, style, transform, id)
 
     /**
-     * Mint a fresh [SvgView] with a new [NodeId] (issue #224).
+     * Mint a fresh [SvgView] with a new [NodeId].
      *
      * The produced node is a definitional named viewport — it projects to
      * nothing and is consulted only when the document is rendered by a
      * referenced view id (`file.svg#viewId`), where its [viewBox] /
-     * [preserveAspectRatio] replace the root's for the canvas fit. The
-     * imperative form, used by the parser and test fixtures. Mirrors [symbol].
+     * [preserveAspectRatio] replace the root's for the canvas fit.
+     * Mirrors [symbol].
      *
      * @param id The SVG `id=` string by which a fragment selects this view.
      * @param viewBox The named viewport's `viewBox`, or `null` when none.
@@ -574,7 +573,7 @@ public object Build {
 
     /**
      * Mint a fresh [SvgDefs] with a new [NodeId] wrapping the given
-     * [children]. The imperative form — used by the parser.
+     * [children].
      */
     @DetachedBlock(param = "children", scope = "ContainerScope")
     public fun defs(

@@ -89,6 +89,15 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  * `androidx.compose.foundation.Image`), **not** by the document's own
  * `preserveAspectRatio` — see [composeContentFit] for the rationale.
  *
+ * Threading: this composable creates no background dispatcher.
+ * [onPointerEvent] and `onLinkActivate` fire from its pointer handling
+ * on the composition (main) thread, and [onIssue] both synchronously
+ * during composition (slot collection via `collectSlots`) and from the
+ * composition-coroutine work it launches — treat all three as
+ * main-thread callbacks: keep them non-blocking, and marshal any
+ * background work yourself. The [document] itself is immutable (see
+ * [SvgDocument]); state it swaps in must be updated from composition.
+ *
  * @param document the parsed SVG model to render.
  * @param modifier the [Modifier] applied to the outer container that wraps the
  *   canvas (and any slot overlay), so the layout/measurement contract is
@@ -136,12 +145,14 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
  *   content. `null` (the default) leaves the draw paths untouched — zero
  *   overhead. See [DebugOverlay] / [computeOverlay].
- * @param onLinkActivate receiver for `<a>` hyperlink activation (issue
- *   #237): a container `<a>` region or an inline `<a>` inside `<text>`
- *   invokes this with its [LinkActivation] when a host taps/clicks inside
- *   the region. `null` (the default) is the inert fast path — no
- *   link-collection or overlay work is attempted, matching every
- *   pre-#237 call site. Opting in lays one invisible click-catcher
+ * @param onLinkActivate receiver for `<a>` hyperlink activation: a
+ *   container `<a>` region or an inline `<a>` inside `<text>` invokes
+ *   this with its [LinkActivation] when a host taps/clicks inside the
+ *   region — that is, the tap/click completes the region's activation
+ *   and the host decides what opening the link means. `null` (the
+ *   default) is the inert fast path — no link-collection or overlay
+ *   work is attempted, matching call sites that do not opt in.
+ *   Opting in lays one invisible click-catcher
  *   ([LinkOverlayBox]) per resolved region on top of the canvas —
  *   mirroring [SlotBox]'s placement but never replacing the canvas-drawn
  *   content, so an anchor's children/glyphs keep painting underneath.
@@ -153,8 +164,10 @@ internal val NoopSlotResolver: SlotResolver = slotResolver { null }
  *   moves, releases and wheel scrolls, each with the document-space position and the node
  *   under it (see [SvgPointerEvent]). A pressed pointer keeps reporting the node it went down
  *   on until it is released, so a drag keeps its node. `null` (the default) is the inert fast
- *   path: no pointer input is attached. Pointer events are not consumed, except scrolls and
- *   drag moves of a captured pointer, so overlays above the canvas keep working.
+ *   path: no pointer input is attached. Pointer events are not consumed — except a scroll,
+ *   or a drag move of a pressed pointer, and then only when the event reports a node — so
+ *   overlays above the canvas keep working, and an enclosing scrollable still receives
+ *   scrolls and drag moves over empty space.
  */
 @Composable
 public fun Vektor(
@@ -484,9 +497,13 @@ public fun Vektor(
  *   in flight; the document appears on the next frame after parsing completes.
  * - With `strict = false` (the default), parse errors produce a best-effort partial
  *   document; malformed markup renders partially rather than failing. Set
- *   `strict = true` to throw [IllegalArgumentException] on the first parse error
- *   (the exception is not caught by this composable and will propagate to the
- *   nearest composition error boundary).
+ *   `strict = true` to throw [IllegalArgumentException] on the first parse error.
+ *   The throw happens in the [produceState] producer coroutine, not during
+ *   composition: it is uncaught there and can fail the host's composition
+ *   (the Recomposer's effect job is not supervised), so it is not a
+ *   recoverable parse result — no document is produced for that input.
+ *   Hosts that need the failure as data should parse with
+ *   [VektorParser.parse] themselves instead of using this overload.
  *
  * @param svg the SVG source markup to parse and render.
  * @param modifier applied to the outer container; see [Vektor] document overload.
@@ -500,8 +517,10 @@ public fun Vektor(
  * @param assetResolver maps `<image>` hrefs to encoded bytes; see [Vektor] document
  *   overload.
  * @param fontResolver supplies blocking fonts by name, also to text inside nested-SVG `<image>`s. Pass a stable instance: a new one re-runs the font diagnostics and, when the document rasterized nested-SVG images, re-loads its assets.
- * @param strict if `true`, throws [IllegalArgumentException] on the first parse error
- *   rather than producing a partial document.
+ * @param strict if `true`, the parse throws [IllegalArgumentException] on the
+ *   first parse error rather than producing a partial document. The throw
+ *   happens in the [produceState] producer coroutine, not during composition
+ *   — see the Gotchas above.
  * @param unknown policy for elements outside the supported SVG subset
  *   (default [UnknownPolicy.Drop]).
  * @param onIssue receiver for parse and render [SvgIssue]s. Defaults to dropping them.
@@ -510,8 +529,8 @@ public fun Vektor(
  *   [Vektor] document overload.
  * @param debug overlays a debug/inspector layer when non-`null`; forwarded to the
  *   [Vektor] document overload, see there.
- * @param onLinkActivate receiver for `<a>` hyperlink activation (issue
- *   #237); forwarded to the [Vektor] document overload, see there.
+ * @param onLinkActivate receiver for `<a>` hyperlink activation;
+ *   forwarded to the [Vektor] document overload, see there.
  * @param onPointerEvent receiver for pointer input (ADR-0033); forwarded to the [Vektor]
  *   document overload, see there.
  * @see Vektor

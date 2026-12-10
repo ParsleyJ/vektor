@@ -2,9 +2,9 @@
 
 Thanks for your interest in VeKTor. This document covers the essentials.
 
-> **Status:** VeKTor is pre-release and **private** while the first release is finalized.
+> **Status:** VeKTor is pre-release while the first release is finalized.
 > External contributions are not yet being accepted; these guidelines describe
-> the workflow that will apply once the project is public.
+> the contribution workflow.
 
 ## Licensing of contributions
 

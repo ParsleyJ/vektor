@@ -72,12 +72,20 @@ and resolution is by the node itself rather than a bare lambda.
 ```kotlin
 // POC — composable took no arguments
 Vektor(document, slotResolver = { node ->
-    if (node.id == "cta") ({ MyButton() }) else null
+    if (node.id == "cta") {
+        { MyButton() }
+    } else {
+        null
+    }
 })
 
 // now — composable receives SlotInfo; ignore it if you don't need geometry
 Vektor(doc, slotResolver = { node ->
-    if (node.id == "cta") ({ info -> MyButton() }) else null
+    if (node.id == "cta") {
+        { info -> MyButton() }
+    } else {
+        null
+    }
 })
 ```
 

@@ -40,5 +40,5 @@ marker, backlog-with-a-marker (graduate it), or exclusion missing `notes`.
 ## Don't
 
 - Don't lower a requirement's status to dodge a coverage failure — write the test.
-- Don't hand-edit `text` to fix drift; re-run the ingester (`tools/ingest-svg11.main.kts`).
+- Don't hand-edit `text` to fix drift; re-run the ingester (`docs/conformance/tools/ingest-svg11.main.kts`).
 - Don't add a catalog entry for a statement that isn't normative.

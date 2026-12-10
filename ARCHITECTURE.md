@@ -58,10 +58,10 @@ package.
   SVG text
      │  VektorParser.parse()                 vektor-parser
      ▼
-  SvgDocument  (immutable model)             vektor-core/model
+  SvgDocument  (immutable model)             vektor-core/.../core/model
      │  VektorPipeline.renderTree()          vektor-core
      ▼
-  List<Renderable>  (render tree)            vektor-core/projection
+  List<Renderable>  (render tree)            vektor-core/.../core/projection
      │  VektorPipeline.toCanvas(tree, fit)
      ▼
   ComposeCanvasRenderer → pixels / PNG       vektor-render
@@ -104,7 +104,7 @@ Internals live in `com.parsleyj.vektor.parser.internal`:
 The parser constructs nodes through `vektor-build`'s `Build` — that is why
 parser depends on build.
 
-### 2. The document model — `vektor-core/model`
+### 2. The document model — `vektor-core/.../core/model`
 
 `SvgDocument` (immutable; lazy `elementsById` index for `href`/`id` lookup) holds
 a tree of `SvgNode` — a sealed hierarchy (`SvgStylable` / `SvgGraphic` /
@@ -119,7 +119,7 @@ by the pure edit API (`doc.set/get/append/remove/replace` in `vektor-build`'s
 `SvgEdits.kt`, plus `doc.move` and its reorder wrappers in `SvgReorder.kt`,
 backed by `internal` copy kernels in `SvgDocument.kt`).
 
-### 3. Projection — `vektor-core/projection`
+### 3. Projection — `vektor-core/.../core/projection`
 
 Entry: `VektorPipeline.renderTree(document, ...)` in `VektorPipeline.kt` (class
 `VektorPipeline`, called through its `Default` companion or an injected instance).

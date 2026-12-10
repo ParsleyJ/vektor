@@ -20,11 +20,19 @@ import kotlin.coroutines.resume
 @OptIn(ExperimentalForeignApi::class)
 class HttpAssetResolver : AssetResolver {
     override suspend fun resolve(href: String): ByteArray? {
-        if (!href.startsWith("http://") && !href.startsWith("https://")) return null
+        if (!href.startsWith("http://") && !href.startsWith("https://")) {
+            return null
+        }
         val url = NSURL.URLWithString(href) ?: return null
         return suspendCancellableCoroutine { cont ->
             val task = NSURLSession.sharedSession.dataTaskWithURL(url) { data, _, error ->
-                cont.resume(if (error != null || data == null) null else data.toByteArray())
+                cont.resume(
+                    if (error != null || data == null) {
+                        null
+                    } else {
+                        data.toByteArray()
+                    },
+                )
             }
             cont.invokeOnCancellation { task.cancel() }
             task.resume()
@@ -35,7 +43,9 @@ class HttpAssetResolver : AssetResolver {
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {
     val size = length.toInt()
-    if (size == 0) return ByteArray(0)
+    if (size == 0) {
+        return ByteArray(0)
+    }
     return ByteArray(size).apply {
         usePinned { pinned -> memcpy(pinned.addressOf(0), bytes, length) }
     }

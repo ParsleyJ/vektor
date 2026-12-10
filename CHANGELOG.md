@@ -6,8 +6,8 @@ All notable changes to VeKTor are documented here. The format follows
 
 ## [Unreleased]
 
-The first release. The repository is currently **private and unpublished**; the
-git tag and any artifact publishing happen separately.
+The first release. No artifact has been published yet; version tagging and
+any artifact publishing happen separately.
 
 ### Changed — breaking
 
