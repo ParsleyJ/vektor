@@ -26,7 +26,7 @@ kotlinx-collections-immutable = "0.4.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.11.0"
 ktoml = "0.7.1"
-material3 = "1.11.0-alpha07"
+material3 = "1.12.0-alpha03"
 # navigation3-runtime is Google's KMP artifact; navigation3-ui is the
 # JetBrains multiplatform port (org.jetbrains.androidx.navigation3). Keep in
 # lockstep: the -ui artifact pins the matching -runtime.
