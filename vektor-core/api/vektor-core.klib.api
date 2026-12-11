@@ -2186,10 +2186,76 @@ sealed interface com.parsleyj.vektor.core.projection/SlotUnderlyingKind { // com
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Geometry.toString|toString(){}[0]
     }
 
+    final object Runtime : com.parsleyj.vektor.core.projection/SlotUnderlyingKind { // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Runtime|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Runtime.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Runtime.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Runtime.toString|toString(){}[0]
+    }
+
     final object Text : com.parsleyj.vektor.core.projection/SlotUnderlyingKind { // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Text|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Text.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Text.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SlotUnderlyingKind.Text.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.parsleyj.vektor.core.projection/SpliceAnchor { // com.parsleyj.vektor.core.projection/SpliceAnchor|null[0]
+    final class Above : com.parsleyj.vektor.core.projection/SpliceAnchor { // com.parsleyj.vektor.core.projection/SpliceAnchor.Above|null[0]
+        constructor <init>(com.parsleyj.vektor.core.model/NodeId) // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.<init>|<init>(com.parsleyj.vektor.core.model.NodeId){}[0]
+
+        final val target // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.target|{}target[0]
+            final fun <get-target>(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.component1|component1(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/NodeId = ...): com.parsleyj.vektor.core.projection/SpliceAnchor.Above // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.copy|copy(com.parsleyj.vektor.core.model.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SpliceAnchor.Above.toString|toString(){}[0]
+    }
+
+    final class Below : com.parsleyj.vektor.core.projection/SpliceAnchor { // com.parsleyj.vektor.core.projection/SpliceAnchor.Below|null[0]
+        constructor <init>(com.parsleyj.vektor.core.model/NodeId) // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.<init>|<init>(com.parsleyj.vektor.core.model.NodeId){}[0]
+
+        final val target // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.target|{}target[0]
+            final fun <get-target>(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.component1|component1(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/NodeId = ...): com.parsleyj.vektor.core.projection/SpliceAnchor.Below // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.copy|copy(com.parsleyj.vektor.core.model.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SpliceAnchor.Below.toString|toString(){}[0]
+    }
+
+    final class Replace : com.parsleyj.vektor.core.projection/SpliceAnchor { // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace|null[0]
+        constructor <init>(com.parsleyj.vektor.core.model/NodeId) // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.<init>|<init>(com.parsleyj.vektor.core.model.NodeId){}[0]
+
+        final val target // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.target|{}target[0]
+            final fun <get-target>(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.component1|component1(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/NodeId = ...): com.parsleyj.vektor.core.projection/SpliceAnchor.Replace // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.copy|copy(com.parsleyj.vektor.core.model.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SpliceAnchor.Replace.toString|toString(){}[0]
+    }
+
+    final class TopOf : com.parsleyj.vektor.core.projection/SpliceAnchor { // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf|null[0]
+        constructor <init>(com.parsleyj.vektor.core.model/NodeId) // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.<init>|<init>(com.parsleyj.vektor.core.model.NodeId){}[0]
+
+        final val group // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.group|{}group[0]
+            final fun <get-group>(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.group.<get-group>|<get-group>(){}[0]
+
+        final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.component1|component1(){}[0]
+        final fun copy(com.parsleyj.vektor.core.model/NodeId = ...): com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.copy|copy(com.parsleyj.vektor.core.model.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SpliceAnchor.TopOf.toString|toString(){}[0]
+    }
+
+    final object Top : com.parsleyj.vektor.core.projection/SpliceAnchor { // com.parsleyj.vektor.core.projection/SpliceAnchor.Top|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SpliceAnchor.Top.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SpliceAnchor.Top.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SpliceAnchor.Top.toString|toString(){}[0]
     }
 }
 
@@ -4239,6 +4305,22 @@ final class com.parsleyj.vektor.core.projection/FilterNodeSpec { // com.parsleyj
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/FilterNodeSpec.toString|toString(){}[0]
 }
 
+final class com.parsleyj.vektor.core.projection/FramedClip { // com.parsleyj.vektor.core.projection/FramedClip|null[0]
+    constructor <init>(com.parsleyj.vektor.core.projection/ClipDefinition, com.parsleyj.vektor.core.geometry/Affine) // com.parsleyj.vektor.core.projection/FramedClip.<init>|<init>(com.parsleyj.vektor.core.projection.ClipDefinition;com.parsleyj.vektor.core.geometry.Affine){}[0]
+
+    final val clip // com.parsleyj.vektor.core.projection/FramedClip.clip|{}clip[0]
+        final fun <get-clip>(): com.parsleyj.vektor.core.projection/ClipDefinition // com.parsleyj.vektor.core.projection/FramedClip.clip.<get-clip>|<get-clip>(){}[0]
+    final val frame // com.parsleyj.vektor.core.projection/FramedClip.frame|{}frame[0]
+        final fun <get-frame>(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.projection/FramedClip.frame.<get-frame>|<get-frame>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.projection/ClipDefinition // com.parsleyj.vektor.core.projection/FramedClip.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.projection/FramedClip.component2|component2(){}[0]
+    final fun copy(com.parsleyj.vektor.core.projection/ClipDefinition = ..., com.parsleyj.vektor.core.geometry/Affine = ...): com.parsleyj.vektor.core.projection/FramedClip // com.parsleyj.vektor.core.projection/FramedClip.copy|copy(com.parsleyj.vektor.core.projection.ClipDefinition;com.parsleyj.vektor.core.geometry.Affine){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/FramedClip.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/FramedClip.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/FramedClip.toString|toString(){}[0]
+}
+
 final class com.parsleyj.vektor.core.projection/ImageLike : com.parsleyj.vektor.core.projection/Renderable { // com.parsleyj.vektor.core.projection/ImageLike|null[0]
     constructor <init>(com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core/ImageRef, com.parsleyj.vektor.core.geometry/Rect, com.parsleyj.vektor.core.geometry/PreserveAspectRatio = ..., kotlin/Float = ..., com.parsleyj.vektor.core.projection/ClipDefinition? = ..., kotlin/Boolean = ..., com.parsleyj.vektor.core.style/ImageRendering = ...) // com.parsleyj.vektor.core.projection/ImageLike.<init>|<init>(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.ImageRef;com.parsleyj.vektor.core.geometry.Rect;com.parsleyj.vektor.core.geometry.PreserveAspectRatio;kotlin.Float;com.parsleyj.vektor.core.projection.ClipDefinition?;kotlin.Boolean;com.parsleyj.vektor.core.style.ImageRendering){}[0]
 
@@ -4441,7 +4523,7 @@ final class com.parsleyj.vektor.core.projection/ResolvedTextStyle { // com.parsl
 }
 
 final class com.parsleyj.vektor.core.projection/SlotMarker : com.parsleyj.vektor.core.projection/Renderable { // com.parsleyj.vektor.core.projection/SlotMarker|null[0]
-    constructor <init>(com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.geometry/Rect, com.parsleyj.vektor.core.model/SvgNode, com.parsleyj.vektor.core.projection/SlotUnderlyingKind) // com.parsleyj.vektor.core.projection/SlotMarker.<init>|<init>(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.geometry.Rect;com.parsleyj.vektor.core.model.SvgNode;com.parsleyj.vektor.core.projection.SlotUnderlyingKind){}[0]
+    constructor <init>(com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine, com.parsleyj.vektor.core.geometry/Rect, com.parsleyj.vektor.core.model/SvgNode?, com.parsleyj.vektor.core.projection/SlotUnderlyingKind) // com.parsleyj.vektor.core.projection/SlotMarker.<init>|<init>(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.geometry.Rect;com.parsleyj.vektor.core.model.SvgNode?;com.parsleyj.vektor.core.projection.SlotUnderlyingKind){}[0]
 
     final val bounds // com.parsleyj.vektor.core.projection/SlotMarker.bounds|{}bounds[0]
         final fun <get-bounds>(): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core.projection/SlotMarker.bounds.<get-bounds>|<get-bounds>(){}[0]
@@ -4450,7 +4532,7 @@ final class com.parsleyj.vektor.core.projection/SlotMarker : com.parsleyj.vektor
     final val localBounds // com.parsleyj.vektor.core.projection/SlotMarker.localBounds|{}localBounds[0]
         final fun <get-localBounds>(): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core.projection/SlotMarker.localBounds.<get-localBounds>|<get-localBounds>(){}[0]
     final val node // com.parsleyj.vektor.core.projection/SlotMarker.node|{}node[0]
-        final fun <get-node>(): com.parsleyj.vektor.core.model/SvgNode // com.parsleyj.vektor.core.projection/SlotMarker.node.<get-node>|<get-node>(){}[0]
+        final fun <get-node>(): com.parsleyj.vektor.core.model/SvgNode? // com.parsleyj.vektor.core.projection/SlotMarker.node.<get-node>|<get-node>(){}[0]
     final val nodeId // com.parsleyj.vektor.core.projection/SlotMarker.nodeId|{}nodeId[0]
         final fun <get-nodeId>(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SlotMarker.nodeId.<get-nodeId>|<get-nodeId>(){}[0]
     final val underlyingKind // com.parsleyj.vektor.core.projection/SlotMarker.underlyingKind|{}underlyingKind[0]
@@ -4459,12 +4541,68 @@ final class com.parsleyj.vektor.core.projection/SlotMarker : com.parsleyj.vektor
     final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SlotMarker.component1|component1(){}[0]
     final fun component2(): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.projection/SlotMarker.component2|component2(){}[0]
     final fun component3(): com.parsleyj.vektor.core.geometry/Rect // com.parsleyj.vektor.core.projection/SlotMarker.component3|component3(){}[0]
-    final fun component4(): com.parsleyj.vektor.core.model/SvgNode // com.parsleyj.vektor.core.projection/SlotMarker.component4|component4(){}[0]
+    final fun component4(): com.parsleyj.vektor.core.model/SvgNode? // com.parsleyj.vektor.core.projection/SlotMarker.component4|component4(){}[0]
     final fun component5(): com.parsleyj.vektor.core.projection/SlotUnderlyingKind // com.parsleyj.vektor.core.projection/SlotMarker.component5|component5(){}[0]
-    final fun copy(com.parsleyj.vektor.core.model/NodeId = ..., com.parsleyj.vektor.core.geometry/Affine = ..., com.parsleyj.vektor.core.geometry/Rect = ..., com.parsleyj.vektor.core.model/SvgNode = ..., com.parsleyj.vektor.core.projection/SlotUnderlyingKind = ...): com.parsleyj.vektor.core.projection/SlotMarker // com.parsleyj.vektor.core.projection/SlotMarker.copy|copy(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.geometry.Rect;com.parsleyj.vektor.core.model.SvgNode;com.parsleyj.vektor.core.projection.SlotUnderlyingKind){}[0]
+    final fun copy(com.parsleyj.vektor.core.model/NodeId = ..., com.parsleyj.vektor.core.geometry/Affine = ..., com.parsleyj.vektor.core.geometry/Rect = ..., com.parsleyj.vektor.core.model/SvgNode? = ..., com.parsleyj.vektor.core.projection/SlotUnderlyingKind = ...): com.parsleyj.vektor.core.projection/SlotMarker // com.parsleyj.vektor.core.projection/SlotMarker.copy|copy(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.geometry.Affine;com.parsleyj.vektor.core.geometry.Rect;com.parsleyj.vektor.core.model.SvgNode?;com.parsleyj.vektor.core.projection.SlotUnderlyingKind){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SlotMarker.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotMarker.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SlotMarker.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.core.projection/SlotSplice { // com.parsleyj.vektor.core.projection/SlotSplice|null[0]
+    constructor <init>(com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.projection/SpliceAnchor, kotlin/Int, kotlin/Int, kotlin/Boolean) // com.parsleyj.vektor.core.projection/SlotSplice.<init>|<init>(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.projection.SpliceAnchor;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val anchor // com.parsleyj.vektor.core.projection/SlotSplice.anchor|{}anchor[0]
+        final fun <get-anchor>(): com.parsleyj.vektor.core.projection/SpliceAnchor // com.parsleyj.vektor.core.projection/SlotSplice.anchor.<get-anchor>|<get-anchor>(){}[0]
+    final val declarationIndex // com.parsleyj.vektor.core.projection/SlotSplice.declarationIndex|{}declarationIndex[0]
+        final fun <get-declarationIndex>(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotSplice.declarationIndex.<get-declarationIndex>|<get-declarationIndex>(){}[0]
+    final val markerId // com.parsleyj.vektor.core.projection/SlotSplice.markerId|{}markerId[0]
+        final fun <get-markerId>(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SlotSplice.markerId.<get-markerId>|<get-markerId>(){}[0]
+    final val order // com.parsleyj.vektor.core.projection/SlotSplice.order|{}order[0]
+        final fun <get-order>(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotSplice.order.<get-order>|<get-order>(){}[0]
+    final val unclipped // com.parsleyj.vektor.core.projection/SlotSplice.unclipped|{}unclipped[0]
+        final fun <get-unclipped>(): kotlin/Boolean // com.parsleyj.vektor.core.projection/SlotSplice.unclipped.<get-unclipped>|<get-unclipped>(){}[0]
+
+    final fun component1(): com.parsleyj.vektor.core.model/NodeId // com.parsleyj.vektor.core.projection/SlotSplice.component1|component1(){}[0]
+    final fun component2(): com.parsleyj.vektor.core.projection/SpliceAnchor // com.parsleyj.vektor.core.projection/SlotSplice.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotSplice.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotSplice.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // com.parsleyj.vektor.core.projection/SlotSplice.component5|component5(){}[0]
+    final fun copy(com.parsleyj.vektor.core.model/NodeId = ..., com.parsleyj.vektor.core.projection/SpliceAnchor = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ...): com.parsleyj.vektor.core.projection/SlotSplice // com.parsleyj.vektor.core.projection/SlotSplice.copy|copy(com.parsleyj.vektor.core.model.NodeId;com.parsleyj.vektor.core.projection.SpliceAnchor;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SlotSplice.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SlotSplice.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SlotSplice.toString|toString(){}[0]
+}
+
+final class com.parsleyj.vektor.core.projection/SplicedTree { // com.parsleyj.vektor.core.projection/SplicedTree|null[0]
+    constructor <init>(kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>, kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine>, kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Rect>, kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin/Int>, kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin.collections/List<com.parsleyj.vektor.core.projection/FramedClip>>, kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId>, kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId>) // com.parsleyj.vektor.core.projection/SplicedTree.<init>|<init>(kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,com.parsleyj.vektor.core.geometry.Affine>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,com.parsleyj.vektor.core.geometry.Rect>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,kotlin.Int>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,kotlin.collections.List<com.parsleyj.vektor.core.projection.FramedClip>>;kotlin.collections.List<com.parsleyj.vektor.core.model.NodeId>;kotlin.collections.List<com.parsleyj.vektor.core.model.NodeId>){}[0]
+
+    final val clipChains // com.parsleyj.vektor.core.projection/SplicedTree.clipChains|{}clipChains[0]
+        final fun <get-clipChains>(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin.collections/List<com.parsleyj.vektor.core.projection/FramedClip>> // com.parsleyj.vektor.core.projection/SplicedTree.clipChains.<get-clipChains>|<get-clipChains>(){}[0]
+    final val elementBoxes // com.parsleyj.vektor.core.projection/SplicedTree.elementBoxes|{}elementBoxes[0]
+        final fun <get-elementBoxes>(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Rect> // com.parsleyj.vektor.core.projection/SplicedTree.elementBoxes.<get-elementBoxes>|<get-elementBoxes>(){}[0]
+    final val frames // com.parsleyj.vektor.core.projection/SplicedTree.frames|{}frames[0]
+        final fun <get-frames>(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine> // com.parsleyj.vektor.core.projection/SplicedTree.frames.<get-frames>|<get-frames>(){}[0]
+    final val missingAnchors // com.parsleyj.vektor.core.projection/SplicedTree.missingAnchors|{}missingAnchors[0]
+        final fun <get-missingAnchors>(): kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> // com.parsleyj.vektor.core.projection/SplicedTree.missingAnchors.<get-missingAnchors>|<get-missingAnchors>(){}[0]
+    final val paintIndex // com.parsleyj.vektor.core.projection/SplicedTree.paintIndex|{}paintIndex[0]
+        final fun <get-paintIndex>(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin/Int> // com.parsleyj.vektor.core.projection/SplicedTree.paintIndex.<get-paintIndex>|<get-paintIndex>(){}[0]
+    final val tree // com.parsleyj.vektor.core.projection/SplicedTree.tree|{}tree[0]
+        final fun <get-tree>(): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core.projection/SplicedTree.tree.<get-tree>|<get-tree>(){}[0]
+    final val unliftableClips // com.parsleyj.vektor.core.projection/SplicedTree.unliftableClips|{}unliftableClips[0]
+        final fun <get-unliftableClips>(): kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> // com.parsleyj.vektor.core.projection/SplicedTree.unliftableClips.<get-unliftableClips>|<get-unliftableClips>(){}[0]
+
+    final fun component1(): kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> // com.parsleyj.vektor.core.projection/SplicedTree.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine> // com.parsleyj.vektor.core.projection/SplicedTree.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Rect> // com.parsleyj.vektor.core.projection/SplicedTree.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin/Int> // com.parsleyj.vektor.core.projection/SplicedTree.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin.collections/List<com.parsleyj.vektor.core.projection/FramedClip>> // com.parsleyj.vektor.core.projection/SplicedTree.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> // com.parsleyj.vektor.core.projection/SplicedTree.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> // com.parsleyj.vektor.core.projection/SplicedTree.component7|component7(){}[0]
+    final fun copy(kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable> = ..., kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Affine> = ..., kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, com.parsleyj.vektor.core.geometry/Rect> = ..., kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin/Int> = ..., kotlin.collections/Map<com.parsleyj.vektor.core.model/NodeId, kotlin.collections/List<com.parsleyj.vektor.core.projection/FramedClip>> = ..., kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> = ..., kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> = ...): com.parsleyj.vektor.core.projection/SplicedTree // com.parsleyj.vektor.core.projection/SplicedTree.copy|copy(kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,com.parsleyj.vektor.core.geometry.Affine>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,com.parsleyj.vektor.core.geometry.Rect>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,kotlin.Int>;kotlin.collections.Map<com.parsleyj.vektor.core.model.NodeId,kotlin.collections.List<com.parsleyj.vektor.core.projection.FramedClip>>;kotlin.collections.List<com.parsleyj.vektor.core.model.NodeId>;kotlin.collections.List<com.parsleyj.vektor.core.model.NodeId>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.parsleyj.vektor.core.projection/SplicedTree.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.parsleyj.vektor.core.projection/SplicedTree.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.parsleyj.vektor.core.projection/SplicedTree.toString|toString(){}[0]
 }
 
 final class com.parsleyj.vektor.core.projection/TextLengthGroup { // com.parsleyj.vektor.core.projection/TextLengthGroup|null[0]
@@ -5018,6 +5156,7 @@ final fun (kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderabl
 final fun (kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>).com.parsleyj.vektor.core.projection/forEachNode(kotlin/Boolean = ..., kotlin/Function1<com.parsleyj.vektor.core.projection/Renderable, kotlin/Unit>) // com.parsleyj.vektor.core.projection/forEachNode|forEachNode@kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>(kotlin.Boolean;kotlin.Function1<com.parsleyj.vektor.core.projection.Renderable,kotlin.Unit>){}[0]
 final fun (kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>).com.parsleyj.vektor.core.projection/hitTest(com.parsleyj.vektor.core.geometry/Point): com.parsleyj.vektor.core.model/NodeId? // com.parsleyj.vektor.core.projection/hitTest|hitTest@kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>(com.parsleyj.vektor.core.geometry.Point){}[0]
 final fun (kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>).com.parsleyj.vektor.core.projection/hitTestAll(com.parsleyj.vektor.core.geometry/Point): kotlin.collections/List<com.parsleyj.vektor.core.model/NodeId> // com.parsleyj.vektor.core.projection/hitTestAll|hitTestAll@kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>(com.parsleyj.vektor.core.geometry.Point){}[0]
+final fun (kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>).com.parsleyj.vektor.core.projection/spliceSlots(kotlin.collections/List<com.parsleyj.vektor.core.projection/SlotSplice>, kotlin.collections/Set<com.parsleyj.vektor.core.model/NodeId> = ..., com.parsleyj.vektor.core.geometry/Affine = ...): com.parsleyj.vektor.core.projection/SplicedTree // com.parsleyj.vektor.core.projection/spliceSlots|spliceSlots@kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>(kotlin.collections.List<com.parsleyj.vektor.core.projection.SlotSplice>;kotlin.collections.Set<com.parsleyj.vektor.core.model.NodeId>;com.parsleyj.vektor.core.geometry.Affine){}[0]
 final fun (kotlin.collections/List<com.parsleyj.vektor.core.projection/Renderable>).com.parsleyj.vektor.core.projection/walk(com.parsleyj.vektor.core.geometry/Affine, kotlin/Function2<com.parsleyj.vektor.core.projection/Renderable, com.parsleyj.vektor.core.geometry/Affine, kotlin/Unit>) // com.parsleyj.vektor.core.projection/walk|walk@kotlin.collections.List<com.parsleyj.vektor.core.projection.Renderable>(com.parsleyj.vektor.core.geometry.Affine;kotlin.Function2<com.parsleyj.vektor.core.projection.Renderable,com.parsleyj.vektor.core.geometry.Affine,kotlin.Unit>){}[0]
 final fun com.parsleyj.vektor.core.geometry/Point(kotlin/Float, kotlin/Float): com.parsleyj.vektor.core.geometry/Point // com.parsleyj.vektor.core.geometry/Point|Point(kotlin.Float;kotlin.Float){}[0]
 final fun com.parsleyj.vektor.core.geometry/viewBoxFit(com.parsleyj.vektor.core.geometry/Rect, com.parsleyj.vektor.core.geometry/Size, com.parsleyj.vektor.core.geometry/PreserveAspectRatio): com.parsleyj.vektor.core.geometry/Affine // com.parsleyj.vektor.core.geometry/viewBoxFit|viewBoxFit(com.parsleyj.vektor.core.geometry.Rect;com.parsleyj.vektor.core.geometry.Size;com.parsleyj.vektor.core.geometry.PreserveAspectRatio){}[0]

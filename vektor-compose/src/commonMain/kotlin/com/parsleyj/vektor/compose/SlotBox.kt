@@ -223,9 +223,10 @@ internal fun List<Renderable>.collectSlots(
                 // node. Non-null → place the slot; null → the matcher and
                 // content factory disagree, so report a Warning rather than
                 // dropping the slot silently.
-                val content = resolver.content(node.node)
-                if (content != null) {
-                    out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, node.node), content)
+                val source = node.node
+                val content = source?.let { resolver.content(it) }
+                if (source != null && content != null) {
+                    out += PlacedSlot(node.nodeId, SlotInfo(node.bounds, abs, source), content)
                     // The slot is placed via discrete graphicsLayer terms (see
                     // slotPlacement), which carry no skew. When the absolute
                     // placement has non-trivial skew, report it so the dropped

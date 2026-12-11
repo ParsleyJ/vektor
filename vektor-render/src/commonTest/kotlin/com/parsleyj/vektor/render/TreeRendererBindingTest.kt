@@ -31,7 +31,7 @@ class TreeRendererBindingTest {
 
     @Test
     fun `draw delegates to the injected TreeRenderer`() {
-        val renderer = mock<TreeRenderer> { every { draw(any(), any(), any(), any()) } returns Unit }
+        val renderer = mock<TreeRenderer> { every { draw(any(), any(), any(), any(), any(), any()) } returns Unit }
         val rasterizer =
             VektorRasterizer(VektorParser.Default, VektorPipeline.Default, renderer, DocumentProjectionCache())
         val scope = CanvasDrawScope()
@@ -39,6 +39,6 @@ class TreeRendererBindingTest {
         // (emptyList() is a shared singleton).
         val tree: List<Renderable> = ArrayList()
         rasterizer.draw(scope, tree, textMeasurer = null)
-        verify(exactly(1)) { renderer.draw(scope, ref(tree), null, null) }
+        verify(exactly(1)) { renderer.draw(scope, ref(tree), null, null, null, 1f) }
     }
 }

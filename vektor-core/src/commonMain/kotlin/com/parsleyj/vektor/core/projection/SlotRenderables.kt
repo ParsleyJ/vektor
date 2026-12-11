@@ -6,19 +6,19 @@ import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.model.SvgNode
 
 // Slot dispatch (split from Renderable.kt): the SlotMarker placeholder
-// the Compose adapter overlays a user composable onto.
+// a slot painter draws into at the marker's place in the paint order.
 
 /**
- * Placeholder for a source node a Compose `slotResolver` replaces with
- * a user-supplied composable. Projection emits one [SlotMarker] in
+ * Placeholder for a slot: either a source node replaced by a user-supplied
+ * composable, or a runtime slot inserted at a paint-order position by
+ * `spliceSlots`. For a replaced node, projection emits one [SlotMarker] in
  * place of the node's normal [Renderable] and does NOT descend into its
  * subtree — the whole subtree is replaced.
  *
- * No renderer ever draws a [SlotMarker]: the Compose adapter overlays
- * the resolved composable on top of the canvas, and the headless
- * `rasterize` path skips it entirely (slots are a Compose-runtime
- * feature). It carries exactly what the adapter needs to place that
- * overlay:
+ * The renderer draws a [SlotMarker] only through a `SlotPainter`, under the
+ * marker's full CTM and inside every enclosing clip, mask, opacity, blend
+ * and filter; without a painter (the headless `rasterize` path) it draws
+ * nothing. It carries exactly what a painter or adapter needs:
  *
  * - [ctm] is node-local, like every [Renderable]; the adapter
  *   accumulates ancestor CTMs as it walks the tree, so the absolute
@@ -28,7 +28,8 @@ import com.parsleyj.vektor.core.model.SvgNode
  *   for `<text>` (core cannot measure glyphs — R5).
  * - [node] is the POST-EXPANSION source node, carried directly so the
  *   resolver matches against it without an id round-trip (a `<use>`-cloned
- *   slot node has a fresh [NodeId] that no document lookup could resolve).
+ *   slot node has a fresh [NodeId] that no document lookup could resolve);
+ *   `null` for a runtime slot, which has no source node ([SlotUnderlyingKind.Runtime]).
  * - [underlyingKind] is a coarse shape-vs-text tag for adapters that
  *   branch on it.
  */
@@ -36,7 +37,7 @@ public data class SlotMarker(
     override val nodeId: NodeId,
     override val ctm: Affine,
     val bounds: Rect,
-    val node: SvgNode,
+    val node: SvgNode?,
     val underlyingKind: SlotUnderlyingKind,
 ) : Renderable {
     /** The node-local placement AABB the slot sizes and clips to ([bounds]). */
@@ -56,4 +57,11 @@ public sealed interface SlotUnderlyingKind {
      * glyph-less core estimate (the adapter may re-measure).
      */
     public data object Text : SlotUnderlyingKind
+
+    /**
+     * A runtime slot with no source node: [SlotMarker.node] is `null`,
+     * [SlotMarker.ctm] is the identity (the marker sits in the frame of its
+     * container) and [SlotMarker.bounds] is empty.
+     */
+    public data object Runtime : SlotUnderlyingKind
 }

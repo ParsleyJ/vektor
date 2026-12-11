@@ -1,0 +1,529 @@
+package com.parsleyj.vektor.core.projection
+
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+// Slot splice: inserts SlotMarkers into a canvas tree, with no reprojection.
+
+/** Where a slot's marker goes, relative to an element of the tree. */
+public sealed interface SpliceAnchor {
+    /** The element [target] is replaced by an envelope holding the marker. */
+    public data class Replace(
+        val target: NodeId,
+    ) : SpliceAnchor
+
+    /** The marker is painted just below [target], in its parent's frame. */
+    public data class Below(
+        val target: NodeId,
+    ) : SpliceAnchor
+
+    /** The marker is painted just above [target], in its parent's frame. */
+    public data class Above(
+        val target: NodeId,
+    ) : SpliceAnchor
+
+    /** The marker is painted above every child of the group [group], in its child frame. */
+    public data class TopOf(
+        val group: NodeId,
+    ) : SpliceAnchor
+
+    /** The marker is painted above the whole document, in root user space. */
+    public data object Top : SpliceAnchor
+}
+
+/**
+ * One slot to splice. [markerId] is the id of the inserted [SlotMarker]. Slots at the same
+ * anchor are painted in ascending [order], ties in ascending [declarationIndex]. An [unclipped]
+ * slot escapes the clip paths of its element and its ancestors.
+ */
+public data class SlotSplice(
+    val markerId: NodeId,
+    /** Where the marker is inserted. */
+    val anchor: SpliceAnchor,
+    val order: Int,
+    val declarationIndex: Int,
+    val unclipped: Boolean,
+)
+
+/** A clip definition with the template-space transform of the space it is expressed in. */
+public data class FramedClip(
+    /** The clip as projected. */
+    val clip: ClipDefinition,
+    /** The template-space CTM of the space [clip] is expressed in. */
+    val frame: Affine,
+)
+
+/**
+ * The result of [spliceSlots]. Frames are template space: the root fit passed to [spliceSlots]
+ * is not part of them.
+ */
+public data class SplicedTree(
+    /** The canvas tree with the markers and envelopes spliced in. */
+    val tree: List<Renderable>,
+    /** markerId to the template-space CTM of the slot's frame. */
+    val frames: Map<NodeId, Affine>,
+    /** markerId to the replaced element's own bounds (the default slot box), element slots only. */
+    val elementBoxes: Map<NodeId, Rect>,
+    /** Marker id or input-target id to its position in paint order (0 is the bottom). */
+    val paintIndex: Map<NodeId, Int>,
+    /** markerId to the clips still applied to the marker, outermost first; absent when none. */
+    val clipChains: Map<NodeId, List<FramedClip>>,
+    /** Markers whose anchor was not found in the tree, in declaration order; they are not inserted. */
+    val missingAnchors: List<NodeId>,
+    /** Unclipped markers whose clip could not be lifted because a filter encloses sibling content. */
+    val unliftableClips: List<NodeId>,
+)
+
+/**
+ * Splice [slots] into this canvas tree.
+ *
+ * - A [SpliceAnchor.Replace] slot turns its element's leaf into an envelope: a [Container]
+ *   with the leaf's own ctm, clip, opacity and blend, holding the markers. A leaf wrapped by a
+ *   mask or filter keeps those wrappers around the envelope. A group keeps its own clip, mask,
+ *   filter, opacity and blend, and its children are replaced.
+ * - Every other anchor inserts a runtime marker ([SlotUnderlyingKind.Runtime]).
+ * - An unclipped slot lifts the clips of its element and ancestors onto the sibling content, so
+ *   the slot escapes them. A clip stays when lifting it would put a wrapper inside a filter; the
+ *   marker is then in [SplicedTree.unliftableClips]. Masks, opacity and blend are never lifted.
+ *
+ * [fit] is the transform already composed into each root's ctm; root-level markers carry it so
+ * they sit in the same space as the roots, and frames exclude it. [inputTargets] are element
+ * ids that get a [SplicedTree.paintIndex] alongside the markers.
+ *
+ * An anchor id resolves to the first node with that id in paint order. Ids inside `<use>`
+ * instances are not addressable.
+ */
+public fun List<Renderable>.spliceSlots(
+    slots: List<SlotSplice>,
+    inputTargets: Set<NodeId> = emptySet(),
+    fit: Affine = Affine.identity(),
+): SplicedTree {
+    val insertion = MarkerInsertion(slots, fit)
+    val inserted = insertion.insert(this)
+    val unclippedIds =
+        slots
+            .filter { slot -> slot.unclipped && slot.markerId in insertion.resolved }
+            .mapTo(LinkedHashSet()) { slot -> slot.markerId }
+    val lifter = ClipLifter(unclippedIds)
+    val lifted =
+        if (unclippedIds.isEmpty()) {
+            inserted
+        } else {
+            lifter.lift(inserted)
+        }
+    val walk = PaintWalk(insertion.resolved, inputTargets)
+    walk.walk(lifted, fit.invertedOrIdentity())
+    return SplicedTree(
+        tree = lifted,
+        frames = walk.frames,
+        elementBoxes = insertion.elementBoxes,
+        paintIndex = walk.paintIndex,
+        clipChains = walk.clipChains,
+        missingAnchors = slots.map { slot -> slot.markerId }.filter { id -> id !in insertion.resolved },
+        unliftableClips = lifter.unliftable.toList(),
+    )
+}
+
+private fun Affine.invertedOrIdentity(): Affine =
+    try {
+        inverse()
+    } catch (singular: ArithmeticException) {
+        // A singular fit collapses the drawing; frames then stay in tree space.
+        Affine.identity().also { singular.message }
+    }
+
+/** Pass 1: inserts markers and envelopes. */
+private class MarkerInsertion(
+    slots: List<SlotSplice>,
+    private val fit: Affine,
+) {
+    val resolved: MutableSet<NodeId> = LinkedHashSet()
+    val elementBoxes: MutableMap<NodeId, Rect> = LinkedHashMap()
+
+    private val replace: MutableMap<NodeId, MutableList<SlotSplice>> = LinkedHashMap()
+    private val below: MutableMap<NodeId, MutableList<SlotSplice>> = LinkedHashMap()
+    private val above: MutableMap<NodeId, MutableList<SlotSplice>> = LinkedHashMap()
+    private val topOf: MutableMap<NodeId, MutableList<SlotSplice>> = LinkedHashMap()
+    private val top: MutableList<SlotSplice> = ArrayList()
+    private val targets: MutableSet<NodeId> = HashSet()
+    private val consumed: MutableSet<NodeId> = HashSet()
+
+    init {
+        val ascending = slots.sortedWith(compareBy<SlotSplice> { it.order }.thenBy { it.declarationIndex })
+        for (slot in ascending) {
+            when (val anchor = slot.anchor) {
+                is SpliceAnchor.Replace -> {
+                    replace.getOrPut(anchor.target) { ArrayList() } += slot
+                    targets += anchor.target
+                }
+
+                is SpliceAnchor.Below -> {
+                    below.getOrPut(anchor.target) { ArrayList() } += slot
+                    targets += anchor.target
+                }
+
+                is SpliceAnchor.Above -> {
+                    above.getOrPut(anchor.target) { ArrayList() } += slot
+                    targets += anchor.target
+                }
+
+                is SpliceAnchor.TopOf -> {
+                    topOf.getOrPut(anchor.group) { ArrayList() } += slot
+                    targets += anchor.group
+                }
+
+                SpliceAnchor.Top -> {
+                    top += slot
+                }
+            }
+        }
+    }
+
+    fun insert(roots: List<Renderable>): List<Renderable> {
+        val body = rewriteList(roots, fit)
+        return body + top.map { slot -> runtimeMarker(slot, fit) }
+    }
+
+    private fun rewriteList(
+        nodes: List<Renderable>,
+        markerCtm: Affine,
+    ): List<Renderable> {
+        val out = ArrayList<Renderable>(nodes.size)
+        for (node in nodes) {
+            val id = node.nodeId
+            if (id in targets && consumed.add(id)) {
+                below[id]?.forEach { slot -> out += runtimeMarker(slot, markerCtm) }
+                out += rewriteTarget(node)
+                above[id]?.forEach { slot -> out += runtimeMarker(slot, markerCtm) }
+            } else {
+                out += rewriteChildren(node, emptyList())
+            }
+        }
+        return out
+    }
+
+    private fun rewriteTarget(node: Renderable): Renderable {
+        val replacing = replace[node.nodeId]
+        val replaced = replacing?.let { slots -> envelope(node, slots) }
+        return replaced ?: rewriteChildren(node, topOf[node.nodeId].orEmpty())
+    }
+
+    private fun rewriteChildren(
+        node: Renderable,
+        topOfSlots: List<SlotSplice>,
+    ): Renderable =
+        when (node) {
+            is Container -> {
+                val children = rewriteList(node.children, Affine.identity())
+                val appended = topOfSlots.map { slot -> runtimeMarker(slot, Affine.identity()) }
+                node.copy(children = (children + appended).toPersistentList())
+            }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            is SlotMarker,
+            -> {
+                node
+            }
+        }
+
+    private fun runtimeMarker(
+        slot: SlotSplice,
+        ctm: Affine,
+    ): SlotMarker {
+        resolved += slot.markerId
+        return SlotMarker(slot.markerId, ctm, Rect(0f, 0f, 0f, 0f), null, SlotUnderlyingKind.Runtime)
+    }
+
+    private fun elementMarkers(
+        slots: List<SlotSplice>,
+        bounds: Rect,
+        kind: SlotUnderlyingKind,
+    ): ImmutableList<Renderable> {
+        for (slot in slots) {
+            resolved += slot.markerId
+            elementBoxes[slot.markerId] = bounds
+        }
+        return slots.map { slot -> SlotMarker(slot.markerId, Affine.identity(), bounds, null, kind) }.toPersistentList()
+    }
+
+    /** The envelope replacing [node], or `null` when [node] cannot be replaced. */
+    private fun envelope(
+        node: Renderable,
+        slots: List<SlotSplice>,
+    ): Renderable? =
+        when (node) {
+            is Container -> {
+                val wrapped = node.children.singleOrNull()
+                if (wrapped != null && wrapped.nodeId == node.nodeId) {
+                    envelope(wrapped, slots)?.let { inner -> node.copy(children = persistentListOf(inner)) }
+                } else {
+                    node.copy(children = elementMarkers(slots, node.bounds, SlotUnderlyingKind.Geometry))
+                }
+            }
+
+            is PathLike -> {
+                Container(
+                    nodeId = node.nodeId,
+                    ctm = node.ctm,
+                    children = elementMarkers(slots, node.bounds, SlotUnderlyingKind.Geometry),
+                    bounds = node.bounds,
+                    opacity = node.opacity,
+                    clip = node.clip,
+                    blendMode = node.blendMode,
+                )
+            }
+
+            is ImageLike -> {
+                Container(
+                    nodeId = node.nodeId,
+                    ctm = node.ctm,
+                    children = elementMarkers(slots, node.dst, SlotUnderlyingKind.Geometry),
+                    bounds = node.dst,
+                    opacity = node.opacity,
+                    clip = node.clip,
+                )
+            }
+
+            is TextLike -> {
+                Container(
+                    nodeId = node.nodeId,
+                    ctm = node.ctm,
+                    children = elementMarkers(slots, node.localBounds, SlotUnderlyingKind.Text),
+                    bounds = node.localBounds,
+                    opacity = node.opacity,
+                    clip = node.clip,
+                )
+            }
+
+            is SlotMarker -> {
+                null
+            }
+        }
+}
+
+/** What the lift pass knows about a subtree. */
+private class LiftAnalysis(
+    val hasUnclipped: Boolean,
+    /** Lifting a clip from above would place a wrapper strictly inside this subtree. */
+    val wrapsInside: Boolean,
+    /** A clip at or above this subtree cannot be lifted: a filter encloses sibling content. */
+    val blocked: Boolean,
+    val children: List<LiftAnalysis>,
+)
+
+/** Pass 2: moves clips from the ancestors of unclipped markers onto sibling content. */
+private class ClipLifter(
+    private val unclipped: Set<NodeId>,
+) {
+    val unliftable: MutableSet<NodeId> = LinkedHashSet()
+
+    fun lift(tree: List<Renderable>): List<Renderable> = tree.map { root -> lift(root, analyze(root), emptyList()) }
+
+    private fun analyze(node: Renderable): LiftAnalysis =
+        when (node) {
+            is SlotMarker -> {
+                LiftAnalysis(hasUnclipped = node.nodeId in unclipped, wrapsInside = false, blocked = false, children = emptyList())
+            }
+
+            is Container -> {
+                val kids = node.children.map { child -> analyze(child) }
+                val has = kids.any { kid -> kid.hasUnclipped }
+                val wraps = kids.any { kid -> !kid.hasUnclipped || kid.wrapsInside }
+                val blocked = has && ((node.effect != null && wraps) || kids.any { kid -> kid.blocked })
+                LiftAnalysis(hasUnclipped = has, wrapsInside = has && wraps, blocked = blocked, children = kids)
+            }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            -> {
+                LiftAnalysis(hasUnclipped = false, wrapsInside = false, blocked = false, children = emptyList())
+            }
+        }
+
+    private fun lift(
+        node: Renderable,
+        analysis: LiftAnalysis,
+        pending: List<ClipDefinition>,
+    ): Renderable =
+        when (node) {
+            is SlotMarker -> {
+                if (analysis.hasUnclipped) {
+                    node
+                } else {
+                    wrap(node, pending)
+                }
+            }
+
+            is Container -> {
+                if (analysis.hasUnclipped) {
+                    liftContainer(node, analysis, pending)
+                } else {
+                    wrap(node, pending)
+                }
+            }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            -> {
+                wrap(node, pending)
+            }
+        }
+
+    private fun liftContainer(
+        node: Container,
+        analysis: LiftAnalysis,
+        pending: List<ClipDefinition>,
+    ): Renderable {
+        val inherited = pending.map { clip -> clip.inChildSpaceOf(node.ctm) }
+        val own = node.clip
+        val lifting = own != null && !analysis.blocked
+        if (own != null && analysis.blocked) {
+            unliftable += unclippedMarkersIn(node)
+        }
+        val forChildren =
+            if (own != null && lifting) {
+                inherited + own
+            } else {
+                inherited
+            }
+        val children =
+            node.children.indices.map { index -> lift(node.children[index], analysis.children[index], forChildren) }
+        val remaining =
+            if (lifting) {
+                null
+            } else {
+                own
+            }
+        return node.copy(clip = remaining, children = children.toPersistentList())
+    }
+
+    private fun wrap(
+        node: Renderable,
+        pending: List<ClipDefinition>,
+    ): Renderable =
+        pending.fold(node) { inner, clip ->
+            Container(
+                nodeId = inner.nodeId,
+                ctm = Affine.identity(),
+                children = persistentListOf(inner),
+                bounds = inner.ctm.apply(inner.localBounds),
+                clip = clip,
+            )
+        }
+
+    private fun unclippedMarkersIn(node: Renderable): List<NodeId> =
+        when (node) {
+            is SlotMarker -> {
+                if (node.nodeId in unclipped) {
+                    listOf(node.nodeId)
+                } else {
+                    emptyList()
+                }
+            }
+
+            is Container -> {
+                node.children.flatMap { child -> unclippedMarkersIn(child) }
+            }
+
+            is PathLike,
+            is ImageLike,
+            is TextLike,
+            -> {
+                emptyList()
+            }
+        }
+}
+
+/**
+ * This clip, expressed in the child space of a container whose own transform is [ctm], where
+ * the clip is currently expressed in the space [ctm] is applied in.
+ */
+private fun ClipDefinition.inChildSpaceOf(ctm: Affine): ClipDefinition {
+    if (ctm == Affine.identity()) {
+        return this
+    }
+    val inverse =
+        try {
+            ctm.inverse()
+        } catch (singular: ArithmeticException) {
+            // A singular container collapses its content, so nothing visible needs the clip.
+            return this.also { singular.message }
+        }
+    return ClipDefinition(
+        children = children.map { child -> child.copy(ctm = inverse * child.ctm) }.toPersistentList(),
+        intersect = intersect?.inChildSpaceOf(ctm),
+    )
+}
+
+/** Pass 3: frames, paint order and the clips still applied to each marker. */
+private class PaintWalk(
+    private val markerIds: Set<NodeId>,
+    private val targetIds: Set<NodeId>,
+) {
+    val frames: MutableMap<NodeId, Affine> = LinkedHashMap()
+    val paintIndex: MutableMap<NodeId, Int> = LinkedHashMap()
+    val clipChains: MutableMap<NodeId, List<FramedClip>> = LinkedHashMap()
+
+    private val chain: MutableList<FramedClip> = ArrayList()
+
+    fun walk(
+        nodes: List<Renderable>,
+        frame: Affine,
+    ) {
+        for (node in nodes) {
+            val abs = frame * node.ctm
+            recordPaintOrder(node.nodeId)
+            when (node) {
+                is Container -> walkContainer(node, abs)
+
+                is SlotMarker -> recordMarker(node.nodeId, abs)
+
+                is PathLike,
+                is ImageLike,
+                is TextLike,
+                -> Unit
+            }
+        }
+    }
+
+    private fun recordPaintOrder(id: NodeId) {
+        if ((id in markerIds || id in targetIds) && id !in paintIndex) {
+            paintIndex[id] = paintIndex.size
+        }
+    }
+
+    private fun walkContainer(
+        node: Container,
+        abs: Affine,
+    ) {
+        val clip = node.clip
+        if (clip != null) {
+            chain += FramedClip(clip, abs)
+        }
+        walk(node.children, abs)
+        if (clip != null) {
+            chain.removeAt(chain.lastIndex)
+        }
+    }
+
+    private fun recordMarker(
+        id: NodeId,
+        abs: Affine,
+    ) {
+        if (id !in markerIds) {
+            return
+        }
+        frames[id] = abs
+        if (chain.isNotEmpty()) {
+            clipChains[id] = chain.toList()
+        }
+    }
+}

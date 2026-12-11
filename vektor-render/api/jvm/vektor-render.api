@@ -32,8 +32,8 @@ public final class com/parsleyj/vektor/RasterizeResult {
 public class com/parsleyj/vektor/VektorRasterizer {
 	public static final field $stable I
 	public static final field Default Lcom/parsleyj/vektor/VektorRasterizer$Default;
-	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
-	public static synthetic fun draw$default (Lcom/parsleyj/vektor/VektorRasterizer;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
+	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;F)V
+	public static synthetic fun draw$default (Lcom/parsleyj/vektor/VektorRasterizer;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;FILjava/lang/Object;)V
 	public final fun prepareSvg (Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun prepareSvg$default (Lcom/parsleyj/vektor/VektorRasterizer;Lcom/parsleyj/vektor/core/model/SvgDocument;Lcom/parsleyj/vektor/core/AssetResolver;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/parsleyj/vektor/FontResolver;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun prepareSvgUnloaded (Lcom/parsleyj/vektor/core/model/SvgDocument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lcom/parsleyj/vektor/render/PreparedSvg;
@@ -58,6 +58,10 @@ public final class com/parsleyj/vektor/VektorRasterizerKt {
 	public static synthetic fun encode$default (Landroidx/compose/ui/graphics/ImageBitmap;Lcom/parsleyj/vektor/ImageFormat;IILjava/lang/Object;)[B
 }
 
+public final class com/parsleyj/vektor/render/ClipPathsKt {
+	public static final fun toPath (Lcom/parsleyj/vektor/core/projection/ClipDefinition;)Landroidx/compose/ui/graphics/Path;
+}
+
 public final class com/parsleyj/vektor/render/DefaultImageDecoder : com/parsleyj/vektor/core/ImageDecoder {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/parsleyj/vektor/render/DefaultImageDecoder;
@@ -73,14 +77,18 @@ public final class com/parsleyj/vektor/render/PreparedSvg {
 	public final fun canvasTree (Lcom/parsleyj/vektor/core/geometry/Affine;)Ljava/util/List;
 	public final fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lcom/parsleyj/vektor/core/geometry/Affine;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
 	public static synthetic fun draw$default (Lcom/parsleyj/vektor/render/PreparedSvg;Landroidx/compose/ui/graphics/drawscope/DrawScope;Lcom/parsleyj/vektor/core/geometry/Affine;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
-	public final fun drawCanvasTree (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
-	public static synthetic fun drawCanvasTree$default (Lcom/parsleyj/vektor/render/PreparedSvg;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;ILjava/lang/Object;)V
+	public final fun drawCanvasTree (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;F)V
+	public static synthetic fun drawCanvasTree$default (Lcom/parsleyj/vektor/render/PreparedSvg;Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;FILjava/lang/Object;)V
 	public final fun getDependsOnFontResolver ()Z
 	public final fun getTree ()Ljava/util/List;
 	public final fun getViewBox ()Lcom/parsleyj/vektor/core/geometry/Rect;
 }
 
+public abstract interface class com/parsleyj/vektor/render/SlotPainter {
+	public abstract fun paint (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lcom/parsleyj/vektor/core/projection/SlotMarker;)V
+}
+
 public abstract interface class com/parsleyj/vektor/render/TreeRenderer {
-	public abstract fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;)V
+	public abstract fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Landroidx/compose/ui/text/TextMeasurer;Lcom/parsleyj/vektor/FontResolver;Lcom/parsleyj/vektor/render/SlotPainter;F)V
 }
 
