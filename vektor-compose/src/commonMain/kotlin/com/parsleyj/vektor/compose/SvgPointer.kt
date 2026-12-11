@@ -54,7 +54,8 @@ public enum class SvgPointerKind {
  *
  * @property kind what happened: press, move, release, cancel or scroll.
  * @property pointerId the Compose pointer id of the finger or mouse, so concurrent pointers stay apart.
- * @property position the pointer position in document user space, after the inverse of the content fit.
+ * @property position the pointer position in document user space, after the inverse of the content fit
+ *   and of the [VektorViewState.viewTransform].
  * @property viewBox the document-space rectangle [position] was mapped through: the viewBox the scene the
  *   event was dispatched with used. A document without a viewBox maps pixels one to one, so it is the canvas
  *   rectangle in pixels. Read [position] against this value, not against a viewBox from a later composition.
@@ -85,6 +86,7 @@ internal class PointerScene(
     internal val contentScale: ContentScale,
     internal val alignment: Alignment,
     internal val layoutDirection: LayoutDirection,
+    internal val viewState: VektorViewState,
 )
 
 /**
@@ -189,6 +191,7 @@ internal fun rememberSvgPointerModifier(
     viewBox: Rect?,
     contentScale: ContentScale,
     alignment: Alignment,
+    viewState: VektorViewState,
     emit: (SvgPointerEvent) -> Unit,
 ): Modifier {
     val scene =
@@ -199,6 +202,7 @@ internal fun rememberSvgPointerModifier(
                 contentScale = contentScale,
                 alignment = alignment,
                 layoutDirection = LocalLayoutDirection.current,
+                viewState = viewState,
             ),
         )
     return Modifier.svgPointerInput(scene, emit)
@@ -228,7 +232,7 @@ internal fun Modifier.svgPointerInput(
     }
 
 /**
- * The per-event values every changed pointer in one raw event needs: the fit that maps pixels to
+ * The per-event values every changed pointer in one raw event needs: the fit (view included) that maps pixels to
  * document space, the viewBox that fit is built from, the tree to hit-test, and the Shift state.
  */
 internal class PointerFrame(
@@ -254,13 +258,14 @@ private fun dispatchPointerEvent(
     }
     val canvas = Size(canvasSize.width.toFloat(), canvasSize.height.toFloat())
     val fit =
-        composeContentFit(
-            viewBox = scene.viewBox,
-            canvasSize = canvas,
-            contentScale = scene.contentScale,
-            alignment = scene.alignment,
-            layoutDirection = scene.layoutDirection,
-        )
+        scene.viewState.viewTransform *
+            composeContentFit(
+                viewBox = scene.viewBox,
+                canvasSize = canvas,
+                contentScale = scene.contentScale,
+                alignment = scene.alignment,
+                layoutDirection = scene.layoutDirection,
+            )
     val viewBox = scene.viewBox ?: Rect(0f, 0f, canvas.width, canvas.height)
     val frame =
         PointerFrame(fit = fit, viewBox = viewBox, tree = scene.tree, shift = event.keyboardModifiers.isShiftPressed)

@@ -88,19 +88,6 @@ private fun ContentDrawScope.recordInto(entry: SlotEntry) {
 }
 
 /**
- * The [graphicsLayer] that positions a [LinkOverlayBox]'s node at [placement] (see
- * [applyPlacement]). [clip] clips the node to its box.
- */
-internal fun Modifier.placedAt(
-    placement: OverlayPlacement,
-    clip: Boolean,
-): Modifier =
-    this.graphicsLayer {
-        applyPlacement(placement)
-        this.clip = clip
-    }
-
-/**
  * Translate, scale and rotate a node by [placement], pivoting at its top-left
  * ([TransformOrigin] `(0f, 0f)`) so the node's local origin lands where [overlayPlacement]
  * computed it.

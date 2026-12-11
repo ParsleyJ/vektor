@@ -50,12 +50,15 @@ internal fun producePreparedSvg(
     onIssue: (SvgIssue) -> Unit,
 ): State<PreparedSvg> {
     val stamp: MutableState<LoadStamp?> = remember { mutableStateOf(null) }
+    val instrumentation = LocalVektorInstrumentation.current
     val fontKey =
         if (stamp.value?.dependsOnFontResolver == true) {
             fontResolver
         } else {
             null
         }
+    // The unloaded seed below is projected on every composition of this function.
+    instrumentation?.countProjection()
     return produceState(
         initialValue = VektorRasterizer.prepareSvgUnloaded(document, onIssue = onIssue),
         document,
@@ -65,6 +68,7 @@ internal fun producePreparedSvg(
         if (stamp.value?.sameInputs(document, assetResolver, fontResolver) == true) {
             return@produceState
         }
+        instrumentation?.countProjection()
         val loaded = VektorRasterizer.prepareSvg(document, assetResolver, onIssue, fontResolver = fontResolver)
         value = loaded
         stamp.value = LoadStamp(document, assetResolver, fontResolver, loaded.dependsOnFontResolver)

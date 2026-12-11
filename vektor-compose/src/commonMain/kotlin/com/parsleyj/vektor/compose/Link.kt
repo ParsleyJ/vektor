@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import com.parsleyj.vektor.core.geometry.Affine
@@ -118,8 +119,10 @@ internal fun List<Renderable>.anyLink(): Boolean =
  * Lay an invisible click-catcher over the canvas at [link]'s region and
  * invoke [onActivate] with it on a tap.
  * Placed via [overlayPlacement], a `graphicsLayer` decomposition of the
- * region's absolute transform, so a rotated/scaled anchor region is
- * hit-tested where it visually sits. It draws no content and does not
+ * region's absolute transform after [viewState]'s view transform, so a
+ * rotated/scaled anchor region is hit-tested where it visually sits; the
+ * view is read in the layer block, so a zoom or pan re-places the node
+ * without recomposing it. It draws no content and does not
  * clip: the anchor's own children keep painting on the canvas underneath
  * (an activation region overlays hit-testing only).
  *
@@ -130,6 +133,7 @@ internal fun List<Renderable>.anyLink(): Boolean =
 @Composable
 internal fun LinkOverlayBox(
     link: LinkActivation,
+    viewState: VektorViewState,
     onActivate: (LinkActivation) -> Unit,
 ) {
     val placement = remember(link.bounds, link.ctm) { overlayPlacement(link.bounds, link.ctm) }
@@ -137,7 +141,7 @@ internal fun LinkOverlayBox(
         content = {},
         modifier =
             Modifier
-                .placedAt(placement, clip = false)
+                .graphicsLayer { applyPlacement(overlayPlacement(link.bounds, viewState.viewTransform * link.ctm)) }
                 .pointerInput(link) {
                     detectTapGestures { onActivate(link) }
                 },

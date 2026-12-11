@@ -2,6 +2,7 @@ package com.parsleyj.vektor.compose
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -75,6 +76,9 @@ internal class SlotHostState {
     internal var published: SlotFrame? by mutableStateOf(null)
         private set
 
+    /** The slots declared at the last layout, by key; written in layout, read by the geometry queries. */
+    internal var declared: Map<Any, SlotEntry> by mutableStateOf(emptyMap())
+
     private var lastTree: List<Renderable>? = null
     private var lastSplices: List<SlotSplice> = emptyList()
     private var last: SlotFrame? = null
@@ -85,6 +89,7 @@ internal class SlotHostState {
         fit: Affine,
         splices: List<SlotSplice>,
         layers: Map<NodeId, GraphicsLayer>,
+        instrumentation: VektorInstrumentation?,
     ): SlotFrame {
         val current = last
         if (current != null &&
@@ -95,6 +100,7 @@ internal class SlotHostState {
         ) {
             return current
         }
+        instrumentation?.countSplice()
         val frame = SlotFrame(canvasTree.spliceSlots(splices, fit = fit), fit, layers)
         lastTree = canvasTree
         lastSplices = splices
@@ -107,21 +113,27 @@ internal class SlotHostState {
 /**
  * Lays out the slots [slots] declares over a [canvasTree] fitted by [fit].
  *
- * Measure splices the declared slots into [canvasTree] through [state], then measures each
- * slot's box at its on-screen pixel size. Placement writes the recording-layer properties
- * that map the content onto its slot box (so the template draw needs no slot geometry) and
- * places the box under the slot's transform for input and semantics. The host must be
- * placed before the template's canvas, so the slots record before the template draws.
+ * Measure splices the declared slots into [canvasTree] through [viewState]'s slot state, then
+ * measures each slot's box at its on-screen pixel size under the view transform. Placement
+ * writes the recording-layer properties that map the content onto its slot box (so the
+ * template draw needs no slot geometry) and places the box under the slot's screen transform
+ * for input and semantics. The host must be placed before the template's canvas, so the slots
+ * record before the template draws.
  */
 @Composable
 internal fun SlotHost(
-    state: SlotHostState,
+    viewState: VektorViewState,
     document: SvgDocument,
     canvasTree: List<Renderable>,
     fit: Affine,
     reporter: SlotIssueReporter,
     slots: @Composable VektorSlotScope.() -> Unit,
 ) {
+    val state = viewState.slotHost
+    val instrumentation = LocalVektorInstrumentation.current
+    DisposableEffect(state) {
+        onDispose { state.declared = emptyMap() }
+    }
     Layout(
         content = { DefaultVektorSlotScope.slots() },
         modifier = Modifier.fillMaxSize(),
@@ -135,8 +147,10 @@ internal fun SlotHost(
                 fit = fit,
                 splices = declared.mapIndexedNotNull { index, entry -> anchors[index]?.let { entry.splice(index, it) } },
                 layers = declared.associateBy({ entry -> entry.markerId }, { entry -> entry.layer }),
+                instrumentation = instrumentation,
             )
-        val placed = measureSlots(measurables, entries, frame)
+        state.declared = declared.associateBy { entry -> entry.key }
+        val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit)
         reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
@@ -307,11 +321,12 @@ private fun measureSlots(
     measurables: List<Measurable>,
     entries: List<SlotEntry?>,
     frame: SlotFrame,
+    templateToScreen: Affine,
 ): List<PlacedSlotBox> {
     val placed = ArrayList<PlacedSlotBox>()
     for (index in measurables.indices) {
         val entry = entries[index]
-        val layout = entry?.let { slotLayout(it, frame) }
+        val layout = entry?.let { slotPose(it, frame.spliced, templateToScreen) }?.let { pose -> slotLayout(pose) }
         if (entry != null && layout != null) {
             val placeable = measurables[index].measure(Constraints.fixed(layout.widthPx, layout.heightPx))
             placed += PlacedSlotBox(placeable, entry.layer, layout)
@@ -321,39 +336,62 @@ private fun measureSlots(
 }
 
 /**
- * The on-screen layout of [entry] in [frame], or `null` when the slot has no marker or no box.
- *
- * With `A = fit · frame · T(box.xy + c) · R(θ)` (c the box centre), the content measures
- * `box.size × (|A·x̂|, |A·ŷ|)` pixels: on-screen size, excluding the slot's own scale.
+ * Where a slot's box lands on screen. [unscaled] is `A = templateToScreen · frame · T(box.xy + c) · R(θ)`
+ * with `c` the box centre: the slot's transform to its box centre, without its own scale.
  */
-private fun slotLayout(
+internal class SlotPose(
+    internal val geometry: SlotGeometry,
+    internal val unscaled: Affine,
+) {
+    /** Box space (`0..box.width × 0..box.height`, user units) to screen: `A · S(scale) · T(-c)`. */
+    internal val boxToScreen: Affine
+        get() =
+            unscaled *
+                Affine.scale(geometry.scaleX, geometry.scaleY) *
+                Affine.translate(-geometry.box.width / 2f, -geometry.box.height / 2f)
+}
+
+/**
+ * The pose of [entry] in [spliced] under [templateToScreen], or `null` when the slot has no
+ * marker or no box. Reads the slot's geometry, so callers see its current state.
+ */
+internal fun slotPose(
     entry: SlotEntry,
-    frame: SlotFrame,
-): SlotLayout? {
-    val frameCtm = frame.spliced.frames[entry.markerId] ?: return null
+    spliced: SplicedTree,
+    templateToScreen: Affine,
+): SlotPose? {
+    val frameCtm = spliced.frames[entry.markerId] ?: return null
     val geometry =
-        entry.geometry() ?: frame.spliced.elementBoxes[entry.markerId]?.let { box -> SlotGeometry(box) } ?: return null
+        entry.geometry() ?: spliced.elementBoxes[entry.markerId]?.let { box -> SlotGeometry(box) } ?: return null
     val box = geometry.box
-    val centerX = box.width / 2f
-    val centerY = box.height / 2f
     val radians = geometry.rotationDegrees * PI.toFloat() / HALF_TURN_DEGREES
-    val unscaled = frame.fit * frameCtm * Affine.translate(box.x + centerX, box.y + centerY) * Affine.rotate(radians)
+    val unscaled =
+        templateToScreen * frameCtm * Affine.translate(box.x + box.width / 2f, box.y + box.height / 2f) * Affine.rotate(radians)
+    return SlotPose(geometry, unscaled)
+}
+
+/**
+ * The on-screen layout of a slot at [pose]: the content measures `box.size × (|A·x̂|, |A·ŷ|)`
+ * pixels, its on-screen size excluding the slot's own scale.
+ */
+private fun slotLayout(pose: SlotPose): SlotLayout {
+    val box = pose.geometry.box
+    val unscaled = pose.unscaled
     val widthPx = (box.width * hypot(unscaled.a, unscaled.b)).roundToInt().coerceAtLeast(MIN_SLOT_PX)
     val heightPx = (box.height * hypot(unscaled.c, unscaled.d)).roundToInt().coerceAtLeast(MIN_SLOT_PX)
     val unitsPerPxX = box.width / widthPx
     val unitsPerPxY = box.height / heightPx
-    val toScreen =
-        unscaled *
-            Affine.scale(geometry.scaleX, geometry.scaleY) *
-            Affine.translate(-centerX, -centerY) *
-            Affine.scale(unitsPerPxX, unitsPerPxY)
     return SlotLayout(
         widthPx = widthPx,
         heightPx = heightPx,
-        geometry = geometry,
+        geometry = pose.geometry,
         unitsPerPxX = unitsPerPxX,
         unitsPerPxY = unitsPerPxY,
-        input = overlayPlacement(Rect(0f, 0f, widthPx.toFloat(), heightPx.toFloat()), toScreen),
+        input =
+            overlayPlacement(
+                Rect(0f, 0f, widthPx.toFloat(), heightPx.toFloat()),
+                pose.boxToScreen * Affine.scale(unitsPerPxX, unitsPerPxY),
+            ),
     )
 }
 

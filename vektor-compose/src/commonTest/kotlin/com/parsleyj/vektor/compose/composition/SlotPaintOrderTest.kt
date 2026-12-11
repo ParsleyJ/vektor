@@ -18,6 +18,8 @@ import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
 import com.parsleyj.vektor.compose.VektorSlotScope
+import com.parsleyj.vektor.compose.VektorViewState
+import com.parsleyj.vektor.compose.rememberVektorViewState
 import com.parsleyj.vektor.core.geometry.Rect
 import kotlin.test.Test
 
@@ -229,10 +231,11 @@ private fun svg(body: String): String = """<svg xmlns="http://www.w3.org/2000/sv
 @Composable
 internal fun Canvas100(
     svg: String,
+    viewState: VektorViewState = rememberVektorViewState(),
     slots: @Composable VektorSlotScope.() -> Unit,
 ) {
     Box(Modifier.size(100.dp).testTag("c").background(Color.White)) {
-        Vektor(svg = svg, modifier = Modifier.fillMaxSize(), slots = slots)
+        Vektor(svg = svg, modifier = Modifier.fillMaxSize(), viewState = viewState, slots = slots)
     }
 }
 

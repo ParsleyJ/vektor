@@ -121,6 +121,11 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  *   undecodable images, …). Read live via [androidx.compose.runtime.rememberUpdatedState],
  *   so a callback swapped mid-load still receives that load's issues.
  *   Defaults to dropping them.
+ * @param viewState the zoom and pan applied after the content fit, and the geometry queries
+ *   (template to screen and back, each slot's screen transform and bounds) that place host
+ *   chrome over the template and its slots. [VektorViewState.viewTransform] is read only in
+ *   layout and draw: changing it redraws the template and re-places the slots without
+ *   recomposing or re-projecting.
  * @param debug when non-`null`, overlays a debug/inspector layer (node
  *   bounds, ids, slot regions, and/or recomposition-flash highlights per
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
@@ -165,6 +170,7 @@ public fun Vektor(
     assetResolver: AssetResolver = DefaultAssetResolver,
     fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
+    viewState: VektorViewState = rememberVektorViewState(),
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
@@ -219,6 +225,7 @@ public fun Vektor(
     // The ambient-resolver measurer renders text on EVERY target —
     // including Android, where the headless path has no Context.
     val textMeasurer = rememberTextMeasurer()
+    val instrumentation = LocalVektorInstrumentation.current
     val hasSlots = slots !== NoSlots
     // Link activation: the tree scan (anyLink) runs regardless
     // of onLinkActivate — it's O(tree) and needed to decide whether the
@@ -246,7 +253,7 @@ public fun Vektor(
         if (onPointerEvent == null) {
             Modifier
         } else {
-            rememberSvgPointerModifier(prepared.tree, viewBox, contentScale, alignment, liveOnPointerEvent)
+            rememberSvgPointerModifier(prepared.tree, viewBox, contentScale, alignment, viewState, liveOnPointerEvent)
         }
 
     // Flash state — only allocated when debug?.flash != null.
@@ -303,7 +310,8 @@ public fun Vektor(
             // Fast path (no slots, no link dispatch): one fill-the-Box
             // Canvas, fit recomputed in the draw lambda from
             // DrawScope.size so a resize repaints without recomposing.
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
+                instrumentation?.countTemplateDraw()
                 val fit =
                     composeContentFit(
                         viewBox = viewBox,
@@ -312,7 +320,16 @@ public fun Vektor(
                         alignment = alignment,
                         layoutDirection = layoutDirection,
                     )
-                prepared.draw(this, fit, textMeasurer, fontResolver)
+                val view = viewState.viewTransform
+                withView(view) {
+                    prepared.drawCanvasTree(
+                        this,
+                        prepared.canvasTree(fit),
+                        textMeasurer,
+                        fontResolver,
+                        initialAmbientScale = viewZoom(view),
+                    )
+                }
             }
             if (debug != null) {
                 if (debug.flash != null) {
@@ -343,7 +360,7 @@ public fun Vektor(
                             alignment = alignment,
                             layoutDirection = layoutDirection,
                         )
-                    val canvasTree = prepared.canvasTree(fit)
+                    val canvasTree = prepared.canvasTree(viewState.viewTransform * fit)
                     drawDebugOverlay(this, computeOverlay(canvasTree, debug), textMeasurer)
                     if (debug.flash != null) {
                         val nowNanos = nowNanosState.longValue
@@ -380,22 +397,26 @@ public fun Vektor(
                         layoutDirection = LocalLayoutDirection.current,
                     )
                 val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
-                val hostState = remember { SlotHostState() }
                 if (hasSlots) {
                     // Placed before the canvas: the slots record their content
                     // before the template draws it at their markers.
                     val reporter = remember { SlotIssueReporter(liveOnIssue) }
-                    SlotHost(hostState, document, canvasTree, fit, reporter, slots)
+                    SlotHost(viewState, document, canvasTree, fit, reporter, slots)
                 }
-                Canvas(Modifier.fillMaxSize()) {
-                    val frame = publishedFrame(hostState, hasSlots)
-                    prepared.drawCanvasTree(
-                        this,
-                        frame?.spliced?.tree ?: canvasTree,
-                        textMeasurer,
-                        fontResolver,
-                        frame?.painter,
-                    )
+                Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
+                    instrumentation?.countTemplateDraw()
+                    val frame = publishedFrame(viewState.slotHost, hasSlots)
+                    val view = viewState.viewTransform
+                    withView(view) {
+                        prepared.drawCanvasTree(
+                            this,
+                            frame?.spliced?.tree ?: canvasTree,
+                            textMeasurer,
+                            fontResolver,
+                            frame?.painter,
+                            initialAmbientScale = viewZoom(view),
+                        )
+                    }
                 }
                 // Link activation: one invisible click-catcher per
                 // resolved region, laid over the SAME canvasTree the Canvas above
@@ -405,7 +426,7 @@ public fun Vektor(
                 if (dispatchLinks) {
                     for (link in remember(canvasTree) { canvasTree.collectLinks() }) {
                         key(link) {
-                            LinkOverlayBox(link, liveOnLinkActivate)
+                            LinkOverlayBox(link, viewState, liveOnLinkActivate)
                         }
                     }
                 }
@@ -433,8 +454,10 @@ public fun Vektor(
                         }
                     }
                     Canvas(Modifier.fillMaxSize()) {
-                        val frame = publishedFrame(hostState, hasSlots)
-                        drawDebugOverlay(this, computeOverlay(frame?.spliced?.tree ?: canvasTree, debug), textMeasurer)
+                        val frame = publishedFrame(viewState.slotHost, hasSlots)
+                        withView(viewState.viewTransform) {
+                            drawDebugOverlay(this, computeOverlay(frame?.spliced?.tree ?: canvasTree, debug), textMeasurer)
+                        }
                         if (debug.flash != null) {
                             val nowNanos = nowNanosState.longValue
                             // Hoist the snapshot once per draw frame (not once per flash entry)
@@ -450,7 +473,9 @@ public fun Vektor(
                                         snap[id]?.let { FlashRect(rect = it, alpha = a) }
                                     }
                                 }
-                            drawFlash(this, flashRects, debug.flash.color)
+                            withView(viewState.viewTransform) {
+                                drawFlash(this, flashRects, debug.flash.color)
+                            }
                         }
                     }
                 }
@@ -511,6 +536,8 @@ public fun Vektor(
  *   [Vektor] document overload, see there.
  * @param onLinkActivate receiver for `<a>` hyperlink activation;
  *   forwarded to the [Vektor] document overload, see there.
+ * @param viewState zoom and pan plus the template and slot geometry queries; forwarded to the
+ *   [Vektor] document overload, see there.
  * @param onPointerEvent receiver for pointer input (ADR-0033); forwarded to the [Vektor]
  *   document overload, see there.
  * @param slots declares Compose content painted inside the template; see [Vektor]
@@ -529,6 +556,7 @@ public fun Vektor(
     strict: Boolean = false,
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
+    viewState: VektorViewState = rememberVektorViewState(),
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
@@ -563,6 +591,7 @@ public fun Vektor(
                 assetResolver = assetResolver,
                 fontResolver = fontResolver,
                 onIssue = currentOnIssue,
+                viewState = viewState,
                 debug = debug,
                 onLinkActivate = onLinkActivate,
                 onPointerEvent = onPointerEvent,

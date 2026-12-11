@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,9 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.parsleyj.vektor.compose.LocalVektorInstrumentation
 import com.parsleyj.vektor.compose.SlotGeometry
 import com.parsleyj.vektor.compose.SlotPlacement
 import com.parsleyj.vektor.compose.Vektor
+import com.parsleyj.vektor.compose.VektorInstrumentation
 import com.parsleyj.vektor.core.Severity
 import com.parsleyj.vektor.core.SvgIssue
 import com.parsleyj.vektor.core.geometry.Rect
@@ -98,15 +101,24 @@ class SlotLifecycleTest {
             pixels("c").assertColorAt(50f, 50f, Color.Green, TOLERANCE, "slot removed")
         }
 
-    /** R5: sixty-four runtime slots in an 8×8 grid all paint their own colour. */
+    /**
+     * R5: sixty-four runtime slots in an 8×8 grid all paint their own colour, and changing one
+     * slot's content draws the template at most once.
+     */
     @Test
     fun sixty_four_slots_all_paint() =
         runComposeUiTest {
+            val instrumentation = VektorInstrumentation()
+            var recoloured by mutableStateOf(value = false)
             setContent {
-                Canvas100(BASE) {
-                    for (row in 0 until GRID) {
-                        for (column in 0 until GRID) {
-                            Slot(row * GRID + column, SlotPlacement.Top, geometry = { cell(column, row) }) { Fill(cellColor(column, row)) }
+                CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
+                    Canvas100(BASE) {
+                        for (row in 0 until GRID) {
+                            for (column in 0 until GRID) {
+                                Slot(row * GRID + column, SlotPlacement.Top, geometry = { cell(column, row) }) {
+                                    Fill(choose(recoloured && row == 0 && column == 0, SlotBlue, cellColor(column, row)))
+                                }
+                            }
                         }
                     }
                 }
@@ -118,24 +130,50 @@ class SlotLifecycleTest {
                     px.assertColorAt((column + 0.5f) * CELL, (row + 0.5f) * CELL, cellColor(column, row), TOLERANCE, "cell $column,$row")
                 }
             }
+            val draws = instrumentation.templateDraws
+            recoloured = true
+            waitForIdle()
+            pixels("c").assertColorAt(CELL / 2f, CELL / 2f, SlotBlue, TOLERANCE, "recoloured cell")
+            assertTrue(
+                instrumentation.templateDraws - draws <= 1,
+                "template draws after one content change: ${instrumentation.templateDraws - draws}",
+            )
         }
 
-    /** R9, AC5: swapping the `order` of two slots at one placement swaps which paints on top. */
+    /**
+     * R9, AC5: swapping the `order` of two slots at one placement swaps which paints on top,
+     * without re-projecting the template.
+     */
     @Test
     fun reorder_swaps_overlap() =
         runComposeUiTest {
+            val instrumentation = VektorInstrumentation()
             var blueFirst by mutableStateOf(value = true)
             setContent {
-                Canvas100(BASE) {
-                    Slot("blue", SlotPlacement.Above("base"), geometry = { GRID_BOX }, order = choose(blueFirst, 0, 1)) { Fill(SlotBlue) }
-                    Slot("red", SlotPlacement.Above("base"), geometry = { GRID_BOX }, order = choose(blueFirst, 1, 0)) { Fill(Color.Red) }
+                CompositionLocalProvider(LocalVektorInstrumentation provides instrumentation) {
+                    Canvas100(BASE) {
+                        Slot(
+                            "blue",
+                            SlotPlacement.Above("base"),
+                            geometry = { GRID_BOX },
+                            order = choose(blueFirst, 0, 1),
+                        ) { Fill(SlotBlue) }
+                        Slot(
+                            "red",
+                            SlotPlacement.Above("base"),
+                            geometry = { GRID_BOX },
+                            order = choose(blueFirst, 1, 0),
+                        ) { Fill(Color.Red) }
+                    }
                 }
             }
             waitForIdle()
             pixels("c").assertColorAt(50f, 50f, Color.Red, TOLERANCE, "red has the higher order")
+            val projections = instrumentation.projections
             blueFirst = false
             waitForIdle()
             pixels("c").assertColorAt(50f, 50f, SlotBlue, TOLERANCE, "blue has the higher order")
+            assertEquals(projections, instrumentation.projections, "projections across the order swap")
         }
 
     /** A placement naming an element that does not exist places nothing and warns once. */
