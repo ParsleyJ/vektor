@@ -174,7 +174,7 @@ public fun computeOverlay(
                             rect = abs.apply(node.localBounds),
                             label =
                                 if (overlay.ids) {
-                                    node.node.id ?: node.nodeId.raw.toString()
+                                    node.node?.id ?: node.nodeId.raw.toString()
                                 } else {
                                     null
                                 },

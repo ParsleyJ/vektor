@@ -48,6 +48,7 @@ import com.parsleyj.vektor.render.DocProjectionKey
 import com.parsleyj.vektor.render.DocumentProjectionCache
 import com.parsleyj.vektor.render.PreparedSvg
 import com.parsleyj.vektor.render.RenderKoin
+import com.parsleyj.vektor.render.SlotPainter
 import com.parsleyj.vektor.render.SvgAwareImageDecoder
 import com.parsleyj.vektor.render.TreeRenderer
 import com.parsleyj.vektor.render.internal.encodeImage
@@ -484,14 +485,17 @@ public open class VektorRasterizer internal constructor(
      * composable path supplies `rememberTextMeasurer()` instead).
      * With a `null` measurer text nodes draw nothing.
      * [fontResolver] supplies fonts by family name during layout.
+     * [slotPainter] and [initialAmbientScale] are as in [TreeRenderer.draw].
      */
     public fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer? = platformTextMeasurer(),
         fontResolver: FontResolver? = null,
+        slotPainter: SlotPainter? = null,
+        initialAmbientScale: Float = 1f,
     ) {
-        treeRenderer.draw(scope, tree, textMeasurer, fontResolver)
+        treeRenderer.draw(scope, tree, textMeasurer, fontResolver, slotPainter, initialAmbientScale)
     }
 
     /** The default rasterizer, wired from the `:vektor-render` Koin module. */

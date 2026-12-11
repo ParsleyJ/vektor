@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>LongParameterList:TreeRenderer.kt:TreeRenderer$public fun draw</ID>
     <ID>LongParameterList:Affine.kt:Affine.Companion$public fun matrix: Affine</ID>
     <ID>LongParameterList:ComposeCanvasRenderer.kt:ComposeCanvasRenderer$private inline fun DrawScope.withGroupLayer</ID>
     <ID>LongParameterList:ContainerHandlers.kt:private fun buildNestedSvgWrapper: SvgG</ID>

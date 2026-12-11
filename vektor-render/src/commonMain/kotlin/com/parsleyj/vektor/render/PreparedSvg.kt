@@ -64,7 +64,8 @@ public class PreparedSvg internal constructor(
     /**
      * Draw an already-fitted [canvasTree] (from [canvasTree]) — the overlay
      * path, which fits the tree once for the slot walk and draws that same
-     * instance here rather than re-fitting.
+     * instance here rather than re-fitting. [slotPainter] and [initialAmbientScale] are as in
+     * [TreeRenderer.draw].
      * [fontResolver] supplies fonts by family name during layout.
      */
     public fun drawCanvasTree(
@@ -72,8 +73,10 @@ public class PreparedSvg internal constructor(
         canvasTree: List<Renderable>,
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver? = null,
+        slotPainter: SlotPainter? = null,
+        initialAmbientScale: Float = 1f,
     ) {
-        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver)
+        rasterizer.draw(scope, canvasTree, textMeasurer, fontResolver, slotPainter, initialAmbientScale)
     }
 
     /**

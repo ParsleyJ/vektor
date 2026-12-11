@@ -113,7 +113,7 @@ internal actual fun patternBrush(
         size = Size(bitmapW.toFloat(), bitmapH.toFloat()),
     ) {
         scale(renderScale, renderScale, pivot = Offset.Zero) {
-            tileRenderer.draw(this, pattern.tile, null, null)
+            tileRenderer.draw(this, pattern.tile, null, null, null, 1f)
         }
     }
 

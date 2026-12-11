@@ -67,13 +67,16 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver?,
+        slotPainter: SlotPainter?,
+        initialAmbientScale: Float,
     ) {
         val paths = PathTranslator()
-        // ambientScale starts at 1f: the root fit is already composed into
-        // each root Renderable's own ctm by `toCanvas` (see ToCanvas.kt), so
-        // drawNode's node.ctm handling picks it up without a separate seed.
+        // The root fit is already composed into each root Renderable's own ctm
+        // by `toCanvas` (see ToCanvas.kt), so drawNode's node.ctm handling picks
+        // it up; initialAmbientScale carries any scale the caller applies on the
+        // scope outside the tree (a view zoom).
         for (node in tree) {
-            drawNode(scope, node, textMeasurer, fontResolver, paths, ambientScale = 1f)
+            drawNode(scope, node, textMeasurer, fontResolver, paths, initialAmbientScale, slotPainter = slotPainter)
         }
     }
 
@@ -86,19 +89,30 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paths: PathTranslator,
         ambientScale: Float,
         srgbGradients: Boolean = false,
+        slotPainter: SlotPainter?,
     ) {
         when (node) {
-            is PathLike -> drawPath(scope, node, paths, ambientScale, srgbGradients)
+            is PathLike -> {
+                drawPath(scope, node, paths, ambientScale, srgbGradients)
+            }
 
-            is Container -> drawContainer(scope, node, textMeasurer, fontResolver, paths, ambientScale, srgbGradients)
+            is Container -> {
+                drawContainer(scope, node, textMeasurer, fontResolver, paths, ambientScale, srgbGradients, slotPainter)
+            }
 
-            is ImageLike -> drawImage(scope, node, paths)
+            is ImageLike -> {
+                drawImage(scope, node, paths)
+            }
 
-            is TextLike -> drawTextNode(scope, node, textMeasurer, fontResolver, paths)
+            is TextLike -> {
+                drawTextNode(scope, node, textMeasurer, fontResolver, paths)
+            }
 
-            // A slot is drawn by the Compose adapter's overlay, not the
-            // canvas walk; the headless path draws nothing for it.
-            is SlotMarker -> Unit
+            // A slot draws only when the caller supplies a painter; headless
+            // rendering passes none and the marker draws nothing.
+            is SlotMarker -> {
+                slotPainter?.let { painter -> scope.applyCtm(node.ctm) { painter.paint(this, node) } }
+            }
         }
     }
 
@@ -205,6 +219,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         paths: PathTranslator,
         ambientScale: Float,
         srgbGradients: Boolean = false,
+        slotPainter: SlotPainter?,
     ) {
         // The scale a child (or mask content, drawn in the same coordinate
         // frame — see withMask) sees once container.ctm is applied.
@@ -217,6 +232,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                     textMeasurer = textMeasurer,
                     fontResolver = fontResolver,
                     ambientScale = childScale,
+                    slotPainter = slotPainter,
                     drawMasked = {
                         withGroupLayer(
                             container.opacity,
@@ -226,7 +242,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                             container.isolated,
                             drawNodes = { nodes ->
                                 for (n in nodes) {
-                                    drawNode(this, n, textMeasurer, fontResolver, paths, childScale)
+                                    drawNode(this, n, textMeasurer, fontResolver, paths, childScale, slotPainter = slotPainter)
                                 }
                             },
                         ) {
@@ -248,6 +264,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
                                     paths,
                                     childScale,
                                     srgbGradients,
+                                    slotPainter,
                                 )
                             }
                         }
@@ -273,6 +290,7 @@ internal class ComposeCanvasRenderer : TreeRenderer {
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver?,
         ambientScale: Float,
+        slotPainter: SlotPainter?,
         crossinline drawMasked: DrawScope.() -> Unit,
     ) {
         if (mask == null) {
@@ -292,7 +310,16 @@ internal class ComposeCanvasRenderer : TreeRenderer {
             maskType = mask.maskType,
             drawMaskContent = {
                 for (maskChild in maskContent) {
-                    drawNode(this, maskChild, textMeasurer, fontResolver, paths, ambientScale, srgbGradients = srgbMaskGradients)
+                    drawNode(
+                        this,
+                        maskChild,
+                        textMeasurer,
+                        fontResolver,
+                        paths,
+                        ambientScale,
+                        srgbGradients = srgbMaskGradients,
+                        slotPainter = slotPainter,
+                    )
                 }
             },
             drawMaskedContent = { drawMasked() },

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextMeasurer
 import com.parsleyj.vektor.FontResolver
 import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
 
 /**
  * Strategy for emitting a projected [Renderable] tree onto a Compose
@@ -20,11 +21,30 @@ public fun interface TreeRenderer {
      * Draw every element of [tree] into [scope] using [fontResolver] for named families. [textMeasurer] lays
      * out `TextLike` nodes; when `null`, text draws nothing (the
      * caller is responsible for surfacing the gap as an issue).
+     *
+     * [slotPainter] paints every [com.parsleyj.vektor.core.projection.SlotMarker] in paint order; `null`
+     * draws slots as nothing. [initialAmbientScale] is the scale the caller already applied
+     * to [scope] outside the tree (a view zoom), so scale-dependent drawing such as
+     * `vector-effect` and hairlines sees the on-screen scale.
      */
     public fun draw(
         scope: DrawScope,
         tree: List<Renderable>,
         textMeasurer: TextMeasurer?,
         fontResolver: FontResolver?,
+        slotPainter: SlotPainter?,
+        initialAmbientScale: Float,
+    )
+}
+
+/**
+ * Paints a slot at its place in the paint order. [scope] is already under the marker's full
+ * CTM and inside every enclosing clip, mask, opacity, blend and filter.
+ */
+public fun interface SlotPainter {
+    /** Paint [marker]'s slot content into [scope]. */
+    public fun paint(
+        scope: DrawScope,
+        marker: SlotMarker,
     )
 }
