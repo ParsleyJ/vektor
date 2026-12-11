@@ -96,7 +96,7 @@ internal inline fun DrawScope.withView(
 }
 
 /** [this] as a Compose [Matrix]. */
-private fun Affine.toComposeMatrix(): Matrix =
+internal fun Affine.toComposeMatrix(): Matrix =
     Matrix().apply {
         values[Matrix.ScaleX] = a
         values[Matrix.SkewY] = b

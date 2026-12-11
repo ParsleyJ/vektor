@@ -1,15 +1,10 @@
 package com.parsleyj.vektor.compose
 
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import com.parsleyj.vektor.core.geometry.Affine
 import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
 import com.parsleyj.vektor.core.projection.Container
 import com.parsleyj.vektor.core.projection.ImageLike
 import com.parsleyj.vektor.core.projection.PathLike
@@ -70,17 +65,30 @@ public data class LinkActivation(
  * carries a link, so nesting one anchor inside another (or inside plain
  * groups) is fully supported.
  */
-internal fun List<Renderable>.collectLinks(): List<LinkActivation> {
-    val out = ArrayList<LinkActivation>()
+internal fun List<Renderable>.collectLinks(): List<LinkActivation> = collectLinkTargets().map { link -> link.activation }
+
+/** One `<a>` region of [collectLinks] with the node it belongs to: the anchor container or the `<text>`. */
+internal data class LinkTarget(
+    val nodeId: NodeId,
+    val activation: LinkActivation,
+) {
+    /** The region a [LinkOverlayBox] catches taps on. */
+    val region: TapRegion
+        get() = TapRegion(nodeId, activation.bounds, activation.ctm)
+}
+
+/** [collectLinks] with each region's node. */
+internal fun List<Renderable>.collectLinkTargets(): List<LinkTarget> {
+    val out = ArrayList<LinkTarget>()
     walk(Affine.identity()) { node, abs ->
         when (node) {
             is Container -> {
-                node.href?.let { out += LinkActivation(it, node.bounds, abs) }
+                node.href?.let { out += LinkTarget(node.nodeId, LinkActivation(it, node.bounds, abs)) }
             }
 
             is TextLike -> {
                 node.runs.mapNotNull { it.href }.distinct().forEach { href ->
-                    out += LinkActivation(href, node.localBounds, abs)
+                    out += LinkTarget(node.nodeId, LinkActivation(href, node.localBounds, abs))
                 }
             }
 
@@ -117,35 +125,18 @@ internal fun List<Renderable>.anyLink(): Boolean =
 
 /**
  * Lay an invisible click-catcher over the canvas at [link]'s region and
- * invoke [onActivate] with it on a tap.
- * Placed via [overlayPlacement], a `graphicsLayer` decomposition of the
- * region's absolute transform after [viewState]'s view transform, so a
- * rotated/scaled anchor region is hit-tested where it visually sits; the
- * view is read in the layer block, so a zoom or pan re-places the node
- * without recomposing it. It draws no content and does not
- * clip: the anchor's own children keep painting on the canvas underneath
- * (an activation region overlays hit-testing only).
- *
- * The empty [Layout] reports [link]'s bounds (in pixels) as its own size
- * from `layout()` — there is no child to measure, only the sized,
- * positioned, tap-detecting node itself.
+ * invoke [onActivate] with its activation on a tap on the anchor's painted
+ * content. It is a [TemplateTapBox]: placed via [overlayPlacement] under
+ * [viewState]'s view transform, stacked at the anchor's paint order among
+ * the slots, and consuming only a down that hits the anchor's painted
+ * subtree. It draws no content: the anchor's own children keep painting on
+ * the canvas underneath.
  */
 @Composable
 internal fun LinkOverlayBox(
-    link: LinkActivation,
+    link: LinkTarget,
     viewState: VektorViewState,
     onActivate: (LinkActivation) -> Unit,
 ) {
-    val placement = remember(link.bounds, link.ctm) { overlayPlacement(link.bounds, link.ctm) }
-    Layout(
-        content = {},
-        modifier =
-            Modifier
-                .graphicsLayer { applyPlacement(overlayPlacement(link.bounds, viewState.viewTransform * link.ctm)) }
-                .pointerInput(link) {
-                    detectTapGestures { onActivate(link) }
-                },
-    ) { _, _ ->
-        layout(placement.widthPx, placement.heightPx) {}
-    }
+    TemplateTapBox(link.region, viewState) { onActivate(link.activation) }
 }

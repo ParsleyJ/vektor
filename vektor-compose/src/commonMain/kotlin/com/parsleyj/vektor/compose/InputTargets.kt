@@ -1,0 +1,175 @@
+package com.parsleyj.vektor.compose
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import com.parsleyj.vektor.core.geometry.Affine
+import com.parsleyj.vektor.core.geometry.Point
+import com.parsleyj.vektor.core.geometry.Rect
+import com.parsleyj.vektor.core.model.NodeId
+import com.parsleyj.vektor.core.model.SvgDocument
+import com.parsleyj.vektor.core.projection.Container
+import com.parsleyj.vektor.core.projection.ImageLike
+import com.parsleyj.vektor.core.projection.PathLike
+import com.parsleyj.vektor.core.projection.Renderable
+import com.parsleyj.vektor.core.projection.SlotMarker
+import com.parsleyj.vektor.core.projection.TextLike
+import com.parsleyj.vektor.core.projection.hitTestAll
+import com.parsleyj.vektor.core.projection.walk
+
+/**
+ * A tap on a template element listed in `Vektor`'s `inputTargets`.
+ *
+ * @property id the SVG id of the tapped element, as listed.
+ * @property position where the tap went down, in template units (the document's user space).
+ */
+@Immutable
+public data class InputTargetTap(
+    val id: String,
+    val position: Point,
+)
+
+/** A template node that catches taps: [nodeId] at its local [bounds], under the canvas-space [ctm]. */
+internal data class TapRegion(
+    val nodeId: NodeId,
+    val bounds: Rect,
+    val ctm: Affine,
+)
+
+/** The layout id of a tap box in [SlotHost]: the node whose paint order sets its z-index. */
+internal data class TapEntry(
+    val nodeId: NodeId,
+)
+
+/** A resolved input target: the listed [id] and the [region] of its element. */
+internal data class InputTarget(
+    val id: String,
+    val region: TapRegion,
+)
+
+/**
+ * The input targets of [ids] in this canvas tree: each id names an element of [document] and
+ * takes the first node of that element in paint order. Ids naming no painted element are
+ * skipped.
+ */
+internal fun List<Renderable>.collectInputTargets(
+    document: SvgDocument,
+    ids: Set<String>,
+): List<InputTarget> {
+    val wanted = HashMap<NodeId, String>()
+    for (id in ids) {
+        document.getElementById(id)?.let { node -> wanted[node.nodeId] = id }
+    }
+    val found = LinkedHashMap<NodeId, InputTarget>()
+    walk(Affine.identity()) { node, abs ->
+        val id = wanted[node.nodeId]
+        if (id != null && node.nodeId !in found) {
+            found[node.nodeId] = InputTarget(id, TapRegion(node.nodeId, node.localBounds, abs))
+        }
+    }
+    return found.values.toList()
+}
+
+/**
+ * Lays an invisible tap box over [region] and calls [onTap] with the canvas point of each tap on
+ * its node's painted shape.
+ *
+ * The box is placed like [LinkOverlayBox], under [viewState]'s view transform read in the layer
+ * block, and shares pointer input with the other [SlotHost] children. On a down inside the box
+ * it hit-tests the published spliced tree: a down on the node or a descendant is consumed, which
+ * blocks the boxes below, and its up (if not cancelled) taps; a down elsewhere in the box is left
+ * for the boxes below.
+ */
+@Composable
+internal fun TemplateTapBox(
+    region: TapRegion,
+    viewState: VektorViewState,
+    onTap: (Point) -> Unit,
+) {
+    val placement = remember(region) { overlayPlacement(region.bounds, region.ctm) }
+    val currentOnTap = rememberUpdatedState(onTap)
+    Layout(
+        content = {},
+        modifier =
+            Modifier
+                .layoutId(TapEntry(region.nodeId))
+                .graphicsLayer { applyPlacement(overlayPlacement(region.bounds, viewState.viewTransform * region.ctm)) }
+                .sharedSlotInput()
+                .pointerInput(region) { awaitTemplateTaps(region, viewState.slotHost, currentOnTap) },
+    ) { _, _ ->
+        layout(placement.widthPx, placement.heightPx) {}
+    }
+}
+
+/** Reports each tap on [region]'s painted node through [onTap]; see [TemplateTapBox]. */
+private suspend fun PointerInputScope.awaitTemplateTaps(
+    region: TapRegion,
+    slotHost: SlotHostState,
+    onTap: State<(Point) -> Unit>,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = true)
+        val point = region.canvasPoint(down.position)
+        val tree =
+            slotHost.published
+                ?.spliced
+                ?.tree
+                .orEmpty()
+        if (tree.hitsSubtree(region.nodeId, point)) {
+            down.consume()
+            val up = waitForUpOrCancellation()
+            if (up != null) {
+                up.consume()
+                onTap.value(point)
+            }
+        }
+    }
+}
+
+/** The canvas point under [local], a position in the tap box's pixels. */
+private fun TapRegion.canvasPoint(local: Offset): Point = ctm.apply(Point(bounds.x + local.x, bounds.y + local.y))
+
+/** Whether a painted leaf under [point] is the node [id] or one of its descendants. */
+private fun List<Renderable>.hitsSubtree(
+    id: NodeId,
+    point: Point,
+): Boolean {
+    val subtree = HashSet<NodeId>()
+    findNode(id)?.let { node -> listOf(node).walk(Affine.identity()) { visited, _ -> subtree += visited.nodeId } }
+    return subtree.isNotEmpty() && hitTestAll(point).any { hit -> hit in subtree }
+}
+
+/** The first node with [id], depth first in paint order. */
+private fun List<Renderable>.findNode(id: NodeId): Renderable? {
+    for (node in this) {
+        if (node.nodeId == id) {
+            return node
+        }
+        val found =
+            when (node) {
+                is Container -> node.children.findNode(id)
+
+                is PathLike,
+                is ImageLike,
+                is TextLike,
+                is SlotMarker,
+                -> null
+            }
+        if (found != null) {
+            return found
+        }
+    }
+    return null
+}

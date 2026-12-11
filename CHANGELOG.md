@@ -17,6 +17,13 @@ any artifact publishing happen separately.
   `Slot(key, placement = SlotPlacement.Element(id)) { … }` replaces element `id`.
   Slot content now paints in the template's paint order, under its clips, masks,
   opacity and blend (ADR-0034).
+- **Links hit their painted shape** — a link's tap area is now the painted shape of
+  its content, not its bounding box, and links stack with slots and input targets
+  in paint order: whatever paints on top gets the tap first.
+- **Template decor no longer blocks slot input** — taps on template content painted
+  over a slot reach the slot. To make a template element capture taps, list its id
+  in the new `Vektor` parameter `inputTargets` and handle `onInputTarget`
+  (`InputTargetTap(id, position)`, position in template units).
 - **`Vektor` gained `onPointerEvent`** — both overloads take a new trailing parameter
   `onPointerEvent: ((SvgPointerEvent) -> Unit)? = null`. Source-compatible for Kotlin
   callers, but the JVM signature changed, so Java callers and prebuilt binaries that

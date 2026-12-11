@@ -47,6 +47,9 @@ internal data class SlotEntry(
  * [modifier]'s included, is recorded into the entry's layer, which the template draws at
  * the slot's marker.
  *
+ * The box shares pointer input with the other [SlotHost] children, so a change its content
+ * leaves unconsumed reaches the slot or tap box below.
+ *
  * Hit bounds track the visible box: [content] runs under a [SlotViewConfiguration] that
  * reports a zero `minimumTouchTargetSize`, so a small slot does not pick up the framework's
  * 48dp accessibility hit-slop, which would extend its touch area past its visible bounds.
@@ -60,6 +63,7 @@ internal fun SlotBox(
     Box(
         modifier =
             Modifier
+                .sharedSlotInput()
                 .layoutId(entry)
                 .drawWithContent { recordInto(entry) }
                 .then(modifier),

@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.Layout
@@ -79,15 +81,21 @@ internal class SlotHostState {
     /** The slots declared at the last layout, by key; written in layout, read by the geometry queries. */
     internal var declared: Map<Any, SlotEntry> by mutableStateOf(emptyMap())
 
+    /** The hit shapes of the clipped slots; read and written in layout only. */
+    internal val hitShapes: SlotHitShapes = SlotHitShapes()
+
     private var lastTree: List<Renderable>? = null
-    private var lastSplices: List<SlotSplice> = emptyList()
+    private var lastRequest: SpliceRequest? = null
     private var last: SlotFrame? = null
 
-    /** The splice of [splices] into [canvasTree], re-run and re-published only when an input changed. */
+    /**
+     * The splice of [request] into [canvasTree]; re-run and re-published only when an input
+     * changed.
+     */
     internal fun update(
         canvasTree: List<Renderable>,
         fit: Affine,
-        splices: List<SlotSplice>,
+        request: SpliceRequest,
         layers: Map<NodeId, GraphicsLayer>,
         instrumentation: VektorInstrumentation?,
     ): SlotFrame {
@@ -95,15 +103,16 @@ internal class SlotHostState {
         if (current != null &&
             lastTree === canvasTree &&
             current.fit == fit &&
-            lastSplices == splices &&
+            lastRequest == request &&
             current.layers == layers
         ) {
             return current
         }
         instrumentation?.countSplice()
-        val frame = SlotFrame(canvasTree.spliceSlots(splices, fit = fit), fit, layers)
+        val frame =
+            SlotFrame(canvasTree.spliceSlots(request.splices, inputTargets = request.tapTargets, fit = fit), fit, layers)
         lastTree = canvasTree
-        lastSplices = splices
+        lastRequest = request
         last = frame
         published = frame
         return frame
@@ -111,7 +120,8 @@ internal class SlotHostState {
 }
 
 /**
- * Lays out the slots [slots] declares over a [canvasTree] fitted by [fit].
+ * Lays out the slots [slots] declares and the tap boxes [taps] emits over a [canvasTree] fitted
+ * by [fit].
  *
  * Measure splices the declared slots into [canvasTree] through [viewState]'s slot state, then
  * measures each slot's box at its on-screen pixel size under the view transform. Placement
@@ -119,6 +129,12 @@ internal class SlotHostState {
  * template draw needs no slot geometry) and places the box under the slot's screen transform
  * for input and semantics. The host must be placed before the template's canvas, so the slots
  * record before the template draws.
+ *
+ * Slot boxes and tap boxes (each a [TapEntry] node of [tapTargets]) share pointer input and are
+ * placed at z-indices from their paint order (see [hitZIndex]), so the box painted on top
+ * handles a change first and a change it leaves unconsumed reaches the box below. A slot under template clips
+ * has the clips' intersection as its hit shape, so a touch in a clipped-away corner falls
+ * through.
  */
 @Composable
 internal fun SlotHost(
@@ -127,6 +143,8 @@ internal fun SlotHost(
     canvasTree: List<Renderable>,
     fit: Affine,
     reporter: SlotIssueReporter,
+    tapTargets: Set<NodeId>,
+    taps: @Composable () -> Unit,
     slots: @Composable VektorSlotScope.() -> Unit,
 ) {
     val state = viewState.slotHost
@@ -135,7 +153,10 @@ internal fun SlotHost(
         onDispose { state.declared = emptyMap() }
     }
     Layout(
-        content = { DefaultVektorSlotScope.slots() },
+        content = {
+            DefaultVektorSlotScope.slots()
+            taps()
+        },
         modifier = Modifier.fillMaxSize(),
     ) { measurables, constraints ->
         val entries = measurables.map { measurable -> measurable.layoutId as? SlotEntry }
@@ -145,17 +166,26 @@ internal fun SlotHost(
             state.update(
                 canvasTree = canvasTree,
                 fit = fit,
-                splices = declared.mapIndexedNotNull { index, entry -> anchors[index]?.let { entry.splice(index, it) } },
+                request =
+                    SpliceRequest(
+                        splices = declared.mapIndexedNotNull { index, entry -> anchors[index]?.let { entry.splice(index, it) } },
+                        tapTargets = tapTargets,
+                    ),
                 layers = declared.associateBy({ entry -> entry.markerId }, { entry -> entry.layer }),
                 instrumentation = instrumentation,
             )
         state.declared = declared.associateBy { entry -> entry.key }
-        val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit)
+        state.hitShapes.retain(declared.mapTo(HashSet()) { entry -> entry.markerId })
+        val placed = measureSlots(measurables, entries, frame, viewState.viewTransform * fit, state.hitShapes)
+        val tapBoxes = measureTaps(measurables, frame)
         reporter.report(declared, anchors, frame, placed.mapTo(HashSet()) { box -> box.layer })
         layout(constraints.minWidth, constraints.minHeight) {
             for (slot in placed) {
                 slot.layout.applyTo(slot.layer)
-                slot.placeable.placeWithLayer(0, 0) { applyPlacement(slot.layout.input) }
+                slot.placeable.placeWithLayer(0, 0, slot.zIndex) { slot.placeOn(this) }
+            }
+            for (tap in tapBoxes) {
+                tap.placeable.place(0, 0, tap.zIndex)
             }
         }
     }
@@ -284,12 +314,26 @@ private class SlotLayout(
     val input: OverlayPlacement,
 )
 
-/** A measured slot box with the layer it records into and its layout. */
+/**
+ * A measured slot box with the layer it records into, its layout, the z-index of its paint
+ * order (see [hitZIndex]) and its hit shape (`null` for its rectangle).
+ */
 private class PlacedSlotBox(
     val placeable: Placeable,
     val layer: GraphicsLayer,
     val layout: SlotLayout,
-)
+    val zIndex: Float,
+    val hitShape: Shape?,
+) {
+    /** Places the box through [scope] under its screen transform, clipped to its hit shape when it has one. */
+    fun placeOn(scope: GraphicsLayerScope) {
+        scope.applyPlacement(layout.input)
+        if (hitShape != null) {
+            scope.shape = hitShape
+            scope.clip = true
+        }
+    }
+}
 
 /** The element id [placement] names, or `null` for [SlotPlacement.Top]. */
 private fun anchorId(placement: SlotPlacement): String? =
@@ -332,6 +376,7 @@ private fun measureSlots(
     entries: List<SlotEntry?>,
     frame: SlotFrame,
     templateToScreen: Affine,
+    hitShapes: SlotHitShapes,
 ): List<PlacedSlotBox> {
     val placed = ArrayList<PlacedSlotBox>()
     for (index in measurables.indices) {
@@ -339,7 +384,14 @@ private fun measureSlots(
         val layout = entry?.let { slotPose(it, frame.spliced, templateToScreen) }?.let { pose -> slotLayout(pose) }
         if (entry != null && layout != null) {
             val placeable = measurables[index].measure(Constraints.fixed(layout.widthPx, layout.heightPx))
-            placed += PlacedSlotBox(placeable, entry.layer, layout)
+            placed +=
+                PlacedSlotBox(
+                    placeable = placeable,
+                    layer = entry.layer,
+                    layout = layout,
+                    zIndex = hitZIndex(frame, entry.markerId),
+                    hitShape = hitShapes.shapeFor(entry, frame.spliced, Affine.scale(layout.unitsPerPxX, layout.unitsPerPxY)),
+                )
         }
     }
     return placed

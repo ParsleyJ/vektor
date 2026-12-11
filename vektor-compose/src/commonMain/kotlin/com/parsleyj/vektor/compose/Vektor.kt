@@ -129,6 +129,13 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  *   chrome over the template and its slots. [VektorViewState.viewTransform] is read only in
  *   layout and draw: changing it redraws the template and re-places the slots without
  *   recomposing or re-projecting.
+ * @param inputTargets ids of template elements that catch taps, reported through
+ *   [onInputTarget]. A target catches a tap only on its painted shape (its subtree's
+ *   fills, strokes, images and text bounds), and stacks with the slots in paint order:
+ *   a target painted above a slot takes the taps on its shape, and the slot below gets
+ *   the rest. Ids naming no painted element are ignored.
+ * @param onInputTarget receiver for taps on [inputTargets], with the element's id and the
+ *   tap position in template units. `null` (the default) leaves the targets inert.
  * @param debug when non-`null`, overlays a debug/inspector layer (node
  *   bounds, ids, slot regions, and/or recomposition-flash highlights per
  *   the toggled [DebugOverlay] flags) drawn on top of the rendered
@@ -137,12 +144,13 @@ internal val DefaultAssetResolver: AssetResolver = DataUriAssetResolver()
  * @param onLinkActivate receiver for `<a>` hyperlink activation: a
  *   container `<a>` region or an inline `<a>` inside `<text>` invokes
  *   this with its [LinkActivation] when a host taps/clicks inside the
- *   region — that is, the tap/click completes the region's activation
+ *   region's painted content — that is, the tap/click completes the region's activation
  *   and the host decides what opening the link means. `null` (the
  *   default) is the inert fast path — no link-collection or overlay
  *   work is attempted, matching call sites that do not opt in.
  *   Opting in lays one invisible click-catcher
- *   ([LinkOverlayBox]) per resolved region on top of the canvas —
+ *   ([LinkOverlayBox]) per resolved region, stacked with the slots in
+ *   paint order, so a slot painted above a link keeps its taps —
  *   never replacing the canvas-drawn content, so an anchor's children/glyphs keep painting underneath.
  *   An inline `<a>` inside `<text>` hit-tests against the WHOLE
  *   enclosing `<text>` element's bounds, not just the linked run's
@@ -174,6 +182,8 @@ public fun Vektor(
     fontResolver: FontResolver? = null,
     onIssue: (SvgIssue) -> Unit = {},
     viewState: VektorViewState = rememberVektorViewState(),
+    inputTargets: Set<String> = emptySet(),
+    onInputTarget: ((InputTargetTap) -> Unit)? = null,
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
@@ -244,6 +254,10 @@ public fun Vektor(
     val currentOnLinkActivate by rememberUpdatedState(onLinkActivate)
     val liveOnLinkActivate: (LinkActivation) -> Unit =
         remember { { link -> currentOnLinkActivate?.invoke(link) } }
+    val dispatchTargets = onInputTarget != null && inputTargets.isNotEmpty()
+    val currentOnInputTarget by rememberUpdatedState(onInputTarget)
+    val liveOnInputTarget: (InputTargetTap) -> Unit =
+        remember { { tap -> currentOnInputTarget?.invoke(tap) } }
 
     // Pointer dispatch (ADR-0033). The scene is a State, so a re-projection or
     // fit change reaches the pointer loop without restarting it and losing its
@@ -287,11 +301,11 @@ public fun Vektor(
     }
 
     // needsOverlay: whether the BoxWithConstraints branch below (fit computed
-    // outside the draw lambda) is required at all — either slots need to be
-    // placed, or link regions need to be laid out for dispatch. Both are
-    // false on every earlier call site, so that document keeps
+    // outside the draw lambda) is required at all — slots need to be placed, or
+    // link regions or input targets need to be laid out for dispatch. All three
+    // are false on call sites that opt into none, so that document keeps
     // the fast Canvas-only path unconditionally.
-    val needsOverlay = hasSlots || dispatchLinks
+    val needsOverlay = hasSlots || dispatchLinks || dispatchTargets
 
     // The caller modifier ALWAYS attaches to this outer Box, so the
     // layout/measurement contract is identical whether or not the document
@@ -386,9 +400,9 @@ public fun Vektor(
             }
         } else {
             // Overlay path: the slots are spliced into the canvas tree and
-            // painted in the template draw; each link region is laid over the
-            // canvas in a keyed LinkOverlayBox. Fit is computed from the pixel
-            // constraints (a resize recomposes — slots and link regions must
+            // painted in the template draw; each link region and input target
+            // gets a keyed tap box among the slots. Fit is computed from the pixel
+            // constraints (a resize recomposes — slots and tap boxes must
             // relayout).
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val fit =
@@ -400,12 +414,52 @@ public fun Vektor(
                         layoutDirection = LocalLayoutDirection.current,
                     )
                 val canvasTree = remember(prepared, fit) { prepared.canvasTree(fit) }
-                if (hasSlots) {
-                    // Placed before the canvas: the slots record their content
-                    // before the template draws it at their markers.
-                    val reporter = remember { SlotIssueReporter(liveOnIssue) }
-                    SlotHost(viewState, document, canvasTree, fit, reporter, slots)
-                }
+                val links =
+                    if (dispatchLinks) {
+                        remember(canvasTree) { canvasTree.collectLinkTargets() }
+                    } else {
+                        emptyList()
+                    }
+                val targets =
+                    if (dispatchTargets) {
+                        remember(canvasTree, document, inputTargets) { canvasTree.collectInputTargets(document, inputTargets) }
+                    } else {
+                        emptyList()
+                    }
+                val tapTargets =
+                    remember(links, targets) {
+                        links.mapTo(HashSet()) { link -> link.nodeId } + targets.map { target -> target.region.nodeId }
+                    }
+                // Placed before the canvas: the slots record their content
+                // before the template draws it at their markers. Link regions and
+                // input targets are tap boxes among the slots, stacked in paint
+                // order; they never replace the canvas-drawn content.
+                val reporter = remember { SlotIssueReporter(liveOnIssue) }
+                SlotHost(
+                    viewState = viewState,
+                    document = document,
+                    canvasTree = canvasTree,
+                    fit = fit,
+                    reporter = reporter,
+                    tapTargets = tapTargets,
+                    taps = {
+                        for (link in links) {
+                            key(link) {
+                                LinkOverlayBox(link, viewState, liveOnLinkActivate)
+                            }
+                        }
+                        for (target in targets) {
+                            key(target) {
+                                TemplateTapBox(target.region, viewState) { canvasPoint ->
+                                    pointerToDocument(canvasPoint, fit)?.let { position ->
+                                        liveOnInputTarget(InputTargetTap(target.id, position))
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    slots = slots,
+                )
                 Canvas(Modifier.fillMaxSize().publishFit(viewState, viewBox, contentScale, alignment)) {
                     instrumentation?.countTemplateDraw()
                     val frame = publishedFrame(viewState.slotHost, hasSlots)
@@ -419,18 +473,6 @@ public fun Vektor(
                             frame?.painter,
                             initialAmbientScale = viewZoom(view),
                         )
-                    }
-                }
-                // Link activation: one invisible click-catcher per
-                // resolved region, laid over the SAME canvasTree the Canvas above
-                // just drew (never pruned — see LinkOverlayBox's KDoc). Gated on
-                // dispatchLinks so a document with slots but no anchors (or a
-                // null onLinkActivate) allocates nothing here.
-                if (dispatchLinks) {
-                    for (link in remember(canvasTree) { canvasTree.collectLinks() }) {
-                        key(link) {
-                            LinkOverlayBox(link, viewState, liveOnLinkActivate)
-                        }
                     }
                 }
                 if (debug != null) {
@@ -541,6 +583,8 @@ public fun Vektor(
  *   forwarded to the [Vektor] document overload, see there.
  * @param viewState zoom and pan plus the template and slot geometry queries; forwarded to the
  *   [Vektor] document overload, see there.
+ * @param inputTargets ids of template elements that catch taps; see [Vektor] document overload.
+ * @param onInputTarget receiver for taps on [inputTargets]; see [Vektor] document overload.
  * @param onPointerEvent receiver for pointer input (ADR-0033); forwarded to the [Vektor]
  *   document overload, see there.
  * @param slots declares Compose content painted inside the template; see [Vektor]
@@ -560,6 +604,8 @@ public fun Vektor(
     unknown: UnknownPolicy = UnknownPolicy.Drop,
     onIssue: (SvgIssue) -> Unit = {},
     viewState: VektorViewState = rememberVektorViewState(),
+    inputTargets: Set<String> = emptySet(),
+    onInputTarget: ((InputTargetTap) -> Unit)? = null,
     debug: DebugOverlay? = null,
     onLinkActivate: ((LinkActivation) -> Unit)? = null,
     onPointerEvent: ((SvgPointerEvent) -> Unit)? = null,
@@ -595,6 +641,8 @@ public fun Vektor(
                 fontResolver = fontResolver,
                 onIssue = currentOnIssue,
                 viewState = viewState,
+                inputTargets = inputTargets,
+                onInputTarget = onInputTarget,
                 debug = debug,
                 onLinkActivate = onLinkActivate,
                 onPointerEvent = onPointerEvent,

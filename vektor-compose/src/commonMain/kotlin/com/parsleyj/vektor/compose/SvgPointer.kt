@@ -173,12 +173,16 @@ private const val MIN_ABS_DETERMINANT: Float = 1e-7f
 internal fun pointerToDocument(
     pixel: Point,
     fit: Affine,
-): Point? {
-    val determinant = fit.a * fit.d - fit.b * fit.c
-    if (!determinant.isFinite() || abs(determinant) < MIN_ABS_DETERMINANT) {
-        return null
+): Point? = fit.inverseOrNull()?.apply(pixel)
+
+/** The inverse of this transform, or `null` when its determinant is zero or not finite. */
+internal fun Affine.inverseOrNull(): Affine? {
+    val determinant = a * d - b * c
+    return if (!determinant.isFinite() || abs(determinant) < MIN_ABS_DETERMINANT) {
+        null
+    } else {
+        inverse()
     }
-    return fit.inverse().apply(pixel)
 }
 
 /**
